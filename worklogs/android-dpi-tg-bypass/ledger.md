@@ -490,3 +490,25 @@ E78  TEST  Final local doc/selector gates pass: `test_plan_consistency.py` ran 4
     selectors have not compiled/collected/run in Actions. No production code, native dependency,
     source build or kill-check result is claimed. [test_plan_consistency.py, Q24,
     `.github/workflows/android-ci.yml`, `.github/scripts/summarize_android_test_results.py`]
+E79  FACT/GAP  For run `45699739132`, the failed selector step log archive and the uploaded
+    `android-emulator-reports-45699739132` artifact download both returned EOF from
+    `results-receiver`/`productionresultssa14.blob.core.windows.net`, so those download paths
+    remain unreliable from this environment. The existing summarizer's per-test `::notice`
+    annotations are independently readable through the GitHub Checks API
+    (`GET /repos/first-agent-dev/test/check-runs/139506395400/annotations`); they exposed all six
+    exact selector outcomes and first-line failure details, including three assertion failures,
+    without changing or weakening selectors. Treat this as an effective log/result retrieval
+    fallback, not a fix to the GitHub archive transport. [gh run download, Checks API, run
+    45699739132; `.github/scripts/summarize_android_test_results.py`]
+E80  TEST  Producer-removal sensitivity ran on commit `769473e` in Actions run
+    `45701301075`, check `139511788759`. The exact Android selector step executed and finished
+    `failure` after 9m14s; JVM/build job passed. Checks annotations show the intended
+    `DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest` failed its real-request
+    assertion (`Tapping Start Proxy must create a SOCKS5 path that completes a real HTTP
+    request`). The same target selector passed in control run `45699739132` before the mutation;
+    three unrelated preset/UI assertions remain red in both runs and are not counted as this
+    sensitivity result. This is the expected assertion-red producer kill, not a green acceptance
+    run. The temporary `Socks5ProxyServer.kt` mutation has now been reverted to the original
+    loopback bind; real caller/EDGE bypass sensitivity is still NOT RUN and I02 remains BLOCKED.
+    [Actions runs 45699739132 and 45701301075, Checks annotations; exact selectors;
+    `Socks5ProxyServer.kt`]
