@@ -17,7 +17,7 @@ internal class Socks5ProxyServer(
 ) : Closeable {
     private val listener = ServerSocket().apply {
         reuseAddress = true
-        bind(InetSocketAddress(InetAddress.getByName(LOOPBACK), port))
+        // MUTATION TEST: intentionally omit bind to remove the SOCKS producer.
     }
     private val clients = ConcurrentHashMap.newKeySet<Socket>()
     @Volatile private var running = true
