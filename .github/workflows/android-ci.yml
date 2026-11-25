@@ -78,7 +78,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-jvm-and-debug-${{ github.run_id }}
+          name: android-jvm-and-debug-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             app/build/reports/**
             app/build/test-results/**
@@ -164,7 +164,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-emulator-reports-${{ github.run_id }}
+          name: android-emulator-reports-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             app/build/reports/**
             app/build/outputs/androidTest-results/**

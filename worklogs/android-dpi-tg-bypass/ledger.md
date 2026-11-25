@@ -383,3 +383,30 @@ E64  FACT  User-provided run `45675635767` logs confirm the emulator now boots a
     .github/workflows/android-ci.yml,
     worklogs/android-dpi-tg-bypass/increments/increment-02-dpi-contour-foundation.md,
     worklogs/android-dpi-tg-bypass/acceptance/tests/test_plan_consistency.py]
+E65  FACT  Run `45678009268` attempt 2 (2026-11-25, commit under analysis `992de95568a2c6f1bc2d34e996f47abb3682aae7`,
+    artifact `android-emulator-reports-45678009268` archived at f31bfd3) closes the selector-collection
+    gap left open by E64. `connectedDebugAndroidTest` executed exactly the three declared methods on
+    `emulator-5554` (AVD "test(AVD) - 17", API 37.0, google_apis, x86_64, pixel_2, KVM): collected 3,
+    passed 1 (`AppLaunchAcceptanceTest.mainActivityLaunchesAndShowsProductName`, 5.571s), failed 2
+    (`DpiProxyAcceptanceTest.startProxyAndCompleteRealSocksRequest`, 8.761s — AssertionError at
+    `DpiProxyAcceptanceTest.kt:40` via assertNotNull after Socks5Client.connectEventually exhausted its
+    ~4s deadline, no SOCKS5 listener on 127.0.0.1:1080; `DpiConfigAcceptanceTest.rejectInvalidStrategyAndKeepLastGood`,
+    4.946s — Espresso AssertionFailedWithCauseError at `DpiConfigAcceptanceTest.kt:30`, `validation_error`
+    (id 2130771976) remained text="" vs expected `invalid_strategy_format` resource 2130903044),
+    errors 0, skipped 0, HTML success 33%, aggregate 19.278s, `test-result-exit-code.txt` = 1
+    (Gradle reports "There were failing tests"). Both failures are expected-red feature assertions
+    against the intentionally inert shell (no DPI engine, no import/validation logic); proven
+    assertion-level by source, per-test logcat (no app crash/ANR) and the Espresso screenshot
+    (`view-op-error-1.png`: empty validation_error, active_strategy_label neutral-default).
+    The first DpiConfig assertion (line 23) and all Espresso actions passed, and the launch test
+    passed, so the harness, runner, selector interface (comma-separated Class#method), emulator and
+    artifact pipeline are verified working — no selector mismatch, no zero tests, no skip, no
+    emulator/setup error. The red `emulator-acceptance` check is the designed gate state until
+    SLICE-I02-1 lands; gate-policy decision (keep required-red vs split required gate) remains with
+    the maintainer (run report §10). No app code, tests, assertions, selectors, or job semantics
+    were changed by the analysis; only the full report, this ledger entry, the acceptance README
+    current-state note and attempt-qualified artifact names were added. Tests were not re-run.
+    [run 45678009268 attempt 2 artifact: androidTest-results/connected/debug/TEST-test(AVD) - 17.xml,
+    reports/androidTests/connected/debug/index.html, test-result-exit-code.txt, per-test logcat-*.txt,
+    connected_android_test_additional_output/.../view-op-error-1.png;
+    worklogs/android-dpi-tg-bypass/acceptance/run-45678009268-attempt-2-instrumentation-analysis.md]
