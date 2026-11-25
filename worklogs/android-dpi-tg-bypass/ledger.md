@@ -428,3 +428,10 @@ E71  CHANGE  Added per-test `::notice` annotations to the instrumentation summar
     be fetched from the GitHub Checks API when Actions log/artifact storage is unreachable.
     Validated output locally using run `45683879707` XML (same expected selector set); fresh CI
     verification pending. [`.github/scripts/summarize_android_test_results.py`]
+E72  FACT  Run `45688503001` per-test annotations confirm 3 selected tests: AppLaunch PASS,
+    DpiConfig PASS, DpiProxy FAIL. The SOCKS5 client received CONNECT status 5 (connection
+    refused), not an assertion weakening or selector/runner error. `DpiProxyAcceptanceTest`'s
+    fixture bound with `InetAddress.getLoopbackAddress()` but request destination is explicitly
+    IPv4 127.0.0.1; corrected fixture to bind the same IPv4 address. All existing assertions
+    remain unchanged; rerun required. [gh check-runs 139467380698 annotations,
+    app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiProxyAcceptanceTest.kt]

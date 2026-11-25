@@ -68,7 +68,9 @@ class DpiProxyAcceptanceTest {
 }
 
 private class HttpFixture : Closeable {
-    private val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+    // The SOCKS5 request below deliberately targets IPv4 127.0.0.1; bind the fixture to the
+    // same address family instead of relying on the emulator's possibly IPv6-first loopback.
+    private val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
     private val worker = Thread {
         runCatching {
             server.accept().use { client ->
