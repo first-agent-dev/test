@@ -534,3 +534,13 @@ E82  CHANGE/TEST  Corrected the emulator-cache workflow to use separate pinned c
     workflow/summarizer checks only; the updated workflow and caller-bypass mutation still need
     a fresh hosted Actions run. [`.github/workflows/android-ci.yml`,
     `.github/scripts/summarize_android_test_results.py`, `test_plan_consistency.py`]
+E83  FAILED/DECIDED  A second caller-bypass attempt on the cache-hit snapshot, run
+    `45706816605` / check `139530804988`, reproduced the same five `RootViewWithoutFocusException`
+    results despite explicit wake/keyguard commands; the target Start Proxy test never reached
+    its request assertion. Restore completed in 48s; selector execution lasted 9m17s and did not
+    improve over the previous cold-boot selector run (9m14s), so no runtime benefit is
+    demonstrated. Reject AVD snapshot caching for this Espresso workflow and restore the prior
+    cold-boot (`-no-snapshot`) configuration; retain the already-working Gradle cache/KVM setup.
+    This is not a caller sensitivity result. Run a cold-boot caller-bypass check separately;
+    selectors remain unchanged and I02 stays BLOCKED. [Actions run 45706816605/check
+    139530804988; run 45701301075; `.github/workflows/android-ci.yml`]
