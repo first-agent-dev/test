@@ -49,7 +49,7 @@ Project completion requires all of the following, with evidence linked from the 
 | Increment-ID | Goal | Status | Dependency |
 |---|---|---|---|
 | [RM-android-bypass-I01](increments/increment-01-research-and-invariants.md) | Research provenance, invariant registry, decisions and planning baseline | COMPLETE — historical docs deliverable; see E1–E15 | — |
-| [RM-android-bypass-I02](increments/increment-02-dpi-contour-foundation.md) | First runnable DPI vertical slice, validated config, TUN/Proxy lifecycle and last-good test/restore | PLANNED; admission BLOCKED pending application checkout and acceptance closure | I01 |
+| [RM-android-bypass-I02](increments/increment-02-dpi-contour-foundation.md) | First runnable DPI vertical slice, validated config, TUN/Proxy lifecycle and last-good test/restore | BLOCKED; CI shell selectors pass, but engine/schema contract and admission sensitivity gates remain open | I01 |
 | [RM-android-bypass-I03](increments/increment-03-tg-contour.md) | Local TG bridge, upstream runtime parity and target-device message/media path | OUTLINED; refine before activation | I02 seam and app scaffold |
 | [RM-android-bypass-I04](increments/increment-04-auto-pick-and-autoswitch.md) | Capability-aware candidate evaluation, bounded search, measured rollback and monitor | OUTLINED; refine after I02/I03 evidence | I02 + I03 |
 | [RM-android-bypass-I05](increments/increment-05-ux-automation-and-release.md) | V1 controls/settings, lifecycle, data updates, diagnostics, release and E2E | OUTLINED; refine after I02–I04 interfaces stabilize | I02 + I03 + I04 |
@@ -58,9 +58,9 @@ Project completion requires all of the following, with evidence linked from the 
 
 ## Active increment: I02
 
-I02 is the only increment receiving detailed slice planning now (rolling-wave). It is **not admitted to DPI production behavior**: an Android Gradle app shell, acceptance sources and CI/CD workflows have been created, but Arena has no local JDK/Gradle/Android SDK/emulator and no GitHub Actions run has yet confirmed toolchain/selector behavior. GitHub Actions API access is now available. The app identity is fixed as ByeZapret / `io.github.firstagentdev.byezapret`; target API 37 is selected for this implementation start.
+I02 is the only increment receiving detailed slice planning now (rolling-wave). CI toolchain and selector collection are verified by run `45690027635` on the Android 17/API 37 emulator; its three current shell-level selectors pass. I02 remains **BLOCKED for DPI-engine product behavior**: the app currently provides a direct TCP SOCKS forwarder rather than ByeDPI/HEV, the import path lacks a supported strategy schema, and the required producer-removal plus caller/EDGE-bypass sensitivity evidence is not recorded. Arena has no local JDK/Gradle/Android SDK/emulator, so Android execution uses GitHub Actions. App identity remains ByeZapret / `io.github.firstagentdev.byezapret`.
 
-Before DPI engine behavior starts, run the accepted CI closure, inspect collection/setup, distinguish expected no-op assertion failures from infrastructure errors, and establish the planned producer/caller witness sensitivity. If tests cannot be executed or results inspected, keep I02 blocked rather than claiming readiness. See I02 `ADMISSION` and `acceptance/tests/README.md`.
+Resolve Q24 and close the exact I02 admission criteria before starting dependent Slice 2 work. Do not treat the green shell-level emulator run as real DPI-engine, target-device, provider, Telegram or YouTube evidence. See I02 `ADMISSION`, `acceptance/tests/README.md` and ledger E73–E74.
 
 ## Planning authority and records
 

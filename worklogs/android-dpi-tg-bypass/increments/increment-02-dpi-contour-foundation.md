@@ -2,7 +2,7 @@
 Plan-Format: AI-NATIVE-PLAN-V2
 Increment-ID: RM-android-bypass-I02
 Roadmap-ID: RM-android-bypass
-status: PLANNED
+status: BLOCKED
 dependencies: [RM-android-bypass-I01]
 ---
 
@@ -34,7 +34,7 @@ TG bridge/runtime, automatic evolution/monitor/autoswitch, remote update deliver
 
 ## Admission — BLOCKED
 
-Arena has no local Android toolchain, but the Gradle app shell, exact test sources, and GitHub Actions CI/CD workflows have now been created. User approved GitHub-hosted Actions and Actions API permission is available; no workflow run has yet been inspected. App identity is ByeZapret / `io.github.firstagentdev.byezapret`, target API 37. The Gradle and emulator selectors below are now backed by test source but remain execution-unverified until the first run confirms collection/setup. Do not implement the DPI engine until the named tests collect, the shell/no-op witness produces only expected assertion failures for feature behavior, and the CI job/result is inspectable. A selector mismatch, zero tests, skip, setup error, or inability to demonstrate sensitivity is ERROR/BLOCKED, never PASS.
+CI admission prerequisites are now verified on GitHub-hosted Actions: run `45690027635` (commit `151210e`) passed the JVM/lint/build and API 37 emulator jobs, with all three currently selected instrumentation methods reported PASS. The selectors are collected and reports are summarized. This does not admit DPI-engine work: the current SOCKS implementation is a direct TCP forwarder, not ByeDPI/HEV, and the strategy importer accepts any JSON object rather than a defined supported schema. The planned producer-removal and real-caller/EDGE bypass witnesses are also not recorded as executed. Keep I02 BLOCKED until Q24 defines the supported strategy data contract, the Slice 1 acceptance closure distinguishes the real engine path from a direct-forwarding no-op, both negative witnesses are run and recorded, and pinned engine dependency/source review is complete. A selector mismatch, zero tests, skip, setup error, or inability to demonstrate sensitivity is ERROR/BLOCKED, never PASS. CI evidence is emulator-only; it does not satisfy target-device evidence.
 
 Planned test package for the future app acceptance suite: `dev.firstagent.androidbypass.acceptance` (test package only; does not decide app `applicationId`). Proposed Gradle selectors are exact class-and-method selectors, to be confirmed against the runner before admission.
 
@@ -99,7 +99,7 @@ CT-ID[]: [CT-I02-S3.1, CT-I02-S3.2]
 | TEST-I02-3.3 | CT-I02-S3.2 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath'` | Candidate UI caller + engine lifecycle; success/failure/cancel/timeout/process-recreation fault injection |
 | TEST-I02-3.4 | CT-I02-S3.2 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes'` | Real candidate UI caller; overlapping candidate/recovery edge rejected |
 
-No acceptance test above has been collected or run in this planning-only checkout. See `../acceptance/tests/README.md` for closure rules and execution-record requirements.
+CI and Android emulator have collected and run the three Slice 1 shell-level selectors; see `../acceptance/tests/README.md` and ledger E73. These passes cover app launch, malformed JSON display/last-good label, and a local SOCKS TCP request only. They do not prove native ByeDPI/HEV integration or the required producer/caller mutation sensitivity, so Slice 1 and I02 remain open.
 
 ## Slices
 

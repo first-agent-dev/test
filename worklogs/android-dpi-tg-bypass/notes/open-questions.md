@@ -115,6 +115,15 @@ These records make affected requirements, alternatives, current decision, ration
 - **Rationale:** test/calibration needs must not require APK rebuild, but untrusted executable settings exceed the accepted authority boundary.
 - **Date:** 2026-11-25.
 
+### Q24 — I02 importable strategy schema and engine-validity contract
+- **Affected:** INV4; CT-I02-S1.1/CT-I02-S1.2; `TEST-I02-1.1`/`TEST-I02-1.2`; I02 admission and native engine startup.
+- **Status:** OPEN — blocks accepting/importing user strategy data and claiming Slice 1's validated DPI path. Existing CI only verifies malformed JSON rejection; source inspection shows any syntactically valid `JSONObject`, including `{}`, clears the error without applying a supported strategy.
+- **Options considered:** (A) define an app-owned, versioned typed JSON schema with strategy identity and a strict allowlist of supported ByeDPI parameters, then validate/translate through the pinned engine parser; (B) consume a pinned upstream strategy-bank format through a strict parser and native semantic/dry-run validation; (C) support only bundled, prevalidated named presets in I02 and explicitly defer user strategy import, updating CTs/tests and UI copy.
+- **Decision needed:** Choose the accepted configuration contract and what constitutes “valid” before native start. Under every option, reject malformed, unsupported, wrong-version and out-of-range values; retain last-good; never accept shell/native command strings. The current `JSONObject` syntax check is not sufficient.
+- **Recommended default:** Option A, provided the allowlist is derived from the pinned ByeDPI version and engine-level parser/semantic validation is available; otherwise C until those inputs are verified. This is a recommendation, not an adopted decision.
+- **Rationale:** an unbounded JSON object is not typed strategy data and cannot establish safe engine arguments; falsely accepting it would violate INV4 and make the acceptance oracle unsound.
+- **Date:** 2026-11-25.
+
 ## Risks (RK#)
 
 | ID | Risk | Mitigation | Owner |

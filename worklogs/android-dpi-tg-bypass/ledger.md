@@ -442,3 +442,18 @@ E73  FACT  On commit `151210e`, Android CI run `45690027635` completed success. 
     confirming exact selector collection with no duplicate, skip, error or missing report.
     No acceptance assertions were changed. [gh run view 45690027635,
     check-runs 139472704694 annotations, .github/scripts/summarize_android_test_results.py]
+E74  GAP  CI success closes only the current shell-level selectors, not I02 Slice 1's real
+    ByeDPI/HEV DoD. `Socks5ProxyServer` directly forwards TCP; `MainActivity.validateStrategy`
+    treats JSON syntax as sufficient and accepts an empty object. The strategy schema is not
+    specified, and no producer-removal or real-caller/EDGE-bypass witness result is recorded.
+    I02 remains BLOCKED; Q24 now tracks the schema/validity contract. No production changes made
+    while this contract is unresolved. [increment-02 Admission/CTs, MainActivity.kt,
+    Socks5ProxyServer.kt, open-questions.md Q24]
+E75  FACT  Updated I02 and roadmap admission wording to reflect run `45690027635`, kept I02
+    BLOCKED, and opened Q24 for the missing supported strategy schema/engine-validity contract.
+    Updated the acceptance README heading to distinguish passing shell selectors from engine
+    admission. `python3 worklogs/android-dpi-tg-bypass/acceptance/tests/test_plan_consistency.py`
+    passed all 4 checks; `git diff --check` passed. No production code or acceptance selector
+    changed; producer-removal and caller/EDGE kill-checks remain NOT RUN pending the admission
+    contract. [roadmap.md, increments/increment-02-dpi-contour-foundation.md,
+    acceptance/tests/README.md, open-questions.md Q24]
