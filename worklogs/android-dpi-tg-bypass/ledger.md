@@ -544,3 +544,14 @@ E83  FAILED/DECIDED  A second caller-bypass attempt on the cache-hit snapshot, r
     This is not a caller sensitivity result. Run a cold-boot caller-bypass check separately;
     selectors remain unchanged and I02 stays BLOCKED. [Actions run 45706816605/check
     139530804988; run 45701301075; `.github/workflows/android-ci.yml`]
+E84  FAILED/GAP  Cold-boot caller-bypass commit `6c718e7` ran as Actions run
+    `45708532195`, check `139536631317`. The JVM/build job passed, but the Android job's
+    `Run exact Android acceptance selectors` step remained in progress until the job was
+    cancelled at the 45-minute execution limit (GitHub annotation: “The job has exceeded the
+    maximum execution time of 45m0s”). The summary and report-upload steps never ran; no target
+    selector outcome was collected. This is a runner timeout, not assertion-red and NOT caller
+    sensitivity evidence. The temporary `MainActivity.startProxy()` caller-bypass mutation has
+    now been reverted to `Socks5ProxyServer().also { it.start() }`; producer removal was already
+    reverted after E80. Both required mutation outcomes are therefore recorded separately: the
+    producer kill is demonstrated (E80), caller/EDGE kill remains NOT RUN. I02 remains BLOCKED.
+    [Actions run 45708532195/check 139536631317; `MainActivity.kt`]
