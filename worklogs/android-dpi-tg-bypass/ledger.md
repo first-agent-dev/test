@@ -330,5 +330,12 @@ E61  FACT  First PR CI run `45669649837` at `f31e977bfebd2373b62e1ec84f7292c9f8c
     no-files behavior to warn so an early setup failure is not obscured by a secondary empty
     artifact failure. Immediate follow-up run `45669956965` at `f7a83c2` reproduced failure at
     the same SDK setup step in both jobs; build and tests again did not run. Therefore this is
-    a reproducible setup block, while root-cause detail remains unavailable from Actions logs.
-    [gh runs 45669649837 and 45669956965, gh run watch/view, functions.bash]
+    a reproducible setup block. User subsequently provided the detailed Actions trace:
+    `android-actions/setup-android@v3` downloads cmdline-tools, accepts licenses, then runs the
+    removed package command `sdkmanager tools`; current SDK repositories return `Failed to find
+    package 'tools'` and exit 1. Replaced this action in CI/release workflows with explicit use
+    of GitHub-hosted runner's preinstalled `ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager`,
+    license acceptance and direct package installs. Upgraded artifact upload to pinned
+    `actions/upload-artifact@v7.0.2` (Node 24), eliminating the Node 20 deprecation warning;
+    no-files-found is warn to avoid masking setup errors. This fix awaits a fresh CI run; no
+    build or acceptance tests have yet run. [user-provided Actions logs, .github/workflows/]
