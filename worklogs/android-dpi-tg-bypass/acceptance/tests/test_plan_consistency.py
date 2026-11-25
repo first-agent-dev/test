@@ -1,0 +1,70 @@
+"""Executable checks for the planning artifacts only (not app behavior)."""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[4]
+PROJECT = ROOT / "worklogs" / "android-dpi-tg-bypass"
+
+
+class PlanConsistency(unittest.TestCase):
+    def test_historical_research_artifacts_present(self):
+        required = [
+            PROJECT / "roadmap.md",
+            PROJECT / "notes" / "invariants-and-contracts.md",
+            PROJECT / "notes" / "open-questions.md",
+            PROJECT / "notes" / "research-three-projects.md",
+            PROJECT / "ledger.md",
+        ]
+        for path in required:
+            with self.subTest(path=path):
+                self.assertTrue(path.is_file(), f"missing planning artifact: {path}")
+        ledger = (PROJECT / "ledger.md").read_text(encoding="utf-8")
+        for entry in range(1, 16):
+            self.assertRegex(ledger, rf"(?m)^E{entry}\s")
+
+    def test_roadmap_metadata_and_increment_links_resolve(self):
+        roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
+        self.assertIn("Plan-Format: AI-NATIVE-PLAN-V2", roadmap)
+        self.assertIn("Roadmap-ID: RM-android-bypass", roadmap)
+        for rel in re.findall(r"\]\((increments/increment-[^)]+\.md)\)", roadmap):
+            self.assertTrue((PROJECT / rel).is_file(), f"unresolved increment link: {rel}")
+        for path in sorted((PROJECT / "increments").glob("increment-*.md")):
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("Plan-Format: AI-NATIVE-PLAN-V2", text, path.name)
+            self.assertIn("Roadmap-ID: RM-android-bypass", text, path.name)
+
+    def test_i02_ct_and_test_traceability_is_one_to_one(self):
+        text = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
+        ct_rows = re.findall(
+            r"^- (CT-I02-[\w.-]+) \[(FUNCTIONAL|CONSTRAINT|PRESERVATION)\] INV: (INV\w+) — .+$",
+            text,
+            re.MULTILINE,
+        )
+        self.assertTrue(ct_rows, "no parseable I02 contracts")
+        ct_ids = [row[0] for row in ct_rows]
+        self.assertEqual(len(ct_ids), len(set(ct_ids)), "duplicate I02 CT IDs")
+
+        test_rows = re.findall(
+            r"^\| (TEST-I02-[\w.-]+) \| (CT-I02-[\w.-]+) \| `([^`]+)` \| .+\|$",
+            text,
+            re.MULTILINE,
+        )
+        self.assertTrue(test_rows, "no parseable I02 acceptance rows")
+        test_ids = [row[0] for row in test_rows]
+        self.assertEqual(len(test_ids), len(set(test_ids)), "duplicate I02 TEST IDs")
+        mapped_cts = [row[1] for row in test_rows]
+        self.assertTrue(set(mapped_cts).issubset(set(ct_ids)), "test maps to unknown CT")
+        self.assertEqual(set(mapped_cts), set(ct_ids), "a CT has no acceptance test")
+        for test_id, _, selector in test_rows:
+            self.assertRegex(selector, r"^\./gradlew :[\w-]+:[\w]+ --tests '[\w.]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+'$", test_id)
+            self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
+        for ct_id in ct_ids:
+            self.assertIsNotNone(
+                re.search(rf"^- {re.escape(ct_id)} \| TEST-I02-[^|]+ \| SITE:", text, re.MULTILINE),
+                f"{ct_id} lacks a producer/EDGE kill target",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

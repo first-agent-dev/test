@@ -1,0 +1,59 @@
+---
+Plan-Format: AI-NATIVE-PLAN-V2
+Increment-ID: RM-android-bypass-I05
+Roadmap-ID: RM-android-bypass
+status: OUTLINED
+dependencies: [RM-android-bypass-I02, RM-android-bypass-I03, RM-android-bypass-I04]
+---
+
+# I05 — UX, lifecycle, settings, updates and release (rolling-wave outline)
+
+## Goal
+
+Make the two contours independently understandable and controllable; expose safe operational parameters in-app from V1 without APK rebuild; handle Android lifecycle and update rollback honestly; then verify and publish the first OSS APK with required device/E2E evidence.
+
+## Scope boundaries
+
+- Russian-only V1; independent DPI and TG controls and two independent QuickTiles; VPN conflicts are never silently replaced.
+- Typed, versioned, validated in-app settings for safe test/search knobs: probe timeout/repeats/concurrency, provider and cellular caps, K/cooldown, capability confidence/recency thresholds, transport toggles and candidate/recovery budgets. Settings apply to the next run and retain hard safety bounds. No arbitrary remote scripts, shell strings or native flags.
+- Opt-in boot start only, foreground notification, revoke/process-death behavior, diagnostics redaction, structured GitHub HTTPS update checks with version/hash/schema validation and atomic last-good rollback.
+- Release target/ABI/permission checks, manual installation of OSS APK from user's GitHub repo. F-Droid/Play are deferred/low priority.
+
+## Non-goals
+
+Cloud account/telemetry, remote executable configuration, silent VPN replacement, mandatory store submission, rebrand before the `applicationId` gate, or claiming project completion from a build/unit test alone.
+
+## Dependencies and current state
+
+Requires I02–I04 real seams and stable configuration schema. `applicationId` must be selected before scaffold. Q23 settings boundary is decided; UI/test selectors and hard bounds must be refined before implementation. This planning checkout contains no Android app, settings store, tests, build or release artifact. I05 is OUTLINED and not admitted.
+
+## Invariants to preserve
+
+INV1 contour independence; INV2 no remote data plane; INV3 censoring; INV4 validated data; INV7 lifecycle honesty. Every future CT must have one primary INV.
+
+## Provisional vertical slices (not yet implementation-authorizing)
+
+### SLICE-I05-1: User controls and editable operational settings
+
+INTENT: User can see/control both contours separately and change supported test/search settings; invalid or out-of-bound values are rejected; values persist/version and take effect next run without APK rebuild.
+DEPENDENCIES: I02–I04 settings schema and defaults.
+PRODUCTION PRODUCER: App settings editor and persisted typed settings.
+REAL CALLER / EDGE: The next real search/probe cycle consumes the changed values; malformed, stale-version and out-of-bound settings must not reach runtime.
+
+### SLICE-I05-2: Platform lifecycle and diagnostics
+
+INTENT: VPN consent/revoke, foreground state, opt-in boot, independent QuickTiles and diagnostics communicate actual contour state without leaking secrets.
+DEPENDENCIES: I02/I03 lifecycle ownership and stable state model.
+PRODUCTION PRODUCER: App controls, platform receivers/services and diagnostics export.
+REAL CALLER / EDGE: Android system permission/revoke/boot/notification paths and exported diagnostic artifact; permission absence and secret redaction are negative cases.
+
+### SLICE-I05-3: Data update and release E2E
+
+INTENT: Accept only valid versioned data updates and atomically preserve last-good on failure; run full agreed device/provider matrix and prepare the OSS APK.
+DEPENDENCIES: I02–I04 acceptance closure, update schema, Q10 policy and target device.
+PRODUCTION PRODUCER: Update action and release pipeline/artifact.
+REAL CALLER / EDGE: GitHub HTTPS source and installed release APK; wrong hash/schema/unsupported version preserves previous data; E2E uses Telegram and official YouTube apps.
+
+## Readiness gate
+
+Before activation, detail CTs and exact tests/selectors for settings persistence/validation, next-run consumption, QuickTiles, lifecycle, redaction, update rollback and release. Prove both producer removal and real caller/EDGE bypass fail. Run acceptance before code, then build/device/provider/deployment checks after. Record artifact hash, source revision, device/network, test version, reviewer and separate PASS/FAIL/NOT RUN; no host/device result without a named reviewer or evidence is a PASS.

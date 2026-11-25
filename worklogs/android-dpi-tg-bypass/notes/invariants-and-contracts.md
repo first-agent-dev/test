@@ -1,0 +1,81 @@
+---
+Plan-Format: AI-NATIVE-PLAN-V2
+Roadmap-ID: RM-android-bypass
+document-role: INVARIANT-REGISTRY
+status: NORMATIVE
+---
+
+# Invariant registry
+
+This file is the single invariant registry. Requirements are horizontal; vertical user/system behavior and contracts live in the corresponding increment. Every increment CT names **exactly one** primary invariant (`INV:`). One invariant may have multiple CTs. Do not create duplicate CT IDs across increments.
+
+## Goals
+
+| ID | Goal |
+|---|---|
+| G1 | One Android APK combining DPI bypass and Telegram MTProto/WS relay. |
+| G2 | Two independently controlled, concurrently usable contours. |
+| G3 | Bounded, capability-aware search and recovery; no false success or timer-only rotation. |
+| G4 | Domain-list configuration and validated strategy data. |
+| G5 | Android-native controls, lifecycle, diagnostics and import/export. |
+| G6 | Privacy by default; no app-owned remote data plane. |
+| G7 | Versioned operational/config data can be changed in-app without rebuilding APK, within a typed safe schema. |
+
+## Invariants
+
+### INV1 — Explicit independent contours
+
+There is one Android VPN slot, owned by DPI where VPN mode is enabled. Proxy-only mode does not claim a TUN. TG is an explicit local MTProto proxy, not a second `VpnService`. Starting/stopping one contour does not silently start/stop or replace the other or an existing system VPN. State and route are reported separately.
+
+Catches: competing VPN assumptions, implicit global stop, silent replacement, or claims that TG necessarily traverses DPI.
+
+### INV2 — No app-owned remote data plane
+
+The app does not provide a remote VPN/proxy service, account backend, analytics service or default crash-upload. Runtime connections are device-to-target/DC/CF/provider endpoints as described by the selected configuration.
+
+Catches: hidden telemetry/data relay or misleading “VPN server” claims.
+
+### INV3 — Sensitive data stays censored
+
+Secrets, complete URLs including query strings, sensitive domain lists and user hostlists do not appear in logs, notifications, diagnostics exports or crash artifacts. No TLS/QUIC payload inspection or decrypted-payload retention.
+
+Catches: secret/domain leakage and invasive payload-based video claims.
+
+### INV4 — Configuration is validated structured data
+
+Strategies, hostlists, relay settings and supported runtime knobs are typed/versioned/validated data, not shell/native scripts. Invalid, unsupported or out-of-bounds data is rejected visibly and cannot replace last-good or start with silent empty/default arguments. `_dd` is only an upstream-feed compatibility decoder; canonical in-app domains are plain validated domains. V1 hostlist matching is domain-only.
+
+Catches: command injection, invalid-data fallback, inconsistent settings and unreviewed executable remote config.
+
+### INV5 — Search/recovery is bounded and evidence-based
+
+Candidate search compares against a current control, classifies outcomes, respects request/byte/provider/time limits and cooldowns, and does not mark generic TLS/site success as YouTube playback. Candidate work is serialized through the single DPI lifecycle owner, snapshots last-good, restores on all exits, reports failure honestly and never loops probe traffic through the tested TUN. No-winner behavior is last-good; otherwise neutral/no-desync plus “bypass unconfirmed” and bounded continuation.
+
+Catches: unbounded outage, retry storm, false `USABLE`, deadlock/loop, silent restore failure or random rotation.
+
+### INV6 — Telegram is preserved across DPI lifecycle
+
+TG service owner, local listener, WS pool, relay sockets, route and real Telegram message/file transfers survive DPI stop/start/reconfigure, candidate cancellation, crash and rollback. Default relay egress is direct/independent from DPI. Any future DPI routing needs reproduced direct-path failure and separate no-loop/restart-safety device evidence.
+
+Catches: DPI teardown cascading into TG, broken active transfer, hidden route coupling or restart loop.
+
+### INV7 — Android lifecycle is honest
+
+VPN start requires Android consent; revoke and process/lifecycle interruptions are handled truthfully; active work has the required foreground notification; boot start is opt-in. The UI cannot report healthy when the service/TUN has stopped or recovery is pending/failed.
+
+Catches: zombie TUN, silent restart, unconsented autostart or stale health display.
+
+## Traceability and evidence rules
+
+- Increment files own all CT contracts and acceptance mapping. Each CT has one type (`FUNCTIONAL`, `CONSTRAINT`, or `PRESERVATION`) and exactly one `INV:`.
+- Each TEST-ID maps to exactly one CT and one exact executable selector/nodeid, verified against the actual runner before implementation admission. Each slice's step has an EXIT-CHECK tied to TEST-ID(s).
+- Before new production behavior, acceptance tests must exist and run in the actual app checkout. Expected assertion failures may be red; collection/setup/runner errors, skip, timeout or zero tests are ERROR. Use a known-bad/no-op witness to establish sensitivity.
+- For each new production producer, test its removal; for each real caller/EDGE, test a bypass that must fail the corresponding acceptance. Unit-only tests do not prove real composition, device or host behavior.
+- Device/E2E records include code revision, plan/test version, exact commands/actions, device/build, network/provider, outcome, limitations and reviewer. PASS/FAIL/NOT RUN are separate; unrun evidence remains NOT RUN.
+
+## Product evidence that must not be conflated
+
+- Telegram socket/listener acceptance is not Telegram acceptance; Q1 needs official Telegram handoff, messages, real upload and download on Wi-Fi and cellular on Nothing Phone (3a).
+- HTTP/TLS/site/manifest or TUN byte counters do not establish YouTube playback. V1 video acceptance is manual playback in the official YouTube app.
+- A dated “works for me” marker may select/pin a strategy for that user but never changes automated status or capability evidence.
+- Unit/local tests, Android composition tests, target-device tests, integration and release/deployment are distinct evidence levels.
