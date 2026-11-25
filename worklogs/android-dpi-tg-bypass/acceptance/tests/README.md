@@ -1,8 +1,8 @@
 # Acceptance test index and execution state
 
-## Current state: CI bootstrap created; product acceptance closure NOT RUN
+## Current state: first CI run BLOCKED during SDK setup; product acceptance NOT RUN
 
-The checked-out tree now has a minimal Android Gradle app shell, unit and instrumentation acceptance source, plus GitHub Actions CI and tag-release workflows. Arena itself still lacks a local JDK/Gradle/Android SDK/emulator; GitHub-hosted Actions is the approved execution runner. No workflow run has yet confirmed the Gradle version, selector collection, emulator boot, or expected-red feature behavior. Thus selectors are source-defined but not yet execution-closed; I02 DPI production work remains blocked until run evidence is inspected.
+The checked-out tree has a minimal Android Gradle app shell, unit and instrumentation acceptance source, plus GitHub Actions CI and tag-release workflows. Arena itself lacks a local JDK/Gradle/Android SDK/emulator; GitHub-hosted Actions is the approved execution runner. Push run `45669649837` (revision `f31e977bfebd2373b62e1ec84f7292c9f8ce1930`) successfully set up JDK 17 and Gradle 9.6.0, then both jobs failed in the `Install Android SDK 37` action step. SDK package installation, build, exact selector collection and emulator boot were skipped; the feature assertions did not run. The log-download endpoint returned EOF in this environment, so the setup failure's underlying diagnostic is unavailable. This is an infrastructure/setup ERROR, not an expected no-op feature failure. Selectors remain execution-unverified; I02 DPI production work stays blocked.
 
 The documentation-plan tests remain separate. They do not prove Android behavior, app composition, a device, Telegram, YouTube, provider behavior or release readiness.
 

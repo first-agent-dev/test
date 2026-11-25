@@ -321,3 +321,11 @@ E60  FACT  User approved GitHub-hosted Actions and refreshed Actions permissions
     workflow and tag-only signed-release workflow. These are test/setup scaffolding only; no
     DPI engine or working Proxy behavior has been implemented, and no Android test/build has
     run yet. [functions.bash, app/, .github/workflows/]
+E61  FACT  First PR CI run `45669649837` at `f31e977bfebd2373b62e1ec84f7292c9f8ce1930`
+    successfully set up JDK 17 and Gradle 9.6.0, but both jobs failed at the `Install Android
+    SDK 37` action step. SDK package installation, build, selector collection, emulator boot and
+    all tests were skipped. Attempted GitHub log retrieval returned EOF, leaving the exact
+    action diagnostic unknown. Classify as setup ERROR/BLOCKED; this provides no feature or
+    selector evidence and does not admit DPI implementation. Changed artifact upload's
+    no-files behavior to warn so an early setup failure is not obscured by a secondary empty
+    artifact failure. [gh run 45669649837, gh run watch/view, functions.bash]
