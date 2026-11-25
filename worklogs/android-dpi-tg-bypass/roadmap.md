@@ -3,11 +3,11 @@ Plan-Format: AI-NATIVE-PLAN-V2
 Roadmap-ID: RM-android-bypass
 slug: android-dpi-tg-bypass
 date: 2026-11-25
-status: PLANNING
+status: BLOCKED
 active-increment: RM-android-bypass-I02
 ---
 
-# Android DPI + Telegram bypass — project roadmap
+# ByeZapret — Android DPI + Telegram bypass roadmap
 
 ## Goal
 
@@ -25,7 +25,7 @@ The required user outcome is reliable Telegram messages and real file upload/dow
 
 ## Constraints and settled decisions
 
-- `minSdk 28`; release `arm64-v8a`, `x86_64` CI/emulator only; choose latest stable `targetSdk` at implementation/release. Fix unique `applicationId` before scaffold/first APK.
+- `minSdk 28`; release `arm64-v8a`, `x86_64` CI/emulator only; Android 17 API 37 is the latest stable target at implementation start (`compileSdk`/`targetSdk` 37, recheck before release). App display name is ByeZapret; selected `applicationId` is `io.github.firstagentdev.byezapret` (Q12).
 - The TG relay uses direct egress by default, independent of DPI. Route through DPI only after a reproducible direct-path failure and device proof of no loop and safe restart.
 - With no working strategy, retain last-good; if none exists, keep DPI TUN neutral/no-desync, show **“bypass unconfirmed”**, and continue bounded search.
 - Cellular search starts at editable ceilings of 1,000 requests + 512 MiB per round and 5,000 requests + 2 GiB/day. Measure a typical candidate batch and recalibrate. Honor provider concurrency, jitter, `Retry-After`, and 429/503 cooldowns.
@@ -54,11 +54,13 @@ Project completion requires all of the following, with evidence linked from the 
 | [RM-android-bypass-I04](increments/increment-04-auto-pick-and-autoswitch.md) | Capability-aware candidate evaluation, bounded search, measured rollback and monitor | OUTLINED; refine after I02/I03 evidence | I02 + I03 |
 | [RM-android-bypass-I05](increments/increment-05-ux-automation-and-release.md) | V1 controls/settings, lifecycle, data updates, diagnostics, release and E2E | OUTLINED; refine after I02–I04 interfaces stabilize | I02 + I03 + I04 |
 
+**Execution is strictly serial:** I01 is already COMPLETE; I02 is the sole active increment. I03 cannot be admitted until I02 reaches COMPLETE with its evidence gates; I04 waits for I03; I05 waits for I04. Do not start dependent increment work in parallel or mark an increment complete from a build/test artifact alone.
+
 ## Active increment: I02
 
-I02 is the only increment receiving detailed slice planning now (rolling-wave). It is **not admitted to implementation**: this repository currently contains planning documents only—no Android Gradle project, `:app` module, source, test runner, manifest, or device harness. Existing test paths in legacy drafts were proposals, not evidence of files or executable tests. Q12 also requires the final `applicationId` before scaffold.
+I02 is the only increment receiving detailed slice planning now (rolling-wave). It is **not admitted to DPI production behavior**: an Android Gradle app shell, acceptance sources and CI/CD workflows have been created, but Arena has no local JDK/Gradle/Android SDK/emulator and no GitHub Actions run has yet confirmed toolchain/selector behavior. GitHub Actions API access is now available. The app identity is fixed as ByeZapret / `io.github.firstagentdev.byezapret`; target API 37 is selected for this implementation start.
 
-Before production code starts, bring the actual Android project/source and intended test infrastructure into scope; fix `applicationId`/namespace; create the planned acceptance tests first; run the accepted closure and establish sensitivity with known-bad/no-op witnesses. Distinguish expected assertion failures from collection/setup/runner errors. If acceptance tests cannot be made executable against the actual project, stop and replan rather than claiming readiness. See I02 `ADMISSION` and `acceptance/tests/README.md`.
+Before DPI engine behavior starts, run the accepted CI closure, inspect collection/setup, distinguish expected no-op assertion failures from infrastructure errors, and establish the planned producer/caller witness sensitivity. If tests cannot be executed or results inspected, keep I02 blocked rather than claiming readiness. See I02 `ADMISSION` and `acceptance/tests/README.md`.
 
 ## Planning authority and records
 

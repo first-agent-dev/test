@@ -57,7 +57,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertTrue(set(mapped_cts).issubset(set(ct_ids)), "test maps to unknown CT")
         self.assertEqual(set(mapped_cts), set(ct_ids), "a CT has no acceptance test")
         for test_id, _, selector in test_rows:
-            self.assertRegex(selector, r"^\./gradlew :[\w-]+:[\w]+ --tests '[\w.]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+'$", test_id)
+            self.assertRegex(selector, r"^(?:\./gradlew|gradle) :[\w-]+:[\w]+ --tests '[\w.]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+'$", test_id)
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
         for ct_id in ct_ids:
             self.assertIsNotNone(

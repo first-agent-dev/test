@@ -1,10 +1,10 @@
 # Acceptance test index and execution state
 
-## Current state: product acceptance is BLOCKED / NOT RUN
+## Current state: CI bootstrap created; product acceptance closure NOT RUN
 
-The current git checkout is a planning repository. It has no Android Gradle project, app module, manifest, product source, Android test source set, device harness or `gradlew`. Therefore no product-level test selector is currently executable here. I02 lists exact **proposed** Gradle class/method selectors and explicitly blocks implementation admission until they are verified against the real app checkout and test runner.
+The checked-out tree now has a minimal Android Gradle app shell, unit and instrumentation acceptance source, plus GitHub Actions CI and tag-release workflows. Arena itself still lacks a local JDK/Gradle/Android SDK/emulator; GitHub-hosted Actions is the approved execution runner. No workflow run has yet confirmed the Gradle version, selector collection, emulator boot, or expected-red feature behavior. Thus selectors are source-defined but not yet execution-closed; I02 DPI production work remains blocked until run evidence is inspected.
 
-The only executable tests in this directory now check the planning artifacts themselves. They do not prove Android behavior, app composition, a device, Telegram, YouTube, provider behavior or release readiness.
+The documentation-plan tests remain separate. They do not prove Android behavior, app composition, a device, Telegram, YouTube, provider behavior or release readiness.
 
 ## Planning-artifact test
 

@@ -27,14 +27,14 @@ TG bridge/runtime, automatic evolution/monitor/autoswitch, remote update deliver
 
 ## Constraints and current state
 
-- `minSdk 28`; release ABI `arm64-v8a`, CI/emulator ABI `x86_64`; `targetSdk` latest stable at implementation/release. Lock `applicationId` before app scaffold.
+- `minSdk 28`; release ABI `arm64-v8a`, CI/emulator ABI `x86_64`; target/compile SDK 37 (latest stable at implementation start); `applicationId` is fixed as `io.github.firstagentdev.byezapret`. Android Gradle Plugin 9.5.1 / Gradle 9.6.0 / JDK 17 are the initial pinned toolchain; CI run must validate compatibility.
 - Keep the existing Q3/Q18 policy: last-good first; without it neutral/no-desync TUN + “bypass unconfirmed”; bounded search belongs to I04.
 - Candidate stop/start is serial and DPI-only. Snapshot before disruption, restore on all exits, no probe-to-TUN recursion. The initial configurable candidate/rollback targets are 20s + 20s; I04 must use measured target-device timings and set the release ceiling.
 - Strategy and hostlist inputs are structured/versioned data. No imported shell strings. Domain-only V1.
 
 ## Admission — BLOCKED
 
-The checked-out repository has no Android project or executable test infrastructure (`:app`, Gradle wrapper/build files, manifest, app source, acceptance runner and device harness are absent). Proposed selectors below are **planning contracts**, not existing tests or evidence. Do not start production implementation in this workspace. At admission, verify the actual app checkout, source set, Android Gradle Plugin/JUnit runner, package namespace and SDK/device setup; lock applicationId; create these tests first in that actual project; run collection/setup and a known-bad witness; only then admit the matching production slice. A selector that does not resolve, zero tests, a skip, setup error, or inability to demonstrate sensitivity is ERROR/BLOCKED, never PASS. Do not relabel a planned selector as an executable test until verified in the real checkout.
+Arena has no local Android toolchain, but the Gradle app shell, exact test sources, and GitHub Actions CI/CD workflows have now been created. User approved GitHub-hosted Actions and Actions API permission is available; no workflow run has yet been inspected. App identity is ByeZapret / `io.github.firstagentdev.byezapret`, target API 37. The Gradle and emulator selectors below are now backed by test source but remain execution-unverified until the first run confirms collection/setup. Do not implement the DPI engine until the named tests collect, the shell/no-op witness produces only expected assertion failures for feature behavior, and the CI job/result is inspectable. A selector mismatch, zero tests, skip, setup error, or inability to demonstrate sensitivity is ERROR/BLOCKED, never PASS.
 
 Planned test package for the future app acceptance suite: `dev.firstagent.androidbypass.acceptance` (test package only; does not decide app `applicationId`). Proposed Gradle selectors are exact class-and-method selectors, to be confirmed against the runner before admission.
 
@@ -58,6 +58,11 @@ EVIDENCE: TEST_REQUIRED
 ### INV7 — Honest Android VPN lifecycle
 
 TEXT: VPN mode requires Android consent; revoke/process interruption is reflected in UI and does not leave a falsely healthy or silently stranded TUN.
+EVIDENCE: TEST_REQUIRED
+
+### INV8 — CI is deterministic and release is gated
+
+TEXT: The PR CI executes concrete JVM and emulator tests using the approved JDK/Gradle/Android SDK; test-selector mismatch or zero collected tests blocks the check. CI claims only the environment it actually ran.
 EVIDENCE: TEST_REQUIRED
 
 ## Scenarios
@@ -84,17 +89,37 @@ CT-ID[]: [CT-I02-S3.1, CT-I02-S3.2]
 
 | TEST-ID | CT-ID (exactly one) | Exact planned selector / command | Evidence level |
 |---|---|---|---|
-| TEST-I02-1.1 | CT-I02-S1.1 | `./gradlew :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest.startProxyAndCompleteRealSocksRequest'` | App caller + on-device engine + real local test-server request |
-| TEST-I02-1.2 | CT-I02-S1.2 | `./gradlew :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest.rejectInvalidStrategyAndKeepLastGood'` | Real settings/import caller + persisted active config; invalid/no-op witness |
-| TEST-I02-2.1 | CT-I02-S2.1 | `./gradlew :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.grantStartTrafficAndRevoke'` | Android VPN consent/revoke + TUN traffic on emulator/device |
-| TEST-I02-3.1 | CT-I02-S3.1 | `./gradlew :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.composeDomainsAndRejectUnsupportedEntries'` | Real settings/import caller; domain-only composition and malformed/CIDR rejection |
-| TEST-I02-3.2 | CT-I02-S3.1 | `./gradlew :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.httpProbeCannotClaimYoutubePlayback'` | Real result UI; ordinary HTTP/TLS success cannot promote a video capability |
-| TEST-I02-3.3 | CT-I02-S3.2 | `./gradlew :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath'` | Candidate UI caller + engine lifecycle; success/failure/cancel/timeout/process-recreation fault injection |
-| TEST-I02-3.4 | CT-I02-S3.2 | `./gradlew :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.blockNextCandidateUntilRecoveryCompletes'` | Real candidate UI caller; overlapping candidate/recovery edge rejected |
+| TEST-I02-CI.1 | CT-I02-CI.1 | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.applicationIdMatchesApprovedIdentity'` | Pinned GitHub-hosted JVM task; stable package identity |
+| TEST-I02-CI.2 | CT-I02-CI.1 | `gradle :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest.mainActivityLaunchesAndShowsProductName'` | Android 17 emulator + installed app launch |
+| TEST-I02-1.1 | CT-I02-S1.1 | `gradle :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest.startProxyAndCompleteRealSocksRequest'` | App caller + on-device engine + real local test-server request |
+| TEST-I02-1.2 | CT-I02-S1.2 | `gradle :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest.rejectInvalidStrategyAndKeepLastGood'` | Real settings/import caller + persisted active config; invalid/no-op witness |
+| TEST-I02-2.1 | CT-I02-S2.1 | `gradle :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.grantStartTrafficAndRevoke'` | Android VPN consent/revoke + TUN traffic on emulator/device |
+| TEST-I02-3.1 | CT-I02-S3.1 | `gradle :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.composeDomainsAndRejectUnsupportedEntries'` | Real settings/import caller; domain-only composition and malformed/CIDR rejection |
+| TEST-I02-3.2 | CT-I02-S3.1 | `gradle :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.httpProbeCannotClaimYoutubePlayback'` | Real result UI; ordinary HTTP/TLS success cannot promote a video capability |
+| TEST-I02-3.3 | CT-I02-S3.2 | `gradle :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath'` | Candidate UI caller + engine lifecycle; success/failure/cancel/timeout/process-recreation fault injection |
+| TEST-I02-3.4 | CT-I02-S3.2 | `gradle :app:connectedDebugAndroidTest --tests 'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.blockNextCandidateUntilRecoveryCompletes'` | Real candidate UI caller; overlapping candidate/recovery edge rejected |
 
 No acceptance test above has been collected or run in this planning-only checkout. See `../acceptance/tests/README.md` for closure rules and execution-record requirements.
 
 ## Slices
+
+## SLICE-I02-0: Android project and acceptance-first CI bootstrap
+
+INTENT: Turn the planning-only repository into a buildable Android test target and establish observable PR CI before DPI behavior. Use the selected app identity and current stable API/toolchain; run named JVM and emulator selectors. This slice is infrastructure and a minimal app shell only—not DPI completion.
+DEPENDENCIES: Q12 identity confirmed; GitHub-hosted Actions and Actions/Checks permissions confirmed; Android 17 platform/build tools available on hosted runner.
+PRODUCTION PRODUCER: Gradle Android app configuration and `.github/workflows/android-ci.yml`.
+REAL CALLER / EDGE: GitHub push/PR event invokes exact Gradle commands; emulator launches installed `ByeZapret` shell. Missing test selectors, a changed applicationId or broken Activity launch must fail the required check.
+
+CONTRACTS:
+- CT-I02-CI.1 [FUNCTIONAL] INV: INV8 — CI uses pinned JDK 17 / Gradle 9.6.0 / AGP 9.5.1 / Android SDK 37; runs the exact identity and emulator-launch tests and uploads test reports. An unmatched selector, skip or zero tests is not green. CI evidence is limited to its JVM/emulator environment.
+
+KILL-TARGETS:
+- CT-I02-CI.1 | TEST-I02-CI.1 / TEST-I02-CI.2 | SITE: remove the referenced test selector from the workflow or alter the applicationId/activity launch; the exact Gradle task or assertion must fail, not report a vacuous success.
+
+STEP-EXIT-CHECKS:
+- CHECK-I02-CI.1 | STEP: STEP-I02-CI.1 | TEST-ID[]: [TEST-I02-CI.1, TEST-I02-CI.2]
+
+- [ ] STEP-I02-CI.1: Create the minimal Gradle app shell, acceptance harness and PR workflow; trigger CI and inspect reports for exact collection. Feature acceptance tests may be assertion-red against the intentionally inert shell; collection/setup/runner errors are not acceptable. EXIT-CHECK: CHECK-I02-CI.1.
 
 ## SLICE-I02-1: User-started validated Proxy path
 

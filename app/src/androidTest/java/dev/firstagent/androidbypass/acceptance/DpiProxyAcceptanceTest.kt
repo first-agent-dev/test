@@ -1,0 +1,156 @@
+package dev.firstagent.androidbypass.acceptance
+
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import io.github.firstagentdev.byezapret.MainActivity
+import io.github.firstagentdev.byezapret.R
+import java.io.BufferedReader
+import java.io.Closeable
+import java.io.IOException
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.SocketTimeoutException
+import java.nio.charset.StandardCharsets
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class DpiProxyAcceptanceTest {
+    @Test
+    fun startProxyAndCompleteRealSocksRequest() {
+        HttpFixture().use { fixture ->
+            ActivityScenario.launch(MainActivity::class.java).use {
+                onView(withId(R.id.start_proxy_button)).perform(click())
+
+                val response = try {
+                    Socks5Client.get("127.0.0.1", 1080, fixture.port)
+                } catch (_: IOException) {
+                    null
+                }
+                assertNotNull(
+                    "Tapping Start Proxy must create a SOCKS5 path that completes a real HTTP request",
+                    response,
+                )
+                assertTrue(response.orEmpty().contains("HTTP/1.1 200 OK"))
+                assertTrue(response.orEmpty().endsWith("fixture-ok"))
+
+                onView(withId(R.id.stop_proxy_button)).perform(click())
+                assertTrue("Stop Proxy must release the listener", awaitPortClosed("127.0.0.1", 1080))
+            }
+        }
+    }
+
+    private fun awaitPortClosed(host: String, port: Int): Boolean {
+        val deadline = System.nanoTime() + 3_000_000_000L
+        while (System.nanoTime() < deadline) {
+            val socket = Socket()
+            try {
+                socket.connect(InetSocketAddress(host, port), 150)
+                Thread.sleep(50)
+            } catch (_: IOException) {
+                return true
+            } finally {
+                runCatching { socket.close() }
+            }
+        }
+        return false
+    }
+}
+
+private class HttpFixture : Closeable {
+    private val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+    private val worker = Thread {
+        runCatching {
+            server.accept().use { client ->
+                client.soTimeout = 2_000
+                val reader = BufferedReader(InputStreamReader(client.getInputStream(), StandardCharsets.US_ASCII))
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                val response = "HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\nfixture-ok"
+                client.getOutputStream().apply {
+                    write(response.toByteArray(StandardCharsets.US_ASCII))
+                    flush()
+                }
+            }
+        }
+    }.apply {
+        name = "byezapret-http-fixture"
+        isDaemon = true
+        start()
+    }
+
+    val port: Int = server.localPort
+
+    override fun close() {
+        runCatching { server.close() }
+        worker.join(500)
+    }
+}
+
+private object Socks5Client {
+    fun get(host: String, proxyPort: Int, fixturePort: Int): String {
+        val socket = connectEventually(host, proxyPort)
+        socket.use { client ->
+            client.soTimeout = 3_000
+            val input = client.getInputStream()
+            val output = client.getOutputStream()
+
+            output.write(byteArrayOf(0x05, 0x01, 0x00))
+            output.flush()
+            assertEquals(listOf(0x05, 0x00), readFully(input, 2).map { it.toInt() and 0xff })
+
+            val address = InetAddress.getByName("127.0.0.1").address
+            output.write(byteArrayOf(0x05, 0x01, 0x00, 0x01) + address + byteArrayOf(
+                ((fixturePort ushr 8) and 0xff).toByte(),
+                (fixturePort and 0xff).toByte(),
+            ))
+            output.flush()
+            val reply = readFully(input, 10)
+            assertEquals("SOCKS5 CONNECT must be accepted", 0, reply[1].toInt() and 0xff)
+
+            output.write(
+                "GET /health HTTP/1.1\r\nHost: fixture\r\nConnection: close\r\n\r\n"
+                    .toByteArray(StandardCharsets.US_ASCII),
+            )
+            output.flush()
+            return input.readBytes().toString(StandardCharsets.US_ASCII)
+        }
+    }
+
+    private fun connectEventually(host: String, port: Int): Socket {
+        val deadline = System.nanoTime() + 4_000_000_000L
+        var lastFailure: IOException? = null
+        while (System.nanoTime() < deadline) {
+            val socket = Socket()
+            try {
+                socket.connect(InetSocketAddress(host, port), 200)
+                return socket
+            } catch (failure: IOException) {
+                lastFailure = failure
+                runCatching { socket.close() }
+                Thread.sleep(75)
+            }
+        }
+        throw IOException("SOCKS5 listener did not become available on $host:$port", lastFailure)
+    }
+
+    private fun readFully(input: InputStream, length: Int): ByteArray {
+        val bytes = ByteArray(length)
+        var offset = 0
+        while (offset < length) {
+            val count = input.read(bytes, offset, length - offset)
+            if (count < 0) throw SocketTimeoutException("SOCKS5 response ended before $length bytes")
+            offset += count
+        }
+        return bytes
+    }
+}

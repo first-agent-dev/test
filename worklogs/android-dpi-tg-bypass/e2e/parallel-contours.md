@@ -1,6 +1,6 @@
 # E2E runbook: Telegram + YouTube concurrently
 
-Status: PLANNED / NOT RUN — no Android app checkout, test runner or device/provider result is present in this workspace. Rows below are run scenarios, not executable TEST-IDs. On activation, map each required scenario to explicit CT and TEST-ID in the active increment; do not infer coverage from this runbook alone.
+Status: PLANNED / NOT RUN — an app shell and CI runner configuration exist, but no target-device/provider result or workflow execution is present yet. Rows below are run scenarios, not executable TEST-IDs. On activation, map each required scenario to explicit CT and TEST-ID in the active increment; do not infer coverage from this runbook alone.
 
 ## Setup to record per run
 

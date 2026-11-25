@@ -25,7 +25,7 @@ Cloud account/telemetry, remote executable configuration, silent VPN replacement
 
 ## Dependencies and current state
 
-Requires I02–I04 real seams and stable configuration schema. `applicationId` must be selected before scaffold. Q23 settings boundary is decided; UI/test selectors and hard bounds must be refined before implementation. This planning checkout contains no Android app, settings store, tests, build or release artifact. I05 is OUTLINED and not admitted.
+Requires I02–I04 real seams and stable configuration schema. `applicationId` is fixed as `io.github.firstagentdev.byezapret`. Q23 settings boundary is decided; UI/test selectors and hard bounds must be refined before implementation. Initial GitHub Actions CI/tag-release workflows were bootstrapped in I02; I05 owns final validation of signed release publishing, settings, device matrix and deployment gates. I05 remains OUTLINED and is not admitted until I02–I04 close.
 
 ## Invariants to preserve
 

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/app_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/dpi_proxy_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/dpi_proxy_title"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/proxy_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/proxy_stopped" />
+
+        <Button
+            android:id="@+id/start_proxy_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/start_proxy" />
+
+        <Button
+            android:id="@+id/stop_proxy_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/stop_proxy" />
+
+        <EditText
+            android:id="@+id/strategy_json_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:hint="@string/strategy_json_hint"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="3" />
+
+        <Button
+            android:id="@+id/import_strategy_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/import_strategy" />
+
+        <TextView
+            android:id="@+id/active_strategy_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/active_strategy_default" />
+
+        <TextView
+            android:id="@+id/validation_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/validation_error_empty" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ByeZapret</string>
+    <string name="dpi_proxy_title">DPI-прокси</string>
+    <string name="start_proxy">Запустить прокси</string>
+    <string name="stop_proxy">Остановить прокси</string>
+    <string name="proxy_stopped">Прокси остановлен</string>
+    <string name="strategy_json_hint">JSON стратегии</string>
+    <string name="import_strategy">Проверить и импортировать</string>
+    <string name="active_strategy_default">Текущая конфигурация: neutral-default</string>
+    <string name="invalid_strategy_format">Стратегия отклонена: неверный формат</string>
+    <string name="validation_error_empty" />
+</resources>

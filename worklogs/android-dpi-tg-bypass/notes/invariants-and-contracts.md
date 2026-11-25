@@ -65,6 +65,12 @@ VPN start requires Android consent; revoke and process/lifecycle interruptions a
 
 Catches: zombie TUN, silent restart, unconsented autostart or stale health display.
 
+### INV8 — CI is deterministic and release is gated
+
+Changes are checked by the approved GitHub-hosted runner with pinned JDK/Gradle/Android SDK inputs; required JVM and emulator acceptance selectors must execute rather than skip or collect zero tests. Release jobs run only through the explicit release trigger, require a configured signing identity, publish only the signed verified artifact, and report checksums/provenance. CI does not claim carrier/device/E2E coverage it did not run.
+
+Catches: green build-only claims, untested release artifacts, missing/skip-only test execution, or a release job silently publishing unsigned APKs.
+
 ## Traceability and evidence rules
 
 - Increment files own all CT contracts and acceptance mapping. Each CT has one type (`FUNCTIONAL`, `CONSTRAINT`, or `PRESERVATION`) and exactly one `INV:`.

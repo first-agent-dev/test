@@ -287,3 +287,37 @@ E55  FACT  Documentation-plan checks executed from repository root: three exact 
     and trailing-whitespace scan passed for 19 Markdown files. These checks validate planning
     artifacts only; Android product acceptance, build, integration, device and deployment are
     NOT RUN because their project/runner is absent. [commands in session 2026-11-25]
+E56  FACT  Implementation environment inspected after user requested ByeZapret app work: repository
+    contains only planning docs and acceptance-plan checks; host has no Java/Javac, Gradle or
+    wrapper, Android SDK/adb/sdkmanager, CMake/NDK, emulator, or Docker; no cached Gradle/SDK
+    installation was found. Repository is private `first-agent-dev/test`; `gh repo view` reports
+    admin permission, but `gh workflow list` returned HTTP 403 “Resource not accessible by
+    integration”, so workflow status/Actions API cannot currently be inspected through this
+    connection. No Android production code or CI workflow created before resolving acceptance,
+    toolchain and identity blockers. [functions.bash environment and gh inspection]
+E57  DECIDED  User selected ByeZapret as app display name and requested serial increment closure.
+    I01 remains complete as a docs-only historical increment; I02 is sole active increment;
+    I03 admission must wait for I02 completion, then I04 waits for I03 and I05 for I04. Q12
+    applicationId value is still unselected and remains a pre-scaffold blocker. [user response;
+    roadmap.md, notes/open-questions.md]
+E58  DECIDED  User confirmed app identity: display name ByeZapret, applicationId
+    `io.github.firstagentdev.byezapret`; user approved GitHub-hosted Actions as Android
+    execution runner. This resolves Q12 identity, but does not remove the admission block:
+    Arena lacks local JDK/Android SDK/Gradle and Actions API results are not accessible
+    through the current integration. Keep I02 active and I03 strictly gated on I02 completion.
+    [user response; notes/open-questions.md, roadmap.md, increment-02]
+E59  DECIDED  At implementation start the latest stable Android API is 37. Selected compileSdk /
+    targetSdk 37 with minSdk 28, arm64-v8a release and x86_64 CI. Initial build tools are
+    AGP 9.5.1, Gradle 9.6.0, JDK 17; validate the combination on GitHub Actions before
+    product code. Sources: Android Developers Android 17 SDK setup
+    `https://developer.android.com/about/versions/17/setup-sdk`, behavior changes
+    `https://developer.android.com/about/versions/17/behavior-changes-17`, and AGP 9.5 release
+    notes `https://developer.android.com/build/releases/agp-9-5-0-release-notes` (accessed
+    2026-11-25). Android 17 local-network and loopback behavior must remain a target-device
+    acceptance concern, not an assumed permission exemption. [Q4]
+E60  FACT  User approved GitHub-hosted Actions and refreshed Actions permissions; `gh workflow
+    list` / `gh run list` now succeed and show no existing workflows/runs. Added initial Gradle
+    Android shell with selected identity, JVM/instrumentation acceptance sources, pinned PR CI
+    workflow and tag-only signed-release workflow. These are test/setup scaffolding only; no
+    DPI engine or working Proxy behavior has been implemented, and no Android test/build has
+    run yet. [functions.bash, app/, .github/workflows/]
