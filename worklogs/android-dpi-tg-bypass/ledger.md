@@ -400,3 +400,21 @@ E66  CHANGE  Added `.github/scripts/summarize_android_test_results.py` and wired
     Validated locally against the committed run XML: 3 collected / 1 pass / 2 fail / 0 error / 0
     skipped. [functions.write_file, .github/workflows/android-ci.yml,
     .github/scripts/summarize_android_test_results.py]
+E67  FACT  Run `45683879707` repeated both acceptance assertion failures on the same app
+    source; its archived report records 3 selected / 1 pass / 2 fail / 0 errors / 0 skipped.
+    A later pre-fix run `45685298693` completed failure in the acceptance step; Actions log and
+    report download returned EOF during this session, so its individual test counts were not
+    independently inspected. The JVM/lint/build job passed on that run.
+    [android-emulator-reports-45683879707.zip, gh run view 45685298693]
+E68  CHANGE  Implemented an explicit loopback-only SOCKS5 CONNECT listener on 127.0.0.1:1080
+    with no-auth negotiation, IPv4/domain/IPv6 destinations, TCP forwarding and Stop/lifecycle
+    shutdown. Wired Start/Stop controls and visible status. Strategy import now surfaces malformed
+    JSON with the existing localized error and does not alter the last-good label. Existing
+    acceptance tests/assertions were not changed. Commit `1042ce6`; awaiting emulator CI.
+    [.github/workflows/android-ci.yml, app/src/main/kotlin/io/github/firstagentdev/byezapret/]
+E69  CHANGE  Limited Android CI push/PR triggers to workflow/scripts/actions, app, Gradle
+    wrapper/config and root Gradle settings/build files so unrelated documentation/archive-only
+    commits do not cancel or rerun emulator work. Local plan-consistency suite passed (4 tests),
+    `git diff --check` passed; local Android build could not run because this workspace has no
+    Java/Gradle installation. [`.github/workflows/android-ci.yml`,
+    `python3 worklogs/android-dpi-tg-bypass/acceptance/tests/test_plan_consistency.py`]
