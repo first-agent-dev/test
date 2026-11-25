@@ -14,6 +14,10 @@ EXPECTED = {
 }
 
 
+def escape_command_data(value: str) -> str:
+    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
 def main() -> int:
     report_root = Path(sys.argv[1] if len(sys.argv) > 1 else "app/build/outputs/androidTest-results/connected")
     xml_files = sorted(report_root.rglob("TEST-*.xml")) if report_root.exists() else []
@@ -55,9 +59,13 @@ def main() -> int:
 
     for (class_name, method), outcome, detail in cases:
         summary.append(f"- **{outcome}** `{class_name}#{method}`")
-        if detail:
-            first_line = detail.splitlines()[0].strip()
+        first_line = detail.splitlines()[0].strip() if detail else ""
+        if first_line:
             summary.append(f"  - {first_line}")
+        # Keep per-test outcomes available through the Actions Checks API as annotations,
+        # even when the runner's artifact/log download endpoint is unavailable.
+        annotation = escape_command_data(f"{outcome} {class_name}#{method}: {first_line}")
+        print(f"::notice title=Android instrumentation result::{annotation}")
 
     if not xml_files:
         errors.append(f"No instrumentation XML reports found under `{report_root}`.")

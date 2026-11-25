@@ -418,3 +418,13 @@ E69  CHANGE  Limited Android CI push/PR triggers to workflow/scripts/actions, ap
     `git diff --check` passed; local Android build could not run because this workspace has no
     Java/Gradle installation. [`.github/workflows/android-ci.yml`,
     `python3 worklogs/android-dpi-tg-bypass/acceptance/tests/test_plan_consistency.py`]
+E70  GAP  Run `45686689137` passed JVM/lint/build but failed the exact Android acceptance
+    selector step. The workflow summarizer and report upload succeeded; run log/artifact retrieval
+    returned EOF, and check annotations only expose the generic Gradle process failure. Thus the
+    exact per-test outcomes for commit `237c1bf` are not yet available in this session.
+    [.github/workflows/android-ci.yml, gh run view/check-runs 45686689137]
+E71  CHANGE  Added per-test `::notice` annotations to the instrumentation summarizer, preserving
+    its exact-selector/error enforcement, so names/outcomes and first-line assertion details can
+    be fetched from the GitHub Checks API when Actions log/artifact storage is unreachable.
+    Validated output locally using run `45683879707` XML (same expected selector set); fresh CI
+    verification pending. [`.github/scripts/summarize_android_test_results.py`]
