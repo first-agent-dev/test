@@ -6,6 +6,8 @@ The app now has an explicit Start/Stop loopback SOCKS5 CONNECT server, and malfo
 
 The documentation-plan tests remain separate. They do not prove Android behavior, app composition, a device, Telegram, YouTube, provider behavior or release readiness.
 
+Q24 now has a test-first Android contract for wrong-revision/forbidden-option rejection, ordered typed-preset import with listener stopped, and a real request after explicit start through pinned ByeDPI. The new selectors are in the I02 increment and `e2e/dpi-custom-presets.md`; they have not yet run in Actions. The current app shell is expected to fail feature assertions, but selector collection and compilation must succeed before any production changes.
+
 ## Planning-artifact test
 
 - `TEST-I01-1.1` — historical docs-artifact gate. Selector: `python3 worklogs/android-dpi-tg-bypass/acceptance/tests/test_plan_consistency.py PlanConsistency.test_historical_research_artifacts_present`.

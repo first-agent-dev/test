@@ -457,3 +457,36 @@ E75  FACT  Updated I02 and roadmap admission wording to reflect run `45690027635
     changed; producer-removal and caller/EDGE kill-checks remain NOT RUN pending the admission
     contract. [roadmap.md, increments/increment-02-dpi-contour-foundation.md,
     acceptance/tests/README.md, open-questions.md Q24]
+E76  FACT/GAP  User resolved Q24 in favor of app-owned typed/versioned JSON, a strict allowlist
+    derived from pinned ByeDPI and engine-side validation; ordered user-authored presets are
+    desirable and must not import shell strings. Audited ByeDPI tag v0.17.3 at
+    7efde1b1296eaaa187b70e951894dde17527489c (MIT): CLI parsing is inside `main()` and valid
+    parsing continues through initialization to `run(&params.laddr)`; no parse-only API was found.
+    `parse_offset()` returns success if `strtol()` consumes no numeric prefix (e.g. a nonnumeric
+    position), so the upstream parser alone is not a sufficient strict schema oracle. The options
+    include listener/daemon/transparent and file-backed parameters that must be excluded from the
+    app allowlist. Exact per-parameter schema/allowlist, a no-listener native validator, and its
+    acceptance tests remain unresolved; no product implementation or tests were changed. I02
+    remains BLOCKED. [Q24, `/tmp/byedpi-v0173/main.c`, `/tmp/byedpi-v0173/params.h`,
+    I02 admission]
+E77  CHANGE/TEST-PLAN  Completed the v0.17.3 CLI option classification: parsed all 49 names in
+    `options[]`, classified all 12 allowed and 37 excluded with no unclassified names. Recorded
+    typed V1 schema, exact flag/value types and app bounds, ordered split/TLS-record rules, and
+    explicit exclusions in Q24. Added TEST-I02-1.3 through 1.5, CT-I02-S1.3, two Android preset
+    acceptance methods, an imported-preset real-request selector, CI filters/summarizer entries,
+    and `e2e/dpi-custom-presets.md`. Documented the native file/build/release scope and the
+    candidate `--version` parse exit; native state reset and clean validate-then-start remain
+    unproven. Plan consistency passed (4 checks), Python byte-compilation and `git diff --check`
+    passed; a synthetic six-case XML verified summarizer collection rules only. Android/NDK
+    acceptance was NOT RUN because Java/Gradle/Android SDK are absent locally; no source compile,
+    Actions result, or kill-check result is claimed. Production code is unchanged and I02 stays
+    BLOCKED. [Q24, I02 admission/CTs, app/src/androidTest, `.github/workflows/android-ci.yml`,
+    `.github/scripts/summarize_android_test_results.py`, `e2e/dpi-custom-presets.md`]
+E78  TEST  Final local doc/selector gates pass: `test_plan_consistency.py` ran 4/4; Python
+    byte-compilation and `git diff --check` passed. A source-table cross-check proves every one
+    of ByeDPI v0.17.3's 49 CLI options is classified exactly once (12 allowlisted, 37 excluded).
+    A synthetic XML fixture exercises the summarizer's exact 6-case collection contract only; it
+    is not Android test evidence. Java, Gradle and CMake are absent locally, so the new Android
+    selectors have not compiled/collected/run in Actions. No production code, native dependency,
+    source build or kill-check result is claimed. [test_plan_consistency.py, Q24,
+    `.github/workflows/android-ci.yml`, `.github/scripts/summarize_android_test_results.py`]

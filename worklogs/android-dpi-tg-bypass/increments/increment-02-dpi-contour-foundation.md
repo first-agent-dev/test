@@ -34,9 +34,21 @@ TG bridge/runtime, automatic evolution/monitor/autoswitch, remote update deliver
 
 ## Admission — BLOCKED
 
-CI admission prerequisites are now verified on GitHub-hosted Actions: run `45690027635` (commit `151210e`) passed the JVM/lint/build and API 37 emulator jobs, with all three currently selected instrumentation methods reported PASS. The selectors are collected and reports are summarized. This does not admit DPI-engine work: the current SOCKS implementation is a direct TCP forwarder, not ByeDPI/HEV, and the strategy importer accepts any JSON object rather than a defined supported schema. The planned producer-removal and real-caller/EDGE bypass witnesses are also not recorded as executed. Keep I02 BLOCKED until Q24 defines the supported strategy data contract, the Slice 1 acceptance closure distinguishes the real engine path from a direct-forwarding no-op, both negative witnesses are run and recorded, and pinned engine dependency/source review is complete. A selector mismatch, zero tests, skip, setup error, or inability to demonstrate sensitivity is ERROR/BLOCKED, never PASS. CI evidence is emulator-only; it does not satisfy target-device evidence.
+CI admission prerequisites are now verified on GitHub-hosted Actions: run `45690027635` (commit `151210e`) passed the JVM/lint/build and API 37 emulator jobs, with all three currently selected instrumentation methods reported PASS. The selectors are collected and reports are summarized. This does not admit DPI-engine work: the current SOCKS implementation is a direct TCP forwarder, not ByeDPI/HEV, and the strategy importer accepts any JSON object rather than a defined supported schema. Q24 now records the user's choice of app-owned typed/versioned JSON, a pinned-ByeDPI allowlist and engine-side validation, with user-authored typed presets desirable. The 12-option app allowlist, source bounds, exclusions and exact selectors are recorded. ByeDPI has no dedicated parse-only API; a trailing `--version` can exit the parser before `run()`, but `main()` mutates global parser state and this adapter/reset path is not yet implemented or tested. `parse_offset()` also accepts some nonnumeric input. The planned producer-removal and real-caller/EDGE bypass witnesses are not recorded as executed. Keep I02 BLOCKED until CI confirms the new selectors compile/collect and fail only at intended assertions, the native validation/reset seam passes validate-then-start and no-listener tests, the Slice 1 closure distinguishes real engine traffic from a direct-forwarding no-op, both negative witnesses are run and recorded, and pinned engine dependency/source review is complete. A selector mismatch, zero tests, skip, setup error, or inability to demonstrate sensitivity is ERROR/BLOCKED, never PASS. CI evidence is emulator-only; it does not satisfy target-device evidence.
 
-Planned test package for the future app acceptance suite: `dev.firstagent.androidbypass.acceptance` (test package only; does not decide app `applicationId`). Proposed Gradle selectors are exact class-and-method selectors, to be confirmed against the runner before admission.
+Planned test package for the app acceptance suite: `dev.firstagent.androidbypass.acceptance` (test package only; does not decide app `applicationId`). Exact selectors and the current-red test-first contract are listed below; GitHub Actions must confirm collection before production behavior changes.
+
+### Q24 native/build integration file scope (planned; no production edits in this test-first pass)
+
+The repository currently has no ByeDPI submodule, CMake target, JNI bridge or external-native-build configuration. To satisfy Q24 without treating the direct TCP forwarder as DPI, the later production slice must be explicitly limited to at least:
+
+- `.gitmodules` and `app/src/main/cpp/byedpi` gitlink pinned to tag `v0.17.3` / commit `7efde1b1296eaaa187b70e951894dde17527489c`; include the upstream MIT notice in APK-distributed license assets (for example `app/src/main/assets/licenses/BYEDPI-LICENSE.txt`) and preserve source attribution.
+- `app/src/main/cpp/CMakeLists.txt` compiling the pinned source set and `app/src/main/cpp/byezapret_jni.c` (typed allowlist defense, native validation/start/stop/state); build the upstream `main` under a non-conflicting symbol name so the bridge can call it.
+- `app/build.gradle.kts` for pinned NDK/CMake and release/emulator ABI filters; `.github/workflows/android-ci.yml` and `android-release.yml` for recursive submodule checkout, NDK/CMake installation and native build/test. Add `.gitmodules` to Android CI path filters so dependency-pin changes cannot bypass CI.
+- `app/src/main/kotlin/io/github/firstagentdev/byezapret/DpiEngine.kt` and `MainActivity.kt` for serialized validation/start/stop and truthful state; `Socks5ProxyServer.kt` must no longer be accepted as the DPI producer. Update `activity_main.xml`/`strings.xml` only for observable preset-order/engine state.
+- Android acceptance sources, `.github/scripts/summarize_android_test_results.py`, plan-consistency tests, this increment, Q24, E2E procedure and append-only ledger.
+
+The proposed validation seam is a native adapter around the pinned parser: call the parser with only generated allowlisted argv plus a terminal `--version` sentinel, which returns from the option loop before `get_default_ttl()`/`run()`; restore/reset `params` and getopt globals before any later engine start. Source audit confirms `ipv6_support()` opens/closes a socket but does not bind/connect; allowlisted parameters do not read files or daemonize. This is not yet implementation proof: native tests must establish parser result, clean state across validate-then-start, no listener side effect, and strict rejection of malformed/canonicalization-bypass argv. The upstream permissive `parse_offset()` means typed app validation and native allowlist checks remain mandatory.
 
 ## Invariants
 
@@ -71,7 +83,7 @@ EVIDENCE: TEST_REQUIRED
 PATH: User selects a validated strategy and Proxy mode; app starts the engine; a real SOCKS client sends an HTTP request through it and observes the response.
 TRIGGER: User taps Start Proxy.
 OUTCOME: UI reports the actual running state; the request completes through the configured listener; stopping the contour releases it.
-CT-ID[]: [CT-I02-S1.1, CT-I02-S1.2]
+CT-ID[]: [CT-I02-S1.1, CT-I02-S1.2, CT-I02-S1.3]
 
 ### SCN-I02-2 — Start and revoke VPN mode
 PATH: User selects VPN mode, grants Android consent, sends a request through the TUN path, then revokes VPN permission.
@@ -92,7 +104,10 @@ CT-ID[]: [CT-I02-S3.1, CT-I02-S3.2]
 | TEST-I02-CI.1 | CT-I02-CI.1 | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.applicationIdMatchesApprovedIdentity'` | Pinned GitHub-hosted JVM task; stable package identity |
 | TEST-I02-CI.2 | CT-I02-CI.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName'` | Android 17 emulator + installed app launch |
 | TEST-I02-1.1 | CT-I02-S1.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest'` | App caller + on-device engine + real local test-server request |
-| TEST-I02-1.2 | CT-I02-S1.2 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectInvalidStrategyAndKeepLastGood'` | Real settings/import caller + persisted active config; invalid/no-op witness |
+| TEST-I02-1.2 | CT-I02-S1.2 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectInvalidStrategyAndKeepLastGood'` | Historical malformed-JSON selector; retain unchanged |
+| TEST-I02-1.3 | CT-I02-S1.2 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectWrongRevisionAndForbiddenFlagsWithoutReplacingLastGood'` | Real import UI; wrong schema/engine version/revision, unknown field, excluded `--port`, wrong JSON type, out-of-range offset and unsorted split/TLS-record offsets reject; last-good stays active |
+| TEST-I02-1.4 | CT-I02-S1.3 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importOrderedTypedPresetAndKeepListenerStopped'` | Real import caller; ByeDPI native validation accepts ordered typed operations without opening listener |
+| TEST-I02-1.5 | CT-I02-S1.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest'` | Real import + explicit Proxy start + pinned engine identity + HTTP request/response through engine |
 | TEST-I02-2.1 | CT-I02-S2.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#grantStartTrafficAndRevoke'` | Android VPN consent/revoke + TUN traffic on emulator/device |
 | TEST-I02-3.1 | CT-I02-S3.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries'` | Real settings/import caller; domain-only composition and malformed/CIDR rejection |
 | TEST-I02-3.2 | CT-I02-S3.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#httpProbeCannotClaimYoutubePlayback'` | Real result UI; ordinary HTTP/TLS success cannot promote a video capability |
@@ -130,14 +145,16 @@ REAL CALLER / EDGE: The app's local SOCKS listener consumed by the on-device acc
 
 CONTRACTS:
 - CT-I02-S1.1 [FUNCTIONAL] INV: INV1 — Explicit Proxy-mode start creates a usable SOCKS path without requesting VPN permission; a real request completes through the running engine, and explicit stop makes the path unavailable.
-- CT-I02-S1.2 [CONSTRAINT] INV: INV4 — Malformed/unsupported strategy input fails visibly, does not reach native start as empty/default args, and does not replace the previous valid configuration.
+- CT-I02-S1.2 [CONSTRAINT] INV: INV4 — Malformed, wrong-revision, unknown-field, non-allowlisted, wrong-typed or out-of-range preset input fails visibly, does not reach native start, and does not replace the previous valid configuration.
+- CT-I02-S1.3 [FUNCTIONAL] INV: INV4 — A valid user-authored typed preset is accepted only after the pinned ByeDPI validator accepts its exact ordered argv; validation does not open/bind the proxy listener, and the imported ordered preset remains the active last-good selection.
 
 KILL-TARGETS:
-- CT-I02-S1.1 | TEST-I02-1.1 | SITE: remove/bypass the app Start caller or native-start producer; test must fail to observe a successful request.
-- CT-I02-S1.2 | TEST-I02-1.2 | SITE: no-op validation / force malformed input to be accepted; test must observe rejection and preserved last-good.
+- CT-I02-S1.1 | TEST-I02-1.1 / TEST-I02-1.5 | SITE: remove/bypass the app Start caller or pinned-engine producer; the imported-preset request must fail to reach the fixture, or the asserted engine identity must be absent.
+- CT-I02-S1.2 | TEST-I02-1.2 / TEST-I02-1.3 | SITE: force JSON-only acceptance, ignore engine-revision mismatch, or allow `--port`; test must observe visible rejection and preserved last-good.
+- CT-I02-S1.3 | TEST-I02-1.4 | SITE: replace the native validator with unconditional success, reorder/drop a typed parameter, or accidentally start the listener during validation; test must detect the bad status/order or an open listener.
 
 STEP-EXIT-CHECKS:
-- CHECK-I02-1.1 | STEP: STEP-I02-1.1 | TEST-ID[]: [TEST-I02-1.1, TEST-I02-1.2]
+- CHECK-I02-1.1 | STEP: STEP-I02-1.1 | TEST-ID[]: [TEST-I02-1.1, TEST-I02-1.2, TEST-I02-1.3, TEST-I02-1.4, TEST-I02-1.5]
 
 - [ ] STEP-I02-1.1: Build the app-to-engine Proxy-mode path and explicit UI state. EXIT-CHECK: CHECK-I02-1.1.
 

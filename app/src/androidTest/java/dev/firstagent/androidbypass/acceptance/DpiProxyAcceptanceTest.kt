@@ -4,7 +4,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import java.io.BufferedReader
@@ -20,6 +24,7 @@ import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +51,38 @@ class DpiProxyAcceptanceTest {
 
                 onView(withId(R.id.stop_proxy_button)).perform(click())
                 assertTrue("Stop Proxy must release the listener", awaitPortClosed("127.0.0.1", 1080))
+            }
+        }
+    }
+
+    @Test
+    fun startProxyWithImportedPresetAndCompleteRealSocksRequest() {
+        HttpFixture().use { fixture ->
+            ActivityScenario.launch(MainActivity::class.java).use {
+                onView(withId(R.id.strategy_json_input))
+                    .perform(replaceText(DpiPresetFixtures.ORDERED), closeSoftKeyboard())
+                onView(withId(R.id.import_strategy_button)).perform(click())
+                onView(withId(R.id.active_strategy_label))
+                    .check(matches(withText(containsString("Custom ordered"))))
+
+                onView(withId(R.id.start_proxy_button)).perform(click())
+                onView(withId(R.id.proxy_status))
+                    .check(matches(withText(containsString("ByeDPI 0.17.3"))))
+
+                val response = try {
+                    Socks5Client.get("127.0.0.1", 1080, fixture.port)
+                } catch (_: IOException) {
+                    null
+                }
+                assertNotNull(
+                    "The imported custom preset must start the pinned ByeDPI engine and complete a real SOCKS request",
+                    response,
+                )
+                assertTrue(response.orEmpty().contains("HTTP/1.1 200 OK"))
+                assertTrue(response.orEmpty().endsWith("fixture-ok"))
+
+                onView(withId(R.id.stop_proxy_button)).perform(click())
+                assertTrue("Stop must release the engine listener", awaitPortClosed("127.0.0.1", 1080))
             }
         }
     }

@@ -75,12 +75,23 @@ class PlanConsistency(unittest.TestCase):
         connected_command = workflow.split(":app:connectedDebugAndroidTest", 1)[1].split("\n\n", 1)[0]
         self.assertNotIn("--tests", connected_command, "Gradle --tests is not an instrumentation-task selector")
         self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=", connected_command)
-        for method in (
+        methods = (
             "AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
             "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+            "DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
             "DpiConfigAcceptanceTest#rejectInvalidStrategyAndKeepLastGood",
-        ):
+            "DpiPresetAcceptanceTest#rejectWrongRevisionAndForbiddenFlagsWithoutReplacingLastGood",
+            "DpiPresetAcceptanceTest#importOrderedTypedPresetAndKeepListenerStopped",
+        )
+        summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
+        for method in methods:
+            class_name, method_name = method.split("#", 1)
             self.assertIn(method, connected_command, f"missing exact AndroidJUnitRunner filter: {method}")
+            self.assertIn(
+                f'("dev.firstagent.androidbypass.acceptance.{class_name}", "{method_name}")',
+                summarizer,
+                f"summarizer does not require: {method}",
+            )
 
 
 if __name__ == "__main__":
