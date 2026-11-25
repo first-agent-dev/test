@@ -158,9 +158,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: >-
             gradle --no-daemon :app:connectedDebugAndroidTest
-            --tests 'dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest.mainActivityLaunchesAndShowsProductName'
-            --tests 'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest.startProxyAndCompleteRealSocksRequest'
-            --tests 'dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest.rejectInvalidStrategyAndKeepLastGood'
+            '-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectInvalidStrategyAndKeepLastGood'
 
       - name: Upload emulator reports
         if: always()

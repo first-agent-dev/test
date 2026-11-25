@@ -57,13 +57,30 @@ class PlanConsistency(unittest.TestCase):
         self.assertTrue(set(mapped_cts).issubset(set(ct_ids)), "test maps to unknown CT")
         self.assertEqual(set(mapped_cts), set(ct_ids), "a CT has no acceptance test")
         for test_id, _, selector in test_rows:
-            self.assertRegex(selector, r"^(?:\./gradlew|gradle) :[\w-]+:[\w]+ --tests '[\w.]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+'$", test_id)
+            self.assertRegex(
+                selector,
+                r"^(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')$",
+                test_id,
+            )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
         for ct_id in ct_ids:
             self.assertIsNotNone(
                 re.search(rf"^- {re.escape(ct_id)} \| TEST-I02-[^|]+ \| SITE:", text, re.MULTILINE),
                 f"{ct_id} lacks a producer/EDGE kill target",
             )
+
+    def test_i02_android_workflow_uses_instrumentation_runner_filters(self):
+        workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
+        self.assertIn(":app:connectedDebugAndroidTest", workflow)
+        connected_command = workflow.split(":app:connectedDebugAndroidTest", 1)[1].split("\n\n", 1)[0]
+        self.assertNotIn("--tests", connected_command, "Gradle --tests is not an instrumentation-task selector")
+        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=", connected_command)
+        for method in (
+            "AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
+            "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+            "DpiConfigAcceptanceTest#rejectInvalidStrategyAndKeepLastGood",
+        ):
+            self.assertIn(method, connected_command, f"missing exact AndroidJUnitRunner filter: {method}")
 
 
 if __name__ == "__main__":

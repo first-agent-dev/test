@@ -370,3 +370,16 @@ E63  FACT  Run `45673918672` (user-provided logs) validates the API 37.0 package
     explicitly require hardware accel, use 4 emulator cores and disable metrics. This fail-fast
     mitigation awaits CI verification. [gh run 45673918672, user-provided emulator logs,
     https://github.com/reactivecircus/android-emulator-runner/blob/a421e43855164a8197daf9d8d40fe71c6996bb0d/README.md]
+E64  FACT  User-provided run `45675635767` logs confirm the emulator now boots and starts the
+    `connectedDebugAndroidTest` Gradle invocation. It then fails before tests are collected:
+    `Unknown command-line option '--tests'`. Gradle's `--tests` filter belongs to JVM `Test`
+    tasks, not Android's connected instrumentation task. Android's official command-line guide
+    documents `class`/`method` test-runner filters via instrumentation arguments; replaced CI
+    selectors with one `-Pandroid.testInstrumentationRunnerArguments.class=` argument containing
+    comma-separated `Class#method` selectors and corrected all planned instrumentation commands.
+    Updated plan-consistency tests to reject use of `--tests` for connected instrumentation.
+    Fresh Actions run required; selector collection and feature assertions are still unverified.
+    [https://developer.android.com/studio/test/command-line,
+    .github/workflows/android-ci.yml,
+    worklogs/android-dpi-tg-bypass/increments/increment-02-dpi-contour-foundation.md,
+    worklogs/android-dpi-tg-bypass/acceptance/tests/test_plan_consistency.py]

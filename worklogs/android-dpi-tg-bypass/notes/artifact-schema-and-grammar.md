@@ -62,7 +62,7 @@ Use the Android project's actual Gradle wrapper, module, plugin and configured r
 
 ```text
 ./gradlew :<verified-module>:connectedDebugAndroidTest \
-  --tests 'fully.qualified.acceptance.ClassName.exactMethodName'
+  -Pandroid.testInstrumentationRunnerArguments.class='fully.qualified.acceptance.ClassName#exactMethodName'
 ```
 
 or the corresponding configured JVM test task. The above shape is illustrative, not an existing command in this planning-only checkout. Before implementation admission, replace proposed selectors with verified exact selectors, collect them, execute the acceptance closure and establish test sensitivity. No wildcard-only mapping; no Python/pytest assumption. Hardware/manual tests need explicit run instructions and authoritative observed effects, a named reviewer where required, and an evidence record; they do not become executable merely by being written down.
