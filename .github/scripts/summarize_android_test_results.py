@@ -66,12 +66,16 @@ def main() -> int:
         if first_line:
             summary.append(f"  - {first_line}")
         # Keep per-test outcomes available through the Actions Checks API as annotations,
-        # even when the runner's artifact/log download endpoint is unavailable.
+        # even when the runner's artifact/log download endpoint is unavailable. Surface
+        # failing/error cases at error severity rather than burying them among notices.
         annotation = escape_command_data(f"{outcome} {class_name}#{method}: {first_line}")
-        print(f"::notice title=Android instrumentation result::{annotation}")
+        level = "error" if outcome in {"FAIL", "ERROR"} else "warning" if outcome == "SKIPPED" else "notice"
+        print(f"::{level} title=Android instrumentation result::{annotation}")
 
     if not xml_files:
         errors.append(f"No instrumentation XML reports found under `{report_root}`.")
+    if fail_count:
+        errors.append(f"{fail_count} instrumentation test(s) failed.")
     if len(cases) != len(EXPECTED) or actual_formatted != expected_formatted:
         missing = sorted(expected_formatted - actual_formatted)
         unexpected = sorted(actual_formatted - expected_formatted)
@@ -82,7 +86,7 @@ def main() -> int:
         errors.append(f"{error_count} instrumentation test(s) errored.")
     if len(actual_formatted) != len(cases):
         errors.append("Duplicate instrumentation test cases were reported.")
-    summary.extend(f"\n**Collection error:** {error}" for error in errors)
+    summary.extend(f"\n**CI gate:** {error}" for error in errors)
 
     text = "\n".join(summary) + "\n"
     print(text, end="")

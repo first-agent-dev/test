@@ -512,3 +512,25 @@ E80  TEST  Producer-removal sensitivity ran on commit `769473e` in Actions run
     loopback bind; real caller/EDGE bypass sensitivity is still NOT RUN and I02 remains BLOCKED.
     [Actions runs 45699739132 and 45701301075, Checks annotations; exact selectors;
     `Socks5ProxyServer.kt`]
+E81  FAILED/GAP  Caller-bypass mutant commit `68a894e` ran as Actions run `45702957247`, check
+    `139517527518`. The snapshot-generation action succeeded in 2m58s, but the selector step
+    failed after 8m23s: five Espresso UI methods, including the targeted real-SOCKS selector,
+    reported `RootViewWithoutFocusException`; only the app-title launch selector passed. This is
+    a cached-emulator focus/runner failure, not the targeted caller assertion, so it is NOT a
+    valid caller/EDGE sensitivity result and I02 stays BLOCKED. The cache was missed and not
+    saved because `actions/cache@v5`'s combined action post step is `success()`-only; the failed
+    job shows its post-cache step skipped. Workflow is being corrected to split restore/save,
+    save the generated snapshot before tests, and wake/dismiss keyguard before Espresso. No
+    acceptance selector/assertion was changed. [Actions run 45702957247, job/check
+    139517527518 and annotations; actions/cache v5 action.yml; android-ci.yml]
+E82  CHANGE/TEST  Corrected the emulator-cache workflow to use separate pinned cache restore/save
+    actions and save the clean snapshot immediately after successful generation, independent of
+    later acceptance-test outcome. Added explicit emulator wake/keyguard dismissal before the
+    unchanged six-selector command. Result summarization now emits `::error` for FAIL/ERROR,
+    `::warning` for SKIPPED, and returns nonzero when any collected test fails; summary labels
+    these as CI gates. Local YAML parse, exact selector-string comparison, plan consistency
+    (4/4), Python byte-compilation, `git diff --check`, and a synthetic six-case XML test of
+    exact collection, failing annotation, and nonzero failure gate passed. These are local
+    workflow/summarizer checks only; the updated workflow and caller-bypass mutation still need
+    a fresh hosted Actions run. [`.github/workflows/android-ci.yml`,
+    `.github/scripts/summarize_android_test_results.py`, `test_plan_consistency.py`]
