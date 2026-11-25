@@ -555,3 +555,13 @@ E84  FAILED/GAP  Cold-boot caller-bypass commit `6c718e7` ran as Actions run
     reverted after E80. Both required mutation outcomes are therefore recorded separately: the
     producer kill is demonstrated (E80), caller/EDGE kill remains NOT RUN. I02 remains BLOCKED.
     [Actions run 45708532195/check 139536631317; `MainActivity.kt`]
+E85  FAILED/GAP  After both temporary mutations were restored, baseline commit `944ac4e` ran
+    as Actions run `45716719954`, check `139564541642`. JVM/build passed; the emulator action
+    step failed after 7m29s, while both `Summarize collected Android tests` and `Upload emulator
+    reports` were skipped. The Checks API has no per-selector annotations for this run, and
+    `gh run view 45716719954 --log-failed` again returned EOF from
+    `results-receiver.actions.githubusercontent.com`. Thus this run supplies no acceptance PASS,
+    assertion-red, or selector-result proof; the new summary severity/failure gate is only locally
+    validated so far. Both production files are restored, producer sensitivity remains proven
+    only by E80, caller/EDGE sensitivity remains NOT RUN, and I02 remains BLOCKED.
+    [Actions run 45716719954/check 139564541642; Checks API; log retrieval attempt; git status]
