@@ -67,6 +67,8 @@ def main() -> int:
         errors.append(f"Selector collection mismatch; missing={missing}, unexpected={unexpected}.")
     if skipped_count:
         errors.append(f"{skipped_count} instrumentation test(s) were skipped.")
+    if error_count:
+        errors.append(f"{error_count} instrumentation test(s) errored.")
     if len(actual_formatted) != len(cases):
         errors.append("Duplicate instrumentation test cases were reported.")
     summary.extend(f"\n**Collection error:** {error}" for error in errors)
