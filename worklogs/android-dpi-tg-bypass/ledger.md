@@ -361,3 +361,12 @@ E62  FACT  User supplied the failed sdkmanager output: `platforms;android-37` is
     https://developer.android.com/tools/sdkmanager,
     https://github.com/reactivecircus/android-emulator-runner/blob/a421e43855164a8197daf9d8d40fe71c6996bb0d/lib/sdk-installer.js,
     .github/workflows/, app/build.gradle.kts]
+E63  FACT  Run `45673918672` (user-provided logs) validates the API 37.0 package correction:
+    the JVM/lint/debug-APK job passed, including exact application identity test. The emulator
+    image installed, but emulator boot failed because android-emulator-runner could not access
+    `/dev/kvm`, selected `-accel off`, and the emulator rejected software CPU emulation. adb then
+    retried against a nonexistent device; instrumentation selectors did not run. Added the
+    upstream action's documented KVM udev rule plus permissions assertion to CI and release,
+    explicitly require hardware accel, use 4 emulator cores and disable metrics. This fail-fast
+    mitigation awaits CI verification. [gh run 45673918672, user-provided emulator logs,
+    https://github.com/reactivecircus/android-emulator-runner/blob/a421e43855164a8197daf9d8d40fe71c6996bb0d/README.md]
