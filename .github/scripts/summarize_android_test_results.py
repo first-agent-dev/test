@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Emit concise instrumentation test results and enforce exact selector collection."""
+from __future__ import annotations
+
+import os
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+EXPECTED = {
+    ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
+    ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyAndCompleteRealSocksRequest"),
+    ("dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest", "rejectInvalidStrategyAndKeepLastGood"),
+}
+
+
+def main() -> int:
+    report_root = Path(sys.argv[1] if len(sys.argv) > 1 else "app/build/outputs/androidTest-results/connected")
+    xml_files = sorted(report_root.rglob("TEST-*.xml")) if report_root.exists() else []
+    summary: list[str] = ["### Android instrumentation results"]
+    errors: list[str] = []
+    cases: list[tuple[tuple[str, str], str, str]] = []
+
+    for xml_file in xml_files:
+        try:
+            root = ET.parse(xml_file).getroot()
+        except (ET.ParseError, OSError) as exc:
+            errors.append(f"Could not parse `{xml_file}`: {exc}")
+            continue
+        for case in root.findall(".//testcase"):
+            key = (case.attrib.get("classname", ""), case.attrib.get("name", ""))
+            failure = case.find("failure")
+            error = case.find("error")
+            skipped = case.find("skipped")
+            if failure is not None:
+                outcome, detail = "FAIL", failure.attrib.get("message", "") or (failure.text or "").strip()
+            elif error is not None:
+                outcome, detail = "ERROR", error.attrib.get("message", "") or (error.text or "").strip()
+            elif skipped is not None:
+                outcome, detail = "SKIPPED", skipped.attrib.get("message", "")
+            else:
+                outcome, detail = "PASS", ""
+            cases.append((key, outcome, detail))
+
+    expected_formatted = {f"{class_name}#{method}" for class_name, method in EXPECTED}
+    actual_formatted = {f"{class_name}#{method}" for (class_name, method), _, _ in cases}
+    pass_count = sum(outcome == "PASS" for _, outcome, _ in cases)
+    fail_count = sum(outcome == "FAIL" for _, outcome, _ in cases)
+    error_count = sum(outcome == "ERROR" for _, outcome, _ in cases)
+    skipped_count = sum(outcome == "SKIPPED" for _, outcome, _ in cases)
+    summary.append(
+        f"Collected {len(cases)} tests: {pass_count} passed, {fail_count} failed, "
+        f"{error_count} errors, {skipped_count} skipped."
+    )
+
+    for (class_name, method), outcome, detail in cases:
+        summary.append(f"- **{outcome}** `{class_name}#{method}`")
+        if detail:
+            first_line = detail.splitlines()[0].strip()
+            summary.append(f"  - {first_line}")
+
+    if not xml_files:
+        errors.append(f"No instrumentation XML reports found under `{report_root}`.")
+    if len(cases) != len(EXPECTED) or actual_formatted != expected_formatted:
+        missing = sorted(expected_formatted - actual_formatted)
+        unexpected = sorted(actual_formatted - expected_formatted)
+        errors.append(f"Selector collection mismatch; missing={missing}, unexpected={unexpected}.")
+    if skipped_count:
+        errors.append(f"{skipped_count} instrumentation test(s) were skipped.")
+    if len(actual_formatted) != len(cases):
+        errors.append("Duplicate instrumentation test cases were reported.")
+    summary.extend(f"\n**Collection error:** {error}" for error in errors)
+
+    text = "\n".join(summary) + "\n"
+    print(text, end="")
+    step_summary = Path(os.environ["GITHUB_STEP_SUMMARY"]) if "GITHUB_STEP_SUMMARY" in os.environ else None
+    if step_summary is not None:
+        with step_summary.open("a", encoding="utf-8") as output:
+            output.write(text)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

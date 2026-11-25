@@ -383,3 +383,20 @@ E64  FACT  User-provided run `45675635767` logs confirm the emulator now boots a
     .github/workflows/android-ci.yml,
     worklogs/android-dpi-tg-bypass/increments/increment-02-dpi-contour-foundation.md,
     worklogs/android-dpi-tg-bypass/acceptance/tests/test_plan_consistency.py]
+E65  FACT  User committed `android-emulator-reports-45678009268.zip` (commit `f31bfd3`). Its
+    JUnit XML for run `45678009268`, attempt 2, proves exact collection: 3 tests, 1 pass, 2
+    failures, 0 errors, 0 skipped. `AppLaunchAcceptanceTest.mainActivityLaunchesAndShowsProductName`
+    passes. `DpiProxyAcceptanceTest.startProxyAndCompleteRealSocksRequest` fails at the expected
+    non-null response assertion because the inert shell does not start a SOCKS5 listener.
+    `DpiConfigAcceptanceTest.rejectInvalidStrategyAndKeepLastGood` fails because
+    `validation_error` remains empty instead of displaying the malformed-config message. The
+    instrumentation environment, emulator, compilation and selectors are operational; the CI
+    job is red on unfinished feature assertions, not setup. Product assertions remain unpassed.
+    [android-emulator-reports-45678009268.zip, app/src/androidTest/, app/src/main/]
+E66  CHANGE  Added `.github/scripts/summarize_android_test_results.py` and wired it after the
+    emulator action with `if: always()`. It prints exact collection counts and concise failures
+    into the job log/summary, rejects no-report, selector mismatch, duplicates or skips, and
+    leaves assertion failures to the original test step so a red product gate is not masked.
+    Validated locally against the committed run XML: 3 collected / 1 pass / 2 fail / 0 error / 0
+    skipped. [functions.write_file, .github/workflows/android-ci.yml,
+    .github/scripts/summarize_android_test_results.py]

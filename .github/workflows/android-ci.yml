@@ -160,6 +160,10 @@ jobs:
             gradle --no-daemon :app:connectedDebugAndroidTest
             '-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectInvalidStrategyAndKeepLastGood'
 
+      - name: Summarize collected Android tests
+        if: always()
+        run: python3 .github/scripts/summarize_android_test_results.py
+
       - name: Upload emulator reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
