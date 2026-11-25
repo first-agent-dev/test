@@ -435,3 +435,10 @@ E72  FACT  Run `45688503001` per-test annotations confirm 3 selected tests: AppL
     IPv4 127.0.0.1; corrected fixture to bind the same IPv4 address. All existing assertions
     remain unchanged; rerun required. [gh check-runs 139467380698 annotations,
     app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiProxyAcceptanceTest.kt]
+E73  FACT  On commit `151210e`, Android CI run `45690027635` completed success. Both jobs
+    passed: JVM tests/lint/debug APK and API 37 emulator acceptance. GitHub Checks annotations
+    report PASS for all three exact selectors: app launch, real HTTP request through SOCKS5,
+    malformed strategy rejection with last-good preservation. The summarizer step also passed,
+    confirming exact selector collection with no duplicate, skip, error or missing report.
+    No acceptance assertions were changed. [gh run view 45690027635,
+    check-runs 139472704694 annotations, .github/scripts/summarize_android_test_results.py]
