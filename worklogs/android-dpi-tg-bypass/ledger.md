@@ -342,6 +342,22 @@ E61  FACT  First PR CI run `45669649837` at `f31e977bfebd2373b62e1ec84f7292c9f8c
     license-pipeline status handling. On run `45672787318` at `db29b7a`, `Configure Android SDK`
     succeeded in both jobs, confirming the setup fix, but SDK package installation then failed
     in both jobs. Build, selector collection, emulator boot and tests remain unrun; exact package
-    failure is not visible through this environment's log endpoint. Request the two failed
-    package-step logs before adjusting package versions. [gh runs 45672540208 and 45672787318,
+    failure is not visible through this environment's log endpoint. At that time, requested
+    the failed package-step logs before changing versions. [gh runs 45672540208 and 45672787318,
     user-provided Actions logs, .github/workflows/]
+E62  FACT  User supplied the failed sdkmanager output: `platforms;android-37` is not found.
+    Android 17 SDK uses minor-versioned packages (`platforms;android-37.0`); Android's setup
+    guide specifies compileSdk/targetSdk 37 and Build Tools 37.x.x, and AGP 9.5 exposes
+    `compileSdkMinor` to select the minor platform. The pinned emulator-runner implementation
+    (`a421e438...`) interpolates `api-level` into both `platforms;android-${apiLevel}` and
+    `system-images;android-${systemImageApiLevel}` and installs Build Tools 37.0.0. Updated app
+    config (`compileSdk = 37`, `compileSdkMinor = 0`, `buildToolsVersion = "37.0.0"`), CI
+    package names, and emulator input to `"37.0"`. Removed duplicate emulator SDK package
+    installation; the emulator action owns those packages. Consolidated tag-release lint/JVM/
+    instrumented checks into its emulator action and verify release signature with the known
+    Build Tools 37.0.0 path. These changes await CI execution; build and acceptance remain
+    unverified. [https://developer.android.com/about/versions/17/setup-sdk,
+    https://developer.android.com/reference/tools/gradle-api/9.5/com/android/build/api/dsl/CommonExtension,
+    https://developer.android.com/tools/sdkmanager,
+    https://github.com/reactivecircus/android-emulator-runner/blob/a421e43855164a8197daf9d8d40fe71c6996bb0d/lib/sdk-installer.js,
+    .github/workflows/, app/build.gradle.kts]

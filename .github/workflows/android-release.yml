@@ -76,29 +76,25 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
-      - name: Install Android build and emulator packages
-        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-37;google_apis;x86_64"
-
-      - name: Run JVM tests and static checks
-        run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest
-
-      - name: Run Android emulator acceptance suite
+      - name: Run static and Android emulator acceptance checks
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 37
+          api-level: "37.0"
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
+          script: >-
+            gradle --no-daemon :app:lintDebug :app:testDebugUnitTest
+            :app:connectedDebugAndroidTest
 
       - name: Assemble signed release APK
         run: gradle --no-daemon :app:assembleRelease
 
       - name: Verify signature and record checksum
         run: |
-          apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
           sha256sum app/build/outputs/apk/release/app-release.apk > SHA256SUMS
           cat SHA256SUMS
 

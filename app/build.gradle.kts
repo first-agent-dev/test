@@ -5,6 +5,8 @@ plugins {
 android {
     namespace = "io.github.firstagentdev.byezapret"
     compileSdk = 37
+    compileSdkMinor = 0
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "io.github.firstagentdev.byezapret"

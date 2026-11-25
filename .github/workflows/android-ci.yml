@@ -64,7 +64,7 @@ jobs:
           fi
 
       - name: Install compile and test SDK packages
-        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
 
       - name: Lint and assemble debug APK
         run: gradle --no-daemon :app:lintDebug :app:assembleDebug
@@ -131,13 +131,10 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
-      - name: Install Android 37 emulator image
-        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-37;google_apis;x86_64"
-
       - name: Run exact Android acceptance selectors
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 37
+          api-level: "37.0"
           target: google_apis
           arch: x86_64
           profile: pixel_2
