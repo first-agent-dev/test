@@ -328,4 +328,7 @@ E61  FACT  First PR CI run `45669649837` at `f31e977bfebd2373b62e1ec84f7292c9f8c
     action diagnostic unknown. Classify as setup ERROR/BLOCKED; this provides no feature or
     selector evidence and does not admit DPI implementation. Changed artifact upload's
     no-files behavior to warn so an early setup failure is not obscured by a secondary empty
-    artifact failure. [gh run 45669649837, gh run watch/view, functions.bash]
+    artifact failure. Immediate follow-up run `45669956965` at `f7a83c2` reproduced failure at
+    the same SDK setup step in both jobs; build and tests again did not run. Therefore this is
+    a reproducible setup block, while root-cause detail remains unavailable from Actions logs.
+    [gh runs 45669649837 and 45669956965, gh run watch/view, functions.bash]
