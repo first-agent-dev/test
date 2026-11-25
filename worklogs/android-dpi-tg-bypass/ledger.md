@@ -337,5 +337,11 @@ E61  FACT  First PR CI run `45669649837` at `f31e977bfebd2373b62e1ec84f7292c9f8c
     of GitHub-hosted runner's preinstalled `ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager`,
     license acceptance and direct package installs. Upgraded artifact upload to pinned
     `actions/upload-artifact@v7.0.2` (Node 24), eliminating the Node 20 deprecation warning;
-    no-files-found is warn to avoid masking setup errors. This fix awaits a fresh CI run; no
-    build or acceptance tests have yet run. [user-provided Actions logs, .github/workflows/]
+    no-files-found is warn to avoid masking setup errors. Run `45672540208` showed the first
+    direct setup attempt failed before package installation; hardened root fallback and
+    license-pipeline status handling. On run `45672787318` at `db29b7a`, `Configure Android SDK`
+    succeeded in both jobs, confirming the setup fix, but SDK package installation then failed
+    in both jobs. Build, selector collection, emulator boot and tests remain unrun; exact package
+    failure is not visible through this environment's log endpoint. Request the two failed
+    package-step logs before adjusting package versions. [gh runs 45672540208 and 45672787318,
+    user-provided Actions logs, .github/workflows/]
