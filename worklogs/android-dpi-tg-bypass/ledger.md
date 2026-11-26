@@ -565,3 +565,16 @@ E85  FAILED/GAP  After both temporary mutations were restored, baseline commit `
     validated so far. Both production files are restored, producer sensitivity remains proven
     only by E80, caller/EDGE sensitivity remains NOT RUN, and I02 remains BLOCKED.
     [Actions run 45716719954/check 139564541642; Checks API; log retrieval attempt; git status]
+E86  TEST  supersedes the caller/EDGE NOT RUN status in E84-E85: sensitivity is now
+    demonstrated in a focused run. Commit
+    `edfecea`, Actions run `45743865186`, check `139655093026` executed only the already-planned
+    `TEST-I02-1.1` selector `DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest` while
+    `MainActivity.startProxy()` was temporarily mutated to skip construction/start of
+    `Socks5ProxyServer` but still display “running”. The hosted verifier required exactly one
+    matching JUnit case and the exact assertion text; it accepted only
+    `EXPECTED ASSERTION-RED: Tapping Start Proxy must create a SOCKS5 path that completes a real
+    HTTP request`. The test action's expected nonzero result was consumed only by that strict XML
+    verifier, and the witness job completed successfully in 9m14s. This is a caller-bypass kill,
+    not an acceptance PASS. The temporary mutation, one-off verifier and witness workflow have
+    now been removed; `MainActivity.kt` is restored. Producer-removal evidence remains E80.
+    [run 45743865186/check 139655093026; `TEST-I02-1.1`; `MainActivity.kt`]
