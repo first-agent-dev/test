@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.Process
 import android.os.ResultReceiver
+import android.util.Log
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -25,6 +26,7 @@ class ByedpiValidatorService : Service() {
         if (intent?.action != ACTION_VALIDATE || callback == null || arguments == null ||
             arguments.isEmpty() || !requestConsumed.compareAndSet(false, true)
         ) {
+            Log.w(TAG, "Rejected invalid or duplicate validator request")
             try {
                 callback?.send(RESULT_INVALID_REQUEST, Bundle().apply {
                     putString(EXTRA_ERROR, "Некорректный или повторный запрос native-валидации")
@@ -37,7 +39,9 @@ class ByedpiValidatorService : Service() {
             return START_NOT_STICKY
         }
 
+        Log.i(TAG, "Starting parse-only validation with ${arguments.size} arguments")
         executor.execute {
+            Log.i(TAG, "Calling native parser")
             val result = runCatching {
                 require(arguments.size <= MAX_ARGUMENTS) { "Слишком много native-аргументов" }
                 require(arguments.sumOf(String::length) <= MAX_ARGUMENT_CHARS) { "Native-аргументы слишком длинные" }
@@ -60,8 +64,10 @@ class ByedpiValidatorService : Service() {
                 result.isFailure -> RESULT_FAILED
                 else -> RESULT_REJECTED
             }
+            Log.i(TAG, "Native validation returned status=$nativeStatus failure=${result.isFailure}; response=$responseCode")
             try {
                 callback.send(responseCode, response)
+                Log.i(TAG, "ResultReceiver send returned for response=$responseCode")
             } finally {
                 terminateProcess()
             }
@@ -88,6 +94,7 @@ class ByedpiValidatorService : Service() {
     }
 
     companion object {
+        private const val TAG = "ByedpiValidator"
         const val ACTION_VALIDATE = "io.github.firstagentdev.byezapret.action.VALIDATE_BYEDPI"
         const val EXTRA_ARGUMENTS = "byedpi.arguments"
         const val EXTRA_CALLBACK = "byedpi.callback"

@@ -155,6 +155,9 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("adb -s emulator-5554 logcat -b main -b system -b crash -v brief > artifacts/instrumentation-logcat.txt 2>&1 &", workflow)
         self.assertIn("trap stop_logcat EXIT", workflow)
         self.assertIn("artifacts/instrumentation-logcat.txt", workflow)
+        validator_service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiValidatorService.kt").read_text(encoding="utf-8")
+        for stage in ("Starting parse-only validation", "Calling native parser", "Native validation returned", "ResultReceiver send returned"):
+            self.assertIn(stage, validator_service)
         runtime_script = (ROOT / ".github" / "scripts" / "ensure_emulator_runtime.py").read_text(encoding="utf-8")
         self.assertIn('"libpulse0"', runtime_script)
         self.assertIn('"libpulse0t64"', runtime_script)
