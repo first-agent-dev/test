@@ -57,8 +57,10 @@ def main() -> int:
     if outcome == "PASS":
         reason = "MUTATION SURVIVED: the real Start Proxy caller still satisfied the request assertion."
     else:
-        first_line = detail.strip().splitlines()[0] if detail.strip() else "no diagnostic detail"
-        reason = f"Not the expected target assertion-red; outcome={outcome}: {first_line}"
+        excerpt = " ".join(detail.split()) or "no diagnostic detail"
+        if len(excerpt) > 1800:
+            excerpt = excerpt[:1800] + "…"
+        reason = f"Not the expected target assertion-red; outcome={outcome}: {excerpt}"
     print(f"::error title=I02 caller-bypass witness::{escape_command_data(reason)}")
     return 1
 
