@@ -46,13 +46,23 @@ description: Run, diagnose, retrieve artifacts from, and safely modify this repo
      --jq '.jobs[] | {name,conclusion,steps:[.steps[] | select(.conclusion != "success") | {name,conclusion,number}]}'
    gh run view RUN_ID --log --job JOB_ID
    ```
-3. Различай причины: `failure` с assertion/Gradle stack trace — проверь продуктовый код и тест; `timed_out` — найди последний завершённый шаг и зависший процесс; `cancelled` — проверь concurrency/отмену; ошибка setup, SDK, KVM, selector collection, отсутствие тестов или загрузки artifact — это runner/инфраструктура и **ERROR/BLOCKED**, не feature PASS.
+3. Различай причину по **step conclusions, тексту annotations и логам**, а не только по заключению job: assertion/Gradle stack trace — проверь код и тест; `Timeout waiting for emulator to boot` до старта тестов — runner/инфраструктура, даже если job имеет conclusion `failure`; timeout уже запущенного теста требует проверки и теста, и runner. `cancelled` — проверь concurrency/отмену. Ошибки setup, SDK, KVM, selector collection, отсутствие ожидаемых тестов или недоступность логов/artifacts — это **ERROR/BLOCKED**, не feature PASS. Отдельно классифицируй сбой получения логов как `LOG_TRANSPORT_FAILURE`, а не как причину падения workflow.
 4. Для этого проекта проверь сводку `Android instrumentation results` и annotations от summarizer. Требуй ровно объявленные selectors: пропуск, нулевой сбор, дубликат или mismatch не является PASS. При assertion failure изучи JUnit XML, HTML report и соответствующий logcat, а не только строку `Gradle failed`.
-5. Если CLI показывает `EOF` при `gh run view --log` или `gh run download`, не повторяй команду без изменений и не записывай это в ошибку теста. GitHub может отдавать логи/artifacts через отдельные storage-hosts, недоступные из среды. Открой `gh run view RUN_ID --web` и прочитай job logs / скачай artifact из браузера; зафиксируй, что CLI-download заблокирован сетью.
+5. Если CLI показывает `EOF` при `gh run view --log` или `gh run download`, классифицируй это как `LOG_TRANSPORT_FAILURE`, а не как ошибку теста. Не повторяй ту же загрузку многократно и не утверждай, что сеть заблокирована, пока это не подтверждено: GitHub перенаправляет загрузки на отдельные storage-hosts, и `EOF` может означать сетевой сбой/ограничение на этом переходе. Получи доступные метаданные и annotations через GitHub API:
+   ```bash
+   REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+   gh api "repos/$REPO/actions/runs/RUN_ID/jobs" \
+     --jq '.jobs[] | {id,name,conclusion,steps:[.steps[] | {name,conclusion,number}]}'
+   gh api "repos/$REPO/check-runs/JOB_ID/annotations" \
+     --jq '.[] | {annotation_level,message,path,start_line}'
+   gh api "repos/$REPO/actions/runs/RUN_ID/artifacts" \
+     --jq '.artifacts[] | {name,expired,size_in_bytes}'
+   ```
+   При необходимости один раз проверь job-log endpoint напрямую (`gh api "repos/$REPO/actions/jobs/JOB_ID/logs"`), но он также может перенаправить на недоступный storage-host — это не обход сетевой проблемы. Если API метаданные доступны, а загрузка лога/artifact завершается `EOF`, сообщи о сбое транспорта, укажи точный host из ошибки (без query string/подписанной URL) и приложи доступные annotations. `gh run view RUN_ID --web` предлагай только как ручной вариант для пользователя; не считай его гарантированным способом получить лог из агентской среды.
 
 ## Получение отчёта/artifact
 
-1. Эмуляторный job всегда пытается загрузить artifact `android-emulator-reports-RUN_ID` (retention 14 дней): Gradle HTML reports, JUnit/device test results и connected-test additional output/logs. JVM job загружает `android-jvm-and-debug-RUN_ID`.
+1. Эмуляторный job пытается загрузить artifact `android-emulator-reports-RUN_ID` (retention 14 дней): Gradle HTML reports, JUnit/device test results, connected-test additional output/logs и startup diagnostics. JVM job загружает `android-jvm-and-debug-RUN_ID`. Успешный шаг upload **не гарантирует наличие artifact**: при `if-no-files-found: warn` GitHub может только выдать предупреждение и не создать artifact. Сверяй список artifacts с upload annotations; если artifact отсутствует, выясни причину по предупреждениям и не запускай скачивание вслепую.
 2. Узнай точные имена и сроки хранения:
    ```bash
    REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
@@ -66,7 +76,7 @@ description: Run, diagnose, retrieve artifacts from, and safely modify this repo
      -D /tmp/android-run-RUN_ID
    find /tmp/android-run-RUN_ID -type f
    ```
-4. Чтобы получить **исходный ZIP**, открой run в GitHub UI и скачай нужный файл из **Artifacts** на странице run. Не считай локально пересобранный ZIP оригинальным artifact. Храни скачанные ZIP/отчёты в `/tmp`, не добавляй их в Git.
+4. Для ручного получения **исходного ZIP** предложи пользователю открыть run в GitHub UI и скачать файл из **Artifacts** (если его браузер имеет доступ к storage-host). Не считай локально пересобранный ZIP оригинальным artifact. Храни доступные ZIP/отчёты в `/tmp`, не добавляй их в Git.
 5. Сначала прочитай `TEST-*.xml` и summarizer output; затем смотри HTML report и logcat конкретного теста. Сверь имя artifact и `headSha`, чтобы не анализировать отчёт от другого commit.
 
 ## Изменение runner/workflow
@@ -75,7 +85,7 @@ description: Run, diagnose, retrieve artifacts from, and safely modify this repo
 2. Сохраняй минимальные permissions, таймауты, `if: always()` для отчётных/upload шагов, retention и проверку точной коллекции. Pin GitHub Actions по полному commit SHA; меняй pin осознанно и указывай версию комментарием.
 3. Не печатай secrets, keystore, токены или подписанные значения в логах. Не выдавай secrets в PR из недоверенных fork.
 4. Для нового output добавь его в `upload-artifact` `path`; для новых/переименованных selectors обнови workflow и summarizer синхронно. Проверь локально Python-скрипт/плановые тесты, YAML и `git diff --check`, затем push и прочитай реальный Actions run.
-5. После изменения runner-кода обязательно проверь сам отчётный путь на успешном и известном failing/empty-selector сценарии. Не ослабляй summarizer, чтобы получить зелёный CI; исправь причину.
+5. Для emulator startup failures собирай базовые runner/SDK/KVM diagnostics отдельным preflight-шагом и дополняй их AVD-specific diagnostics через hook. Если action завершится до hook, preflight всё равно должен оставить файл в upload paths. Проверь, что ожидаемые файлы действительно созданы. После изменения runner-кода проверь отчётный путь на успешном и известном failing/empty-selector сценарии. Не ослабляй summarizer, чтобы получить зелёный CI; исправь причину.
 6. В ledger запиши commit, run ID/link, runner/job, точные selectors, conclusion/сводку, artifact name и путь к сохранённому отчёту; укажи отдельно assertion, инфраструктурную ошибку и недоступность log/artifact storage.
 
 ## Ограничения доказательств
