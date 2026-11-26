@@ -115,7 +115,7 @@ internal object ByedpiCliImporter {
             groups = frozenGroups,
             warnings = warnings.toList(),
         )
-        return ImportResult.Rejected("Q24 mutation witness: importer producer disabled")
+        return ImportResult.Accepted(preset)
     }
 
     private fun tokenize(line: String): TokenizeResult {
