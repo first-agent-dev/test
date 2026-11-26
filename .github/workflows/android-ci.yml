@@ -168,16 +168,7 @@ jobs:
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Install libpulse and verify emulator runtime
-        shell: bash
-        run: |
-          if ! ldconfig -p | grep -Fq 'libpulse.so.0'; then
-            sudo apt-get update
-            if ! sudo apt-get install -y libpulse0; then
-              sudo apt-get install -y libpulse0t64
-            fi
-          fi
-          ldconfig -p | grep -F 'libpulse.so.0'
-          "$ANDROID_HOME/emulator/emulator" -version
+        run: python3 .github/scripts/ensure_emulator_runtime.py
 
       - name: Enable KVM access for the emulator
         shell: bash
@@ -214,11 +205,16 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if [[ -f artifacts/emulator-startup-diagnostics.txt ]]; then
-            cat artifacts/emulator-startup-diagnostics.txt
-            cat artifacts/emulator-startup-diagnostics.txt >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Emulator pre-launch diagnostics were not produced; setup failed before the diagnostic hook." | tee -a "$GITHUB_STEP_SUMMARY"
+          found=false
+          for report in artifacts/emulator-runtime-diagnostics.txt artifacts/emulator-startup-diagnostics.txt; do
+            if [[ -f "$report" ]]; then
+              found=true
+              cat "$report"
+              cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          if [[ "$found" != true ]]; then
+            echo "Emulator diagnostics were not produced; setup failed before the diagnostic script." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Summarize collected Android tests
@@ -234,6 +230,7 @@ jobs:
             app/build/reports/**
             app/build/outputs/androidTest-results/**
             app/build/outputs/connected_android_test_additional_output/**
+            artifacts/emulator-runtime-diagnostics.txt
             artifacts/emulator-startup-diagnostics.txt
           if-no-files-found: warn
           retention-days: 14
