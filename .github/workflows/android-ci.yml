@@ -190,12 +190,24 @@ jobs:
           profile: pixel_2
           cores: 4
           disk-size: 4G
+          pre-emulator-launch-script: python3 .github/scripts/capture_emulator_setup.py
           disable-animations: true
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: >-
             gradle --no-daemon :app:connectedDebugAndroidTest
             '-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted'
+
+      - name: Surface emulator startup diagnostics
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f artifacts/emulator-startup-diagnostics.txt ]]; then
+            cat artifacts/emulator-startup-diagnostics.txt
+            cat artifacts/emulator-startup-diagnostics.txt >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Emulator pre-launch diagnostics were not produced; setup failed before the diagnostic hook." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Summarize collected Android tests
         if: always()
@@ -210,5 +222,6 @@ jobs:
             app/build/reports/**
             app/build/outputs/androidTest-results/**
             app/build/outputs/connected_android_test_additional_output/**
+            artifacts/emulator-startup-diagnostics.txt
           if-no-files-found: warn
           retention-days: 14

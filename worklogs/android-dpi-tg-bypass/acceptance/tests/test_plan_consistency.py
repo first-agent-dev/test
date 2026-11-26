@@ -102,6 +102,8 @@ class PlanConsistency(unittest.TestCase):
             "DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
             "DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups",
             "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
+            "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
+            "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
         )
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:
@@ -112,6 +114,14 @@ class PlanConsistency(unittest.TestCase):
                 summarizer,
                 f"summarizer does not require: {method}",
             )
+
+    def test_emulator_startup_diagnostics_do_not_weaken_acceptance_gate(self):
+        workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
+        self.assertIn("disk-size: 4G", workflow)
+        self.assertIn("pre-emulator-launch-script: python3 .github/scripts/capture_emulator_setup.py", workflow)
+        self.assertIn("artifacts/emulator-startup-diagnostics.txt", workflow)
+        self.assertIn("cat artifacts/emulator-startup-diagnostics.txt >> \"$GITHUB_STEP_SUMMARY\"", workflow)
+        self.assertEqual(workflow.count("DpiNativeLifecycleAcceptanceTest#"), 2)
 
 
 if __name__ == "__main__":
