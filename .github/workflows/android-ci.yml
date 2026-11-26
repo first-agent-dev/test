@@ -200,10 +200,13 @@ jobs:
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: |
+            mkdir -p artifacts
+            adb -s emulator-5554 logcat -b main -b system -b crash -v brief > artifacts/instrumentation-logcat.txt 2>&1 &
+            logcat_pid=$!
+            stop_logcat() { kill "$logcat_pid" 2>/dev/null || true; wait "$logcat_pid" 2>/dev/null || true; }
+            trap stop_logcat EXIT
             if gradle --no-daemon :app:connectedDebugAndroidTest \
               '-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted'; then test_status=0; else test_status=$?; fi
-            mkdir -p artifacts
-            adb -s emulator-5554 logcat -d -t 1000 -v brief > artifacts/instrumentation-logcat.txt 2>&1 || true
             exit "$test_status"
 
       - name: Capture emulator and instrumentation failure diagnostics
