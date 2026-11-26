@@ -578,3 +578,18 @@ E86  TEST  supersedes the caller/EDGE NOT RUN status in E84-E85: sensitivity is 
     not an acceptance PASS. The temporary mutation, one-off verifier and witness workflow have
     now been removed; `MainActivity.kt` is restored. Producer-removal evidence remains E80.
     [run 45743865186/check 139655093026; `TEST-I02-1.1`; `MainActivity.kt`]
+E87  TEST  Restored-source API 37 CI run `45744948591` on commit `474b8da` passed JVM/build
+    and collected exactly the unchanged six emulator selectors; selector execution and the
+    strict result-summary step completed in 7m23s. Checks annotations report 3 PASS:
+    AppLaunch, `DpiConfigAcceptanceTest#rejectInvalidStrategyAndKeepLastGood`, and
+    `DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest`; 3 assertion FAIL:
+    `DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest` (active
+    preset label absent), `DpiPresetAcceptanceTest#rejectWrongRevisionAndForbiddenFlagsWithoutReplacingLastGood`
+    (validation error/last-good UI contract absent), and
+    `DpiPresetAcceptanceTest#importOrderedTypedPresetAndKeepListenerStopped` (active preset/engine
+    identity absent). No setup, selector-collection or runner failure occurred in this run. The
+    summary correctly emitted error annotations and failed because three tests failed. This is
+    verified expected-red test-first evidence, not an acceptance PASS or native engine proof.
+    I02 remains BLOCKED pending pinned-engine integration, strict validator/reset/no-listener
+    tests, real engine request-path proof and target-device evidence. [run 45744948591/check
+    139658623160; Checks annotations; `.github/scripts/summarize_android_test_results.py`]
