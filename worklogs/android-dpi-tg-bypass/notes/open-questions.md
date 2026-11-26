@@ -115,6 +115,13 @@ These records make affected requirements, alternatives, current decision, ration
 - **Rationale:** test/calibration needs must not require APK rebuild, but untrusted executable settings exceed the accepted authority boundary.
 - **Date:** 2026-11-25.
 
+### Q29 — Representative fixture for the Q24/Q25 acceptance closure
+
+- **Status:** OPEN — blocks admission of the revised I02 Slice 1 acceptance closure, not the choice of engine or Android API floor.
+- **Context:** `e2e/dpi-engine-compatibility.md` requires an identified community strategy before exact selector admission; ledger E92 records a user-provided source/example as a prerequisite. E98 audited two corpora but did not designate a fixture or clear its license. The old v0.17.3 selectors cannot fill this role.
+- **Resolution options:** Supply an exact strategy and pinned public origin, or delegate fixture selection from the two pinned E98 corpora. Recommend delegation: select an allowlisted ordered fallback profile and verify license before adding it to source control. Exercise numeric caps and invalid input separately with synthetic boundary cases; do not change the community fixture to manufacture coverage.
+- **Exit:** Record source URL, immutable revision, license and fixture SHA-256; classify each construct against Q24; version the exact selectors through TEST-DEFECT and exercise real Import/Start/Stop. Negative witnesses: remove native engine producer and bypass the real UI caller; neither may pass the fixture request and identity checks. Append the Actions results and restoration evidence to the ledger.
+
 ### Q24 — I02 importable strategy schema and engine-validity contract
 - **Affected:** INV4; CT-I02-S1.1/CT-I02-S1.2/CT-I02-S1.3; `TEST-I02-1.1`–`TEST-I02-1.5`; I02 admission and native engine startup.
 - **Status:** Import architecture DECIDED by user delegation; selected-SHA source coverage audit done. Use a low-friction ByeDPI CLI-line importer that converts into the already-decided app-owned typed/versioned JSON; do not retain raw lines as executable config. Exact AST/limits and implementation remain BLOCKED until specified, tested against pinned source and passed through the real Android caller. The restored-source run `45744948591` collected all six ByeDPI-specific selectors and produced three PASS plus three expected assertion failures (E87). The v0.17.3 build candidate from E89 was withdrawn in E91; no DPI engine is currently integrated. Update engine-specific TEST definitions through the documented versioned TEST-DEFECT/replan process. Product acceptance remains blocked until the selected revision is Android-built and proves safe validation/lifecycle, real request flow and required mutations.
