@@ -21,6 +21,11 @@ This file is the single invariant registry. Requirements are horizontal; vertica
 | G6 | Privacy by default; no app-owned remote data plane. |
 | G7 | Versioned operational/config data can be changed in-app without rebuilding APK, within a typed safe schema. |
 
+## Current platform baseline
+
+- Android minimum: API 29 / Android 10+. This supersedes the earlier API 28 choice so the product matches the upstream HEV AAR floor; API 28 devices are not supported. Compile/target API 37 was selected for implementation start and must be rechecked before release (Q4).
+- This baseline resolves only the declared minSdk mismatch. HEV remains unapproved until the pinned native build, truthful readiness/lifecycle wrapper and end-to-end TUN-to-SOCKS data path pass.
+
 ## Invariants
 
 ### INV1 — Explicit independent contours
@@ -43,9 +48,11 @@ Catches: secret/domain leakage and invasive payload-based video claims.
 
 ### INV4 — Configuration is validated structured data
 
-Strategies, hostlists, relay settings and supported runtime knobs are typed/versioned/validated data, not shell/native scripts. Invalid, unsupported or out-of-bounds data is rejected visibly and cannot replace last-good or start with silent empty/default arguments. `_dd` is only an upstream-feed compatibility decoder; canonical in-app domains are plain validated domains. V1 hostlist matching is domain-only.
+Strategies, hostlists, relay settings and supported runtime knobs are typed/versioned/validated data, not shell/native scripts. For Q24, imported ByeDPI CLI lines are tokenized by a deterministic non-executing importer and converted into app-owned typed AST/JSON carrying the pinned engine identity/revision; the source line is inert provenance only and is never runnable configuration. Preserve operation order, repeats and typed ordered `-A` fallback-group boundaries. Only the exact `{sni}` placeholder is admitted and it must bind to an explicitly validated target hostname at test time. `-j`/CIDR/IPSet and unknown, unsafe or unsupported syntax are rejected visibly and atomically, preserving last-good. The recognized `-S`/MD5SIG option is capability-conditional and must not be silently dropped.
 
-Catches: command injection, invalid-data fallback, inconsistent settings and unreviewed executable remote config.
+**Numeric cap invariant:** Signed offset and step magnitudes are capped at 16384; repeat count is capped at 16. Otherwise well-formed, recognized values above these caps are clamped to the nearest allowed effective value (preserve sign), stored/validated/run as that value, and visibly identified in the UI with the effective cap. Never silently clamp. Malformed values and values invalid for the field (e.g. nonpositive repeat) are rejected, not clamped. Validate the effective post-clamp AST with the pinned engine before activation. Every rejection preserves last-good and cannot start with silent empty/default arguments. `_dd` is only an upstream-feed compatibility decoder; canonical in-app domains are plain validated domains. V1 hostlist matching is domain-only.
+
+Catches: command injection, accidental or hidden semantic changes, invalid-data fallback, inconsistent settings and unreviewed executable remote config.
 
 ### INV5 — Search/recovery is bounded and evidence-based
 

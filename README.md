@@ -15,6 +15,7 @@
 - **Acceptance status and test index:** [acceptance/tests/README.md](worklogs/android-dpi-tg-bypass/acceptance/tests/README.md)
 - **Device E2E:** [e2e/parallel-contours.md](worklogs/android-dpi-tg-bypass/e2e/parallel-contours.md)
 - **Append-only ledger:** [ledger.md](worklogs/android-dpi-tg-bypass/ledger.md)
+- **GitHub runner skill:** [.github/skills/github-actions-runners/SKILL.md](.github/skills/github-actions-runners/SKILL.md) — exact process for dispatching CI, inspecting conclusions/logs, retrieving reports and safely editing runner configuration.
 - **Android CI:** [.github/workflows/android-ci.yml](.github/workflows/android-ci.yml) — JDK/Gradle/SDK 37 JVM + emulator checks on push/PR.
 - **Release/CD:** [.github/workflows/android-release.yml](.github/workflows/android-release.yml) — version tags only; requires repo secrets `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`; runs tests, verifies signature and publishes APK + SHA256 to GitHub Releases. Never put keystore contents or passwords in git/chat.
 
@@ -24,7 +25,7 @@
 - TG relay egress defaults direct/independent from DPI. No-winner behavior is last-good, else neutral/no-desync TUN with “bypass unconfirmed” while bounded search continues.
 - V1 YouTube oracle is manual playback in the official YouTube app; TLS/site/manifest probes do not prove playback.
 - Safe test/search settings are editable in-app from V1 without APK rebuild; typed/validated settings are allowed, arbitrary executable remote configuration is not.
-- Android build decisions: minSdk 28, release arm64-v8a, x86_64 CI/emulator, latest stable targetSdk at implementation/release; choose applicationId before scaffold.
+- Android build decisions: minSdk 29 (Android 10+; supersedes the earlier API 28 choice to match HEV's upstream AAR floor), release arm64-v8a, x86_64 CI/emulator, latest stable targetSdk at implementation/release; applicationId is `io.github.firstagentdev.byezapret`. API 28/Android 9 is out of scope.
 
 ## Current status
 

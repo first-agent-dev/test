@@ -35,7 +35,7 @@ Status: PLANNED / NOT RUN — an app shell and CI runner configuration exist, bu
 ## Acceptance coverage
 
 - First product gate: user's Nothing Phone (3a); record actual model, build fingerprint, Android release/API and ABI at test time rather than assuming a version. Run separately on both Wi-Fi and cellular. TG text + real upload/download must pass while serial DPI candidate cycles execute; YouTube playback is checked in the official app.
-- This primary-device gate does not establish broad OEM support. Before claiming broad support, test at least two OEM/device families and Android API 28+ plus a current Android release.
+- This primary-device gate does not establish broad OEM support. Before claiming broad support, test at least two OEM/device families and Android API 29+ plus a current Android release.
 - Emulator is useful for app/process/lifecycle and fake-server tests, but cannot satisfy carrier/DPI or Telegram real-file acceptance by itself.
 - Report failed/untested cells explicitly. Never label only emulator/CI success as “works on mobile networks.”
 

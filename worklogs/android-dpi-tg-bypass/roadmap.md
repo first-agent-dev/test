@@ -13,7 +13,7 @@ active-increment: RM-android-bypass-I02
 
 Deliver one Russian-language Android APK that runs two independently controlled contours:
 
-- **DPI:** a ByeDPI/HEV-backed Android `VpnService` (plus explicitly selected SOCKS-only mode), with validated hostlists and strategies, manual selection, bounded evidence-based candidate search and rollback.
+- **DPI:** a no-root Android `VpnService` (plus explicitly selected SOCKS-only mode), with validated hostlists and strategies, manual selection, bounded evidence-based candidate search and rollback. Engine is selected as ByeDPI at immutable commit `e2684772fbda45f2ff4fc220922a010370534216` (Q26). The TUN-to-SOCKS adapter for VPN mode is still open under Q28; HEV is the leading candidate, not yet an approved dependency.
 - **Telegram:** a local MTProto-to-WebSocket relay compatible with the agreed tg-ws-proxy v1.12.0 runtime behavior, including CF/H2 media multiplex when supported and fallback to WS/TCP.
 
 The required user outcome is reliable Telegram messages and real file upload/download while the app is backgrounded and DPI is active, plus manual playback verification in the official YouTube app. Telegram must remain continuous during serial DPI candidate restarts. The first target is Nothing Phone (3a), tested on **both Wi-Fi and cellular**.
@@ -25,7 +25,7 @@ The required user outcome is reliable Telegram messages and real file upload/dow
 
 ## Constraints and settled decisions
 
-- `minSdk 28`; release `arm64-v8a`, `x86_64` CI/emulator only; Android 17 API 37 is the latest stable target at implementation start (`compileSdk`/`targetSdk` 37, recheck before release). App display name is ByeZapret; selected `applicationId` is `io.github.firstagentdev.byezapret` (Q12).
+- `minSdk 29` (Android 10+; supersedes prior API 28 decision to match HEV upstream floor); release `arm64-v8a`, `x86_64` CI/emulator only; Android 17 API 37 is the latest stable target at implementation start (`compileSdk`/`targetSdk` 37, recheck before release). API 28/Android 9 devices are out of scope. App display name is ByeZapret; selected `applicationId` is `io.github.firstagentdev.byezapret` (Q12).
 - The TG relay uses direct egress by default, independent of DPI. Route through DPI only after a reproducible direct-path failure and device proof of no loop and safe restart.
 - With no working strategy, retain last-good; if none exists, keep DPI TUN neutral/no-desync, show **“bypass unconfirmed”**, and continue bounded search.
 - Cellular search starts at editable ceilings of 1,000 requests + 512 MiB per round and 5,000 requests + 2 GiB/day. Measure a typical candidate batch and recalibrate. Honor provider concurrency, jitter, `Retry-After`, and 429/503 cooldowns.
@@ -49,7 +49,7 @@ Project completion requires all of the following, with evidence linked from the 
 | Increment-ID | Goal | Status | Dependency |
 |---|---|---|---|
 | [RM-android-bypass-I01](increments/increment-01-research-and-invariants.md) | Research provenance, invariant registry, decisions and planning baseline | COMPLETE — historical docs deliverable; see E1–E15 | — |
-| [RM-android-bypass-I02](increments/increment-02-dpi-contour-foundation.md) | First runnable DPI vertical slice, validated config, TUN/Proxy lifecycle and last-good test/restore | BLOCKED; six selectors collect, producer and caller-bypass sensitivity are proven; pinned engine/native seam and implementation gates remain open | I01 |
+| [RM-android-bypass-I02](increments/increment-02-dpi-contour-foundation.md) | First runnable DPI vertical slice, validated config, TUN/Proxy lifecycle and last-good test/restore | BLOCKED; engine revision is selected and Q28's minSdk policy is resolved to API 29+, but Q24 importer/schema/validator, Q25 lifecycle and HEV build/readiness/data-path evidence remain open; existing selectors are provisional and must be replanned | I01 |
 | [RM-android-bypass-I03](increments/increment-03-tg-contour.md) | Local TG bridge, upstream runtime parity and target-device message/media path | OUTLINED; refine before activation | I02 seam and app scaffold |
 | [RM-android-bypass-I04](increments/increment-04-auto-pick-and-autoswitch.md) | Capability-aware candidate evaluation, bounded search, measured rollback and monitor | OUTLINED; refine after I02/I03 evidence | I02 + I03 |
 | [RM-android-bypass-I05](increments/increment-05-ux-automation-and-release.md) | V1 controls/settings, lifecycle, data updates, diagnostics, release and E2E | OUTLINED; refine after I02–I04 interfaces stabilize | I02 + I03 + I04 |
@@ -58,7 +58,7 @@ Project completion requires all of the following, with evidence linked from the 
 
 ## Active increment: I02
 
-I02 is the only increment receiving detailed slice planning now (rolling-wave). On restored source, run `45744948591` passed the JVM/build and collected all six exact Android selectors; three pass and three expose the still-unimplemented preset validation/status/import assertions (E87). Producer-removal and real Start Proxy caller-bypass sensitivity are both proven at their targeted assertions (E80/E86), but those are kill checks, not acceptance passes. I02 remains **BLOCKED for DPI-engine product behavior**: the app still provides a direct TCP SOCKS forwarder rather than ByeDPI/HEV, and Q24's typed schema/native engine validator is not implemented. A conservative v1 flag/type/bounds table and exact test-first selectors are recorded; a `--version` sentinel remains only a candidate no-listener parser seam until native state-reset, validate-then-start and no-listener tests pass. Complete the pinned source review and implement the smallest admitted engine seam before dependent I02 slices. Arena has no local JDK/Gradle/Android SDK/emulator, so Android execution uses GitHub Actions. App identity remains ByeZapret / `io.github.firstagentdev.byezapret`.
+I02 is the only increment receiving detailed slice planning now (rolling-wave). Restored-source run `45744948591` collected all six exact ByeDPI-specific Android selectors; three pass and three expose unimplemented preset validation/status/import behavior (E87). Producer-removal and Start Proxy caller-bypass sensitivity for the current shell path are proven (E80/E86), but these are kill checks, not acceptance passes. The user selected ByeDPI commit `e2684772fbda45f2ff4fc220922a010370534216`; the v0.17.3 build candidate recorded in E89 was removed by E91, and no engine submodule/native build is currently integrated. Q26 engine choice is closed; Q24 selected-SHA schema/validator and Q25 lifecycle remain blockers, with Q28 adapter choice required before VPN slice 2. Do not start I03. Arena has no local JDK/Gradle/Android SDK/emulator, so Android execution uses GitHub Actions. App identity remains ByeZapret / `io.github.firstagentdev.byezapret`.
 
 Close the Q24 implementation contract and exact I02 admission criteria before starting dependent Slice 2 work. Do not treat the green shell-level emulator run as real DPI-engine, target-device, provider, Telegram or YouTube evidence. See I02 `ADMISSION`, `acceptance/tests/README.md` and ledger E73–E76.
 

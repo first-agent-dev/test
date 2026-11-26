@@ -58,14 +58,14 @@ An active increment defines goal, scope, non-goals, constraints, inspected basel
 
 ## Android test selector convention
 
-Use the Android project's actual Gradle wrapper, module, plugin and configured runner; never assume they exist. A selector, after verified package/class/method names, should be concrete, for example:
+Use the Android project's actual Gradle wrapper (if present), module, plugin and configured runner; never assume they exist. This checkout currently has an Android `:app` Gradle module and GitHub Actions runner, but no checked-in Gradle wrapper. The shell acceptance evidence does not cover DPI engine behavior: there is no integrated ByeDPI/HEV runtime. Current platform policy is minSdk 29 (Android 10+), with compile/target API 37 at implementation start; Android 9/API 28 is no longer in scope. Q24's selected-SHA importer and Q25/Q28 runtime gates remain blocked. A selector, after verified package/class/method names, should be concrete, for example:
 
 ```text
 ./gradlew :<verified-module>:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class='fully.qualified.acceptance.ClassName#exactMethodName'
 ```
 
-or the corresponding configured JVM test task. The above shape is illustrative, not an existing command in this planning-only checkout. Before implementation admission, replace proposed selectors with verified exact selectors, collect them, execute the acceptance closure and establish test sensitivity. No wildcard-only mapping; no Python/pytest assumption. Hardware/manual tests need explicit run instructions and authoritative observed effects, a named reviewer where required, and an evidence record; they do not become executable merely by being written down.
+or the corresponding configured JVM test task. For the present shell, CI invoked the `:app` connected Android test task with AndroidJUnitRunner's class filter; consult the workflow and acceptance index for the recorded command. The three shell-level selectors passed in run `45690027635` before the minSdk increase to 29; rerun CI against the current configuration. The six Q24 selectors in `45744948591` were still tied to a provisional v0.17.3 contract (three PASS, three expected assertion failures). These are historical evidence only; replan exact Q24 selectors for the selected SHA/importer through TEST-DEFECT before implementation admission, recollect, execute and establish sensitivity. No wildcard-only mapping; no Python/pytest assumption. Hardware/manual tests need explicit run instructions and authoritative observed effects, a named reviewer where required, and an evidence record; they do not become executable merely by being written down.
 
 ## Status and evidence
 

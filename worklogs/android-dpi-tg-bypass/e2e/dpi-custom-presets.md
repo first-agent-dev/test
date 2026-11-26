@@ -1,35 +1,36 @@
-# I02 custom typed ByeDPI presets — acceptance procedure
+# I02 ByeDPI strategy import and typed preset acceptance (planned; BLOCKED by Q24/Q25)
 
-## Purpose and limits
+## Purpose and evidence boundary
 
-This procedure covers the real app import path for a versioned, typed custom preset, engine-side argument validation without starting a listener, and a user-started Proxy request through the pinned ByeDPI engine. It does not certify bypass efficacy, a physical device, Telegram, YouTube playback, or release readiness.
+The user selected ByeDPI `e2684772fbda45f2ff4fc220922a010370534216` and requested low-friction use of existing ByeDPI CLI strategies. Q24 now calls for a safe line importer that converts ByeDPI CLI tokens into app-owned typed/versioned JSON/AST. The old `DpiPresetFixtures.ORDERED` and selectors were based on v0.17.3 and are historical; revise them before implementation. No engine dependency, Android NDK build, or product-runtime acceptance is present.
 
-## Contract fixture
+The upstream engine source provides a CLI grammar, not a canonical strategy bank. Reference compatibility fixtures may be sourced from public downstream lists only after recording exact URL, commit, file hash and license. Do not copy a complete list into the APK without license review. Parser acceptance is not bypass-efficacy evidence.
 
-Use `DpiPresetFixtures.ORDERED` from the Android acceptance source. It declares schema v1, ByeDPI `0.17.3` at revision `7efde1b1296eaaa187b70e951894dde17527489c`, and two ordered operations: `--split 3`, then `--split 8`. Values are typed JSON objects; the fixture contains no shell command or command-line string.
+## Planned importer contract
 
-## Exact emulator selectors
+- Accept one CLI-argument strategy line per profile. Tokenize deterministically; never invoke a shell, expand variables or execute imported data.
+- Convert to typed fields while preserving source provenance, operation order, repeats/steps and `-A` group boundaries. Store only typed AST/JSON as executable configuration.
+- Preserve signed offsets. Model offset, anchor/region modifiers, repeat count and step separately. For well-formed recognized numeric values, clamp offset/step magnitude to 16384 and repeat count to 16, preserve sign, keep original input as inert provenance, and show a visible UI warning naming each parameter and effective capped value. Never silently clamp. Normalize only to semantics confirmed against the pinned parser; show ignored suffixes (for example `+nmh`) as warnings, and reject ambiguous/unknown syntax if effective meaning is not established.
+- Resolve only exact `{sni}` placeholders using a separately validated test target. Reject other placeholders and unbound use.
+- Treat `-S/--md5sig` as platform-conditional until an Android capability check passes. Never silently remove it.
+- Reject `-j/--ipset`, CIDR, arbitrary paths/files, listener or daemon options, raw cache state, unrecognized flags and out-of-range values. Preserve last-good on any failure.
+- Include Q24's exact pinned engine identity/revision in the canonical model. Do not rely on upstream `--version`, which reports `17.3` without the commit.
 
-The PR workflow must collect these exact class/method selectors and the summarizer must reject missing, duplicate, skipped, errored or unexpected cases:
+## Corpus and boundary tests to define
 
-- `dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectWrongRevisionAndForbiddenFlagsWithoutReplacingLastGood`
-- `dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importOrderedTypedPresetAndKeepListenerStopped`
-- `dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest`
+Use the pinned 60-line reference lists from `romanvht/ByeByeDPI` (`ee87264e…`) and `EwenLoy/ByeByeDPI-x-tg` (`d89df181…`) as external audit inputs, not bundled assets. Static host CLI smoke accepted 120/120 at the parser boundary, but some syntax contains ignored suffixes and downstream `{sni}` substitution. Create owned fixtures for representative cases without republishing the full lists:
 
-The same workflow retains the existing AppLaunch, shell SOCKS and malformed-JSON selectors. Command: `gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='<comma-separated exact selectors>'`.
+1. Ordered operations with signed offset (`-f-1`), repeated operation, colon repeat/step, TLS record, fake-TLS mode, HTTP modifier, UDP fake and TTL.
+2. `-A` groups with each admitted trigger; verify group boundaries and order survive conversion.
+3. Exact `{sni}` binding to a valid target host; reject missing/invalid target and every other placeholder.
+4. `+nmh` normalization warning: prove the parsed AST matches the pinned engine's effective interpretation; reject if a corpus dialect documents a different intended meaning.
+5. `-S` capability gate; values at and beyond each numeric boundary (including signed clamping and repeat cap) show accurate UI warnings and validate only the effective AST; unknown flag, CIDR/IPSet, listener/file/cache option, malformed quoting, revision mismatch and failed native validation reject without changing last-good.
+6. Atomic import: every rejection leaves the previous last-good selection untouched and never calls engine start.
+7. Native dry-validation has no listener, outbound connection or arbitrary file access. Confirm repeated validate→start→stop can reset parser state.
+8. Real UI start with the selected imported profile; assert engine identity, a complete deterministic fixture request through the engine, visible readiness/failure, Stop and listener release.
 
-## Required outcomes
+Define exact TEST-ID selectors only after Q24's typed grammar and Q25's dry-validation/lifecycle API are implemented. Preserve producer and caller/EDGE mutations; zero collection, skip, unsupported profile hidden as success, or fixture-only traffic is not PASS.
 
-1. Wrong engine version/revision, excluded `--port`, wrong JSON value type, offset outside `[1,16384]`, and descending repeated split/TLS-record offsets are visibly rejected; the last-good label is unchanged. None may reach native start.
-2. The valid ordered fixture is imported through the actual UI. The visible active-preset summary includes the preset name, pinned engine version and ordered operations (`split(3)` before `split(8)`). The engine validator accepts it and port 1080 remains closed until the user explicitly starts Proxy.
-3. Starting Proxy with that active preset reports ByeDPI `0.17.3`, completes a SOCKS5 CONNECT and HTTP request to the local fixture, then Stop releases the listener.
-4. A real test run records exact collected XML, annotations, commit, emulator/API/ABI, command and verdict in the append-only ledger. Assertion-red against the current shell is expected during test-first; compilation, collection, runner, timeout, skip or summarizer errors are ERROR/BLOCKED.
+## Historical tests
 
-## Mutation/sensitivity gates (must be executed before admission)
-
-- Remove the native engine-start producer: case 3 must fail on the engine identity or request assertion.
-- Bypass the real import/Start caller: case 3 must fail; do not substitute the current direct TCP forwarder as evidence.
-- Make validation unconditional success or reorder/drop a typed operation: case 1 or 2 must fail.
-- Cause validation to bind/start the listener: case 2 must fail.
-
-No mutation result is claimed by this procedure. Restore each mutation before a product implementation run and record exact expected-vs-observed outcomes.
+The old six Q24 selectors were tied to v0.17.3 and the 12-option JSON-only contract. Their run E87 is valid evidence that those selectors collected, not evidence for this importer or the selected SHA. Replan/version them through TEST-DEFECT before using them for I02 admission.

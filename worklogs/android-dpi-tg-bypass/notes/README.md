@@ -7,6 +7,7 @@ Read `../roadmap.md`, then the active increment, `../acceptance/tests/README.md`
 | File | Role |
 |---|---|
 | `agent-planning-v2.md` | Future-session working memo applying the user's AI-NATIVE-PLAN-V2 rules to this Android project; explicitly notes docs-only checkout limits. |
+| `../../../.github/skills/github-actions-runners/SKILL.md` | Imperative procedure for triggering this repo's GitHub-hosted Android workflows, reading failures, downloading reports and changing runner configuration. |
 | `artifact-schema-and-grammar.md` | Planning artifact layout, metadata, traceability and Android selector rules. |
 | `invariants-and-contracts.md` | Stable INV registry. Increment files own CTs and exact TEST-ID mapping. |
 | `open-questions.md` | Q#/RK# decisions and remaining measurement/evidence gates. |

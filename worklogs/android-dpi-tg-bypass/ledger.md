@@ -609,3 +609,88 @@ E88  DESIGN  Reviewed the exact pinned upstream tag `hufrea/byedpi` `v0.17.3` at
     validation followed by start, malformed input rejection, and absence of a listening socket.
     No upstream source or production code was changed by this review. [upstream tag/source;
     `main.c`, `params.h`, `proxy.c`]
+E89  CHANGE/TEST  Added the I02 native build foundation without changing the Android production
+    caller: gitlink `app/src/main/cpp/byedpi` is exactly `hufrea/byedpi` tag `v0.17.3`, commit
+    `7efde1b1296eaaa187b70e951894dde17527489c`; the upstream MIT license is copied to APK assets.
+    `CMakeLists.txt` defines a static target from the upstream Makefile source set and renames
+    `main` to `byedpi_engine_main`. Gradle pins NDK `27.2.12479018` / CMake `3.22.1`, includes
+    debug `x86_64` + `arm64-v8a`, and restricts release to `arm64-v8a`; CI/release checkouts
+    recurse submodules, install those SDK packages, and Android CI path filters include
+    `.gitmodules`. A new plan-consistency check validates these build declarations and exact
+    source pin. Local results: plan tests 5/5 PASS; Python byte-compile and `git diff --check`
+    PASS; both workflow YAML files parse; submodule/license/source-list checks PASS. Host CMake
+    3.31.6 + GCC 12.2 built `byedpi_engine` successfully using a temporary Android-log header
+    stub; 16 upstream C99 variadic-macro warnings were emitted. This is a host compile only, not
+    Android NDK/ABI/APK evidence. No local Java, Gradle, Android SDK/NDK toolchain exists, so
+    hosted CI has not run on this workspace state. Targeted mutations were all killed by the
+    new structural check: omitted `proxy.c`, removed either `.gitmodules` CI path filter, removed
+    recursive submodule checkout from release, and removed the pinned NDK package from CI.
+    These mutations verify build-wiring guard sensitivity only, not engine runtime producer or
+    real caller/EDGE sensitivity. [`.gitmodules`, `app/src/main/cpp/CMakeLists.txt`,
+    `app/src/main/assets/licenses/BYEDPI-LICENSE.txt`, `app/build.gradle.kts`,
+    `.github/workflows/android-ci.yml`, `.github/workflows/android-release.yml`,
+    `test_plan_consistency.py`; local CMake/host compiler; mutation script]
+E90  BLOCKER  Before writing JNI/runtime integration, source review exposed an unresolved
+    production lifecycle contract now tracked as Q25. Pinned ByeDPI has a blocking CLI `main()`;
+    `run()` installs process-wide SIGINT/SIGTERM handlers, the event loop stores a process-global
+    `server_fd`, and its cancellation handler is private upstream. An app-owned Proxy needs
+    reliable readiness and bind-failure reporting, explicit stop/join and listener release, and
+    repeated validate/start/stop without taking ownership of process-wide signals or leaving
+    global parser state dirty. The static library build in E89 proves none of these properties.
+    No runtime code was changed. Q25 records three architecture options and recommends first
+    evaluating a minimal audited upstream lifecycle patch; production Slice 1 remains BLOCKED
+    pending the user's architecture decision and tests for readiness, occupied-port failure,
+    stop/join, repeated validation/start/stop and signal isolation. I02 remains BLOCKED; I03 was
+    not started. [Q25; pinned upstream `main.c`, `proxy.c`, `params.h`]
+E91  RESEARCH/REPLAN  The user requested a step back before adopting old ByeDPI code as the
+    primary engine. Rechecked upstream state through GitHub on 2026-11-25. Correction to the
+    earlier age-based concern: `hufrea/byedpi` itself is active; current `main` is at
+    `e2684772fbda45f2ff4fc220922a010370534216` (2026-11-04). The newest published tag/release
+    remains `v0.17.3` / `7efde1b1296eaaa187b70e951894dde17527489c` (2025-09-22), with 48 commits
+    between it and `main`, including substantial `main.c` and `proxy.c` changes. Thus the
+    repository is not abandoned, but the proposed stable pin is stale and a newer untagged
+    revision is not approved by recency alone. The `bol-van/zapret` v1 README declares that
+    feature line EOL and points to `zapret2`; `zapret2` remains actively developed (latest
+    checked commit 2026-11-25), exposes Lua strategy functions over packet/payload dissections,
+    and documents Linux packet ingress via root/NFQUEUE/iptables/nftables. That is not a
+    drop-in no-root `VpnService` SOCKS engine. Public ByeDPI Android strategy corpus examples
+    use ByeDPI option lines; they are not Zapret or zapret2 profile files. Some concepts
+    overlap, but no direct config compatibility exists. The current Q24 typed schema supports
+    only a narrow subset and would reject community constructs such as negative positions,
+    `-A` grouping and `{sni}` templates. `hev-socks5-tunnel` is a separate TUN-to-SOCKS
+    transport, not another DPI engine, and its upstream remains active. Sources and trade-offs
+    are recorded in `notes/research-strategy-engines-and-technology.md` §6; Q26 now blocks
+    engine/schema selection and asks for the exact Telegram source or a representative profile.
+
+    To avoid implying that this engine was selected, removed the uncommitted v0.17.3 candidate
+    from the workspace: `.gitmodules`, its gitlink/submodule checkout, copied license, CMake
+    target, Gradle NDK/CMake wiring, Android CI/release native setup and the temporary
+    build-wiring plan-consistency test. Restored original Gradle/workflow configuration. No
+    app runtime or Android acceptance assertion was changed. E89 remains historical evidence
+    that the candidate source host-compiled; no Android NDK build or runtime engine test ran.
+    Q25 is now conditional if a ByeDPI engine is later selected. I02 remains BLOCKED pending
+    Q26; I03 was not started. [GitHub API/repository pages for `hufrea/byedpi`,
+    `bol-van/zapret`, `bol-van/zapret2`, `heiher/hev-socks5-tunnel`, and public ByeDPI Android
+    strategy corpus; plan/research files]
+E92  E2E/PLAN  Added `e2e/dpi-engine-compatibility.md` as a blocked, backend-neutral runbook
+    for the next I02 engine slice. It defines the required representative-source provenance,
+    typed-import and last-good negatives, no-listener dry validation, explicit real UI start,
+    deterministic fixture request, truthful readiness/bind failure, stop/release, producer and
+    caller/EDGE mutations, target-device evidence level, and ledger append fields. No exact
+    TEST-ID, selector, engine, profile, or run result is claimed; Q26 plus a user-provided
+    strategy source/example must close before it becomes executable. [new E2E procedure;
+    Q26; I02 increment]
+
+E93  LOOKUP/DECIDED  Audited actual profile examples from Flowseal `general.bat`, Zapret v1 `config.default`, and Zapret2 `config.default`: respectively Windows `winws.exe` per-protocol rules with hostlists/IP sets/fake payloads; `NFQWS_OPT` with `--dpi-desync`; and `NFQWS2_OPT` with payload/L7 filters plus Lua desync actions. They are distinct grammars and none proves no-root Android VpnService compatibility. User ByeByeDPI example includes `-j` CIDR and compound ordered operations; `-j` conflicts with Q9 domain-only and current provisional Q24 allowlist, so visibly reject absent a revised decision. Q26 remains blocking; no engine chosen or Android build/run/effectiveness claimed. Q27 records user's MTProto requirement for separate Telegram proxy contour. Approximately two-day target makes Zapret2 feasibility unproven; ByeDPI+HEV is only narrower spike candidate, not an approved integration. [upstream source files listed in `notes/research-strategy-engines-and-technology.md` §7; user examples; Q9/Q24/Q26/Q27; E2E plan]
+
+E94  DECIDED/PLAN  User selected ByeDPI at immutable upstream main snapshot `e2684772fbda45f2ff4fc220922a010370534216`, not the older v0.17.3 tag and not floating HEAD. Zapret strategy conversion may be investigated only if a reproducible required capability gap motivates it; conversion must be explicit, per-profile, lossy where necessary, typed under the pinned ByeDPI schema, engine-validated and device-tested—no direct runtime import or equivalence claim. Q9 domain-only stands; `-j` CIDR/IPSet remains excluded. HEV is not selected: it is a candidate TUN-to-SOCKS adapter needed only for VPN mode (or an equivalent is needed); no demonstrated ROI for a broad alternative survey. Q28 tracks focused HEV-contract review before VPN slice 2. The attached 2026-11-26 round-two study identifies a Shizuku/test-TAP PoC, not reproduced here and not ordinary VpnService support; it does not alter the V1 ByeDPI choice. Q24/Q25 and device acceptance remain open; no runtime/build/effectiveness result claimed. [user decision; attached research `research-zapret2-android-noroot-round2.md`; Q9/Q24–Q28; roadmap/I02/research update]
+
+E95  DECIDED/PLAN  User reaffirmed Q9 domain-only for V1 (reject CIDR/IPSet, including ByeByeDPI `-j`, visibly and preserve last-good); selected Q25 approach A to evaluate a small audited in-process ByeDPI validate/start/stop/readiness API patch first, with B/C reconsidered only if source audit shows the patch cannot be safe; selected HEV-first focused contract audit for Q28, adopting HEV only if it passes and comparing alternatives only against a named failed requirement. Q24/Q25 native integration and Q28 VPN data path remain acceptance blockers until source/build/test evidence is recorded. [user selections via ask_user; Q9/Q25/Q28; roadmap/I02]
+
+E96  LOOKUP/GAP  Static audit at selected ByeDPI SHA confirms global `params`/getopt and incomplete reset in `clear_params()`, global listener state, process-wide signal handlers and blocking event loop; Q25 in-process option A needs explicit reset, no-signal lifecycle, wake/stop, bind-readiness and join tests, and must stop if patch scope becomes broad. HEV source audit at commit `867e1e59dcf30ed75c0ee840991e441539fafb92` confirms external TUN-fd API, Android NDK support and blocking run/quit, but stock JNI is singleton and start/isRunning do not report initialized data-plane readiness. Upstream AAR manifest/API floor is 29 vs product minSdk 28; require source build/API-28 proof and pinned submodule NDK build before V1 adoption. No code integration, Android build or device test ran. [ByeDPI selected commit `main.c`/`proxy.c`/`conev.c`; HEV selected commit `hev-main.c`/`hev-jni.c`/`Application.mk`/`.github/workflows/ci.yml`; Q25/Q28; research §9]
+
+E97  DERIVED/LOOKUP  Selected ByeDPI SHA Q24 audit: the source Makefile host build completed with a GCC `kavl.h` array-bounds warning in `dump_cache` (no Android claim). CLI sentinel tests at unprivileged loopback port 1: `--split=+nmh`, `--fake=-1`, `--split=2+hm`, `--split=2+nmh` reached bind failure, while `--split=foo` failed parser validation. Source `parse_offset()` consumes only a fixed modifier prefix and can ignore trailing compound characters; `--version` identifies itself as `17.3`, not the pinned SHA. Update typed model to preserve signed offsets only by explicit enum/integer representation and canonical lowering; reject ambiguous raw `+nmh`, keep `--auto` groups/CIDR/files out of V1. Exact bounds remain candidate until parser patch and boundary tests. This is host source/parser evidence, not Android build/runtime/acceptance. [selected ByeDPI SHA `main.c`, `params.h`, `desync.c`; research §10; Q24; host Makefile + CLI smoke]
+
+E98  DERIVED/DECIDED  To minimize friction with existing ByeDPI strategies, use a non-executing importer for one CLI-argument strategy per line and convert it to the app-owned typed AST/JSON; upstream `hufrea/byedpi` publishes a CLI dialect, not a canonical preset bank. Pinned downstream corpus audit: 60 lines each from romanvht/ByeByeDPI `ee87264e…` and EwenLoy/ByeByeDPI-x-tg `d89df181…`; all 120 reached a host CLI bind-failure sentinel after argument parsing (parser acceptance only). `-A` groups occur 23/60 in each, `{sni}` 14/17, negative offsets 25/60, modifier offsets 50/53, `-S` 3/7, and no `-j` in either. User delegated judgment: include typed native fallback groups for import (separate from I04 search), signed offsets, exact `{sni}` test-time binding and visible normalization warnings; capability-gate MD5SIG; keep Q9 CIDR excluded. No Android/runtime/proxy acceptance was run and no corpus is to be bundled without license review. [selected source CLI build/smoke; two pinned downstream strategy-list files; Q24/Q9; research §11]
+
+E99  DECIDED/REPLAN  User confirmed typed ordered `-A` fallback groups in Q24; these remain internal ByeDPI profile behavior, not app-level I04 candidate search. User accepted numeric caps of signed offset/step magnitude 16384 and repeat count 16, with an explicit invariant: otherwise well-formed recognized values over cap are clamped to the nearest allowed value (preserve sign), effective capped values are stored/validated/run, original input is inert provenance only, and UI visibly identifies each capped parameter and effective value. Malformed/unknown/unsafe syntax still rejects atomically and preserves last-good; never silently clamp. User also chose minSdk 29 to match HEV's upstream declared floor, superseding Q4's earlier API 28 choice; Android 9/API 28 is excluded. This resolves policy only, not HEV build/readiness/data-path approval. Q24/Q25/Q28 implementation and runtime evidence remain open; I02 remains BLOCKED, I03 not started. [user answers to grouped blocker review; Q4/Q24/Q28; open-questions; roadmap; I02]
