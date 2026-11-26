@@ -26,7 +26,8 @@ class MainActivity : Activity() {
     private fun startProxy() {
         if (proxyServer != null) return
         try {
-            proxyServer = Socks5ProxyServer().also { it.start() }
+            // MUTATION TEST: bypass listener startup from the real UI caller.
+            proxyServer = null
             findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_running)
         } catch (_: IOException) {
             findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
