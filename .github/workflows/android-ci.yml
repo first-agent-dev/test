@@ -167,9 +167,6 @@ jobs:
       - name: Install compile and native SDK packages
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.2.12479018" "cmake;3.22.1"
 
-      - name: Install libpulse and verify emulator runtime
-        run: python3 .github/scripts/ensure_emulator_runtime.py
-
       - name: Enable KVM access for the emulator
         shell: bash
         run: |
@@ -193,7 +190,9 @@ jobs:
           profile: pixel_2
           cores: 4
           disk-size: 4G
-          pre-emulator-launch-script: python3 .github/scripts/capture_emulator_setup.py
+          pre-emulator-launch-script: |
+            python3 .github/scripts/ensure_emulator_runtime.py
+            python3 .github/scripts/capture_emulator_setup.py
           disable-animations: true
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics

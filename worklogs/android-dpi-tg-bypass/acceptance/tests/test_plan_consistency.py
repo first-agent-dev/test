@@ -118,9 +118,12 @@ class PlanConsistency(unittest.TestCase):
     def test_emulator_startup_diagnostics_do_not_weaken_acceptance_gate(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn("disk-size: 4G", workflow)
-        self.assertIn("Install libpulse and verify emulator runtime", workflow)
-        self.assertIn("python3 .github/scripts/ensure_emulator_runtime.py", workflow)
-        self.assertIn("pre-emulator-launch-script: python3 .github/scripts/capture_emulator_setup.py", workflow)
+        self.assertNotIn("Install libpulse and verify emulator runtime", workflow)
+        prelaunch = workflow.split("pre-emulator-launch-script: |", 1)[1].split("disable-animations:", 1)[0]
+        self.assertLess(
+            prelaunch.index("python3 .github/scripts/ensure_emulator_runtime.py"),
+            prelaunch.index("python3 .github/scripts/capture_emulator_setup.py"),
+        )
         self.assertIn("artifacts/emulator-runtime-diagnostics.txt", workflow)
         self.assertIn("artifacts/emulator-startup-diagnostics.txt", workflow)
         runtime_script = (ROOT / ".github" / "scripts" / "ensure_emulator_runtime.py").read_text(encoding="utf-8")
