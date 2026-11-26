@@ -122,6 +122,10 @@ class PlanConsistency(unittest.TestCase):
         prelaunch = workflow.split("pre-emulator-launch-script: |", 1)[1].split("disable-animations:", 1)[0]
         self.assertLess(
             prelaunch.index("python3 .github/scripts/ensure_emulator_runtime.py"),
+            prelaunch.index("python3 .github/scripts/normalize_avd_userdata_size.py"),
+        )
+        self.assertLess(
+            prelaunch.index("python3 .github/scripts/normalize_avd_userdata_size.py"),
             prelaunch.index("python3 .github/scripts/capture_emulator_setup.py"),
         )
         self.assertLess(
@@ -131,6 +135,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("Capture emulator boot failure diagnostics", workflow)
         self.assertIn("if: failure()", workflow)
         self.assertIn("artifacts/emulator-runtime-diagnostics.txt", workflow)
+        self.assertIn("artifacts/avd-disk-normalization.txt", workflow)
         self.assertIn("artifacts/emulator-startup-diagnostics.txt", workflow)
         self.assertIn("artifacts/emulator-process.log", workflow)
         self.assertIn("artifacts/emulator-boot-failure.txt", workflow)
