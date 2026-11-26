@@ -56,12 +56,19 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
         command_section(["adb", "devices", "-l"], runner),
         command_section(["pgrep", "-af", "emulator|qemu-system"], runner),
     ]
-    logcat_command = ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "1000", "-v", "brief"]
-    logcat_status, logcat_output = runner(logcat_command)
-    sections.append(
-        f"$ {' '.join(logcat_command)} (exit {logcat_status}; relevant tail)\n"
-        f"{relevant_logcat(logcat_output)}"
-    )
+    logcat_file = workspace / "artifacts" / "instrumentation-logcat.txt"
+    if logcat_file.is_file():
+        sections.append(
+            f"Instrumentation-time logcat tail ({logcat_file}; relevant lines):\n"
+            f"{relevant_logcat(tail(logcat_file, 1000))}"
+        )
+    else:
+        logcat_command = ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "1000", "-v", "brief"]
+        logcat_status, logcat_output = runner(logcat_command)
+        sections.append(
+            f"$ {' '.join(logcat_command)} (exit {logcat_status}; relevant tail)\n"
+            f"{relevant_logcat(logcat_output)}"
+        )
 
     process_log = workspace / "artifacts" / "emulator-process.log"
     sections.append(f"QEMU stdout/stderr tail ({process_log}):\n{tail(process_log)}")

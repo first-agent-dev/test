@@ -51,6 +51,11 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             (log_dir / "emulator-process.log").write_text(
                 "old diagnostic line\nPANIC: userdata image could not be opened\n", encoding="utf-8"
             )
+            (log_dir / "instrumentation-logcat.txt").write_text(
+                "01-01 00:00:00.000 AndroidRuntime: FATAL EXCEPTION: main\n"
+                "01-01 00:00:00.001 ActivityManager: Killing isolated validator process\n",
+                encoding="utf-8",
+            )
             avd_log = avd_home / "test.avd" / "emulator.log"
             avd_log.parent.mkdir(parents=True)
             avd_log.write_text("AVD boot error marker\n", encoding="utf-8")
@@ -74,7 +79,7 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             self.assertIn("PANIC: userdata image could not be opened", report)
             self.assertIn("AVD boot error marker", report)
             self.assertIn("FATAL EXCEPTION: main", report)
-            self.assertIn("validator service crashed", report)
+            self.assertIn("Killing isolated validator process", report)
             self.assertIn("5.8G free", report)
             self.assertIn("::error title=Emulator boot failure diagnostics::", annotation)
             self.assertNotIn("\n", annotation)
