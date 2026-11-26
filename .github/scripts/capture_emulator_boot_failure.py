@@ -112,8 +112,8 @@ def validator_logcat(output: str | Iterable[str], max_lines: int = 40, max_chars
 def exception_context(output: str | Iterable[str], max_lines: int = 24, max_chars: int = 1_800) -> str:
     """Capture bounded context around Android crashes and validator service stack frames."""
     marker = re.compile(
-        r"AndroidRuntime|FATAL EXCEPTION|Fatal signal|tombstone|am_crash|am_anr|"
-        r"libc:\s+Fatal|ByedpiValidatorService",
+        r"FATAL EXCEPTION|Fatal signal|tombstone|am_crash|am_anr|libc:\s+Fatal|"
+        r"ByedpiValidatorService|AndroidRuntime.*(?:Exception|Error|Caused by:)",
         re.IGNORECASE,
     )
     lines = output.splitlines() if isinstance(output, str) else output
@@ -123,7 +123,7 @@ def exception_context(output: str | Iterable[str], max_lines: int = 24, max_char
 
     def append_context(line: str) -> None:
         safe_line = clip_diagnostic_line(redact_diagnostic_line(line.rstrip("\r\n")))
-        if not context or context[-1] != safe_line:
+        if safe_line not in context:
             context.append(safe_line)
 
     for line in lines:
@@ -182,8 +182,8 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
 
     sections = [
         "Emulator boot/test failure diagnostics",
-        "Validator-specific stage/process evidence:\n" + validator_output,
         "Crash/exception and validator stack-frame context:\n" + exception_output,
+        "Validator-specific stage/process evidence:\n" + validator_output,
         command_section(["df", "-h", str(avd_home)], runner),
         command_section(["du", "-sh", str(avd_home)], runner),
         command_section(["adb", "devices", "-l"], runner),

@@ -84,11 +84,16 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
                 f"01-01 00:00:01.{index:03d} I/TestNoise: validator background chatter {index}"
                 for index in range(1_500)
             )
+            process_chatter = tuple(
+                f"01-01 00:00:01.{index:03d} I/ByedpiValidator: lifecycle detail {index} {'x' * 450}"
+                for index in range(12)
+            )
             (log_dir / "instrumentation-logcat.txt").write_text(
                 "\n".join(
                     (
-                        *stage_lines,
                         *noisy_lines,
+                        *process_chatter,
+                        *stage_lines,
                         "01-01 00:00:02.000 AndroidRuntime: FATAL EXCEPTION: main",
                         "01-01 00:00:02.001 AndroidRuntime: java.lang.IllegalStateException: native validation failed",
                         "01-01 00:00:02.002 AndroidRuntime:     at io.github.firstagentdev.byezapret.ByedpiValidatorService.onStartCommand(ByedpiValidatorService.kt:24)",
@@ -127,8 +132,10 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             self.assertIn("Validator-specific stage/process evidence:", report)
             self.assertIn("Crash/exception and validator stack-frame context:", report)
             self.assertIn("IllegalStateException: native validation failed", report)
+            self.assertIn("Caused by: java.lang.IllegalArgumentException: invalid value: <redacted>", report)
             self.assertIn("ByedpiValidatorService.onStartCommand(ByedpiValidatorService.kt:24)", report)
             self.assertIn("NativeValidator.parse(NativeValidator.kt:11)", report)
+            self.assertIn("ByedpiValidatorService.onStartCommand(ByedpiValidatorService.kt:24)", annotation)
             self.assertNotIn("confidential-native-argument", report)
             self.assertNotIn("confidential-crash-argument", report)
             self.assertIn("invalid value: <redacted>", report)
@@ -148,14 +155,16 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             self.assertIn("ByedpiValidatorService.onStartCommand", context)
             self.assertIn(
                 "no crash/exception or validator stack-frame context",
-                failure_diagnostics.exception_context("I/TestNoise: no crash markers"),
+                failure_diagnostics.exception_context(
+                    "I/TestNoise: no crash markers\nI/AndroidRuntime: RuntimeInit noise"
+                ),
             )
             for stage_line in stage_lines:
                 if "invalid value:" in stage_line:
                     self.assertNotIn("confidential-native-argument", annotation)
                 else:
                     self.assertIn(stage_line, report)
-                    self.assertIn(stage_line, annotation)
+            self.assertIn("Native validation returned status=-1 failure=false; response=2", annotation)
 
             bounded = failure_diagnostics.validator_logcat(
                 "\n".join(f"I/ByedpiValidator: stage {index} {'x' * 700}" for index in range(100))
