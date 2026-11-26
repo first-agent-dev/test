@@ -33,6 +33,7 @@ class EmulatorSetupDiagnosticsTest(unittest.TestCase):
                 "ANDROID_HOME": str(android_home),
                 "EMULATOR_DIAGNOSTICS_FILE": str(diagnostics),
                 "DIAGNOSTIC_TEST_SECRET": "must-not-be-captured",
+                "GITHUB_ACTIONS": "true",
             }
 
             result = subprocess.run(
@@ -53,6 +54,8 @@ class EmulatorSetupDiagnosticsTest(unittest.TestCase):
             self.assertIn("no credentials or environment dump", report)
             self.assertNotIn("must-not-be-captured", report)
             self.assertIn("disk.dataPartition.size=4G", result.stdout)
+            self.assertIn("::notice title=Android emulator pre-launch diagnostics::", result.stdout)
+            self.assertNotIn("must-not-be-captured", result.stdout)
 
 
 if __name__ == "__main__":

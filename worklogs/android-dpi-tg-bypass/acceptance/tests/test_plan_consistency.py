@@ -121,6 +121,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("pre-emulator-launch-script: python3 .github/scripts/capture_emulator_setup.py", workflow)
         self.assertIn("artifacts/emulator-startup-diagnostics.txt", workflow)
         self.assertIn("cat artifacts/emulator-startup-diagnostics.txt >> \"$GITHUB_STEP_SUMMARY\"", workflow)
+        diagnostic_script = (ROOT / ".github" / "scripts" / "capture_emulator_setup.py").read_text(encoding="utf-8")
+        self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
         self.assertEqual(workflow.count("DpiNativeLifecycleAcceptanceTest#"), 2)
 
 

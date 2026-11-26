@@ -57,6 +57,10 @@ def main() -> int:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(report, encoding="utf-8")
     print(report, end="")
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        annotation = " | ".join(line.strip() for line in report.splitlines() if line.strip())
+        annotation = annotation.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::notice title=Android emulator pre-launch diagnostics::{annotation}")
     return 0
 
 
