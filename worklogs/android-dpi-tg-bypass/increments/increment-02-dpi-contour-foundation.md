@@ -107,6 +107,7 @@ The prior TEST-I02-1.2–1.4 fixtures/selectors encoded v0.17.3 JSON allowlistin
 |---|---|---|---|
 | TEST-I02-CI.1 | CT-I02-CI.1 | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.applicationIdMatchesApprovedIdentity'` | Pinned GitHub-hosted JVM task; stable package identity |
 | TEST-I02-CI.2 | CT-I02-CI.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName'` | Android 17 emulator + installed app launch |
+| TEST-I02-CI.3 | CT-I02-CI.1 | `PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner.AndroidAcceptanceRunnerTest.test_workflow_helper_preserves_selectors_logcat_and_exit_status` | Runner-adapter E2E: one script-parser command invokes helper; exact eight selectors pass unchanged; fake logcat is saved/reaped; Gradle 0 and nonzero statuses are preserved |
 | TEST-I02-1.1 | CT-I02-S1.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest'` | App caller + on-device engine + real local test-server request |
 | TEST-I02-1.2 | CT-I02-S1.2 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood'` | Versioned TEST-DEFECT replacement: malformed CLI syntax rejects visibly and preserves last-good; JSON-only behavior is no longer the import contract |
 | TEST-I02-1.3 | CT-I02-S1.2 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups'` | Typed preview preserves signed offsets, caps, `+nmh` warning, ordered operations/groups; active state and listener remain untouched |
@@ -142,13 +143,14 @@ PRODUCTION PRODUCER: Gradle Android app configuration and `.github/workflows/and
 REAL CALLER / EDGE: GitHub push/PR event invokes exact Gradle commands; emulator launches installed `ByeZapret` shell. Missing test selectors, a changed applicationId or broken Activity launch must fail the required check.
 
 CONTRACTS:
-- CT-I02-CI.1 [FUNCTIONAL] INV: INV8 — CI uses pinned JDK 17 / Gradle 9.6.0 / AGP 9.5.1 / Android SDK 37; runs the exact identity and emulator-launch tests and uploads test reports. An unmatched selector, skip or zero tests is not green. CI evidence is limited to its JVM/emulator environment.
+- CT-I02-CI.1 [FUNCTIONAL] INV: INV8 — CI uses pinned JDK 17 / Gradle 9.6.0 / AGP 9.5.1 / Android SDK 37; invokes the emulator test helper as one command through the pinned line-oriented runner adapter, preserves Gradle's exit status, runs exact selectors and uploads reports/logcat. An unmatched selector, skip or zero tests is not green. CI evidence is limited to its JVM/emulator environment.
 
 KILL-TARGETS:
 - CT-I02-CI.1 | TEST-I02-CI.1 / TEST-I02-CI.2 | SITE: remove the referenced test selector from the workflow or alter the applicationId/activity launch; the exact Gradle task or assertion must fail, not report a vacuous success.
+- CT-I02-CI.1 | TEST-I02-CI.3 | SITE: remove the workflow's helper invocation, put shell stateful commands on separate runner-script lines, omit/reorder a selector, or force a successful exit after Gradle failure; the harness E2E must fail on producer wiring, exact selector argv, logcat cleanup, or preserved exit status.
 
 STEP-EXIT-CHECKS:
-- CHECK-I02-CI.1 | STEP: STEP-I02-CI.1 | TEST-ID[]: [TEST-I02-CI.1, TEST-I02-CI.2]
+- CHECK-I02-CI.1 | STEP: STEP-I02-CI.1 | TEST-ID[]: [TEST-I02-CI.1, TEST-I02-CI.2, TEST-I02-CI.3]
 
 - [ ] STEP-I02-CI.1: Create the minimal Gradle app shell, acceptance harness and PR workflow; trigger CI and inspect reports for exact collection. Feature acceptance tests may be assertion-red against the intentionally inert shell; collection/setup/runner errors are not acceptable. EXIT-CHECK: CHECK-I02-CI.1.
 

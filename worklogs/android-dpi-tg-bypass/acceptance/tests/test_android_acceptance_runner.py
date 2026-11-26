@@ -1,0 +1,121 @@
+"""End-to-end contract checks for the Android Emulator Runner script adapter."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import unittest
+
+ROOT = Path(__file__).resolve().parents[4]
+WORKFLOW = ROOT / ".github" / "workflows" / "android-ci.yml"
+RUNNER = ROOT / ".github" / "scripts" / "run_android_acceptance.sh"
+SELECTORS = (
+    "dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
+    "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+    "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
+    "dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
+    "dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups",
+    "dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
+    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
+    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
+)
+
+
+class AndroidAcceptanceRunnerTest(unittest.TestCase):
+    def test_workflow_helper_preserves_selectors_logcat_and_exit_status(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        runner_block = workflow.split("Run exact Android acceptance selectors", 1)[1].split("- name: Capture emulator and instrumentation failure diagnostics", 1)[0]
+        script_lines = [line.strip() for line in runner_block.splitlines() if line.lstrip().startswith("script:")]
+        self.assertEqual(script_lines, ["script: bash .github/scripts/run_android_acceptance.sh"])
+
+        helper = RUNNER.read_text(encoding="utf-8")
+        self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
+        for selector in SELECTORS:
+            self.assertIn(selector, helper)
+        self.assertIn("logcat -b main -b system -b crash -v brief", helper)
+        self.assertIn('trap stop_logcat EXIT', helper)
+
+        summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
+        for selector in SELECTORS:
+            class_name, method = selector.rsplit("#", 1)
+            self.assertIn(f'("{class_name}", "{method}")', summarizer)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            sandbox = Path(temporary)
+            bin_dir = sandbox / "bin"
+            bin_dir.mkdir()
+            pid_file = sandbox / "logcat.pid"
+            args_file = sandbox / "gradle-args.json"
+            adb = bin_dir / "adb"
+            adb.write_text(
+                "#!/usr/bin/env bash\n"
+                "printf 'I/ByedpiValidator: synthetic logcat evidence\\n'\n"
+                "printf '%s\\n' \"$$\" > \"$FAKE_ADB_PID_FILE\"\n"
+                "exec sleep 60\n",
+                encoding="utf-8",
+            )
+            gradle = bin_dir / "gradle"
+            gradle.write_text(
+                "#!/usr/bin/env bash\n"
+                "python3 -c 'import json,os,sys; json.dump(sys.argv[1:], open(os.environ[\"FAKE_GRADLE_ARGS_FILE\"], \"w\"))' \"$@\"\n"
+                "sleep 0.1\n"
+                "exit \"$FAKE_GRADLE_STATUS\"\n",
+                encoding="utf-8",
+            )
+            adb.chmod(0o755)
+            gradle.chmod(0o755)
+
+            expected_arguments = [
+                "--no-daemon",
+                ":app:connectedDebugAndroidTest",
+                "-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(SELECTORS),
+            ]
+            for gradle_status in (0, 23):
+                with self.subTest(gradle_status=gradle_status):
+                    work = sandbox / f"work-{gradle_status}"
+                    work.mkdir()
+                    local_pid_file = sandbox / f"logcat-{gradle_status}.pid"
+                    local_args_file = sandbox / f"gradle-args-{gradle_status}.json"
+                    env = os.environ.copy()
+                    env.update(
+                        {
+                            "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}",
+                            "ANDROID_SERIAL": "emulator-5554",
+                            "FAKE_ADB_PID_FILE": str(local_pid_file),
+                            "FAKE_GRADLE_ARGS_FILE": str(local_args_file),
+                            "FAKE_GRADLE_STATUS": str(gradle_status),
+                        }
+                    )
+                    completed = subprocess.run(
+                        ["bash", str(RUNNER)],
+                        cwd=work,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        check=False,
+                    )
+                    self.assertEqual(completed.returncode, gradle_status, completed.stderr)
+                    self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_arguments)
+                    logcat = work / "artifacts" / "instrumentation-logcat.txt"
+                    self.assertIn("synthetic logcat evidence", logcat.read_text(encoding="utf-8"))
+
+                    pid = int(local_pid_file.read_text(encoding="utf-8").strip())
+                    process_survived = True
+                    for _ in range(20):
+                        try:
+                            os.kill(pid, 0)
+                        except ProcessLookupError:
+                            process_survived = False
+                            break
+                        time.sleep(0.05)
+                    if process_survived:
+                        os.kill(pid, 15)
+                        self.fail(f"logcat child {pid} survived helper exit; killed leaked child")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -59,7 +59,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -68,6 +68,14 @@ class PlanConsistency(unittest.TestCase):
                 re.search(rf"^- {re.escape(ct_id)} \| TEST-I02-[^|]+ \| SITE:", text, re.MULTILINE),
                 f"{ct_id} lacks a producer/EDGE kill target",
             )
+
+    def test_android_runner_e2e_is_planned_and_wired(self):
+        workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
+        increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
+        command = "PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner.AndroidAcceptanceRunnerTest.test_workflow_helper_preserves_selectors_logcat_and_exit_status"
+        self.assertIn("TEST-I02-CI.3", increment)
+        self.assertIn(command, increment)
+        self.assertIn(command, workflow)
 
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
@@ -91,10 +99,11 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i02_android_workflow_uses_instrumentation_runner_filters(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
-        self.assertIn(":app:connectedDebugAndroidTest", workflow)
-        connected_command = workflow.split(":app:connectedDebugAndroidTest", 1)[1].split("\n\n", 1)[0]
-        self.assertNotIn("--tests", connected_command, "Gradle --tests is not an instrumentation-task selector")
-        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=", connected_command)
+        self.assertIn("script: bash .github/scripts/run_android_acceptance.sh", workflow)
+        runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
+        self.assertIn("gradle --no-daemon :app:connectedDebugAndroidTest", runner)
+        self.assertNotIn("--tests", runner, "Gradle --tests is not an instrumentation-task selector")
+        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=", runner)
         methods = (
             "AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
             "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
@@ -108,7 +117,7 @@ class PlanConsistency(unittest.TestCase):
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:
             class_name, method_name = method.split("#", 1)
-            self.assertIn(method, connected_command, f"missing exact AndroidJUnitRunner filter: {method}")
+            self.assertIn(method, runner, f"missing exact AndroidJUnitRunner filter: {method}")
             self.assertIn(
                 f'("dev.firstagent.androidbypass.acceptance.{class_name}", "{method_name}")',
                 summarizer,
@@ -152,8 +161,10 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn('"logcat"', failure_collector)
         self.assertIn("AndroidRuntime|FATAL EXCEPTION", failure_collector)
         self.assertIn("instrumentation-logcat.txt", failure_collector)
-        self.assertIn("adb -s emulator-5554 logcat -b main -b system -b crash -v brief > artifacts/instrumentation-logcat.txt 2>&1 &", workflow)
-        self.assertIn("trap stop_logcat EXIT", workflow)
+        acceptance_runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
+        self.assertIn("logcat -b main -b system -b crash -v brief", acceptance_runner)
+        self.assertIn("trap stop_logcat EXIT", acceptance_runner)
+        self.assertIn("run_android_acceptance.sh", workflow)
         self.assertIn("artifacts/instrumentation-logcat.txt", workflow)
         validator_service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiValidatorService.kt").read_text(encoding="utf-8")
         for stage in ("Starting parse-only validation", "Calling native parser", "Native validation returned", "ResultReceiver send returned"):
@@ -166,7 +177,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("github_annotation(\"notice\" if status == 0 else \"error\", report)", runtime_script)
         diagnostic_script = (ROOT / ".github" / "scripts" / "capture_emulator_setup.py").read_text(encoding="utf-8")
         self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
-        self.assertEqual(workflow.count("DpiNativeLifecycleAcceptanceTest#"), 2)
+        self.assertEqual(acceptance_runner.count("DpiNativeLifecycleAcceptanceTest#"), 2)
 
 
 if __name__ == "__main__":
