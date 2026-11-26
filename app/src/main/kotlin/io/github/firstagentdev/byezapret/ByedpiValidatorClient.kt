@@ -33,7 +33,7 @@ object ByedpiValidatorClient {
         return validateArguments(context, arguments, timeoutMs)
     }
 
-    private fun validateArguments(
+    internal fun validateArguments(
         context: Context,
         arguments: List<String>,
         timeoutMs: Long,

@@ -1,22 +1,13 @@
 package dev.firstagent.androidbypass.acceptance
 
 import android.content.Context
-import android.content.Intent
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.ResultReceiver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.firstagentdev.byezapret.ByedpiValidatorClient
-import io.github.firstagentdev.byezapret.ByedpiValidatorService
 import java.net.InetAddress
 import java.net.ServerSocket
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -53,41 +44,20 @@ class DpiNativeLifecycleAcceptanceTest {
     @Test
     fun invalidNativeArgumentsNeverReportAccepted() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val invalid = validate(context, listOf("--port", "not-a-port"))
-        assertTrue("Malformed numeric input must be a native rejection, got $invalid", invalid.code == ByedpiValidatorService.RESULT_REJECTED)
-        assertTrue("Native rejection must have an actionable diagnostic", invalid.error.isNotBlank())
+        val invalid = ByedpiValidatorClient.validateArguments(
+            context,
+            listOf("--port", "not-a-port"),
+            timeoutMs = 8_000,
+        )
+        assertTrue(
+            "Malformed numeric input must be a native rejection, got $invalid",
+            invalid is ByedpiValidatorClient.ValidationResult.Rejected,
+        )
+        val rejected = invalid as ByedpiValidatorClient.ValidationResult.Rejected
+        assertTrue("Native validator must report its disposable process id", rejected.processId > 0)
+        assertTrue(
+            "Malformed numeric input must be rejected by the native parser, got ${rejected.reason}",
+            rejected.reason.startsWith("ByeDPI отклонил конфигурацию"),
+        )
     }
-
-    private fun validate(context: Context, arguments: List<String>): ValidationReply {
-        val latch = CountDownLatch(1)
-        var reply = ValidationReply(code = -1, processId = -1, processInstanceId = "", error = "timeout")
-        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
-            override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
-                reply = ValidationReply(
-                    code = resultCode,
-                    processId = resultData?.getInt(ByedpiValidatorService.EXTRA_PROCESS_ID, -1) ?: -1,
-                    processInstanceId = resultData?.getString(ByedpiValidatorService.EXTRA_PROCESS_INSTANCE_ID).orEmpty(),
-                    error = resultData?.getString(ByedpiValidatorService.EXTRA_ERROR).orEmpty(),
-                )
-                latch.countDown()
-            }
-        }
-        val intent = Intent(context, ByedpiValidatorService::class.java)
-            .setAction(ByedpiValidatorService.ACTION_VALIDATE)
-            .putExtra(ByedpiValidatorService.EXTRA_ARGUMENTS, arguments.toTypedArray())
-            .putExtra(ByedpiValidatorService.EXTRA_CALLBACK, receiver)
-        context.startService(intent)
-        if (!latch.await(8, TimeUnit.SECONDS)) {
-            context.stopService(intent)
-            fail("Timed out waiting for disposable native validator")
-        }
-        return reply
-    }
-
-    private data class ValidationReply(
-        val code: Int,
-        val processId: Int,
-        val processInstanceId: String,
-        val error: String,
-    )
 }
