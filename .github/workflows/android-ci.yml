@@ -193,6 +193,7 @@ jobs:
           pre-emulator-launch-script: |
             python3 .github/scripts/ensure_emulator_runtime.py
             python3 .github/scripts/capture_emulator_setup.py
+            python3 .github/scripts/install_emulator_log_wrapper.py
           disable-animations: true
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
@@ -200,12 +201,16 @@ jobs:
             gradle --no-daemon :app:connectedDebugAndroidTest
             '-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted'
 
+      - name: Capture emulator boot failure diagnostics
+        if: failure()
+        run: python3 .github/scripts/capture_emulator_boot_failure.py
+
       - name: Surface emulator startup diagnostics
         if: always()
         shell: bash
         run: |
           found=false
-          for report in artifacts/emulator-runtime-diagnostics.txt artifacts/emulator-startup-diagnostics.txt; do
+          for report in artifacts/emulator-runtime-diagnostics.txt artifacts/emulator-startup-diagnostics.txt artifacts/emulator-boot-failure.txt; do
             if [[ -f "$report" ]]; then
               found=true
               cat "$report"
@@ -231,5 +236,7 @@ jobs:
             app/build/outputs/connected_android_test_additional_output/**
             artifacts/emulator-runtime-diagnostics.txt
             artifacts/emulator-startup-diagnostics.txt
+            artifacts/emulator-process.log
+            artifacts/emulator-boot-failure.txt
           if-no-files-found: warn
           retention-days: 14

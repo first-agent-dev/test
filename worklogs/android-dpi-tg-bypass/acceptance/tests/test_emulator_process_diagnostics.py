@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+SCRIPTS = ROOT / ".github" / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import capture_emulator_boot_failure as failure_diagnostics  # noqa: E402
+import install_emulator_log_wrapper as log_wrapper  # noqa: E402
+
+
+class EmulatorProcessDiagnosticsTest(unittest.TestCase):
+    def test_wrapper_captures_process_output_and_preserves_exit_status(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            android_home = root / "sdk"
+            emulator = android_home / "emulator" / "emulator"
+            emulator.parent.mkdir(parents=True)
+            emulator.write_text("#!/usr/bin/env bash\necho 'qemu boot failure marker'\nexit 23\n", encoding="utf-8")
+            emulator.chmod(0o755)
+            workspace = root / "workspace"
+
+            installed = log_wrapper.install_wrapper(android_home, workspace)
+            result = subprocess.run(
+                [str(installed), "-avd", "test-avd"],
+                check=False,
+                capture_output=True,
+                text=True,
+                env=os.environ | {"ANDROID_HOME": str(android_home), "GITHUB_WORKSPACE": str(workspace)},
+                timeout=10,
+            )
+
+            self.assertEqual(result.returncode, 23)
+            self.assertTrue((android_home / "emulator" / "emulator.original").is_file())
+            log = (workspace / "artifacts" / "emulator-process.log").read_text(encoding="utf-8")
+            self.assertIn("-avd test-avd", log)
+            self.assertIn("qemu boot failure marker", log)
+
+    def test_failure_report_contains_qemu_tail_and_device_state(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace = root / "workspace"
+            avd_home = root / "avd"
+            log_dir = workspace / "artifacts"
+            log_dir.mkdir(parents=True)
+            (log_dir / "emulator-process.log").write_text(
+                "old diagnostic line\nPANIC: userdata image could not be opened\n", encoding="utf-8"
+            )
+            avd_log = avd_home / "test.avd" / "emulator.log"
+            avd_log.parent.mkdir(parents=True)
+            avd_log.write_text("AVD boot error marker\n", encoding="utf-8")
+
+            def fake_runner(command: list[str]) -> tuple[int, str]:
+                if command[0] == "df":
+                    return 0, "5.8G free"
+                if command[0] == "du":
+                    return 0, "4.0G"
+                if command[0] == "adb":
+                    return 0, "List of devices attached"
+                if command[0] == "pgrep":
+                    return 1, "<no process>"
+                raise AssertionError(f"unexpected command: {command}")
+
+            report = failure_diagnostics.collect_report(workspace, avd_home, fake_runner)
+            annotation = failure_diagnostics.github_annotation(report)
+
+            self.assertIn("PANIC: userdata image could not be opened", report)
+            self.assertIn("AVD boot error marker", report)
+            self.assertIn("5.8G free", report)
+            self.assertIn("::error title=Emulator boot failure diagnostics::", annotation)
+            self.assertNotIn("\n", annotation)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -36,6 +36,8 @@ class EmulatorRuntimeDependencyTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertIn("libpulse0t64 installed", report)
         self.assertIn("Android emulator version 37.0", report)
+        self.assertIn("libpulse.so.0 => /lib/libpulse.so.0", report)
+        self.assertNotIn("libc.so.6", report)
         self.assertIn(["sudo", "apt-get", "install", "-y", "libpulse0t64"], commands)
 
     def test_emulator_failure_collects_missing_shared_library_details(self):

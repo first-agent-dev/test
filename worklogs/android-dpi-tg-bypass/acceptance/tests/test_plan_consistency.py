@@ -124,8 +124,16 @@ class PlanConsistency(unittest.TestCase):
             prelaunch.index("python3 .github/scripts/ensure_emulator_runtime.py"),
             prelaunch.index("python3 .github/scripts/capture_emulator_setup.py"),
         )
+        self.assertLess(
+            prelaunch.index("python3 .github/scripts/capture_emulator_setup.py"),
+            prelaunch.index("python3 .github/scripts/install_emulator_log_wrapper.py"),
+        )
+        self.assertIn("Capture emulator boot failure diagnostics", workflow)
+        self.assertIn("if: failure()", workflow)
         self.assertIn("artifacts/emulator-runtime-diagnostics.txt", workflow)
         self.assertIn("artifacts/emulator-startup-diagnostics.txt", workflow)
+        self.assertIn("artifacts/emulator-process.log", workflow)
+        self.assertIn("artifacts/emulator-boot-failure.txt", workflow)
         runtime_script = (ROOT / ".github" / "scripts" / "ensure_emulator_runtime.py").read_text(encoding="utf-8")
         self.assertIn('"libpulse0"', runtime_script)
         self.assertIn('"libpulse0t64"', runtime_script)

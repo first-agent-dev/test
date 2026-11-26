@@ -18,10 +18,15 @@ def run_command(command: list[str]) -> tuple[int, str]:
     return result.returncode, (result.stdout + result.stderr).strip()
 
 
+def libpulse_entries(listing: str) -> str:
+    matches = [line for line in listing.splitlines() if "libpulse.so.0" in line]
+    return "\n".join(matches) or "<libpulse.so.0 not registered>"
+
+
 def collect_diagnostics(android_home: Path, runner: Runner = run_command) -> tuple[int, str]:
     sections = ["Emulator shared-library setup diagnostics"]
     status, listing = runner(["ldconfig", "-p"])
-    sections.append(f"$ ldconfig -p (exit {status})\n{listing or '<no output>'}")
+    sections.append(f"$ ldconfig -p (exit {status}); matching libpulse entry\n{libpulse_entries(listing)}")
 
     if status != 0:
         return status, "\n\n".join(sections)
@@ -44,7 +49,7 @@ def collect_diagnostics(android_home: Path, runner: Runner = run_command) -> tup
             return 1, "\n\n".join(sections)
 
         status, listing = runner(["ldconfig", "-p"])
-        sections.append(f"$ ldconfig -p after install (exit {status})\n{listing or '<no output>'}")
+        sections.append(f"$ ldconfig -p after install (exit {status}); matching libpulse entry\n{libpulse_entries(listing)}")
         if status != 0 or "libpulse.so.0" not in listing:
             return 1, "\n\n".join(sections)
 
