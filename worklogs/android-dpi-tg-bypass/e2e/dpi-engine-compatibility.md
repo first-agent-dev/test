@@ -16,6 +16,12 @@ Record and resolve all before adding exact TEST-ID selectors:
 4. Establish a safe engine-specific validate/start/stop/readiness API and platform build for the agreed ABI. The dry-validation path must not start a listener or connect to a destination.
 5. Version the updated I02 CT/TEST mappings and exact selectors if the current ByeDPI-specific tests change. Confirm exact collection and both producer-removal and real-caller/EDGE sensitivity before production implementation.
 
+## Q29 selected external fixture
+
+- [ByeByeDPI corpus](https://github.com/romanvht/ByeByeDPI/blob/ee87264e3bab779d3c23e41e11c45d5f8189faec/app/src/main/assets/proxytest_strategies.list), revision `ee87264e3bab779d3c23e41e11c45d5f8189faec`, line **15** (1-based). Upstream repository [LICENSE](https://github.com/romanvht/ByeByeDPI/blob/ee87264e3bab779d3c23e41e11c45d5f8189faec/LICENSE) is GPL v3; the source bytes are not vendored or packaged.
+- SHA-256 of the complete raw asset: `380f4554e4f781ea1c2e70b14586919a20b5be7bc4c196bb991b2b169a7bb365`. SHA-256 of line 15 including its LF: `bc6a2e272bde05d5f2430a7b6118235973746583341201c3c65c0c26b03310f0`. Retrieve raw bytes via the GitHub contents API at the pinned revision; verify both hashes before stripping the terminal LF for UI input. Fetch/hash failure is an acceptance setup error, not permission to substitute a fixture.
+- Source mapping at selected engine SHA: `-d` yields ordered disorder operations (absolute and `+s` SNI-relative offsets); `-a` sets the primary group's UDP fake count; `-t` sets that group's TTL; `-A` appends a group with TCP reset, HTTP redirect, TLS error and connect triggers; `-r` adds the fallback group's TLS record operation. No path, CIDR, placeholder, MD5SIG or over-cap value is required. This is source-level classification, not validation by the Android binary. Check group and operation order separately from the SOCKS traversal oracle.
+
 ## Planned deterministic composition checks
 
 ### A. Import supported profile through the actual UI
