@@ -25,12 +25,44 @@ def command_section(command: list[str], runner: Runner) -> str:
     return f"$ {' '.join(command)} (exit {status})\n{output or '<no output>'}"
 
 
+def redact_diagnostic_line(line: str) -> str:
+    """Avoid echoing native parser values into Actions logs or annotations."""
+    return re.sub(r"(?i)(invalid value:).*", r"\1 <redacted>", line)
+
+
+def clip_diagnostic_line(line: str, limit: int = 500) -> str:
+    return line if len(line) <= limit else line[: limit - 3] + "..."
+
+
+def iter_capped_lines(stream: Iterable[str], max_read: int = 4_096) -> Iterable[str]:
+    """Yield lines with bounded per-line reads, discarding oversized line tails."""
+    reader = getattr(stream, "readline")
+    while True:
+        line = reader(max_read + 1)
+        if not line:
+            return
+        if len(line) > max_read and not line.endswith(("\n", "\r")):
+            while True:
+                remainder = reader(max_read + 1)
+                if not remainder or remainder.endswith(("\n", "\r")):
+                    break
+            line = line[:max_read] + "...<line tail discarded>"
+        yield line
+
+
 def tail(path: Path, count: int = 100) -> str:
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            lines = deque(
+                (
+                    clip_diagnostic_line(redact_diagnostic_line(line.rstrip("\r\n")))
+                    for line in iter_capped_lines(stream)
+                ),
+                maxlen=count,
+            )
     except OSError as exc:
         return f"<unavailable: {exc}>"
-    return "\n".join(lines[-count:]) or "<empty>"
+    return "\n".join(lines) or "<empty>"
 
 
 def relevant_logcat(output: str, limit: int = 120) -> str:
@@ -45,8 +77,19 @@ def relevant_logcat(output: str, limit: int = 120) -> str:
         if marker.search(line):
             selected.update(range(max(0, index - 2), min(len(lines), index + 6)))
     if selected:
-        return "\n".join(lines[index] for index in sorted(selected)[-limit:])
-    return "\n".join(lines[-min(limit, 30):]) or "<empty>"
+        return "\n".join(clip_diagnostic_line(redact_diagnostic_line(lines[index])) for index in sorted(selected)[-limit:])
+    return "\n".join(clip_diagnostic_line(redact_diagnostic_line(line)) for line in lines[-min(limit, 30):]) or "<empty>"
+
+
+def bounded_diagnostic_lines(
+    lines: Iterable[str], max_lines: int, max_chars: int, label: str = "diagnostic"
+) -> str:
+    bounded_lines = [clip_diagnostic_line(line) for line in lines]
+    rendered = "\n".join(bounded_lines[-max_lines:])
+    if len(rendered) > max_chars:
+        prefix = f"<older {label} lines truncated>\n"
+        rendered = prefix + rendered[-(max_chars - len(prefix)):]
+    return rendered
 
 
 def validator_logcat(output: str | Iterable[str], max_lines: int = 40, max_chars: int = 3_500) -> str:
@@ -60,22 +103,59 @@ def validator_logcat(output: str | Iterable[str], max_lines: int = 40, max_chars
     matches: deque[str] = deque(maxlen=max_lines)
     for line in lines:
         if marker.search(line):
-            matches.append(line.rstrip("\r\n"))
+            matches.append(clip_diagnostic_line(redact_diagnostic_line(line.rstrip("\r\n"))))
     if not matches:
         return "<no validator-tag/process lifecycle lines in captured logcat>"
+    return bounded_diagnostic_lines(matches, max_lines, max_chars, "validator")
 
-    bounded_lines = [line if len(line) <= 500 else line[:497] + "..." for line in matches]
-    rendered = "\n".join(bounded_lines)
-    if len(rendered) > max_chars:
-        rendered = "<older validator lines truncated>\n" + rendered[-(max_chars - 36):]
-    return rendered
+
+def exception_context(output: str | Iterable[str], max_lines: int = 24, max_chars: int = 1_800) -> str:
+    """Capture bounded context around Android crashes and validator service stack frames."""
+    marker = re.compile(
+        r"AndroidRuntime|FATAL EXCEPTION|Fatal signal|tombstone|am_crash|am_anr|"
+        r"libc:\s+Fatal|ByedpiValidatorService",
+        re.IGNORECASE,
+    )
+    lines = output.splitlines() if isinstance(output, str) else output
+    recent: deque[str] = deque(maxlen=4)
+    context: deque[str] = deque(maxlen=max_lines)
+    following = 0
+
+    def append_context(line: str) -> None:
+        safe_line = clip_diagnostic_line(redact_diagnostic_line(line.rstrip("\r\n")))
+        if not context or context[-1] != safe_line:
+            context.append(safe_line)
+
+    for line in lines:
+        if marker.search(line):
+            for previous in recent:
+                append_context(previous)
+            append_context(line)
+            following = 6
+        elif following:
+            append_context(line)
+            following -= 1
+        recent.append(line)
+
+    if not context:
+        return "<no crash/exception or validator stack-frame context in captured logcat>"
+    return bounded_diagnostic_lines(context, max_lines, max_chars, "crash/exception")
 
 
 def validator_logcat_file(path: Path) -> str:
     """Scan the whole logcat file in a bounded-memory stream; report read errors as data."""
     try:
         with path.open(encoding="utf-8", errors="replace") as stream:
-            return validator_logcat(stream)
+            return validator_logcat(iter_capped_lines(stream))
+    except OSError as exc:
+        return f"<unavailable: {exc}>"
+
+
+def exception_context_file(path: Path) -> str:
+    """Scan the whole logcat file for bounded crash context without loading it all."""
+    try:
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            return exception_context(iter_capped_lines(stream))
     except OSError as exc:
         return f"<unavailable: {exc}>"
 
@@ -85,6 +165,7 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
     if logcat_file.is_file():
         logcat_output = tail(logcat_file, 1000)
         validator_output = validator_logcat_file(logcat_file)
+        exception_output = exception_context_file(logcat_file)
         logcat_section = (
             f"Instrumentation-time logcat tail ({logcat_file}; relevant lines):\n"
             f"{relevant_logcat(logcat_output)}"
@@ -92,6 +173,7 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
     else:
         logcat_command = ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "1000", "-v", "brief"]
         logcat_status, logcat_output = runner(logcat_command)
+        exception_output = exception_context(logcat_output)
         validator_output = validator_logcat(logcat_output)
         logcat_section = (
             f"$ {' '.join(logcat_command)} (exit {logcat_status}; relevant tail)\n"
@@ -101,6 +183,7 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
     sections = [
         "Emulator boot/test failure diagnostics",
         "Validator-specific stage/process evidence:\n" + validator_output,
+        "Crash/exception and validator stack-frame context:\n" + exception_output,
         command_section(["df", "-h", str(avd_home)], runner),
         command_section(["du", "-sh", str(avd_home)], runner),
         command_section(["adb", "devices", "-l"], runner),
