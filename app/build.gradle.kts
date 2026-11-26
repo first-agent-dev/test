@@ -9,6 +9,7 @@ android {
     compileSdk = 37
     compileSdkMinor = 0
     buildToolsVersion = "37.0.0"
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "io.github.firstagentdev.byezapret"
@@ -17,6 +18,16 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildFeatures {

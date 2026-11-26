@@ -15,5 +15,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".ByedpiValidatorService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":validator"
+            android:stopWithTask="true" />
     </application>
 </manifest>
