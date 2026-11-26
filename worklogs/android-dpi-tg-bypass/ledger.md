@@ -593,3 +593,19 @@ E87  TEST  Restored-source API 37 CI run `45744948591` on commit `474b8da` passe
     I02 remains BLOCKED pending pinned-engine integration, strict validator/reset/no-listener
     tests, real engine request-path proof and target-device evidence. [run 45744948591/check
     139658623160; Checks annotations; `.github/scripts/summarize_android_test_results.py`]
+E88  DESIGN  Reviewed the exact pinned upstream tag `hufrea/byedpi` `v0.17.3` at
+    `7efde1b1296eaaa187b70e951894dde17527489c` directly from its source. `main()` builds the
+    long-option parser, creates one strategy group and uses `getopt_long`; `--version` exits
+    after earlier argv options were parsed and calls `clear_params()` before the `get_default_ttl`,
+    `mem_pool`, daemonization and `run(&params.laddr)` path. However, even this early path first
+    calls `ipv6_support()`, which opens and closes an unbound AF_INET6 socket. It does not bind,
+    listen, connect, or read an input file on the allowlisted generated strategy arguments.
+    Repeated validation is not safe by merely calling `main()` repeatedly: `params` is global,
+    `clear_params()` frees owned strategy resources but does not restore all default scalar fields,
+    and getopt global state must be reset. Upstream `parse_offset()` also accepts a position with
+    no numeric prefix. Therefore `--version` remains a source-informed candidate parser seam,
+    not validated behavior; integration must strictly validate app-generated canonical argv,
+    restore a pristine parameter baseline and getopt state after every result, and test repeated
+    validation followed by start, malformed input rejection, and absence of a listening socket.
+    No upstream source or production code was changed by this review. [upstream tag/source;
+    `main.c`, `params.h`, `proxy.c`]
