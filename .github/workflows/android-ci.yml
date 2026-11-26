@@ -193,6 +193,7 @@ jobs:
           pre-emulator-launch-script: |
             python3 .github/scripts/ensure_emulator_runtime.py
             python3 .github/scripts/normalize_avd_userdata_size.py
+            python3 .github/scripts/free_emulator_runner_space.py
             python3 .github/scripts/capture_emulator_setup.py
             python3 .github/scripts/install_emulator_log_wrapper.py
           disable-animations: true
@@ -211,7 +212,7 @@ jobs:
         shell: bash
         run: |
           found=false
-          for report in artifacts/emulator-runtime-diagnostics.txt artifacts/avd-disk-normalization.txt artifacts/emulator-startup-diagnostics.txt artifacts/emulator-boot-failure.txt; do
+          for report in artifacts/emulator-runtime-diagnostics.txt artifacts/avd-disk-normalization.txt artifacts/runner-disk-diagnostics.txt artifacts/emulator-startup-diagnostics.txt artifacts/emulator-boot-failure.txt; do
             if [[ -f "$report" ]]; then
               found=true
               cat "$report"
@@ -237,6 +238,7 @@ jobs:
             app/build/outputs/connected_android_test_additional_output/**
             artifacts/emulator-runtime-diagnostics.txt
             artifacts/avd-disk-normalization.txt
+            artifacts/runner-disk-diagnostics.txt
             artifacts/emulator-startup-diagnostics.txt
             artifacts/emulator-process.log
             artifacts/emulator-boot-failure.txt

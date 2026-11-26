@@ -126,6 +126,10 @@ class PlanConsistency(unittest.TestCase):
         )
         self.assertLess(
             prelaunch.index("python3 .github/scripts/normalize_avd_userdata_size.py"),
+            prelaunch.index("python3 .github/scripts/free_emulator_runner_space.py"),
+        )
+        self.assertLess(
+            prelaunch.index("python3 .github/scripts/free_emulator_runner_space.py"),
             prelaunch.index("python3 .github/scripts/capture_emulator_setup.py"),
         )
         self.assertLess(
@@ -136,7 +140,12 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("if: failure()", workflow)
         self.assertIn("artifacts/emulator-runtime-diagnostics.txt", workflow)
         self.assertIn("artifacts/avd-disk-normalization.txt", workflow)
+        self.assertIn("artifacts/runner-disk-diagnostics.txt", workflow)
         self.assertIn("artifacts/emulator-startup-diagnostics.txt", workflow)
+        cleanup_script = (ROOT / ".github" / "scripts" / "free_emulator_runner_space.py").read_text(encoding="utf-8")
+        self.assertIn('Path("/usr/share/dotnet")', cleanup_script)
+        self.assertIn('Path("/opt/ghc")', cleanup_script)
+        self.assertIn("MIN_FREE_KB = 9_000_000", cleanup_script)
         self.assertIn("artifacts/emulator-process.log", workflow)
         self.assertIn("artifacts/emulator-boot-failure.txt", workflow)
         runtime_script = (ROOT / ".github" / "scripts" / "ensure_emulator_runtime.py").read_text(encoding="utf-8")
