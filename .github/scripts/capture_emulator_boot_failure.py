@@ -113,7 +113,7 @@ def exception_context(output: str | Iterable[str], max_lines: int = 24, max_char
     """Capture bounded context around Android crashes and validator service stack frames."""
     marker = re.compile(
         r"FATAL EXCEPTION|Fatal signal|tombstone|am_crash|am_anr|libc:\s+Fatal|"
-        r"ByedpiValidatorService|AndroidRuntime.*(?:Exception|Error|Caused by:)",
+        r"ByedpiValidatorService\.[\w$]+\(|AndroidRuntime.*(?:Exception|Error|Caused by:)",
         re.IGNORECASE,
     )
     lines = output.splitlines() if isinstance(output, str) else output

@@ -156,7 +156,13 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             self.assertIn(
                 "no crash/exception or validator stack-frame context",
                 failure_diagnostics.exception_context(
-                    "I/TestNoise: no crash markers\nI/AndroidRuntime: RuntimeInit noise"
+                    "\n".join(
+                        (
+                            "I/TestNoise: no crash markers",
+                            "I/AndroidRuntime: RuntimeInit noise",
+                            "I/ActivityManager: Process io.example.ByedpiValidatorService has died",
+                        )
+                    )
                 ),
             )
             for stage_line in stage_lines:
