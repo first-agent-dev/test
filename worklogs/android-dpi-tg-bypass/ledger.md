@@ -609,3 +609,30 @@ E88  DESIGN  Reviewed the exact pinned upstream tag `hufrea/byedpi` `v0.17.3` at
     validation followed by start, malformed input rejection, and absence of a listening socket.
     No upstream source or production code was changed by this review. [upstream tag/source;
     `main.c`, `params.h`, `proxy.c`]
+E89  FACT  Second-round DPI-engine candidate research executed 2026-11-25 (source
+    inspection at pinned revisions; no builds/benchmarks/probes run). `hufrea/byedpi`:
+    MIT; tag v0.17.3 (7efde1b, 2025-09-22) is 48 commits / 16 files behind `main` @ e268477
+    (2026-11-03); `main` refactors main() into parse_args/init/run, changes position grammar
+    to `offset[:repeats:skip][+s|+h|+n|+e|+m]`, `--auto-mode` to s|o|n, adds
+    `--tcp-timeout/--tls-timeout/--cache-file/--cache-merge/--rst/--comment/--connect-to`,
+    group priorities and HTTP CONNECT support; `VERSION` string unchanged ("17.3") — engine
+    identity must pin commit SHA, never tag/VERSION. `bol-van/zapret` v1: `tpws --socks`
+    implements SOCKS4/5 with a built-in `--dry-run` validate seam and first-class Android
+    build support, but v1 is EOL, TCP-only and has NO fake-packet desync (`--dpi-desync*`
+    lives in nfqws/winws) — fallback only. `bol-van/zapret2`: MIT, v1.0.8 (2026-11-25);
+    nfqws2 intercepts via NFQUEUE (Linux/BSD) / WinDivert (Windows); Android CI job
+    cross-compiles NDK binaries but runtime interception on Android requires root/
+    CAP_NET_ADMIN; no userspace SOCKS mode exists (no tpws2). Flowseal/zapret-discord-youtube
+    is a Windows winws corpus (seqovl/blobs/`--wf-*`), not translatable to userspace; its
+    zapret2 migration PR #18202 is Windows-only and unmerged. `romanvht/ByeByeDPI` (GPL-3.0,
+    reference only) embeds byedpi + hev-socks5-tunnel submodules via CMake/NDK and actively
+    maintains a community strategy bank; hev-socks5-tunnel (MIT) is active. ByeDPI+HEV via
+    VpnService remains the only viable no-root contour-2 architecture; ByeByeDPI community
+    presets and zapret profiles are dialects, not compatible formats (seqovl/blobs/ipset
+    untranslatable; `--split/--disorder/--fake --ttl/--tlsrec` mapping is subset-only).
+    Recorded as Q25 (OPEN; recommendation A = v0.17.3 for the ~2-day release, maintainer
+    decision pending), Q26 (upgrade gate), Q27 (corpus policy), RK14, RK15. MTProto TG
+    contour confirmed unchanged; both contours remain concurrent/independent by design.
+    No app code, tests, CI or assertions changed; tests not re-run.
+    [upstream revisions pinned in notes/research-dpi-engine-round-2.md;
+    worklogs/android-dpi-tg-bypass/notes/research-dpi-engine-round-2.md]

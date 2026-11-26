@@ -127,6 +127,53 @@ These records make affected requirements, alternatives, current decision, ration
 - **Custom-preset boundary:** Preserve ordered parameter entries and repeated strategy operations exactly. The active-preset UI must expose the selected name, engine revision and a concise ordered operation summary so the import acceptance test can detect dropped/reordered entries. No imported shell strings, command tokenization, upstream preset data, or implicit `{sni}` templating. This is the V1 baseline; broadening the allowlist requires a new audited contract and acceptance coverage.
 - **Date:** 2026-11-25.
 
+### Q25 — DPI contour engine backend and pinned revision (blocks I02 native work)
+- **Affected:** INV1/INV4; `CT-I02-S1.1`; I02 native integration (SLICE-I02-1); typed-preset
+  admission (Q24); RK8/RK14/RK15; `DpiProxyAcceptanceTest`/`DpiPresetAcceptanceTest` green path.
+- **Status:** OPEN — second-round research complete (`research-dpi-engine-round-2.md`, 2026-11-25);
+  awaiting maintainer decision. No engine code may be built before this closes.
+- **Options (evidence-backed):**
+  - **(A) ByeDPI `v0.17.3`, tag `7efde1b1296eaaa187b70e951894dde17527489c` — RECOMMENDED** for the ~2-day
+    release. MIT; audited (E88 parser-seam review); Q24 schema pinned to it; preset acceptance
+    already written against it; `--version` no-listener validator candidate documented; stale tag
+    (2025-09-22) accepted with pinned revision + vendored source.
+  - **(B) ByeDPI `main` @ `e268477` (2026-11-03)** — 48 post-tag commits; new grammar
+    (`offset[:repeats:skip][+flags]`), `--auto-mode` s|o|n semantics, new options
+    (`--tcp-timeout/--tls-timeout/--cache-file/--rst/--comment/--connect-to`), EMFILE and
+    server-hello-timeout fixes. Requires re-derived typed schema, re-audit and fixture churn;
+    defer to Q26.
+  - **(C) zapret v1 `tpws --socks`** — SOCKS4/5 userspace mode + native `--dry-run` seam +
+    Android-first-class target, but EOL, TCP-only, **no fake packets**; fallback only if (A) collapses.
+  - **(D) zapret2 `nfqws2`** — rejected for V1: NFQUEUE/WinDivert packet interception needs
+    root/`CAP_NET_ADMIN` on Android; no userspace SOCKS mode; Lua strategy model; rooted-edition
+    track only (Q17).
+- **Decision:** _pending maintainer_. Default if forced: **(A)** with mandatory Q26 upgrade gate
+  scheduled post-release; never float the pin to `main`.
+- **Date:** 2026-11-25.
+
+### Q26 — ByeDPI revision upgrade gate (v0.17.3 → current main)
+- **Affected:** Q24/Q25; RK8; acceptance fixtures (`DpiPresetFixtures.ORDERED`); engine validator.
+- **Status:** OPEN — scheduled as fast-follow after first release; not a release dependency.
+- **Decision (process, not yet authorized for execution):** upgrade only via a full gate:
+  (1) source re-audit at the chosen main SHA (params/globals reset semantics, `parse_offset`
+  grammar, option table, `--version`/validate seam re-verify); (2) re-derive the typed allowlist
+  and schema revision; (3) update fixtures + acceptance expectations; (4) re-run sensitivity
+  (producer-removal, caller-bypass) witnesses; (5) record E-entry with provenance. No partial
+  backports; no silent bumps in CI.
+- **Date:** 2026-11-25.
+
+### Q27 — Preset corpus sourcing and translation policy (ByeByeDPI community vs zapret dialects)
+- **Affected:** Q9/Q10; INV4; I04 strategy search; RK5/RK14/RK15.
+- **Status:** OPEN — policy drafted, not executed.
+- **Decision (recommended):** V1 seed corpus = **ByeByeDPI community presets**, re-expressed in
+  typed JSON (Q24) and admitted only through schema + engine validator + on-device probe
+  evidence; never imported at runtime. Zapret/winws/nfqws profiles (`--dpi-desync*`, blobs,
+  `seqovl`, ipset) translate at best to a lossy subset — `seqovl` and packet-level mechanics
+  have no userspace equivalent; CIDR stays out (Q9). Translation tooling (I04) may assist
+  authoring but cannot upgrade an entry past engine+probe validation. zapret2/Lua profiles are
+  out of scope until Q17 (rooted edition). Record corpus revision/hash in distribution (Q10).
+- **Date:** 2026-11-25.
+
 ## Risks (RK#)
 
 | ID | Risk | Mitigation | Owner |
@@ -144,6 +191,8 @@ These records make affected requirements, alternatives, current decision, ration
 | RK11 | Endless strategy search drains battery or creates connection storms/provider rate-limits | Bounded serial rounds, per-route and per-provider cooldown, jitter, `Retry-After` handling, per-round/daily request+byte caps, network-aware scheduling, visible SEARCHING and user stop | I04 |
 | RK12 | DPI stop/restart or process death leaves TUN/native engine down or loses last-good config | Durable pre-test snapshot, single lifecycle owner, idempotent restore across cancel/crash/reboot path, Q22 outage budget, visible recovery error; exercise fault injection | I02/I04 |
 | RK13 | Weak site oracle promotes a candidate on HTTP error, truncated response or swallowed body-read failure | Replace current `SiteCheckUtils` promotion path with status/body/error classifier; fake-server contract suite; require official-app playback for YouTube | I02/I04 |
+| RK14 | Strategy-corpus drift: community presets go stale or invalid (upstream itself fixed invalid bank entries, ByeByeDPI PRs #41/#42) | Typed-schema admission + engine-side validation before activation; periodic corpus re-validation; last-good retained; never auto-import at runtime (Q27) | I02/I04/I05 |
+| RK15 | Scope creep into rooted engines (nfqws2/Lua) under "nearest new thing" pressure | Q17 remains future-only; any zapret2 proposal arrives as its own increment with target-device evidence and a re-plan, never inside no-root V1 | I02/I05 |
 
 ## Progress log
 
@@ -159,3 +208,4 @@ These records make affected requirements, alternatives, current decision, ration
 - 2026-11-25 user decisions on release/config block: Q4 latest stable targetSdk at implementation, minSdk/ABI as above; Q10 GitHub HTTPS + version/hash/schema/rollback without a separate signature (2FA acknowledged; repo/CI compromise residual risk accepted); Q12 brand deferred but applicationId is a pre-scaffold/first-APK gate; Q14 Russian-only V1. Q13/Q19 GitHub OSS APK first; stores later/lowest priority.
 - 2026-11-25 final measurement/config block: user will test Q1 on both Wi-Fi and cellular; Q16 separate dated user marker confirmed. User requires runtime tuning without APK rebuild for Q11/Q16/Q21/Q22 and related safe parameters (Q23). User wants high initial cellular caps, then measure typical batch and tune; Q22 requires a configurable baseline plus measured restart/rollback timings. Initial numeric proposals are awaiting approval.
 - 2026-11-25 numeric/tuning decision: Q1 both Wi-Fi and cellular must pass; Q16 dated user marker may pin/select but is distinct from automated USABLE. Q21 initial high caps accepted: 1,000 requests + 512 MiB/round; 5,000 requests + 2 GiB/day, editable and recalibrated. Q22 20s candidate + 20s rollback target, configurable; if rollback misses target, no new candidates and recovery continues. Q23 safe search/test operational knobs are editable in-app from V1, validated and versioned.
+- 2026-11-25 DPI-engine second-round research: upstream pins and trees fetched (hufrea/byedpi tag v0.17.3 vs `main` @ e268477 — 48 post-tag commits changing grammar/params/options; bol-van/zapret v1 `tpws --socks` (EOL, TCP-only, no fakes) confirmed as fallback only; bol-van/zapret2 nfqws2 (v1.0.8, 2026-11-25) confirmed NFQUEUE/WinDivert-only, root required on Android, no userspace SOCKS mode; Flowseal corpus is winws profiles with seqovl/blobs/ipset — no translation for V1; ByeDPI+HEV via VpnService remains the no-root architecture (ByeByeDPI pattern, GPL-3.0 reference only). Introduced Q25 (engine backend + pinned revision, blocks I02 native work; recommendation: A = v0.17.3), Q26 (upgrade gate), Q27 (preset corpus policy), RK14/RK15. MTProto TG contour unchanged; two contours run concurrently by design. See `research-dpi-engine-round-2.md`, ledger E89.
