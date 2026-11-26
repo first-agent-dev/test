@@ -51,9 +51,22 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             (log_dir / "emulator-process.log").write_text(
                 "old diagnostic line\nPANIC: userdata image could not be opened\n", encoding="utf-8"
             )
+            stage_lines = (
+                "01-01 00:00:00.000 I/ByedpiValidator: Starting parse-only validation with 2 arguments",
+                "01-01 00:00:00.001 I/ByedpiValidator: Calling native parser",
+                "01-01 00:00:00.002 I/ByedpiValidator: Native validation returned status=-1 failure=false; response=2",
+                "01-01 00:00:00.003 I/ByedpiValidator: ResultReceiver send returned for response=2",
+                "01-01 00:00:00.004 ActivityManager: Killing isolated validator process",
+            )
+            noisy_lines = tuple(
+                f"01-01 00:00:01.{index:03d} I/TestNoise: validator background chatter {index}"
+                for index in range(1_500)
+            )
             (log_dir / "instrumentation-logcat.txt").write_text(
-                "01-01 00:00:00.000 AndroidRuntime: FATAL EXCEPTION: main\n"
-                "01-01 00:00:00.001 ActivityManager: Killing isolated validator process\n",
+                "\n".join(
+                    (*stage_lines, *noisy_lines, "01-01 00:00:02.000 AndroidRuntime: FATAL EXCEPTION: main")
+                )
+                + "\n",
                 encoding="utf-8",
             )
             avd_log = avd_home / "test.avd" / "emulator.log"
@@ -81,6 +94,20 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             self.assertIn("FATAL EXCEPTION: main", report)
             self.assertIn("Killing isolated validator process", report)
             self.assertIn("5.8G free", report)
+            self.assertIn("Validator-specific stage/process evidence:", report)
+            for stage_line in stage_lines:
+                self.assertIn(stage_line, report)
+                self.assertIn(stage_line, annotation)
+
+            bounded = failure_diagnostics.validator_logcat(
+                "\n".join(f"I/ByedpiValidator: stage {index} {'x' * 700}" for index in range(100))
+            )
+            self.assertLessEqual(len(bounded), 3_500)
+            self.assertIn("older validator lines truncated", bounded)
+            self.assertIn(
+                "no validator-tag/process lifecycle lines",
+                failure_diagnostics.validator_logcat("I/TestNoise: no matching stage marker"),
+            )
             self.assertIn("::error title=Emulator boot failure diagnostics::", annotation)
             self.assertNotIn("\n", annotation)
 

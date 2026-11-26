@@ -2,11 +2,12 @@
 """Collect bounded QEMU/AVD/adb state after the emulator action fails."""
 from __future__ import annotations
 
+from collections import deque
 import os
 import re
 import subprocess
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterable
 
 Runner = Callable[[list[str]], tuple[int, str]]
 
@@ -48,27 +49,64 @@ def relevant_logcat(output: str, limit: int = 120) -> str:
     return "\n".join(lines[-min(limit, 30):]) or "<empty>"
 
 
+def validator_logcat(output: str | Iterable[str], max_lines: int = 40, max_chars: int = 3_500) -> str:
+    """Keep bounded validator stage/process evidence visible ahead of noisy system logcat."""
+    marker = re.compile(
+        r"ByedpiValidator|(?:ActivityManager|ActivityTaskManager|am_proc_(?:start|died)).*"
+        r"(?:validator|io\.github\.firstagentdev\.byezapret)",
+        re.IGNORECASE,
+    )
+    lines = output.splitlines() if isinstance(output, str) else output
+    matches: deque[str] = deque(maxlen=max_lines)
+    for line in lines:
+        if marker.search(line):
+            matches.append(line.rstrip("\r\n"))
+    if not matches:
+        return "<no validator-tag/process lifecycle lines in captured logcat>"
+
+    bounded_lines = [line if len(line) <= 500 else line[:497] + "..." for line in matches]
+    rendered = "\n".join(bounded_lines)
+    if len(rendered) > max_chars:
+        rendered = "<older validator lines truncated>\n" + rendered[-(max_chars - 36):]
+    return rendered
+
+
+def validator_logcat_file(path: Path) -> str:
+    """Scan the whole logcat file in a bounded-memory stream; report read errors as data."""
+    try:
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            return validator_logcat(stream)
+    except OSError as exc:
+        return f"<unavailable: {exc}>"
+
+
 def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command) -> str:
-    sections = [
-        "Emulator boot/test failure diagnostics",
-        command_section(["df", "-h", str(avd_home)], runner),
-        command_section(["du", "-sh", str(avd_home)], runner),
-        command_section(["adb", "devices", "-l"], runner),
-        command_section(["pgrep", "-af", "emulator|qemu-system"], runner),
-    ]
     logcat_file = workspace / "artifacts" / "instrumentation-logcat.txt"
     if logcat_file.is_file():
-        sections.append(
+        logcat_output = tail(logcat_file, 1000)
+        validator_output = validator_logcat_file(logcat_file)
+        logcat_section = (
             f"Instrumentation-time logcat tail ({logcat_file}; relevant lines):\n"
-            f"{relevant_logcat(tail(logcat_file, 1000))}"
+            f"{relevant_logcat(logcat_output)}"
         )
     else:
         logcat_command = ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "1000", "-v", "brief"]
         logcat_status, logcat_output = runner(logcat_command)
-        sections.append(
+        validator_output = validator_logcat(logcat_output)
+        logcat_section = (
             f"$ {' '.join(logcat_command)} (exit {logcat_status}; relevant tail)\n"
             f"{relevant_logcat(logcat_output)}"
         )
+
+    sections = [
+        "Emulator boot/test failure diagnostics",
+        "Validator-specific stage/process evidence:\n" + validator_output,
+        command_section(["df", "-h", str(avd_home)], runner),
+        command_section(["du", "-sh", str(avd_home)], runner),
+        command_section(["adb", "devices", "-l"], runner),
+        command_section(["pgrep", "-af", "emulator|qemu-system"], runner),
+        logcat_section,
+    ]
 
     process_log = workspace / "artifacts" / "emulator-process.log"
     sections.append(f"QEMU stdout/stderr tail ({process_log}):\n{tail(process_log)}")
