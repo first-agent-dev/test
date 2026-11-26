@@ -60,6 +60,8 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
                     return 0, "5.8G free"
                 if command[0] == "du":
                     return 0, "4.0G"
+                if command[0] == "adb" and "logcat" in command:
+                    return 0, "01-01 00:00:00.000 AndroidRuntime: FATAL EXCEPTION: main\n01-01 00:00:00.001 AndroidRuntime: validator service crashed"
                 if command[0] == "adb":
                     return 0, "List of devices attached"
                 if command[0] == "pgrep":
@@ -71,6 +73,8 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
 
             self.assertIn("PANIC: userdata image could not be opened", report)
             self.assertIn("AVD boot error marker", report)
+            self.assertIn("FATAL EXCEPTION: main", report)
+            self.assertIn("validator service crashed", report)
             self.assertIn("5.8G free", report)
             self.assertIn("::error title=Emulator boot failure diagnostics::", annotation)
             self.assertNotIn("\n", annotation)

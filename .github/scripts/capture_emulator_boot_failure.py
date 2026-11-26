@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Callable
@@ -31,14 +32,36 @@ def tail(path: Path, count: int = 100) -> str:
     return "\n".join(lines[-count:]) or "<empty>"
 
 
+def relevant_logcat(output: str, limit: int = 120) -> str:
+    lines = output.splitlines()
+    marker = re.compile(
+        r"AndroidRuntime|FATAL EXCEPTION|Fatal signal|tombstone|byezapret|Byedpi|validator|"
+        r"Process .*died|Killing .*isolated|am_crash|am_anr|libc:\s+Fatal",
+        re.IGNORECASE,
+    )
+    selected: set[int] = set()
+    for index, line in enumerate(lines):
+        if marker.search(line):
+            selected.update(range(max(0, index - 2), min(len(lines), index + 6)))
+    if selected:
+        return "\n".join(lines[index] for index in sorted(selected)[-limit:])
+    return "\n".join(lines[-min(limit, 30):]) or "<empty>"
+
+
 def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command) -> str:
     sections = [
-        "Emulator boot failure diagnostics",
+        "Emulator boot/test failure diagnostics",
         command_section(["df", "-h", str(avd_home)], runner),
         command_section(["du", "-sh", str(avd_home)], runner),
         command_section(["adb", "devices", "-l"], runner),
         command_section(["pgrep", "-af", "emulator|qemu-system"], runner),
     ]
+    logcat_command = ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "1000", "-v", "brief"]
+    logcat_status, logcat_output = runner(logcat_command)
+    sections.append(
+        f"$ {' '.join(logcat_command)} (exit {logcat_status}; relevant tail)\n"
+        f"{relevant_logcat(logcat_output)}"
+    )
 
     process_log = workspace / "artifacts" / "emulator-process.log"
     sections.append(f"QEMU stdout/stderr tail ({process_log}):\n{tail(process_log)}")
