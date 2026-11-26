@@ -76,6 +76,7 @@ class PlanConsistency(unittest.TestCase):
         methods = (
             "ApplicationIdentityTest.applicationIdMatchesApprovedIdentity",
             "ByedpiCliImporterTest.parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv",
+            "ByedpiCliImporterTest.lowersAuditedTypedOperationsInInputOrder",
             "ByedpiCliImporterTest.rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds",
             "ByedpiCliImporterTest.rejectsOutOfRangeNonClampableSourceOptions",
             "ByedpiCliImporterTest.rejectsIpSetUnknownOptionsAndShellSyntax",

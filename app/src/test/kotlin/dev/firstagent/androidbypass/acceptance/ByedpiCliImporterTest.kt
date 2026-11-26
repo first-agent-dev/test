@@ -64,6 +64,25 @@ class ByedpiCliImporterTest {
     }
 
     @Test
+    fun lowersAuditedTypedOperationsInInputOrder() {
+        val preset = accepted("--oob=-1 --disoob=2 --fake-offset=3:2:0+he --tlsrec=4 --oob-data=A --tlsminor=1 --udp-fake=0")
+        assertEquals(
+            listOf(
+                "--oob", "-1",
+                "--disoob", "2",
+                "--fake-offset", "3:2:0+he",
+                "--tlsrec", "4",
+                "--oob-data", "A",
+                "--tlsminor", "1",
+                "--udp-fake", "0",
+            ),
+            preset.toNativeArgv(),
+        )
+        assertTrue(ByedpiCliImporter.parse("-eAB") is ImportResult.Rejected)
+        assertTrue(ByedpiCliImporter.parse("-e\u0001") is ImportResult.Rejected)
+    }
+
+    @Test
     fun rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds() {
         listOf("-s1:0", "-s1:-1", "-s1:2:-1", "-s١").forEach { line ->
             val result = ByedpiCliImporter.parse(line)

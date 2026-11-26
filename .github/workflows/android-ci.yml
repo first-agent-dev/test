@@ -96,6 +96,7 @@ jobs:
           gradle --no-daemon :app:testDebugUnitTest
           --tests 'dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.applicationIdMatchesApprovedIdentity'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.lowersAuditedTypedOperationsInInputOrder'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsOutOfRangeNonClampableSourceOptions'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsIpSetUnknownOptionsAndShellSyntax'

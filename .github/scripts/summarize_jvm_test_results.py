@@ -10,6 +10,7 @@ from pathlib import Path
 EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest", "applicationIdMatchesApprovedIdentity"),
     ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv"),
+    ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "lowersAuditedTypedOperationsInInputOrder"),
     ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds"),
     ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "rejectsOutOfRangeNonClampableSourceOptions"),
     ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "rejectsIpSetUnknownOptionsAndShellSyntax"),

@@ -119,6 +119,7 @@ The prior TEST-I02-1.2–1.4 fixtures/selectors encoded v0.17.3 JSON allowlistin
 | TEST-I02-1.10 | CT-I02-S1.2 | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering'` | Only exact `{sni}` remains typed until validated target binding; lowering rejects unbound/invalid hostnames |
 | TEST-I02-1.11 | CT-I02-S1.2 | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt'` | `-S` remains in typed AST and canonical argv with explicit `TCP_MD5_SIGNATURE` requirement |
 | TEST-I02-1.12 | CT-I02-S1.2 | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsOutOfRangeNonClampableSourceOptions'` | Native TTL/TLS-minor/UDP-fake source ranges reject rather than inheriting offset/repeat/step clamp semantics |
+| TEST-I02-1.13 | CT-I02-S1.2 | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.lowersAuditedTypedOperationsInInputOrder'` | Non-position flags in the audited subset lower to ordered native argv; invalid OOB data rejects |
 | TEST-I02-2.1 | CT-I02-S2.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke'` | HEV TUN traffic + VpnService package policy excludes `org.telegram.messenger` and ByeZapret; consent/revoke is truthful |
 | TEST-I02-3.1 | CT-I02-S3.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries'` | Real settings/import caller; domain-only composition and malformed/CIDR rejection |
 | TEST-I02-3.2 | CT-I02-S3.1 | `gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#httpProbeCannotClaimYoutubePlayback'` | Real result UI; ordinary HTTP/TLS success cannot promote a video capability |
@@ -165,7 +166,7 @@ KILL-TARGETS:
 - CT-I02-S1.3 | TEST-I02-1.6 | SITE: replace the native validator with unconditional success, reorder/drop a typed parameter, or accidentally start the listener during validation; test must detect the bad status/order or an open listener.
 
 STEP-EXIT-CHECKS:
-- CHECK-I02-1.1 | STEP: STEP-I02-1.1 | TEST-ID[]: [TEST-I02-1.1, TEST-I02-1.2, TEST-I02-1.3, TEST-I02-1.4, TEST-I02-1.5, TEST-I02-1.6, TEST-I02-1.7, TEST-I02-1.8, TEST-I02-1.9, TEST-I02-1.10, TEST-I02-1.11, TEST-I02-1.12]
+- CHECK-I02-1.1 | STEP: STEP-I02-1.1 | TEST-ID[]: [TEST-I02-1.1, TEST-I02-1.2, TEST-I02-1.3, TEST-I02-1.4, TEST-I02-1.5, TEST-I02-1.6, TEST-I02-1.7, TEST-I02-1.8, TEST-I02-1.9, TEST-I02-1.10, TEST-I02-1.11, TEST-I02-1.12, TEST-I02-1.13]
 
 - [ ] STEP-I02-1.1: Build the app-to-engine Proxy-mode path and explicit UI state. EXIT-CHECK: CHECK-I02-1.1.
 
