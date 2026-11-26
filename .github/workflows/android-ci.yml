@@ -167,6 +167,18 @@ jobs:
       - name: Install compile and native SDK packages
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.2.12479018" "cmake;3.22.1"
 
+      - name: Install libpulse and verify emulator runtime
+        shell: bash
+        run: |
+          if ! ldconfig -p | grep -Fq 'libpulse.so.0'; then
+            sudo apt-get update
+            if ! sudo apt-get install -y libpulse0; then
+              sudo apt-get install -y libpulse0t64
+            fi
+          fi
+          ldconfig -p | grep -F 'libpulse.so.0'
+          "$ANDROID_HOME/emulator/emulator" -version
+
       - name: Enable KVM access for the emulator
         shell: bash
         run: |
