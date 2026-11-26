@@ -10,10 +10,10 @@ from pathlib import Path
 EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
     ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyAndCompleteRealSocksRequest"),
-    ("dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest", "rejectInvalidStrategyAndKeepLastGood"),
+    ("dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest", "rejectMalformedCliLineAndKeepLastGood"),
     ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyWithImportedPresetAndCompleteRealSocksRequest"),
-    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "rejectWrongRevisionAndForbiddenFlagsWithoutReplacingLastGood"),
-    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "importOrderedTypedPresetAndKeepListenerStopped"),
+    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "importBoundedCommunityLineAndShowTypedGroups"),
+    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "rejectIpSetAndUnknownFlagsWithoutReplacingLastGood"),
 }
 
 

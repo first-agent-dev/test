@@ -24,13 +24,13 @@ This file is the single invariant registry. Requirements are horizontal; vertica
 ## Current platform baseline
 
 - Android minimum: API 29 / Android 10+. This supersedes the earlier API 28 choice so the product matches the upstream HEV AAR floor; API 28 devices are not supported. Compile/target API 37 was selected for implementation start and must be rechecked before release (Q4).
-- This baseline resolves only the declared minSdk mismatch. HEV remains unapproved until the pinned native build, truthful readiness/lifecycle wrapper and end-to-end TUN-to-SOCKS data path pass.
+- This baseline resolves only the declared minSdk mismatch. HEV is the user-selected adapter, but product acceptance remains blocked until the pinned native build, truthful readiness/lifecycle wrapper and end-to-end TUN-to-SOCKS data path pass.
 
 ## Invariants
 
 ### INV1 — Explicit independent contours
 
-There is one Android VPN slot, owned by DPI where VPN mode is enabled. Proxy-only mode does not claim a TUN. TG is an explicit local MTProto proxy, not a second `VpnService`. Starting/stopping one contour does not silently start/stop or replace the other or an existing system VPN. State and route are reported separately.
+There is one Android VPN slot, owned by DPI where VPN mode is enabled. Proxy-only mode does not claim a TUN. TG is an explicit local MTProto↔WS proxy, not a second `VpnService`. The official Telegram package (`org.telegram.messenger`) and the ByeZap app/relay package (`io.github.firstagentdev.byezapret`) are excluded from the DPI VPN; the Telegram app uses the local MTProto proxy and its relay upstream egress is direct. Other applications use the DPI TUN. This avoids brittle Telegram DC/domain IP bypass lists. Starting/stopping one contour does not silently start/stop or replace the other or an existing system VPN. State and route are reported separately.
 
 Catches: competing VPN assumptions, implicit global stop, silent replacement, or claims that TG necessarily traverses DPI.
 
@@ -50,7 +50,7 @@ Catches: secret/domain leakage and invasive payload-based video claims.
 
 Strategies, hostlists, relay settings and supported runtime knobs are typed/versioned/validated data, not shell/native scripts. For Q24, imported ByeDPI CLI lines are tokenized by a deterministic non-executing importer and converted into app-owned typed AST/JSON carrying the pinned engine identity/revision; the source line is inert provenance only and is never runnable configuration. Preserve operation order, repeats and typed ordered `-A` fallback-group boundaries. Only the exact `{sni}` placeholder is admitted and it must bind to an explicitly validated target hostname at test time. `-j`/CIDR/IPSet and unknown, unsafe or unsupported syntax are rejected visibly and atomically, preserving last-good. The recognized `-S`/MD5SIG option is capability-conditional and must not be silently dropped.
 
-**Numeric cap invariant:** Signed offset and step magnitudes are capped at 16384; repeat count is capped at 16. Otherwise well-formed, recognized values above these caps are clamped to the nearest allowed effective value (preserve sign), stored/validated/run as that value, and visibly identified in the UI with the effective cap. Never silently clamp. Malformed values and values invalid for the field (e.g. nonpositive repeat) are rejected, not clamped. Validate the effective post-clamp AST with the pinned engine before activation. Every rejection preserves last-good and cannot start with silent empty/default arguments. `_dd` is only an upstream-feed compatibility decoder; canonical in-app domains are plain validated domains. V1 hostlist matching is domain-only.
+**Numeric cap invariant:** Signed offset is bounded to ±16384; nonnegative step/skip is bounded to 0…16384; repeat count is 1…16. Otherwise well-formed recognized values above an upper cap are clamped to that maximum, stored/validated/run as the effective value, and visibly identified in the UI with the effective cap. Never silently clamp. Malformed values, negative step/repeat, and repeat zero are rejected, not clamped. Validate the effective post-clamp AST with the pinned engine before activation. Every rejection preserves last-good and cannot start with silent empty/default arguments. `_dd` is only an upstream-feed compatibility decoder; canonical in-app domains are plain validated domains. V1 hostlist matching is domain-only.
 
 Catches: command injection, accidental or hidden semantic changes, invalid-data fallback, inconsistent settings and unreviewed executable remote config.
 

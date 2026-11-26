@@ -1,6 +1,6 @@
 # E2E runbook: Telegram + YouTube concurrently
 
-Status: PLANNED / NOT RUN — an app shell and CI runner configuration exist, but no target-device/provider result or workflow execution is present yet. Rows below are run scenarios, not executable TEST-IDs. On activation, map each required scenario to explicit CT and TEST-ID in the active increment; do not infer coverage from this runbook alone.
+Status: PLANNED / NOT RUN — an app shell and CI runner configuration exist, but no target-device/provider result exists. Rows below are run scenarios, not executable TEST-IDs. Route decision: the official Telegram package (`org.telegram.messenger`) and ByeZap relay package are excluded from the DPI VPN; Telegram uses the local MTProto↔WS proxy with direct upstream egress, while other apps use HEV→ByeDPI through the TUN. On activation, map each required scenario to explicit CT and TEST-ID in the active increment; do not infer coverage from this runbook alone.
 
 ## Setup to record per run
 
@@ -15,7 +15,7 @@ Status: PLANNED / NOT RUN — an app shell and CI runner configuration exist, bu
 
 | ID | Preconditions/action | Expected result | Evidence |
 |----|---------------------|-----------------|----------|
-| E2E-01 first run | Start TG + DPI; grant VPN consent; tap one-time “Apply in Telegram” | Both services report ready independently; Telegram uses generated local MTProto proxy; no repeated config prompt | Redacted state screenshot/log |
+| E2E-01 first run | Start TG + DPI; grant VPN consent; tap one-time “Apply in Telegram” | Both services report ready independently; Telegram uses generated local MTProto proxy; Telegram and ByeZap are excluded from the VPN; remaining apps use HEV→ByeDPI; no repeated config prompt | Redacted state screenshot/log |
 | E2E-02 TG messages | With DPI VPN active, background our app; receive/send text and small photo | Both directions complete; TG health does not infer media health from text | TG app behavior + redacted bridge counters |
 | E2E-03 TG upload | Upload a real file (record size/type, not contents) while DPI VPN remains active | Upload completes without app-settings changes or stopping either contour | Completion + transport route counters |
 | E2E-04 TG download | Download a real file/photo/video while DPI VPN remains active | Download completes; media route/DC health separately recorded | Completion + transport route counters |

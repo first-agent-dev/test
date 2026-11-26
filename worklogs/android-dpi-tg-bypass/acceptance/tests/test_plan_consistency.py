@@ -79,9 +79,9 @@ class PlanConsistency(unittest.TestCase):
             "AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
             "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
             "DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
-            "DpiConfigAcceptanceTest#rejectInvalidStrategyAndKeepLastGood",
-            "DpiPresetAcceptanceTest#rejectWrongRevisionAndForbiddenFlagsWithoutReplacingLastGood",
-            "DpiPresetAcceptanceTest#importOrderedTypedPresetAndKeepListenerStopped",
+            "DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
+            "DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups",
+            "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutReplacingLastGood",
         )
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:

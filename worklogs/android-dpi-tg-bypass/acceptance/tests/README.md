@@ -6,7 +6,7 @@ The app now has an explicit Start/Stop loopback SOCKS5 CONNECT server, and malfo
 
 The documentation-plan tests remain separate. They do not prove Android behavior, app composition, a device, Telegram, YouTube, provider behavior or release readiness.
 
-The six existing Q24 feature selectors and `DpiPresetFixtures.ORDERED` remain historical/provisional: they target the old v0.17.3 JSON allowlist, not the selected ByeDPI SHA or the newly decided CLI-line importer. Run `45744948591` collected all six: three PASS and three expected assertion failures against the shell (E87), with no collection/setup/runner errors. A v0.17.3 build candidate was briefly host-compiled (E89) and withdrawn in E91; no native engine dependency is integrated and no Android NDK build has run. Q26 engine choice is closed; Q24 now blocks on selected-SHA typed AST/importer contract and exact tests. Replan the selectors through versioned TEST-DEFECT, then prove sensitivity; do not imply old selectors test the selected revision or community-format conversion.
+The six Q24 feature selectors from `45744948591` were tied to the withdrawn v0.17.3 JSON allowlist; three passed and three had expected assertion failures against the shell (E87). They are historical evidence only. TEST-DEFECT-I02-Q24-1 replaces the importer selectors with selected-SHA CLI-line cases: bounded typed operations/groups with warnings, malformed input, and forbidden/unknown-option rejection with last-good preservation. CI collection for the replacement selectors is pending; do not infer implementation acceptance from the historical run. No native engine dependency is integrated and no Android NDK build has run.
 
 ## Planning-artifact test
 

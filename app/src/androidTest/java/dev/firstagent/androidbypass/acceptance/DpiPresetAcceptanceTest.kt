@@ -15,6 +15,8 @@ import io.github.firstagentdev.byezapret.R
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import org.hamcrest.Matchers.allOf
+import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,53 +24,61 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DpiPresetAcceptanceTest {
     @Test
-    fun rejectWrongRevisionAndForbiddenFlagsWithoutReplacingLastGood() {
+    fun importBoundedCommunityLineAndShowTypedGroups() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            onView(withId(R.id.active_strategy_label))
-                .check(matches(withText(R.string.active_strategy_default)))
+            submit(DpiPresetFixtures.BOUNDED_GROUPED_CLI)
 
-            listOf(
-                DpiPresetFixtures.withSchemaVersion(2),
-                DpiPresetFixtures.withVersion("0.17.2"),
-                DpiPresetFixtures.withUnknownField(),
-                DpiPresetFixtures.withRevision("0000000000000000000000000000000000000000"),
-                DpiPresetFixtures.FORBIDDEN_PORT,
-                DpiPresetFixtures.WRONG_TYPED_OFFSET,
-                DpiPresetFixtures.OUT_OF_RANGE_OFFSET,
-                DpiPresetFixtures.UNSORTED_SPLITS,
-                DpiPresetFixtures.UNSORTED_TLS_RECORDS,
-            ).forEach { invalidPreset ->
-                submit(invalidPreset)
-                onView(withId(R.id.validation_error))
-                    .check(matches(withText(R.string.invalid_strategy_format)))
-                onView(withId(R.id.active_strategy_label))
-                    .check(matches(withText(R.string.active_strategy_default)))
-            }
+            onView(withId(R.id.active_strategy_label)).check(
+                matches(
+                    allOf(
+                        withText(containsString("ByeDPI")),
+                        withText(containsString("e2684772fbda45f2ff4fc220922a010370534216")),
+                        withText(containsString("split(-16384")),
+                        withText(containsString("repeat=16")),
+                        withText(containsString("step=16384")),
+                        withText(containsString("fallback")),
+                    ),
+                ),
+            )
+            onView(withId(R.id.validation_error)).check(
+                matches(
+                    allOf(
+                        withText(containsString("16384")),
+                        withText(containsString("16")),
+                        withText(containsString("суффикс")),
+                    ),
+                ),
+            )
+            assertTrue("Import/dry validation must not start the listener", isListenerClosed())
         }
     }
 
     @Test
-    fun importOrderedTypedPresetAndKeepListenerStopped() {
+    fun rejectIpSetAndUnknownFlagsWithoutReplacingLastGood() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            submit(DpiPresetFixtures.ORDERED)
-
-            onView(withId(R.id.validation_error))
-                .check(matches(withText(R.string.validation_error_empty)))
+            submit(DpiPresetFixtures.ORDERED_CLI)
             onView(withId(R.id.active_strategy_label)).check { view, noViewFoundException ->
-                assertTrue("Active preset label was not found", noViewFoundException == null)
-                val label = (view as TextView).text.toString()
-                val firstSplit = label.indexOf("split(3)")
-                val secondSplit = label.indexOf("split(8)")
-                assertTrue("Active preset name and engine version must be visible", label.contains("Custom ordered") && label.contains("ByeDPI 0.17.3"))
-                assertTrue("Native-validated operation summary must preserve declared order", firstSplit >= 0 && secondSplit > firstSplit)
+                assertTrue("Last-good preset label was not found", noViewFoundException == null)
+                val summary = (view as TextView).text.toString()
+                val firstSplit = summary.indexOf("split(3)")
+                val secondSplit = summary.indexOf("split(8)")
+                assertTrue("Repeated split operations must keep their order", firstSplit >= 0 && secondSplit > firstSplit)
             }
-            assertTrue("Import/validation must not start the Proxy listener", isListenerClosed())
+
+            listOf(DpiPresetFixtures.FORBIDDEN_IPSET_CLI, "-s3 --unknown-option").forEach { invalidLine ->
+                submit(invalidLine)
+                onView(withId(R.id.validation_error))
+                    .check(matches(withText(containsString("отклонена"))))
+                onView(withId(R.id.active_strategy_label))
+                    .check(matches(withText(containsString("split(3)"))))
+                assertTrue("Rejected import must not start the listener", isListenerClosed())
+            }
         }
     }
 
-    private fun submit(json: String) {
+    private fun submit(cliLine: String) {
         onView(withId(R.id.strategy_json_input))
-            .perform(replaceText(json), closeSoftKeyboard())
+            .perform(replaceText(cliLine), closeSoftKeyboard())
         onView(withId(R.id.import_strategy_button)).perform(click())
     }
 

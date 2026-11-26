@@ -36,6 +36,8 @@ class DpiProxyAcceptanceTest {
         HttpFixture().use { fixture ->
             ActivityScenario.launch(MainActivity::class.java).use {
                 onView(withId(R.id.start_proxy_button)).perform(click())
+                onView(withId(R.id.proxy_status))
+                    .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
 
                 val response = try {
                     Socks5Client.get("127.0.0.1", 1080, fixture.port)
@@ -60,14 +62,14 @@ class DpiProxyAcceptanceTest {
         HttpFixture().use { fixture ->
             ActivityScenario.launch(MainActivity::class.java).use {
                 onView(withId(R.id.strategy_json_input))
-                    .perform(replaceText(DpiPresetFixtures.ORDERED), closeSoftKeyboard())
+                    .perform(replaceText(DpiPresetFixtures.ORDERED_CLI), closeSoftKeyboard())
                 onView(withId(R.id.import_strategy_button)).perform(click())
                 onView(withId(R.id.active_strategy_label))
-                    .check(matches(withText(containsString("Custom ordered"))))
+                    .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
 
                 onView(withId(R.id.start_proxy_button)).perform(click())
                 onView(withId(R.id.proxy_status))
-                    .check(matches(withText(containsString("ByeDPI 0.17.3"))))
+                    .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
 
                 val response = try {
                     Socks5Client.get("127.0.0.1", 1080, fixture.port)
