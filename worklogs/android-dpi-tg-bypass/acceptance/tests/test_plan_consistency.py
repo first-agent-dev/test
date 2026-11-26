@@ -69,6 +69,25 @@ class PlanConsistency(unittest.TestCase):
                 f"{ct_id} lacks a producer/EDGE kill target",
             )
 
+    def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
+        workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
+        self.assertIn(":app:testDebugUnitTest", workflow)
+        unit_command = workflow.split(":app:testDebugUnitTest", 1)[1].split("- name: Summarize collected JVM tests", 1)[0]
+        methods = (
+            "ApplicationIdentityTest.applicationIdMatchesApprovedIdentity",
+            "ByedpiCliImporterTest.parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv",
+            "ByedpiCliImporterTest.rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds",
+            "ByedpiCliImporterTest.rejectsOutOfRangeNonClampableSourceOptions",
+            "ByedpiCliImporterTest.rejectsIpSetUnknownOptionsAndShellSyntax",
+            "ByedpiCliImporterTest.preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering",
+            "ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt",
+        )
+        summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
+        for method in methods:
+            self.assertIn(f"--tests 'dev.firstagent.androidbypass.acceptance.{method}'", unit_command)
+            class_name, method_name = method.split(".", 1)
+            self.assertIn(f'("dev.firstagent.androidbypass.acceptance.{class_name}", "{method_name}")', summarizer)
+
     def test_i02_android_workflow_uses_instrumentation_runner_filters(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn(":app:connectedDebugAndroidTest", workflow)
@@ -81,7 +100,7 @@ class PlanConsistency(unittest.TestCase):
             "DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
             "DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
             "DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups",
-            "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutReplacingLastGood",
+            "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
         )
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:

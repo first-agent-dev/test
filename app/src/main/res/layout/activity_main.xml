@@ -48,7 +48,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="top|start"
-            android:hint="@string/strategy_json_hint"
+            android:hint="@string/strategy_cli_hint"
             android:inputType="textMultiLine|textNoSuggestions"
             android:minLines="3" />
 
@@ -63,6 +63,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/active_strategy_default" />
+
+        <TextView
+            android:id="@+id/strategy_preview_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/strategy_preview_empty" />
 
         <TextView
             android:id="@+id/validation_error"

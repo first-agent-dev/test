@@ -13,7 +13,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest", "rejectMalformedCliLineAndKeepLastGood"),
     ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyWithImportedPresetAndCompleteRealSocksRequest"),
     ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "importBoundedCommunityLineAndShowTypedGroups"),
-    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "rejectIpSetAndUnknownFlagsWithoutReplacingLastGood"),
+    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "rejectIpSetAndUnknownFlagsWithoutChangingActivePreset"),
 }
 
 

@@ -7,9 +7,13 @@
     <string name="proxy_stopped">Прокси остановлен</string>
     <string name="proxy_running">SOCKS5-прокси запущен на 127.0.0.1:1080</string>
     <string name="proxy_start_failed">Не удалось запустить SOCKS5-прокси на 127.0.0.1:1080</string>
-    <string name="strategy_json_hint">JSON стратегии</string>
-    <string name="import_strategy">Проверить и импортировать</string>
-    <string name="active_strategy_default">Текущая конфигурация: neutral-default</string>
+    <string name="strategy_cli_hint">Одна строка параметров ByeDPI</string>
+    <string name="import_strategy">Разобрать стратегию</string>
+    <string name="active_strategy_default">Активная стратегия: neutral-default</string>
+    <string name="strategy_preview_empty">Предпросмотр не выбранной стратегии</string>
+    <string name="strategy_rejected">Стратегия отклонена: %1$s</string>
+    <string name="capability_check_pending">Требуемые возможности устройства ещё не проверены.</string>
+    <string name="native_validation_pending">Предпросмотр не активирован: ожидается безопасная проверка ByeDPI.</string>
     <string name="invalid_strategy_format">Стратегия отклонена: неверный формат</string>
     <string name="validation_error_empty" />
 </resources>

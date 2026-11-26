@@ -5,8 +5,6 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-import org.json.JSONException
-import org.json.JSONObject
 import java.io.IOException
 
 /** Main screen and explicit, loopback-only SOCKS proxy controls. */
@@ -20,7 +18,7 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.start_proxy_button).setOnClickListener { startProxy() }
         findViewById<Button>(R.id.stop_proxy_button).setOnClickListener { stopProxy() }
-        findViewById<Button>(R.id.import_strategy_button).setOnClickListener { validateStrategy() }
+        findViewById<Button>(R.id.import_strategy_button).setOnClickListener { previewStrategy() }
     }
 
     private fun startProxy() {
@@ -39,16 +37,23 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopped)
     }
 
-    private fun validateStrategy() {
-        val input = findViewById<EditText>(R.id.strategy_json_input).text.toString().trim()
+    /** Parse and preview only. A profile cannot replace last-good before Q25 native validation. */
+    private fun previewStrategy() {
+        val input = findViewById<EditText>(R.id.strategy_json_input).text.toString()
         val errorView = findViewById<TextView>(R.id.validation_error)
-        try {
-            // Strategy configuration is structured JSON. Keep the last-good selection untouched
-            // unless the complete input parses as a JSON object.
-            JSONObject(input)
-            errorView.setText(R.string.validation_error_empty)
-        } catch (_: JSONException) {
-            errorView.setText(R.string.invalid_strategy_format)
+        when (val result = ByedpiCliImporter.parse(input)) {
+            is ImportResult.Rejected -> {
+                errorView.text = getString(R.string.strategy_rejected, result.message)
+            }
+            is ImportResult.Accepted -> {
+                findViewById<TextView>(R.id.strategy_preview_label).text = result.preset.summary()
+                val notices = result.preset.warnings.toMutableList()
+                if (result.preset.requiredCapabilities.isNotEmpty()) {
+                    notices += getString(R.string.capability_check_pending)
+                }
+                notices += getString(R.string.native_validation_pending)
+                errorView.text = notices.joinToString("\n")
+            }
         }
     }
 

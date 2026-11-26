@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Summarize and enforce exact JVM unit-test collection for the Android app."""
+from __future__ import annotations
+
+import os
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+EXPECTED = {
+    ("dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest", "applicationIdMatchesApprovedIdentity"),
+    ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv"),
+    ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds"),
+    ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "rejectsOutOfRangeNonClampableSourceOptions"),
+    ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "rejectsIpSetUnknownOptionsAndShellSyntax"),
+    ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering"),
+    ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "retainsMd5AsCapabilityRequirementInsteadOfDroppingIt"),
+}
+
+
+def main() -> int:
+    report_root = Path(sys.argv[1] if len(sys.argv) > 1 else "app/build/test-results/testDebugUnitTest")
+    xml_files = sorted(report_root.rglob("TEST-*.xml")) if report_root.exists() else []
+    outcomes: list[tuple[tuple[str, str], str, str]] = []
+    errors: list[str] = []
+
+    for xml_file in xml_files:
+        try:
+            root = ET.parse(xml_file).getroot()
+        except (ET.ParseError, OSError) as exc:
+            errors.append(f"Could not parse `{xml_file}`: {exc}")
+            continue
+        for case in root.findall(".//testcase"):
+            key = (case.attrib.get("classname", ""), case.attrib.get("name", ""))
+            failure = case.find("failure")
+            error = case.find("error")
+            skipped = case.find("skipped")
+            if failure is not None:
+                outcome, detail = "FAIL", failure.attrib.get("message", "") or (failure.text or "").strip()
+            elif error is not None:
+                outcome, detail = "ERROR", error.attrib.get("message", "") or (error.text or "").strip()
+            elif skipped is not None:
+                outcome, detail = "SKIPPED", skipped.attrib.get("message", "")
+            else:
+                outcome, detail = "PASS", ""
+            outcomes.append((key, outcome, detail))
+
+    actual = {key for key, _, _ in outcomes}
+    passed = sum(outcome == "PASS" for _, outcome, _ in outcomes)
+    failed = sum(outcome == "FAIL" for _, outcome, _ in outcomes)
+    errored = sum(outcome == "ERROR" for _, outcome, _ in outcomes)
+    skipped = sum(outcome == "SKIPPED" for _, outcome, _ in outcomes)
+    summary = [
+        "### JVM unit-test results",
+        f"Collected {len(outcomes)} tests: {passed} passed, {failed} failed, {errored} errors, {skipped} skipped.",
+    ]
+    for (classname, method), outcome, detail in outcomes:
+        summary.append(f"- **{outcome}** `{classname}#{method}`")
+        if detail:
+            summary.append(f"  - {detail.splitlines()[0]}")
+
+    if not xml_files:
+        errors.append(f"No JVM test XML reports found under `{report_root}`.")
+    if len(outcomes) != len(EXPECTED) or actual != EXPECTED:
+        errors.append(
+            "Exact selector collection mismatch; "
+            f"missing={sorted(EXPECTED - actual)}, unexpected={sorted(actual - EXPECTED)}."
+        )
+    if len(actual) != len(outcomes):
+        errors.append("Duplicate JVM test cases were reported.")
+    if failed:
+        errors.append(f"{failed} JVM unit test(s) failed.")
+    if errored:
+        errors.append(f"{errored} JVM unit test(s) errored.")
+    if skipped:
+        errors.append(f"{skipped} JVM unit test(s) were skipped.")
+    summary.extend(f"\n**CI gate:** {error}" for error in errors)
+    text = "\n".join(summary) + "\n"
+    print(text, end="")
+    if "GITHUB_STEP_SUMMARY" in os.environ:
+        with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as output:
+            output.write(text)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

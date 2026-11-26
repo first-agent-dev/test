@@ -91,10 +91,20 @@ jobs:
       - name: Lint and assemble debug APK
         run: gradle --no-daemon :app:lintDebug :app:assembleDebug
 
-      - name: Run exact application identity test
+      - name: Run exact JVM unit selectors
         run: >-
           gradle --no-daemon :app:testDebugUnitTest
           --tests 'dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.applicationIdMatchesApprovedIdentity'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsOutOfRangeNonClampableSourceOptions'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsIpSetUnknownOptionsAndShellSyntax'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt'
+
+      - name: Summarize collected JVM tests
+        if: always()
+        run: python3 .github/scripts/summarize_jvm_test_results.py
 
       - name: Upload JVM reports and debug APK
         if: always()
@@ -180,7 +190,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: >-
             gradle --no-daemon :app:connectedDebugAndroidTest
-            '-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutReplacingLastGood'
+            '-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset'
 
       - name: Summarize collected Android tests
         if: always()
