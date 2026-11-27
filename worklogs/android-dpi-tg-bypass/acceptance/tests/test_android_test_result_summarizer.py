@@ -61,6 +61,8 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
             self.assertIn("Collected 13 tests: 12 passed, 0 failed, 1 errors", completed.stdout)
+            self.assertIn("::error title=Android instrumentation summary::collected=13 pass=12 fail=0 error=1", completed.stdout)
+            self.assertIn("DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke=PASS", completed.stdout)
             self.assertIn("Reported instrumentation test time: 1.2s total", completed.stdout)
             self.assertIn("mainActivityLaunchesAndShowsProductName` (1.25s)", completed.stdout)
             self.assertIn("::error title=Android instrumentation result::ERROR", completed.stdout)

@@ -112,6 +112,19 @@ def main() -> int:
         errors.append(f"{error_count} instrumentation test(s) errored.")
     if len(actual_formatted) != len(cases):
         errors.append("Duplicate instrumentation test cases were reported.")
+    case_outcomes = "; ".join(
+        f"{class_name}#{method}={outcome}"
+        for (class_name, method), outcome, _, _ in cases
+    )
+    missing_formatted = sorted(expected_formatted - actual_formatted)
+    unexpected_formatted = sorted(actual_formatted - expected_formatted)
+    annotation = escape_command_data(
+        f"collected={len(cases)} pass={pass_count} fail={fail_count} error={error_count} "
+        f"skipped={skipped_count}; missing={missing_formatted}; unexpected={unexpected_formatted}; "
+        f"selectors: {case_outcomes}"
+    )
+    annotation_level = "error" if errors else "notice"
+    print(f"::{annotation_level} title=Android instrumentation summary::{annotation}")
     summary.extend(f"\n**CI gate:** {error}" for error in errors)
 
     text = "\n".join(summary) + "\n"
