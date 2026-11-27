@@ -106,6 +106,8 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   printf -- '- `connectedDebugAndroidTest` wall time: %ss\n' "$command_seconds" >> "$GITHUB_STEP_SUMMARY"
 fi
 if [[ "$gradle_status" -ne 0 ]]; then
+  printf '%s\n' 'VPN HTTP fixture request log (host preflight plus any emulator requests):'
+  cat "$VPN_FIXTURE_LOG" 2>/dev/null || true
   capture_window_focus_diagnostics
 fi
 exit "$gradle_status"

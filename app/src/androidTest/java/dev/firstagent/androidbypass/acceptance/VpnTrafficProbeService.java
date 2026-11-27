@@ -43,9 +43,11 @@ public final class VpnTrafficProbeService extends Service {
         ResultReceiver receiver = intent == null ? null : (ResultReceiver) intent.getParcelableExtra(EXTRA_RECEIVER);
         Thread worker = new Thread(() -> {
             Bundle data = new Bundle();
+            String phase = "connect";
             try (Socket socket = new Socket(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 socket.connect(new InetSocketAddress(FIXTURE_HOST, FIXTURE_PORT), 8_000);
                 socket.setSoTimeout(8_000);
+                phase = "write";
                 byte[] request = ("GET /vpn-check HTTP/1.1\r\n"
                         + "Host: android-vpn-fixture\r\n"
                         + "Connection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
@@ -53,6 +55,7 @@ public final class VpnTrafficProbeService extends Service {
                 requestStream.write(request);
                 requestStream.flush();
 
+                phase = "read";
                 InputStream responseStream = socket.getInputStream();
                 byte[] buffer = new byte[2_048];
                 while (true) {
@@ -65,7 +68,7 @@ public final class VpnTrafficProbeService extends Service {
                 }
                 data.putString(EXTRA_RESPONSE, output.toString(StandardCharsets.US_ASCII.name()));
             } catch (Exception failure) {
-                data.putString(EXTRA_ERROR, failure.getClass().getSimpleName());
+                data.putString(EXTRA_ERROR, phase + ":" + failure.getClass().getSimpleName());
             }
 
             captureRouteFacts(data);

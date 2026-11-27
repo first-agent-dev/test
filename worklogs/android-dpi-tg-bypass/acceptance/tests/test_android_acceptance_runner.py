@@ -122,6 +122,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                     self.assertEqual(completed.returncode, gradle_status, completed.stderr)
                     self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_arguments)
                     if gradle_status != 0:
+                        self.assertIn("VPN HTTP fixture request log", completed.stdout)
+                        self.assertIn('GET /vpn-check HTTP/1.1', completed.stdout)
                         self.assertIn("Android activity/window focus snapshot", completed.stdout)
                         self.assertIn("mCurrentFocus=Window{synthetic}", completed.stdout)
                     logcat = work / "artifacts" / "instrumentation-logcat.txt"
