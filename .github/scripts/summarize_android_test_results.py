@@ -19,6 +19,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "occupiedPortAndStartupCancellationDoNotReportRunning"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "invalidNativeArgumentsNeverReportAccepted"),
+    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "preflightTestPackageUidReachesFixtureWithoutVpn"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnExcludeTelegramAndRelayAndRevoke"),
 }
 

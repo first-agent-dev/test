@@ -82,6 +82,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn(":app:lintDebug :app:assembleDebug :app:testDebugUnitTest", workflow)
         self.assertIn("TEST-I02-CI.5", increment)
         self.assertIn("python3 -m unittest test_android_test_result_summarizer", workflow)
+        self.assertIn("TEST-I02-CI.6", increment)
+        self.assertIn("DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn", increment)
 
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
@@ -120,6 +122,7 @@ class PlanConsistency(unittest.TestCase):
             "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
             "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
             "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
+            "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke",
         )
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")

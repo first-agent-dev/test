@@ -39,12 +39,25 @@ import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
 import org.junit.Test
+import org.junit.runners.MethodSorters
 import org.junit.runner.RunWith
 
 /** Real user-started VPN path; the probe runs under the separate androidTest package UID. */
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class DpiVpnAcceptanceTest {
+    @Test
+    fun preflightTestPackageUidReachesFixtureWithoutVpn() {
+        val probe = runTestUidHttpProbe()
+        val response = probe.getString(VpnTrafficProbeService.EXTRA_RESPONSE).orEmpty()
+        assertTrue("The host fixture must return its deterministic HTTP response: $response",
+            response.contains("HTTP/1.1 200 OK") && response.endsWith("vpn-fixture-ok"))
+        assertTrue("The probe must use a UID distinct from the target app", probe.getBoolean(VpnTrafficProbeService.EXTRA_TEST_UID_DISTINCT))
+        assertTrue("Fixture preflight must run before any VPN is active", !probe.getBoolean(VpnTrafficProbeService.EXTRA_VPN_TRANSPORT))
+    }
+
     @Test
     fun startHevVpnExcludeTelegramAndRelayAndRevoke() {
         val context = ApplicationProvider.getApplicationContext<Context>()
