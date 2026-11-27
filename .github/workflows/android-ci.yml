@@ -256,6 +256,7 @@ jobs:
             artifacts/emulator-startup-diagnostics.txt
             artifacts/emulator-process.log
             artifacts/instrumentation-logcat.txt
+            artifacts/window-focus-diagnostics.txt
             artifacts/vpn-http-fixture.log
             artifacts/android-acceptance-gradle.log
             artifacts/emulator-boot-failure.txt

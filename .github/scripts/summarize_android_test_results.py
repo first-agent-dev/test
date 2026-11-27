@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
+from collections import deque
 from pathlib import Path
 
 EXPECTED = {
@@ -26,6 +28,28 @@ EXPECTED = {
 
 def escape_command_data(value: str) -> str:
     return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def focus_diagnostic_lines(diagnostic_root: Path) -> list[str]:
+    """Read only bounded activity/window/focus evidence from the on-run diagnostic files."""
+    selected: deque[str] = deque(maxlen=24)
+    patterns = re.compile(
+        r"RootViewWithoutFocusException|ActivityTaskManager|WindowManager|InputDispatcher|"
+        r"mCurrentFocus|mFocusedApp|FocusedWindow|focusedApplication|topResumedActivity|"
+        r"ResumedActivity|focus.*window|window.*focus|\bSTART u[0-9]|\bDisplayed",
+        re.IGNORECASE,
+    )
+    for name in ("instrumentation-logcat.txt", "window-focus-diagnostics.txt"):
+        path = diagnostic_root / name
+        try:
+            with path.open(encoding="utf-8", errors="replace") as source:
+                for raw_line in source:
+                    line = raw_line.rstrip("\r\n")
+                    if patterns.search(line):
+                        selected.append(f"[{name}] {line[:300]}")
+        except OSError:
+            continue
+    return list(selected)
 
 
 def main() -> int:
@@ -83,6 +107,23 @@ def main() -> int:
         f"Reported instrumentation test time: {test_time_seconds:.1f}s total "
         "(sum of JUnit testcase durations; excludes emulator boot and Gradle setup)."
     )
+
+    focus_cases = [
+        (class_name, method)
+        for (class_name, method), outcome, detail, _ in cases
+        if outcome == "ERROR" and "RootViewWithoutFocusException" in detail
+    ]
+    if focus_cases:
+        diagnostics = focus_diagnostic_lines(Path(sys.argv[2] if len(sys.argv) > 2 else "artifacts"))
+        focus_summary = [
+            f"RootViewWithoutFocusException affected {len(focus_cases)} selector(s): "
+            + ", ".join(f"{class_name}#{method}" for class_name, method in focus_cases),
+            "Captured activity/window/focus excerpts follow; the final dumpsys snapshot is post-suite and is not time-correlated to each selector.",
+            *(diagnostics or ["No matching ActivityTaskManager/WindowManager/focus log lines were captured."]),
+        ]
+        focus_text = chr(10).join(focus_summary)
+        summary.extend(["", "### UI focus diagnostics", *focus_summary])
+        print(f"::notice title=Android UI focus diagnostics::{escape_command_data(focus_text)[:4_500]}")
 
     for (class_name, method), outcome, detail, duration_seconds in cases:
         summary.append(f"- **{outcome}** `{class_name}#{method}` ({duration_seconds:.2f}s)")

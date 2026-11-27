@@ -47,11 +47,27 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                     )
                     failure.text = "\n at androidx.test.espresso.base.RootViewPicker.waitForRoot\n at DpiNativeLifecycleAcceptanceTest.kt:62\n"
             ET.ElementTree(suite).write(report_root / "TEST-acceptance.xml", encoding="utf-8", xml_declaration=True)
+            diagnostics_root = sandbox / "artifacts"
+            diagnostics_root.mkdir()
+            (diagnostics_root / "instrumentation-logcat.txt").write_text(
+                chr(10).join([
+                    "I ActivityTaskManager: START u0 {act=android.intent.action.MAIN}",
+                    "I WindowManager: Focus changed to com.example/.MainActivity",
+                ]),
+                encoding="utf-8",
+            )
+            (diagnostics_root / "window-focus-diagnostics.txt").write_text(
+                chr(10).join([
+                    "mCurrentFocus=Window{launcher/NexusLauncherActivity}",
+                    "mResumedActivity: ActivityRecord{launcher/NexusLauncherActivity}",
+                ]),
+                encoding="utf-8",
+            )
             summary_file = sandbox / "step-summary.md"
             env = os.environ.copy()
             env["GITHUB_STEP_SUMMARY"] = str(summary_file)
             completed = subprocess.run(
-                [sys.executable, str(SUMMARIZER), str(report_root)],
+                [sys.executable, str(SUMMARIZER), str(report_root), str(diagnostics_root)],
                 cwd=ROOT,
                 env=env,
                 capture_output=True,
@@ -68,8 +84,13 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertIn("::error title=Android instrumentation result::ERROR", completed.stdout)
             self.assertIn("RootViewPicker.waitForRoot", completed.stdout)
             self.assertIn("DpiNativeLifecycleAcceptanceTest.kt:62", completed.stdout)
+            self.assertIn("::notice title=Android UI focus diagnostics::", completed.stdout)
+            self.assertIn("mCurrentFocus=Window{launcher/NexusLauncherActivity}", completed.stdout)
+            self.assertIn("Focus changed to com.example/.MainActivity", completed.stdout)
             self.assertIn("1 instrumentation test(s) errored", completed.stdout)
-            self.assertIn("RootViewWithoutFocusException", summary_file.read_text(encoding="utf-8"))
+            summary_text = summary_file.read_text(encoding="utf-8")
+            self.assertIn("RootViewWithoutFocusException", summary_text)
+            self.assertIn("mCurrentFocus=Window{launcher/NexusLauncherActivity}", summary_text)
 
 
 if __name__ == "__main__":
