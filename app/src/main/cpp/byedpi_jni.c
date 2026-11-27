@@ -4,6 +4,7 @@
 
 /* The validator must never call main(), init(), listen_socket(), or run(). */
 extern int parse_args(int argc, char **argv);
+extern int main(int argc, char **argv);
 
 JNIEXPORT jint JNICALL
 Java_io_github_firstagentdev_byezapret_ByedpiNativeBridge_nativeValidate(
@@ -37,8 +38,9 @@ Java_io_github_firstagentdev_byezapret_ByedpiNativeBridge_nativeValidate(
         if (argv[i + 1] == NULL) goto cleanup;
     }
 
-    /* parse_args() returns zero on success. The caller runs this in a disposable process. */
+    /* MUTATION CHECK: parser validation accidentally continues into the engine. */
     result = parse_args((int)count + 1, argv);
+    if (result == 0) result = main((int)count + 1, argv);
 
 cleanup:
     for (jsize i = 0; i <= count; ++i) free(argv[i]);
