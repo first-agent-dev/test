@@ -157,7 +157,7 @@ KILL-TARGETS:
 STEP-EXIT-CHECKS:
 - CHECK-I02-CI.1 | STEP: STEP-I02-CI.1 | TEST-ID[]: [TEST-I02-CI.1, TEST-I02-CI.2, TEST-I02-CI.3, TEST-I02-CI.4, TEST-I02-CI.5, TEST-I02-CI.6]
 
-- [ ] STEP-I02-CI.1: Create the minimal Gradle app shell, acceptance harness and PR workflow; trigger CI and inspect reports for exact collection. Feature acceptance tests may be assertion-red against the intentionally inert shell; collection/setup/runner errors are not acceptable. EXIT-CHECK: CHECK-I02-CI.1.
+- [x] STEP-I02-CI.1: Create the minimal Gradle app shell, acceptance harness and PR workflow; trigger CI and inspect reports for exact collection. Feature acceptance tests may be assertion-red against the intentionally inert shell; collection/setup/runner errors are not acceptable. EXIT-CHECK: CHECK-I02-CI.1 passed on hosted run `46057833843` (`69d489a`): CI selectors TEST-I02-CI.1–CI.6 are covered by the passing JVM/build and API 37 jobs; all 13 Android selectors collected exactly (12 PASS, the separate expected-red missing-VpnService TEST-I02-2.1 FAIL, zero ERROR/SKIP/mismatch). Runner diagnostics now appear directly in Checks. This closes the CI/bootstrap step only; VPN Slice 2 and I02 remain open.
 
 ## SLICE-I02-1: User-started validated Proxy path
 
