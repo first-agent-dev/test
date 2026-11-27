@@ -24,7 +24,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -32,6 +32,7 @@ import io.github.firstagentdev.byezapret.MainActivity
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.regex.Pattern
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -98,7 +99,7 @@ class DpiVpnAcceptanceTest {
 
     private fun approveSystemVpnConsent(device: UiDevice) {
         val prompt = device.wait(
-            Until.findObject(By.textMatches("(?i)^(OK|Allow|Allow connection|Разрешить|Подключить)$")),
+            Until.findObject(BySelector().text(Pattern.compile("(?i)^(OK|Allow|Allow connection|Разрешить|Подключить)$"))),
             CONSENT_TIMEOUT_MS,
         )
         assertNotNull("Android must show its VpnService consent prompt before activating VPN", prompt)
@@ -107,7 +108,7 @@ class DpiVpnAcceptanceTest {
 
     private fun revokeVpnFromSystemSettings(context: Context, device: UiDevice) {
         context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val appEntry = device.wait(Until.findObject(By.textContains(APP_LABEL)), SETTINGS_TIMEOUT_MS)
+        val appEntry = device.wait(Until.findObject(BySelector().textContains(APP_LABEL)), SETTINGS_TIMEOUT_MS)
         assertNotNull("System VPN settings must show the active ByeZapret VPN", appEntry)
         val disconnect = findDisconnectControl(device)
             ?: run {
@@ -119,7 +120,7 @@ class DpiVpnAcceptanceTest {
     }
 
     private fun findDisconnectControl(device: UiDevice): UiObject2? = device.wait(
-        Until.findObject(By.textMatches("(?i)^(Disconnect|Отключить|Разорвать соединение)$")),
+        Until.findObject(BySelector().text(Pattern.compile("(?i)^(Disconnect|Отключить|Разорвать соединение)$"))),
         SETTINGS_TIMEOUT_MS,
     )
 
