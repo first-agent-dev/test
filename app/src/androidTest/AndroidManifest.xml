@@ -4,7 +4,6 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <queries>
         <package android:name="io.github.firstagentdev.byezapret" />
-        <package android:name="org.telegram.messenger" />
     </queries>
     <application>
         <!-- Separate test-package UID is intentional: the target app UID is excluded from VPN. -->

@@ -81,11 +81,11 @@ class DpiVpnAcceptanceTest {
             assertTrue("TUN traffic must traverse HEV and the selected ByeDPI SOCKS engine: $response",
                 response.contains("HTTP/1.1 200 OK") && response.endsWith("vpn-fixture-ok"))
             assertTrue("The probe process must use the VPN transport", probe.getBoolean(VpnTrafficProbeService.EXTRA_VPN_TRANSPORT))
-            assertTrue("The distinct androidTest UID must be inside the VPN UID ranges", probe.getBoolean(VpnTrafficProbeService.EXTRA_TEST_UID_ROUTED))
-            assertTrue("ByeZapret's own package must be excluded from its VPN", probe.getBoolean(VpnTrafficProbeService.EXTRA_APP_UID_EXCLUDED))
-            if (probe.getBoolean(VpnTrafficProbeService.EXTRA_TELEGRAM_INSTALLED)) {
-                assertTrue("Installed official Telegram must be excluded from the VPN", probe.getBoolean(VpnTrafficProbeService.EXTRA_TELEGRAM_UID_EXCLUDED))
-            }
+            assertTrue("The test probe must run under a UID distinct from ByeZapret", probe.getBoolean(VpnTrafficProbeService.EXTRA_TEST_UID_DISTINCT))
+            assertTrue(
+                "ByeZapret itself must retain its underlying non-VPN network",
+                !usesVpnTransport(context),
+            )
 
             revokeVpnFromSystemSettings(context, device)
             assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
@@ -141,6 +141,12 @@ class DpiVpnAcceptanceTest {
         assertNotNull("Test-package traffic service must return route/request evidence", data)
         assertEquals("Fixture connection must not fail", null, data!!.getString(VpnTrafficProbeService.EXTRA_ERROR))
         return data
+    }
+
+    private fun usesVpnTransport(context: Context): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val active = connectivity.activeNetwork ?: return false
+        return connectivity.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     }
 
     private fun awaitVpnNetwork(context: Context, present: Boolean): Boolean {

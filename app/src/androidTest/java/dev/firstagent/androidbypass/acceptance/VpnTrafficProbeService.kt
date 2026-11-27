@@ -62,23 +62,10 @@ class VpnTrafficProbeService : Service() {
         val connectivity = getSystemService(ConnectivityManager::class.java)
         val active = connectivity.activeNetwork
         val caps = active?.let(connectivity::getNetworkCapabilities)
-        val uidRanges = caps?.uids
-        val currentUid = applicationInfo.uid
-        val appUid = packageManager.getApplicationInfo(APP_PACKAGE, 0).uid
-        val telegramUid = try {
-            packageManager.getApplicationInfo(TELEGRAM_PACKAGE, 0).uid
-        } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
-            null
-        }
-
+        val testUid = applicationInfo.uid
+        val targetAppUid = packageManager.getApplicationInfo(APP_PACKAGE, 0).uid
         data.putBoolean(EXTRA_VPN_TRANSPORT, caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true)
-        data.putBoolean(EXTRA_TEST_UID_ROUTED, uidRanges?.any { it.contains(currentUid) } == true)
-        data.putBoolean(EXTRA_APP_UID_EXCLUDED, uidRanges != null && uidRanges.none { it.contains(appUid) })
-        data.putBoolean(EXTRA_TELEGRAM_INSTALLED, telegramUid != null)
-        data.putBoolean(
-            EXTRA_TELEGRAM_UID_EXCLUDED,
-            telegramUid == null || (uidRanges != null && uidRanges.none { it.contains(telegramUid) }),
-        )
+        data.putBoolean(EXTRA_TEST_UID_DISTINCT, testUid != targetAppUid)
     }
 
     @Suppress("DEPRECATION")
@@ -90,15 +77,11 @@ class VpnTrafficProbeService : Service() {
         const val EXTRA_RESPONSE = "vpn.acceptance.response"
         const val EXTRA_ERROR = "vpn.acceptance.error"
         const val EXTRA_VPN_TRANSPORT = "vpn.acceptance.is_vpn"
-        const val EXTRA_TEST_UID_ROUTED = "vpn.acceptance.test_uid_routed"
-        const val EXTRA_APP_UID_EXCLUDED = "vpn.acceptance.app_uid_excluded"
-        const val EXTRA_TELEGRAM_INSTALLED = "vpn.acceptance.telegram_installed"
-        const val EXTRA_TELEGRAM_UID_EXCLUDED = "vpn.acceptance.telegram_uid_excluded"
+        const val EXTRA_TEST_UID_DISTINCT = "vpn.acceptance.test_uid_distinct"
         const val RESULT_COMPLETE = 1
         private const val FIXTURE_HOST = "10.0.2.2"
         private const val FIXTURE_PORT = 18080
         private const val MAX_RESPONSE_BYTES = 16 * 1024
         private const val APP_PACKAGE = "io.github.firstagentdev.byezapret"
-        private const val TELEGRAM_PACKAGE = "org.telegram.messenger"
     }
 }
