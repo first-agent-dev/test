@@ -58,9 +58,11 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             diagnostics_root.mkdir()
             (diagnostics_root / "instrumentation-logcat.txt").write_text(
                 chr(10).join([
-                    "I ActivityTaskManager: START u0 {act=android.intent.action.MAIN}",
-                    "I WindowManager: Focus changed to com.example/.MainActivity",
-                    "I ActivityManager: Process io.github.firstagent.androidbypass:engine has died",
+                    "I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cmp=io.github.firstagentdev.byezapret/.MainActivity}",
+                    "I WindowManager: Focus changed to io.github.firstagentdev.byezapret/.MainActivity",
+                    "I AndroidRuntime: VM exiting with result code 0",
+                    "I ActivityManager: Killing 3066:com.android.externalstorage/u0a113 (adj 975)",
+                    "I ActivityManager: Process io.github.firstagentdev.byezapret:engine has died",
                     "E AndroidRuntime: FATAL EXCEPTION: main",
                     "E AndroidRuntime: java.lang.IllegalStateException: synthetic failure",
                 ]),
@@ -104,7 +106,9 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertIn("::notice title=Android failure diagnostics::", completed.stdout)
             self.assertIn("mCurrentFocus=Window{launcher/NexusLauncherActivity}", completed.stdout)
             self.assertIn("FATAL EXCEPTION: main", completed.stdout)
-            self.assertIn("Process io.github.firstagent.androidbypass:engine has died", completed.stdout)
+            self.assertIn("Process io.github.firstagentdev.byezapret:engine has died", completed.stdout)
+            self.assertNotIn("VM exiting with result code 0", completed.stdout)
+            self.assertNotIn("com.android.externalstorage", completed.stdout)
             self.assertIn("fixture GET /vpn-check -> 200", completed.stdout)
             self.assertIn("fixture GET <other> -> 404", completed.stdout)
             self.assertNotIn("token=private", completed.stdout)
@@ -150,7 +154,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             diagnostics_root = sandbox / "artifacts"
             diagnostics_root.mkdir()
             (diagnostics_root / "instrumentation-logcat.txt").write_text(
-                "I ActivityManager: Process io.github.firstagent.androidbypass:engine has died",
+                "I ActivityManager: Process io.github.firstagentdev.byezapret:engine has died",
                 encoding="utf-8",
             )
             (diagnostics_root / "window-focus-diagnostics.txt").write_text(
@@ -173,7 +177,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertIn("collected=13 pass=12 fail=1 error=0", completed.stdout)
             self.assertIn("Non-PASS selectors:", completed.stdout)
             self.assertIn("startHevVpnExcludeTelegramAndRelayAndRevoke=FAIL", completed.stdout)
-            self.assertIn("Process io.github.firstagent.androidbypass:engine has died", completed.stdout)
+            self.assertIn("Process io.github.firstagentdev.byezapret:engine has died", completed.stdout)
             self.assertIn("mCurrentFocus=Window{launcher/NexusLauncherActivity}", completed.stdout)
             self.assertIn("1 instrumentation test(s) failed", completed.stdout)
 

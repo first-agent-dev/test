@@ -32,22 +32,37 @@ def escape_command_data(value: str) -> str:
 
 def failure_diagnostic_lines(diagnostic_root: Path) -> list[str]:
     """Return bounded run-level Android evidence without claiming per-test time correlation."""
-    window_state: list[str] = []
+    window_state: dict[str, str] = {}
     crash_context: deque[str] = deque(maxlen=4)
     lifecycle: deque[str] = deque(maxlen=4)
     fixture: deque[str] = deque(maxlen=2)
-    state_pattern = re.compile(
-        r"mCurrentFocus|mFocusedApp|FocusedWindow|focusedApplication|topResumedActivity|ResumedActivity",
+    state_fields = (
+        "mCurrentFocus",
+        "mFocusedApp",
+        "topResumedActivity",
+        "mResumedActivity",
+        "ResumedActivity",
+        "mFocusedWindow",
+        "FocusedWindow",
+        "focusedApplication",
+    )
+    state_patterns = {
+        field: re.compile(rf"\b{re.escape(field)}\s*(?:=|:)", re.IGNORECASE)
+        for field in state_fields
+    }
+    crash_pattern = re.compile(
+        r"FATAL EXCEPTION|Fatal signal|RootViewWithoutFocusException|"
+        r"am_crash|am_anr|NoClassDefFoundError|Exception in thread|Caused by:",
         re.IGNORECASE,
     )
-    crash_pattern = re.compile(
-        r"AndroidRuntime|FATAL EXCEPTION|Fatal signal|RootViewWithoutFocusException|"
-        r"am_crash|am_anr|NoClassDefFoundError|Exception in thread|Caused by:",
+    app_identity_pattern = re.compile(
+        r"io\.github\.firstagentdev\.byezapret|Byedpi(?:Engine|Validator)|"
+        r"NexusLauncherActivity|com\.android\.settings",
         re.IGNORECASE,
     )
     lifecycle_pattern = re.compile(
         r"(?:ActivityManager|ActivityTaskManager).*(?:Start proc|has died|Scheduling restart|"
-        r"Killing|crash|ANR|START u[0-9]|Displayed|Resumed|focus)|"
+        r"Killing|crash|ANR|START u[0-9]|Displayed|Resumed)|"
         r"(?:WindowManager|InputDispatcher).*(?:focus|FocusedWindow|removeWindow)|"
         r"Byedpi(?:Engine|Validator)|VpnService",
         re.IGNORECASE,
@@ -61,13 +76,15 @@ def failure_diagnostic_lines(diagnostic_root: Path) -> list[str]:
                 line = raw_line.rstrip()
                 if crash_pattern.search(line):
                     for preceding in recent:
-                        crash_context.append(preceding[:180])
+                        if app_identity_pattern.search(preceding) or crash_pattern.search(preceding):
+                            crash_context.append(preceding[:180])
                     crash_context.append(line[:180])
                     crash_following = 3
                 elif crash_following:
-                    crash_context.append(line[:180])
+                    if re.search(r"AndroidRuntime|^\s*at |Caused by:", line, re.IGNORECASE):
+                        crash_context.append(line[:180])
                     crash_following -= 1
-                if lifecycle_pattern.search(line):
+                if lifecycle_pattern.search(line) and app_identity_pattern.search(line):
                     lifecycle.append(line[:180])
                 recent.append(line)
     except OSError:
@@ -78,8 +95,10 @@ def failure_diagnostic_lines(diagnostic_root: Path) -> list[str]:
         with window_path.open(encoding="utf-8", errors="replace") as source:
             for raw_line in source:
                 line = raw_line.rstrip()
-                if state_pattern.search(line):
-                    window_state.append(line[:180])
+                for field, pattern in state_patterns.items():
+                    if pattern.search(line):
+                        window_state[field] = line[:180]
+                        break
     except OSError:
         pass
 
@@ -98,7 +117,11 @@ def failure_diagnostic_lines(diagnostic_root: Path) -> list[str]:
         pass
 
     result: list[str] = []
-    result.extend(f"window-state: {line}" for line in window_state[-2:])
+    result.extend(
+        f"window-state[{field}]: {window_state[field]}"
+        for field in state_fields[:5]
+        if field in window_state
+    )
     result.extend(f"logcat-crash: {line}" for line in crash_context)
     result.extend(f"logcat-lifecycle: {line}" for line in lifecycle)
     result.extend(fixture)
