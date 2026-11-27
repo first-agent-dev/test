@@ -19,8 +19,9 @@ class VpnTrafficProbeService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val receiver = intent?.resultReceiver()
         Thread({
-            val result = runCatching {
-                Socket().use { socket ->
+            val data = Bundle()
+            try {
+                val response = Socket().use { socket ->
                     socket.connect(InetSocketAddress(FIXTURE_HOST, FIXTURE_PORT), 8_000)
                     socket.soTimeout = 8_000
                     val request = (
@@ -43,11 +44,10 @@ class VpnTrafficProbeService : Service() {
                         output.toString(StandardCharsets.US_ASCII.name())
                     }
                 }
+                data.putString(EXTRA_RESPONSE, response)
+            } catch (failure: Exception) {
+                data.putString(EXTRA_ERROR, failure.javaClass.simpleName)
             }
-
-            val data = Bundle()
-            data.putString(EXTRA_RESPONSE, result.getOrDefault(""))
-            data.putString(EXTRA_ERROR, result.exceptionOrNull()?.javaClass?.simpleName)
             captureRouteFacts(data)
             receiver?.send(RESULT_COMPLETE, data)
             stopSelf(startId)
