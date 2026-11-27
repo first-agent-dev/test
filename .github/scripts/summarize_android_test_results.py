@@ -30,26 +30,79 @@ def escape_command_data(value: str) -> str:
     return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
-def focus_diagnostic_lines(diagnostic_root: Path) -> list[str]:
-    """Read only bounded activity/window/focus evidence from the on-run diagnostic files."""
-    selected: deque[str] = deque(maxlen=24)
-    patterns = re.compile(
-        r"RootViewWithoutFocusException|ActivityTaskManager|WindowManager|InputDispatcher|"
-        r"mCurrentFocus|mFocusedApp|FocusedWindow|focusedApplication|topResumedActivity|"
-        r"ResumedActivity|focus.*window|window.*focus|\bSTART u[0-9]|\bDisplayed",
+def failure_diagnostic_lines(diagnostic_root: Path) -> list[str]:
+    """Return bounded run-level Android evidence without claiming per-test time correlation."""
+    window_state: list[str] = []
+    crash_context: deque[str] = deque(maxlen=4)
+    lifecycle: deque[str] = deque(maxlen=4)
+    fixture: deque[str] = deque(maxlen=2)
+    state_pattern = re.compile(
+        r"mCurrentFocus|mFocusedApp|FocusedWindow|focusedApplication|topResumedActivity|ResumedActivity",
         re.IGNORECASE,
     )
-    for name in ("instrumentation-logcat.txt", "window-focus-diagnostics.txt"):
-        path = diagnostic_root / name
-        try:
-            with path.open(encoding="utf-8", errors="replace") as source:
-                for raw_line in source:
-                    line = raw_line.rstrip("\r\n")
-                    if patterns.search(line):
-                        selected.append(f"[{name}] {line[:300]}")
-        except OSError:
-            continue
-    return list(selected)
+    crash_pattern = re.compile(
+        r"AndroidRuntime|FATAL EXCEPTION|Fatal signal|RootViewWithoutFocusException|"
+        r"am_crash|am_anr|NoClassDefFoundError|Exception in thread|Caused by:",
+        re.IGNORECASE,
+    )
+    lifecycle_pattern = re.compile(
+        r"(?:ActivityManager|ActivityTaskManager).*(?:Start proc|has died|Scheduling restart|"
+        r"Killing|crash|ANR|START u[0-9]|Displayed|Resumed|focus)|"
+        r"(?:WindowManager|InputDispatcher).*(?:focus|FocusedWindow|removeWindow)|"
+        r"Byedpi(?:Engine|Validator)|VpnService",
+        re.IGNORECASE,
+    )
+    recent: deque[str] = deque(maxlen=2)
+    crash_following = 0
+    logcat_path = diagnostic_root / "instrumentation-logcat.txt"
+    try:
+        with logcat_path.open(encoding="utf-8", errors="replace") as source:
+            for raw_line in source:
+                line = raw_line.rstrip()
+                if crash_pattern.search(line):
+                    for preceding in recent:
+                        crash_context.append(preceding[:180])
+                    crash_context.append(line[:180])
+                    crash_following = 3
+                elif crash_following:
+                    crash_context.append(line[:180])
+                    crash_following -= 1
+                if lifecycle_pattern.search(line):
+                    lifecycle.append(line[:180])
+                recent.append(line)
+    except OSError:
+        pass
+
+    window_path = diagnostic_root / "window-focus-diagnostics.txt"
+    try:
+        with window_path.open(encoding="utf-8", errors="replace") as source:
+            for raw_line in source:
+                line = raw_line.rstrip()
+                if state_pattern.search(line):
+                    window_state.append(line[:180])
+    except OSError:
+        pass
+
+    fixture_path = diagnostic_root / "vpn-http-fixture.log"
+    fixture_pattern = re.compile(r'"(GET|CONNECT|POST) ([^ ?"]+)(?:\?[^ "]*)? HTTP/[^"]+"\s+(\d{3})')
+    try:
+        with fixture_path.open(encoding="utf-8", errors="replace") as source:
+            for raw_line in source:
+                match = fixture_pattern.search(raw_line)
+                if match:
+                    route = match.group(2)
+                    if route not in {"/vpn-check", "/not-vpn-check"}:
+                        route = "<other>"
+                    fixture.append(f"fixture {match.group(1)} {route} -> {match.group(3)}")
+    except OSError:
+        pass
+
+    result: list[str] = []
+    result.extend(f"window-state: {line}" for line in window_state[-2:])
+    result.extend(f"logcat-crash: {line}" for line in crash_context)
+    result.extend(f"logcat-lifecycle: {line}" for line in lifecycle)
+    result.extend(fixture)
+    return result
 
 
 def main() -> int:
@@ -113,17 +166,34 @@ def main() -> int:
         for (class_name, method), outcome, detail, _ in cases
         if outcome == "ERROR" and "RootViewWithoutFocusException" in detail
     ]
-    if focus_cases:
-        diagnostics = focus_diagnostic_lines(Path(sys.argv[2] if len(sys.argv) > 2 else "artifacts"))
-        focus_summary = [
-            f"RootViewWithoutFocusException affected {len(focus_cases)} selector(s): "
-            + ", ".join(f"{class_name}#{method}" for class_name, method in focus_cases),
-            "Captured activity/window/focus excerpts follow; the final dumpsys snapshot is post-suite and is not time-correlated to each selector.",
-            *(diagnostics or ["No matching ActivityTaskManager/WindowManager/focus log lines were captured."]),
+    non_pass_cases = [
+        (class_name, method, outcome)
+        for (class_name, method), outcome, _, _ in cases
+        if outcome != "PASS"
+    ]
+    collection_mismatch = len(cases) != len(EXPECTED) or actual_formatted != expected_formatted
+    needs_failure_diagnostics = bool(errors) or bool(non_pass_cases) or collection_mismatch or not xml_files
+    if needs_failure_diagnostics:
+        diagnostics = failure_diagnostic_lines(Path(sys.argv[2] if len(sys.argv) > 2 else "artifacts"))
+        if focus_cases:
+            issue_line = (
+                f"RootViewWithoutFocusException affected {len(focus_cases)} selector(s): "
+                + ", ".join(f"{class_name}#{method}" for class_name, method in focus_cases)
+            )
+        elif non_pass_cases:
+            issue_line = "Non-PASS selectors: " + ", ".join(
+                f"{class_name}#{method}={outcome}" for class_name, method, outcome in non_pass_cases
+            )
+        else:
+            issue_line = f"No complete passing selector result; collected {len(cases)} case(s), XML files={len(xml_files)}."
+        failure_summary = [
+            issue_line,
+            "Run-level logcat/window/fixture excerpts are bounded and are not time-correlated to individual selectors.",
+            *(diagnostics or ["No matching Android runtime, lifecycle, focus, window-state, or fixture lines were captured."]),
         ]
-        focus_text = chr(10).join(focus_summary)
-        summary.extend(["", "### UI focus diagnostics", *focus_summary])
-        print(f"::notice title=Android UI focus diagnostics::{escape_command_data(focus_text)[:4_500]}")
+        failure_text = chr(10).join(failure_summary)
+        summary.extend(["", "### Run-level Android failure diagnostics", *failure_summary])
+        print(f"::notice title=Android failure diagnostics::{escape_command_data(failure_text)[:4_500]}")
 
     for (class_name, method), outcome, detail, duration_seconds in cases:
         summary.append(f"- **{outcome}** `{class_name}#{method}` ({duration_seconds:.2f}s)")
