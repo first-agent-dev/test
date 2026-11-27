@@ -154,26 +154,35 @@ class DpiVpnAcceptanceTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val testContext = instrumentation.context
         val permission = "android.permission.ACCESS_LOCAL_NETWORK"
-        if (testContext.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-            val descriptor = instrumentation.uiAutomation.executeShellCommand(
-                "pm grant ${testContext.packageName} $permission",
-            )
-            val input = FileInputStream(descriptor.fileDescriptor)
-            val output = ByteArray(1_024)
-            val captured = StringBuilder()
-            while (true) {
-                val count = input.read(output)
-                if (count < 0) break
-                captured.append(String(output, 0, count, Charsets.UTF_8))
-            }
-            input.close()
-            descriptor.close()
-            assertEquals(
-                "The test-APK UID needs Android's local-network permission; pm grant output: $captured",
-                PackageManager.PERMISSION_GRANTED,
-                testContext.checkSelfPermission(permission),
-            )
+        val packageInfo = testContext.packageManager.getPackageInfo(
+            testContext.packageName,
+            PackageManager.GET_PERMISSIONS,
+        )
+        assertTrue(
+            "The androidTest APK must declare $permission",
+            packageInfo.requestedPermissions?.contains(permission) == true,
+        )
+        executeTestShellCommand("appops set ${testContext.packageName} ACCESS_LOCAL_NETWORK allow")
+        val appOp = executeTestShellCommand("appops get ${testContext.packageName} ACCESS_LOCAL_NETWORK")
+        assertTrue(
+            "The test UID needs ACCESS_LOCAL_NETWORK app-op allow before fixture traffic; got: $appOp",
+            appOp.contains("allow", ignoreCase = true),
+        )
+    }
+
+    private fun executeTestShellCommand(command: String): String {
+        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        val input = FileInputStream(descriptor.fileDescriptor)
+        val output = ByteArray(1_024)
+        val captured = StringBuilder()
+        while (true) {
+            val count = input.read(output)
+            if (count < 0) break
+            captured.append(String(output, 0, count, Charsets.UTF_8))
         }
+        input.close()
+        descriptor.close()
+        return captured.toString()
     }
 
     private fun runTestUidHttpProbe(): Bundle {
