@@ -44,10 +44,22 @@
 
 #define RFD_COUNT 2
 
-int server_fd, res_fds[RFD_COUNT];
+volatile sig_atomic_t server_fd = -1;
+int res_fds[RFD_COUNT];
+static volatile sig_atomic_t stop_requested;
 
 static void on_cancel(int sig) {
-    shutdown(server_fd, SHUT_RDWR);
+    stop_requested = 1;
+    if (server_fd >= 0) shutdown(server_fd, SHUT_RDWR);
+}
+
+void request_stop(void) {
+    stop_requested = 1;
+    if (server_fd >= 0) shutdown(server_fd, SHUT_RDWR);
+}
+
+int listener_is_bound(void) {
+    return server_fd >= 0;
 }
 
 static int accept_close(int fd)
@@ -1079,21 +1091,30 @@ int on_ignore(struct poolhd *pool, struct eval *val, int etype)
 int start_event_loop(int srvfd)
 {
     server_fd = srvfd;
+    if (stop_requested) {
+        shutdown(srvfd, SHUT_RDWR);
+        close(srvfd);
+        server_fd = -1;
+        return 0;
+    }
 
     struct poolhd *pool = init_pool(params.max_open * 2 + 1);
     if (!pool) {
         close(srvfd);
+        server_fd = -1;
         return -1;
     }
     if (!add_event(pool, &on_accept, srvfd, POLLIN)) {
         destroy_pool(pool);
         close(srvfd);
+        server_fd = -1;
         return -1;
     }
     loop_event(pool);
 
     LOG(LOG_S, "exit\n");
     destroy_pool(pool);
+    server_fd = -1;
     return 0;
 }
 
@@ -1139,10 +1160,16 @@ int run(const union sockaddr_u *srv)
     #endif
 
     accept_close(0);
+    if (stop_requested) return 0;
 
     int fd = listen_socket(srv);
     if (fd < 0) {
         return -1;
+    }
+    if (stop_requested) {
+        shutdown(fd, SHUT_RDWR);
+        close(fd);
+        return 0;
     }
     return start_event_loop(fd);
 }

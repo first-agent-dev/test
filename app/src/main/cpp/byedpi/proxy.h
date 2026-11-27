@@ -109,5 +109,7 @@ int on_ignore(struct poolhd *pool, struct eval *val, int etype);
 int start_event_loop(int srvfd);
 
 int run(const union sockaddr_u *srv);
+void request_stop(void);
+int listener_is_bound(void);
 
 #endif

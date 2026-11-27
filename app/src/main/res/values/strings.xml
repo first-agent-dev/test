@@ -5,8 +5,14 @@
     <string name="start_proxy">Запустить прокси</string>
     <string name="stop_proxy">Остановить прокси</string>
     <string name="proxy_stopped">Прокси остановлен</string>
-    <string name="proxy_running">SOCKS5-прокси запущен на 127.0.0.1:1080</string>
-    <string name="proxy_start_failed">Не удалось запустить SOCKS5-прокси на 127.0.0.1:1080</string>
+    <string name="proxy_starting">Запуск ByeDPI…</string>
+    <string name="proxy_stopping">Остановка ByeDPI…</string>
+    <string name="proxy_running">ByeDPI %1$s готов; SOCKS5: 127.0.0.1:1080</string>
+    <string name="proxy_start_failed">Не удалось запустить ByeDPI SOCKS5 на 127.0.0.1:1080</string>
+    <string name="engine_notification_channel">Локальный DPI-прокси</string>
+    <string name="engine_notification_starting">Проверка готовности ByeDPI</string>
+    <string name="engine_notification_running">ByeDPI работает в локальном режиме SOCKS5</string>
+    <string name="engine_notification_stopping">Остановка локального DPI-прокси</string>
     <string name="strategy_cli_hint">Одна строка параметров ByeDPI</string>
     <string name="import_strategy">Разобрать стратегию</string>
     <string name="active_strategy_default">Активная стратегия: neutral-default</string>

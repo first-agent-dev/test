@@ -18,6 +18,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -67,7 +68,7 @@ class DpiNativeLifecycleAcceptanceTest {
             assertNotNull("Ready ByeDPI engine must live in the isolated :engine process", enginePid)
             assertTrue("Engine process id must be valid", enginePid!! > 0)
             onView(withId(R.id.proxy_status))
-                .check(matches(withText(R.string.proxy_running)))
+                .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
             onView(withId(R.id.stop_proxy_button)).perform(click())
         }
         assertTrue("Stop must terminate the isolated engine process", awaitEngineProcessStopped(context))
