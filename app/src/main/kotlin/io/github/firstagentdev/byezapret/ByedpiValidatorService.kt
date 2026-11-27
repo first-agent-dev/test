@@ -3,7 +3,9 @@ package io.github.firstagentdev.byezapret
 import android.app.Service
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.Process
 import android.os.ResultReceiver
 import android.util.Log
@@ -13,6 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** One-shot parse-only validator. The isolated process is killed after every response. */
 class ByedpiValidatorService : Service() {
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "byedpi-validator").apply { isDaemon = true }
     }
@@ -70,16 +73,19 @@ class ByedpiValidatorService : Service() {
                 else -> RESULT_REJECTED
             }
             Log.i(TAG, "Native validation returned status=$nativeStatus failure=${result.isFailure}; response=$responseCode")
-            terminalizing.set(true)
-            try {
-                // Stop before replying: the client serializes starts until callback delivery, and
-                // must never race a new start against this intentional process exit.
-                stopSelfResult(startId)
-                callback.send(responseCode, response)
-                Log.i(TAG, "ResultReceiver send returned for response=$responseCode")
-            } finally {
-                terminateProcess()
+            val finalized = mainHandler.post {
+                terminalizing.set(true)
+                try {
+                    // Stop on the service thread before replying. The serialized client cannot
+                    // race a next start against this intentional isolated-process exit.
+                    stopSelfResult(startId)
+                    callback.send(responseCode, response)
+                    Log.i(TAG, "ResultReceiver send returned for response=$responseCode")
+                } finally {
+                    terminateProcess()
+                }
             }
+            if (!finalized) terminateProcess()
         }
         return START_NOT_STICKY
     }

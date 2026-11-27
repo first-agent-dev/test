@@ -47,7 +47,7 @@ capture_window_focus_diagnostics() {
 
 selector_csv=$(IFS=,; printf '%s' "${TEST_SELECTORS[*]}")
 selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
-if gradle --no-daemon :app:connectedDebugAndroidTest "$selector_argument"; then
+if timeout --signal=TERM --kill-after=30s 25m gradle --no-daemon :app:connectedDebugAndroidTest "$selector_argument"; then
   gradle_status=0
 else
   gradle_status=$?
