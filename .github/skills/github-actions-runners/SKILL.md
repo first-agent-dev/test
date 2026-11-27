@@ -48,34 +48,52 @@ script: bash .github/scripts/run_android_acceptance.sh
    ```
    Код возврата этой команды отражает итог workflow, а не обязательно числовой exit code команды Gradle. Не делай вывод по одному зелёному job: после завершения проверь каждый обязательный job и его conclusion.
 
-## Чтение ошибок
+## Алгоритм сбора картины run (главная страница / Checks — сначала)
 
-1. Посмотри общий статус и jobs через `gh run view RUN_ID`; затем прочитай упавшие шаги:
+Цель — классифицировать прогон по доступной странице run и Check-аннотациям; не скачивать ZIP «на всякий случай».
+
+1. **Идентифицируй ровно тот run и SHA**, который анализируешь:
    ```bash
-   gh run view RUN_ID --log-failed
-   gh run view RUN_ID --verbose
+   gh run view RUN_ID --json databaseId,workflowName,event,headBranch,headSha,status,conclusion,createdAt,updatedAt,url,jobs
    ```
-2. Если известен job ID, запроси его шаги через API:
-   ```bash
-   REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-   gh api "repos/$REPO/actions/runs/RUN_ID/jobs" \
-     --jq '.jobs[] | {name,conclusion,steps:[.steps[] | select(.conclusion != "success") | {name,conclusion,number}]}'
-   gh run view RUN_ID --log --job JOB_ID
-   ```
-3. Различай причину по **step conclusions, тексту annotations и логам**, а не только по заключению job: assertion/Gradle stack trace — проверь код и тест; `Timeout waiting for emulator to boot` до старта тестов — runner/инфраструктура, даже если job имеет conclusion `failure`; timeout уже запущенного теста требует проверки и теста, и runner. `cancelled` — проверь concurrency/отмену. Ошибки setup, SDK, KVM, selector collection, отсутствие ожидаемых тестов или недоступность логов/artifacts — это **ERROR/BLOCKED**, не feature PASS. Отдельно классифицируй сбой получения логов как `LOG_TRANSPORT_FAILURE`, а не как причину падения workflow.
-   Если видишь shell-context сигнатуру из раздела выше, сначала исправь адаптер runner-а; не интерпретируй такой запуск как Android runtime evidence.
-4. Для этого проекта проверь сводку `Android instrumentation results` и annotations от summarizer. Требуй ровно объявленные selectors: пропуск, нулевой сбор, дубликат или mismatch не является PASS. При assertion failure изучи JUnit XML, HTML report и соответствующий logcat, а не только строку `Gradle failed`.
-5. Если CLI показывает `EOF` при `gh run view --log` или `gh run download`, классифицируй это как `LOG_TRANSPORT_FAILURE`, а не как ошибку теста. Не повторяй ту же загрузку многократно и не утверждай, что сеть заблокирована, пока это не подтверждено: GitHub перенаправляет загрузки на отдельные storage-hosts, и `EOF` может означать сетевой сбой/ограничение на этом переходе. Получи доступные метаданные и annotations через GitHub API:
+   Запиши branch, commit, workflow, event, общее состояние и время. Не смешивай результаты разных SHA/attempt.
+2. **Разверни jobs и шаги**, чтобы отделить сборку, запуск тестов, summarizer и загрузку отчётов:
    ```bash
    REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-   gh api "repos/$REPO/actions/runs/RUN_ID/jobs" \
-     --jq '.jobs[] | {id,name,conclusion,steps:[.steps[] | {name,conclusion,number}]}'
-   gh api "repos/$REPO/check-runs/JOB_ID/annotations" \
-     --jq '.[] | {annotation_level,message,path,start_line}'
-   gh api "repos/$REPO/actions/runs/RUN_ID/artifacts" \
-     --jq '.artifacts[] | {name,expired,size_in_bytes}'
+   gh api "repos/$REPO/actions/runs/RUN_ID/jobs?per_page=100" \
+     --jq '.jobs[] | {id,name,conclusion,started_at,completed_at,steps:[.steps[]|{name,conclusion,started_at,completed_at}]}'
    ```
-   При необходимости один раз проверь job-log endpoint напрямую (`gh api "repos/$REPO/actions/jobs/JOB_ID/logs"`), но он также может перенаправить на недоступный storage-host — это не обход сетевой проблемы. Если API метаданные доступны, а загрузка лога/artifact завершается `EOF`, сообщи о сбое транспорта, укажи точный host из ошибки (без query string/подписанной URL) и приложи доступные annotations. `gh run view RUN_ID --web` предлагай только как ручной вариант для пользователя; не считай его гарантированным способом получить лог из агентской среды.
+   Зафиксируй каждый job/step с conclusion и длительностью. Успешный upload и успешный build — разные факты; если instrumentation step не запускался, это не Android feature result.
+3. **Собери Check-аннотации для каждого failed/важного job** по его job/check ID из предыдущего ответа:
+   ```bash
+   gh api --paginate "repos/$REPO/check-runs/JOB_ID/annotations?per_page=100" \
+     --jq '.[] | {annotation_level,title,message,path,start_line,end_line}'
+   ```
+   В этом workflow начни с `Android instrumentation summary`: она сообщает collected/pass/fail/error/skipped, missing/unexpected selectors и outcome каждого selector. Затем проверь per-test annotations (`Android instrumentation result`), `Gradle build diagnostics`, fixture/network, emulator setup/focus diagnostics и upload предупреждения. Перечисли точные исходы, не только общий conclusion. Если summary-аннотации нет, сравни per-test entries с exact selector set/summarizer contract; недостающая сводка сама по себе не доказывает, что тесты не собраны.
+4. **Сверь runner/setup доказательства** из annotations и завершённых шагов: API/image/ABI/AVD, cache/SDK/KVM, emulator boot, diagnostics, fixture bind/request logs, focus snapshot. Разделяй наблюдаемое и вывод: например, host fixture GET не доказывает emulator UID route; shell TCP route не доказывает app-UID route; `RootViewWithoutFocusException` — instrumentation `ERROR`, не продуктовый `FAIL`.
+5. **Проверь список артефактов по метаданным**, не скачивая их автоматически:
+   ```bash
+   gh api "repos/$REPO/actions/runs/RUN_ID/artifacts?per_page=100" \
+     --jq '.artifacts[] | {name,expired,size_in_bytes,created_at}'
+   ```
+   Отметь, какие артефакты существуют, их размер/expiry. Успешный upload step при `if-no-files-found: warn` не гарантирует наличие ZIP.
+6. **Логи/ZIP запрашивай только для конкретного нерешённого вопроса.** Если Check-аннотации дают полный selector verdict, для обычной классификации run они достаточны. Если нужен timeline/stack конкретного теста, один раз попробуй `gh run view RUN_ID --log-failed`; если нужен XML/HTML/logcat для root cause, один раз попробуй скачать только известный существующий artifact:
+   ```bash
+   mkdir -p /tmp/android-run-RUN_ID
+   gh run download RUN_ID -n android-emulator-reports-RUN_ID -D /tmp/android-run-RUN_ID
+   ```
+   При `EOF` зафиксируй точный storage host без query/signature и тип сбоя (`LOG_TRANSPORT_FAILURE`), не повторяй ту же загрузку/endpoint. Если без файла root cause действительно заблокирован, попроси у пользователя только точный artifact/run, объяснив конкретный вопрос; не запрашивай ZIP для каждого прогона.
+7. **Сформируй результат четырьмя категориями:** подтверждённые факты; классификация FAIL vs infrastructure/runner ERROR vs transport failure; неизвестное/не доказанное; следующий шаг. `RootViewWithoutFocusException`, missing XML, skipped/duplicate/mismatched selectors, отсутствующий required artifact или недоступность нужного oracle — не PASS. Expected-red отсутствующего producer показывает только чувствительность/отсутствие реализации, не acceptance. Эмулятор не доказывает physical-device, carrier/DPI, Telegram/YouTube или release efficacy.
+
+## Различение ошибок
+
+- Assertion/Gradle stack trace: сопоставь assertion с точным selector и acceptance contract.
+- `Timeout waiting for emulator to boot` до старта tests: runner/setup infrastructure; selectors не запускались.
+- Timeout внутри запущенного теста: исследуй route/fixture/test UID и runner; не классифицируй автоматически как продуктовую ошибку.
+- `RootViewWithoutFocusException`: test execution ERROR; проверь focus/window snapshot отдельно от продуктовых assertions.
+- `cancelled`: проверь concurrency/отмену.
+- `gh run view --log-failed`/artifact `EOF`: только transport failure; используй доступные API metadata/Check annotations, не объявляй это причиной job failure.
+- При старом shell-context симптоме (`stop_logcat: not found` плюс `expecting then`) action сломал shell до Gradle: instrumentation selectors не исполнялись.
 
 ## Получение отчёта/artifact
 
