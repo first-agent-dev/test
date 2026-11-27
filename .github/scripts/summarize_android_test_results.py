@@ -43,9 +43,17 @@ def main() -> int:
             error = case.find("error")
             skipped = case.find("skipped")
             if failure is not None:
-                outcome, detail = "FAIL", failure.attrib.get("message", "") or (failure.text or "").strip()
+                message = failure.attrib.get("message", "").strip()
+                trace = (failure.text or "").strip()
+                detail = "\n".join(part for part in (message, trace) if part)
+                # Espresso can serialize a window-focus/setup failure as a JUnit <failure>;
+                # it is an execution error, not a product assertion result.
+                outcome = "ERROR" if "RootViewWithoutFocusException" in detail else "FAIL"
             elif error is not None:
-                outcome, detail = "ERROR", error.attrib.get("message", "") or (error.text or "").strip()
+                message = error.attrib.get("message", "").strip()
+                trace = (error.text or "").strip()
+                detail = "\n".join(part for part in (message, trace) if part)
+                outcome = "ERROR"
             elif skipped is not None:
                 outcome, detail = "SKIPPED", skipped.attrib.get("message", "")
             else:
@@ -65,13 +73,13 @@ def main() -> int:
 
     for (class_name, method), outcome, detail in cases:
         summary.append(f"- **{outcome}** `{class_name}#{method}`")
-        first_line = detail.splitlines()[0].strip() if detail else ""
-        if first_line:
-            summary.append(f"  - {first_line}")
-        # Keep per-test outcomes available through the Actions Checks API as annotations,
-        # even when the runner's artifact/log download endpoint is unavailable. Surface
-        # failing/error cases at error severity rather than burying them among notices.
-        annotation = escape_command_data(f"{outcome} {class_name}#{method}: {first_line}")
+        detail_lines = [line.strip() for line in detail.splitlines() if line.strip()]
+        for line in detail_lines[:4]:
+            summary.append(f"  - {line[:4_000]}")
+        # Keep bounded per-test outcomes and short stack context available through the
+        # Actions Checks API even when artifact/log downloads are unavailable.
+        annotation_detail = " | ".join(detail_lines[:4])[:3_500]
+        annotation = escape_command_data(f"{outcome} {class_name}#{method}: {annotation_detail}")
         level = "error" if outcome in {"FAIL", "ERROR"} else "warning" if outcome == "SKIPPED" else "notice"
         print(f"::{level} title=Android instrumentation result::{annotation}")
 

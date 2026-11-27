@@ -51,6 +51,12 @@ jobs:
       - name: Test Android acceptance runner harness
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner.AndroidAcceptanceRunnerTest.test_workflow_helper_preserves_selectors_logcat_and_exit_status
 
+      - name: Test Gradle failure diagnostics
+        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_gradle_diagnostics
+
+      - name: Test strict Android result summarizer
+        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_test_result_summarizer
+
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -92,7 +98,7 @@ jobs:
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Lint and assemble debug APK
-        run: gradle --no-daemon :app:lintDebug :app:assembleDebug
+        run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:lintDebug :app:assembleDebug
 
       - name: Run exact JVM unit selectors
         run: >-

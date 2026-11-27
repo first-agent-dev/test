@@ -59,7 +59,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status|test_gradle_diagnostics|test_android_test_result_summarizer))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -76,6 +76,11 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("TEST-I02-CI.3", increment)
         self.assertIn(command, increment)
         self.assertIn(command, workflow)
+        self.assertIn("TEST-I02-CI.4", increment)
+        self.assertIn("python3 -m unittest test_gradle_diagnostics", workflow)
+        self.assertIn("run_gradle_with_diagnostics.sh --no-daemon :app:lintDebug :app:assembleDebug", workflow)
+        self.assertIn("TEST-I02-CI.5", increment)
+        self.assertIn("python3 -m unittest test_android_test_result_summarizer", workflow)
 
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
