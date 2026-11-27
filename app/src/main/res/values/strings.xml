@@ -20,6 +20,7 @@
     <string name="strategy_rejected">Стратегия отклонена: %1$s</string>
     <string name="capability_check_pending">Требуемые возможности устройства ещё не проверены.</string>
     <string name="native_validation_pending">Предпросмотр не активирован: ожидается безопасная проверка ByeDPI.</string>
+    <string name="native_validation_accepted">Конфигурация принята нативным парсером ByeDPI; listener не запускался.</string>
     <string name="invalid_strategy_format">Стратегия отклонена: неверный формат</string>
     <string name="validation_error_empty" />
 </resources>

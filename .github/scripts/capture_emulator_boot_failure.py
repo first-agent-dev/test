@@ -155,7 +155,7 @@ def engine_logcat(output: str | Iterable[str], max_lines: int = 28, max_chars: i
     """Keep app-engine and native listener startup/teardown evidence visible in CI checks."""
     marker = re.compile(
         r"ByedpiEngine|ByedpiNative|byedpi-engine|(?:ActivityManager|ActivityTaskManager|am_proc_(?:start|died)).*"
-        r"(?:engine|io\.github\.firstagentdev\.byezapret)",
+        r"(?::engine\b|ByedpiEngineService)",
         re.IGNORECASE,
     )
     lines = output.splitlines() if isinstance(output, str) else output

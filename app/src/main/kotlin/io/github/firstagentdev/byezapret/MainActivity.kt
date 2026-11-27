@@ -17,9 +17,12 @@ class MainActivity : Activity() {
         Thread(runnable, "byedpi-start-validation").apply { isDaemon = true }
     }
     private var validationPending = false
+    private var presetValidationPending = false
+    private var activeArguments = ByedpiEngineClient.neutralDefaultArguments()
     private var engineStartRequested = false
     private var engineStopRequested = false
     private var startGeneration = 0
+    private var presetValidationGeneration = 0
 
     private val engineCallback = object : ResultReceiver(mainHandler) {
         override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
@@ -61,11 +64,11 @@ class MainActivity : Activity() {
     }
 
     private fun startProxy() {
-        if (validationPending || engineStartRequested) return
+        if (validationPending || presetValidationPending || engineStartRequested) return
         validationPending = true
         engineStopRequested = false
         val requestGeneration = ++startGeneration
-        val arguments = ByedpiEngineClient.neutralDefaultArguments()
+        val arguments = activeArguments.toList()
         findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_starting)
         findViewById<TextView>(R.id.validation_error).text = ""
 
@@ -118,8 +121,10 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Parse and preview only. A profile cannot replace last-good before Q25 native validation. */
+    /** Import is a typed preview; only the disposable native parser may promote it to last-good. */
     private fun previewStrategy() {
+        val generation = ++presetValidationGeneration
+        presetValidationPending = false
         val input = findViewById<EditText>(R.id.strategy_json_input).text.toString()
         val errorView = findViewById<TextView>(R.id.validation_error)
         when (val result = ByedpiCliImporter.parse(input)) {
@@ -127,19 +132,62 @@ class MainActivity : Activity() {
                 errorView.text = getString(R.string.strategy_rejected, result.message)
             }
             is ImportResult.Accepted -> {
-                findViewById<TextView>(R.id.strategy_preview_label).text = result.preset.summary()
-                val notices = result.preset.warnings.toMutableList()
-                if (result.preset.requiredCapabilities.isNotEmpty()) {
+                val preset = result.preset
+                findViewById<TextView>(R.id.strategy_preview_label).text = preset.summary()
+                val notices = preset.warnings.toMutableList()
+                if (preset.requiredCapabilities.isNotEmpty()) {
                     notices += getString(R.string.capability_check_pending)
                 }
                 notices += getString(R.string.native_validation_pending)
                 errorView.text = notices.joinToString("\n")
+                if (preset.requiredCapabilities.isNotEmpty()) {
+                    return
+                }
+                val arguments = try {
+                    preset.toNativeArgv() + ByedpiEngineClient.neutralDefaultArguments()
+                } catch (failure: IllegalArgumentException) {
+                    errorView.text = getString(
+                        R.string.strategy_rejected,
+                        failure.message ?: "Стратегию нельзя понизить до native argv",
+                    )
+                    return
+                }
+                presetValidationPending = true
+
+                validationExecutor.execute {
+                    val validation = ByedpiValidatorClient.validateArguments(
+                        applicationContext,
+                        arguments,
+                        timeoutMs = 8_000,
+                    )
+                    mainHandler.post {
+                        if (generation != presetValidationGeneration || isFinishing || isDestroyed) return@post
+                        presetValidationPending = false
+                        when (validation) {
+                            is ByedpiValidatorClient.ValidationResult.Accepted -> {
+                                activeArguments = arguments
+                                findViewById<TextView>(R.id.active_strategy_label).text = preset.summary()
+                                notices.remove(getString(R.string.native_validation_pending))
+                                notices += getString(R.string.native_validation_accepted)
+                                errorView.text = notices.joinToString("\n")
+                            }
+                            is ByedpiValidatorClient.ValidationResult.Rejected -> {
+                                errorView.text = getString(R.string.strategy_rejected, validation.reason)
+                            }
+                            is ByedpiValidatorClient.ValidationResult.Failed -> {
+                                errorView.text = validation.reason
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
     override fun onDestroy() {
         startGeneration++
+        presetValidationGeneration++
+        presetValidationPending = false
         if (engineStartRequested && !engineStopRequested) {
             engineStopRequested = true
             runCatching { ByedpiEngineClient.stop(this, engineCallback) }

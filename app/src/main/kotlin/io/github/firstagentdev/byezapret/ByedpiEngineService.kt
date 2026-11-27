@@ -74,6 +74,7 @@ class ByedpiEngineService : Service() {
 
         callback = receiver
         startIdForStop = startId
+        Log.i(TAG, "Starting isolated engine with ${arguments.size} native arguments")
         createNotificationChannel()
         startForegroundCompat(notification(getString(R.string.engine_notification_starting)))
 
@@ -94,9 +95,11 @@ class ByedpiEngineService : Service() {
         readiness.execute {
             val ready = awaitSocks5Readiness()
             if (ready && state.compareAndSet(State.STARTING, State.READY)) {
+                Log.i(TAG, "SOCKS5 readiness greeting accepted")
                 updateNotification(getString(R.string.engine_notification_running))
                 sendResult(receiver, RESULT_READY, null)
             } else if (!ready && state.compareAndSet(State.STARTING, State.STOPPING)) {
+                Log.w(TAG, "SOCKS5 readiness deadline expired")
                 stopRequested.set(true)
                 sendTerminal(RESULT_FAILED, "ByeDPI не подтвердил SOCKS5 readiness до истечения срока")
                 requestNativeStop()
@@ -106,6 +109,7 @@ class ByedpiEngineService : Service() {
     }
 
     private fun stopEngine(intent: Intent, startId: Int) {
+        Log.i(TAG, "Stop command received in state ${state.get()}")
         intent.resultReceiver()?.let { callback = it }
         startIdForStop = startId
         when (val current = state.get()) {

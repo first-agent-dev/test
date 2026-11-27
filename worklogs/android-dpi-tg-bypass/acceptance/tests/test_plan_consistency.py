@@ -115,6 +115,7 @@ class PlanConsistency(unittest.TestCase):
             "DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
             "DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
             "DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups",
+            "DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener",
             "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
             "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
             "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",

@@ -68,8 +68,10 @@ class DpiProxyAcceptanceTest {
                 onView(withId(R.id.import_strategy_button)).perform(click())
                 onView(withId(R.id.strategy_preview_label))
                     .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
-                onView(withId(R.id.active_strategy_label))
-                    .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
+                assertTrue(
+                    "Imported preset must become active only after native dry validation",
+                    awaitStatusContains(scenario, R.id.active_strategy_label, DpiPresetFixtures.REVISION, 8_000),
+                )
 
                 onView(withId(R.id.start_proxy_button)).perform(click())
                 assertTrue(
