@@ -151,6 +151,32 @@ def validator_logcat_file(path: Path) -> str:
         return f"<unavailable: {exc}>"
 
 
+def engine_logcat(output: str | Iterable[str], max_lines: int = 28, max_chars: int = 1_800) -> str:
+    """Keep app-engine and native listener startup/teardown evidence visible in CI checks."""
+    marker = re.compile(
+        r"ByedpiEngine|ByedpiNative|byedpi-engine|(?:ActivityManager|ActivityTaskManager|am_proc_(?:start|died)).*"
+        r"(?:engine|io\.github\.firstagentdev\.byezapret)",
+        re.IGNORECASE,
+    )
+    lines = output.splitlines() if isinstance(output, str) else output
+    matches: deque[str] = deque(maxlen=max_lines)
+    for line in lines:
+        if marker.search(line):
+            matches.append(clip_diagnostic_line(redact_diagnostic_line(line.rstrip("\r\n"))))
+    if not matches:
+        return "<no engine-tag/process lifecycle lines in captured logcat>"
+    return bounded_diagnostic_lines(matches, max_lines, max_chars, "engine")
+
+
+def engine_logcat_file(path: Path) -> str:
+    """Scan the whole logcat file in bounded memory for engine lifecycle evidence."""
+    try:
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            return engine_logcat(iter_capped_lines(stream))
+    except OSError as exc:
+        return f"<unavailable: {exc}>"
+
+
 def exception_context_file(path: Path) -> str:
     """Scan the whole logcat file for bounded crash context without loading it all."""
     try:
@@ -165,6 +191,7 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
     if logcat_file.is_file():
         logcat_output = tail(logcat_file, 1000)
         validator_output = validator_logcat_file(logcat_file)
+        engine_output = engine_logcat_file(logcat_file)
         exception_output = exception_context_file(logcat_file)
         logcat_section = (
             f"Instrumentation-time logcat tail ({logcat_file}; relevant lines):\n"
@@ -175,6 +202,7 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
         logcat_status, logcat_output = runner(logcat_command)
         exception_output = exception_context(logcat_output)
         validator_output = validator_logcat(logcat_output)
+        engine_output = engine_logcat(logcat_output)
         logcat_section = (
             f"$ {' '.join(logcat_command)} (exit {logcat_status}; relevant tail)\n"
             f"{relevant_logcat(logcat_output)}"
@@ -183,6 +211,7 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
     sections = [
         "Emulator boot/test failure diagnostics",
         "Crash/exception and validator stack-frame context:\n" + exception_output,
+        "Engine-specific stage/process evidence:\n" + engine_output,
         "Validator-specific stage/process evidence:\n" + validator_output,
         command_section(["df", "-h", str(avd_home)], runner),
         command_section(["du", "-sh", str(avd_home)], runner),

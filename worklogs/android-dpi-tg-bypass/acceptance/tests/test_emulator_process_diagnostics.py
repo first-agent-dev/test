@@ -73,6 +73,11 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             (log_dir / "emulator-process.log").write_text(
                 "old diagnostic line\nPANIC: userdata image could not be opened\n", encoding="utf-8"
             )
+            engine_lines = (
+                "01-01 00:00:00.010 I/ByedpiEngine: Starting native engine with 2 arguments",
+                "01-01 00:00:00.011 I/ByedpiEngine: SOCKS5 readiness greeting accepted",
+                "01-01 00:00:00.012 ActivityManager: Process io.github.firstagentdev.byezapret:engine has died: cch CEM",
+            )
             stage_lines = (
                 "01-01 00:00:00.000 I/ByedpiValidator: Starting parse-only validation with 2 arguments",
                 "01-01 00:00:00.001 I/ByedpiValidator: Calling native parser invalid value: confidential-native-argument",
@@ -93,6 +98,7 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
                     (
                         *noisy_lines,
                         *process_chatter,
+                        *engine_lines,
                         *stage_lines,
                         "01-01 00:00:02.000 AndroidRuntime: FATAL EXCEPTION: main",
                         "01-01 00:00:02.001 AndroidRuntime: java.lang.IllegalStateException: native validation failed",
@@ -130,6 +136,8 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             self.assertIn("Killing isolated validator process", report)
             self.assertIn("5.8G free", report)
             self.assertIn("Validator-specific stage/process evidence:", report)
+            self.assertIn("Engine-specific stage/process evidence:", report)
+            self.assertIn("SOCKS5 readiness greeting accepted", report)
             self.assertIn("Crash/exception and validator stack-frame context:", report)
             self.assertIn("IllegalStateException: native validation failed", report)
             self.assertIn("Caused by: java.lang.IllegalArgumentException: invalid value: <redacted>", report)
@@ -141,6 +149,9 @@ class EmulatorProcessDiagnosticsTest(unittest.TestCase):
             self.assertIn("invalid value: <redacted>", report)
             self.assertIn("invalid value: <redacted>", annotation)
             focused = failure_diagnostics.validator_logcat("\n".join(stage_lines))
+            engine_focused = failure_diagnostics.engine_logcat("\n".join(engine_lines))
+            self.assertIn("SOCKS5 readiness greeting accepted", engine_focused)
+            self.assertIn("has died", engine_focused)
             general = failure_diagnostics.relevant_logcat(
                 "01-01 00:00:00.000 AndroidRuntime: invalid value: confidential-general-argument"
             )

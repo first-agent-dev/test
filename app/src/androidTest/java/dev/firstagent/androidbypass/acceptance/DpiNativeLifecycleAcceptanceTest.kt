@@ -77,8 +77,10 @@ class DpiNativeLifecycleAcceptanceTest {
             val enginePid = awaitEngineProcessId(context)
             assertNotNull("Ready ByeDPI engine must live in the isolated :engine process", enginePid)
             assertTrue("Engine process id must be valid", enginePid!! > 0)
-            onView(withId(R.id.proxy_status))
-                .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
+            assertTrue(
+                "Engine readiness callback must update the UI after the SOCKS5 greeting",
+                awaitStatusContains(it, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),
+            )
             onView(withId(R.id.stop_proxy_button)).perform(click())
         }
         assertTrue("Stop must terminate the isolated engine process", awaitEngineProcessStopped(context))
@@ -147,6 +149,24 @@ class DpiNativeLifecycleAcceptanceTest {
                 current = activity.findViewById<TextView>(R.id.proxy_status).text.toString()
             }
             if (current == expected) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitStatusContains(
+        scenario: ActivityScenario<MainActivity>,
+        viewId: Int,
+        expected: String,
+        timeoutMs: Long,
+    ): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            var current = ""
+            scenario.onActivity { activity ->
+                current = activity.findViewById<TextView>(viewId).text.toString()
+            }
+            if (expected in current) return true
             Thread.sleep(50)
         }
         return false
