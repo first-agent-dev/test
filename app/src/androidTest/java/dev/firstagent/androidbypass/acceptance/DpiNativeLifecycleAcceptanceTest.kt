@@ -2,6 +2,8 @@ package dev.firstagent.androidbypass.acceptance
 
 import android.app.ActivityManager
 import android.content.Context
+import android.view.View
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -76,6 +78,40 @@ class DpiNativeLifecycleAcceptanceTest {
     }
 
     @Test
+    fun occupiedPortAndStartupCancellationDoNotReportRunning() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ServerSocket(1080, 1, InetAddress.getByName("127.0.0.1")).use { occupiedPort ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                onView(withId(R.id.start_proxy_button)).perform(click())
+                assertTrue(
+                    "A conflicting listener must end in a visible start failure, never READY",
+                    awaitStatus(scenario, context.getString(R.string.proxy_start_failed)),
+                )
+                assertTrue("The unrelated port owner must remain bound", occupiedPort.isBound && !occupiedPort.isClosed)
+                assertTrue("Bind failure must not leave an engine process", awaitEngineProcessStopped(context))
+                Socket().use { probe ->
+                    probe.connect(InetSocketAddress("127.0.0.1", 1080), 500)
+                }
+            }
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // Both clicks run in one main-thread turn. Native validation is asynchronous, so Stop
+            // deterministically invalidates the pending start generation before service launch.
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.start_proxy_button).performClick()
+                activity.findViewById<View>(R.id.stop_proxy_button).performClick()
+            }
+            assertTrue(
+                "Cancelling a pending start must remain stopped and never report READY",
+                awaitStatus(scenario, context.getString(R.string.proxy_stopped)),
+            )
+        }
+        assertTrue("Cancelled startup must leave no engine process", awaitEngineProcessStopped(context))
+        assertTrue("Cancelled startup must leave no listener", awaitPortClosed("127.0.0.1", 1080))
+    }
+
+    @Test
     fun invalidNativeArgumentsNeverReportAccepted() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val invalid = ByedpiValidatorClient.validateArguments(
@@ -93,6 +129,19 @@ class DpiNativeLifecycleAcceptanceTest {
             "Malformed numeric input must be rejected by the native parser, got ${rejected.reason}",
             rejected.reason.startsWith("ByeDPI отклонил конфигурацию"),
         )
+    }
+
+    private fun awaitStatus(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
+        val deadline = System.nanoTime() + 8_000_000_000L
+        while (System.nanoTime() < deadline) {
+            var current = ""
+            scenario.onActivity { activity ->
+                current = activity.findViewById<TextView>(R.id.proxy_status).text.toString()
+            }
+            if (current == expected) return true
+            Thread.sleep(50)
+        }
+        return false
     }
 
     private fun awaitSocks5Greeting(host: String, port: Int): Boolean {

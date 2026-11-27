@@ -54,7 +54,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
-            self.assertIn("Collected 9 tests: 8 passed, 0 failed, 1 errors", completed.stdout)
+            self.assertIn("Collected 10 tests: 9 passed, 0 failed, 1 errors", completed.stdout)
             self.assertIn("::error title=Android instrumentation result::ERROR", completed.stdout)
             self.assertIn("RootViewPicker.waitForRoot", completed.stdout)
             self.assertIn("DpiNativeLifecycleAcceptanceTest.kt:62", completed.stdout)
