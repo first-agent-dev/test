@@ -23,6 +23,7 @@ readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly REPOSITORY_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 readonly VPN_FIXTURE_READY="artifacts/vpn-http-fixture.ready"
 readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
+readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 
 mkdir -p "$(dirname "$LOGCAT_FILE")"
 rm -f "$VPN_FIXTURE_READY"
@@ -81,10 +82,13 @@ capture_window_focus_diagnostics() {
 selector_csv=$(IFS=,; printf '%s' "${TEST_SELECTORS[*]}")
 selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
 test_started_at=$SECONDS
-if timeout --signal=TERM --kill-after=30s 25m gradle --no-daemon :app:connectedDebugAndroidTest "$selector_argument"; then
+if timeout --signal=TERM --kill-after=30s 25m gradle --no-daemon :app:connectedDebugAndroidTest "$selector_argument" > "$GRADLE_LOG_FILE" 2>&1; then
+  cat "$GRADLE_LOG_FILE"
   gradle_status=0
 else
   gradle_status=$?
+  cat "$GRADLE_LOG_FILE"
+  python3 "$REPOSITORY_ROOT/.github/scripts/summarize_gradle_failure.py" "$GRADLE_LOG_FILE"
 fi
 command_seconds=$((SECONDS - test_started_at))
 printf 'connectedDebugAndroidTest command wall time: %ss\n' "$command_seconds"

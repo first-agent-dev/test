@@ -43,6 +43,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn('trap cleanup EXIT', helper)
         self.assertIn('vpn_http_fixture.py', helper)
         self.assertIn('VPN HTTP fixture did not become ready', helper)
+        self.assertIn("summarize_gradle_failure.py", helper)
         self.assertIn("capture_window_focus_diagnostics", helper)
         self.assertIn("timeout --signal=TERM --kill-after=30s 25m gradle", helper)
         self.assertIn("connectedDebugAndroidTest command wall time", helper)
