@@ -61,7 +61,7 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.start_proxy_button).setOnClickListener { startProxy() }
         findViewById<Button>(R.id.stop_proxy_button).setOnClickListener { stopProxy() }
-        findViewById<Button>(R.id.import_strategy_button).setOnClickListener { /* MUTATION WITNESS: bypass the real import caller. */ }
+        findViewById<Button>(R.id.import_strategy_button).setOnClickListener { previewStrategy() }
     }
 
     private fun startProxy() {
