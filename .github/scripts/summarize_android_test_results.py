@@ -51,8 +51,17 @@ def failure_diagnostic_lines(diagnostic_root: Path) -> list[str]:
         for field in state_fields
     }
     crash_pattern = re.compile(
-        r"FATAL EXCEPTION|Fatal signal|RootViewWithoutFocusException|"
-        r"am_crash|am_anr|NoClassDefFoundError|Exception in thread|Caused by:",
+        r"(?:AndroidRuntime.*(?:FATAL EXCEPTION|Caused by:|Exception|Error)|"
+        r"FATAL EXCEPTION|Fatal signal|RootViewWithoutFocusException|am_crash|am_anr|"
+        r"NoClassDefFoundError|Exception in thread)",
+        re.IGNORECASE,
+    )
+    crash_detail_pattern = re.compile(
+        r"AndroidRuntime.*(?:FATAL EXCEPTION|Caused by:|Exception|Error)|^\s*at ",
+        re.IGNORECASE,
+    )
+    lifecycle_cleanup_pattern = re.compile(
+        r"due to finished inst|due to deletePackageX|isolated not needed",
         re.IGNORECASE,
     )
     app_identity_pattern = re.compile(
@@ -81,10 +90,14 @@ def failure_diagnostic_lines(diagnostic_root: Path) -> list[str]:
                     crash_context.append(line[:180])
                     crash_following = 3
                 elif crash_following:
-                    if re.search(r"AndroidRuntime|^\s*at |Caused by:", line, re.IGNORECASE):
+                    if crash_detail_pattern.search(line):
                         crash_context.append(line[:180])
                     crash_following -= 1
-                if lifecycle_pattern.search(line) and app_identity_pattern.search(line):
+                if (
+                    lifecycle_pattern.search(line)
+                    and app_identity_pattern.search(line)
+                    and not lifecycle_cleanup_pattern.search(line)
+                ):
                     lifecycle.append(line[:180])
                 recent.append(line)
     except OSError:

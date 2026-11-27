@@ -63,8 +63,12 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                     "I AndroidRuntime: VM exiting with result code 0",
                     "I ActivityManager: Killing 3066:com.android.externalstorage/u0a113 (adj 975)",
                     "I ActivityManager: Process io.github.firstagentdev.byezapret:engine has died",
+                    "I ActivityManager: Killing 5711:io.github.firstagentdev.byezapret:validator/u0a234i10: isolated not needed",
+                    "I ActivityManager: Killing app due to finished inst",
+                    "W/GLSUser ( 3913): Caused by: unrelated parsing noise",
                     "E AndroidRuntime: FATAL EXCEPTION: main",
                     "E AndroidRuntime: java.lang.IllegalStateException: synthetic failure",
+                    "E AndroidRuntime: Caused by: java.lang.IllegalArgumentException: nested cause",
                 ]),
                 encoding="utf-8",
             )
@@ -109,6 +113,10 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertIn("Process io.github.firstagentdev.byezapret:engine has died", completed.stdout)
             self.assertNotIn("VM exiting with result code 0", completed.stdout)
             self.assertNotIn("com.android.externalstorage", completed.stdout)
+            self.assertNotIn("unrelated parsing noise", completed.stdout)
+            self.assertNotIn("isolated not needed", completed.stdout)
+            self.assertNotIn("due to finished inst", completed.stdout)
+            self.assertIn("nested cause", completed.stdout)
             self.assertIn("fixture GET /vpn-check -> 200", completed.stdout)
             self.assertIn("fixture GET <other> -> 404", completed.stdout)
             self.assertNotIn("token=private", completed.stdout)
