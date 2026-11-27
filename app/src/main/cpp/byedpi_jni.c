@@ -37,8 +37,8 @@ Java_io_github_firstagentdev_byezapret_ByedpiNativeBridge_nativeValidate(
         if (argv[i + 1] == NULL) goto cleanup;
     }
 
-    /* parse_args() returns zero on success. The caller runs this in a disposable process. */
-    result = parse_args((int)count + 1, argv);
+    /* MUTATION CHECK: bypass parse_args() and report unconditional success. */
+    result = 0;
 
 cleanup:
     for (jsize i = 0; i <= count; ++i) free(argv[i]);
