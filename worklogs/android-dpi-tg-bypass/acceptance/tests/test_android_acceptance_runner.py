@@ -45,6 +45,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("connectedDebugAndroidTest command wall time", helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
         self.assertIn("dumpsys window", helper)
+        self.assertEqual(helper.count("timeout --signal=TERM --kill-after=2s 15s adb"), 3)
         self.assertIn("dumpsys activity activities", helper)
         self.assertIn("dumpsys input", helper)
 
