@@ -32,7 +32,13 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             report_root.mkdir()
             suite = ET.Element("testsuite", tests=str(len(expected_selectors())))
             for class_name, method in sorted(expected_selectors()):
-                case = ET.SubElement(suite, "testcase", classname=class_name, name=method)
+                case = ET.SubElement(
+                    suite,
+                    "testcase",
+                    classname=class_name,
+                    name=method,
+                    time="1.25" if method == "mainActivityLaunchesAndShowsProductName" else "0",
+                )
                 if method == "engineReportsReadyAfterSocksGreetingAndStopReleasesPort":
                     failure = ET.SubElement(
                         case,
@@ -55,6 +61,8 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
             self.assertIn("Collected 11 tests: 10 passed, 0 failed, 1 errors", completed.stdout)
+            self.assertIn("Reported instrumentation test time: 1.2s total", completed.stdout)
+            self.assertIn("mainActivityLaunchesAndShowsProductName` (1.25s)", completed.stdout)
             self.assertIn("::error title=Android instrumentation result::ERROR", completed.stdout)
             self.assertIn("RootViewPicker.waitForRoot", completed.stdout)
             self.assertIn("DpiNativeLifecycleAcceptanceTest.kt:62", completed.stdout)

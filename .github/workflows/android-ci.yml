@@ -57,6 +57,9 @@ jobs:
       - name: Test strict Android result summarizer
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_test_result_summarizer
 
+      - name: Test Android SDK package bootstrap
+        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_sdk_packages
+
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -94,15 +97,13 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
-      - name: Install compile and native SDK packages
-        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Ensure compile and native SDK packages
+        run: bash .github/scripts/ensure_android_sdk_packages.sh
 
-      - name: Lint and assemble debug APK
-        run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:lintDebug :app:assembleDebug
-
-      - name: Run exact JVM unit selectors
+      - name: Lint, build, and run exact JVM unit selectors
         run: >-
-          gradle --no-daemon :app:testDebugUnitTest
+          bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon
+          :app:lintDebug :app:assembleDebug :app:testDebugUnitTest
           --tests 'dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.applicationIdMatchesApprovedIdentity'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.lowersAuditedTypedOperationsInInputOrder'
@@ -173,8 +174,14 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
-      - name: Install compile and native SDK packages
-        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Cache API 37 Google APIs emulator image
+        uses: actions/cache@0c45773b623bea8c8e75f6c82d208c3cf94ea4f9 # v4
+        with:
+          path: ${{ env.ANDROID_HOME }}/system-images/android-37/google_apis/x86_64
+          key: android-api37-google-apis-x86_64-${{ runner.os }}-v1
+
+      - name: Ensure compile and native SDK packages
+        run: bash .github/scripts/ensure_android_sdk_packages.sh
 
       - name: Enable KVM access for the emulator
         shell: bash

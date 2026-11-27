@@ -48,10 +48,18 @@ capture_window_focus_diagnostics() {
 
 selector_csv=$(IFS=,; printf '%s' "${TEST_SELECTORS[*]}")
 selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
+test_started_at=$SECONDS
 if timeout --signal=TERM --kill-after=30s 25m gradle --no-daemon :app:connectedDebugAndroidTest "$selector_argument"; then
   gradle_status=0
 else
   gradle_status=$?
+fi
+command_seconds=$((SECONDS - test_started_at))
+printf 'connectedDebugAndroidTest command wall time: %ss\n' "$command_seconds"
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  printf -- '- `connectedDebugAndroidTest` wall time: %ss\n' "$command_seconds" >> "$GITHUB_STEP_SUMMARY"
+fi
+if [[ "$gradle_status" -ne 0 ]]; then
   capture_window_focus_diagnostics
 fi
 exit "$gradle_status"

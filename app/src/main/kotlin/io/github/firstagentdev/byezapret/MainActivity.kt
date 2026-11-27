@@ -19,6 +19,7 @@ class MainActivity : Activity() {
     private var validationPending = false
     private var presetValidationPending = false
     private var activeArguments = ByedpiEngineClient.neutralDefaultArguments()
+    private var activeArgumentsValidated = false
     private var engineStartRequested = false
     private var engineStopRequested = false
     private var startGeneration = 0
@@ -72,6 +73,12 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_starting)
         findViewById<TextView>(R.id.validation_error).text = ""
 
+        if (activeArgumentsValidated) {
+            validationPending = false
+            launchEngine(arguments)
+            return
+        }
+
         validationExecutor.execute {
             val validation = ByedpiValidatorClient.validateArguments(
                 applicationContext,
@@ -83,27 +90,30 @@ class MainActivity : Activity() {
                 validationPending = false
                 when (validation) {
                     is ByedpiValidatorClient.ValidationResult.Accepted -> {
-                        try {
-                            ByedpiEngineClient.start(this, arguments, engineCallback)
-                            engineStartRequested = true
-                        } catch (failure: RuntimeException) {
-                            engineStartRequested = false
-                            findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                            findViewById<TextView>(R.id.validation_error).text =
-                                failure.message ?: "Не удалось запросить запуск ByeDPI"
-                        }
+                        activeArgumentsValidated = true
+                        launchEngine(arguments)
                     }
-                    is ByedpiValidatorClient.ValidationResult.Rejected -> {
-                        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                        findViewById<TextView>(R.id.validation_error).text = validation.reason
-                    }
-                    is ByedpiValidatorClient.ValidationResult.Failed -> {
-                        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                        findViewById<TextView>(R.id.validation_error).text = validation.reason
-                    }
+                    is ByedpiValidatorClient.ValidationResult.Rejected -> showStartFailure(validation.reason)
+                    is ByedpiValidatorClient.ValidationResult.Failed -> showStartFailure(validation.reason)
                 }
             }
         }
+    }
+
+    private fun launchEngine(arguments: List<String>) {
+        try {
+            ByedpiEngineClient.start(this, arguments, engineCallback)
+            engineStartRequested = true
+        } catch (failure: RuntimeException) {
+            engineStartRequested = false
+            showStartFailure(failure.message ?: "Не удалось запросить запуск ByeDPI")
+        }
+    }
+
+    private fun showStartFailure(reason: String) {
+        engineStartRequested = false
+        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
+        findViewById<TextView>(R.id.validation_error).text = reason
     }
 
     private fun stopProxy() {
@@ -166,6 +176,7 @@ class MainActivity : Activity() {
                         when (validation) {
                             is ByedpiValidatorClient.ValidationResult.Accepted -> {
                                 activeArguments = arguments
+                                activeArgumentsValidated = true
                                 findViewById<TextView>(R.id.active_strategy_label).text = preset.summary()
                                 notices.remove(getString(R.string.native_validation_pending))
                                 notices += getString(R.string.native_validation_accepted)

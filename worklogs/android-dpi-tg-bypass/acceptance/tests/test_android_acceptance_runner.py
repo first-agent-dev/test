@@ -42,6 +42,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn('trap stop_logcat EXIT', helper)
         self.assertIn("capture_window_focus_diagnostics", helper)
         self.assertIn("timeout --signal=TERM --kill-after=30s 25m gradle", helper)
+        self.assertIn("connectedDebugAndroidTest command wall time", helper)
+        self.assertIn("GITHUB_STEP_SUMMARY", helper)
         self.assertIn("dumpsys window", helper)
         self.assertIn("dumpsys activity activities", helper)
         self.assertIn("dumpsys input", helper)

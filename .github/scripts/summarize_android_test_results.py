@@ -31,7 +31,7 @@ def main() -> int:
     xml_files = sorted(report_root.rglob("TEST-*.xml")) if report_root.exists() else []
     summary: list[str] = ["### Android instrumentation results"]
     errors: list[str] = []
-    cases: list[tuple[tuple[str, str], str, str]] = []
+    cases: list[tuple[tuple[str, str], str, str, float]] = []
 
     for xml_file in xml_files:
         try:
@@ -60,28 +60,39 @@ def main() -> int:
                 outcome, detail = "SKIPPED", skipped.attrib.get("message", "")
             else:
                 outcome, detail = "PASS", ""
-            cases.append((key, outcome, detail))
+            try:
+                duration_seconds = max(0.0, float(case.attrib.get("time", "0")))
+            except ValueError:
+                duration_seconds = 0.0
+            cases.append((key, outcome, detail, duration_seconds))
 
     expected_formatted = {f"{class_name}#{method}" for class_name, method in EXPECTED}
-    actual_formatted = {f"{class_name}#{method}" for (class_name, method), _, _ in cases}
-    pass_count = sum(outcome == "PASS" for _, outcome, _ in cases)
-    fail_count = sum(outcome == "FAIL" for _, outcome, _ in cases)
-    error_count = sum(outcome == "ERROR" for _, outcome, _ in cases)
-    skipped_count = sum(outcome == "SKIPPED" for _, outcome, _ in cases)
+    actual_formatted = {f"{class_name}#{method}" for (class_name, method), _, _, _ in cases}
+    pass_count = sum(outcome == "PASS" for _, outcome, _, _ in cases)
+    fail_count = sum(outcome == "FAIL" for _, outcome, _, _ in cases)
+    error_count = sum(outcome == "ERROR" for _, outcome, _, _ in cases)
+    skipped_count = sum(outcome == "SKIPPED" for _, outcome, _, _ in cases)
+    test_time_seconds = sum(duration for _, _, _, duration in cases)
     summary.append(
         f"Collected {len(cases)} tests: {pass_count} passed, {fail_count} failed, "
         f"{error_count} errors, {skipped_count} skipped."
     )
+    summary.append(
+        f"Reported instrumentation test time: {test_time_seconds:.1f}s total "
+        "(sum of JUnit testcase durations; excludes emulator boot and Gradle setup)."
+    )
 
-    for (class_name, method), outcome, detail in cases:
-        summary.append(f"- **{outcome}** `{class_name}#{method}`")
+    for (class_name, method), outcome, detail, duration_seconds in cases:
+        summary.append(f"- **{outcome}** `{class_name}#{method}` ({duration_seconds:.2f}s)")
         detail_lines = [line.strip() for line in detail.splitlines() if line.strip()]
         for line in detail_lines[:4]:
             summary.append(f"  - {line[:4_000]}")
         # Keep bounded per-test outcomes and short stack context available through the
         # Actions Checks API even when artifact/log downloads are unavailable.
         annotation_detail = " | ".join(detail_lines[:4])[:3_500]
-        annotation = escape_command_data(f"{outcome} {class_name}#{method}: {annotation_detail}")
+        annotation = escape_command_data(
+            f"{outcome} {class_name}#{method} ({duration_seconds:.2f}s): {annotation_detail}"
+        )
         level = "error" if outcome in {"FAIL", "ERROR"} else "warning" if outcome == "SKIPPED" else "notice"
         print(f"::{level} title=Android instrumentation result::{annotation}")
 

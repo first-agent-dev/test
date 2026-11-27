@@ -78,7 +78,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn(command, workflow)
         self.assertIn("TEST-I02-CI.4", increment)
         self.assertIn("python3 -m unittest test_gradle_diagnostics", workflow)
-        self.assertIn("run_gradle_with_diagnostics.sh --no-daemon :app:lintDebug :app:assembleDebug", workflow)
+        self.assertIn("bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon", workflow)
+        self.assertIn(":app:lintDebug :app:assembleDebug :app:testDebugUnitTest", workflow)
         self.assertIn("TEST-I02-CI.5", increment)
         self.assertIn("python3 -m unittest test_android_test_result_summarizer", workflow)
 
@@ -171,7 +172,12 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("logcat -b main -b system -b crash -v brief", acceptance_runner)
         self.assertIn("trap stop_logcat EXIT", acceptance_runner)
         self.assertIn("run_android_acceptance.sh", workflow)
+        self.assertIn("Test Android SDK package bootstrap", workflow)
+        self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 2)
+        self.assertIn("Cache API 37 Google APIs emulator image", workflow)
+        self.assertIn("actions/cache@0c45773b623bea8c8e75f6c82d208c3cf94ea4f9", workflow)
         self.assertIn("artifacts/instrumentation-logcat.txt", workflow)
+        self.assertIn("org.gradle.caching=true", (ROOT / "gradle.properties").read_text(encoding="utf-8"))
         validator_service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiValidatorService.kt").read_text(encoding="utf-8")
         for stage in ("Starting parse-only validation", "Calling native parser", "Native validation returned", "ResultReceiver send returned"):
             self.assertIn(stage, validator_service)
