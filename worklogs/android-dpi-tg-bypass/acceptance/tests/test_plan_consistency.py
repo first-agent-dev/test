@@ -175,7 +175,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("Test Android SDK package bootstrap", workflow)
         self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 2)
         self.assertIn("Cache API 37 Google APIs emulator image", workflow)
-        self.assertIn("actions/cache@0c45773b623bea8c8e75f6c82d208c3cf94ea4f9", workflow)
+        self.assertIn("actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830", workflow)
         self.assertIn("artifacts/instrumentation-logcat.txt", workflow)
         self.assertIn("org.gradle.caching=true", (ROOT / "gradle.properties").read_text(encoding="utf-8"))
         validator_service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiValidatorService.kt").read_text(encoding="utf-8")
