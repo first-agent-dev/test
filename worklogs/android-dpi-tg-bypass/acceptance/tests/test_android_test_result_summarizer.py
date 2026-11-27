@@ -60,7 +60,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
-            self.assertIn("Collected 11 tests: 10 passed, 0 failed, 1 errors", completed.stdout)
+            self.assertIn("Collected 12 tests: 11 passed, 0 failed, 1 errors", completed.stdout)
             self.assertIn("Reported instrumentation test time: 1.2s total", completed.stdout)
             self.assertIn("mainActivityLaunchesAndShowsProductName` (1.25s)", completed.stdout)
             self.assertIn("::error title=Android instrumentation result::ERROR", completed.stdout)

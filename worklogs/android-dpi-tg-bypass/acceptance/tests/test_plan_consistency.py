@@ -120,6 +120,7 @@ class PlanConsistency(unittest.TestCase):
             "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
             "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
             "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
+            "DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke",
         )
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:
