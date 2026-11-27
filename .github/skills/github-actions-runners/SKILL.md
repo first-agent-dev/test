@@ -10,7 +10,9 @@ description: Run, diagnose, retrieve artifacts from, and safely modify this repo
 1. Прочитай `.github/workflows/android-ci.yml`, `.github/scripts/summarize_android_test_results.py` и `worklogs/android-dpi-tg-bypass/acceptance/tests/README.md`.
 2. Оставайся на текущей ветке. Проверь `git branch --show-current`, `git status --short` и `git diff --check`; не переключай и не переименовывай ветку.
 3. Проверь точные test selectors, ожидаемое число тестов и файлы, которые workflow загружает как artifacts. Не называй сборку Android acceptance без соответствующего Android runner.
-4. Не рассчитывай на локальный Android build в этой Arena-среде: в checkout нет Gradle wrapper, а локальные JDK/Gradle/Android SDK/emulator/NDK недоступны. Workflow сам ставит JDK 17 и Gradle 9.6.0; используй GitHub-hosted runner для Android build/emulator evidence.
+4. **Обязательный adversarial diff review до каждого Actions запуска:** прочитай весь diff относительно базового commit (включая workflow, тесты и summarizer), попробуй найти, как изменение могло ослабить acceptance: удалённые/пропущенные selectors, ослабленные assertion/timeout/status oracle, изменённый expected set, скрытый failure/exit code, небезопасная cleanup, неправильный scope/UID/маршрут, тесты, проходящие при сломанном producer/caller. Сверь новый и прежний test contract и mutation kill-targets. Зафиксируй результат review; если нашёл проблему — исправь и повтори review, не запускай Actions.
+5. Сначала запусти доступные локальные проверки (harness/unit tests, `bash -n`, `git diff --check`), проверь diff и только затем commit/push или dispatch. Не запускай Actions при незакоммиченных изменениях: workflow проверит запушенный SHA.
+6. Не рассчитывай на локальный Android build в этой Arena-среде: в checkout нет Gradle wrapper, а локальные JDK/Gradle/Android SDK/emulator/NDK недоступны. Workflow сам ставит JDK 17 и Gradle 9.6.0; используй GitHub-hosted runner для Android build/emulator evidence.
 
 ## Запуск workflow
 
@@ -40,11 +42,11 @@ script: bash .github/scripts/run_android_acceptance.sh
    gh run list --workflow android-ci.yml --branch "$(git branch --show-current)" --limit 5
    gh run view RUN_ID --json status,conclusion,headSha,headBranch,event,workflowName,url,jobs
    ```
-5. Дождись завершения и сохрани итоговый exit status:
+5. **Сразу после получения нового RUN_ID начинай наблюдение** с интервалом 15 секунд; дождись завершения и сохрани фактический exit status команды (не запускай фоновое наблюдение, не переходи к unrelated работам и не делай вывод по промежуточному статусу):
    ```bash
-   gh run watch RUN_ID --exit-status
+   gh run watch RUN_ID --exit-status --interval 15
    ```
-   Код возврата этой команды отражает итог workflow, а не обязательно числовой exit code команды Gradle. Не делай вывод по одному зелёному job: проверь каждый обязательный job и его conclusion.
+   Код возврата этой команды отражает итог workflow, а не обязательно числовой exit code команды Gradle. Не делай вывод по одному зелёному job: после завершения проверь каждый обязательный job и его conclusion.
 
 ## Чтение ошибок
 
