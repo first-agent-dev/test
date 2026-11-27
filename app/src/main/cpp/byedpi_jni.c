@@ -83,8 +83,7 @@ Java_io_github_firstagentdev_byezapret_ByedpiNativeBridge_nativeRun(
 
     /* Ignore ambient plugin options: only the validated, typed argv may reach main(). */
     unsetenv("SS_PLUGIN_OPTIONS");
-    /* MUTATION WITNESS: emulate a missing ByeDPI engine producer. */
-    result = 0;
+    result = main((int)count + 1, argv);
 
 run_cleanup:
     for (jsize i = 0; i <= count; ++i) free(argv[i]);
