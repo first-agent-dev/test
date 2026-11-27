@@ -72,6 +72,21 @@ if [[ "$fixture_response" != "vpn-fixture-ok" ]]; then
   exit 1
 fi
 
+capture_emulator_fixture_network_diagnostics() {
+  local serial="${ANDROID_SERIAL:-emulator-5554}"
+  local route tcp_status tcp_output
+  route=$(timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell ip route get 10.0.2.2 2>&1 || true)
+  set +e
+  tcp_output=$(timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell 'toybox nc -w 3 10.0.2.2 18080' </dev/null 2>&1)
+  tcp_status=$?
+  set -e
+  printf 'Emulator shell route to fixture host: %s\n' "${route:-<no route output>}"
+  printf 'Emulator shell TCP connect to 10.0.2.2:18080: exit=%s output=%s\n' "$tcp_status" "${tcp_output:-<no output>}"
+  local summary
+  summary=$(printf 'route=%s; tcp-exit=%s; tcp-output=%s' "${route:-none}" "$tcp_status" "${tcp_output:-none}" | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')
+  printf '::notice title=Emulator fixture network diagnostic::%s\n' "$summary"
+}
+
 capture_window_focus_diagnostics() {
   local serial="${ANDROID_SERIAL:-emulator-5554}"
   printf '%s\n' 'Android activity/window focus snapshot before emulator teardown'
@@ -110,6 +125,7 @@ if [[ "$gradle_status" -ne 0 ]]; then
   cat "$VPN_FIXTURE_LOG" 2>/dev/null || true
   fixture_log_summary=$(tail -n 10 "$VPN_FIXTURE_LOG" 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')
   printf '::notice title=VPN HTTP fixture request log::%s\n' "$fixture_log_summary"
+  capture_emulator_fixture_network_diagnostics
   capture_window_focus_diagnostics
 fi
 exit "$gradle_status"

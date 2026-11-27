@@ -50,6 +50,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn('vpn-fixture-ok', helper)
         self.assertIn("summarize_gradle_failure.py", helper)
         self.assertIn("capture_window_focus_diagnostics", helper)
+        self.assertIn("capture_emulator_fixture_network_diagnostics", helper)
+        self.assertIn("toybox nc -w 3 10.0.2.2 18080", helper)
         self.assertIn("timeout --signal=TERM --kill-after=30s 25m gradle", helper)
         self.assertIn("connectedDebugAndroidTest command wall time", helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
@@ -73,6 +75,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             adb.write_text(
                 "#!/usr/bin/env bash\n"
                 "if [[ \" $* \" == *\" shell dumpsys \"* ]]; then echo 'mCurrentFocus=Window{synthetic}'; exit 0; fi\n"
+                "if [[ \" $* \" == *\" shell \"* ]]; then echo 'synthetic emulator shell diagnostic'; exit 0; fi\n"
                 "printf 'I/ByedpiValidator: synthetic logcat evidence\\n'\n"
                 "printf '%s\\n' \"$$\" > \"$FAKE_ADB_PID_FILE\"\n"
                 "exec sleep 60\n",
@@ -126,6 +129,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertIn("::notice title=VPN HTTP fixture request log::", completed.stdout)
                         self.assertIn('GET /vpn-check HTTP/1.1', completed.stdout)
                         self.assertIn("Android activity/window focus snapshot", completed.stdout)
+                        self.assertIn("Emulator shell route to fixture host", completed.stdout)
+                        self.assertIn("Emulator shell TCP connect to 10.0.2.2:18080", completed.stdout)
+                        self.assertIn("::notice title=Emulator fixture network diagnostic::", completed.stdout)
                         self.assertIn("mCurrentFocus=Window{synthetic}", completed.stdout)
                     logcat = work / "artifacts" / "instrumentation-logcat.txt"
                     self.assertIn("synthetic logcat evidence", logcat.read_text(encoding="utf-8"))
