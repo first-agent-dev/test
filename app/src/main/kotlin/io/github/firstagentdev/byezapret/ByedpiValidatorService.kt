@@ -76,11 +76,12 @@ class ByedpiValidatorService : Service() {
             val finalized = mainHandler.post {
                 terminalizing.set(true)
                 try {
-                    // Stop on the service thread before replying. The serialized client cannot
-                    // race a next start against this intentional isolated-process exit.
-                    stopSelfResult(startId)
+                    // Deliver the result first: stopping an isolated service can make Android
+                    // kill its process immediately. Keep reply + stop in one main-thread turn so
+                    // the client receives the callback before this intentional process exit.
                     callback.send(responseCode, response)
                     Log.i(TAG, "ResultReceiver send returned for response=$responseCode")
+                    stopSelfResult(startId)
                 } finally {
                     terminateProcess()
                 }
