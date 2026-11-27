@@ -39,6 +39,10 @@ class DpiNativeLifecycleAcceptanceTest {
             assertTrue("Validator must report its isolated process id", acceptedFirst.processId > 0)
             assertTrue("Validator must report a process-instance identity", acceptedFirst.processInstanceId.isNotBlank())
             assertTrue("Dry validation must not bind the reserved listener port", reservedPort.isBound && !reservedPort.isClosed)
+            assertTrue(
+                "The one-shot validator must stop cleanly rather than be restarted by ActivityManager",
+                awaitValidatorProcessExitedAndNotRestarted(context),
+            )
 
             val second = ByedpiValidatorClient.validateImportedLine(context, "-s2", reservedPort.localPort)
             assertTrue("A second typed validation must succeed in a fresh process", second is ByedpiValidatorClient.ValidationResult.Accepted)
@@ -49,6 +53,10 @@ class DpiNativeLifecycleAcceptanceTest {
                 acceptedSecond.processInstanceId,
             )
             assertTrue("Repeated dry validation must not bind the reserved listener port", reservedPort.isBound && !reservedPort.isClosed)
+            assertTrue(
+                "Repeated one-shot validation must not leave a restarted validator process",
+                awaitValidatorProcessExitedAndNotRestarted(context),
+            )
 
             val unsupported = ByedpiValidatorClient.validateImportedLine(context, "--definitely-unsupported", reservedPort.localPort)
             assertTrue("Importer must reject unsupported source syntax before native validation", unsupported is ByedpiValidatorClient.ValidationResult.Rejected)
@@ -161,6 +169,27 @@ class DpiNativeLifecycleAcceptanceTest {
                 // The listener is not ready yet; retry within the fixed deadline.
             } finally {
                 runCatching { socket.close() }
+            }
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitValidatorProcessExitedAndNotRestarted(context: Context): Boolean {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val expectedName = "${context.packageName}:validator"
+        val quietPeriodNanos = 1_500_000_000L
+        val deadline = System.nanoTime() + 4_000_000_000L
+        var absentSince = 0L
+        while (System.nanoTime() < deadline) {
+            val processes = manager.runningAppProcesses ?: return false
+            val validatorRunning = processes.any { it.processName == expectedName }
+            if (validatorRunning) {
+                absentSince = 0L
+            } else if (absentSince == 0L) {
+                absentSince = System.nanoTime()
+            } else if (System.nanoTime() - absentSince >= quietPeriodNanos) {
+                return true
             }
             Thread.sleep(50)
         }

@@ -39,6 +39,10 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             self.assertIn(selector, helper)
         self.assertIn("logcat -b main -b system -b crash -v brief", helper)
         self.assertIn('trap stop_logcat EXIT', helper)
+        self.assertIn("capture_window_focus_diagnostics", helper)
+        self.assertIn("dumpsys window", helper)
+        self.assertIn("dumpsys activity activities", helper)
+        self.assertIn("dumpsys input", helper)
 
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for selector in SELECTORS:
@@ -54,6 +58,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             adb = bin_dir / "adb"
             adb.write_text(
                 "#!/usr/bin/env bash\n"
+                "if [[ \" $* \" == *\" shell dumpsys \"* ]]; then echo 'mCurrentFocus=Window{synthetic}'; exit 0; fi\n"
                 "printf 'I/ByedpiValidator: synthetic logcat evidence\\n'\n"
                 "printf '%s\\n' \"$$\" > \"$FAKE_ADB_PID_FILE\"\n"
                 "exec sleep 60\n",
@@ -102,6 +107,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                     )
                     self.assertEqual(completed.returncode, gradle_status, completed.stderr)
                     self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_arguments)
+                    if gradle_status != 0:
+                        self.assertIn("Android activity/window focus snapshot", completed.stdout)
+                        self.assertIn("mCurrentFocus=Window{synthetic}", completed.stdout)
                     logcat = work / "artifacts" / "instrumentation-logcat.txt"
                     self.assertIn("synthetic logcat evidence", logcat.read_text(encoding="utf-8"))
 

@@ -34,6 +34,7 @@ class ByedpiValidatorService : Service() {
                     putString(EXTRA_PROCESS_INSTANCE_ID, PROCESS_INSTANCE_ID)
                 })
             } finally {
+                stopSelfResult(startId)
                 terminateProcess()
             }
             return START_NOT_STICKY
@@ -69,6 +70,9 @@ class ByedpiValidatorService : Service() {
                 callback.send(responseCode, response)
                 Log.i(TAG, "ResultReceiver send returned for response=$responseCode")
             } finally {
+                // A self-killed started service is otherwise treated as crashed and restarted by
+                // ActivityManager, even with START_NOT_STICKY. Mark this start id stopped first.
+                stopSelfResult(startId)
                 terminateProcess()
             }
         }

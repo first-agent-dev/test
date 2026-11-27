@@ -28,11 +28,29 @@ trap stop_logcat EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+capture_window_focus_diagnostics() {
+  local serial="${ANDROID_SERIAL:-emulator-5554}"
+  printf '%s\n' 'Android activity/window focus snapshot before emulator teardown'
+  printf '\n%s\n' '--- dumpsys window (focus/window state) ---'
+  adb -s "$serial" shell dumpsys window 2>&1 \
+    | grep -Ei -C 2 'mCurrentFocus|mFocusedApp|focusedWindow|focus.*window|window.*focus|isInteractive|screenState' \
+    | tail -n 100 || true
+  printf '\n%s\n' '--- dumpsys activity activities (resumed/top activity) ---'
+  adb -s "$serial" shell dumpsys activity activities 2>&1 \
+    | grep -Ei -C 2 'mResumedActivity|topResumedActivity|ResumedActivity|Resumed:' \
+    | tail -n 80 || true
+  printf '\n%s\n' '--- dumpsys input (focused input window) ---'
+  adb -s "$serial" shell dumpsys input 2>&1 \
+    | grep -Ei -C 2 'FocusedWindow|focused window|focusedApplication|mFocused' \
+    | tail -n 80 || true
+}
+
 selector_csv=$(IFS=,; printf '%s' "${TEST_SELECTORS[*]}")
 selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
 if gradle --no-daemon :app:connectedDebugAndroidTest "$selector_argument"; then
   gradle_status=0
 else
   gradle_status=$?
+  capture_window_focus_diagnostics
 fi
 exit "$gradle_status"
