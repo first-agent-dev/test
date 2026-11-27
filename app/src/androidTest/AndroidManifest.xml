@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <queries>
+        <package android:name="io.github.firstagentdev.byezapret" />
+        <package android:name="org.telegram.messenger" />
+    </queries>
+    <application>
+        <!-- Separate test-package UID is intentional: the target app UID is excluded from VPN. -->
+        <service
+            android:name="dev.firstagent.androidbypass.acceptance.VpnTrafficProbeService"
+            android:exported="true" />
+    </application>
+</manifest>

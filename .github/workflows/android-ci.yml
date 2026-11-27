@@ -256,6 +256,7 @@ jobs:
             artifacts/emulator-startup-diagnostics.txt
             artifacts/emulator-process.log
             artifacts/instrumentation-logcat.txt
+            artifacts/vpn-http-fixture.log
             artifacts/emulator-boot-failure.txt
           if-no-files-found: warn
           retention-days: 14

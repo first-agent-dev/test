@@ -40,7 +40,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         for selector in SELECTORS:
             self.assertIn(selector, helper)
         self.assertIn("logcat -b main -b system -b crash -v brief", helper)
-        self.assertIn('trap stop_logcat EXIT', helper)
+        self.assertIn('trap cleanup EXIT', helper)
+        self.assertIn('vpn_http_fixture.py', helper)
+        self.assertIn('VPN HTTP fixture did not become ready', helper)
         self.assertIn("capture_window_focus_diagnostics", helper)
         self.assertIn("timeout --signal=TERM --kill-after=30s 25m gradle", helper)
         self.assertIn("connectedDebugAndroidTest command wall time", helper)
@@ -118,6 +120,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertIn("mCurrentFocus=Window{synthetic}", completed.stdout)
                     logcat = work / "artifacts" / "instrumentation-logcat.txt"
                     self.assertIn("synthetic logcat evidence", logcat.read_text(encoding="utf-8"))
+                    fixture_log = work / "artifacts" / "vpn-http-fixture.log"
+                    self.assertIn("vpn-fixture listening on 0.0.0.0:18080", fixture_log.read_text(encoding="utf-8"))
+                    self.assertFalse((work / "artifacts" / "vpn-http-fixture.ready").exists())
 
                     pid = int(local_pid_file.read_text(encoding="utf-8").strip())
                     process_survived = True

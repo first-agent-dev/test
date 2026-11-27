@@ -19,16 +19,47 @@ readonly TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke'
 )
 
+readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly REPOSITORY_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+readonly VPN_FIXTURE_READY="artifacts/vpn-http-fixture.ready"
+readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
+
 mkdir -p "$(dirname "$LOGCAT_FILE")"
+rm -f "$VPN_FIXTURE_READY"
 adb -s "${ANDROID_SERIAL:-emulator-5554}" logcat -b main -b system -b crash -v brief > "$LOGCAT_FILE" 2>&1 &
 logcat_pid=$!
-stop_logcat() {
-  kill "$logcat_pid" 2>/dev/null || true
+python3 "$REPOSITORY_ROOT/.github/scripts/vpn_http_fixture.py" --ready-file "$VPN_FIXTURE_READY" > "$VPN_FIXTURE_LOG" 2>&1 &
+vpn_fixture_pid=$!
+cleanup() {
+  local status=$?
+  kill "$vpn_fixture_pid" "$logcat_pid" 2>/dev/null || true
+  wait "$vpn_fixture_pid" 2>/dev/null || true
   wait "$logcat_pid" 2>/dev/null || true
+  rm -f "$VPN_FIXTURE_READY"
+  return "$status"
 }
-trap stop_logcat EXIT
+trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+fixture_ready=false
+for _ in {1..50}; do
+  if [[ -s "$VPN_FIXTURE_READY" ]]; then
+    fixture_ready=true
+    break
+  fi
+  if ! kill -0 "$vpn_fixture_pid" 2>/dev/null; then
+    cat "$VPN_FIXTURE_LOG"
+    echo "::error::VPN HTTP fixture exited before becoming ready"
+    exit 1
+  fi
+  sleep 0.1
+done
+if [[ "$fixture_ready" != true ]]; then
+  cat "$VPN_FIXTURE_LOG"
+  echo "::error::VPN HTTP fixture did not become ready within 5 seconds"
+  exit 1
+fi
 
 capture_window_focus_diagnostics() {
   local serial="${ANDROID_SERIAL:-emulator-5554}"
