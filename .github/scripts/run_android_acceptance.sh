@@ -63,6 +63,15 @@ if [[ "$fixture_ready" != true ]]; then
   exit 1
 fi
 
+if ! fixture_response=$(curl --fail --silent --show-error --max-time 2 "http://127.0.0.1:18080/vpn-check"); then
+  echo "::error::VPN HTTP fixture failed its local host-side GET preflight"
+  exit 1
+fi
+if [[ "$fixture_response" != "vpn-fixture-ok" ]]; then
+  printf '::error::VPN HTTP fixture returned an unexpected body: %s\n' "$fixture_response"
+  exit 1
+fi
+
 capture_window_focus_diagnostics() {
   local serial="${ANDROID_SERIAL:-emulator-5554}"
   printf '%s\n' 'Android activity/window focus snapshot before emulator teardown'
