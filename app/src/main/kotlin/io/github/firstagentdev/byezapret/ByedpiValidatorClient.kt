@@ -83,11 +83,17 @@ object ByedpiValidatorClient {
                 )
             }
 
-            if (!latch.await(timeoutMs, TimeUnit.MILLISECONDS)) {
+            try {
+                if (!latch.await(timeoutMs, TimeUnit.MILLISECONDS)) {
+                    context.stopService(intent)
+                    ValidationResult.Failed("Истекло время ожидания native-валидации")
+                } else {
+                    result
+                }
+            } catch (interrupted: InterruptedException) {
                 context.stopService(intent)
-                ValidationResult.Failed("Истекло время ожидания native-валидации")
-            } else {
-                result
+                Thread.currentThread().interrupt()
+                ValidationResult.Failed("Native-валидация отменена")
             }
         }
     }
