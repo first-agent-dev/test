@@ -30,6 +30,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.firstagentdev.byezapret.MainActivity
+import java.io.FileInputStream
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -154,13 +155,25 @@ class DpiVpnAcceptanceTest {
         val testContext = instrumentation.context
         val permission = "android.permission.ACCESS_LOCAL_NETWORK"
         if (testContext.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-            instrumentation.uiAutomation.grantRuntimePermission(testContext.packageName, permission)
+            val descriptor = instrumentation.uiAutomation.executeShellCommand(
+                "pm grant ${testContext.packageName} $permission",
+            )
+            val input = FileInputStream(descriptor.fileDescriptor)
+            val output = ByteArray(1_024)
+            val captured = StringBuilder()
+            while (true) {
+                val count = input.read(output)
+                if (count < 0) break
+                captured.append(String(output, 0, count, Charsets.UTF_8))
+            }
+            input.close()
+            descriptor.close()
+            assertEquals(
+                "The test-APK UID needs Android's local-network permission; pm grant output: $captured",
+                PackageManager.PERMISSION_GRANTED,
+                testContext.checkSelfPermission(permission),
+            )
         }
-        assertEquals(
-            "The test-APK UID needs Android's local-network permission to reach the host fixture",
-            PackageManager.PERMISSION_GRANTED,
-            testContext.checkSelfPermission(permission),
-        )
     }
 
     private fun runTestUidHttpProbe(): Bundle {
