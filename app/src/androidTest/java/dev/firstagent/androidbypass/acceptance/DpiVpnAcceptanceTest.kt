@@ -50,6 +50,7 @@ import org.junit.runner.RunWith
 class DpiVpnAcceptanceTest {
     @Test
     fun preflightTestPackageUidReachesFixtureWithoutVpn() {
+        grantTestUidLocalNetworkPermission()
         val probe = runTestUidHttpProbe()
         val response = probe.getString(VpnTrafficProbeService.EXTRA_RESPONSE).orEmpty()
         assertTrue("The host fixture must return its deterministic HTTP response: $response",
@@ -60,6 +61,7 @@ class DpiVpnAcceptanceTest {
 
     @Test
     fun startHevVpnExcludeTelegramAndRelayAndRevoke() {
+        grantTestUidLocalNetworkPermission()
         val context = ApplicationProvider.getApplicationContext<Context>()
         @Suppress("DEPRECATION")
         val vpnService = context.packageManager
@@ -145,6 +147,20 @@ class DpiVpnAcceptanceTest {
             SystemClock.sleep(250)
         } while (SystemClock.uptimeMillis() < deadline)
         return null
+    }
+
+    private fun grantTestUidLocalNetworkPermission() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val testContext = instrumentation.context
+        val permission = "android.permission.ACCESS_LOCAL_NETWORK"
+        if (testContext.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            instrumentation.uiAutomation.grantRuntimePermission(testContext.packageName, permission)
+        }
+        assertEquals(
+            "The test-APK UID needs Android's local-network permission to reach the host fixture",
+            PackageManager.PERMISSION_GRANTED,
+            testContext.checkSelfPermission(permission),
+        )
     }
 
     private fun runTestUidHttpProbe(): Bundle {
