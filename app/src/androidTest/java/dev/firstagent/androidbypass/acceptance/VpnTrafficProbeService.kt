@@ -18,31 +18,40 @@ class VpnTrafficProbeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val receiver = intent?.resultReceiver()
-        Thread({
+        val worker = Thread({
             val data = Bundle()
             try {
-                val response = Socket().use { socket ->
+                val socket = Socket()
+                val response: String
+                try {
                     socket.connect(InetSocketAddress(FIXTURE_HOST, FIXTURE_PORT), 8_000)
                     socket.soTimeout = 8_000
                     val request = (
                         "GET /vpn-check HTTP/1.1\r\n" +
                             "Host: android-vpn-fixture\r\n" +
                             "Connection: close\r\n\r\n"
-                        ).toByteArray(StandardCharsets.US_ASCII)
-                    socket.getOutputStream().apply {
-                        write(request)
-                        flush()
-                    }
-                    ByteArrayOutputStream().use { output ->
+                        ).getBytes(StandardCharsets.US_ASCII)
+                    val requestStream = socket.getOutputStream()
+                    requestStream.write(request)
+                    requestStream.flush()
+
+                    val output = ByteArrayOutputStream()
+                    try {
                         val buffer = ByteArray(2048)
                         while (true) {
                             val count = socket.getInputStream().read(buffer)
                             if (count < 0) break
                             output.write(buffer, 0, count)
-                            check(output.size() <= MAX_RESPONSE_BYTES) { "Fixture response exceeded limit" }
+                            if (output.size() > MAX_RESPONSE_BYTES) {
+                                throw java.io.IOException("Fixture response exceeded limit")
+                            }
                         }
-                        output.toString(StandardCharsets.US_ASCII.name())
+                        response = output.toString(StandardCharsets.US_ASCII.name())
+                    } finally {
+                        output.close()
                     }
+                } finally {
+                    socket.close()
                 }
                 data.putString(EXTRA_RESPONSE, response)
             } catch (failure: Exception) {
@@ -51,17 +60,16 @@ class VpnTrafficProbeService : Service() {
             captureRouteFacts(data)
             receiver?.send(RESULT_COMPLETE, data)
             stopSelf(startId)
-        }, "vpn-acceptance-probe").apply {
-            isDaemon = true
-            start()
-        }
+        }, "vpn-acceptance-probe")
+        worker.isDaemon = true
+        worker.start()
         return START_NOT_STICKY
     }
 
     private fun captureRouteFacts(data: Bundle) {
         val connectivity = getSystemService(ConnectivityManager::class.java)
         val active = connectivity.activeNetwork
-        val caps = active?.let(connectivity::getNetworkCapabilities)
+        val caps = if (active == null) null else connectivity.getNetworkCapabilities(active)
         val testUid = applicationInfo.uid
         val targetAppUid = packageManager.getApplicationInfo(APP_PACKAGE, 0).uid
         data.putBoolean(EXTRA_VPN_TRANSPORT, caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true)
