@@ -52,10 +52,15 @@ class DpiVpnAcceptanceTest {
     @Test
     fun preflightTestPackageUidReachesFixtureWithoutVpn() {
         grantTestUidLocalNetworkPermission()
+        val rejected = runTestUidHttpProbe("/not-vpn-check")
+        val rejectedResponse = rejected.getString(VpnTrafficProbeService.EXTRA_RESPONSE).orEmpty()
+        assertTrue("The fixture must reject unknown paths with 404: $rejectedResponse",
+            rejectedResponse.contains("HTTP/1.1 404"))
+        assertTrue("An unknown path must not satisfy the success oracle", !isFixtureSuccess(rejectedResponse))
+
         val probe = runTestUidHttpProbe()
         val response = probe.getString(VpnTrafficProbeService.EXTRA_RESPONSE).orEmpty()
-        assertTrue("The host fixture must return its deterministic HTTP response: $response",
-            response.contains("HTTP/1.1 200 OK") && response.endsWith("vpn-fixture-ok"))
+        assertTrue("The host fixture must return its deterministic HTTP response: $response", isFixtureSuccess(response))
         assertTrue("The probe must use a UID distinct from the target app", probe.getBoolean(VpnTrafficProbeService.EXTRA_TEST_UID_DISTINCT))
         assertTrue("Fixture preflight must run before any VPN is active", !probe.getBoolean(VpnTrafficProbeService.EXTRA_VPN_TRANSPORT))
     }
@@ -185,7 +190,7 @@ class DpiVpnAcceptanceTest {
         return captured.toString()
     }
 
-    private fun runTestUidHttpProbe(): Bundle {
+    private fun runTestUidHttpProbe(path: String = "/vpn-check"): Bundle {
         val testContext = InstrumentationRegistry.getInstrumentation().context
         val result = AtomicReference<Bundle?>()
         val completed = CountDownLatch(1)
@@ -197,6 +202,7 @@ class DpiVpnAcceptanceTest {
         }
         val intent = Intent().setComponent(ComponentName(testContext, VpnTrafficProbeService::class.java))
             .putExtra(VpnTrafficProbeService.EXTRA_RECEIVER, receiver)
+            .putExtra(VpnTrafficProbeService.EXTRA_PATH, path)
         testContext.startService(intent)
         assertTrue("Separate test-package UID must complete the fixture request", completed.await(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS))
         val data = result.get()
@@ -205,13 +211,19 @@ class DpiVpnAcceptanceTest {
         return data
     }
 
+    private fun isFixtureSuccess(response: String): Boolean =
+        response.contains("HTTP/1.1 200 OK") && response.endsWith("vpn-fixture-ok")
+
     private fun usesVpnTransport(context: Context): Boolean {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val active = connectivity.activeNetwork ?: return false
         return connectivity.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     }
 
+    @Suppress("DEPRECATION")
     private fun awaitVpnNetwork(context: Context, present: Boolean): Boolean {
+        // The target app is excluded from this VPN, so activeNetwork remains non-VPN;
+        // inspect all visible networks to observe the independently routed test UID.
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val deadline = System.nanoTime() + VPN_STATE_TIMEOUT_MS * 1_000_000L
         while (System.nanoTime() < deadline) {

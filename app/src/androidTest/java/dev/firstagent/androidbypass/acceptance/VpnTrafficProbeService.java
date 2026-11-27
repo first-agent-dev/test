@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 /** Test-APK UID client: unlike the target app UID, this package must be routed through VPN. */
 public final class VpnTrafficProbeService extends Service {
     public static final String EXTRA_RECEIVER = "vpn.acceptance.receiver";
+    public static final String EXTRA_PATH = "vpn.acceptance.path";
     public static final String EXTRA_RESPONSE = "vpn.acceptance.response";
     public static final String EXTRA_ERROR = "vpn.acceptance.error";
     public static final String EXTRA_VPN_TRANSPORT = "vpn.acceptance.is_vpn";
@@ -48,7 +49,11 @@ public final class VpnTrafficProbeService extends Service {
                 socket.connect(new InetSocketAddress(FIXTURE_HOST, FIXTURE_PORT), 8_000);
                 socket.setSoTimeout(8_000);
                 phase = "write";
-                byte[] request = ("GET /vpn-check HTTP/1.1\r\n"
+                String requestPath = intent == null ? null : intent.getStringExtra(EXTRA_PATH);
+                if (requestPath == null || !requestPath.startsWith("/") || requestPath.contains(" ")) {
+                    requestPath = "/vpn-check";
+                }
+                byte[] request = ("GET " + requestPath + " HTTP/1.1\r\n"
                         + "Host: android-vpn-fixture\r\n"
                         + "Connection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
                 OutputStream requestStream = socket.getOutputStream();
