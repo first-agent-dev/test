@@ -108,6 +108,8 @@ fi
 if [[ "$gradle_status" -ne 0 ]]; then
   printf '%s\n' 'VPN HTTP fixture request log (host preflight plus any emulator requests):'
   cat "$VPN_FIXTURE_LOG" 2>/dev/null || true
+  fixture_log_summary=$(tail -n 10 "$VPN_FIXTURE_LOG" 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')
+  printf '::notice title=VPN HTTP fixture request log::%s\n' "$fixture_log_summary"
   capture_window_focus_diagnostics
 fi
 exit "$gradle_status"
