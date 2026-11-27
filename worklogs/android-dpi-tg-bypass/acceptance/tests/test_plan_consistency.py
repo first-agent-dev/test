@@ -177,7 +177,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("github_annotation(\"notice\" if status == 0 else \"error\", report)", runtime_script)
         diagnostic_script = (ROOT / ".github" / "scripts" / "capture_emulator_setup.py").read_text(encoding="utf-8")
         self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
-        self.assertEqual(acceptance_runner.count("DpiNativeLifecycleAcceptanceTest#"), 2)
+        self.assertEqual(acceptance_runner.count("DpiNativeLifecycleAcceptanceTest#"), 3)
 
 
 if __name__ == "__main__":

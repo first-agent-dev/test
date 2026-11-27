@@ -1,12 +1,24 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.app.ActivityManager
 import android.content.Context
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import io.github.firstagentdev.byezapret.ByedpiValidatorClient
+import io.github.firstagentdev.byezapret.MainActivity
+import io.github.firstagentdev.byezapret.R
+import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +54,26 @@ class DpiNativeLifecycleAcceptanceTest {
     }
 
     @Test
+    fun engineReportsReadyAfterSocksGreetingAndStopReleasesPort() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withId(R.id.start_proxy_button)).perform(click())
+            assertTrue(
+                "Start Proxy must complete a SOCKS5 greeting before reporting READY",
+                awaitSocks5Greeting("127.0.0.1", 1080),
+            )
+            val enginePid = awaitEngineProcessId(context)
+            assertNotNull("Ready ByeDPI engine must live in the isolated :engine process", enginePid)
+            assertTrue("Engine process id must be valid", enginePid!! > 0)
+            onView(withId(R.id.proxy_status))
+                .check(matches(withText(R.string.proxy_running)))
+            onView(withId(R.id.stop_proxy_button)).perform(click())
+        }
+        assertTrue("Stop must terminate the isolated engine process", awaitEngineProcessStopped(context))
+        assertTrue("Stop must release the engine listener", awaitPortClosed("127.0.0.1", 1080))
+    }
+
+    @Test
     fun invalidNativeArgumentsNeverReportAccepted() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val invalid = ByedpiValidatorClient.validateArguments(
@@ -59,5 +91,68 @@ class DpiNativeLifecycleAcceptanceTest {
             "Malformed numeric input must be rejected by the native parser, got ${rejected.reason}",
             rejected.reason.startsWith("ByeDPI отклонил конфигурацию"),
         )
+    }
+
+    private fun awaitSocks5Greeting(host: String, port: Int): Boolean {
+        val deadline = System.nanoTime() + 4_000_000_000L
+        while (System.nanoTime() < deadline) {
+            val socket = Socket()
+            try {
+                socket.connect(InetSocketAddress(host, port), 200)
+                socket.soTimeout = 500
+                socket.getOutputStream().apply {
+                    write(byteArrayOf(0x05, 0x01, 0x00))
+                    flush()
+                }
+                val input = socket.getInputStream()
+                if (input.read() == 0x05 && input.read() == 0x00) return true
+            } catch (_: IOException) {
+                // The listener is not ready yet; retry within the fixed deadline.
+            } finally {
+                runCatching { socket.close() }
+            }
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitEngineProcessId(context: Context): Int? {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val expectedName = "${context.packageName}:engine"
+        val deadline = System.nanoTime() + 3_000_000_000L
+        while (System.nanoTime() < deadline) {
+            manager.runningAppProcesses
+                ?.firstOrNull { it.processName == expectedName }
+                ?.let { return it.pid }
+            Thread.sleep(50)
+        }
+        return null
+    }
+
+    private fun awaitEngineProcessStopped(context: Context): Boolean {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val expectedName = "${context.packageName}:engine"
+        val deadline = System.nanoTime() + 3_000_000_000L
+        while (System.nanoTime() < deadline) {
+            if (manager.runningAppProcesses?.none { it.processName == expectedName } == true) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitPortClosed(host: String, port: Int): Boolean {
+        val deadline = System.nanoTime() + 3_000_000_000L
+        while (System.nanoTime() < deadline) {
+            val socket = Socket()
+            try {
+                socket.connect(InetSocketAddress(host, port), 150)
+                Thread.sleep(50)
+            } catch (_: IOException) {
+                return true
+            } finally {
+                runCatching { socket.close() }
+            }
+        }
+        return false
     }
 }
