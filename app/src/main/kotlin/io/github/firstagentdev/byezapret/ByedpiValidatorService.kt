@@ -17,6 +17,7 @@ class ByedpiValidatorService : Service() {
         Thread(runnable, "byedpi-validator").apply { isDaemon = true }
     }
     private val requestConsumed = AtomicBoolean(false)
+    private val terminalizing = AtomicBoolean(false)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -27,14 +28,17 @@ class ByedpiValidatorService : Service() {
             arguments.isEmpty() || !requestConsumed.compareAndSet(false, true)
         ) {
             Log.w(TAG, "Rejected invalid or duplicate validator request")
+            terminalizing.set(true)
             try {
+                // Stop this start id before replying, so a serialized next request cannot race
+                // with the intentional process exit and trigger an automatic service restart.
+                stopSelfResult(startId)
                 callback?.send(RESULT_INVALID_REQUEST, Bundle().apply {
                     putString(EXTRA_ERROR, "Некорректный или повторный запрос native-валидации")
                     putInt(EXTRA_PROCESS_ID, Process.myPid())
                     putString(EXTRA_PROCESS_INSTANCE_ID, PROCESS_INSTANCE_ID)
                 })
             } finally {
-                stopSelfResult(startId)
                 terminateProcess()
             }
             return START_NOT_STICKY
@@ -66,13 +70,14 @@ class ByedpiValidatorService : Service() {
                 else -> RESULT_REJECTED
             }
             Log.i(TAG, "Native validation returned status=$nativeStatus failure=${result.isFailure}; response=$responseCode")
+            terminalizing.set(true)
             try {
+                // Stop before replying: the client serializes starts until callback delivery, and
+                // must never race a new start against this intentional process exit.
+                stopSelfResult(startId)
                 callback.send(responseCode, response)
                 Log.i(TAG, "ResultReceiver send returned for response=$responseCode")
             } finally {
-                // A self-killed started service is otherwise treated as crashed and restarted by
-                // ActivityManager, even with START_NOT_STICKY. Mark this start id stopped first.
-                stopSelfResult(startId)
                 terminateProcess()
             }
         }
@@ -88,8 +93,9 @@ class ByedpiValidatorService : Service() {
         val processId = Process.myPid()
         executor.shutdownNow()
         super.onDestroy()
-        // A timed-out JNI parse must not leave singleton parser state alive in the isolated UID.
-        Process.killProcess(processId)
+        // A timed-out or externally stopped JNI parse must not leave parser state alive. During
+        // normal terminalization the worker sends its callback and performs the explicit kill.
+        if (!terminalizing.get()) Process.killProcess(processId)
     }
 
     private fun Intent.parcelableResultReceiver(key: String): ResultReceiver? {

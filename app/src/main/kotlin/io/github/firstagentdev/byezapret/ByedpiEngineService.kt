@@ -131,7 +131,7 @@ class ByedpiEngineService : Service() {
         val deadline = System.nanoTime() + READY_TIMEOUT_MS * 1_000_000L
         while (System.nanoTime() < deadline && state.get() == State.STARTING) {
             if (!ByedpiNativeBridge.nativeListenerBound()) {
-                Thread.sleep(50)
+                if (!sleepBeforeReadinessRetry()) return false
                 continue
             }
             val socket = Socket()
@@ -149,9 +149,17 @@ class ByedpiEngineService : Service() {
             } finally {
                 runCatching { socket.close() }
             }
-            Thread.sleep(50)
+            if (!sleepBeforeReadinessRetry()) return false
         }
         return false
+    }
+
+    private fun sleepBeforeReadinessRetry(): Boolean = try {
+        Thread.sleep(50)
+        true
+    } catch (interrupted: InterruptedException) {
+        Thread.currentThread().interrupt()
+        false
     }
 
     private fun requestNativeStop() {
@@ -243,13 +251,21 @@ class ByedpiEngineService : Service() {
     }
 
     override fun onDestroy() {
-        readiness.shutdownNow()
-        runner.shutdownNow()
-        if (state.get() == State.STARTING || state.get() == State.READY || state.get() == State.STOPPING) {
+        while (true) {
+            val current = state.get()
+            if (current != State.STARTING && current != State.READY) break
+            if (state.compareAndSet(current, State.STOPPING)) {
+                stopRequested.set(true)
+                break
+            }
+        }
+        if (state.get() == State.STOPPING) {
             stopRequested.set(true)
             requestNativeStop()
             scheduleKillFallback()
         }
+        readiness.shutdownNow()
+        runner.shutdownNow()
         super.onDestroy()
     }
 
