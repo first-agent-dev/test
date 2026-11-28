@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -126,6 +127,123 @@ ADB_COMMAND_TIMEOUT_SECONDS = 10
 PACKAGE_QUERY_TIMEOUT_SECONDS = 30
 APP_UNINSTALL_TIMEOUT_SECONDS = 60
 ADB_POLL_INTERVAL_SECONDS = 0.5
+DEVICE_DIAGNOSTIC_TIMEOUT_SECONDS = 8
+DEVICE_DIAGNOSTIC_CHARS_PER_SECTION = 8_000
+
+
+def _bounded_device_excerpt(
+    label: str,
+    output: str,
+    limit: int = DEVICE_DIAGNOSTIC_CHARS_PER_SECTION,
+) -> str:
+    """Keep focus/ANR evidence while bounding files and Actions output."""
+    lines = output.splitlines()
+    marker_by_label = {
+        "logcat": re.compile(
+            r"ANR|am_anr|not responding|InputDispatcher|WindowManager|ActivityManager|"
+            r"ActivityTaskManager|systemui|MainActivity|RootView|Watchdog",
+            re.IGNORECASE,
+        ),
+        "window focus": re.compile(
+            r"mCurrentFocus|mFocusedApp|focusedWindow|focus.*window|window.*focus|"
+            r"isInteractive|screenState|Application Not Responding",
+            re.IGNORECASE,
+        ),
+        "activity state": re.compile(
+            r"mResumedActivity|topResumedActivity|ResumedActivity|Resumed:", re.IGNORECASE
+        ),
+        "input focus": re.compile(
+            r"FocusedWindow|focused window|focusedApplication|mFocused", re.IGNORECASE
+        ),
+    }
+    marker = marker_by_label.get(label)
+    if marker is not None:
+        selected: set[int] = set()
+        for index, line in enumerate(lines):
+            if marker.search(line):
+                selected.update(range(max(0, index - 2), min(len(lines), index + 3)))
+        if selected:
+            output = "\n".join(lines[index] for index in sorted(selected)[-120:])
+        elif label == "logcat":
+            output = "<no ANR/window/activity markers in the bounded logcat capture>"
+    if len(output) > limit:
+        omitted = len(output) - limit
+        output = f"<diagnostic excerpt truncated; {omitted} characters omitted>\n" + output[-(limit - 80):]
+    return output or "<no output>"
+
+
+def _capture_live_device_diagnostics(root: Path, adb: Sequence[str], phase_dir: Path) -> None:
+    """Snapshot emulator ANR/focus state before the emulator action tears it down.
+
+    This is best-effort only: diagnostics must never mask the primary JUnit/Gradle
+    failure or prevent the mutation runner's source/app/fixture cleanup.
+    """
+    target_adb = _adb_target(adb)
+    commands = [
+        (
+            "logcat",
+            ["logcat", "-b", "main", "-b", "system", "-b", "crash", "-b", "events", "-d", "-t", "2000", "-v", "threadtime"],
+        ),
+        ("last ANR", ["shell", "dumpsys", "activity", "lastanr"]),
+        ("window focus", ["shell", "dumpsys", "window"]),
+        ("activity state", ["shell", "dumpsys", "activity", "activities"]),
+        ("input focus", ["shell", "dumpsys", "input"]),
+        ("CPU pressure", ["shell", "cat", "/proc/pressure/cpu"]),
+        ("memory pressure", ["shell", "cat", "/proc/pressure/memory"]),
+        ("I/O pressure", ["shell", "cat", "/proc/pressure/io"]),
+    ]
+    sections = [f"Live Android device diagnostics captured after unexpected {phase_dir.name} failure"]
+    for label, command in commands:
+        rendered_command = [*target_adb, *command]
+        try:
+            result = subprocess.run(
+                rendered_command,
+                cwd=root,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                check=False,
+                timeout=DEVICE_DIAGNOSTIC_TIMEOUT_SECONDS,
+            )
+            raw_output = result.stdout + result.stderr
+            output = (
+                _bounded_device_excerpt(label, raw_output)
+                if result.returncode == 0
+                else _bounded_device_excerpt("command error", raw_output)
+            )
+            sections.append(
+                f"$ {' '.join(rendered_command)} (exit {result.returncode})\n{output}"
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            sections.append(f"$ {' '.join(rendered_command)} (<unavailable: {exc}>)")
+
+    report_path = phase_dir / "live-device-failure-diagnostics.txt"
+    try:
+        report_path.write_text("\n\n".join(sections) + "\n", encoding="utf-8")
+        print(
+            f"::notice title=VPN {phase_dir.name} live diagnostics::"
+            f"Captured bounded ANR/window/pressure state to {report_path.relative_to(root)}"
+        )
+    except OSError as exc:
+        print(
+            f"::warning title=VPN {phase_dir.name} live diagnostics::"
+            f"Could not persist best-effort device diagnostics: {exc}",
+            file=sys.stderr,
+        )
+
+
+def _capture_live_device_diagnostics_safely(
+    root: Path, adb: Sequence[str], phase_dir: Path
+) -> None:
+    """Keep unexpected collector bugs from replacing the acceptance failure."""
+    try:
+        _capture_live_device_diagnostics(root, adb, phase_dir)
+    except Exception as exc:
+        print(
+            f"::warning title=VPN {phase_dir.name} live diagnostics::"
+            f"Unexpected best-effort diagnostic failure: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
 
 
 def _adb_diagnostic(root: Path, target_adb: Sequence[str]) -> str:
@@ -316,17 +434,28 @@ def _run_phase(
     # invalidates the corresponding compile/package tasks. Re-cleaning here needlessly
     # rebuilds pinned native HEV for every phase while the AVD is serving UI tests.
     selector_arg = f"-Pandroid.testInstrumentationRunnerArguments.class={SELECTOR}"
-    gradle_status = _run_command(
-        root,
-        [*gradle, "--no-daemon", ":app:connectedDebugAndroidTest", selector_arg],
-        phase_dir / "gradle.log",
-        1_500,
-    )
-    _, case = _read_case(root, phase_dir)
+    try:
+        gradle_status = _run_command(
+            root,
+            [*gradle, "--no-daemon", ":app:connectedDebugAndroidTest", selector_arg],
+            phase_dir / "gradle.log",
+            1_500,
+        )
+    except MutationVerificationError:
+        if expected == "pass":
+            _capture_live_device_diagnostics_safely(root, adb, phase_dir)
+        raise
+    try:
+        _, case = _read_case(root, phase_dir)
+    except MutationVerificationError:
+        if expected == "pass":
+            _capture_live_device_diagnostics_safely(root, adb, phase_dir)
+        raise
     failure = case.find("failure")
 
     if expected == "pass":
         if gradle_status != 0 or failure is not None:
+            _capture_live_device_diagnostics_safely(root, adb, phase_dir)
             raise MutationVerificationError(
                 f"{phase}: restored VPN selector must pass; Gradle exit={gradle_status}, "
                 f"failure={failure is not None}"

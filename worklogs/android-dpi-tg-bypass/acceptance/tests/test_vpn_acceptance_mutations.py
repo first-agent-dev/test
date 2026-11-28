@@ -75,6 +75,8 @@ elif {runner.CALLER_EDGE!r} not in activity:
     reason = "User consent must establish an Android VPN network"
 else:
     reason = ""
+if not reason and os.environ.get("VPN_MUTATION_BASELINE_FAIL") == "1":
+    reason = "RootViewWithoutFocusException: test activity lost window focus"
 if reason and os.environ.get("VPN_MUTATION_WRONG_REASON") == "1":
     reason = "unrelated failure"
 results = root / {str(runner.RESULTS_DIR)!r} / "debug"
@@ -123,6 +125,40 @@ if args == ["get-state"]:
 if args == ["shell", "getprop", "sys.boot_completed"]:
     print("1")
     raise SystemExit(0)
+if args and args[0] == "logcat":
+    if os.environ.get("VPN_MUTATION_DIAGNOSTICS_FAIL") == "1":
+        print("fake logcat unavailable", file=sys.stderr)
+        raise SystemExit(1)
+    print("11-28 13:48:40.000 ActivityTaskManager: Displayed MainActivity")
+    print("11-28 13:48:58.000 ActivityManager: ANR in com.android.systemui")
+    raise SystemExit(0)
+if args[:3] == ["shell", "dumpsys", "activity"] and args[3:] == ["lastanr"]:
+    if os.environ.get("VPN_MUTATION_DIAGNOSTICS_FAIL") == "1":
+        print("fake lastanr unavailable", file=sys.stderr)
+        raise SystemExit(1)
+    print("Last ANR: com.android.systemui")
+    raise SystemExit(0)
+if args[:3] == ["shell", "dumpsys", "window"]:
+    if os.environ.get("VPN_MUTATION_DIAGNOSTICS_FAIL") == "1":
+        print("fake window dump unavailable", file=sys.stderr)
+        raise SystemExit(1)
+    print("mCurrentFocus=Window{synthetic SystemUI Application Not Responding}")
+    raise SystemExit(0)
+if args[:4] == ["shell", "dumpsys", "activity", "activities"]:
+    print("mResumedActivity: MainActivity")
+    raise SystemExit(0)
+if args[:3] == ["shell", "dumpsys", "input"]:
+    print("FocusedWindow: SystemUI ANR dialog")
+    raise SystemExit(0)
+if args[:3] == ["shell", "cat", "/proc/pressure/cpu"]:
+    print("some avg10=12.00 avg60=8.00 avg300=4.00 total=123")
+    raise SystemExit(0)
+if args[:3] == ["shell", "cat", "/proc/pressure/memory"]:
+    print("some avg10=1.00 avg60=0.50 avg300=0.20 total=456")
+    raise SystemExit(0)
+if args[:3] == ["shell", "cat", "/proc/pressure/io"]:
+    print("some avg10=0.20 avg60=0.10 avg300=0.05 total=789")
+    raise SystemExit(0)
 if args[:4] == ["shell", "pm", "list", "packages"]:
     if os.environ.get("VPN_MUTATION_PACKAGE_QUERY_TIMEOUT") == "1":
         import time
@@ -164,6 +200,95 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         self.assertTrue((phases / "restored" / "TEST-fake.xml").exists())
         for phase in ("baseline", "vpn-producer-removed", "vpn-start-caller-bypassed", "restored"):
             self.assertFalse((phases / phase / "clean.log").exists(), "phase must reuse build outputs after prebuild")
+
+    def test_unexpected_baseline_failure_captures_live_device_diagnostics(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_BASELINE_FAIL")
+        os.environ["VPN_MUTATION_BASELINE_FAIL"] = "1"
+        try:
+            with self.assertRaisesRegex(
+                runner.MutationVerificationError,
+                "baseline: restored VPN selector must pass; Gradle exit=1, failure=True",
+            ):
+                self._run()
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_BASELINE_FAIL", None)
+            else:
+                os.environ["VPN_MUTATION_BASELINE_FAIL"] = previous
+
+        diagnostic = self.root / runner.ARTIFACT_DIR / "baseline" / "live-device-failure-diagnostics.txt"
+        text = diagnostic.read_text(encoding="utf-8")
+        self.assertIn("ANR in com.android.systemui", text)
+        self.assertIn("Last ANR: com.android.systemui", text)
+        self.assertIn("mCurrentFocus=Window{synthetic SystemUI Application Not Responding}", text)
+        self.assertIn("FocusedWindow: SystemUI ANR dialog", text)
+        self.assertIn("/proc/pressure/cpu", text)
+        self.assertIn("/proc/pressure/memory", text)
+        self.assertIn("/proc/pressure/io", text)
+        commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
+        self.assertIn("dumpsys window", commands)
+        self.assertIn("dumpsys activity lastanr", commands)
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
+
+    def test_unexpected_diagnostic_collector_exception_does_not_mask_baseline_failure(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_BASELINE_FAIL")
+        os.environ["VPN_MUTATION_BASELINE_FAIL"] = "1"
+        try:
+            with patch.object(
+                runner,
+                "_capture_live_device_diagnostics",
+                side_effect=RuntimeError("synthetic collector bug"),
+            ):
+                with self.assertRaisesRegex(
+                    runner.MutationVerificationError,
+                    "baseline: restored VPN selector must pass; Gradle exit=1, failure=True",
+                ):
+                    self._run()
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_BASELINE_FAIL", None)
+            else:
+                os.environ["VPN_MUTATION_BASELINE_FAIL"] = previous
+
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
+
+    def test_diagnostic_excerpts_are_bounded(self) -> None:
+        excerpt = runner._bounded_device_excerpt("command error", "x" * 10_000, limit=100)
+        self.assertIn("diagnostic excerpt truncated", excerpt)
+        self.assertLessEqual(len(excerpt), 100)
+
+    def test_device_diagnostic_command_failure_does_not_mask_baseline_failure(self) -> None:
+        previous_baseline = os.environ.get("VPN_MUTATION_BASELINE_FAIL")
+        previous_diagnostics = os.environ.get("VPN_MUTATION_DIAGNOSTICS_FAIL")
+        os.environ["VPN_MUTATION_BASELINE_FAIL"] = "1"
+        os.environ["VPN_MUTATION_DIAGNOSTICS_FAIL"] = "1"
+        try:
+            with self.assertRaisesRegex(
+                runner.MutationVerificationError,
+                "baseline: restored VPN selector must pass; Gradle exit=1, failure=True",
+            ):
+                self._run()
+        finally:
+            if previous_baseline is None:
+                os.environ.pop("VPN_MUTATION_BASELINE_FAIL", None)
+            else:
+                os.environ["VPN_MUTATION_BASELINE_FAIL"] = previous_baseline
+            if previous_diagnostics is None:
+                os.environ.pop("VPN_MUTATION_DIAGNOSTICS_FAIL", None)
+            else:
+                os.environ["VPN_MUTATION_DIAGNOSTICS_FAIL"] = previous_diagnostics
+
+        diagnostic = self.root / runner.ARTIFACT_DIR / "baseline" / "live-device-failure-diagnostics.txt"
+        text = diagnostic.read_text(encoding="utf-8")
+        self.assertIn("fake logcat unavailable", text)
+        self.assertIn("exit 1", text)
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
 
     def test_unrelated_failure_does_not_count_as_vpn_edge_kill(self) -> None:
         before_path = os.environ.get("VPN_MUTATION_WRONG_REASON")

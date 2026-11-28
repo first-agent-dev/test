@@ -214,6 +214,12 @@ These records make affected requirements, alternatives, current decision, ration
 ### Q9 reaffirmation — V1 remains domain-only (2026-11-26)
 The user chose to retain domain-only strategy/hostlist scope. Do not add `-j` CIDR/IPSet to V1; reject it visibly and preserve last-good. Reopen only for a separately scoped future requirement. Zapret conversion, if needed, must map to this supported ByeDPI boundary rather than silently broadening it.
 
+### Q32 addendum — run 46150685308 artifact and bounded live diagnostics (2026-11-26)
+- **New evidence:** The archived emulator report was inspected after the prior EOF. API 37 emulator boot completed in 74.2s; the bounded `am wait-for-broadcast-idle` gate returned and execution reached the VPN mutation baseline. JUnit has exactly one collected baseline selector and reports `RootViewWithoutFocusException` at its first Espresso assertion after Activity launch. The screenshot shows “System UI isn't responding” above the app. The 14-selector full runner did not execute; `0/14` describes only that unstarted full suite. No mutation, VPN interaction, consent, TUN/HEV route, routed request, revoke, or Proxy-independence assertion ran.
+- **Evidence limits:** Fixture `GET /vpn-check` 200 is host preflight only. Emulator runtime diagnostics record `libpulse0` installation and Emulator 37.3.10.0. A scoped search of the testcase logcat for selected ANR/watchdog/contention markers found no matches; it does not cover or rule out such events elsewhere. The barrier is shown to have passed, not to have prevented focus loss; exact cause remains unknown.
+- **Remediation:** The VPN mutation runner now captures bounded logcat, last-ANR, window/activity/input focus, and CPU/memory/I/O pressure after an unexpected baseline failure, before runner teardown. ADB commands are individually time-bounded; unavailable/failed commands are recorded, and best-effort collection cannot replace the primary failure or interrupt cleanup. Mock E2E tests exercise evidence retention and command-failure behavior. No production VPN code, selector, oracle, or mutation target changes.
+- **Status / next:** Host verification passes: VPN mutation harness E2E 13/13, plan consistency 16/16, full host suite 58/58, and a diagnostics-disabled mutation is killed because the expected report is missing. The live snapshot may diagnose a later recurrence but cannot retroactively explain this run. Keep I02 and TEST-I02-2.1 open; no Actions run has been started.
+
 ## Risks (RK#)
 
 | ID | Risk | Mitigation | Owner |

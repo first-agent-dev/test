@@ -5,6 +5,22 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
 PROJECT = ROOT / "worklogs" / "android-dpi-tg-bypass"
+LEDGER_ENTRY_RE = re.compile(r"^E(\d+)\s+(FACT|DERIVED|LOOKUP|GUESS|FAILED|GAP|PRESERVE|DECIDED)\b", re.MULTILINE)
+
+
+def ledger_entry_ids(text: str) -> list[int]:
+    return [int(match.group(1)) for match in LEDGER_ENTRY_RE.finditer(text)]
+
+
+def ledger_append_is_valid(text: str) -> bool:
+    ids = ledger_entry_ids(text)
+    tail = ids[-25:]
+    return (
+        "append-only: true" in text.split("---", 2)[1]
+        and len(ids) == len(set(ids))
+        and len(tail) == len(set(tail))
+        and tail == sorted(tail)
+    )
 
 
 class PlanConsistency(unittest.TestCase):
@@ -22,6 +38,17 @@ class PlanConsistency(unittest.TestCase):
         ledger = (PROJECT / "ledger.md").read_text(encoding="utf-8")
         for entry in range(1, 16):
             self.assertRegex(ledger, rf"(?m)^E{entry}\s")
+
+    def test_ledger_appends_are_typed_unique_and_monotonic_at_tail(self):
+        ledger = (PROJECT / "ledger.md").read_text(encoding="utf-8")
+        self.assertTrue(ledger_append_is_valid(ledger), "ledger append violates append-only ID/type contract")
+        self.assertGreaterEqual(len(ledger_entry_ids(ledger)), 25)
+
+    def test_ledger_append_contract_rejects_duplicate_or_out_of_order_tail(self):
+        valid = "---\nappend-only: true\n---\nE1 FACT first\nE2 GAP second\n"
+        self.assertTrue(ledger_append_is_valid(valid))
+        self.assertFalse(ledger_append_is_valid(valid + "E2 FACT duplicate\n"))
+        self.assertFalse(ledger_append_is_valid(valid + "E4 FACT later\nE3 GAP out of order\n"))
 
     def test_roadmap_metadata_and_increment_links_resolve(self):
         roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
@@ -85,6 +112,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("TEST-I02-CI.6", increment)
         self.assertIn("DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn", increment)
         self.assertIn("TEST-I02-CI.7", increment)
+        self.assertIn("TEST-I02-CI.8", increment)
         self.assertIn("python3 -m unittest test_hev_smoke_mutations", workflow)
         self.assertIn("python3 -m unittest test_vpn_acceptance_mutations", workflow)
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
