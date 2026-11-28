@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Snapshot a completed local Android test run and push only its log bundle.
+
+The local Windows acceptance runner calls this after test cleanup. CI is deliberately
+excluded: hosted jobs continue to use their normal artifact upload, and this helper
+never pushes source changes or force-updates a branch.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Mapping
+
+ROOT = Path(__file__).resolve().parents[2]
+BUNDLE_ROOT = Path("worklogs/android-dpi-tg-bypass/acceptance/run-logs")
+SOURCE_ROOTS = (
+    Path("artifacts"),
+    Path("app/build/outputs/androidTest-results/connected"),
+    Path("app/build/outputs/connected_android_test_additional_output"),
+    Path("app/build/reports/androidTests/connected"),
+    Path("app/build/test-results"),
+    Path("app/build/reports/tests"),
+)
+LOG_SUFFIXES = {".log", ".txt", ".xml", ".json", ".html", ".pb", ".png"}
+MAX_FILE_BYTES = 8 * 1024 * 1024
+MAX_BUNDLE_BYTES = 24 * 1024 * 1024
+
+_URL_QUERY = re.compile(r"(?P<url>https?://[^\s\"'<>?#]+)\?[^\s\"'<>#]*", re.IGNORECASE)
+_HEADER_SECRET = re.compile(
+    r"(?im)^(\s*(?:authorization|proxy-authorization|cookie|set-cookie)\s*:\s*).+$"
+)
+_KEY_VALUE_SECRET = re.compile(
+    r"(?i)\b(bearer|api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret)"
+    r"(\s*[:=]\s*)[^\s,;\"']+"
+)
+
+
+class LogPublicationError(RuntimeError):
+    """A run bundle could not be committed/pushed safely."""
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def snapshot_log_inputs(root: Path = ROOT) -> dict[str, tuple[int, int, str]]:
+    """Hash candidate log files before a run so stale reports are not relabeled as new."""
+    snapshot: dict[str, tuple[int, int, str]] = {}
+    for source_root in SOURCE_ROOTS:
+        directory = root / source_root
+        if not directory.is_dir():
+            continue
+        for path in directory.rglob("*"):
+            if path.is_symlink() or not path.is_file() or path.suffix.lower() not in LOG_SUFFIXES:
+                continue
+            try:
+                stat = path.stat()
+                relative = path.relative_to(root).as_posix()
+                snapshot[relative] = (stat.st_size, stat.st_mtime_ns, _sha256(path))
+            except OSError:
+                # Output directories may be concurrently cleaned by Gradle. The later
+                # collector records any artifact that remains readable after the run.
+                continue
+    return snapshot
+
+
+def _changed_log_inputs(
+    root: Path,
+    before: Mapping[str, tuple[int, int, str]],
+) -> list[Path]:
+    changed: list[Path] = []
+    for source_root in SOURCE_ROOTS:
+        directory = root / source_root
+        if not directory.is_dir():
+            continue
+        for path in directory.rglob("*"):
+            if path.is_symlink() or not path.is_file() or path.suffix.lower() not in LOG_SUFFIXES:
+                continue
+            relative = path.relative_to(root).as_posix()
+            try:
+                stat = path.stat()
+                current = (stat.st_size, stat.st_mtime_ns, _sha256(path))
+            except OSError:
+                continue
+            if before.get(relative) != current:
+                changed.append(path)
+    return sorted(changed, key=lambda item: item.relative_to(root).as_posix().lower())
+
+
+def _sanitize_bytes(path: Path, payload: bytes) -> bytes:
+    if path.suffix.lower() not in {".log", ".txt", ".xml", ".json", ".html"}:
+        return payload
+    text = payload.decode("utf-8", errors="replace")
+    text = _HEADER_SECRET.sub(r"\1[REDACTED]", text)
+    text = _KEY_VALUE_SECRET.sub(r"\1\2[REDACTED]", text)
+    text = _URL_QUERY.sub(r"\g<url>?[REDACTED]", text)
+    return text.encode("utf-8")
+
+
+def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+    except OSError as exc:
+        raise LogPublicationError(f"Could not run git {' '.join(args)}: {exc}") from exc
+    if check and result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip() or f"exit {result.returncode}"
+        raise LogPublicationError(f"git {' '.join(args)} failed: {detail}")
+    return result
+
+
+def _is_ci() -> bool:
+    return os.environ.get("GITHUB_ACTIONS", "").lower() == "true" or os.environ.get("CI", "").lower() == "true"
+
+
+def should_publish_local_logs(*, platform_name: str | None = None, disabled: bool = False) -> bool:
+    """Only local Windows runner invocations auto-push; CI keeps its artifact backend."""
+    current_platform = os.name if platform_name is None else platform_name
+    return current_platform == "nt" and not _is_ci() and not disabled
+
+
+def _prepare_remote_branch(root: Path, branch: str, bundle_relative: Path) -> str:
+    if branch in {"", "HEAD"}:
+        raise LogPublicationError(f"Detached HEAD; run bundle remains at {bundle_relative.as_posix()}")
+    if _git(root, "remote", "get-url", "origin", check=False).returncode != 0:
+        raise LogPublicationError(f"No origin remote; run bundle remains at {bundle_relative.as_posix()}")
+    remote_ref = f"refs/remotes/origin/{branch}"
+    fetch = _git(root, "fetch", "--no-tags", "origin", f"refs/heads/{branch}:{remote_ref}", check=False)
+    if fetch.returncode != 0:
+        raise LogPublicationError(
+            f"Could not fetch origin/{branch}; run bundle remains local at {bundle_relative.as_posix()}"
+        )
+    local_head = _git(root, "rev-parse", "HEAD").stdout.strip()
+    remote_head = _git(root, "rev-parse", remote_ref).stdout.strip()
+    if local_head != remote_head:
+        raise LogPublicationError(
+            f"Current HEAD ({local_head[:12]}) differs from origin/{branch} ({remote_head[:12]}). "
+            f"No source commits were pushed; run bundle remains local at {bundle_relative.as_posix()}. "
+            "Synchronize the branch, then publish this existing bundle without rerunning tests."
+        )
+    return branch
+
+
+def _commit_logs_and_push(root: Path, bundle_relative: Path, message: str) -> None:
+    bundle_arg = bundle_relative.as_posix()
+    _git(root, "add", "--", bundle_arg)
+    commit = _git(
+        root,
+        "-c", "user.name=Arena Android test log publisher",
+        "-c", "user.email=arena-test-logs@users.noreply.github.com",
+        "commit", "--only", "-m", message, "--", bundle_arg,
+        check=False,
+    )
+    if commit.returncode != 0:
+        detail = commit.stderr.strip() or commit.stdout.strip() or f"exit {commit.returncode}"
+        raise LogPublicationError(f"Could not commit run logs ({detail}); bundle remains at {bundle_arg}")
+    _push_current_branch(root, bundle_relative)
+
+
+def _push_current_branch(root: Path, bundle_relative: Path) -> None:
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    try:
+        _git(root, "push", "origin", f"HEAD:refs/heads/{branch}")
+    except LogPublicationError as exc:
+        raise LogPublicationError(
+            f"Log bundle at {bundle_relative.as_posix()} is committed locally, but push failed: {exc}. "
+            "After resolving Git connectivity, push the current branch; do not rerun the tests."
+        ) from exc
+
+
+def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
+    """Commit/push an already-created local bundle after resolving branch connectivity."""
+    root = root.resolve()
+    candidate = bundle_path if bundle_path.is_absolute() else root / bundle_path
+    candidate = candidate.resolve()
+    bundle_root = (root / BUNDLE_ROOT).resolve()
+    try:
+        relative = candidate.relative_to(bundle_root)
+    except ValueError as exc:
+        raise LogPublicationError(f"Existing bundle must be under {BUNDLE_ROOT.as_posix()}") from exc
+    manifest_path = candidate / "run-manifest.json"
+    if not candidate.is_dir() or not manifest_path.is_file():
+        raise LogPublicationError(f"Run bundle/manifest not found: {candidate}")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise LogPublicationError(f"Could not read run manifest: {exc}") from exc
+
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    _prepare_remote_branch(root, branch, BUNDLE_ROOT / relative)
+    relative_path = (BUNDLE_ROOT / relative).as_posix()
+    changes = _git(root, "status", "--porcelain", "--", relative_path).stdout.strip()
+    if changes:
+        stamp = candidate.name.split("-", 1)[0]
+        source_sha = str(manifest.get("source_commit", "unknown"))[:12]
+        message = f"test logs: {stamp} {source_sha} [skip ci]"
+        _commit_logs_and_push(root, BUNDLE_ROOT / relative, message)
+    else:
+        tracked = _git(root, "ls-tree", "-r", "--name-only", "HEAD", "--", relative_path).stdout.strip()
+        if not tracked:
+            raise LogPublicationError(f"The existing bundle has no staged or committed changes: {relative_path}")
+        _push_current_branch(root, BUNDLE_ROOT / relative)
+    return BUNDLE_ROOT / relative
+
+
+def publish_run_logs(
+    *,
+    root: Path = ROOT,
+    before: Mapping[str, tuple[int, int, str]],
+    started_at: datetime,
+    test_exit_code: int,
+    command: list[str] | None = None,
+    push: bool = True,
+) -> Path:
+    """Write one immutable, sanitized run directory and optionally push a log-only commit."""
+    root = root.resolve()
+    if started_at.tzinfo is None:
+        started_at = started_at.replace(tzinfo=timezone.utc)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    sha_result = _git(root, "rev-parse", "--short=12", "HEAD")
+    source_sha = sha_result.stdout.strip()
+    bundle_relative = BUNDLE_ROOT / f"{stamp}-{source_sha}"
+    bundle = root / bundle_relative
+    # Ensure timestamp collisions never overwrite a previous run.
+    suffix = 1
+    while bundle.exists():
+        bundle_relative = BUNDLE_ROOT / f"{stamp}-{source_sha}-{suffix}"
+        bundle = root / bundle_relative
+        suffix += 1
+    bundle.mkdir(parents=True, exist_ok=False)
+
+    copied: list[dict[str, object]] = []
+    omitted: list[dict[str, str]] = []
+    total = 0
+    for source in _changed_log_inputs(root, before):
+        relative = source.relative_to(root)
+        try:
+            payload = _sanitize_bytes(source, source.read_bytes())
+        except OSError as exc:
+            omitted.append({"path": relative.as_posix(), "reason": f"read failed: {exc}"})
+            continue
+        if len(payload) > MAX_FILE_BYTES:
+            omitted.append({"path": relative.as_posix(), "reason": f"exceeds {MAX_FILE_BYTES} byte per-file limit"})
+            continue
+        if total + len(payload) > MAX_BUNDLE_BYTES:
+            omitted.append({"path": relative.as_posix(), "reason": f"bundle exceeds {MAX_BUNDLE_BYTES} byte limit"})
+            continue
+        destination = bundle / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(payload)
+        total += len(payload)
+        copied.append({
+            "path": relative.as_posix(),
+            "size_bytes": len(payload),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+        })
+
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    manifest = {
+        "format": 1,
+        "started_at_utc": started_at.astimezone(timezone.utc).isoformat(),
+        "finished_at_utc": datetime.now(timezone.utc).isoformat(),
+        "source_commit": source_sha,
+        "branch": branch,
+        "result": "PASS" if test_exit_code == 0 else "FAIL_OR_INTERRUPTED",
+        "test_exit_code": test_exit_code,
+        "command": command if command is not None else sys.argv,
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "android_serial": os.environ.get("ANDROID_SERIAL", "emulator-5554"),
+        "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+        "files": copied,
+        "omitted": omitted,
+    }
+    (bundle / "run-manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    print(f"Saved Android test run bundle: {bundle_relative.as_posix()} ({len(copied)} files, {total} bytes)")
+    if not push:
+        return bundle_relative
+    if _is_ci():
+        print("Skipping remote log push in CI; the workflow owns its artifact upload")
+        return bundle_relative
+
+    # Require the checkout to be exactly at the remote tip: the subsequent commit
+    # then contains only this new bundle, not any unrelated local source commits.
+    _prepare_remote_branch(root, branch, bundle_relative)
+    commit_message = f"test logs: {stamp} {source_sha} [skip ci]"
+    _commit_logs_and_push(root, bundle_relative, commit_message)
+    print(f"Pushed log-only commit to origin/{branch}: {commit_message}")
+    return bundle_relative
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--publish-existing", type=Path, help="Commit/push this previously created run bundle")
+    parser.add_argument("--test-exit-code", type=int)
+    parser.add_argument("--started-at", type=str, help="UTC ISO timestamp captured before the run")
+    parser.add_argument("--no-push", action="store_true", help="Create only a local bundle")
+    args = parser.parse_args(argv)
+    try:
+        if args.publish_existing is not None:
+            bundle = publish_existing_bundle(args.root, args.publish_existing)
+        else:
+            if args.test_exit_code is None or args.started_at is None:
+                parser.error("--test-exit-code and --started-at are required unless --publish-existing is used")
+            started = datetime.fromisoformat(args.started_at.replace("Z", "+00:00"))
+            bundle = publish_run_logs(
+                root=args.root,
+                before={},
+                started_at=started,
+                test_exit_code=args.test_exit_code,
+                push=not args.no_push,
+            )
+        print(f"Bundle: {bundle.as_posix()}")
+        return 0
+    except (LogPublicationError, OSError, ValueError) as exc:
+        print(f"ERROR: Android test log publication failed: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

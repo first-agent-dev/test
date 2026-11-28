@@ -13,8 +13,12 @@ import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO, Sequence
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import publish_android_test_logs
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path("app/src/main/AndroidManifest.xml")
@@ -27,6 +31,8 @@ PACKAGE = "io.github.firstagentdev.byezapret"
 SELECTOR_CLASS = "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest"
 SELECTOR_METHOD = "startHevVpnExcludeTelegramAndRelayAndRevoke"
 SELECTOR = f"{SELECTOR_CLASS}#{SELECTOR_METHOD}"
+PREFLIGHT_METHOD = "preflightTestPackageUidReachesFixtureWithoutVpn"
+PREFLIGHT_SELECTOR = f"{SELECTOR_CLASS}#{PREFLIGHT_METHOD}"
 MANIFEST_SERVICE = b'''        <service
             android:name=".VpnModeService"
             android:exported="true"
@@ -426,11 +432,16 @@ def _run_command(
     return completed.returncode
 
 
-def _read_case(root: Path, phase_dir: Path) -> tuple[ET.Element, ET.Element]:
+def _read_case(
+    root: Path,
+    phase_dir: Path,
+    selector: str = SELECTOR,
+) -> tuple[ET.Element, ET.Element]:
+    expected_class, expected_method = selector.split("#", 1)
     reports = sorted((root / RESULTS_DIR).rglob("TEST-*.xml"))
     if len(reports) != 1:
         raise MutationVerificationError(
-            f"{phase_dir.name}: expected exactly one JUnit XML for {SELECTOR}, found {len(reports)}"
+            f"{phase_dir.name}: expected exactly one JUnit XML for {selector}, found {len(reports)}"
         )
     destination = phase_dir / reports[0].name
     shutil.copy2(reports[0], destination)
@@ -445,10 +456,10 @@ def _read_case(root: Path, phase_dir: Path) -> tuple[ET.Element, ET.Element]:
             f"{phase_dir.name}: expected exactly one collected testcase, found {len(cases)}"
         )
     case = cases[0]
-    if (case.get("classname"), case.get("name")) != (SELECTOR_CLASS, SELECTOR_METHOD):
+    if (case.get("classname"), case.get("name")) != (expected_class, expected_method):
         raise MutationVerificationError(
             f"{phase_dir.name}: unexpected testcase "
-            f"{case.get('classname')}#{case.get('name')}"
+            f"{case.get('classname')}#{case.get('name')} (expected {selector})"
         )
     if case.find("skipped") is not None:
         raise MutationVerificationError(f"{phase_dir.name}: VPN selector was skipped")
@@ -516,6 +527,76 @@ def _run_phase(
             f"{failure_text[:800]}"
         )
     print(f"KILLED {phase}: exact selector failed for the targeted VPN edge")
+
+
+def _run_preflight_phase(root: Path, gradle: Sequence[str], adb: Sequence[str]) -> None:
+    """Prove the distinct test APK UID reaches the local HTTP origin without any VPN active."""
+    phase_dir = root / ARTIFACT_DIR / "test-uid-preflight"
+    phase_dir.mkdir(parents=True, exist_ok=True)
+    _uninstall_app(root, adb)
+    _clear_xml(root)
+    selector_arg = f"-Pandroid.testInstrumentationRunnerArguments.class={PREFLIGHT_SELECTOR}"
+    try:
+        gradle_status = _run_command(
+            root,
+            [*gradle, "--no-daemon", ":app:connectedDebugAndroidTest", selector_arg],
+            phase_dir / "gradle.log",
+            1_500,
+        )
+    except MutationVerificationError:
+        _capture_live_device_diagnostics_safely(root, adb, phase_dir)
+        raise
+    try:
+        _, case = _read_case(root, phase_dir, PREFLIGHT_SELECTOR)
+    except MutationVerificationError:
+        _capture_live_device_diagnostics_safely(root, adb, phase_dir)
+        raise
+    failure = case.find("failure")
+    if gradle_status != 0 or failure is not None:
+        _capture_live_device_diagnostics_safely(root, adb, phase_dir)
+        raise MutationVerificationError(
+            f"test-UID no-VPN preflight must pass before VPN routing is tested; "
+            f"Gradle exit={gradle_status}, failure={failure is not None}"
+        )
+    print(
+        "PASS test-UID no-VPN preflight: exact "
+        f"{PREFLIGHT_SELECTOR} collected and passed"
+    )
+
+
+def run_test_uid_preflight(root: Path, gradle: Sequence[str], adb: Sequence[str]) -> None:
+    """Run the isolated test-UID fixture preflight with safe fixture/app cleanup."""
+    artifact_root = root / ARTIFACT_DIR
+    artifact_root.mkdir(parents=True, exist_ok=True)
+    fixture_process: subprocess.Popen[bytes] | None = None
+    fixture_log: BinaryIO | None = None
+    fixture_ready: Path | None = None
+    primary_failure: BaseException | None = None
+    try:
+        fixture_process, fixture_log, fixture_ready = _start_fixture(root, artifact_root)
+        _run_preflight_phase(root, gradle, adb)
+    except BaseException as exc:
+        primary_failure = exc
+        raise
+    finally:
+        cleanup_errors: list[str] = []
+        if fixture_process is not None and fixture_log is not None and fixture_ready is not None:
+            try:
+                _stop_fixture(fixture_process, fixture_log, fixture_ready)
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                cleanup_errors.append(f"could not stop VPN HTTP fixture: {exc}")
+        try:
+            _clear_xml(root)
+            _uninstall_app(root, adb)
+        except (OSError, MutationVerificationError) as exc:
+            cleanup_errors.append(f"could not clear test-UID preflight state: {exc}")
+        if cleanup_errors:
+            cleanup_message = "; ".join(cleanup_errors)
+            if primary_failure is not None:
+                raise MutationVerificationError(
+                    f"primary failure: {primary_failure}; cleanup failure: {cleanup_message}"
+                ) from primary_failure
+            raise MutationVerificationError(cleanup_message)
 
 
 def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) -> None:
@@ -610,18 +691,51 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gradle", default=None, help="Gradle executable (default: repository wrapper, else system Gradle)")
     parser.add_argument("--adb", default="adb", help="Android Debug Bridge executable")
-    args = parser.parse_args(argv)
+    parser.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Only run the test-UID HTTP fixture preflight without an active VPN",
+    )
+    parser.add_argument(
+        "--no-publish-logs",
+        action="store_true",
+        help="Do not create and push a sanitized run-log commit on local Windows runs",
+    )
+    invocation_args = list(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(invocation_args)
     gradle_command = [args.gradle] if args.gradle else default_gradle_command(ROOT)
+    started_at = datetime.now(timezone.utc)
+    should_publish = publish_android_test_logs.should_publish_local_logs(disabled=args.no_publish_logs)
+    before = publish_android_test_logs.snapshot_log_inputs(ROOT) if should_publish else {}
+    test_exit_code = 0
     try:
-        run_mutation_suite(ROOT, gradle_command, [args.adb])
+        if args.preflight_only:
+            run_test_uid_preflight(ROOT, gradle_command, [args.adb])
+            print("test-UID no-VPN HTTP preflight passed; app state and fixture cleaned up")
+        else:
+            run_mutation_suite(ROOT, gradle_command, [args.adb])
+            print("VPN acceptance mutation gate passed; app state and source mutations restored")
     except KeyboardInterrupt as exc:
         print(f"::error title=VPN acceptance mutation verification::Interrupted after cleanup: {exc}", file=sys.stderr)
-        return 130
+        test_exit_code = 130
     except (MutationVerificationError, OSError) as exc:
         print(f"::error title=VPN acceptance mutation verification::{exc}", file=sys.stderr)
-        return 1
-    print("VPN acceptance mutation gate passed; app state and source mutations restored")
-    return 0
+        test_exit_code = 1
+    finally:
+        if should_publish:
+            try:
+                publish_android_test_logs.publish_run_logs(
+                    root=ROOT,
+                    before=before,
+                    started_at=started_at,
+                    test_exit_code=test_exit_code,
+                    command=[sys.executable, Path(__file__).name, *invocation_args],
+                )
+            except (publish_android_test_logs.LogPublicationError, OSError, ValueError) as exc:
+                print(f"::error title=VPN test log publication::{exc}", file=sys.stderr)
+                if test_exit_code == 0:
+                    test_exit_code = 1
+    return test_exit_code
 
 
 if __name__ == "__main__":

@@ -1,0 +1,183 @@
+"""The local Android run publisher snapshots only fresh logs and pushes a log-only commit."""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+import socket
+
+SCRIPT_DIR = Path(__file__).resolve().parents[4] / ".github" / "scripts"
+sys.path.insert(0, str(SCRIPT_DIR))
+import publish_android_test_logs as publisher  # noqa: E402
+
+
+def git(cwd: Path, *args: str) -> str:
+    completed = subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=False
+    )
+    if completed.returncode != 0:
+        raise AssertionError(completed.stderr or completed.stdout)
+    return completed.stdout.strip()
+
+
+class AndroidLogPublisherTest(unittest.TestCase):
+    def test_auto_publish_is_windows_local_only(self):
+        original_ci = os.environ.pop("CI", None)
+        original_actions = os.environ.pop("GITHUB_ACTIONS", None)
+        try:
+            self.assertTrue(publisher.should_publish_local_logs(platform_name="nt"))
+            self.assertFalse(publisher.should_publish_local_logs(platform_name="posix"))
+            self.assertFalse(publisher.should_publish_local_logs(platform_name="nt", disabled=True))
+            os.environ["CI"] = "true"
+            self.assertFalse(publisher.should_publish_local_logs(platform_name="nt"))
+        finally:
+            if original_ci is not None:
+                os.environ["CI"] = original_ci
+            else:
+                os.environ.pop("CI", None)
+            if original_actions is not None:
+                os.environ["GITHUB_ACTIONS"] = original_actions
+            else:
+                os.environ.pop("GITHUB_ACTIONS", None)
+
+    def test_fixture_marks_test_uid_probe_without_logging_probe_id(self):
+        fixture_script = SCRIPT_DIR / "vpn_http_fixture.py"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            ready_file = root / "fixture.ready"
+            log_file = root / "fixture.log"
+            with socket.socket() as listener:
+                listener.bind(("127.0.0.1", 0))
+                port = listener.getsockname()[1]
+            with log_file.open("wb") as output:
+                process = subprocess.Popen(
+                    [sys.executable, str(fixture_script), "--port", str(port), "--ready-file", str(ready_file)],
+                    stdout=output,
+                    stderr=subprocess.STDOUT,
+                )
+                try:
+                    deadline = time.monotonic() + 5
+                    while time.monotonic() < deadline and not ready_file.exists():
+                        if process.poll() is not None:
+                            self.fail(f"fixture exited before readiness: {process.returncode}")
+                        time.sleep(0.02)
+                    self.assertTrue(ready_file.exists(), "fixture did not become ready")
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/vpn-check", timeout=2) as response:
+                        self.assertEqual(response.read(), b"vpn-fixture-ok")
+                    request = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/vpn-check",
+                        headers={"X-Arena-Probe-Id": "private-test-request-id"},
+                    )
+                    with urllib.request.urlopen(request, timeout=2) as response:
+                        self.assertEqual(response.read(), b"vpn-fixture-ok")
+                finally:
+                    process.terminate()
+                    process.wait(timeout=5)
+            log = log_file.read_text(encoding="utf-8")
+            self.assertIn("source=host-loopback", log)
+            self.assertIn("probe=no-probe-id", log)
+            self.assertIn("probe=test-uid-probe", log)
+            self.assertIn('GET /vpn-check HTTP/1.1', log)
+            self.assertNotIn("private-test-request-id", log)
+
+    def _repo_pair(self, root: Path) -> tuple[Path, Path, str]:
+        remote = root / "remote.git"
+        git(root, "init", "--bare", str(remote))
+        seed = root / "seed"
+        seed.mkdir()
+        git(seed, "init", "-b", "arena/test-log-publish")
+        git(seed, "config", "user.name", "Test Author")
+        git(seed, "config", "user.email", "test@example.invalid")
+        (seed / "README.md").write_text("source baseline\n", encoding="utf-8")
+        git(seed, "add", "README.md")
+        git(seed, "commit", "-m", "source baseline")
+        git(seed, "remote", "add", "origin", str(remote))
+        git(seed, "push", "-u", "origin", "HEAD:refs/heads/arena/test-log-publish")
+        checkout = root / "checkout"
+        git(root, "clone", "--branch", "arena/test-log-publish", str(remote), str(checkout))
+        git(checkout, "config", "user.name", "Test Author")
+        git(checkout, "config", "user.email", "test@example.invalid")
+        return checkout, remote, "arena/test-log-publish"
+
+    def test_pushes_changed_logs_only_and_redacts_secrets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            fixture = checkout / "artifacts" / "vpn-acceptance-mutations" / "vpn-http-fixture.log"
+            fixture.parent.mkdir(parents=True)
+            fixture.write_text("old run should not be copied\n", encoding="utf-8")
+            before = publisher.snapshot_log_inputs(checkout)
+
+            fixture.write_text(
+                'GET https://fixture.invalid/vpn-check?token=private HTTP/1.1\n'
+                'Authorization: Bearer very-secret\n'
+                'api_key=top-secret\n',
+                encoding="utf-8",
+            )
+            staged = checkout / "unrelated-source.txt"
+            staged.write_text("must stay staged and uncommitted\n", encoding="utf-8")
+            git(checkout, "add", "unrelated-source.txt")
+
+            bundle_rel = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=1,
+                command=["python", "run_vpn_acceptance_mutations.py"],
+            )
+
+            self.assertEqual(git(checkout, "rev-parse", "--abbrev-ref", "HEAD"), branch)
+            pushed = git(remote, "rev-parse", f"refs/heads/{branch}")
+            self.assertEqual(pushed, git(checkout, "rev-parse", "HEAD"))
+            changed_paths = git(checkout, "show", "--pretty=format:", "--name-only", "HEAD").splitlines()
+            self.assertIn(f"{bundle_rel.as_posix()}/run-manifest.json", changed_paths)
+            self.assertTrue(all(path.startswith(bundle_rel.as_posix() + "/") for path in changed_paths))
+            self.assertNotIn("unrelated-source.txt", changed_paths)
+            self.assertIn("unrelated-source.txt", git(checkout, "diff", "--cached", "--name-only").splitlines())
+
+            copied = checkout / bundle_rel / fixture.relative_to(checkout)
+            text = copied.read_text(encoding="utf-8")
+            self.assertIn("https://fixture.invalid/vpn-check?[REDACTED]", text)
+            self.assertNotIn("private", text)
+            self.assertNotIn("very-secret", text)
+            self.assertNotIn("top-secret", text)
+            manifest = (checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8")
+            self.assertIn('"result": "FAIL_OR_INTERRUPTED"', manifest)
+            self.assertIn('"test_exit_code": 1', manifest)
+
+    def test_dry_bundle_excludes_unchanged_old_outputs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, _remote, _branch = self._repo_pair(temp)
+            stale = checkout / "artifacts" / "vpn-acceptance-mutations" / "baseline" / "gradle.log"
+            stale.parent.mkdir(parents=True)
+            stale.write_text("stale failure\n", encoding="utf-8")
+            before = publisher.snapshot_log_inputs(checkout)
+            started = datetime.now(timezone.utc)
+
+            new_log = checkout / "artifacts" / "vpn-acceptance-mutations" / "baseline" / "TEST-case.xml"
+            new_log.write_text("<testsuite tests='1' failures='0'/>\n", encoding="utf-8")
+            bundle_rel = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=started,
+                test_exit_code=0,
+                push=False,
+            )
+
+            self.assertFalse((checkout / bundle_rel / stale.relative_to(checkout)).exists())
+            self.assertTrue((checkout / bundle_rel / new_log.relative_to(checkout)).is_file())
+            self.assertTrue((checkout / bundle_rel / "run-manifest.json").is_file())
+            self.assertEqual(git(checkout, "rev-parse", "--abbrev-ref", "HEAD"), "arena/test-log-publish")
+            self.assertEqual(git(checkout, "status", "--short").splitlines()[0][0], "?")
+
+
+if __name__ == "__main__":
+    unittest.main()

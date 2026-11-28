@@ -23,8 +23,12 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, fmt: str, *args: object) -> None:
-        # Keep fixture diagnostics deterministic and free of request headers/secrets.
-        print("vpn-fixture " + (fmt % args), flush=True)
+        # The Android test-UID client sends this marker; the runner's host-side
+        # preflight does not. Record only its presence, never the UUID itself.
+        peer = self.client_address[0]
+        source = "host-loopback" if peer in {"127.0.0.1", "::1"} else "non-loopback-client"
+        probe = "test-uid-probe" if self.headers.get("X-Arena-Probe-Id") else "no-probe-id"
+        print(f"vpn-fixture source={source} peer={peer} probe={probe} " + (fmt % args), flush=True)
 
 
 def main() -> int:
