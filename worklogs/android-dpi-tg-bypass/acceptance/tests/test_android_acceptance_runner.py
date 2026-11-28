@@ -61,7 +61,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("cores: 2", diagnostic_job)
         full_cores = workflow.split("Run exact Android acceptance selectors", 1)[1].split("pre-emulator-launch-script:", 1)[0]
         self.assertIn("cores: 2", full_cores)
-        self.assertNotIn("ram-size:", full_cores, "use the previously boot-verified API 37 AVD memory profile")
+        self.assertIn("ram-size: 4096M", full_cores,
+                      "hold CPU constant and test more guest memory against the repeated SystemUI focus failure")
 
         helper = RUNNER.read_text(encoding="utf-8")
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")

@@ -96,6 +96,19 @@ class PlanConsistency(unittest.TestCase):
                 f"{ct_id} lacks a producer/EDGE kill target",
             )
 
+    def test_vpn_service_uses_android_active_vpn_foreground_type(self):
+        manifest = (ROOT / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
+        service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "VpnModeService.kt").read_text(encoding="utf-8")
+        vpn_block = manifest.split('android:name=".VpnModeService"', 1)[1].split("</service>", 1)[0]
+        self.assertIn('android:foregroundServiceType="systemExempted"', vpn_block)
+        self.assertNotIn("PROPERTY_SPECIAL_USE_FGS_SUBTYPE", vpn_block)
+        self.assertIn("android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED", manifest)
+        self.assertIn("ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED", service)
+        proxy_block = manifest.split('android:name=".ByedpiEngineService"', 1)[1].split("</service>", 1)[0]
+        self.assertIn('android:foregroundServiceType="specialUse"', proxy_block)
+        self.assertIn("User-started local ByeDPI proxy engine", proxy_block,
+                      "the separate Proxy service continues to declare its actual special-use reason")
+
     def test_vpn_probe_uses_visible_test_uid_activity_not_background_service(self):
         manifest = (ROOT / "app" / "src" / "androidTest" / "AndroidManifest.xml").read_text(encoding="utf-8")
         test_source = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
@@ -232,8 +245,9 @@ class PlanConsistency(unittest.TestCase):
             api_job.index("uses: reactivecircus/android-emulator-runner@"),
         )
         self.assertIn(":app:clean :app:assembleDebug :app:assembleDebugAndroidTest", api_job)
-        self.assertIn("cores: 2", api_job)
-        self.assertNotIn("ram-size:", api_job, "use the previously boot-verified API 37 AVD memory profile")
+        self.assertIn("cores: 2", api_job, "keep the boot-observed two-core emulator profile")
+        self.assertIn("ram-size: 4096M", api_job,
+                      "increase guest memory only; prior four-core runs did not yield a testable device")
         mutation_runner = (ROOT / ".github" / "scripts" / "run_vpn_acceptance_mutations.py").read_text(encoding="utf-8")
         self.assertNotIn(":app:clean", mutation_runner, "per-phase clean rebuilds native HEV while the UI emulator is running")
         self.assertIn("tracked outputs between phases", mutation_runner)
