@@ -237,7 +237,9 @@ def _stage_bundle(root: Path, bundle_relative: Path) -> list[str]:
     """Force-add ignored build outputs too, then verify Git indexes the complete inventory."""
     bundle_arg = bundle_relative.as_posix()
     expected_paths = _verify_bundle_inventory(root, bundle_relative)
-    _git(root, "add", "-f", "--", bundle_arg)
+    # Gradle's Android test outputs can contain deeply nested per-device logcat files.
+    # Windows Git otherwise rejects those valid paths at MAX_PATH during staging.
+    _git(root, "-c", "core.longpaths=true", "add", "-f", "--", bundle_arg)
     indexed = set(_git(root, "ls-files", "--cached", "--", bundle_arg).stdout.splitlines())
     if indexed != expected_paths:
         raise LogPublicationError(

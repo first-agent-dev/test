@@ -129,9 +129,14 @@ class PlanConsistency(unittest.TestCase):
 
     def test_vpn_probe_uses_visible_test_uid_activity_not_background_service(self):
         manifest = (ROOT / "app" / "src" / "androidTest" / "AndroidManifest.xml").read_text(encoding="utf-8")
+        app_manifest = (ROOT / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
         test_source = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
         probe = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "VpnTrafficProbeActivity.java").read_text(encoding="utf-8")
 
+        self.assertIn("android.permission.ACCESS_LOCAL_NETWORK", app_manifest)
+        self.assertIn('pm grant $targetPackage $permission', test_source)
+        self.assertIn('appops set $targetPackage ACCESS_LOCAL_NETWORK allow', test_source)
+        self.assertIn("targetContext.checkSelfPermission(permission)", test_source)
         self.assertIn("VpnTrafficProbeActivity", manifest)
         self.assertIn('android:exported="true"', manifest)
         self.assertIn('android:permission="android.permission.DUMP"', manifest)

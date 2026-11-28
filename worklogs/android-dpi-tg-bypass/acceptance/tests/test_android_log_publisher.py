@@ -153,13 +153,18 @@ class AndroidLogPublisherTest(unittest.TestCase):
             self.assertIn('"result": "FAIL_OR_INTERRUPTED"', manifest)
             self.assertIn('"test_exit_code": 1', manifest)
 
-    def test_force_adds_ignored_build_outputs_and_commits_manifest_inventory(self):
+    def test_force_adds_ignored_windows_long_build_paths_and_commits_manifest_inventory(self):
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)
             checkout, remote, branch = self._repo_pair(temp)
             (checkout / ".gitignore").write_text("**/build/\n", encoding="utf-8")
             fixture = checkout / "artifacts" / "vpn-acceptance-mutations" / "vpn-http-fixture.log"
-            raw_log = checkout / "app" / "build" / "outputs" / "androidTest-results" / "connected" / "probe-log.txt"
+            raw_log = (
+                checkout / "app" / "build" / "outputs" / "androidTest-results" / "connected"
+                / "debug" / "i02-api37(AVD) - 17"
+                / "logcat-dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest-"
+                "startHevVpnExcludeTelegramAndRelayAndRevoke.txt"
+            )
             fixture.parent.mkdir(parents=True)
             raw_log.parent.mkdir(parents=True)
             before = publisher.snapshot_log_inputs(checkout)

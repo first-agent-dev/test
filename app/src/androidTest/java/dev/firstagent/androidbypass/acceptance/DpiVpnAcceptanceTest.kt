@@ -226,6 +226,37 @@ class DpiVpnAcceptanceTest {
             "The test UID needs ACCESS_LOCAL_NETWORK app-op allow before fixture traffic; got: $appOp",
             appOp.contains("allow", ignoreCase = true),
         )
+
+        // The test socket is routed through HEV to ByeDPI, whose process belongs to the
+        // target app UID. On API 37 that app-owned SOCKS egress also needs local-network
+        // access to reach the emulator fixture at 10.0.2.2; the test APK's grant alone
+        // does not authorize the target UID's independent socket.
+        if (Build.VERSION.SDK_INT >= 37) {
+            val targetContext = instrumentation.targetContext
+            val targetPackage = targetContext.packageName
+            val targetPermissions = targetContext.packageManager.getPackageInfo(
+                targetPackage,
+                PackageManager.GET_PERMISSIONS,
+            ).requestedPermissions
+            assertTrue(
+                "The target app must declare $permission for its app-owned SOCKS egress",
+                targetPermissions?.contains(permission) == true,
+            )
+            if (targetContext.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                executeTestShellCommand("pm grant $targetPackage $permission")
+            }
+            executeTestShellCommand("appops set $targetPackage ACCESS_LOCAL_NETWORK allow")
+            assertEquals(
+                "The target app UID must be allowed to reach the local fixture through ByeDPI",
+                PackageManager.PERMISSION_GRANTED,
+                targetContext.checkSelfPermission(permission),
+            )
+            val targetAppOp = executeTestShellCommand("appops get $targetPackage ACCESS_LOCAL_NETWORK")
+            assertTrue(
+                "The target app UID needs ACCESS_LOCAL_NETWORK app-op allow; got: $targetAppOp",
+                targetAppOp.contains("allow", ignoreCase = true),
+            )
+        }
     }
 
     private fun executeTestShellCommand(command: String): String {
@@ -316,9 +347,12 @@ class DpiVpnAcceptanceTest {
             }
             assertTrue("The visible test-UID Activity must return bounded fixture evidence", hasResult)
             val data = result.get()
-            assertNotNull("The test-UID Activity must return request and route evidence", data)
-            assertEquals("Fixture connection must not fail", null,
-                data!!.getString(VpnTrafficProbeActivity.EXTRA_ERROR))
+                ?: throw AssertionError("The test-UID Activity must return request and route evidence")
+            assertEquals(
+                "Fixture connection must not fail; ${describeProbe(data)}",
+                null,
+                data.getString(VpnTrafficProbeActivity.EXTRA_ERROR),
+            )
             return data
         } finally {
             resultContext.unregisterReceiver(receiver)
