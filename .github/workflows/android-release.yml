@@ -12,7 +12,7 @@ jobs:
   verify-sign-and-publish:
     name: Verify, sign, and publish APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout tagged source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -76,6 +76,24 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
+      - name: Cache API 37 Google APIs emulator image
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ env.ANDROID_HOME }}/system-images/android-37.0/google_apis/x86_64
+          key: android-api37-google-apis-x86_64-${{ runner.os }}-v1
+
+      - name: Ensure compile and native SDK packages
+        run: bash .github/scripts/ensure_android_sdk_packages.sh
+
+      - name: Run JVM and acceptance tooling tests
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests \
+            python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v
+          gradle --no-daemon :app:lintDebug :app:testDebugUnitTest
+
+      - name: Require complete I02 RC scope before release verification
+        run: python3 .github/scripts/verify_i02_rc_release_readiness.py
+
       - name: Enable KVM access for the emulator
         shell: bash
         run: |
@@ -90,20 +108,42 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
           ls -l /dev/kvm
 
-      - name: Run static and Android emulator acceptance checks
+      - name: Run I02 mutation and exact Android acceptance gates
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: "37.0"
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          cores: 4
+          cores: 2
+          disk-size: 4G
+          pre-emulator-launch-script: |
+            python3 .github/scripts/ensure_emulator_runtime.py
+            python3 .github/scripts/normalize_avd_userdata_size.py
+            python3 .github/scripts/free_emulator_runner_space.py
+            python3 .github/scripts/capture_emulator_setup.py
+            python3 .github/scripts/install_emulator_log_wrapper.py
           disable-animations: true
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: >-
-            gradle --no-daemon :app:lintDebug :app:testDebugUnitTest
-            :app:connectedDebugAndroidTest
+          script: bash .github/scripts/run_i02_hev_acceptance.sh
+
+      - name: Strictly summarize exact Android test results
+        if: always()
+        run: python3 .github/scripts/summarize_android_test_results.py
+
+      - name: Upload I02 release-gate diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-i02-release-gate-${{ github.run_id }}
+          path: |
+            app/build/reports/**
+            app/build/outputs/androidTest-results/**
+            app/build/outputs/connected_android_test_additional_output/**
+            artifacts/**
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Assemble signed release APK
         run: gradle --no-daemon :app:assembleRelease
@@ -117,7 +157,8 @@ jobs:
       - name: Publish APK and checksum to GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          name: ByeZapret ${{ github.ref_name }}
+          name: ${{ contains(github.ref_name, '-rc-i02') && 'ByeZapret-RC-I02' || format('ByeZapret {0}', github.ref_name) }}
+          prerelease: ${{ contains(github.ref_name, '-rc-i02') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |

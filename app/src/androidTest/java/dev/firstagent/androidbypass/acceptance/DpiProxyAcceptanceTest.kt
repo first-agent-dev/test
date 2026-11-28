@@ -34,10 +34,12 @@ class DpiProxyAcceptanceTest {
     @Test
     fun startProxyAndCompleteRealSocksRequest() {
         HttpFixture().use { fixture ->
-            ActivityScenario.launch(MainActivity::class.java).use {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 onView(withId(R.id.start_proxy_button)).perform(click())
-                onView(withId(R.id.proxy_status))
-                    .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
+                assertTrue(
+                    "Engine readiness callback must update the UI after the SOCKS5 greeting",
+                    awaitStatusContains(scenario, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),
+                )
 
                 val response = try {
                     Socks5Client.get("127.0.0.1", 1080, fixture.port)
@@ -60,16 +62,22 @@ class DpiProxyAcceptanceTest {
     @Test
     fun startProxyWithImportedPresetAndCompleteRealSocksRequest() {
         HttpFixture().use { fixture ->
-            ActivityScenario.launch(MainActivity::class.java).use {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 onView(withId(R.id.strategy_json_input))
                     .perform(replaceText(DpiPresetFixtures.ORDERED_CLI), closeSoftKeyboard())
                 onView(withId(R.id.import_strategy_button)).perform(click())
-                onView(withId(R.id.active_strategy_label))
+                onView(withId(R.id.strategy_preview_label))
                     .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
+                assertTrue(
+                    "Imported preset must become active only after native dry validation",
+                    awaitStatusContains(scenario, R.id.active_strategy_label, DpiPresetFixtures.REVISION, 8_000),
+                )
 
                 onView(withId(R.id.start_proxy_button)).perform(click())
-                onView(withId(R.id.proxy_status))
-                    .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
+                assertTrue(
+                    "The selected imported ByeDPI engine must report readiness",
+                    awaitStatusContains(scenario, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),
+                )
 
                 val response = try {
                     Socks5Client.get("127.0.0.1", 1080, fixture.port)
@@ -87,6 +95,24 @@ class DpiProxyAcceptanceTest {
                 assertTrue("Stop must release the engine listener", awaitPortClosed("127.0.0.1", 1080))
             }
         }
+    }
+
+    private fun awaitStatusContains(
+        scenario: ActivityScenario<MainActivity>,
+        viewId: Int,
+        expected: String,
+        timeoutMs: Long,
+    ): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            var current = ""
+            scenario.onActivity { activity ->
+                current = activity.findViewById<android.widget.TextView>(viewId).text.toString()
+            }
+            if (expected in current) return true
+            Thread.sleep(50)
+        }
+        return false
     }
 
     private fun awaitPortClosed(host: String, port: Int): Boolean {

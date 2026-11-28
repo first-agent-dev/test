@@ -7,4 +7,7 @@ object ByedpiNativeBridge {
     }
 
     external fun nativeValidate(arguments: Array<String>): Int
+    external fun nativeRun(arguments: Array<String>): Int
+    external fun nativeRequestStop()
+    external fun nativeListenerBound(): Boolean
 }

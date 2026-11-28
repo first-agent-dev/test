@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""Run exact API 37 VPN producer/caller-edge mutation checks before full acceptance."""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import BinaryIO, Sequence
+
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = Path("app/src/main/AndroidManifest.xml")
+ACTIVITY = Path("app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt")
+RESULTS_DIR = Path("app/build/outputs/androidTest-results/connected")
+ARTIFACT_DIR = Path("artifacts/vpn-acceptance-mutations")
+FIXTURE_SCRIPT = Path(".github/scripts/vpn_http_fixture.py")
+FIXTURE_PORT = 18080
+PACKAGE = "io.github.firstagentdev.byezapret"
+SELECTOR_CLASS = "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest"
+SELECTOR_METHOD = "startHevVpnExcludeTelegramAndRelayAndRevoke"
+SELECTOR = f"{SELECTOR_CLASS}#{SELECTOR_METHOD}"
+MANIFEST_SERVICE = b'''        <service
+            android:name=".VpnModeService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="specialUse">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started HEV VPN routed through the local ByeDPI SOCKS engine" />
+        </service>
+'''
+CALLER_EDGE = b"            VpnModeService.start(this, vpnCallback, replaceExistingVpn)"
+CALLER_BYPASS = b"            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_starting)"
+
+
+class MutationVerificationError(RuntimeError):
+    """A VPN mutation did not produce its exact collected assertion result."""
+
+
+def _replace_once(path: Path, original: bytes, old: bytes, new: bytes) -> None:
+    count = original.count(old)
+    if count != 1:
+        raise MutationVerificationError(
+            f"Expected exactly one VPN mutation anchor in {path}, found {count}"
+        )
+    path.write_bytes(original.replace(old, new, 1))
+
+
+def _clear_xml(root: Path) -> None:
+    results = root / RESULTS_DIR
+    if results.exists():
+        for report in results.rglob("TEST-*.xml"):
+            report.unlink()
+
+
+def _start_fixture(root: Path, artifact_root: Path) -> tuple[subprocess.Popen[bytes], BinaryIO, Path]:
+    """Run the same deterministic host origin used by full API acceptance during every mutation phase."""
+    script = root / FIXTURE_SCRIPT
+    if not script.is_file():
+        raise MutationVerificationError(f"VPN HTTP fixture is missing: {FIXTURE_SCRIPT}")
+
+    ready_file = artifact_root / "vpn-http-fixture.ready"
+    ready_file.unlink(missing_ok=True)
+    log_file = artifact_root / "vpn-http-fixture.log"
+    log_stream = log_file.open("wb")
+    try:
+        process = subprocess.Popen(
+            [sys.executable, str(script), "--port", str(FIXTURE_PORT), "--ready-file", str(ready_file)],
+            cwd=root,
+            stdout=log_stream,
+            stderr=subprocess.STDOUT,
+        )
+    except OSError:
+        log_stream.close()
+        raise
+
+    deadline = time.monotonic() + 10
+    try:
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise MutationVerificationError(
+                    f"VPN HTTP fixture exited before becoming ready (exit {process.returncode})"
+                )
+            if ready_file.is_file():
+                with urllib.request.urlopen(f"http://127.0.0.1:{FIXTURE_PORT}/vpn-check", timeout=2) as response:
+                    if response.status != 200 or response.read() != b"vpn-fixture-ok":
+                        raise MutationVerificationError("VPN HTTP fixture failed its deterministic host preflight")
+                print(f"PASS VPN HTTP fixture: host preflight on port {FIXTURE_PORT}")
+                return process, log_stream, ready_file
+            time.sleep(0.1)
+        raise MutationVerificationError("VPN HTTP fixture did not become ready within 10 seconds")
+    except BaseException:
+        _stop_fixture(process, log_stream, ready_file)
+        raise
+
+
+def _stop_fixture(process: subprocess.Popen[bytes], log_stream: BinaryIO, ready_file: Path) -> None:
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+    ready_file.unlink(missing_ok=True)
+    log_stream.close()
+
+
+def _adb_target(adb: Sequence[str]) -> list[str]:
+    """Use the same explicit emulator serial selection as the strict Android runner."""
+    return [*adb, "-s", os.environ.get("ANDROID_SERIAL", "emulator-5554")]
+
+
+ADB_READY_TIMEOUT_SECONDS = 30
+ADB_COMMAND_TIMEOUT_SECONDS = 10
+PACKAGE_QUERY_TIMEOUT_SECONDS = 30
+APP_UNINSTALL_TIMEOUT_SECONDS = 60
+ADB_POLL_INTERVAL_SECONDS = 0.5
+
+
+def _adb_diagnostic(root: Path, target_adb: Sequence[str]) -> str:
+    try:
+        devices = subprocess.run(
+            [*target_adb, "devices", "-l"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        output = " ".join(part.strip() for part in (devices.stdout, devices.stderr) if part.strip())
+        return f"adb devices -l exit={devices.returncode}: {output or '<empty>'}"
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"adb devices -l diagnostic failed: {exc}"
+
+
+def _ensure_adb_ready(root: Path, target_adb: Sequence[str]) -> None:
+    """Wait briefly for the selected transport and Android package manager to be usable."""
+    deadline = time.monotonic() + ADB_READY_TIMEOUT_SECONDS
+    last_state = "no ADB state response"
+    while True:
+        try:
+            state = subprocess.run(
+                [*target_adb, "get-state"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=ADB_COMMAND_TIMEOUT_SECONDS,
+            )
+            if state.returncode == 0 and state.stdout.strip() == "device":
+                boot = subprocess.run(
+                    [*target_adb, "shell", "getprop", "sys.boot_completed"],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=ADB_COMMAND_TIMEOUT_SECONDS,
+                )
+                if boot.returncode == 0 and boot.stdout.strip() == "1":
+                    return
+                last_state = (
+                    f"ADB state=device but boot_completed query returned exit={boot.returncode}, "
+                    f"stdout={boot.stdout.strip()!r}, stderr={boot.stderr.strip()!r}"
+                )
+            else:
+                last_state = (
+                    f"adb get-state exit={state.returncode}, stdout={state.stdout.strip()!r}, "
+                    f"stderr={state.stderr.strip()!r}"
+                )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            last_state = f"ADB readiness command failed: {exc}"
+
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise MutationVerificationError(
+                f"ADB target did not become ready within {ADB_READY_TIMEOUT_SECONDS}s; "
+                f"last state: {last_state}; {_adb_diagnostic(root, target_adb)}"
+            )
+        time.sleep(min(ADB_POLL_INTERVAL_SECONDS, remaining))
+
+
+def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
+    """Reset prior app/consent state; an absent package is a valid fresh-install state."""
+    target_adb = _adb_target(adb)
+    _ensure_adb_ready(root, target_adb)
+    try:
+        package_result = subprocess.run(
+            [*target_adb, "shell", "pm", "list", "packages", PACKAGE],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=PACKAGE_QUERY_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise MutationVerificationError(
+            f"Package Manager package-list command failed: {exc}; {_adb_diagnostic(root, target_adb)}"
+        ) from exc
+    if package_result.returncode != 0:
+        details = " ".join(part.strip() for part in (package_result.stdout, package_result.stderr) if part.strip())
+        raise MutationVerificationError(
+            "Could not query installed target package with pm list packages: "
+            f"exit={package_result.returncode}, output={details or '<empty>'}; "
+            f"{_adb_diagnostic(root, target_adb)}"
+        )
+
+    exact_package_line = f"package:{PACKAGE}"
+    installed = any(line.strip() == exact_package_line for line in package_result.stdout.splitlines())
+    if not installed:
+        return
+
+    try:
+        uninstall = subprocess.run(
+            [*target_adb, "uninstall", PACKAGE],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=APP_UNINSTALL_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise MutationVerificationError(
+            f"App uninstall command failed: {exc}; {_adb_diagnostic(root, target_adb)}"
+        ) from exc
+    if uninstall.returncode != 0 or "success" not in uninstall.stdout.lower():
+        raise MutationVerificationError(
+            f"Could not reset installed app/VPN consent before phase: "
+            f"exit={uninstall.returncode}, output={uninstall.stdout.strip()} {uninstall.stderr.strip()}; "
+            f"{_adb_diagnostic(root, target_adb)}"
+        )
+
+
+def _run_command(
+    root: Path,
+    command: Sequence[str],
+    log_path: Path,
+    timeout_seconds: int,
+) -> int:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("w", encoding="utf-8") as log:
+        log.write("$ " + " ".join(command) + "\n")
+        log.flush()
+        try:
+            completed = subprocess.run(
+                command,
+                cwd=root,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                check=False,
+                timeout=timeout_seconds,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise MutationVerificationError(
+                f"VPN Android phase timed out after {timeout_seconds}s: {' '.join(command)}"
+            ) from exc
+    return completed.returncode
+
+
+def _read_case(root: Path, phase_dir: Path) -> tuple[ET.Element, ET.Element]:
+    reports = sorted((root / RESULTS_DIR).rglob("TEST-*.xml"))
+    if len(reports) != 1:
+        raise MutationVerificationError(
+            f"{phase_dir.name}: expected exactly one JUnit XML for {SELECTOR}, found {len(reports)}"
+        )
+    destination = phase_dir / reports[0].name
+    shutil.copy2(reports[0], destination)
+    try:
+        suite = ET.parse(reports[0]).getroot()
+    except (ET.ParseError, OSError) as exc:
+        raise MutationVerificationError(f"{phase_dir.name}: invalid JUnit XML: {exc}") from exc
+
+    cases = suite.findall(".//testcase")
+    if len(cases) != 1:
+        raise MutationVerificationError(
+            f"{phase_dir.name}: expected exactly one collected testcase, found {len(cases)}"
+        )
+    case = cases[0]
+    if (case.get("classname"), case.get("name")) != (SELECTOR_CLASS, SELECTOR_METHOD):
+        raise MutationVerificationError(
+            f"{phase_dir.name}: unexpected testcase "
+            f"{case.get('classname')}#{case.get('name')}"
+        )
+    if case.find("skipped") is not None:
+        raise MutationVerificationError(f"{phase_dir.name}: VPN selector was skipped")
+    if case.find("error") is not None:
+        raise MutationVerificationError(f"{phase_dir.name}: selector errored instead of asserting")
+    return suite, case
+
+
+def _run_phase(
+    root: Path,
+    gradle: Sequence[str],
+    adb: Sequence[str],
+    phase: str,
+    expected: str,
+    failure_marker: str | None = None,
+) -> None:
+    phase_dir = root / ARTIFACT_DIR / phase
+    phase_dir.mkdir(parents=True, exist_ok=True)
+    _uninstall_app(root, adb)
+    _clear_xml(root)
+
+    # Keep Gradle's tracked outputs between phases. The API job prebuilds the baseline
+    # APKs before booting the emulator; each source mutation is an input change that
+    # invalidates the corresponding compile/package tasks. Re-cleaning here needlessly
+    # rebuilds pinned native HEV for every phase while the AVD is serving UI tests.
+    selector_arg = f"-Pandroid.testInstrumentationRunnerArguments.class={SELECTOR}"
+    gradle_status = _run_command(
+        root,
+        [*gradle, "--no-daemon", ":app:connectedDebugAndroidTest", selector_arg],
+        phase_dir / "gradle.log",
+        1_500,
+    )
+    _, case = _read_case(root, phase_dir)
+    failure = case.find("failure")
+
+    if expected == "pass":
+        if gradle_status != 0 or failure is not None:
+            raise MutationVerificationError(
+                f"{phase}: restored VPN selector must pass; Gradle exit={gradle_status}, "
+                f"failure={failure is not None}"
+            )
+        print(f"PASS {phase}: exact {SELECTOR} collected and passed")
+        return
+
+    if failure is None or gradle_status == 0:
+        raise MutationVerificationError(
+            f"{phase}: expected a collected assertion kill; Gradle exit={gradle_status}, "
+            f"failure={failure is not None}"
+        )
+    failure_text = " ".join((failure.text or "", *[str(value) for value in failure.attrib.values()]))
+    if failure_marker is None or failure_marker.lower() not in failure_text.lower():
+        raise MutationVerificationError(
+            f"{phase}: assertion did not contain expected marker {failure_marker!r}: "
+            f"{failure_text[:800]}"
+        )
+    print(f"KILLED {phase}: exact selector failed for the targeted VPN edge")
+
+
+def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) -> None:
+    manifest_path = root / MANIFEST
+    activity_path = root / ACTIVITY
+    if not manifest_path.is_file() or not activity_path.is_file():
+        raise MutationVerificationError("VPN mutation source files are missing")
+    originals = {manifest_path: manifest_path.read_bytes(), activity_path: activity_path.read_bytes()}
+    artifact_root = root / ARTIFACT_DIR
+    artifact_root.mkdir(parents=True, exist_ok=True)
+    _clear_xml(root)
+    fixture_process: subprocess.Popen[bytes] | None = None
+    fixture_log: BinaryIO | None = None
+    fixture_ready: Path | None = None
+    primary_failure: BaseException | None = None
+    try:
+        fixture_process, fixture_log, fixture_ready = _start_fixture(root, artifact_root)
+        _run_phase(root, gradle, adb, "baseline", "pass")
+
+        _replace_once(
+            manifest_path,
+            originals[manifest_path],
+            MANIFEST_SERVICE,
+            b"        <!-- mutation: app-owned VpnService intentionally removed -->\n",
+        )
+        _run_phase(
+            root,
+            gradle,
+            adb,
+            "vpn-producer-removed",
+            "assertion-fail",
+            "VPN mode must be produced by an app-owned Android VpnService",
+        )
+        manifest_path.write_bytes(originals[manifest_path])
+
+        _replace_once(
+            activity_path,
+            originals[activity_path],
+            CALLER_EDGE,
+            CALLER_BYPASS,
+        )
+        _run_phase(
+            root,
+            gradle,
+            adb,
+            "vpn-start-caller-bypassed",
+            "assertion-fail",
+            "User consent must establish an Android VPN network",
+        )
+        activity_path.write_bytes(originals[activity_path])
+
+        _run_phase(root, gradle, adb, "restored", "pass")
+    except BaseException as exc:
+        primary_failure = exc
+        raise
+    finally:
+        restore_errors: list[str] = []
+        for path, contents in originals.items():
+            try:
+                path.write_bytes(contents)
+                if path.read_bytes() != contents:
+                    restore_errors.append(f"restored bytes do not match for {path.relative_to(root)}")
+            except OSError as exc:
+                restore_errors.append(f"could not restore {path.relative_to(root)}: {exc}")
+        if fixture_process is not None and fixture_log is not None and fixture_ready is not None:
+            try:
+                _stop_fixture(fixture_process, fixture_log, fixture_ready)
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                restore_errors.append(f"could not stop VPN HTTP fixture: {exc}")
+        try:
+            _clear_xml(root)
+            _uninstall_app(root, adb)
+        except (OSError, MutationVerificationError) as exc:
+            restore_errors.append(f"could not clear VPN mutation state: {exc}")
+        if restore_errors:
+            cleanup_message = "; ".join(restore_errors)
+            if primary_failure is not None:
+                raise MutationVerificationError(
+                    f"primary failure: {primary_failure}; cleanup/restoration failure: {cleanup_message}"
+                ) from primary_failure
+            raise MutationVerificationError(cleanup_message)
+
+
+def _raise_on_termination(signum: int, _frame: object) -> None:
+    # Let run_mutation_suite's finally block restore both sources and app state.
+    raise KeyboardInterrupt(f"received signal {signum}")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    signal.signal(signal.SIGINT, _raise_on_termination)
+    signal.signal(signal.SIGTERM, _raise_on_termination)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gradle", default="gradle", help="Gradle executable")
+    parser.add_argument("--adb", default="adb", help="Android Debug Bridge executable")
+    args = parser.parse_args(argv)
+    try:
+        run_mutation_suite(ROOT, [args.gradle], [args.adb])
+    except KeyboardInterrupt as exc:
+        print(f"::error title=VPN acceptance mutation verification::Interrupted after cleanup: {exc}", file=sys.stderr)
+        return 130
+    except (MutationVerificationError, OSError) as exc:
+        print(f"::error title=VPN acceptance mutation verification::{exc}", file=sys.stderr)
+        return 1
+    print("VPN acceptance mutation gate passed; app state and source mutations restored")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

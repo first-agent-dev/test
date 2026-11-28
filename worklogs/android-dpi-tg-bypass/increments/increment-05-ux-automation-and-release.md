@@ -10,7 +10,7 @@ dependencies: [RM-android-bypass-I02, RM-android-bypass-I03, RM-android-bypass-I
 
 ## Goal
 
-Make the two contours independently understandable and controllable; expose safe operational parameters in-app from V1 without APK rebuild; handle Android lifecycle and update rollback honestly; then verify and publish the first OSS APK with required device/E2E evidence.
+Make the two contours independently understandable and controllable; expose safe operational parameters in-app from V1 without APK rebuild; handle Android lifecycle and update rollback honestly; then verify and publish the final non-RC OSS APK with required device/E2E evidence. I02 owns and gates the `ByeZapret-RC-I02` test release used for its Nothing Phone (3a) acceptance.
 
 ## Scope boundaries
 
@@ -25,7 +25,7 @@ Cloud account/telemetry, remote executable configuration, silent VPN replacement
 
 ## Dependencies and current state
 
-Requires I02–I04 real seams and stable configuration schema. `applicationId` is fixed as `io.github.firstagentdev.byezapret`. Q23 settings boundary is decided; UI/test selectors and hard bounds must be refined before implementation. Initial GitHub Actions CI/tag-release workflows were bootstrapped in I02; I05 owns final validation of signed release publishing, settings, device matrix and deployment gates. I05 remains OUTLINED and is not admitted until I02–I04 close.
+Requires I02–I04 real seams and stable configuration schema. `applicationId` is fixed as `io.github.firstagentdev.byezapret`. Q23 settings boundary is decided; UI/test selectors and hard bounds must be refined before implementation. Initial GitHub Actions CI/tag-release workflows were bootstrapped in I02; I02 owns the signed `ByeZapret-RC-I02` prerelease, its installation and target-device acceptance. I05 owns validation/publication of the later final non-RC OSS release, settings, broader device matrix and deployment gates. I05 remains OUTLINED and is not admitted until I02–I04 close.
 
 ## Invariants to preserve
 
@@ -49,7 +49,7 @@ REAL CALLER / EDGE: Android system permission/revoke/boot/notification paths and
 
 ### SLICE-I05-3: Data update and release E2E
 
-INTENT: Accept only valid versioned data updates and atomically preserve last-good on failure; run full agreed device/provider matrix and prepare the OSS APK.
+INTENT: Accept only valid versioned data updates and atomically preserve last-good on failure; run the final agreed device/provider matrix and prepare the final non-RC OSS APK (the `ByeZapret-RC-I02` release/installation/device gate is owned by I02).
 DEPENDENCIES: I02–I04 acceptance closure, update schema, Q10 policy and target device.
 PRODUCTION PRODUCER: Update action and release pipeline/artifact.
 REAL CALLER / EDGE: GitHub HTTPS source and installed release APK; wrong hash/schema/unsupported version preserves previous data; E2E uses Telegram and official YouTube apps.

@@ -1,22 +1,29 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.app.ActivityManager
 import android.content.Context
-import android.content.Intent
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.ResultReceiver
+import android.view.View
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import io.github.firstagentdev.byezapret.ByedpiValidatorClient
-import io.github.firstagentdev.byezapret.ByedpiValidatorService
+import io.github.firstagentdev.byezapret.MainActivity
+import io.github.firstagentdev.byezapret.R
+import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import java.net.Socket
+import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -32,6 +39,10 @@ class DpiNativeLifecycleAcceptanceTest {
             assertTrue("Validator must report its isolated process id", acceptedFirst.processId > 0)
             assertTrue("Validator must report a process-instance identity", acceptedFirst.processInstanceId.isNotBlank())
             assertTrue("Dry validation must not bind the reserved listener port", reservedPort.isBound && !reservedPort.isClosed)
+            assertTrue(
+                "The one-shot validator must stop cleanly rather than be restarted by ActivityManager",
+                awaitValidatorProcessExitedAndNotRestarted(context),
+            )
 
             val second = ByedpiValidatorClient.validateImportedLine(context, "-s2", reservedPort.localPort)
             assertTrue("A second typed validation must succeed in a fresh process", second is ByedpiValidatorClient.ValidationResult.Accepted)
@@ -42,6 +53,10 @@ class DpiNativeLifecycleAcceptanceTest {
                 acceptedSecond.processInstanceId,
             )
             assertTrue("Repeated dry validation must not bind the reserved listener port", reservedPort.isBound && !reservedPort.isClosed)
+            assertTrue(
+                "Repeated one-shot validation must not leave a restarted validator process",
+                awaitValidatorProcessExitedAndNotRestarted(context),
+            )
 
             val unsupported = ByedpiValidatorClient.validateImportedLine(context, "--definitely-unsupported", reservedPort.localPort)
             assertTrue("Importer must reject unsupported source syntax before native validation", unsupported is ByedpiValidatorClient.ValidationResult.Rejected)
@@ -51,43 +66,193 @@ class DpiNativeLifecycleAcceptanceTest {
     }
 
     @Test
-    fun invalidNativeArgumentsNeverReportAccepted() {
+    fun engineReportsReadyAfterSocksGreetingAndStopReleasesPort() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val invalid = validate(context, listOf("--port", "not-a-port"))
-        assertTrue("Malformed numeric input must be a native rejection, got $invalid", invalid.code == ByedpiValidatorService.RESULT_REJECTED)
-        assertTrue("Native rejection must have an actionable diagnostic", invalid.error.isNotBlank())
+        ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withId(R.id.start_proxy_button)).perform(click())
+            assertTrue(
+                "Start Proxy must complete a SOCKS5 greeting before reporting READY",
+                awaitSocks5Greeting("127.0.0.1", 1080),
+            )
+            val enginePid = awaitEngineProcessId(context)
+            assertNotNull("Ready ByeDPI engine must live in the isolated :engine process", enginePid)
+            assertTrue("Engine process id must be valid", enginePid!! > 0)
+            assertTrue(
+                "Engine readiness callback must update the UI after the SOCKS5 greeting",
+                awaitStatusContains(it, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),
+            )
+            onView(withId(R.id.stop_proxy_button)).perform(click())
+        }
+        assertTrue("Stop must terminate the isolated engine process", awaitEngineProcessStopped(context))
+        assertTrue("Stop must release the engine listener", awaitPortClosed("127.0.0.1", 1080))
     }
 
-    private fun validate(context: Context, arguments: List<String>): ValidationReply {
-        val latch = CountDownLatch(1)
-        var reply = ValidationReply(code = -1, processId = -1, processInstanceId = "", error = "timeout")
-        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
-            override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
-                reply = ValidationReply(
-                    code = resultCode,
-                    processId = resultData?.getInt(ByedpiValidatorService.EXTRA_PROCESS_ID, -1) ?: -1,
-                    processInstanceId = resultData?.getString(ByedpiValidatorService.EXTRA_PROCESS_INSTANCE_ID).orEmpty(),
-                    error = resultData?.getString(ByedpiValidatorService.EXTRA_ERROR).orEmpty(),
+    @Test
+    fun occupiedPortAndStartupCancellationDoNotReportRunning() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ServerSocket(1080, 1, InetAddress.getByName("127.0.0.1")).use { occupiedPort ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                onView(withId(R.id.start_proxy_button)).perform(click())
+                assertTrue(
+                    "A conflicting listener must end in a visible start failure, never READY",
+                    awaitStatus(scenario, context.getString(R.string.proxy_start_failed)),
                 )
-                latch.countDown()
+                assertTrue("The unrelated port owner must remain bound", occupiedPort.isBound && !occupiedPort.isClosed)
+                assertTrue("Bind failure must not leave an engine process", awaitEngineProcessStopped(context))
+                Socket().use { probe ->
+                    probe.connect(InetSocketAddress("127.0.0.1", 1080), 500)
+                }
             }
         }
-        val intent = Intent(context, ByedpiValidatorService::class.java)
-            .setAction(ByedpiValidatorService.ACTION_VALIDATE)
-            .putExtra(ByedpiValidatorService.EXTRA_ARGUMENTS, arguments.toTypedArray())
-            .putExtra(ByedpiValidatorService.EXTRA_CALLBACK, receiver)
-        context.startService(intent)
-        if (!latch.await(8, TimeUnit.SECONDS)) {
-            context.stopService(intent)
-            fail("Timed out waiting for disposable native validator")
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // Both clicks run in one main-thread turn. Native validation is asynchronous, so Stop
+            // deterministically invalidates the pending start generation before service launch.
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.start_proxy_button).performClick()
+                activity.findViewById<View>(R.id.stop_proxy_button).performClick()
+            }
+            assertTrue(
+                "Cancelling a pending start must remain stopped and never report READY",
+                awaitStatus(scenario, context.getString(R.string.proxy_stopped)),
+            )
         }
-        return reply
+        assertTrue("Cancelled startup must leave no engine process", awaitEngineProcessStopped(context))
+        assertTrue("Cancelled startup must leave no listener", awaitPortClosed("127.0.0.1", 1080))
     }
 
-    private data class ValidationReply(
-        val code: Int,
-        val processId: Int,
-        val processInstanceId: String,
-        val error: String,
-    )
+    @Test
+    fun invalidNativeArgumentsNeverReportAccepted() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val invalid = ByedpiValidatorClient.validateArguments(
+            context,
+            listOf("--port", "not-a-port"),
+            timeoutMs = 8_000,
+        )
+        assertTrue(
+            "Malformed numeric input must be a native rejection, got $invalid",
+            invalid is ByedpiValidatorClient.ValidationResult.Rejected,
+        )
+        val rejected = invalid as ByedpiValidatorClient.ValidationResult.Rejected
+        assertTrue("Native validator must report its disposable process id", rejected.processId > 0)
+        assertTrue(
+            "Malformed numeric input must be rejected by the native parser, got ${rejected.reason}",
+            rejected.reason.startsWith("ByeDPI отклонил конфигурацию"),
+        )
+    }
+
+    private fun awaitStatus(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
+        val deadline = System.nanoTime() + 8_000_000_000L
+        while (System.nanoTime() < deadline) {
+            var current = ""
+            scenario.onActivity { activity ->
+                current = activity.findViewById<TextView>(R.id.proxy_status).text.toString()
+            }
+            if (current == expected) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitStatusContains(
+        scenario: ActivityScenario<MainActivity>,
+        viewId: Int,
+        expected: String,
+        timeoutMs: Long,
+    ): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            var current = ""
+            scenario.onActivity { activity ->
+                current = activity.findViewById<TextView>(viewId).text.toString()
+            }
+            if (expected in current) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitSocks5Greeting(host: String, port: Int): Boolean {
+        val deadline = System.nanoTime() + 4_000_000_000L
+        while (System.nanoTime() < deadline) {
+            val socket = Socket()
+            try {
+                socket.connect(InetSocketAddress(host, port), 200)
+                socket.soTimeout = 500
+                socket.getOutputStream().apply {
+                    write(byteArrayOf(0x05, 0x01, 0x00))
+                    flush()
+                }
+                val input = socket.getInputStream()
+                if (input.read() == 0x05 && input.read() == 0x00) return true
+            } catch (_: IOException) {
+                // The listener is not ready yet; retry within the fixed deadline.
+            } finally {
+                runCatching { socket.close() }
+            }
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitValidatorProcessExitedAndNotRestarted(context: Context): Boolean {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val expectedName = "${context.packageName}:validator"
+        val quietPeriodNanos = 1_500_000_000L
+        val deadline = System.nanoTime() + 4_000_000_000L
+        var absentSince = 0L
+        while (System.nanoTime() < deadline) {
+            val processes = manager.runningAppProcesses ?: return false
+            val validatorRunning = processes.any { it.processName == expectedName }
+            if (validatorRunning) {
+                absentSince = 0L
+            } else if (absentSince == 0L) {
+                absentSince = System.nanoTime()
+            } else if (System.nanoTime() - absentSince >= quietPeriodNanos) {
+                return true
+            }
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitEngineProcessId(context: Context): Int? {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val expectedName = "${context.packageName}:engine"
+        val deadline = System.nanoTime() + 3_000_000_000L
+        while (System.nanoTime() < deadline) {
+            manager.runningAppProcesses
+                ?.firstOrNull { it.processName == expectedName }
+                ?.let { return it.pid }
+            Thread.sleep(50)
+        }
+        return null
+    }
+
+    private fun awaitEngineProcessStopped(context: Context): Boolean {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val expectedName = "${context.packageName}:engine"
+        val deadline = System.nanoTime() + 3_000_000_000L
+        while (System.nanoTime() < deadline) {
+            if (manager.runningAppProcesses?.none { it.processName == expectedName } == true) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitPortClosed(host: String, port: Int): Boolean {
+        val deadline = System.nanoTime() + 3_000_000_000L
+        while (System.nanoTime() < deadline) {
+            val socket = Socket()
+            try {
+                socket.connect(InetSocketAddress(host, port), 150)
+                Thread.sleep(50)
+            } catch (_: IOException) {
+                return true
+            } finally {
+                runCatching { socket.close() }
+            }
+        }
+        return false
+    }
 }

@@ -25,8 +25,12 @@ import org.junit.runner.RunWith
 class DpiPresetAcceptanceTest {
     @Test
     fun importBoundedCommunityLineAndShowTypedGroups() {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             submit(DpiPresetFixtures.BOUNDED_GROUPED_CLI)
+            assertTrue(
+                "Typed preset must become active only after native dry validation",
+                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
+            )
 
             onView(withId(R.id.strategy_preview_label)).check(
                 matches(
@@ -41,7 +45,7 @@ class DpiPresetAcceptanceTest {
                 ),
             )
             onView(withId(R.id.active_strategy_label))
-                .check(matches(withText(R.string.active_strategy_default)))
+                .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
             onView(withId(R.id.validation_error)).check(
                 matches(
                     allOf(
@@ -56,9 +60,29 @@ class DpiPresetAcceptanceTest {
     }
 
     @Test
-    fun rejectIpSetAndUnknownFlagsWithoutChangingActivePreset() {
-        ActivityScenario.launch(MainActivity::class.java).use {
+    fun importPresetAndNativeDryValidateWithoutStartingListener() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             submit(DpiPresetFixtures.ORDERED_CLI)
+            assertTrue(
+                "Imported preset must be activated only after pinned native validation",
+                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
+            )
+            onView(withId(R.id.strategy_preview_label))
+                .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
+            assertTrue("Native dry validation must not open the proxy listener", isListenerClosed())
+            onView(withId(R.id.proxy_status))
+                .check(matches(withText(R.string.proxy_stopped)))
+        }
+    }
+
+    @Test
+    fun rejectIpSetAndUnknownFlagsWithoutChangingActivePreset() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            submit(DpiPresetFixtures.ORDERED_CLI)
+            assertTrue(
+                "Accepted preset must become active after native dry validation",
+                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
+            )
             onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
                 assertTrue("Typed preview label was not found", noViewFoundException == null)
                 val summary = (view as TextView).text.toString()
@@ -67,14 +91,14 @@ class DpiPresetAcceptanceTest {
                 assertTrue("Repeated split operations must keep their order", firstSplit >= 0 && secondSplit > firstSplit)
             }
             onView(withId(R.id.active_strategy_label))
-                .check(matches(withText(R.string.active_strategy_default)))
+                .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
 
             listOf(DpiPresetFixtures.FORBIDDEN_IPSET_CLI, "-s3 --unknown-option").forEach { invalidLine ->
                 submit(invalidLine)
                 onView(withId(R.id.validation_error))
                     .check(matches(withText(containsString("отклонена"))))
                 onView(withId(R.id.active_strategy_label))
-                    .check(matches(withText(R.string.active_strategy_default)))
+                    .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
                 onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
                     assertTrue("Rejected input must preserve the previous preview", noViewFoundException == null)
                     val summary = (view as TextView).text.toString()
@@ -83,6 +107,19 @@ class DpiPresetAcceptanceTest {
                 assertTrue("Rejected preview must not start the listener", isListenerClosed())
             }
         }
+    }
+
+    private fun awaitActiveStrategy(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
+        val deadline = System.nanoTime() + 8_000_000_000L
+        while (System.nanoTime() < deadline) {
+            var current = ""
+            scenario.onActivity { activity ->
+                current = activity.findViewById<TextView>(R.id.active_strategy_label).text.toString()
+            }
+            if (expected in current) return true
+            Thread.sleep(50)
+        }
+        return false
     }
 
     private fun submit(cliLine: String) {

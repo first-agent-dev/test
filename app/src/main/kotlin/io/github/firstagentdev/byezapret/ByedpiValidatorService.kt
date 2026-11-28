@@ -3,19 +3,24 @@ package io.github.firstagentdev.byezapret
 import android.app.Service
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.Process
 import android.os.ResultReceiver
+import android.util.Log
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** One-shot parse-only validator. The isolated process is killed after every response. */
 class ByedpiValidatorService : Service() {
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "byedpi-validator").apply { isDaemon = true }
     }
     private val requestConsumed = AtomicBoolean(false)
+    private val terminalizing = AtomicBoolean(false)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -25,7 +30,12 @@ class ByedpiValidatorService : Service() {
         if (intent?.action != ACTION_VALIDATE || callback == null || arguments == null ||
             arguments.isEmpty() || !requestConsumed.compareAndSet(false, true)
         ) {
+            Log.w(TAG, "Rejected invalid or duplicate validator request")
+            terminalizing.set(true)
             try {
+                // Stop this start id before replying, so a serialized next request cannot race
+                // with the intentional process exit and trigger an automatic service restart.
+                stopSelfResult(startId)
                 callback?.send(RESULT_INVALID_REQUEST, Bundle().apply {
                     putString(EXTRA_ERROR, "Некорректный или повторный запрос native-валидации")
                     putInt(EXTRA_PROCESS_ID, Process.myPid())
@@ -37,7 +47,9 @@ class ByedpiValidatorService : Service() {
             return START_NOT_STICKY
         }
 
+        Log.i(TAG, "Starting parse-only validation with ${arguments.size} arguments")
         executor.execute {
+            Log.i(TAG, "Calling native parser")
             val result = runCatching {
                 require(arguments.size <= MAX_ARGUMENTS) { "Слишком много native-аргументов" }
                 require(arguments.sumOf(String::length) <= MAX_ARGUMENT_CHARS) { "Native-аргументы слишком длинные" }
@@ -60,11 +72,21 @@ class ByedpiValidatorService : Service() {
                 result.isFailure -> RESULT_FAILED
                 else -> RESULT_REJECTED
             }
-            try {
-                callback.send(responseCode, response)
-            } finally {
-                terminateProcess()
+            Log.i(TAG, "Native validation returned status=$nativeStatus failure=${result.isFailure}; response=$responseCode")
+            val finalized = mainHandler.post {
+                terminalizing.set(true)
+                try {
+                    // Deliver the result first: stopping an isolated service can make Android
+                    // kill its process immediately. Keep reply + stop in one main-thread turn so
+                    // the client receives the callback before this intentional process exit.
+                    callback.send(responseCode, response)
+                    Log.i(TAG, "ResultReceiver send returned for response=$responseCode")
+                    stopSelfResult(startId)
+                } finally {
+                    terminateProcess()
+                }
             }
+            if (!finalized) terminateProcess()
         }
         return START_NOT_STICKY
     }
@@ -78,8 +100,9 @@ class ByedpiValidatorService : Service() {
         val processId = Process.myPid()
         executor.shutdownNow()
         super.onDestroy()
-        // A timed-out JNI parse must not leave singleton parser state alive in the isolated UID.
-        Process.killProcess(processId)
+        // A timed-out or externally stopped JNI parse must not leave parser state alive. During
+        // normal terminalization the worker sends its callback and performs the explicit kill.
+        if (!terminalizing.get()) Process.killProcess(processId)
     }
 
     private fun Intent.parcelableResultReceiver(key: String): ResultReceiver? {
@@ -88,6 +111,7 @@ class ByedpiValidatorService : Service() {
     }
 
     companion object {
+        private const val TAG = "ByedpiValidator"
         const val ACTION_VALIDATE = "io.github.firstagentdev.byezapret.action.VALIDATE_BYEDPI"
         const val EXTRA_ARGUMENTS = "byedpi.arguments"
         const val EXTRA_CALLBACK = "byedpi.callback"

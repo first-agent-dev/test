@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# STEP-I02-2.0 runtime HEV mutations are recorded complete in ledger E194.
+# Do not spend four extra connected-test sessions before the active VPN gate;
+# preserve the unchanged VPN mutation sequence and strict full selector gate.
+set -euo pipefail
+
+# sys.boot_completed is necessary but not sufficient on API 37: Android can
+# still be dispatching boot-completed receivers when the UI test launches.
+# Wait for the framework broadcast queues to drain without weakening tests.
+readonly emulator_serial="${ANDROID_SERIAL:-emulator-5554}"
+echo "Waiting up to 120s for Android boot broadcasts to become idle on ${emulator_serial}"
+timeout --signal=TERM --kill-after=10s 120s \
+    adb -s "${emulator_serial}" shell am wait-for-broadcast-idle
+
+echo "Android boot broadcast queues are idle; starting VPN mutation gate"
+python3 .github/scripts/run_vpn_acceptance_mutations.py
+exec bash .github/scripts/run_android_acceptance.sh
