@@ -108,6 +108,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("testContext.startService(", test_source)
         self.assertIn('am start -W -n $component', test_source)
         self.assertIn("Context.RECEIVER_EXPORTED", test_source)
+        self.assertIn('@SuppressLint("UnspecifiedRegisterReceiverFlag")', test_source)
         self.assertIn("assertProbeUsesExpectedUid(probe)", test_source)
         self.assertIn("EXTRA_VPN_BEFORE", test_source)
         self.assertIn("EXTRA_VPN_AFTER", test_source)

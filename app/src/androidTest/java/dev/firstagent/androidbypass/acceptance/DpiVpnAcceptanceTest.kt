@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -250,6 +251,8 @@ class DpiVpnAcceptanceTest {
         return captured.get().orEmpty()
     }
 
+    // API 29-32 require the legacy overload; API 33+ below sets RECEIVER_EXPORTED explicitly.
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private fun runTestUidHttpProbe(path: String = "/vpn-check"): Bundle {
         assertTrue("Probe path must be allowlisted", path == "/vpn-check" || path == "/not-vpn-check")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
