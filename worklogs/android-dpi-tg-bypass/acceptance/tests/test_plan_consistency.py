@@ -250,8 +250,8 @@ class PlanConsistency(unittest.TestCase):
         )
         self.assertIn(":app:clean :app:assembleDebug :app:assembleDebugAndroidTest", api_job)
         self.assertIn("cores: 2", api_job, "keep the boot-observed two-core emulator profile")
-        self.assertIn("ram-size: 4096M", api_job,
-                      "increase guest memory only; prior four-core runs did not yield a testable device")
+        self.assertNotIn("ram-size:", api_job,
+                         "the exact 4096M profile did not reach ADB; retain the previously booted default RAM")
         mutation_runner = (ROOT / ".github" / "scripts" / "run_vpn_acceptance_mutations.py").read_text(encoding="utf-8")
         self.assertNotIn(":app:clean", mutation_runner, "per-phase clean rebuilds native HEV while the UI emulator is running")
         self.assertIn("tracked outputs between phases", mutation_runner)
