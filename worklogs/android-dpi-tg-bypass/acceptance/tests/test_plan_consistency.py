@@ -336,6 +336,8 @@ class PlanConsistency(unittest.TestCase):
             self.assertIn(pin, provenance)
         self.assertIn("add_subdirectory(hev)", root_cmake)
         self.assertIn("add_library(hev_socks5_tunnel SHARED", cmake)
+        self.assertIn("list(FILTER sources EXCLUDE REGEX", cmake)
+        self.assertIn(r"\\.s$", cmake)
         self.assertIn('list(REMOVE_ITEM HEV_SOURCES "${HEV_ROOT}/src/hev-jni.c")', cmake)
         self.assertIn('set(HEV_REVISION "867e1e59dcf30ed75c0ee840991e441539fafb92")', cmake)
         self.assertIn('"${CMAKE_CURRENT_LIST_DIR}/../hev_jni.c"', cmake)

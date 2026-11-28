@@ -31,14 +31,25 @@
 
 The repository includes the official Gradle Wrapper pinned to Gradle 9.6.0. Install JDK 17, Python 3.11+, and Android SDK command-line tools; set `ANDROID_HOME`/`ANDROID_SDK_ROOT`, accept SDK licenses, and install `platforms;android-37.0`, `build-tools;37.0.0`, `platform-tools`, `ndk;27.2.12479018`, `cmake;3.22.1`, plus an API 37 Google APIs x86_64 system image for emulator tests. Android Studio is optional; it is only a convenient SDK/AVD UI.
 
-From PowerShell at the repository root, run the host gates and local debug build:
+From PowerShell at the repository root, run the Windows local debug build and JVM/lint gates:
 
 ```powershell
-python -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v
 .\gradlew.bat --no-daemon :app:lintDebug :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
 ```
 
-The Gradle wrapper downloads the pinned Gradle distribution on first use, so a system-wide Gradle installation is not needed. Once an API 37 emulator is booted and visible in `adb devices -l`, run `python .github/scripts/run_vpn_acceptance_mutations.py`; it automatically selects `gradlew.bat` on Windows and performs the baseline before mutation gates. Debug APK: `app\build\outputs\apk\debug\app-debug.apk`. Android reports are under `app\build\reports` and `app\build\outputs\androidTest-results`. The full strict Android acceptance script additionally needs Bash/Unix command-line tools; it prefers installed Gradle if present and otherwise uses the repository wrapper.
+This Gradle command does not need a running emulator: it builds APKs and runs JVM unit tests. The host-side Python acceptance-runner suite invokes Bash and Unix-style executable fixtures, so do not run it with native Windows Python. If WSL2 is installed and the repository is available at `/mnt/d/Github/test`, run that suite from its Linux environment:
+
+```powershell
+wsl bash -lc "cd /mnt/d/Github/test && python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v"
+```
+
+After the Gradle gates pass, boot the API 37 emulator and confirm it is `device` in `adb devices -l`. Then run the Android VPN baseline and mutation gates from PowerShell, explicitly using the SDK's Windows ADB executable:
+
+```powershell
+python .github/scripts/run_vpn_acceptance_mutations.py --adb "D:\Android\Sdk\platform-tools\adb.exe"
+```
+
+The mutation runner uses the running emulator and automatically selects `gradlew.bat` on Windows. Debug APK: `app\build\outputs\apk\debug\app-debug.apk`. Android reports are under `app\build\reports` and `app\build\outputs\androidTest-results`. The full strict Android acceptance script additionally needs Bash/Unix command-line tools; it prefers installed Gradle if present and otherwise uses the repository wrapper.
 
 ## Current status
 

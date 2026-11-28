@@ -10,6 +10,11 @@ function(hev_collect_sources output directory)
         "${directory}/*.c"
         "${directory}/*.S"
     )
+    # Windows file globbing is case-insensitive, so *.S also collects every
+    # lowercase, architecture-specific *.s backend. Those are included by the
+    # single preprocessed hev-task-execute.S dispatcher and must not be built
+    # as independent sources (the wrong ISA and ABI would be assembled).
+    list(FILTER sources EXCLUDE REGEX "\\.s$")
     list(SORT sources)
     set(${output} "${sources}" PARENT_SCOPE)
 endfunction()

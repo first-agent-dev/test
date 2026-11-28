@@ -1,2 +1,0 @@
-D:\Github\test\app\src\main\cpp\CMakeLists.txt
-D:\Github\test\app\src\main\cpp\hev\CMakeLists.txt
