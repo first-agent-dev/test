@@ -42,7 +42,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         script_lines = [line.strip() for line in runner_block.splitlines() if line.lstrip().startswith("script:")]
         self.assertEqual(script_lines, ["script: bash .github/scripts/run_i02_hev_acceptance.sh"])
         gate_wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
-        self.assertLess(gate_wrapper.index("run_hev_smoke_mutations.py"), gate_wrapper.index("run_android_acceptance.sh"))
+        self.assertNotIn("run_hev_smoke_mutations.py", gate_wrapper, "closed STEP-I02-2.0 must not be replayed before active VPN gate")
+        self.assertLess(gate_wrapper.index("run_vpn_acceptance_mutations.py"), gate_wrapper.index("run_android_acceptance.sh"))
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("- q29-diagnostic", workflow)
         self.assertIn("android-q29-diagnostic-{0}", workflow)
