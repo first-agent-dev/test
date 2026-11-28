@@ -1,49 +1,49 @@
 Live Android device diagnostics captured after unexpected baseline failure
 
 $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 logcat -b main -b system -b crash -b events -d -t 2000 -v threadtime (exit 0)
-<diagnostic excerpt truncated; 13915 characters omitted>
-852   661   661 I Telecom : InCallController: updateCarModeForConnections: car mode apps: : SSH.oR@ANYрџ”’
-11-29 01:44:36.852   661   661 I Telecom : InCallController: update carmode current:UserHandle{0} parent:null: SSH.oR@ANYрџ”’
-11-29 01:44:36.853   661  3604 I dvm_lock_sample: [system_server,1,binder:661_1C,203,ActivityManagerService.java,14635,boolean com.android.server.am.ActivityManagerService.stopServiceToken(android.content.ComponentName, android.os.IBinder, int),,0,null,40]
-11-29 01:44:36.856  1441  1441 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
-11-29 01:44:36.862   661  2531 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
-11-29 01:44:36.866   661   815 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed 6
-11-29 01:44:36.868  1044  1044 D CarrierSvcBindHelper: No carrier app for: 0
-11-29 01:44:36.874   661  1361 I dvm_lock_sample: [system_server,0,binder:661_F,240,ActivityManagerService.java,14869,void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int),,0,null,48]
-11-29 01:44:36.890   921   968 W Looper  : Slow delivery took 118ms wmshell.main app=com.android.systemui main=false group=FOREGROUND h=android.os.Handler c=android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0@1f44b5a m=0
-11-29 01:44:36.890   921   968 V RecentTasksController: Notify recent tasks changed
-11-29 01:44:36.890   921   968 V RecentTasksController: generateList(getRecentTasks)
-11-29 01:44:36.937   661   815 D WifiService: Remove settings for package:io.github.firstagentdev.byezapret.test
-11-29 01:44:36.937   661   815 D WifiConfigManager: Remove all networks for app ApplicationInfo{4ca0643 io.github.firstagentdev.byezapret.test}
-11-29 01:44:36.937   661   815 V WifiScanRequestProxy: Clearing scan request timestamps for uid=10243, packageName=io.github.firstagentdev.byezapret.test
-11-29 01:44:36.937   661   815 I PasspointManager: No app ops listener found for io.github.firstagentdev.byezapret.test
-11-29 01:44:36.938  1441  1441 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=8d9a6dc4-3852-4777-9314-c9b52f41f566, generation=0)
-11-29 01:44:37.324  2906  2906 I RkpdBroadcast: Caught package_removed intent, waking up.
-11-29 01:44:37.325  2906  5803 I RkpdBroadcast: Deleted associated keys for uid: 10243
-11-29 01:44:37.339   661  1313 W system_server: Long monitor contention with owner binder:661_1A (2825) at android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String)(ActivityManagerService.java:14563) waiters=2 in void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int) for 134ms
-11-29 01:44:37.339   661  1313 I dvm_lock_sample: [system_server,0,binder:661_E,134,ActivityManagerService.java,14869,void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int),-,14563,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),26]
-11-29 01:44:37.343   921   968 D Bubbles : BubbleData.removeBubblesWithPackageName() package=io.github.firstagentdev.byezapret.test
-11-29 01:44:37.344   921   968 W Looper  : Drained
-11-29 01:44:37.344   921   968 W Looper  : Slow dispatch took 66ms wmshell.main app=com.android.systemui main=false group=FOREGROUND h=android.content.pm.LauncherApps$CallbackMessageHandler c=null m=2
-11-29 01:44:37.344   921   968 W Looper  : Slow delivery took 66ms wmshell.main app=com.android.systemui main=false group=FOREGROUND h=android.content.pm.LauncherApps$CallbackMessageHandler c=null m=2
-11-29 01:44:37.347  1441  1574 D WM-GreedyScheduler: Ignoring {WorkSpec: 6cc9f162-5c69-422d-8f36-a5ab9e036f1e}. Requires device idle.
-11-29 01:44:37.347  1441  1574 D WM-GreedyScheduler: Ignoring {WorkSpec: bae90cf2-7f04-4a2b-87a0-890afb934885}. Requires device idle.
-11-29 01:44:37.595  1442  1642 I AiAiEcho: [pnb-agg] Reload pnb aggregation on events deleted
-11-29 01:44:37.596  1442  1642 I AiAiEcho: [pnb-agg] pnb aggregation disabled.
-11-29 01:44:37.671   661   897 I dvm_lock_sample: [system_server,1,binder:661_5,279,ActivityManagerService.java,14557,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),,0,null,55]
-11-29 01:44:37.676  1643  5782 W RWIPackageIntentOps: Registries cleared for package: io.github.firstagentdev.byezapret
-11-29 01:44:37.691   661  3604 W system_server: Long monitor contention with owner binder:661_E (1313) at android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String)(ActivityManagerService.java:14563) waiters=4 in void com.android.server.am.BroadcastController.finishReceiver(android.os.IBinder, int, java.lang.String, android.os.Bundle, boolean, int) for 127ms
-11-29 01:44:37.691   661  3604 I dvm_lock_sample: [system_server,0,binder:661_1C,127,BroadcastController.java,1898,void com.android.server.am.BroadcastController.finishReceiver(android.os.IBinder, int, java.lang.String, android.os.Bundle, boolean, int),ActivityManagerService.java,14563,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),25]
-11-29 01:44:37.713   661  1842 I dvm_lock_sample: [system_server,1,binder:661_17,340,ActivityManagerService.java,14557,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),,0,null,68]
-11-29 01:44:37.719  1643  5810 W SQLiteLog: (28) double-quoted string literal: "io.github.firstagentdev.byezapret"
-11-29 01:44:37.721   661   696 I dvm_lock_sample: [system_server,0,android.bg,329,ActivityManagerService.java,14830,boolean com.android.server.am.ActivityManagerService.unbindService(android.app.IServiceConnection),,0,null,65]
-11-29 01:44:37.728  5795  5800 I VirtualizationService: virtualizationservice::aidl: ignoring packageRemoved(user_id=0, app_id=10243)
-11-29 01:44:37.741  1441  1574 D WM-GreedyScheduler: Cancelling work ID 7fe6d4a1-3b22-458f-a31c-1af1c4e35b64
-11-29 01:44:38.108  1442  1902 I dvm_lock_sample: [com.google.android.as,0,aiai-vc-0,448,PG,1,java.lang.Object iin.b(),-,48,java.lang.Object iin.b(),89]
-11-29 01:44:38.322   661  1313 I sysui_multi_action: [757,1721,758,4,908,com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiAugmentedAutofillService,1722,3]
-11-29 01:44:38.323   661  1192 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10210, SourcePkg: null, TargetUid: 10210, TargetPkg: com.google.android.gms
-11-29 01:44:38.335  1258  5786 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_REMOVED [CONTEXT service_id=17 ]
-11-29 01:44:38.337  1258  5786 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_REMOVED [CONTEXT service_id=17 ]
+<diagnostic excerpt truncated; 12254 characters omitted>
+t[], java.util.function.BiFunction, android.os.Bundle)(ActivityManagerService.java:18317) waiters=2 in void com.android.server.am.BroadcastController.finishReceiver(android.os.IBinder, int, java.lang.String, android.os.Bundle, boolean, int) for 139ms
+11-29 01:59:21.142   661   795 I CredentialManager: updateProvidersWhenPackageRemoved
+11-29 01:59:21.143   661  3182 I dvm_lock_sample: [system_server,0,binder:661_1B,139,BroadcastController.java,1898,void com.android.server.am.BroadcastController.finishReceiver(android.os.IBinder, int, java.lang.String, android.os.Bundle, boolean, int),ActivityManagerService.java,18317,int com.android.server.am.ActivityManagerService$LocalService.broadcastIntent(android.content.Intent, android.content.IIntentReceiver, java.lang.String[], boolean, int, int[], java.util.function.BiFunction, android.os.Bundle),27]
+11-29 01:59:21.143   661  1561 W HealthConnectTrackerManagerImpl: No step sensor found. Aborting initialization.
+11-29 01:59:21.143   661  1561 E HCPackageInfoUtils: NameNotFoundException for io.github.firstagentdev.byezapret.test
+11-29 01:59:21.147  1441  1441 D WM-Processor: Processor c9f62e12-1173-434f-80fb-1ebff287a880 executed; reschedule = false
+11-29 01:59:21.148  1441  1441 D WM-SystemJobService: c9f62e12-1173-434f-80fb-1ebff287a880 executed on JobScheduler
+11-29 01:59:21.152   661  1189 W system_server: Long monitor contention with owner PackageManager (724) at int com.android.server.am.ActivityManagerService$LocalService.broadcastIntent(android.content.Intent, android.content.IIntentReceiver, java.lang.String[], boolean, int, int[], java.util.function.BiFunction, android.os.Bundle)(ActivityManagerService.java:18317) waiters=1 in boolean com.android.server.am.ActivityManagerService.stopServiceToken(android.content.ComponentName, android.os.IBinder, int) for 147ms
+11-29 01:59:21.152   661  1189 I dvm_lock_sample: [system_server,1,binder:661_A,147,ActivityManagerService.java,14635,boolean com.android.server.am.ActivityManagerService.stopServiceToken(android.content.ComponentName, android.os.IBinder, int),-,18317,int com.android.server.am.ActivityManagerService$LocalService.broadcastIntent(android.content.Intent, android.content.IIntentReceiver, java.lang.String[], boolean, int, int[], java.util.function.BiFunction, android.os.Bundle),29]
+11-29 01:59:21.153   440   471 I netd    : tetherGetStats() -> {[]} <0.59ms>
+11-29 01:59:21.176   661   688 I CDM_CompanionExemptionProcessor: Removing package io.github.firstagentdev.byezapret.test from exemption store.
+11-29 01:59:21.196   661   815 D WifiService: Remove settings for package:io.github.firstagentdev.byezapret.test
+11-29 01:59:21.196   661   815 D WifiConfigManager: Remove all networks for app ApplicationInfo{9dd359e io.github.firstagentdev.byezapret.test}
+11-29 01:59:21.196   661   815 V WifiScanRequestProxy: Clearing scan request timestamps for uid=10247, packageName=io.github.firstagentdev.byezapret.test
+11-29 01:59:21.196   661   815 I PasspointManager: No app ops listener found for io.github.firstagentdev.byezapret.test
+11-29 01:59:21.197  1051  1105 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=9 windowingMode=0 user=0 lastActiveTime=34801] null, [id=29 windowingMode=1 user=0 lastActiveTime=5102641] null]
+11-29 01:59:21.379   661   661 W Looper  : Slow delivery took 553ms main app=system_server main=true group=FOREGROUND h=android.app.ActivityThread$H c=android.app.LoadedApk$ServiceDispatcher$RunConnection@7f5d25f m=0
+11-29 01:59:21.382   661   661 W JobScheduler: Job didn't exist in JobStore: fb9e28 {androidx.work.systemjobscheduler} #u0a219/22 #MediaServiceV2#@androidx.work.systemjobscheduler@com.google.android.providers.media.module/androidx.work.impl.background.systemjob.SystemJobService
+11-29 01:59:21.395   661  1842 I dvm_lock_sample: [system_server,0,binder:661_17,34,ActivityManagerService.java,14869,void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int),-,14563,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),6]
+11-29 01:59:21.428  1441  1574 W JobInfo : Requested important-while-foreground flag for job23 is ignored and takes no effect
+11-29 01:59:21.428  1441  1574 D WM-SystemJobScheduler: Scheduling work ID 92d463f1-2e9d-4b75-bf81-9b2cc86abbc2Job ID 23
+11-29 01:59:21.517  1258  6709 I ProximityAuth: [RecentAppsMediator] Package removed: (user=UserHandle{0}) io.github.firstagentdev.byezapret.test
+11-29 01:59:21.519  1643  6695 W RWIPackageIntentOps: Registries cleared for package: io.github.firstagentdev.byezapret.test
+11-29 01:59:21.521   661  1515 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10210, SourcePkg: null, TargetUid: 10210, TargetPkg: com.google.android.gms
+11-29 01:59:21.523  1441  1574 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=92d463f1-2e9d-4b75-bf81-9b2cc86abbc2, tags={ com.android.providers.media.MediaServiceV2 } ]
+11-29 01:59:21.525  1441  1441 D WM-Processor: Processor 92d463f1-2e9d-4b75-bf81-9b2cc86abbc2 executed; reschedule = false
+11-29 01:59:21.608   661   661 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-29 01:59:21.609   661   661 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-29 01:59:21.611   661   680 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10210, SourcePkg: null, TargetUid: 10210, TargetPkg: com.google.android.gms
+11-29 01:59:21.612   661   661 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-29 01:59:21.612   661   661 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-29 01:59:21.653  1643  1643 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+11-29 01:59:21.653  1643  1643 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+11-29 01:59:21.668   661  2825 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10210, SourcePkg: null, TargetUid: 10210, TargetPkg: com.google.android.gms
+11-29 01:59:21.673  6725  6725 I VirtualizationService: virtualizationservice::maintenance: Failed to find a Secretkeeper instance; skipping secret management
+11-29 01:59:21.674  6725  6725 I libbinder.AidlLazyServiceRegistrar: Registering service android.system.virtualizationservice
+11-29 01:59:21.751   661  2531 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET, user: 0
+11-29 01:59:21.761   661  2531 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+11-29 01:59:21.778   661   680 I dvm_lock_sample: [system_server,0,binder:661_2,71,ActivityManagerService.java,14869,void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int),ProcessList.java,5929,android.util.Pair com.android.server.am.ProcessList.getNumForegroundServices(),14]
+11-29 01:59:21.779   661  1842 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10210, SourcePkg: null, TargetUid: 10210, TargetPkg: com.google.android.gms
+11-29 01:59:21.795  6725  6730 I VirtualizationService: virtualizationservice::aidl: ignoring packageRemoved(user_id=0, app_id=10247)
+11-29 01:59:21.823   453  3499 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 1383936
 
 $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys activity lastanr (exit 0)
 ACTIVITY MANAGER LAST ANR (dumpsys activity lastanr)
@@ -56,17 +56,17 @@ $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys window (e
       screenState=SCREEN_STATE_ON
       interactiveState=INTERACTIVE_STATE_AWAKE
     Looper state:
-  mImeParent=ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+  mImeParent=ActivityRecord{17402796 u0 com.android.settings/.Settings$VpnSettingsActivity t29}
   mRemoteInsetsControlTarget=RemoteInsetsControlTarget{192ace4 displayId=0 requestedVisibleTypes=503 animatingTypes=0}
-  mCurrentFocus=Window{634b949 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
-  mFocusedApp=ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+  mCurrentFocus=Window{b46faed u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+  mFocusedApp=ActivityRecord{17402796 u0 com.android.settings/.Settings$VpnSettingsActivity t29}
   mFixedRotationLaunchingApp=null
 
     isKeyguardShowing=false
     mTopGestureHost=Window{3ab43c7 u0 StatusBar}
-    mFocusedWindow=Window{634b949 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
-    mTopFullscreenOpaqueWindowState=Window{634b949 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
-    mSystemUiControllingWindow=Window{634b949 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+    mFocusedWindow=Window{b46faed u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mTopFullscreenOpaqueWindowState=Window{b46faed u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mSystemUiControllingWindow=Window{b46faed u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
 
   DisplayWindowSettingsProvider
     SettingsEntry{mWindowingMode=0, mUserRotationMode=null, mUserRotation=null, mForcedWidth=0, mForcedHeight=0, mForcedDensity=0, mForcedDensityRatio=0.0, mForcedScalingMode=null, mRemoveContentMode=0, mShouldShowWithInsecureKeyguard=null, mShouldShowSystemDecors=null, mIsHomeSupported=null, mShouldShowIme=null, mFixedToUserRotation=null, mIgnoreOrientationRequest=null, mIgnoreDisplayCutout=null, mDontMoveToTop=null, mForceAppsUniversalResizable=null, mCanStealTopFocus=null}
@@ -74,21 +74,21 @@ $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys window (e
 
 
 $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys activity activities (exit 0)
-      mLastPausedActivity: ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
-      isSleeping=false
-      topResumedActivity=ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
-      * Hist  #1: ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
-        packageName=com.google.android.apps.nexuslauncher processName=com.google.android.apps.nexuslauncher
+    mLastPausedActivity: ActivityRecord{17402796 u0 com.android.settings/.Settings$VpnSettingsActivity t29}
+    isSleeping=false
+    topResumedActivity=ActivityRecord{17402796 u0 com.android.settings/.Settings$VpnSettingsActivity t29}
+    * Hist  #0: ActivityRecord{17402796 u0 com.android.settings/.Settings$VpnSettingsActivity t29}
+      packageName=com.android.settings processName=com.android.settings
 
   Resumed activities in task display areas (from top to bottom):
-    Resumed: ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+    Resumed: ActivityRecord{17402796 u0 com.android.settings/.Settings$VpnSettingsActivity t29}
 
-  ResumedActivity: ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+  ResumedActivity: ActivityRecord{17402796 u0 com.android.settings/.Settings$VpnSettingsActivity t29}
 
 ActivityTaskSupervisor state:
 
 $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys input (exit 0)
-<diagnostic excerpt truncated; 1376 characters omitted>
+<diagnostic excerpt truncated; 1340 characters omitted>
 =65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = true }
     InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
     InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Y, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=ComponentData{mPackageName='com.google.android.youtube', mClassName='com.google.android.youtube.app.honeycomb.Shell$HomeActivity'}], allowCaptureByFocusedWindow = true }
@@ -136,8 +136,11 @@ $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys input (ex
       KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}
 
 $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys connectivity (exit 0)
-<diagnostic excerpt truncated; 34150 characters omitted>
-TRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|BLK
+<diagnostic excerpt truncated; 33316 characters omitted>
+Specifier: <android.net.MatchAllNetworkSpecifier@0> UnderlyingNetworks: Null] Needed by [21, 38, 84, 127, 29, 59, 31, 52, 111, 27, 119, 23, 101, 103, 35, 92, 1, 66, 90, 113, 43, 109, 45, 50, 64, 107, 146, 25, 121, 82, 62, 88]]
+
+mLegacyTypeTracker:
+  2026-11-29T00:56:02.991987 - RELEASE uid/pid:10159/1919 activeRequest: 164 callbackRequest: 163 [NetworkRequest [ REQUEST id=164, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|BLK
   2026-11-29T00:56:02.454201 - REGISTER uid/pid:10159/1919 activeRequest: null callbackRequest: 163 [NetworkRequest [ REQUEST id=164, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOST|NC|BLK
   2026-11-29T00:44:35.658304 - RELEASE uid/pid:10207/1060 activeRequest: null callbackRequest: 162 [NetworkRequest [ LISTEN id=162, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10207 RequestorUid: 10207 RequestorPkg: com.google.android.ext.services MatchNonThreadLocalNetworks UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|NC
   2026-11-29T00:44:35.653869 - REGISTER uid/pid:10207/1060 activeRequest: null callbackRequest: 162 [NetworkRequest [ LISTEN id=162, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10207 RequestorUid: 10207 RequestorPkg: com.google.android.ext.services MatchNonThreadLocalNetworks UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|NC
@@ -154,7 +157,7 @@ TRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUi
   2026-11-29T00:35:39.975961 - RELEASE uid/pid:10159/1919 activeRequest: 141 callbackRequest: 140 [NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|BLK
   2026-11-29T00:35:38.741582 - RELEASE uid/pid:10210/1643 activeRequest: null callbackRequest: 132 [NetworkRequest [ LISTEN id=132, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10210 RequestorUid: 10210 RequestorPkg: com.google.android.gms MatchNonThreadLocalNetworks UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL
   2026-11-29T00:35:38.411944 - REGISTER uid/pid:10159/1919 activeRequest: null callbackRequest: 147 [NetworkRequest [ LISTEN id=147, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOSING|LOST|NC
-  2026-11-29T00:35:38.407395 - REGISTER uid/pid:10159/1919 activeRequest: null callbackRequest: 145 [NetworkRequest [ REQUEST id=146, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOST|NC|LP
+
 Multicast routing supported: true
 Background firewall chain enabled: true
 IngressToVpnAddressFiltering: true
@@ -185,13 +188,13 @@ fec0::/64 dev wlan0 table 1000000016 proto static metric 1024 pref medium
 fe80::/64 dev dummy0 table 1002 proto kernel metric 256 pref medium
 default dev dummy0 table 1002 proto static metric 1024 pref medium
 fe80::/64 dev eth0 table 1015 proto kernel metric 256 pref medium
-fec0::/64 dev eth0 table 1015 proto kernel metric 256 expires 86146sec pref medium
-default via fe80::2 dev eth0 table 1015 proto ra metric 1024 expires 1546sec hoplimit 64 pref medium
+fec0::/64 dev eth0 table 1015 proto kernel metric 256 expires 86371sec pref medium
+default via fe80::2 dev eth0 table 1015 proto ra metric 1024 expires 1771sec hoplimit 64 pref medium
 fe80::/64 dev wlan0 table 1016 proto kernel metric 256 pref medium
 fe80::/64 dev wlan0 table 1016 proto static metric 1024 pref medium
-fec0::/64 dev wlan0 table 1016 proto kernel metric 256 expires 86137sec pref medium
+fec0::/64 dev wlan0 table 1016 proto kernel metric 256 expires 86376sec pref medium
 fec0::/64 dev wlan0 table 1016 proto static metric 1024 pref medium
-default via fe80::2 dev wlan0 table 1016 proto ra metric 1024 expires 1537sec hoplimit 64 pref medium
+default via fe80::2 dev wlan0 table 1016 proto ra metric 1024 expires 1776sec hoplimit 64 pref medium
 local ::1 dev lo table local proto kernel metric 0 pref medium
 local fe80::5054:ff:fe12:3456 dev eth0 table local proto kernel metric 0 pref medium
 local fe80::9484:9eff:fe3a:b085 dev dummy0 table local proto kernel metric 0 pref medium
@@ -213,6 +216,6 @@ cat: /proc/pressure/memory: Permission denied
 
 
 $ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell cat /proc/pressure/io (exit 0)
-some avg10=5.50 avg60=1.87 avg300=0.51 total=19132656
-full avg10=0.39 avg60=0.16 avg300=0.04 total=2941954
+some avg10=3.51 avg60=1.41 avg300=0.42 total=20753002
+full avg10=0.03 avg60=0.03 avg300=0.00 total=3144514
 

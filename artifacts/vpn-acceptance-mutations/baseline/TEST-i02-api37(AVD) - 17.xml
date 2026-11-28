@@ -1,17 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-28T21:44:34" hostname="localhost">
-  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="8.623" timestamp="2026-11-28T21:44:34" hostname="localhost">
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-28T21:59:19" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="20.924" timestamp="2026-11-28T21:59:19" hostname="localhost">
     <properties>
       <property name="device" value="emulator-5554" />
     </properties>
-    <testcase name="startHevVpnExcludeTelegramAndRelayAndRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="8.623">
-      <failure>java.lang.AssertionError: Fixture connection must not fail expected:&lt;null&gt; but was:&lt;SocketException:Connection reset&gt;
+    <testcase name="startHevVpnExcludeTelegramAndRelayAndRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="20.924">
+      <failure>java.lang.AssertionError: Stopping Proxy must release the independent SOCKS listener
 	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.runTestUidHttpProbe(DpiVpnAcceptanceTest.kt:320)
-	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.runTestUidHttpProbe$default(DpiVpnAcceptanceTest.kt:280)
-	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnExcludeTelegramAndRelayAndRevoke(DpiVpnAcceptanceTest.kt:125)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnExcludeTelegramAndRelayAndRevoke(DpiVpnAcceptanceTest.kt:170)
 </failure>
     </testcase>
   </testsuite>
