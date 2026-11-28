@@ -191,8 +191,11 @@ public final class VpnTrafficProbeActivity extends Activity {
     }
 
     private void publishResult(Bundle result) {
+        // Instrumentation's receiver is registered under the target app context because
+        // it shares the target process. Address the response there; the actual HTTP socket
+        // above remains created by this test-APK Activity and its distinct UID.
         Intent response = new Intent(ACTION_RESULT)
-                .setPackage(getPackageName())
+                .setPackage(APP_PACKAGE)
                 .putExtras(result);
         sendBroadcast(response);
         runOnUiThread(this::finish);

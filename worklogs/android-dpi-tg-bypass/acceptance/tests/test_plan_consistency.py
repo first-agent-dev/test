@@ -155,9 +155,11 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("MAX_RESPONSE_BYTES = 16 * 1024", probe)
         self.assertIn("worker.shutdownNow()", probe)
         self.assertIn("socket.close()", probe)
-        self.assertIn("setPackage(getPackageName())", probe, "return only to the waiting androidTest-package receiver")
-        self.assertIn("testContext.registerReceiver(receiver, filter", test_source)
-        self.assertIn("testContext.unregisterReceiver(receiver)", test_source)
+        self.assertIn("setPackage(APP_PACKAGE)", probe, "return results to the target-process instrumentation receiver")
+        self.assertIn("instrumentation.targetContext", test_source)
+        self.assertIn("resultContext.registerReceiver(receiver, filter", test_source)
+        self.assertIn("resultContext.unregisterReceiver(receiver)", test_source)
+        self.assertIn("testContext", test_source, "the probe component and UID remain the test APK")
 
     def test_android_runner_e2e_is_planned_and_wired(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")

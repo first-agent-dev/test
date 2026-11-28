@@ -257,6 +257,10 @@ class DpiVpnAcceptanceTest {
         assertTrue("Probe path must be allowlisted", path == "/vpn-check" || path == "/not-vpn-check")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val testContext = instrumentation.context
+        // Instrumentation runs in the target app process, so register the result receiver
+        // with the target package context. The socket itself still runs only in the
+        // separately launched test-APK Activity/UID below.
+        val resultContext = instrumentation.targetContext
         val requestId = java.util.UUID.randomUUID().toString()
         val result = AtomicReference<Bundle?>()
         val completed = CountDownLatch(1)
@@ -269,10 +273,10 @@ class DpiVpnAcceptanceTest {
         }
         val filter = IntentFilter(VpnTrafficProbeActivity.ACTION_RESULT)
         if (Build.VERSION.SDK_INT >= 33) {
-            testContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            resultContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
         } else {
             @Suppress("DEPRECATION")
-            testContext.registerReceiver(receiver, filter)
+            resultContext.registerReceiver(receiver, filter)
         }
         try {
             val component = android.content.ComponentName(testContext, VpnTrafficProbeActivity::class.java).flattenToString()
@@ -292,7 +296,7 @@ class DpiVpnAcceptanceTest {
                 data!!.getString(VpnTrafficProbeActivity.EXTRA_ERROR))
             return data
         } finally {
-            testContext.unregisterReceiver(receiver)
+            resultContext.unregisterReceiver(receiver)
         }
     }
 
