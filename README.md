@@ -38,7 +38,7 @@ python -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -
 .\gradlew.bat --no-daemon :app:lintDebug :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
 ```
 
-The Gradle wrapper downloads the pinned Gradle distribution on first use, so a system-wide Gradle installation is not needed. Debug APK: `app\build\outputs\apk\debug\app-debug.apk`. Android reports are under `app\build\reports` and `app\build\outputs\androidTest-results`. The full strict Android acceptance scripts additionally need a running API 37 emulator, `adb`, Python, and Bash/Unix command-line tools.
+The Gradle wrapper downloads the pinned Gradle distribution on first use, so a system-wide Gradle installation is not needed. Once an API 37 emulator is booted and visible in `adb devices -l`, run `python .github/scripts/run_vpn_acceptance_mutations.py`; it automatically selects `gradlew.bat` on Windows and performs the baseline before mutation gates. Debug APK: `app\build\outputs\apk\debug\app-debug.apk`. Android reports are under `app\build\reports` and `app\build\outputs\androidTest-results`. The full strict Android acceptance script additionally needs Bash/Unix command-line tools; it prefers installed Gradle if present and otherwise uses the repository wrapper.
 
 ## Current status
 

@@ -28,6 +28,14 @@ readonly Q29_DIAGNOSTIC_SELECTORS=(
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly REPOSITORY_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+if command -v gradle >/dev/null 2>&1; then
+  readonly GRADLE_EXECUTABLE="$(command -v gradle)"
+elif [[ -x "$REPOSITORY_ROOT/gradlew" ]]; then
+  readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/gradlew"
+else
+  echo "::error::Gradle not found and repository wrapper is not executable"
+  exit 127
+fi
 readonly VPN_FIXTURE_READY="artifacts/vpn-http-fixture.ready"
 readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
 readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
@@ -160,7 +168,7 @@ capture_window_focus_diagnostics() {
 selector_csv=$(IFS=,; printf '%s' "${selected_selectors[*]}")
 selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
 test_started_at=$SECONDS
-if timeout --signal=TERM --kill-after=30s 25m gradle --no-daemon :app:connectedDebugAndroidTest "$selector_argument" > "$GRADLE_LOG_FILE" 2>&1; then
+if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest "$selector_argument" > "$GRADLE_LOG_FILE" 2>&1; then
   cat "$GRADLE_LOG_FILE"
   gradle_status=0
 else

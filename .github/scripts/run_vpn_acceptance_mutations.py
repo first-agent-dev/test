@@ -128,6 +128,23 @@ PACKAGE_QUERY_TIMEOUT_SECONDS = 30
 APP_UNINSTALL_TIMEOUT_SECONDS = 60
 ADB_POLL_INTERVAL_SECONDS = 0.5
 DEVICE_DIAGNOSTIC_TIMEOUT_SECONDS = 8
+
+
+def default_gradle_command(root: Path, platform: str | None = None) -> list[str]:
+    """Prefer the repository-pinned wrapper; fall back to system Gradle for legacy checkouts."""
+    current_platform = os.name if platform is None else platform
+    wrapper = root / ("gradlew.bat" if current_platform == "nt" else "gradlew")
+    if wrapper.is_file():
+        return [str(wrapper)]
+    return ["gradle"]
+
+
+def subprocess_invocation(command: Sequence[str], platform: str | None = None) -> tuple[Sequence[str], bool]:
+    """Run Windows batch wrappers through cmd.exe while keeping POSIX execution shell-free."""
+    current_platform = os.name if platform is None else platform
+    if current_platform == "nt" and command and command[0].lower().endswith((".bat", ".cmd")):
+        return [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", "call", *command], False
+    return command, False
 DEVICE_DIAGNOSTIC_CHARS_PER_SECTION = 8_000
 
 
@@ -391,14 +408,16 @@ def _run_command(
     with log_path.open("w", encoding="utf-8") as log:
         log.write("$ " + " ".join(command) + "\n")
         log.flush()
+        invocation, use_shell = subprocess_invocation(command)
         try:
             completed = subprocess.run(
-                command,
+                invocation,
                 cwd=root,
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 check=False,
                 timeout=timeout_seconds,
+                shell=use_shell,
             )
         except subprocess.TimeoutExpired as exc:
             raise MutationVerificationError(
@@ -589,11 +608,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     signal.signal(signal.SIGINT, _raise_on_termination)
     signal.signal(signal.SIGTERM, _raise_on_termination)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gradle", default="gradle", help="Gradle executable")
+    parser.add_argument("--gradle", default=None, help="Gradle executable (default: repository wrapper, else system Gradle)")
     parser.add_argument("--adb", default="adb", help="Android Debug Bridge executable")
     args = parser.parse_args(argv)
+    gradle_command = [args.gradle] if args.gradle else default_gradle_command(ROOT)
     try:
-        run_mutation_suite(ROOT, [args.gradle], [args.adb])
+        run_mutation_suite(ROOT, gradle_command, [args.adb])
     except KeyboardInterrupt as exc:
         print(f"::error title=VPN acceptance mutation verification::Interrupted after cleanup: {exc}", file=sys.stderr)
         return 130

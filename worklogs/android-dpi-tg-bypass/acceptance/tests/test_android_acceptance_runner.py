@@ -62,7 +62,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         full_cores = workflow.split("Run exact Android acceptance selectors", 1)[1].split("pre-emulator-launch-script:", 1)[0]
         self.assertIn("cores: 2", full_cores)
         self.assertNotIn("ram-size:", full_cores,
-                         "the 4096M profile failed to expose an ADB device; retain the previously booted default RAM")
+                         "the 4096M experiment booted but did not resolve SystemUI focus; avoid an unnecessary RAM override")
 
         helper = RUNNER.read_text(encoding="utf-8")
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
@@ -80,7 +80,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("capture_window_focus_diagnostics", helper)
         self.assertIn("capture_emulator_fixture_network_diagnostics", helper)
         self.assertIn("toybox nc -w 3 10.0.2.2 18080", helper)
-        self.assertIn("timeout --signal=TERM --kill-after=30s 25m gradle", helper)
+        self.assertIn("command -v gradle", helper)
+        self.assertIn('"$REPOSITORY_ROOT/gradlew"', helper)
+        self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
         self.assertIn("connectedDebugAndroidTest command wall time", helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
         self.assertIn("dumpsys window", helper)

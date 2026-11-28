@@ -55,6 +55,31 @@ class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
         if self.previous_step_summary is not None:
             os.environ["GITHUB_STEP_SUMMARY"] = self.previous_step_summary
 
+    def test_default_gradle_command_selects_repo_wrapper_for_each_platform(self) -> None:
+        windows_wrapper = self.root / "gradlew.bat"
+        windows_wrapper.write_text("@echo off\n", encoding="utf-8")
+        self.assertEqual(runner.default_gradle_command(self.root, "nt"), [str(windows_wrapper)])
+        windows_wrapper.unlink()
+
+        posix_wrapper = self.root / "gradlew"
+        posix_wrapper.write_text("#!/bin/sh\n", encoding="utf-8")
+        self.assertEqual(runner.default_gradle_command(self.root, "posix"), [str(posix_wrapper)])
+        posix_wrapper.unlink()
+        self.assertEqual(runner.default_gradle_command(self.root, "nt"), ["gradle"])
+
+    def test_windows_batch_wrapper_uses_cmd_shell_but_posix_stays_shell_free(self) -> None:
+        batch_path = r"C:\repo with spaces\gradlew.bat"
+        invocation, use_shell = runner.subprocess_invocation(
+            [batch_path, "--no-daemon", ":app:assembleDebug"], "nt"
+        )
+        self.assertFalse(use_shell)
+        self.assertEqual(invocation[:4], ["cmd.exe", "/d", "/c", "call"])
+        self.assertEqual(invocation[4], batch_path)
+
+        invocation, use_shell = runner.subprocess_invocation(["./gradlew", ":app:assembleDebug"], "posix")
+        self.assertFalse(use_shell)
+        self.assertEqual(invocation, ["./gradlew", ":app:assembleDebug"])
+
     def _write_fake_gradle(self) -> None:
         script = f'''#!/usr/bin/env python3
 import os

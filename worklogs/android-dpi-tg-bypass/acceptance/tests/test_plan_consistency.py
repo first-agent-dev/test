@@ -265,7 +265,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn(":app:clean :app:assembleDebug :app:assembleDebugAndroidTest", api_job)
         self.assertIn("cores: 2", api_job, "keep the boot-observed two-core emulator profile")
         self.assertNotIn("ram-size:", api_job,
-                         "the exact 4096M profile did not reach ADB; retain the previously booted default RAM")
+                         "the 4096M experiment booted but did not resolve SystemUI focus; avoid an unnecessary RAM override")
         mutation_runner = (ROOT / ".github" / "scripts" / "run_vpn_acceptance_mutations.py").read_text(encoding="utf-8")
         self.assertNotIn(":app:clean", mutation_runner, "per-phase clean rebuilds native HEV while the UI emulator is running")
         self.assertIn("tracked outputs between phases", mutation_runner)
@@ -279,7 +279,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "HEV runtime mutation gate is already recorded in ledger E194")
         self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
         runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
-        self.assertIn("gradle --no-daemon :app:connectedDebugAndroidTest", runner)
+        self.assertIn('"$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest', runner)
         self.assertNotIn("--tests", runner, "Gradle --tests is not an instrumentation-task selector")
         self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=", runner)
         methods = (
