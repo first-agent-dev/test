@@ -1,0 +1,52 @@
+{
+  "buildFiles": [
+    "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+    "D:\\Github\\test\\app\\src\\main\\cpp\\hev\\CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "D:\\Android\\Sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+      "-C",
+      "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "D:\\Android\\Sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+    "-C",
+    "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "hev_task_system::@68303198451090498c2f": {
+      "artifactName": "hev_task_system",
+      "abi": "arm64-v8a",
+      "output": "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a\\hev\\libhev_task_system.a",
+      "runtimeFiles": []
+    },
+    "hev_lwip::@68303198451090498c2f": {
+      "artifactName": "hev_lwip",
+      "abi": "arm64-v8a",
+      "output": "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a\\hev\\libhev_lwip.a",
+      "runtimeFiles": []
+    },
+    "hev_socks5_tunnel::@68303198451090498c2f": {
+      "artifactName": "hev_socks5_tunnel",
+      "abi": "arm64-v8a",
+      "output": "D:\\Github\\test\\app\\build\\intermediates\\cxx\\Debug\\5b4h5ji4\\obj\\arm64-v8a\\libhev_socks5_tunnel.so",
+      "runtimeFiles": []
+    },
+    "byedpi::@6890427a1f51a3e7e1df": {
+      "artifactName": "byedpi",
+      "abi": "arm64-v8a",
+      "output": "D:\\Github\\test\\app\\build\\intermediates\\cxx\\Debug\\5b4h5ji4\\obj\\arm64-v8a\\libbyedpi.so",
+      "runtimeFiles": []
+    },
+    "hev_yaml::@68303198451090498c2f": {
+      "artifactName": "hev_yaml",
+      "abi": "arm64-v8a",
+      "output": "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a\\hev\\libhev_yaml.a",
+      "runtimeFiles": []
+    }
+  }
+}

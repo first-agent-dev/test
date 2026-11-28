@@ -1,0 +1,115 @@
+{
+	"configurations" : 
+	[
+		{
+			"directories" : 
+			[
+				{
+					"build" : ".",
+					"childIndexes" : 
+					[
+						1
+					],
+					"jsonFile" : "directory-.-Debug-d0094a50bb2071803777.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.6.0"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0
+					]
+				},
+				{
+					"build" : "hev",
+					"jsonFile" : "directory-hev-Debug-21d32867b053c59aa4da.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.6.0"
+					},
+					"parentIndex" : 0,
+					"projectIndex" : 0,
+					"source" : "hev",
+					"targetIndexes" : 
+					[
+						1,
+						2,
+						3,
+						4
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"directoryIndexes" : 
+					[
+						0,
+						1
+					],
+					"name" : "byedpi_android",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "byedpi::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-byedpi-Debug-9d9b7e160c65d16a2f94.json",
+					"name" : "byedpi",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "hev_lwip::@68303198451090498c2f",
+					"jsonFile" : "target-hev_lwip-Debug-a4c8a811f661909f79ab.json",
+					"name" : "hev_lwip",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "hev_socks5_tunnel::@68303198451090498c2f",
+					"jsonFile" : "target-hev_socks5_tunnel-Debug-36c21f7123a121f7bd39.json",
+					"name" : "hev_socks5_tunnel",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "hev_task_system::@68303198451090498c2f",
+					"jsonFile" : "target-hev_task_system-Debug-0b539213ffc4150b30d1.json",
+					"name" : "hev_task_system",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "hev_yaml::@68303198451090498c2f",
+					"jsonFile" : "target-hev_yaml-Debug-0260046d98c9a5a94bff.json",
+					"name" : "hev_yaml",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "D:/Github/test/app/.cxx/Debug/5b4h5ji4/arm64-v8a",
+		"source" : "D:/Github/test/app/src/main/cpp"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 3
+	}
+}

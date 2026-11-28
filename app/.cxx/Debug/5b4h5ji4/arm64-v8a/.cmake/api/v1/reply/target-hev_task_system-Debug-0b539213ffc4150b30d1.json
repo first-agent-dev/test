@@ -1,0 +1,795 @@
+{
+	"archive" : {},
+	"artifacts" : 
+	[
+		{
+			"path" : "hev/libhev_task_system.a"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"target_compile_options",
+			"target_compile_definitions",
+			"target_include_directories"
+		],
+		"files" : 
+		[
+			"hev/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 23,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 40,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 0,
+				"line" : 29,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 25,
+				"parent" : 0
+			}
+		]
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -fno-limit-debug-info  -fPIC"
+				},
+				{
+					"backtrace" : 2,
+					"fragment" : "-fno-stack-clash-protection"
+				},
+				{
+					"backtrace" : 2,
+					"fragment" : "-fvisibility=hidden"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_MEMALLOC_SLICE_ALIGN=16"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_MEMALLOC_SLICE_MAX_COUNT=1000"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_MEMALLOC_SLICE_MAX_SIZE=4096"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_SCHED_CLOCK=CLOCK_NONE"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_SCHED_IO_POLL_INTERVAL=50000"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_STACK_BACKEND=STACK_MMAP"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_STACK_OVERFLOW_DETECTION=1"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "ENABLE_IO_SPLICE_SYSCALL"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "ENABLE_STACK_OVERFLOW_DETECTION"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 4,
+					"path" : "D:/Github/test/app/src/main/cpp/hev/third-part/hev-task-system/src"
+				},
+				{
+					"backtrace" : 4,
+					"path" : "D:/Github/test/app/src/main/cpp/hev/third-part/hev-task-system/include"
+				}
+			],
+			"language" : "ASM",
+			"sourceIndexes" : 
+			[
+				0,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16,
+				17,
+				20,
+				21,
+				33
+			],
+			"sysroot" : 
+			{
+				"path" : "D:/Android/Sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/windows-x86_64/sysroot"
+			}
+		},
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -fno-limit-debug-info  -fPIC"
+				},
+				{
+					"backtrace" : 2,
+					"fragment" : "-fno-stack-clash-protection"
+				},
+				{
+					"backtrace" : 2,
+					"fragment" : "-fvisibility=hidden"
+				},
+				{
+					"fragment" : "-std=gnu11"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_MEMALLOC_SLICE_ALIGN=16"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_MEMALLOC_SLICE_MAX_COUNT=1000"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_MEMALLOC_SLICE_MAX_SIZE=4096"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_SCHED_CLOCK=CLOCK_NONE"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_SCHED_IO_POLL_INTERVAL=50000"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_STACK_BACKEND=STACK_MMAP"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "CONFIG_STACK_OVERFLOW_DETECTION=1"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "ENABLE_IO_SPLICE_SYSCALL"
+				},
+				{
+					"backtrace" : 3,
+					"define" : "ENABLE_STACK_OVERFLOW_DETECTION"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 4,
+					"path" : "D:/Github/test/app/src/main/cpp/hev/third-part/hev-task-system/src"
+				},
+				{
+					"backtrace" : 4,
+					"path" : "D:/Github/test/app/src/main/cpp/hev/third-part/hev-task-system/include"
+				}
+			],
+			"language" : "C",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					1
+				],
+				"standard" : "11"
+			},
+			"sourceIndexes" : 
+			[
+				1,
+				18,
+				19,
+				22,
+				23,
+				24,
+				25,
+				26,
+				27,
+				28,
+				29,
+				30,
+				31,
+				32,
+				34,
+				35,
+				36,
+				37,
+				38,
+				39,
+				40,
+				41,
+				42,
+				43,
+				44,
+				45,
+				46,
+				47,
+				48,
+				49,
+				50,
+				51,
+				52,
+				53,
+				54,
+				55,
+				56,
+				57,
+				58,
+				59,
+				60,
+				61,
+				62,
+				63,
+				64,
+				65,
+				66,
+				67,
+				68
+			],
+			"sysroot" : 
+			{
+				"path" : "D:/Android/Sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/windows-x86_64/sysroot"
+			}
+		}
+	],
+	"id" : "hev_task_system::@68303198451090498c2f",
+	"name" : "hev_task_system",
+	"nameOnDisk" : "libhev_task_system.a",
+	"paths" : 
+	{
+		"build" : "hev",
+		"source" : "hev"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "",
+			"sourceIndexes" : 
+			[
+				0,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16,
+				17,
+				20,
+				21,
+				33
+			]
+		},
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				1,
+				18,
+				19,
+				22,
+				23,
+				24,
+				25,
+				26,
+				27,
+				28,
+				29,
+				30,
+				31,
+				32,
+				34,
+				35,
+				36,
+				37,
+				38,
+				39,
+				40,
+				41,
+				42,
+				43,
+				44,
+				45,
+				46,
+				47,
+				48,
+				49,
+				50,
+				51,
+				52,
+				53,
+				54,
+				55,
+				56,
+				57,
+				58,
+				59,
+				60,
+				61,
+				62,
+				63,
+				64,
+				65,
+				66,
+				67,
+				68
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/arc/hev-task-execute-arc32.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/arch/arm/hev-task-arch-aarch64.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/arm/hev-task-execute-aarch64.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/arm/hev-task-execute-arm.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/loong/hev-task-execute-la32.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/loong/hev-task-execute-la64.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/m68k/hev-task-execute-m68k.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/microblaze/hev-task-execute-microblaze.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/mips/hev-task-execute-mips32.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/mips/hev-task-execute-mips64.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/openrisc/hev-task-execute-or1k.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/ppc/hev-task-execute-ppc32.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/ppc/hev-task-execute-ppc64.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/riscv/hev-task-execute-riscv32.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/riscv/hev-task-execute-riscv64.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/s390/hev-task-execute-s390x.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/sh/hev-task-execute-sh.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/sw64/hev-task-execute-sw64.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/arch/x86/hev-task-arch-x86.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/arch/x86/hev-task-arch-x86_64.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/x86/hev-task-execute-x86.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/arch/x86/hev-task-execute-x86_64.s",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/aide/hev-task-aide.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/core/hev-task-system-schedule.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/core/hev-task-system.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/io/hev-task-io-reactor-epoll.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/io/hev-task-io-reactor-iocp.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/io/hev-task-io-reactor-kqueue.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/itc/hev-task-channel-select.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/itc/hev-task-channel.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/sync/hev-task-cond.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/sync/hev-task-mutex.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/task/hev-task-call.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "hev/third-part/hev-task-system/src/kern/task/hev-task-execute.S",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/task/hev-task-executer.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/task/hev-task-stack-heap.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/task/hev-task-stack-mmap.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/task/hev-task-stack.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/task/hev-task.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/kern/time/hev-task-timer.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/dns/hev-task-dns-proxy.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/dns/hev-task-dns.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/io/basic/hev-task-io.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/io/buffer/hev-circular-buffer.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/io/pipe/hev-task-io-pipe.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/io/poll/hev-task-io-poll.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/io/socket/hev-task-io-socket.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/list/hev-list.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/misc/hev-debugger.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/misc/hev-task-stack-detector.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/object/hev-object-atomic.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/object/hev-object.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/rbtree/hev-rbtree-cached.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/lib/rbtree/hev-rbtree.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/mem/api/hev-memory-allocator-api.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/mem/base/hev-memory-allocator.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/mem/simple/hev-memory-allocator-simple.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/mem/slice/hev-memory-allocator-slice.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-errno.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-fd.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-fdio.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-msg.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-netdb.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-poll.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-socket.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-task-execute.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-thread.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys-time.c",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 1,
+			"path" : "hev/third-part/hev-task-system/src/sys/windows/hev-sys.c",
+			"sourceGroupIndex" : 1
+		}
+	],
+	"type" : "STATIC_LIBRARY"
+}

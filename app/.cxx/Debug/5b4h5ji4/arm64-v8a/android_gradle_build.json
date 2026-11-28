@@ -1,0 +1,64 @@
+{
+  "buildFiles": [
+    "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+    "D:\\Github\\test\\app\\src\\main\\cpp\\hev\\CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "D:\\Android\\Sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+      "-C",
+      "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "D:\\Android\\Sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+    "-C",
+    "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "byedpi::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "byedpi",
+      "output": "D:\\Github\\test\\app\\build\\intermediates\\cxx\\Debug\\5b4h5ji4\\obj\\arm64-v8a\\libbyedpi.so",
+      "runtimeFiles": []
+    },
+    "hev_lwip::@68303198451090498c2f": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "hev_lwip",
+      "output": "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a\\hev\\libhev_lwip.a"
+    },
+    "hev_socks5_tunnel::@68303198451090498c2f": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "hev_socks5_tunnel",
+      "output": "D:\\Github\\test\\app\\build\\intermediates\\cxx\\Debug\\5b4h5ji4\\obj\\arm64-v8a\\libhev_socks5_tunnel.so",
+      "runtimeFiles": []
+    },
+    "hev_task_system::@68303198451090498c2f": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "hev_task_system",
+      "output": "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a\\hev\\libhev_task_system.a"
+    },
+    "hev_yaml::@68303198451090498c2f": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "hev_yaml",
+      "output": "D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\arm64-v8a\\hev\\libhev_yaml.a"
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "D:\\Android\\Sdk\\ndk\\27.2.12479018\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+      "cppCompilerExecutable": "D:\\Android\\Sdk\\ndk\\27.2.12479018\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang++.exe"
+    }
+  },
+  "cFileExtensions": [
+    "c"
+  ],
+  "cppFileExtensions": []
+}

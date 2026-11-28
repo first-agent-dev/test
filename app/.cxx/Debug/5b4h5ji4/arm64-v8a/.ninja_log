@@ -1,0 +1,9 @@
+# ninja log v5
+2	332	0	D:/Github/test/app/.cxx/Debug/5b4h5ji4/arm64-v8a/CMakeFiles/cmake.verify_globs	2d7dff1f3789d14c
+5	703	8175996096757715	CMakeFiles/byedpi.dir/byedpi/conev.c.o	494aba1d18f372ad
+8	922	8175996097833838	CMakeFiles/byedpi.dir/byedpi/packets.c.o	c9697f45d3764e39
+17	927	8175996099326280	CMakeFiles/byedpi.dir/byedpi/mpool.c.o	b38a22d970a778ed
+11	1075	8175996099665902	CMakeFiles/byedpi.dir/byedpi/desync.c.o	a70eeee0ab440d93
+14	1147	8175996101391003	CMakeFiles/byedpi.dir/byedpi/proxy.c.o	ba2d68305d1b1fb5
+20	1192	8175996100201361	CMakeFiles/byedpi.dir/byedpi/extend.c.o	17385bdfe97996b7
+923	1234	8175996102445141	hev/CMakeFiles/hev_task_system.dir/third-part/hev-task-system/src/arch/arm/hev-task-arch-aarch64.c.o	7c32e9b6055e9a76
