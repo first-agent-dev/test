@@ -113,6 +113,12 @@ class PlanConsistency(unittest.TestCase):
             method = service.split(method_name, 1)[1].split("\n    private fun ", 1)[0]
             self.assertIn("startupGeneration++", method, method_name)
         self.assertIn("readinessExecutor.shutdownNow()", service)
+        revoke = service.split("override fun onRevoke()", 1)[1].split("override fun onDestroy()", 1)[0]
+        self.assertRegex(
+            revoke,
+            r"mainHandler\.post\s*\{\s*stopTunnel\(RESULT_STOPPED, null\)\s*\}",
+            "VpnService.onRevoke may run on a Binder thread; serialize cleanup onto the state-owning main looper",
+        )
 
     def test_vpn_ui_acceptance_launches_activity_before_espresso_assertions(self):
         vpn_test = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")

@@ -248,7 +248,11 @@ class VpnModeService : VpnService() {
     }
 
     override fun onRevoke() {
-        stopTunnel(RESULT_STOPPED, null)
+        // VpnService documents that this callback may arrive on a Binder thread.
+        // Keep all lifecycle state and descriptor ownership on the service main looper.
+        if (!mainHandler.post { stopTunnel(RESULT_STOPPED, null) }) {
+            Log.e(TAG, "Could not enqueue VPN revoke cleanup on the service main looper")
+        }
     }
 
     override fun onDestroy() {
