@@ -12,11 +12,11 @@ import normalize_avd_userdata_size as normalizer  # noqa: E402
 
 
 class AvdUserdataNormalizationTest(unittest.TestCase):
-    def test_collapses_duplicate_action_and_default_sizes_to_one_four_g_entry(self):
+    def test_collapses_duplicate_action_and_default_storage_and_ram_entries(self):
         with tempfile.TemporaryDirectory() as temporary:
             config = Path(temporary) / "config.ini"
             config.write_text(
-                "hw.cpu.ncore=4\ndisk.dataPartition.size=6G\n# keep this comment\ndisk.dataPartition.size=4G\nsdcard.size=512M\n",
+                "hw.cpu.ncore=4\nhw.ramSize=2G\ndisk.dataPartition.size=6G\n# keep this comment\ndisk.dataPartition.size=4G\nhw.ramSize=4096M\nsdcard.size=512M\n",
                 encoding="utf-8",
             )
 
@@ -28,6 +28,8 @@ class AvdUserdataNormalizationTest(unittest.TestCase):
             self.assertEqual(text.count("disk.dataPartition.size="), 1)
             self.assertIn("# keep this comment", text)
             self.assertIn("hw.cpu.ncore=4", text)
+            self.assertEqual(text.count("hw.ramSize="), 1)
+            self.assertIn("hw.ramSize=4096M", text)
             self.assertIn("sdcard.size=512M", text)
 
 

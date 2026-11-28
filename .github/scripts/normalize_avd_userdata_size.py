@@ -9,6 +9,7 @@ import tempfile
 
 KEY = "disk.dataPartition.size="
 SIZE = "4G"
+SINGLETON_KEYS = ("hw.ramSize=",)
 
 
 def normalize_config(config_path: Path, size: str = SIZE) -> tuple[list[str], list[str]]:
@@ -17,6 +18,15 @@ def normalize_config(config_path: Path, size: str = SIZE) -> tuple[list[str], li
     before = [line for line in lines if line.startswith(KEY)]
     retained = [line for line in lines if not line.startswith(KEY)]
     after = retained + [f"{KEY}{size}"]
+    # android-emulator-runner appends the selected ram-size to the template's
+    # default hw.ramSize, leaving conflicting duplicate values. Preserve the
+    # action's final value and remove earlier ones so the requested profile is
+    # unambiguous before QEMU reads config.ini.
+    for key in SINGLETON_KEYS:
+        entries = [line for line in after if line.startswith(key)]
+        if len(entries) > 1:
+            chosen = entries[-1]
+            after = [line for line in after if not line.startswith(key)] + [chosen]
     content = "\n".join(after) + "\n"
 
     mode = stat.S_IMODE(config_path.stat().st_mode)
@@ -46,11 +56,19 @@ def main() -> int:
         raise SystemExit(f"Expected exactly one AVD config under {avd_home}, found {len(configs)}")
 
     config_path = configs[0]
+    before_ram = [line for line in config_path.read_text(encoding="utf-8").splitlines()
+                  if line.startswith("hw.ramSize=")]
     before, after = normalize_config(config_path)
+    lines = config_path.read_text(encoding="utf-8").splitlines()
+    after_ram = [line for line in lines if line.startswith("hw.ramSize=")]
+    if len(after_ram) > 1:
+        raise RuntimeError(f"AVD RAM normalization failed: {after_ram}")
     report = (
-        f"AVD userdata config normalized: {config_path}\n"
+        f"AVD config normalized: {config_path}\n"
         f"Before disk.dataPartition.size entries: {', '.join(before) if before else '<none>'}\n"
         f"After disk.dataPartition.size entries: {', '.join(after)}\n"
+        f"Before hw.ramSize entries: {', '.join(before_ram) if before_ram else '<none>'}\n"
+        f"After hw.ramSize entries: {', '.join(after_ram) if after_ram else '<none>'}\n"
     )
     output_path = Path(os.environ.get("EMULATOR_DISK_CONFIG_DIAGNOSTICS_FILE", "artifacts/avd-disk-normalization.txt"))
     output_path.parent.mkdir(parents=True, exist_ok=True)

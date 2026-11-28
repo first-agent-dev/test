@@ -101,8 +101,12 @@ class PlanConsistency(unittest.TestCase):
         service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "VpnModeService.kt").read_text(encoding="utf-8")
         vpn_block = manifest.split('android:name=".VpnModeService"', 1)[1].split("</service>", 1)[0]
         self.assertIn('android:foregroundServiceType="systemExempted"', vpn_block)
+        self.assertIn('tools:ignore="ForegroundServicePermission"', vpn_block,
+                      "active VPN eligibility is not represented by this lint rule's exact-alarm heuristic")
         self.assertNotIn("PROPERTY_SPECIAL_USE_FGS_SUBTYPE", vpn_block)
         self.assertIn("android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED", manifest)
+        self.assertNotIn("android.permission.SCHEDULE_EXACT_ALARM", manifest)
+        self.assertNotIn("android.permission.USE_EXACT_ALARM", manifest)
         self.assertIn("ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED", service)
         proxy_block = manifest.split('android:name=".ByedpiEngineService"', 1)[1].split("</service>", 1)[0]
         self.assertIn('android:foregroundServiceType="specialUse"', proxy_block)
