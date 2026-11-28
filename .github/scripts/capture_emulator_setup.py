@@ -46,8 +46,8 @@ def main() -> int:
                 [
                     f"AVD config: {config_file}",
                     "disk.dataPartition.size entries: " + (", ".join(partition) if partition else "<none>"),
-                    "Relevant storage configuration:",
-                    *(line for line in lines if line.startswith(("disk.", "sdcard."))),
+                    "Relevant resource and storage configuration:",
+                    *(line for line in lines if line.startswith(("hw.cpu.", "hw.ramSize=", "vm.heapSize=", "disk.", "sdcard."))),
                 ]
             )
     else:

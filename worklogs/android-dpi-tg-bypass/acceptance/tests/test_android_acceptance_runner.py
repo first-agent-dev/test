@@ -57,7 +57,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
         self.assertIn("cores: 2", diagnostic_job)
         full_cores = workflow.split("Run exact Android acceptance selectors", 1)[1].split("pre-emulator-launch-script:", 1)[0]
-        self.assertIn("cores: 2", full_cores)
+        self.assertIn("cores: 4", full_cores)
+        self.assertIn("ram-size: 4096M", full_cores)
 
         helper = RUNNER.read_text(encoding="utf-8")
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")

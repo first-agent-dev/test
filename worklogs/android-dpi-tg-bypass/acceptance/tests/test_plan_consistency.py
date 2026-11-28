@@ -153,6 +153,21 @@ class PlanConsistency(unittest.TestCase):
             class_name, method_name = method.split(".", 1)
             self.assertIn(f'("dev.firstagent.androidbypass.acceptance.{class_name}", "{method_name}")', summarizer)
 
+    def test_api37_build_load_is_removed_from_emulator_runtime_path(self):
+        workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
+        api_job = workflow.split("  emulator-acceptance:", 1)[1].split("  q29-diagnostic:", 1)[0]
+        self.assertIn("Prebuild app and instrumentation APKs before emulator startup", api_job)
+        self.assertLess(
+            api_job.index("Prebuild app and instrumentation APKs before emulator startup"),
+            api_job.index("uses: reactivecircus/android-emulator-runner@"),
+        )
+        self.assertIn(":app:clean :app:assembleDebug :app:assembleDebugAndroidTest", api_job)
+        self.assertIn("cores: 4", api_job)
+        self.assertIn("ram-size: 4096M", api_job)
+        mutation_runner = (ROOT / ".github" / "scripts" / "run_vpn_acceptance_mutations.py").read_text(encoding="utf-8")
+        self.assertNotIn(":app:clean", mutation_runner, "per-phase clean rebuilds native HEV while the UI emulator is running")
+        self.assertIn("tracked outputs between phases", mutation_runner)
+
     def test_i02_android_workflow_uses_instrumentation_runner_filters(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn("script: bash .github/scripts/run_i02_hev_acceptance.sh", workflow)

@@ -59,7 +59,7 @@ import sys
 from pathlib import Path
 root = Path.cwd()
 if ":app:clean" in sys.argv:
-    raise SystemExit(0)
+    raise SystemExit("per-phase Gradle clean defeats the API job prebuild and is forbidden")
 from urllib.request import urlopen
 try:
     with urlopen("http://127.0.0.1:{runner.FIXTURE_PORT}/vpn-check", timeout=2) as response:
@@ -162,6 +162,8 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         self.assertTrue((phases / "vpn-producer-removed" / "TEST-fake.xml").exists())
         self.assertTrue((phases / "vpn-start-caller-bypassed" / "TEST-fake.xml").exists())
         self.assertTrue((phases / "restored" / "TEST-fake.xml").exists())
+        for phase in ("baseline", "vpn-producer-removed", "vpn-start-caller-bypassed", "restored"):
+            self.assertFalse((phases / phase / "clean.log").exists(), "phase must reuse build outputs after prebuild")
 
     def test_unrelated_failure_does_not_count_as_vpn_edge_kill(self) -> None:
         before_path = os.environ.get("VPN_MUTATION_WRONG_REASON")

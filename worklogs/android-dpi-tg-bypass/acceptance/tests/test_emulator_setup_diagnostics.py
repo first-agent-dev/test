@@ -19,7 +19,7 @@ class EmulatorSetupDiagnosticsTest(unittest.TestCase):
             config = avd_home / "test.avd" / "config.ini"
             config.parent.mkdir(parents=True)
             config.write_text(
-                "hw.cpu.ncore=4\ndisk.dataPartition.size=4G\nsdcard.size=512M\n",
+                "hw.cpu.ncore=4\nhw.ramSize=4096M\nvm.heapSize=512M\ndisk.dataPartition.size=4G\nsdcard.size=512M\n",
                 encoding="utf-8",
             )
             android_home = root / "sdk"
@@ -49,6 +49,8 @@ class EmulatorSetupDiagnosticsTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             report = diagnostics.read_text(encoding="utf-8")
             self.assertIn("disk.dataPartition.size=4G", report)
+            self.assertIn("hw.cpu.ncore=4", report)
+            self.assertIn("hw.ramSize=4096M", report)
             self.assertIn("Android emulator version test", report)
             self.assertIn("df -h", report)
             self.assertIn("no credentials or environment dump", report)

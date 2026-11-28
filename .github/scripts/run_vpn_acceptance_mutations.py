@@ -311,15 +311,10 @@ def _run_phase(
     _uninstall_app(root, adb)
     _clear_xml(root)
 
-    clean_status = _run_command(
-        root,
-        [*gradle, "--no-daemon", ":app:clean"],
-        phase_dir / "clean.log",
-        300,
-    )
-    if clean_status != 0:
-        raise MutationVerificationError(f"{phase}: Gradle clean failed with exit {clean_status}")
-
+    # Keep Gradle's tracked outputs between phases. The API job prebuilds the baseline
+    # APKs before booting the emulator; each source mutation is an input change that
+    # invalidates the corresponding compile/package tasks. Re-cleaning here needlessly
+    # rebuilds pinned native HEV for every phase while the AVD is serving UI tests.
     selector_arg = f"-Pandroid.testInstrumentationRunnerArguments.class={SELECTOR}"
     gradle_status = _run_command(
         root,
