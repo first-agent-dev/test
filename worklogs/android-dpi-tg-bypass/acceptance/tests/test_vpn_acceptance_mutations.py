@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
 import sys
 
@@ -20,6 +23,9 @@ class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
+        fixture_script = self.root / runner.FIXTURE_SCRIPT
+        fixture_script.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(runner.ROOT / runner.FIXTURE_SCRIPT, fixture_script)
         self.manifest = self.root / runner.MANIFEST
         self.activity = self.root / runner.ACTIVITY
         self.manifest.parent.mkdir(parents=True)
@@ -53,6 +59,13 @@ from pathlib import Path
 root = Path.cwd()
 if ":app:clean" in sys.argv:
     raise SystemExit(0)
+from urllib.request import urlopen
+try:
+    with urlopen("http://127.0.0.1:{runner.FIXTURE_PORT}/vpn-check", timeout=2) as response:
+        if response.status != 200 or response.read() != b"vpn-fixture-ok":
+            raise SystemExit("VPN fixture returned the wrong preflight response")
+except Exception as failure:
+    raise SystemExit("VPN HTTP fixture was not active during Android phase: " + str(failure))
 manifest = (root / {str(runner.MANIFEST)!r}).read_bytes()
 activity = (root / {str(runner.ACTIVITY)!r}).read_bytes()
 if {runner.MANIFEST_SERVICE!r} not in manifest:
@@ -98,11 +111,16 @@ raise SystemExit("unexpected fake adb command: " + " ".join(sys.argv[1:]))
     def _run(self) -> None:
         runner.run_mutation_suite(self.root, [str(self.gradle)], [str(self.adb)])
 
+    def _assert_fixture_stopped(self) -> None:
+        with self.assertRaises(urllib.error.URLError):
+            urllib.request.urlopen(f"http://127.0.0.1:{runner.FIXTURE_PORT}/vpn-check", timeout=0.5)
+
     def test_both_vpn_mutations_are_killed_and_sources_restored(self) -> None:
         self._run()
 
         self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
         self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
         phases = self.root / runner.ARTIFACT_DIR
         self.assertTrue((phases / "baseline" / "TEST-fake.xml").exists())
         self.assertTrue((phases / "vpn-producer-removed" / "TEST-fake.xml").exists())
@@ -123,6 +141,7 @@ raise SystemExit("unexpected fake adb command: " + " ".join(sys.argv[1:]))
 
         self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
         self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
 
     def test_missing_or_wrong_collected_case_fails_closed_and_restores_sources(self) -> None:
         self.gradle.write_text(
@@ -135,6 +154,7 @@ raise SystemExit("unexpected fake adb command: " + " ".join(sys.argv[1:]))
         with self.assertRaises(runner.MutationVerificationError):
             self._run()
         self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self._assert_fixture_stopped()
 
 
 if __name__ == "__main__":

@@ -7,15 +7,20 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Sequence
+from typing import BinaryIO, Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path("app/src/main/AndroidManifest.xml")
 ACTIVITY = Path("app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt")
 RESULTS_DIR = Path("app/build/outputs/androidTest-results/connected")
 ARTIFACT_DIR = Path("artifacts/vpn-acceptance-mutations")
+FIXTURE_SCRIPT = Path(".github/scripts/vpn_http_fixture.py")
+FIXTURE_PORT = 18080
 PACKAGE = "io.github.firstagentdev.byezapret"
 SELECTOR_CLASS = "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest"
 SELECTOR_METHOD = "startHevVpnExcludeTelegramAndRelayAndRevoke"
@@ -57,6 +62,59 @@ def _clear_xml(root: Path) -> None:
             report.unlink()
 
 
+def _start_fixture(root: Path, artifact_root: Path) -> tuple[subprocess.Popen[bytes], BinaryIO, Path]:
+    """Run the same deterministic host origin used by full API acceptance during every mutation phase."""
+    script = root / FIXTURE_SCRIPT
+    if not script.is_file():
+        raise MutationVerificationError(f"VPN HTTP fixture is missing: {FIXTURE_SCRIPT}")
+
+    ready_file = artifact_root / "vpn-http-fixture.ready"
+    ready_file.unlink(missing_ok=True)
+    log_file = artifact_root / "vpn-http-fixture.log"
+    log_stream = log_file.open("wb")
+    try:
+        process = subprocess.Popen(
+            [sys.executable, str(script), "--port", str(FIXTURE_PORT), "--ready-file", str(ready_file)],
+            cwd=root,
+            stdout=log_stream,
+            stderr=subprocess.STDOUT,
+        )
+    except OSError:
+        log_stream.close()
+        raise
+
+    deadline = time.monotonic() + 10
+    try:
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise MutationVerificationError(
+                    f"VPN HTTP fixture exited before becoming ready (exit {process.returncode})"
+                )
+            if ready_file.is_file():
+                with urllib.request.urlopen(f"http://127.0.0.1:{FIXTURE_PORT}/vpn-check", timeout=2) as response:
+                    if response.status != 200 or response.read() != b"vpn-fixture-ok":
+                        raise MutationVerificationError("VPN HTTP fixture failed its deterministic host preflight")
+                print(f"PASS VPN HTTP fixture: host preflight on port {FIXTURE_PORT}")
+                return process, log_stream, ready_file
+            time.sleep(0.1)
+        raise MutationVerificationError("VPN HTTP fixture did not become ready within 10 seconds")
+    except BaseException:
+        _stop_fixture(process, log_stream, ready_file)
+        raise
+
+
+def _stop_fixture(process: subprocess.Popen[bytes], log_stream: BinaryIO, ready_file: Path) -> None:
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+    ready_file.unlink(missing_ok=True)
+    log_stream.close()
+
+
 def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
     """Remove prior VPN consent and app state so every phase exercises a fresh install."""
     path_result = subprocess.run(
@@ -68,8 +126,10 @@ def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
         timeout=30,
     )
     if path_result.returncode != 0:
+        details = " ".join(part.strip() for part in (path_result.stdout, path_result.stderr) if part.strip())
         raise MutationVerificationError(
-            f"Could not query installed target package before VPN phase: {path_result.stderr.strip()}"
+            "Could not query installed target package before VPN phase: "
+            f"exit={path_result.returncode}, output={details or '<empty>'}"
         )
     if "package:" not in path_result.stdout:
         return
@@ -209,7 +269,11 @@ def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) ->
     artifact_root = root / ARTIFACT_DIR
     artifact_root.mkdir(parents=True, exist_ok=True)
     _clear_xml(root)
+    fixture_process: subprocess.Popen[bytes] | None = None
+    fixture_log: BinaryIO | None = None
+    fixture_ready: Path | None = None
     try:
+        fixture_process, fixture_log, fixture_ready = _start_fixture(root, artifact_root)
         _run_phase(root, gradle, adb, "baseline", "pass")
 
         _replace_once(
@@ -254,6 +318,11 @@ def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) ->
                     restore_errors.append(f"restored bytes do not match for {path.relative_to(root)}")
             except OSError as exc:
                 restore_errors.append(f"could not restore {path.relative_to(root)}: {exc}")
+        if fixture_process is not None and fixture_log is not None and fixture_ready is not None:
+            try:
+                _stop_fixture(fixture_process, fixture_log, fixture_ready)
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                restore_errors.append(f"could not stop VPN HTTP fixture: {exc}")
         try:
             _clear_xml(root)
             _uninstall_app(root, adb)
