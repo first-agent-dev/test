@@ -1,4 +1,5 @@
 """Executable checks for the planning artifacts only (not app behavior)."""
+import hashlib
 from pathlib import Path
 import re
 import unittest
@@ -38,6 +39,19 @@ class PlanConsistency(unittest.TestCase):
         ledger = (PROJECT / "ledger.md").read_text(encoding="utf-8")
         for entry in range(1, 16):
             self.assertRegex(ledger, rf"(?m)^E{entry}\s")
+
+    def test_gradle_wrapper_is_pinned_to_ci_version_and_has_windows_entrypoint(self):
+        properties = (ROOT / "gradle" / "wrapper" / "gradle-wrapper.properties").read_text(encoding="utf-8")
+        self.assertIn("gradle-9.6.0-bin.zip", properties)
+        self.assertTrue((ROOT / "gradlew.bat").is_file())
+        self.assertTrue((ROOT / "gradlew").is_file())
+        wrapper_jar = ROOT / "gradle" / "wrapper" / "gradle-wrapper.jar"
+        self.assertTrue(wrapper_jar.is_file())
+        self.assertEqual(
+            hashlib.sha256(wrapper_jar.read_bytes()).hexdigest(),
+            "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
+            "pin the official Gradle 9.6.0 wrapper bootstrap JAR",
+        )
 
     def test_ledger_appends_are_typed_unique_and_monotonic_at_tail(self):
         ledger = (PROJECT / "ledger.md").read_text(encoding="utf-8")

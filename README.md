@@ -27,6 +27,19 @@
 - Safe test/search settings are editable in-app from V1 without APK rebuild; typed/validated settings are allowed, arbitrary executable remote configuration is not.
 - Android build decisions: minSdk 29 (Android 10+; supersedes the earlier API 28 choice to match HEV's upstream AAR floor), release arm64-v8a, x86_64 CI/emulator, latest stable targetSdk at implementation/release; applicationId is `io.github.firstagentdev.byezapret`. API 28/Android 9 is out of scope.
 
+## Local Windows / VS Code build (no Android Studio required)
+
+The repository includes the official Gradle Wrapper pinned to Gradle 9.6.0. Install JDK 17, Python 3.11+, and Android SDK command-line tools; set `ANDROID_HOME`/`ANDROID_SDK_ROOT`, accept SDK licenses, and install `platforms;android-37.0`, `build-tools;37.0.0`, `platform-tools`, `ndk;27.2.12479018`, `cmake;3.22.1`, plus an API 37 Google APIs x86_64 system image for emulator tests. Android Studio is optional; it is only a convenient SDK/AVD UI.
+
+From PowerShell at the repository root, run the host gates and local debug build:
+
+```powershell
+python -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v
+.\gradlew.bat --no-daemon :app:lintDebug :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+```
+
+The Gradle wrapper downloads the pinned Gradle distribution on first use, so a system-wide Gradle installation is not needed. Debug APK: `app\build\outputs\apk\debug\app-debug.apk`. Android reports are under `app\build\reports` and `app\build\outputs\androidTest-results`. The full strict Android acceptance scripts additionally need a running API 37 emulator, `adb`, Python, and Bash/Unix command-line tools.
+
 ## Current status
 
-ByeZapret identity is fixed to `io.github.firstagentdev.byezapret`; target API is 37 at this implementation start. I01 is a completed docs/research milestone; I02 is the sole active increment and I03 must wait until I02 closes. CI and the minimal test shell are in place, but no CI run has yet been inspected. DPI behavior is still unimplemented pending test collection, expected-red classification, and witness sensitivity. I03–I05 remain sequential rolling-wave outlines.
+ByeZapret identity is fixed to `io.github.firstagentdev.byezapret`; target API is 37. I01 is complete and I02 is the sole active increment; I03 must wait until I02 closes. The Android app, ByeDPI engine and HEV-backed VPN path are implemented and compile in the hosted JVM/lint/APK gate. I02 is not accepted: API 37 instrumentation repeatedly loses window focus to a SystemUI “isn't responding” dialog before the VPN interaction, so test-UID routed traffic, revoke, Proxy independence, mutations and the full 14-selector gate remain unverified. See the latest run record in `worklogs/android-dpi-tg-bypass/ledger.md`. I03–I05 remain sequential rolling-wave outlines.
