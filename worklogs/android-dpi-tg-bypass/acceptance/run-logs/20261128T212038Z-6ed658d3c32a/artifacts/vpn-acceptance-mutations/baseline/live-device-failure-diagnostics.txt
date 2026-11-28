@@ -1,0 +1,152 @@
+Live Android device diagnostics captured after unexpected baseline failure
+
+$ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 logcat -b main -b system -b crash -b events -d -t 2000 -v threadtime (exit 0)
+<diagnostic excerpt truncated; 10221 characters omitted>
+ig_file: [settings-2-0,78]
+11-29 01:20:36.067   661  3866 V ActivityManager: Got obituary of 4830:io.github.firstagentdev.byezapret.test
+11-29 01:20:36.068  1044  1044 D CarrierSvcBindHelper: No carrier app for: 0
+11-29 01:20:36.068   661  1548 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+11-29 01:20:36.099  1441  1639 D WM-Processor: Work WorkGenerationalId(workSpecId=fff9e9c8-edd0-415b-9ab7-a085a64d346b, generation=0) is already enqueued for processing
+11-29 01:20:36.100  1441  4955 I FuseDaemon: Successfully deleted rows in leveldb for owner_id:  and ownerPackageIdentifier: io.github.firstagentdev.byezapret::0
+11-29 01:20:36.110   661   697 D ActivityManager: sync unfroze 2906 com.google.android.rkpdapp for 3
+11-29 01:20:36.110   661   756 I am_unfreeze: [2906,com.google.android.rkpdapp,3]
+11-29 01:20:36.111   921   968 V RecentTasksController: generateList(getRecentTasks)
+11-29 01:20:36.120  2906  2906 I RkpdBroadcast: Caught package_removed intent, waking up.
+11-29 01:20:36.121   661   809 I netstats_wifi_sample: [33113158,582284,23438,5243,33172735,549493,23569,5155,1795900835734]
+11-29 01:20:36.125   661   697 D ActivityManager: sync unfroze 1671 android.process.media for 3
+11-29 01:20:36.130  2906  2979 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+11-29 01:20:36.160  1441  4955 I MediaServiceV2: Work ended for action [ android.intent.action.PACKAGE_FULLY_REMOVED ]
+11-29 01:20:36.434   661   758 I RoleService: Granting default roles...
+11-29 01:20:36.437   661   815 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+11-29 01:20:36.438   661   897 I dvm_lock_sample: [system_server,0,binder:661_5,122,ActivityManagerService.java,14869,void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int),,0,null,24]
+11-29 01:20:36.439   661   815 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 2Mbps, Tx Link speed: 2Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+11-29 01:20:36.443   440   470 I netd    : setProcSysNet(4, 2, wlan0, retrans_time_ms, 750) <0.17ms>
+11-29 01:20:36.481   661   815 D WifiClientModeImpl[22942:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=2 tx=3.5, 0.0, 0.0 rx=3.5 bcn=0 [on:0 tx:0 rx:0 period:3142] from screen [on:0 period:604506753] score=100
+11-29 01:20:36.483   661  2531 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+11-29 01:20:36.483   661  1842 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10210, SourcePkg: null, TargetUid: 10210, TargetPkg: com.google.android.gms
+11-29 01:20:36.499   661  2531 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION, user: 0
+11-29 01:20:36.509   661  3182 E AppOps  : attributionTag VCN not declared in manifest of android
+11-29 01:20:36.583  1051  1051 D b/387844520: getOutlineOffsetX: measured width = 50, mNormalizedIconSize = 46, last updated width = 50
+11-29 01:20:36.584   921   968 D Bubbles : BubbleData.removeBubblesWithPackageName() package=io.github.firstagentdev.byezapret
+11-29 01:20:36.585   921   968 W Looper  : Slow dispatch took 56ms wmshell.main app=com.android.systemui main=false group=FOREGROUND h=android.content.pm.LauncherApps$CallbackMessageHandler c=null m=2
+11-29 01:20:36.585   921   968 W Looper  : Slow delivery took 56ms wmshell.main app=com.android.systemui main=false group=FOREGROUND h=android.content.pm.LauncherApps$CallbackMessageHandler c=null m=2
+11-29 01:20:36.587   661   696 D LauncherAppsService: onPackageRemoved: Skipping - appId not allowed for user=UserHandle{0}, packageName=io.github.firstagentdev.byezapret.test
+11-29 01:20:36.587   661   696 D LauncherAppsService: onPackageRemoved: triggering onPackageRemoved for user=UserHandle{0}, packageName=io.github.firstagentdev.byezapret.test
+11-29 01:20:36.706  1258  1267 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+11-29 01:20:36.708   661  2531 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+11-29 01:20:36.717   661  2825 I dvm_lock_sample: [system_server,1,binder:661_1A,268,ActivityManagerService.java,14557,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),,0,null,53]
+11-29 01:20:36.720   661  1515 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+11-29 01:20:36.720   661  1515 W ParceledListSlice: Element #29 is 18732 bytes.
+11-29 01:20:36.730   440   470 I netd    : setProcSysNet(6, 2, wlan0, retrans_time_ms, 750) <0.02ms>
+11-29 01:20:36.730   440   470 I netd    : setProcSysNet(6, 2, wlan0, ucast_solicit, 10) <0.01ms>
+11-29 01:20:36.730   661   696 I dvm_lock_sample: [system_server,0,android.bg,89,ActivityManagerService.java,14786,int com.android.server.am.ActivityManagerService.bindServiceInstance(android.app.IApplicationThread, android.os.IBinder, android.content.Intent, java.lang.String, android.app.IServiceConnection, long, java.lang.String, boolean, int, java.lang.String, android.app.IApplicationThread, java.lang.String, int),ProcessList.java,5929,android.util.Pair com.android.server.am.ProcessList.getNumForegroundServices(),17]
+11-29 01:20:36.734   661   675 I system_server: Background concurrent mark compact GC freed 23MB AllocSpace bytes, 54(1728KB) LOS objects, 38% free, 38MB/62MB, paused 7.107ms,3.627ms total 1.483s
+11-29 01:20:36.736   440   470 I netd    : setProcSysNet(4, 2, wlan0, retrans_time_ms, 750) <0.04ms>
+11-29 01:20:36.843  1441  1441 I MediaServiceV2: Creating work for intent Intent { act=android.intent.action.PACKAGE_FULLY_REMOVED dat=package: flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 (has extras) }
+11-29 01:20:36.870  1441  1441 I MediaServiceV2: Work enqueued for intent: Intent { act=android.intent.action.PACKAGE_FULLY_REMOVED dat=package: flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 (has extras) }
+11-29 01:20:36.879   661  1842 I dvm_lock_sample: [system_server,0,binder:661_17,71,ActivityManagerService.java,14869,void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int),BroadcastQueueImpl.java,485,void com.android.server.am.BroadcastQueueImpl.updateRunningList(),14]
+11-29 01:20:36.905   661  2825 I WifiService: getConnectionInfo uid=10210
+11-29 01:20:36.905   661  2825 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10210)
+
+$ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys activity lastanr (exit 0)
+ACTIVITY MANAGER LAST ANR (dumpsys activity lastanr)
+  <no ANR has occurred since boot>
+
+
+$ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys window (exit 0)
+      userId=0
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+    Looper state:
+  mImeParent=ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+  mRemoteInsetsControlTarget=RemoteInsetsControlTarget{192ace4 displayId=0 requestedVisibleTypes=503 animatingTypes=0}
+  mCurrentFocus=Window{634b949 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mFocusedApp=ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+  mFixedRotationLaunchingApp=null
+
+    isKeyguardShowing=false
+    mTopGestureHost=Window{3ab43c7 u0 StatusBar}
+    mFocusedWindow=Window{634b949 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+    mTopFullscreenOpaqueWindowState=Window{634b949 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+    mSystemUiControllingWindow=Window{634b949 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+
+  DisplayWindowSettingsProvider
+    SettingsEntry{mWindowingMode=0, mUserRotationMode=null, mUserRotation=null, mForcedWidth=0, mForcedHeight=0, mForcedDensity=0, mForcedDensityRatio=0.0, mForcedScalingMode=null, mRemoveContentMode=0, mShouldShowWithInsecureKeyguard=null, mShouldShowSystemDecors=null, mIsHomeSupported=null, mShouldShowIme=null, mFixedToUserRotation=null, mIgnoreOrientationRequest=null, mIgnoreDisplayCutout=null, mDontMoveToTop=null, mForceAppsUniversalResizable=null, mCanStealTopFocus=null}
+
+
+
+$ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys activity activities (exit 0)
+      mLastPausedActivity: ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+      isSleeping=false
+      topResumedActivity=ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+      * Hist  #1: ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+        packageName=com.google.android.apps.nexuslauncher processName=com.google.android.apps.nexuslauncher
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+
+  ResumedActivity: ActivityRecord{54444546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+
+ActivityTaskSupervisor state:
+
+$ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell dumpsys input (exit 0)
+<diagnostic excerpt truncated; 1376 characters omitted>
+=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Y, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=ComponentData{mPackageName='com.google.android.youtube', mClassName='com.google.android.youtube.app.honeycomb.Shell$HomeActivity'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_F, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_FILES'}], allowCaptureByFocusedWindow = true }
+  InputGestureManager:
+    System Shortcuts:
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_SPACE, mModifierState=65536}, action = Action[keyGestureType=5, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_A, mModifierState=65536}, action = Action[keyGestureType=85, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_LEFT, mModifierState=65536}, action = Action[keyGestureType=3, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_LEFT, mModifierState=69632}, action = Action[keyGestureType=27, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_UP, mModifierState=69632}, action = Action[keyGestureType=53, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_V, mModifierState=65538}, action = Action[keyGestureType=76, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_T, mModifierState=65538}, action = Action[keyGestureType=63, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_N, mModifierState=65536}, action = Action[keyGestureType=8, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_6, mModifierState=65538}, action = Action[keyGestureType=66, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_L, mModifierState=65536}, action = Action[keyGestureType=32, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_4, mModifierState=65538}, action = Action[keyGestureType=67, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_LEFT_BRACKET, mModifierState=65536}, action = Action[keyGestureType=68, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_LEFT_BRACKET, mModifierState=69632}, action = Action[keyGestureType=77, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_H, mModifierState=65536}, action = Action[keyGestureType=1, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_MINUS, mModifierState=65536}, action = Action[keyGestureType=70, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DEL, mModifierState=69632}, action = Action[keyGestureType=31, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_D, mModifierState=69632}, action = Action[keyGestureType=62, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_TAB, mModifierState=65536}, action = Action[keyGestureType=2, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_RIGHT, mModifierState=69632}, action = Action[keyGestureType=28, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_DOWN, mModifierState=69632}, action = Action[keyGestureType=52, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_W, mModifierState=69632}, action = Action[keyGestureType=81, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_F23, mModifierState=65537}, action = Action[keyGestureType=5, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=65536}, action = Action[keyGestureType=10, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_ESCAPE, mModifierState=65536}, action = Action[keyGestureType=3, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=69632}, action = Action[keyGestureType=83, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_SLASH, mModifierState=65536}, action = Action[keyGestureType=12, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=65538}, action = Action[keyGestureType=73, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Q, mModifierState=65536}, action = Action[keyGestureType=79, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_5, mModifierState=65538}, action = Action[keyGestureType=64, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_RIGHT_BRACKET, mModifierState=65536}, action = Action[keyGestureType=69, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_3, mModifierState=65538}, action = Action[keyGestureType=65, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_RIGHT_BRACKET, mModifierState=69632}, action = Action[keyGestureType=78, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_EQUALS, mModifierState=65536}, action = Action[keyGestureType=71, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65538}, action = Action[keyGestureType=72, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_I, mModifierState=65536}, action = Action[keyGestureType=7, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_ENTER, mModifierState=65536}, action = Action[keyGestureType=1, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_I, mModifierState=65538}, action = Action[keyGestureType=87, appLaunchData=null], allowCaptureByFocusedWindow = true }
+    Blocklisted Triggers:
+      KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}
+
+$ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell cat /proc/pressure/cpu (exit 1)
+cat: /proc/pressure/cpu: Permission denied
+
+
+$ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell cat /proc/pressure/memory (exit 1)
+cat: /proc/pressure/memory: Permission denied
+
+
+$ D:\Android\Sdk\platform-tools\adb.exe -s emulator-5554 shell cat /proc/pressure/io (exit 0)
+some avg10=1.95 avg60=0.72 avg300=0.17 total=17131210
+full avg10=0.06 avg60=0.02 avg300=0.00 total=2553373
+

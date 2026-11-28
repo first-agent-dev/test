@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-11-28T21:19:59.473333+00:00",
+  "finished_at_utc": "2026-11-28T21:20:38.159999+00:00",
+  "source_commit": "6ed658d3c32a",
+  "branch": "arena/9e712e7e-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Users\\Администратор\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+    "run_vpn_acceptance_mutations.py",
+    "--adb",
+    "D:\\Android\\Sdk\\platform-tools\\adb.exe"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/i02-api37(AVD) - 17/device-info.pb",
+      "size_bytes": 137,
+      "sha256": "25f184103dae8d34e08854c051c23d91b2d4a798b769e4cbe0223da7f6cee9b6"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/i02-api37(AVD) - 17/logcat-dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest-startHevVpnExcludeTelegramAndRelayAndRevoke.txt",
+      "size_bytes": 102469,
+      "sha256": "ccf6d7a6b713a2826eedadc7832ee0c9bf444b0fc26da2696009247a405b4837"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/i02-api37(AVD) - 17/test-result.pb",
+      "size_bytes": 2512,
+      "sha256": "4f3fc88c0071185357962a8f9de2df207ef1e70c26475f981845225456576e05"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/test-result-exit-code.txt",
+      "size_bytes": 1,
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/test-result.pb",
+      "size_bytes": 2514,
+      "sha256": "b81237f524f21a126a66b15eac02eab0ce5a7cdb18f11765596696d0cfeb236c"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.html",
+      "size_bytes": 2910,
+      "sha256": "211f958c7c1530b6356fcf1ad4f6b002a45b0d15feaf6d63f818bfc09554cc2c"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/dev.firstagent.androidbypass.acceptance.html",
+      "size_bytes": 2586,
+      "sha256": "28bd71a297c918e73d6a149af7f6fe2a201f1f90b5b07fa388c4e38520b273cf"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/index.html",
+      "size_bytes": 2967,
+      "sha256": "d4ba8b9b200ffd15f1db26382d08fd8b75aa55074a963997ff680424b173919a"
+    },
+    {
+      "path": "artifacts/vpn-acceptance-mutations/baseline/gradle.log",
+      "size_bytes": 5433,
+      "sha256": "37134a3114cd3e9f43195e7fdacd49736a83e4556e16419c42a7e7dc4c3f5d91"
+    },
+    {
+      "path": "artifacts/vpn-acceptance-mutations/baseline/live-device-failure-diagnostics.txt",
+      "size_bytes": 19728,
+      "sha256": "53d9b98f80a7c94e23fc0272e3a5db00de638fac03b8fd93d7bb9f6086e83660"
+    },
+    {
+      "path": "artifacts/vpn-acceptance-mutations/baseline/TEST-i02-api37(AVD) - 17.xml",
+      "size_bytes": 1321,
+      "sha256": "3fe122ee216333c03b6f471152d1b310d56209068930404044494d5cec68c7f1"
+    },
+    {
+      "path": "artifacts/vpn-acceptance-mutations/vpn-http-fixture.log",
+      "size_bytes": 139,
+      "sha256": "6e57667914233e7299a5e063419d4377e5945cf927cb57b99e9ff91ed2a42a17"
+    }
+  ],
+  "omitted": []
+}
