@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import signal
 import subprocess
@@ -115,10 +116,16 @@ def _stop_fixture(process: subprocess.Popen[bytes], log_stream: BinaryIO, ready_
     log_stream.close()
 
 
+def _adb_target(adb: Sequence[str]) -> list[str]:
+    """Use the same explicit emulator serial selection as the strict Android runner."""
+    return [*adb, "-s", os.environ.get("ANDROID_SERIAL", "emulator-5554")]
+
+
 def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
     """Remove prior VPN consent and app state so every phase exercises a fresh install."""
+    target_adb = _adb_target(adb)
     path_result = subprocess.run(
-        [*adb, "shell", "pm", "path", PACKAGE],
+        [*target_adb, "shell", "pm", "path", PACKAGE],
         cwd=root,
         capture_output=True,
         text=True,
@@ -127,6 +134,19 @@ def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
     )
     if path_result.returncode != 0:
         details = " ".join(part.strip() for part in (path_result.stdout, path_result.stderr) if part.strip())
+        try:
+            devices = subprocess.run(
+                [*target_adb, "devices", "-l"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=15,
+            )
+            device_output = " ".join(part.strip() for part in (devices.stdout, devices.stderr) if part.strip())
+            details += f"; adb devices -l exit={devices.returncode}: {device_output or '<empty>'}"
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            details += f"; adb devices -l diagnostic failed: {exc}"
         raise MutationVerificationError(
             "Could not query installed target package before VPN phase: "
             f"exit={path_result.returncode}, output={details or '<empty>'}"
@@ -134,7 +154,7 @@ def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
     if "package:" not in path_result.stdout:
         return
     uninstall = subprocess.run(
-        [*adb, "uninstall", PACKAGE],
+        [*target_adb, "uninstall", PACKAGE],
         cwd=root,
         capture_output=True,
         text=True,
@@ -272,6 +292,7 @@ def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) ->
     fixture_process: subprocess.Popen[bytes] | None = None
     fixture_log: BinaryIO | None = None
     fixture_ready: Path | None = None
+    primary_failure: BaseException | None = None
     try:
         fixture_process, fixture_log, fixture_ready = _start_fixture(root, artifact_root)
         _run_phase(root, gradle, adb, "baseline", "pass")
@@ -309,6 +330,9 @@ def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) ->
         activity_path.write_bytes(originals[activity_path])
 
         _run_phase(root, gradle, adb, "restored", "pass")
+    except BaseException as exc:
+        primary_failure = exc
+        raise
     finally:
         restore_errors: list[str] = []
         for path, contents in originals.items():
@@ -329,7 +353,12 @@ def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) ->
         except (OSError, MutationVerificationError) as exc:
             restore_errors.append(f"could not clear VPN mutation state: {exc}")
         if restore_errors:
-            raise MutationVerificationError("; ".join(restore_errors))
+            cleanup_message = "; ".join(restore_errors)
+            if primary_failure is not None:
+                raise MutationVerificationError(
+                    f"primary failure: {primary_failure}; cleanup/restoration failure: {cleanup_message}"
+                ) from primary_failure
+            raise MutationVerificationError(cleanup_message)
 
 
 def _raise_on_termination(signum: int, _frame: object) -> None:

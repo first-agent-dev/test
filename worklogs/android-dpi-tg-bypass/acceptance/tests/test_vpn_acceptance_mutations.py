@@ -92,18 +92,30 @@ raise SystemExit(0)
 
     def _write_fake_adb(self) -> None:
         script = '''#!/usr/bin/env python3
+import os
 import sys
 from pathlib import Path
+args = sys.argv[1:]
+serial = os.environ.get("ANDROID_SERIAL", "emulator-5554")
+if args[:2] != ["-s", serial]:
+    raise SystemExit("expected explicit Android serial, got: " + " ".join(args[:2]))
+args = args[2:]
 marker = Path.cwd() / ".vpn-app-installed"
-if sys.argv[1:4] == ["shell", "pm", "path"]:
+if args == ["devices", "-l"]:
+    print("List of devices attached")
+    raise SystemExit(0)
+if args[:3] == ["shell", "pm", "path"]:
+    if os.environ.get("VPN_MUTATION_ADB_UNAVAILABLE") == "1":
+        print("fake emulator is unavailable", file=sys.stderr)
+        raise SystemExit(1)
     if marker.exists():
         print("package:/data/app/fake/base.apk")
     raise SystemExit(0)
-if sys.argv[1:2] == ["uninstall"]:
+if args[:1] == ["uninstall"]:
     marker.unlink(missing_ok=True)
     print("Success")
     raise SystemExit(0)
-raise SystemExit("unexpected fake adb command: " + " ".join(sys.argv[1:]))
+raise SystemExit("unexpected fake adb command: " + " ".join(args))
 '''
         self.adb.write_text(script, encoding="utf-8")
         self.adb.chmod(0o755)
@@ -141,6 +153,26 @@ raise SystemExit("unexpected fake adb command: " + " ".join(sys.argv[1:]))
 
         self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
         self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
+
+    def test_adb_setup_failure_is_preserved_alongside_cleanup_diagnostic(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_ADB_UNAVAILABLE")
+        os.environ["VPN_MUTATION_ADB_UNAVAILABLE"] = "1"
+        try:
+            with self.assertRaises(runner.MutationVerificationError) as raised:
+                self._run()
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_ADB_UNAVAILABLE", None)
+            else:
+                os.environ["VPN_MUTATION_ADB_UNAVAILABLE"] = previous
+
+        message = str(raised.exception)
+        self.assertIn("primary failure: Could not query installed target package", message)
+        self.assertIn("fake emulator is unavailable", message)
+        self.assertIn("adb devices -l exit=0: List of devices attached", message)
+        self.assertIn("cleanup/restoration failure", message)
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
         self._assert_fixture_stopped()
 
     def test_missing_or_wrong_collected_case_fails_closed_and_restores_sources(self) -> None:
