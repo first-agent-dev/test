@@ -100,6 +100,20 @@ class PlanConsistency(unittest.TestCase):
         self.assertTrue((ROOT / ".github" / "scripts" / "verify_i02_rc_release_readiness.py").is_file())
         self.assertIn("python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v", workflow)
 
+    def test_vpn_ui_acceptance_launches_activity_before_espresso_assertions(self):
+        vpn_test = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
+        selector = vpn_test.split("fun startHevVpnExcludeTelegramAndRelayAndRevoke()", 1)[1].split("private fun approveSystemVpnConsent", 1)[0]
+        self.assertLess(
+            selector.index("ActivityScenario.launch(MainActivity::class.java).use"),
+            selector.index("onView(withText(\"Запустить VPN\"))"),
+            "Espresso must not query activity views before the test launches MainActivity",
+        )
+        self.assertIn("assertNotNull(", selector)
+        self.assertIn("assertEquals(", selector)
+        self.assertIn("awaitSocks5Greeting()", selector)
+        self.assertIn("awaitVpnNetwork(context, present = true)", selector)
+        self.assertIn("vpn-fixture-ok", selector)
+
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn(":app:testDebugUnitTest", workflow)

@@ -98,10 +98,9 @@ class DpiVpnAcceptanceTest {
             android.Manifest.permission.BIND_VPN_SERVICE,
             vpnService!!.serviceInfo.permission,
         )
-        onView(withText("Запустить VPN")).check(matches(isDisplayed()))
-
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withText("Запустить VPN")).check(matches(isDisplayed()))
             // The two contours are deliberately started independently and remain active together.
             onView(withText("Запустить прокси")).perform(click())
             assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
