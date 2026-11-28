@@ -9,9 +9,9 @@ import sys
 import tempfile
 import time
 import unittest
-import urllib.error
-import urllib.request
 import socket
+import urllib.request
+from unittest.mock import patch
 
 SCRIPT_DIR = Path(__file__).resolve().parents[4] / ".github" / "scripts"
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -151,6 +151,38 @@ class AndroidLogPublisherTest(unittest.TestCase):
             manifest = (checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8")
             self.assertIn('"result": "FAIL_OR_INTERRUPTED"', manifest)
             self.assertIn('"test_exit_code": 1', manifest)
+
+    def test_existing_bundle_retries_push_after_network_failure_without_new_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            fixture = checkout / "artifacts" / "vpn-acceptance-mutations" / "vpn-http-fixture.log"
+            fixture.parent.mkdir(parents=True)
+            before = publisher.snapshot_log_inputs(checkout)
+            fixture.write_text("fixture from this failed run\n", encoding="utf-8")
+            real_git = publisher._git
+            push_failed = False
+
+            def fail_first_push(root: Path, *args: str, check: bool = True):
+                nonlocal push_failed
+                if args and args[0] == "push" and not push_failed:
+                    push_failed = True
+                    raise publisher.LogPublicationError("synthetic offline push")
+                return real_git(root, *args, check=check)
+
+            with patch.object(publisher, "_git", side_effect=fail_first_push):
+                with self.assertRaisesRegex(publisher.LogPublicationError, "push failed"):
+                    publisher.publish_run_logs(
+                        root=checkout,
+                        before=before,
+                        started_at=datetime.now(timezone.utc),
+                        test_exit_code=1,
+                    )
+
+            bundle = next((checkout / publisher.BUNDLE_ROOT).iterdir())
+            self.assertNotEqual(git(checkout, "rev-parse", "HEAD"), git(remote, "rev-parse", f"refs/heads/{branch}"))
+            publisher.publish_existing_bundle(checkout, bundle)
+            self.assertEqual(git(checkout, "rev-parse", "HEAD"), git(remote, "rev-parse", f"refs/heads/{branch}"))
 
     def test_dry_bundle_excludes_unchanged_old_outputs(self):
         with tempfile.TemporaryDirectory() as temporary:

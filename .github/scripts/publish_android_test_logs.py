@@ -12,7 +12,6 @@ import json
 import os
 import platform
 import re
-import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -137,7 +136,13 @@ def should_publish_local_logs(*, platform_name: str | None = None, disabled: boo
     return current_platform == "nt" and not _is_ci() and not disabled
 
 
-def _prepare_remote_branch(root: Path, branch: str, bundle_relative: Path) -> str:
+def _prepare_remote_branch(
+    root: Path,
+    branch: str,
+    bundle_relative: Path,
+    *,
+    allow_log_only_ahead: bool = False,
+) -> str:
     if branch in {"", "HEAD"}:
         raise LogPublicationError(f"Detached HEAD; run bundle remains at {bundle_relative.as_posix()}")
     if _git(root, "remote", "get-url", "origin", check=False).returncode != 0:
@@ -151,11 +156,28 @@ def _prepare_remote_branch(root: Path, branch: str, bundle_relative: Path) -> st
     local_head = _git(root, "rev-parse", "HEAD").stdout.strip()
     remote_head = _git(root, "rev-parse", remote_ref).stdout.strip()
     if local_head != remote_head:
-        raise LogPublicationError(
-            f"Current HEAD ({local_head[:12]}) differs from origin/{branch} ({remote_head[:12]}). "
-            f"No source commits were pushed; run bundle remains local at {bundle_relative.as_posix()}. "
-            "Synchronize the branch, then publish this existing bundle without rerunning tests."
-        )
+        log_only_ahead = False
+        if allow_log_only_ahead and _git(
+            root, "merge-base", "--is-ancestor", remote_ref, "HEAD", check=False
+        ).returncode == 0:
+            commits = _git(root, "rev-list", "--reverse", f"{remote_ref}..HEAD").stdout.splitlines()
+            log_only_ahead = bool(commits)
+            for commit_sha in commits:
+                subject = _git(root, "show", "-s", "--format=%s", commit_sha).stdout.strip()
+                changed_paths = _git(
+                    root, "diff-tree", "--no-commit-id", "--name-only", "-r", commit_sha
+                ).stdout.splitlines()
+                if not subject.startswith("test logs: ") or not changed_paths or any(
+                    not path.startswith(BUNDLE_ROOT.as_posix() + "/") for path in changed_paths
+                ):
+                    log_only_ahead = False
+                    break
+        if not log_only_ahead:
+            raise LogPublicationError(
+                f"Current HEAD ({local_head[:12]}) differs from origin/{branch} ({remote_head[:12]}). "
+                f"No source commits were pushed; run bundle remains local at {bundle_relative.as_posix()}. "
+                "Synchronize the branch, then publish this existing bundle without rerunning tests."
+            )
     return branch
 
 
@@ -205,7 +227,7 @@ def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
         raise LogPublicationError(f"Could not read run manifest: {exc}") from exc
 
     branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    _prepare_remote_branch(root, branch, BUNDLE_ROOT / relative)
+    _prepare_remote_branch(root, branch, BUNDLE_ROOT / relative, allow_log_only_ahead=True)
     relative_path = (BUNDLE_ROOT / relative).as_posix()
     changes = _git(root, "status", "--porcelain", "--", relative_path).stdout.strip()
     if changes:
@@ -253,12 +275,15 @@ def publish_run_logs(
     for source in _changed_log_inputs(root, before):
         relative = source.relative_to(root)
         try:
+            if source.stat().st_size > MAX_FILE_BYTES:
+                omitted.append({"path": relative.as_posix(), "reason": f"exceeds {MAX_FILE_BYTES} byte per-file limit"})
+                continue
             payload = _sanitize_bytes(source, source.read_bytes())
         except OSError as exc:
             omitted.append({"path": relative.as_posix(), "reason": f"read failed: {exc}"})
             continue
         if len(payload) > MAX_FILE_BYTES:
-            omitted.append({"path": relative.as_posix(), "reason": f"exceeds {MAX_FILE_BYTES} byte per-file limit"})
+            omitted.append({"path": relative.as_posix(), "reason": f"exceeds {MAX_FILE_BYTES} byte per-file limit after redaction"})
             continue
         if total + len(payload) > MAX_BUNDLE_BYTES:
             omitted.append({"path": relative.as_posix(), "reason": f"bundle exceeds {MAX_BUNDLE_BYTES} byte limit"})
