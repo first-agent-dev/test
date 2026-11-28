@@ -7,9 +7,11 @@
         <package android:name="io.github.firstagentdev.byezapret" />
     </queries>
     <application>
-        <!-- Separate test-package UID is intentional: the target app UID is excluded from VPN. -->
-        <service
-            android:name="dev.firstagent.androidbypass.acceptance.VpnTrafficProbeService"
-            android:exported="true" />
+        <!-- The visible test-APK activity owns the request UID; a background started Service is prohibited on API 37. -->
+        <activity
+            android:name="dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     </application>
 </manifest>

@@ -1,0 +1,219 @@
+package dev.firstagent.androidbypass.acceptance;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.widget.TextView;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Test-APK-UID HTTP probe. The visible test-only Activity avoids forbidden background service starts;
+ * the unbound socket is created here, under the androidTest package UID, so Android applies the
+ * VPN's per-UID routing policy rather than the target app's deliberately excluded UID.
+ */
+public final class VpnTrafficProbeActivity extends Activity {
+    public static final String ACTION_RESULT = "dev.firstagent.androidbypass.acceptance.VPN_PROBE_RESULT";
+    public static final String EXTRA_REQUEST_ID = "vpn.acceptance.request_id";
+    public static final String EXTRA_PATH = "vpn.acceptance.path";
+    public static final String EXTRA_RESPONSE = "vpn.acceptance.response";
+    public static final String EXTRA_ERROR = "vpn.acceptance.error";
+    public static final String EXTRA_VPN_BEFORE = "vpn.acceptance.vpn_before";
+    public static final String EXTRA_VPN_AFTER = "vpn.acceptance.vpn_after";
+    public static final String EXTRA_FOREGROUND_AT_START = "vpn.acceptance.foreground_at_start";
+    public static final String EXTRA_FOREGROUND_AFTER = "vpn.acceptance.foreground_after";
+    public static final String EXTRA_TEST_UID = "vpn.acceptance.test_uid";
+    public static final String EXTRA_TARGET_UID = "vpn.acceptance.target_uid";
+
+    private static final String APP_PACKAGE = "io.github.firstagentdev.byezapret";
+    private static final String FIXTURE_HOST = "10.0.2.2";
+    private static final int FIXTURE_PORT = 18080;
+    private static final int MAX_RESPONSE_BYTES = 16 * 1024;
+    private static final long REQUEST_TIMEOUT_MS = 8_000L;
+    private static final int CONNECT_TIMEOUT_MS = 5_000;
+
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "vpn-acceptance-test-uid-probe");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicBoolean probeStarted = new AtomicBoolean(false);
+    private volatile Socket activeSocket;
+    private volatile String requestId;
+    private volatile String requestPath;
+    private volatile boolean resumed;
+    private volatile boolean windowFocused;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        TextView status = new TextView(this);
+        status.setText("VPN acceptance test traffic probe running");
+        status.setPadding(32, 32, 32, 32);
+        setContentView(status);
+
+        Intent launch = getIntent();
+        requestId = launch == null ? null : launch.getStringExtra(EXTRA_REQUEST_ID);
+        requestPath = launch == null ? null : launch.getStringExtra(EXTRA_PATH);
+        if (!isValidRequest(requestId, requestPath)) {
+            finishWithError(requestId, "invalid_request");
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        startProbeIfForeground();
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        super.onPause();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        windowFocused = hasFocus;
+        startProbeIfForeground();
+    }
+
+    private void startProbeIfForeground() {
+        if (resumed && windowFocused && requestId != null && requestPath != null
+                && probeStarted.compareAndSet(false, true)) {
+            worker.execute(() -> executeProbe(requestId, requestPath));
+        }
+    }
+
+    private boolean isValidRequest(String id, String path) {
+        if (id == null || path == null) return false;
+        try {
+            UUID.fromString(id);
+        } catch (IllegalArgumentException invalidId) {
+            return false;
+        }
+        return "/vpn-check".equals(path) || "/not-vpn-check".equals(path);
+    }
+
+    private void executeProbe(String id, String path) {
+        Bundle result = new Bundle();
+        result.putString(EXTRA_REQUEST_ID, id);
+        result.putInt(EXTRA_TEST_UID, getApplicationInfo().uid);
+        result.putBoolean(EXTRA_FOREGROUND_AT_START, resumed && windowFocused);
+        try {
+            if (!resumed || !windowFocused) {
+                throw new IOException("probe Activity lost foreground focus before socket request");
+            }
+            int targetUid = getPackageManager().getApplicationInfo(APP_PACKAGE, 0).uid;
+            result.putInt(EXTRA_TARGET_UID, targetUid);
+            result.putBoolean(EXTRA_VPN_BEFORE, activeNetworkUsesVpn());
+            result.putString(EXTRA_RESPONSE, requestFixture(path, id));
+        } catch (Exception failure) {
+            result.putString(EXTRA_ERROR, failure.getClass().getSimpleName() + ":" + safeMessage(failure));
+        } finally {
+            result.putBoolean(EXTRA_VPN_AFTER, activeNetworkUsesVpn());
+            result.putBoolean(EXTRA_FOREGROUND_AFTER, resumed && windowFocused);
+            activeSocket = null;
+        }
+        publishResult(result);
+    }
+
+    private String requestFixture(String path, String id) throws IOException {
+        long deadline = SystemClock.elapsedRealtime() + REQUEST_TIMEOUT_MS;
+        ByteArrayOutputStream response = new ByteArrayOutputStream();
+        Socket socket = new Socket();
+        activeSocket = socket;
+        try {
+            int connectTimeout = remainingTimeout(deadline, CONNECT_TIMEOUT_MS);
+            socket.connect(new InetSocketAddress(FIXTURE_HOST, FIXTURE_PORT), connectTimeout);
+            OutputStream requestStream = socket.getOutputStream();
+            String request = "GET " + path + " HTTP/1.1\r\n"
+                    + "Host: android-vpn-fixture\r\n"
+                    + "X-Arena-Probe-Id: " + id + "\r\n"
+                    + "Connection: close\r\n\r\n";
+            requestStream.write(request.getBytes(StandardCharsets.US_ASCII));
+            requestStream.flush();
+
+            InputStream input = socket.getInputStream();
+            byte[] buffer = new byte[2_048];
+            while (true) {
+                socket.setSoTimeout(remainingTimeout(deadline, (int) REQUEST_TIMEOUT_MS));
+                int count = input.read(buffer);
+                if (count < 0) break;
+                response.write(buffer, 0, count);
+                if (response.size() > MAX_RESPONSE_BYTES) {
+                    throw new IOException("fixture response exceeded limit");
+                }
+            }
+            return response.toString(StandardCharsets.US_ASCII.name());
+        } finally {
+            socket.close();
+        }
+    }
+
+    private int remainingTimeout(long deadline, int ceilingMs) throws IOException {
+        long remaining = deadline - SystemClock.elapsedRealtime();
+        if (remaining <= 0) throw new IOException("fixture request deadline exceeded");
+        return (int) Math.min(remaining, Math.max(1, ceilingMs));
+    }
+
+    private boolean activeNetworkUsesVpn() {
+        ConnectivityManager connectivity = getSystemService(ConnectivityManager.class);
+        if (connectivity == null) return false;
+        Network active = connectivity.getActiveNetwork();
+        if (active == null) return false;
+        NetworkCapabilities capabilities = connectivity.getNetworkCapabilities(active);
+        return capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+    }
+
+    private void finishWithError(String id, String error) {
+        Bundle result = new Bundle();
+        result.putString(EXTRA_REQUEST_ID, id);
+        result.putString(EXTRA_ERROR, error);
+        result.putInt(EXTRA_TEST_UID, getApplicationInfo().uid);
+        publishResult(result);
+    }
+
+    private void publishResult(Bundle result) {
+        Intent response = new Intent(ACTION_RESULT)
+                .setPackage(getPackageName())
+                .putExtras(result);
+        sendBroadcast(response);
+        runOnUiThread(this::finish);
+    }
+
+    private String safeMessage(Exception failure) {
+        String message = failure.getMessage();
+        return message == null ? "no message" : message.replace('\n', ' ').replace('\r', ' ');
+    }
+
+    @Override
+    protected void onDestroy() {
+        worker.shutdownNow();
+        Socket socket = activeSocket;
+        if (socket != null) {
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+                // Best-effort cancellation on activity teardown.
+            }
+        }
+        super.onDestroy();
+    }
+}

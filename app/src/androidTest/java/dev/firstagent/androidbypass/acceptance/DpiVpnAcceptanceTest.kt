@@ -1,18 +1,16 @@
 package dev.firstagent.androidbypass.acceptance
 
-import android.content.ComponentName
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.ResultReceiver
 import android.os.SystemClock
-import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -65,16 +63,18 @@ class DpiVpnAcceptanceTest {
     fun preflightTestPackageUidReachesFixtureWithoutVpn() {
         grantTestUidLocalNetworkPermission()
         val rejected = runTestUidHttpProbe("/not-vpn-check")
-        val rejectedResponse = rejected.getString(VpnTrafficProbeService.EXTRA_RESPONSE).orEmpty()
+        val rejectedResponse = rejected.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
         assertTrue("The fixture must reject unknown paths with 404: $rejectedResponse",
-            rejectedResponse.contains("HTTP/1.1 404"))
-        assertTrue("An unknown path must not satisfy the success oracle", !isFixtureSuccess(rejectedResponse))
+            rejectedResponse.startsWith("HTTP/1.1 404 "))
+        assertTrue("An unknown path must not satisfy the exact success oracle", !isFixtureSuccess(rejectedResponse))
 
         val probe = runTestUidHttpProbe()
-        val response = probe.getString(VpnTrafficProbeService.EXTRA_RESPONSE).orEmpty()
-        assertTrue("The host fixture must return its deterministic HTTP response: $response", isFixtureSuccess(response))
-        assertTrue("The probe must use a UID distinct from the target app", probe.getBoolean(VpnTrafficProbeService.EXTRA_TEST_UID_DISTINCT))
-        assertTrue("Fixture preflight must run before any VPN is active", !probe.getBoolean(VpnTrafficProbeService.EXTRA_VPN_TRANSPORT))
+        val response = probe.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
+        assertTrue("The host fixture must return the exact deterministic HTTP response: $response", isFixtureSuccess(response))
+        assertProbeUsesExpectedUid(probe)
+        assertTrue("Fixture preflight must run before any VPN is active", !probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE))
+        assertTrue("Fixture preflight must remain outside VPN after the request", !probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
+        assertProbeRemainedForeground(probe)
     }
 
     @Test
@@ -112,25 +112,36 @@ class DpiVpnAcceptanceTest {
                 "HEV initialization must reach truthful active UI state before routed traffic is tested",
                 awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"),
             )
-
-            val probe = runTestUidHttpProbe()
-            val response = probe.getString(VpnTrafficProbeService.EXTRA_RESPONSE).orEmpty()
-            assertTrue("TUN traffic must traverse HEV and the selected ByeDPI SOCKS engine: $response",
-                response.contains("HTTP/1.1 200 OK") && response.endsWith("vpn-fixture-ok"))
-            assertTrue("The probe process must use the VPN transport", probe.getBoolean(VpnTrafficProbeService.EXTRA_VPN_TRANSPORT))
-            assertTrue("The test probe must run under a UID distinct from ByeZapret", probe.getBoolean(VpnTrafficProbeService.EXTRA_TEST_UID_DISTINCT))
-            assertTrue(
-                "ByeZapret itself must retain its underlying non-VPN network",
-                !usesVpnTransport(context),
-            )
-
-            revokeVpnFromSystemSettings(context, device)
-            assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
-            device.pressBack()
-            assertTrue("Revoke must reach truthful stopped UI state", awaitActivityTextContains(scenario, "VPN остановлен"))
-            assertTrue("Stopping VPN must not stop the independent Proxy listener", awaitSocks5Greeting())
-            onView(withText("Остановить прокси")).perform(click())
         }
+
+        // The system may background or destroy MainActivity after VPN consent. The foreground
+        // VPN and Proxy owners must survive that UI lifecycle transition independently.
+        assertTrue("VPN must remain established when MainActivity leaves the foreground", awaitVpnNetwork(context, present = true))
+        assertTrue("Proxy must remain available when MainActivity leaves the foreground", awaitSocks5Greeting())
+
+        // Start a visible test-APK Activity (via shell/UI automation) for the distinct UID; do
+        // not assume a target-app Activity also makes the test package eligible for service starts.
+        val probe = runTestUidHttpProbe()
+        val response = probe.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
+        assertTrue("TUN traffic must traverse HEV and the selected ByeDPI SOCKS engine: $response",
+            isFixtureSuccess(response))
+        assertProbeUsesExpectedUid(probe)
+        assertProbeRemainedForeground(probe)
+        assertTrue("The probe's active network before the socket must be the VPN",
+            probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE))
+        assertTrue("The probe's active network after the socket must remain the VPN",
+            probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
+        assertTrue(
+            "ByeZapret itself must retain its underlying non-VPN network",
+            !usesVpnTransport(context),
+        )
+
+        revokeVpnFromSystemSettings(device)
+        assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
+        launchMainActivity(device)
+        assertTrue("System revoke must not stop the independent Proxy listener", awaitSocks5Greeting())
+        onView(withText("Остановить прокси")).perform(click())
+        assertTrue("Stopping Proxy must release the independent SOCKS listener", awaitSocks5Stopped())
     }
 
     private fun approveSystemVpnConsent(device: UiDevice) {
@@ -143,8 +154,9 @@ class DpiVpnAcceptanceTest {
         prompt!!.click()
     }
 
-    private fun revokeVpnFromSystemSettings(context: Context, device: UiDevice) {
-        context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    private fun revokeVpnFromSystemSettings(device: UiDevice) {
+        val settingsLaunch = executeTestShellCommand("am start -W -a android.settings.VPN_SETTINGS")
+        assertTrue("Android VPN Settings must launch successfully: $settingsLaunch", settingsLaunch.contains("Status: ok"))
         val appEntry = device.wait(Until.findObject(By.textContains(APP_LABEL)), SETTINGS_TIMEOUT_MS)
         assertNotNull("System VPN settings must show the active ByeZapret VPN", appEntry)
         val disconnect = findDisconnectControl(device)
@@ -193,41 +205,129 @@ class DpiVpnAcceptanceTest {
     private fun executeTestShellCommand(command: String): String {
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         val input = FileInputStream(descriptor.fileDescriptor)
-        val output = ByteArray(1_024)
-        val captured = StringBuilder()
-        while (true) {
-            val count = input.read(output)
-            if (count < 0) break
-            captured.append(String(output, 0, count, Charsets.UTF_8))
+        val captured = AtomicReference<String?>()
+        val readFailure = AtomicReference<Throwable?>()
+        val completed = CountDownLatch(1)
+        Thread({
+            try {
+                val output = ByteArray(1_024)
+                val text = StringBuilder()
+                while (true) {
+                    val count = input.read(output)
+                    if (count < 0) break
+                    if (text.length + count > MAX_SHELL_OUTPUT_CHARS) {
+                        throw IOException("test shell output exceeded the configured bound")
+                    }
+                    text.append(String(output, 0, count, Charsets.UTF_8))
+                }
+                captured.set(text.toString())
+            } catch (failure: Throwable) {
+                readFailure.set(failure)
+            } finally {
+                try {
+                    input.close()
+                } finally {
+                    try {
+                        descriptor.close()
+                    } finally {
+                        completed.countDown()
+                    }
+                }
+            }
+        }, "vpn-acceptance-shell-reader").apply {
+            isDaemon = true
+            start()
         }
-        input.close()
-        descriptor.close()
-        return captured.toString()
+        if (!completed.await(SHELL_COMMAND_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            try {
+                input.close()
+            } finally {
+                descriptor.close()
+            }
+            throw AssertionError("Timed out reading test shell command after ${SHELL_COMMAND_TIMEOUT_MS}ms: $command")
+        }
+        readFailure.get()?.let { throw AssertionError("Test shell command failed: $command", it) }
+        return captured.get().orEmpty()
     }
 
     private fun runTestUidHttpProbe(path: String = "/vpn-check"): Bundle {
-        val testContext = InstrumentationRegistry.getInstrumentation().context
+        assertTrue("Probe path must be allowlisted", path == "/vpn-check" || path == "/not-vpn-check")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val testContext = instrumentation.context
+        val requestId = java.util.UUID.randomUUID().toString()
         val result = AtomicReference<Bundle?>()
         val completed = CountDownLatch(1)
-        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
-            override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
-                if (resultCode == VpnTrafficProbeService.RESULT_COMPLETE) result.set(resultData)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.getStringExtra(VpnTrafficProbeActivity.EXTRA_REQUEST_ID) != requestId) return
+                result.set(Bundle(intent.extras ?: Bundle()))
                 completed.countDown()
             }
         }
-        val intent = Intent().setComponent(ComponentName(testContext, VpnTrafficProbeService::class.java))
-            .putExtra(VpnTrafficProbeService.EXTRA_RECEIVER, receiver)
-            .putExtra(VpnTrafficProbeService.EXTRA_PATH, path)
-        testContext.startService(intent)
-        assertTrue("Separate test-package UID must complete the fixture request", completed.await(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS))
-        val data = result.get()
-        assertNotNull("Test-package traffic service must return route/request evidence", data)
-        assertEquals("Fixture connection must not fail", null, data!!.getString(VpnTrafficProbeService.EXTRA_ERROR))
-        return data
+        val filter = IntentFilter(VpnTrafficProbeActivity.ACTION_RESULT)
+        if (Build.VERSION.SDK_INT >= 33) {
+            testContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            testContext.registerReceiver(receiver, filter)
+        }
+        try {
+            val component = android.content.ComponentName(testContext, VpnTrafficProbeActivity::class.java).flattenToString()
+            val launchOutput = executeTestShellCommand(
+                "am start -W -n $component --es ${VpnTrafficProbeActivity.EXTRA_REQUEST_ID} $requestId " +
+                    "--es ${VpnTrafficProbeActivity.EXTRA_PATH} $path",
+            )
+            assertTrue("Shell must launch the visible test-UID probe Activity: $launchOutput", launchOutput.contains("Status: ok"))
+            val hasResult = completed.await(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            if (!hasResult) {
+                executeTestShellCommand("am force-stop ${testContext.packageName}")
+            }
+            assertTrue("The visible test-UID Activity must return bounded fixture evidence", hasResult)
+            val data = result.get()
+            assertNotNull("The test-UID Activity must return request and route evidence", data)
+            assertEquals("Fixture connection must not fail", null,
+                data!!.getString(VpnTrafficProbeActivity.EXTRA_ERROR))
+            return data
+        } finally {
+            testContext.unregisterReceiver(receiver)
+        }
     }
 
-    private fun isFixtureSuccess(response: String): Boolean =
-        response.contains("HTTP/1.1 200 OK") && response.endsWith("vpn-fixture-ok")
+    private fun assertProbeUsesExpectedUid(probe: Bundle) {
+        val testUid = probe.getInt(VpnTrafficProbeActivity.EXTRA_TEST_UID, -1)
+        val targetUid = probe.getInt(VpnTrafficProbeActivity.EXTRA_TARGET_UID, -1)
+        assertTrue("The probe must report its actual test-package UID", testUid >= 0)
+        assertTrue("The probe must report the target app UID", targetUid >= 0)
+        assertTrue("Probe and target app must remain distinct UIDs: test=$testUid app=$targetUid", testUid != targetUid)
+    }
+
+    private fun assertProbeRemainedForeground(probe: Bundle) {
+        assertTrue("Socket request must begin only after test Activity is resumed and focused",
+            probe.getBoolean(VpnTrafficProbeActivity.EXTRA_FOREGROUND_AT_START))
+        assertTrue("Socket request must complete while test Activity remains resumed and focused",
+            probe.getBoolean(VpnTrafficProbeActivity.EXTRA_FOREGROUND_AFTER))
+    }
+
+    private fun launchMainActivity(device: UiDevice) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val component = android.content.ComponentName(context, MainActivity::class.java).flattenToString()
+        val output = executeTestShellCommand("am start -W -n $component")
+        assertTrue("MainActivity must be foregroundable for post-revoke UI assertions: $output", output.contains("Status: ok"))
+        assertUiText(device, "VPN остановлен")
+    }
+
+    private fun assertUiText(device: UiDevice, expected: String) {
+        val found = device.wait(Until.findObject(By.text(expected)), VPN_STATE_TIMEOUT_MS)
+        assertNotNull("Expected visible MainActivity status: $expected", found)
+    }
+
+    private fun isFixtureSuccess(response: String): Boolean {
+        val bodyStart = response.indexOf("\r\n\r\n")
+        return response.startsWith("HTTP/1.1 200 OK\r\n") &&
+            bodyStart >= 0 && response.substring(bodyStart + 4) == "vpn-fixture-ok"
+    }
+
+    private fun awaitSocks5Stopped(): Boolean = !awaitSocks5Greeting()
 
     private fun usesVpnTransport(context: Context): Boolean {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
@@ -292,6 +392,8 @@ class DpiVpnAcceptanceTest {
         const val CONSENT_TIMEOUT_MS = 10_000L
         const val SETTINGS_TIMEOUT_MS = 10_000L
         const val PROBE_TIMEOUT_MS = 15_000L
+        const val SHELL_COMMAND_TIMEOUT_MS = 20_000L
+        const val MAX_SHELL_OUTPUT_CHARS = 64 * 1024
         const val VPN_STATE_TIMEOUT_MS = 10_000L
         const val SOCKS_TIMEOUT_MS = 5_000L
     }

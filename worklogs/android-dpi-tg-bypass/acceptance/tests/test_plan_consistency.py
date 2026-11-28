@@ -96,6 +96,37 @@ class PlanConsistency(unittest.TestCase):
                 f"{ct_id} lacks a producer/EDGE kill target",
             )
 
+    def test_vpn_probe_uses_visible_test_uid_activity_not_background_service(self):
+        manifest = (ROOT / "app" / "src" / "androidTest" / "AndroidManifest.xml").read_text(encoding="utf-8")
+        test_source = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
+        probe = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "VpnTrafficProbeActivity.java").read_text(encoding="utf-8")
+
+        self.assertIn("VpnTrafficProbeActivity", manifest)
+        self.assertIn('android:exported="true"', manifest)
+        self.assertIn('android:permission="android.permission.DUMP"', manifest)
+        self.assertNotIn("VpnTrafficProbeService", manifest + test_source)
+        self.assertNotIn("testContext.startService(", test_source)
+        self.assertIn('am start -W -n $component', test_source)
+        self.assertIn("Context.RECEIVER_EXPORTED", test_source)
+        self.assertIn("assertProbeUsesExpectedUid(probe)", test_source)
+        self.assertIn("EXTRA_VPN_BEFORE", test_source)
+        self.assertIn("EXTRA_VPN_AFTER", test_source)
+        self.assertIn("EXTRA_FOREGROUND_AT_START", test_source)
+        self.assertIn("EXTRA_FOREGROUND_AFTER", test_source)
+        self.assertIn("resumed && windowFocused", probe)
+        self.assertIn("onWindowFocusChanged", probe)
+        self.assertIn("probeStarted.compareAndSet(false, true)", probe)
+        self.assertIn('return "/vpn-check".equals(path) || "/not-vpn-check".equals(path);', probe)
+        self.assertIn("new Socket()", probe, "use the test UID's normal default-network routing")
+        self.assertNotIn("Network.getSocketFactory", probe, "do not bind around the UID routing oracle")
+        self.assertIn("REQUEST_TIMEOUT_MS = 8_000L", probe)
+        self.assertIn("MAX_RESPONSE_BYTES = 16 * 1024", probe)
+        self.assertIn("worker.shutdownNow()", probe)
+        self.assertIn("socket.close()", probe)
+        self.assertIn("setPackage(getPackageName())", probe, "return only to the waiting androidTest-package receiver")
+        self.assertIn("testContext.registerReceiver(receiver, filter", test_source)
+        self.assertIn("testContext.unregisterReceiver(receiver)", test_source)
+
     def test_android_runner_e2e_is_planned_and_wired(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
@@ -165,7 +196,11 @@ class PlanConsistency(unittest.TestCase):
             selector.index("val probe = runTestUidHttpProbe()"),
             "The data-path oracle must run only after the service reports HEV readiness",
         )
-        self.assertIn("vpn-fixture-ok", selector)
+        self.assertIn("isFixtureSuccess(response)", selector)
+        self.assertIn("EXTRA_VPN_BEFORE", selector)
+        self.assertIn("EXTRA_VPN_AFTER", selector)
+        self.assertIn("assertProbeUsesExpectedUid(probe)", selector)
+        self.assertIn('response.substring(bodyStart + 4) == "vpn-fixture-ok"', vpn_test)
 
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
