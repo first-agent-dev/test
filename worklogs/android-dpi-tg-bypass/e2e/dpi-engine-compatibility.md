@@ -1,4 +1,4 @@
-# I02 — DPI engine and community strategy compatibility E2E (planned; BLOCKED by Q24/Q25/Q28)
+# I02 — DPI engine and community strategy compatibility E2E (planned; feature acceptance BLOCKED by Q24/Q25/Q28 runtime gates)
 
 ## Status and purpose
 
@@ -55,6 +55,19 @@ Run each mutation separately against the exact relevant selector, restore it bef
 - Bypass Stop/readiness reporting: the stop/release or truthful-state assertion must fail.
 
 Infrastructure, build, collection, timeout, skip, selector mismatch or a missing test artifact is ERROR/BLOCKED, not an assertion-red mutation kill and not PASS.
+
+## Q28 native smoke and ledger-append E2E plan
+
+For each TEST-I02-2.2 hosted run, use this evidence-to-ledger procedure before changing a step checkbox:
+
+1. Resolve the exact commit SHA and run ID from the Actions run page; inspect every job/step and the strict Android instrumentation summary/per-selector Check annotations. Do not infer the test outcome from a green JVM job or uploaded artifact.
+2. Require exact selector collection with no missing, duplicate, unexpected or skipped cases. Record the exact `hevNativeBridgeLoadsPinnedRevisionAndExposesStats` verdict independently from the whole-run conclusion; a red unrelated selector/error does not erase this smoke result, and the smoke result does not erase those failures.
+3. Record the JVM/lint/debug build outcome and the configured native ABIs separately from the API 37 x86_64 runtime. The smoke oracle is exact pinned revision equality plus a four-element upstream stats call while HEV has not been started. It proves library packaging/JNI/API linkage only.
+4. Append one immutable E# entry to `../ledger.md` with commit, plan/test IDs, run/job IDs, exact counts and selector outcomes, environment/ABI, strict-run conclusion, static/runtime mutation scope, artifact metadata, any log transport failure, reviewer and explicit evidence limits. Never rewrite a prior run's result.
+5. Keep `STEP-I02-2.0` open until its planned producer-removal and JNI caller/API-edge negative checks have been demonstrated against the exact Android smoke selector after successful collection. Static consistency-test mutations are useful but are not substitutes for those native runtime mutations. Keep `STEP-I02-2.1` open until app-owned VPN consent, truthful readiness, routed traffic and revoke pass independently.
+6. Run `test_plan_consistency` and the full acceptance tooling suite after the append. A successful ledger schema/consistency test checks documentation structure only; it cannot upgrade emulator evidence to VPN/device acceptance.
+
+Current hosted evidence for this boundary is appended as E188. Its exact smoke selector passed, but the full API run had eight focus ERRORs and the separate expected missing-VpnService FAIL; neither the Android producer/caller runtime mutations nor the VPN data path are proven.
 
 ## Device evidence and limits
 
