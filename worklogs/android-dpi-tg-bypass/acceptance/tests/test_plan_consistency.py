@@ -59,7 +59,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status|test_gradle_diagnostics|test_android_test_result_summarizer))$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -72,7 +72,7 @@ class PlanConsistency(unittest.TestCase):
     def test_android_runner_e2e_is_planned_and_wired(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
-        command = "PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner.AndroidAcceptanceRunnerTest.test_workflow_helper_preserves_selectors_logcat_and_exit_status"
+        command = "PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner"
         self.assertIn("TEST-I02-CI.3", increment)
         self.assertIn(command, increment)
         self.assertIn(command, workflow)
@@ -209,12 +209,13 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("vpn_http_fixture.py", acceptance_runner)
         self.assertIn("run_android_acceptance.sh", workflow)
         self.assertIn("Test Android SDK package bootstrap", workflow)
-        self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 2)
+        self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 3)
         self.assertIn("Cache API 37 Google APIs emulator image", workflow)
         self.assertIn("actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830", workflow)
         self.assertIn("system-images/android-37.0/google_apis/x86_64", workflow)
         self.assertIn("artifacts/instrumentation-logcat.txt", workflow)
         self.assertIn("artifacts/android-acceptance-gradle.log", workflow)
+        self.assertIn("artifacts/emulator-resource-pressure.txt", workflow)
         self.assertIn("org.gradle.caching=true", (ROOT / "gradle.properties").read_text(encoding="utf-8"))
         validator_service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiValidatorService.kt").read_text(encoding="utf-8")
         for stage in ("Starting parse-only validation", "Calling native parser", "Native validation returned", "ResultReceiver send returned"):
@@ -227,7 +228,18 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("github_annotation(\"notice\" if status == 0 else \"error\", report)", runtime_script)
         diagnostic_script = (ROOT / ".github" / "scripts" / "capture_emulator_setup.py").read_text(encoding="utf-8")
         self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
-        self.assertEqual(acceptance_runner.count("DpiNativeLifecycleAcceptanceTest#"), 4)
+        full_runner = acceptance_runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
+        self.assertEqual(full_runner.count("DpiNativeLifecycleAcceptanceTest#"), 4)
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("- q29-diagnostic", workflow)
+        self.assertIn("android-q29-diagnostic-{0}", workflow)
+        diagnostic_job = workflow.split("  q29-diagnostic:", 1)[1]
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic'", diagnostic_job)
+        self.assertIn("cores: 2", diagnostic_job)
+        self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
+        self.assertIn("artifacts/emulator-resource-pressure.txt", diagnostic_job)
+        self.assertIn("FULL acceptance gate", acceptance_runner)
+        self.assertIn("NON-GATING", acceptance_runner)
 
 
 if __name__ == "__main__":

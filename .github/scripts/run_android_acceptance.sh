@@ -4,7 +4,7 @@
 set -u
 
 readonly LOGCAT_FILE="artifacts/instrumentation-logcat.txt"
-readonly TEST_SELECTORS=(
+readonly FULL_TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName'
   'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest'
   'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest'
@@ -20,12 +20,39 @@ readonly TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn'
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke'
 )
+readonly Q29_DIAGNOSTIC_SELECTORS=(
+  'dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName'
+  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort'
+  'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats'
+)
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly REPOSITORY_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 readonly VPN_FIXTURE_READY="artifacts/vpn-http-fixture.ready"
 readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
 readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
+readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
+case "$TEST_PROFILE" in
+  full)
+    selected_selectors=("${FULL_TEST_SELECTORS[@]}")
+    profile_description="FULL acceptance gate: all 14 required selectors."
+    ;;
+  q29-diagnostic)
+    selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")
+    profile_description="NON-GATING Q29 diagnostic subset: 3 selectors; not Android acceptance."
+    ;;
+  *)
+    printf '::error::Unsupported ANDROID_ACCEPTANCE_PROFILE=%s (allowed: full, q29-diagnostic)\n' "$TEST_PROFILE"
+    exit 2
+    ;;
+esac
+printf '::notice title=Android test scope::%s\n' "$profile_description"
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  printf -- '- **Test scope:** %s\n' "$profile_description" >> "$GITHUB_STEP_SUMMARY"
+fi
+if [[ "$TEST_PROFILE" == "q29-diagnostic" ]]; then
+  printf '::warning::This manually dispatched focused diagnostic is NON-GATING and is not Android acceptance.\n'
+fi
 
 mkdir -p "$(dirname "$LOGCAT_FILE")"
 rm -f "$VPN_FIXTURE_READY"
@@ -88,6 +115,27 @@ capture_emulator_fixture_network_diagnostics() {
   printf '::notice title=Emulator fixture network diagnostic::%s\n' "$summary"
 }
 
+capture_resource_pressure_diagnostics() {
+  local serial="${ANDROID_SERIAL:-emulator-5554}"
+  local output="artifacts/emulator-resource-pressure.txt"
+  mkdir -p "$(dirname "$output")"
+  {
+    printf '%s\n' 'Bounded emulator ANR and CPU/memory/I/O pressure snapshot after instrumentation'
+    printf '\n%s\n' '--- dumpsys activity lastanr ---'
+    timeout --signal=TERM --kill-after=2s 15s adb -s "$serial" shell dumpsys activity lastanr 2>&1 | tail -n 100 || true
+    printf '\n%s\n' '--- /proc/pressure/cpu ---'
+    timeout --signal=TERM --kill-after=2s 5s adb -s "$serial" shell cat /proc/pressure/cpu 2>&1 | head -n 20 || true
+    printf '\n%s\n' '--- /proc/pressure/memory ---'
+    timeout --signal=TERM --kill-after=2s 5s adb -s "$serial" shell cat /proc/pressure/memory 2>&1 | head -n 20 || true
+    printf '\n%s\n' '--- /proc/pressure/io ---'
+    timeout --signal=TERM --kill-after=2s 5s adb -s "$serial" shell cat /proc/pressure/io 2>&1 | head -n 20 || true
+    printf '\n%s\n' '--- dumpsys cpuinfo ---'
+    timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell dumpsys cpuinfo 2>&1 | head -n 80 || true
+    printf '\n%s\n' '--- top snapshot ---'
+    timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell top -b -n 1 2>&1 | head -n 80 || true
+  } | tee "$output"
+}
+
 capture_window_focus_diagnostics() {
   local serial="${ANDROID_SERIAL:-emulator-5554}"
   local output="artifacts/window-focus-diagnostics.txt"
@@ -109,7 +157,7 @@ capture_window_focus_diagnostics() {
   } | tee "$output"
 }
 
-selector_csv=$(IFS=,; printf '%s' "${TEST_SELECTORS[*]}")
+selector_csv=$(IFS=,; printf '%s' "${selected_selectors[*]}")
 selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
 test_started_at=$SECONDS
 if timeout --signal=TERM --kill-after=30s 25m gradle --no-daemon :app:connectedDebugAndroidTest "$selector_argument" > "$GRADLE_LOG_FILE" 2>&1; then
@@ -122,6 +170,9 @@ else
 fi
 command_seconds=$((SECONDS - test_started_at))
 printf 'connectedDebugAndroidTest command wall time: %ss\n' "$command_seconds"
+if [[ "$TEST_PROFILE" == "q29-diagnostic" || "$gradle_status" -ne 0 ]]; then
+  capture_resource_pressure_diagnostics
+fi
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   printf -- '- `connectedDebugAndroidTest` wall time: %ss\n' "$command_seconds" >> "$GITHUB_STEP_SUMMARY"
 fi

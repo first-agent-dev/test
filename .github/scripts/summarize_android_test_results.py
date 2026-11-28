@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
 
-EXPECTED = {
+FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
     ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyAndCompleteRealSocksRequest"),
     ("dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest", "rejectMalformedCliLineAndKeepLastGood"),
@@ -25,6 +25,22 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "preflightTestPackageUidReachesFixtureWithoutVpn"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnExcludeTelegramAndRelayAndRevoke"),
 }
+DIAGNOSTIC_EXPECTED = {
+    ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
+    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
+    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
+}
+
+
+def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
+    if profile == "full":
+        return FULL_EXPECTED, "FULL acceptance gate: all 14 required selectors."
+    if profile == "q29-diagnostic":
+        return DIAGNOSTIC_EXPECTED, (
+            "NON-GATING Q29 focused diagnostic: exactly 3 selectors; not Android acceptance, "
+            "not VPN/data-path/device acceptance, and not a basis for merge or I02 closure."
+        )
+    raise ValueError(f"Unsupported ANDROID_ACCEPTANCE_PROFILE={profile!r}; allowed: full, q29-diagnostic")
 
 
 def escape_command_data(value: str) -> str:
@@ -143,9 +159,15 @@ def failure_diagnostic_lines(diagnostic_root: Path) -> list[str]:
 
 
 def main() -> int:
+    profile = os.environ.get("ANDROID_ACCEPTANCE_PROFILE", "full")
+    try:
+        expected, scope_description = expected_for_profile(profile)
+    except ValueError as exc:
+        print(f"::error title=Android test profile::{escape_command_data(str(exc))}")
+        return 2
     report_root = Path(sys.argv[1] if len(sys.argv) > 1 else "app/build/outputs/androidTest-results/connected")
     xml_files = sorted(report_root.rglob("TEST-*.xml")) if report_root.exists() else []
-    summary: list[str] = ["### Android instrumentation results"]
+    summary: list[str] = ["### Android instrumentation results", f"**Test scope:** {scope_description}"]
     errors: list[str] = []
     cases: list[tuple[tuple[str, str], str, str, float]] = []
 
@@ -182,7 +204,7 @@ def main() -> int:
                 duration_seconds = 0.0
             cases.append((key, outcome, detail, duration_seconds))
 
-    expected_formatted = {f"{class_name}#{method}" for class_name, method in EXPECTED}
+    expected_formatted = {f"{class_name}#{method}" for class_name, method in expected}
     actual_formatted = {f"{class_name}#{method}" for (class_name, method), _, _, _ in cases}
     pass_count = sum(outcome == "PASS" for _, outcome, _, _ in cases)
     fail_count = sum(outcome == "FAIL" for _, outcome, _, _ in cases)
@@ -208,7 +230,7 @@ def main() -> int:
         for (class_name, method), outcome, _, _ in cases
         if outcome != "PASS"
     ]
-    collection_mismatch = len(cases) != len(EXPECTED) or actual_formatted != expected_formatted
+    collection_mismatch = len(cases) != len(expected) or actual_formatted != expected_formatted
     needs_failure_diagnostics = bool(errors) or bool(non_pass_cases) or collection_mismatch or not xml_files
     if needs_failure_diagnostics:
         diagnostics = failure_diagnostic_lines(Path(sys.argv[2] if len(sys.argv) > 2 else "artifacts"))
@@ -250,7 +272,7 @@ def main() -> int:
         errors.append(f"No instrumentation XML reports found under `{report_root}`.")
     if fail_count:
         errors.append(f"{fail_count} instrumentation test(s) failed.")
-    if len(cases) != len(EXPECTED) or actual_formatted != expected_formatted:
+    if len(cases) != len(expected) or actual_formatted != expected_formatted:
         missing = sorted(expected_formatted - actual_formatted)
         unexpected = sorted(actual_formatted - expected_formatted)
         errors.append(f"Selector collection mismatch; missing={missing}, unexpected={unexpected}.")
@@ -273,7 +295,8 @@ def main() -> int:
     )
     annotation_level = "error" if errors else "notice"
     print(f"::{annotation_level} title=Android instrumentation summary::{annotation}")
-    summary.extend(f"\n**CI gate:** {error}" for error in errors)
+    issue_label = "Focused diagnostic contract" if profile == "q29-diagnostic" else "CI gate"
+    summary.extend(f"\n**{issue_label}:** {error}" for error in errors)
 
     text = "\n".join(summary) + "\n"
     print(text, end="")

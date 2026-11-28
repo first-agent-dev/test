@@ -14,14 +14,14 @@ ROOT = Path(__file__).resolve().parents[4]
 SUMMARIZER = ROOT / ".github" / "scripts" / "summarize_android_test_results.py"
 
 
-def expected_selectors() -> set[tuple[str, str]]:
+def expected_selectors(name: str = "FULL_EXPECTED") -> set[tuple[str, str]]:
     tree = ast.parse(SUMMARIZER.read_text(encoding="utf-8"))
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
-            isinstance(target, ast.Name) and target.id == "EXPECTED" for target in node.targets
+            isinstance(target, ast.Name) and target.id == name for target in node.targets
         ):
             return ast.literal_eval(node.value)
-    raise AssertionError("summarizer EXPECTED selector set missing")
+    raise AssertionError(f"summarizer {name} selector set missing")
 
 
 class AndroidTestResultSummarizerTest(unittest.TestCase):
@@ -188,6 +188,104 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertIn("Process io.github.firstagentdev.byezapret:engine has died", completed.stdout)
             self.assertIn("mCurrentFocus=Window{launcher/NexusLauncherActivity}", completed.stdout)
             self.assertIn("1 instrumentation test(s) failed", completed.stdout)
+
+    def test_q29_diagnostic_requires_exact_three_and_is_explicitly_non_gating(self):
+        focused = expected_selectors("DIAGNOSTIC_EXPECTED")
+        self.assertEqual(
+            focused,
+            {
+                ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
+                ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
+                ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
+            },
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            sandbox = Path(temporary)
+            report_root = sandbox / "connected"
+            report_root.mkdir()
+            suite = ET.Element("testsuite", tests="3")
+            for class_name, method in sorted(focused):
+                ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
+            ET.ElementTree(suite).write(report_root / "TEST-q29.xml", encoding="utf-8", xml_declaration=True)
+            env = os.environ.copy()
+            env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic"
+            summary_file = sandbox / "summary.md"
+            env["GITHUB_STEP_SUMMARY"] = str(summary_file)
+            completed = subprocess.run(
+                [sys.executable, str(SUMMARIZER), str(report_root), str(sandbox / "artifacts")],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            self.assertIn("Collected 3 tests: 3 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
+            self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
+            self.assertIn("not Android acceptance", completed.stdout)
+            self.assertIn("not a basis for merge or I02 closure", completed.stdout)
+            self.assertNotIn("CI gate:", completed.stdout)
+            self.assertIn("not VPN/data-path/device acceptance", summary_file.read_text(encoding="utf-8"))
+
+    def test_q29_profile_rejects_missing_unexpected_and_skipped_results(self):
+        focused = sorted(expected_selectors("DIAGNOSTIC_EXPECTED"))
+        app_class, app_method = focused[0]
+        extra = ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyAndCompleteRealSocksRequest")
+        mutations = ("missing", "unexpected", "skipped", "duplicate")
+        with tempfile.TemporaryDirectory() as temporary:
+            sandbox = Path(temporary)
+            env = os.environ.copy()
+            env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic"
+            for mutation in mutations:
+                with self.subTest(mutation=mutation):
+                    report_root = sandbox / mutation
+                    report_root.mkdir()
+                    selected = list(focused)
+                    if mutation == "missing":
+                        selected = selected[:-1]
+                    elif mutation == "unexpected":
+                        selected[0] = extra
+                    suite = ET.Element("testsuite", tests=str(len(selected) + (1 if mutation == "duplicate" else 0)))
+                    for index, (class_name, method) in enumerate(selected):
+                        case = ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
+                        if mutation == "skipped" and index == 1:
+                            ET.SubElement(case, "skipped", message="synthetic skip")
+                    if mutation == "duplicate":
+                        ET.SubElement(suite, "testcase", classname=app_class, name=app_method, time="0")
+                    ET.ElementTree(suite).write(report_root / "TEST-mutated.xml", encoding="utf-8", xml_declaration=True)
+                    completed = subprocess.run(
+                        [sys.executable, str(SUMMARIZER), str(report_root), str(sandbox / "artifacts")],
+                        cwd=ROOT,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                        timeout=10,
+                    )
+                    self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
+                    self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
+                    if mutation == "skipped":
+                        self.assertIn("instrumentation test(s) were skipped", completed.stdout)
+                    else:
+                        self.assertIn("Selector collection mismatch", completed.stdout)
+                    if mutation == "duplicate":
+                        self.assertIn("Duplicate instrumentation test cases", completed.stdout)
+
+    def test_unknown_profile_is_rejected_instead_of_falling_back_to_full_or_subset(self):
+        env = os.environ.copy()
+        env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic,full"
+        completed = subprocess.run(
+            [sys.executable, str(SUMMARIZER)],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("Unsupported ANDROID_ACCEPTANCE_PROFILE", completed.stdout)
 
 
 if __name__ == "__main__":

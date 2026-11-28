@@ -12,6 +12,11 @@ import unittest
 ROOT = Path(__file__).resolve().parents[4]
 WORKFLOW = ROOT / ".github" / "workflows" / "android-ci.yml"
 RUNNER = ROOT / ".github" / "scripts" / "run_android_acceptance.sh"
+FOCUSED_SELECTORS = (
+    "dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
+    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+    "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+)
 SELECTORS = (
     "dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
     "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
@@ -36,6 +41,20 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         runner_block = workflow.split("Run exact Android acceptance selectors", 1)[1].split("- name: Capture emulator and instrumentation failure diagnostics", 1)[0]
         script_lines = [line.strip() for line in runner_block.splitlines() if line.lstrip().startswith("script:")]
         self.assertEqual(script_lines, ["script: bash .github/scripts/run_android_acceptance.sh"])
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("- q29-diagnostic", workflow)
+        self.assertIn("android-q29-diagnostic-{0}", workflow)
+        self.assertIn("inputs.lane != 'q29-diagnostic'", workflow)
+        self.assertIn("JVM gate not selected (Q29 diagnostic)", workflow)
+        self.assertIn("Full Android gate not selected (Q29 diagnostic)", workflow)
+        self.assertIn("JVM tests, lint, debug APK", workflow)
+        self.assertIn("API 37 emulator acceptance", workflow)
+        diagnostic_job = workflow.split("  q29-diagnostic:", 1)[1]
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic'", diagnostic_job)
+        self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
+        self.assertIn("cores: 2", diagnostic_job)
+        full_cores = workflow.split("Run exact Android acceptance selectors", 1)[1].split("pre-emulator-launch-script:", 1)[0]
+        self.assertIn("cores: 2", full_cores)
 
         helper = RUNNER.read_text(encoding="utf-8")
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
@@ -57,7 +76,13 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("connectedDebugAndroidTest command wall time", helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
         self.assertIn("dumpsys window", helper)
-        self.assertEqual(helper.count("timeout --signal=TERM --kill-after=2s 15s adb"), 3)
+        self.assertEqual(helper.count("timeout --signal=TERM --kill-after=2s 15s adb"), 4)
+        self.assertIn("capture_resource_pressure_diagnostics", helper)
+        for evidence in ("dumpsys activity lastanr", "/proc/pressure/cpu", "/proc/pressure/memory", "/proc/pressure/io", "dumpsys cpuinfo"):
+            self.assertIn(evidence, helper)
+        for selector in FOCUSED_SELECTORS:
+            self.assertIn(selector, helper)
+        self.assertIn("NON-GATING", helper)
         self.assertIn("dumpsys activity activities", helper)
         self.assertIn("dumpsys input", helper)
 
@@ -93,65 +118,98 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             adb.chmod(0o755)
             gradle.chmod(0o755)
 
-            expected_arguments = [
-                "--no-daemon",
-                ":app:connectedDebugAndroidTest",
-                "-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(SELECTORS),
-            ]
-            for gradle_status in (0, 23):
-                with self.subTest(gradle_status=gradle_status):
-                    work = sandbox / f"work-{gradle_status}"
-                    work.mkdir()
-                    local_pid_file = sandbox / f"logcat-{gradle_status}.pid"
-                    local_args_file = sandbox / f"gradle-args-{gradle_status}.json"
-                    env = os.environ.copy()
-                    env.update(
-                        {
-                            "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}",
-                            "ANDROID_SERIAL": "emulator-5554",
-                            "FAKE_ADB_PID_FILE": str(local_pid_file),
-                            "FAKE_GRADLE_ARGS_FILE": str(local_args_file),
-                            "FAKE_GRADLE_STATUS": str(gradle_status),
-                        }
-                    )
-                    completed = subprocess.run(
-                        ["bash", str(RUNNER)],
-                        cwd=work,
-                        env=env,
-                        capture_output=True,
-                        text=True,
-                        timeout=10,
-                        check=False,
-                    )
-                    self.assertEqual(completed.returncode, gradle_status, completed.stderr)
-                    self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_arguments)
-                    if gradle_status != 0:
-                        self.assertIn("VPN HTTP fixture request log", completed.stdout)
-                        self.assertIn("::notice title=VPN HTTP fixture request log::", completed.stdout)
-                        self.assertIn('GET /vpn-check HTTP/1.1', completed.stdout)
-                        self.assertIn("Android activity/window focus snapshot", completed.stdout)
-                        self.assertIn("Emulator shell route to fixture host", completed.stdout)
-                        self.assertIn("Emulator shell TCP connect to 10.0.2.2:18080", completed.stdout)
-                        self.assertIn("::notice title=Emulator fixture network diagnostic::", completed.stdout)
-                        self.assertIn("mCurrentFocus=Window{synthetic}", completed.stdout)
-                    logcat = work / "artifacts" / "instrumentation-logcat.txt"
-                    self.assertIn("synthetic logcat evidence", logcat.read_text(encoding="utf-8"))
-                    fixture_log = work / "artifacts" / "vpn-http-fixture.log"
-                    self.assertIn("vpn-fixture listening on 0.0.0.0:18080", fixture_log.read_text(encoding="utf-8"))
-                    self.assertFalse((work / "artifacts" / "vpn-http-fixture.ready").exists())
+            for profile, selected in (("full", SELECTORS), ("q29-diagnostic", FOCUSED_SELECTORS)):
+                for gradle_status in (0, 23):
+                    with self.subTest(profile=profile, gradle_status=gradle_status):
+                        case_name = f"{profile}-{gradle_status}"
+                        work = sandbox / f"work-{case_name}"
+                        work.mkdir()
+                        local_pid_file = sandbox / f"logcat-{case_name}.pid"
+                        local_args_file = sandbox / f"gradle-args-{case_name}.json"
+                        env = os.environ.copy()
+                        env.update(
+                            {
+                                "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}",
+                                "ANDROID_SERIAL": "emulator-5554",
+                                "ANDROID_ACCEPTANCE_PROFILE": profile,
+                                "FAKE_ADB_PID_FILE": str(local_pid_file),
+                                "FAKE_GRADLE_ARGS_FILE": str(local_args_file),
+                                "FAKE_GRADLE_STATUS": str(gradle_status),
+                            }
+                        )
+                        expected_arguments = [
+                            "--no-daemon",
+                            ":app:connectedDebugAndroidTest",
+                            "-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(selected),
+                        ]
+                        completed = subprocess.run(
+                            ["bash", str(RUNNER)],
+                            cwd=work,
+                            env=env,
+                            capture_output=True,
+                            text=True,
+                            timeout=10,
+                            check=False,
+                        )
+                        self.assertEqual(completed.returncode, gradle_status, completed.stderr)
+                        self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_arguments)
+                        if profile == "q29-diagnostic":
+                            self.assertIn("NON-GATING", completed.stdout)
+                            self.assertIn("not Android acceptance", completed.stdout)
+                        else:
+                            self.assertNotIn("NON-GATING", completed.stdout)
+                        if gradle_status != 0:
+                            self.assertIn("VPN HTTP fixture request log", completed.stdout)
+                            self.assertIn("::notice title=VPN HTTP fixture request log::", completed.stdout)
+                            self.assertIn('GET /vpn-check HTTP/1.1', completed.stdout)
+                            self.assertIn("Android activity/window focus snapshot", completed.stdout)
+                            self.assertIn("Emulator shell route to fixture host", completed.stdout)
+                            self.assertIn("Emulator shell TCP connect to 10.0.2.2:18080", completed.stdout)
+                            self.assertIn("::notice title=Emulator fixture network diagnostic::", completed.stdout)
+                            self.assertIn("mCurrentFocus=Window{synthetic}", completed.stdout)
+                        logcat = work / "artifacts" / "instrumentation-logcat.txt"
+                        self.assertIn("synthetic logcat evidence", logcat.read_text(encoding="utf-8"))
+                        fixture_log = work / "artifacts" / "vpn-http-fixture.log"
+                        self.assertIn("vpn-fixture listening on 0.0.0.0:18080", fixture_log.read_text(encoding="utf-8"))
+                        pressure = work / "artifacts" / "emulator-resource-pressure.txt"
+                        if profile == "q29-diagnostic" or gradle_status != 0:
+                            pressure_text = pressure.read_text(encoding="utf-8")
+                            self.assertIn("dumpsys activity lastanr", pressure_text)
+                            self.assertIn("/proc/pressure/cpu", pressure_text)
+                            self.assertIn("/proc/pressure/memory", pressure_text)
+                            self.assertIn("/proc/pressure/io", pressure_text)
+                        else:
+                            self.assertFalse(pressure.exists())
+                        self.assertFalse((work / "artifacts" / "vpn-http-fixture.ready").exists())
 
-                    pid = int(local_pid_file.read_text(encoding="utf-8").strip())
-                    process_survived = True
-                    for _ in range(20):
-                        try:
-                            os.kill(pid, 0)
-                        except ProcessLookupError:
-                            process_survived = False
-                            break
-                        time.sleep(0.05)
-                    if process_survived:
-                        os.kill(pid, 15)
-                        self.fail(f"logcat child {pid} survived helper exit; killed leaked child")
+                        pid = int(local_pid_file.read_text(encoding="utf-8").strip())
+                        process_survived = True
+                        for _ in range(20):
+                            try:
+                                os.kill(pid, 0)
+                            except ProcessLookupError:
+                                process_survived = False
+                                break
+                            time.sleep(0.05)
+                        if process_survived:
+                            os.kill(pid, 15)
+                            self.fail(f"logcat child {pid} survived helper exit; killed leaked child")
+    def test_runner_rejects_unsupported_profile_before_running_gradle(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            env = os.environ.copy()
+            env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic,full"
+            completed = subprocess.run(
+                ["bash", str(RUNNER)],
+                cwd=temporary,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            self.assertEqual(completed.returncode, 2)
+            self.assertIn("Unsupported ANDROID_ACCEPTANCE_PROFILE", completed.stdout)
+            self.assertFalse((Path(temporary) / "artifacts").exists())
 
 
 if __name__ == "__main__":
