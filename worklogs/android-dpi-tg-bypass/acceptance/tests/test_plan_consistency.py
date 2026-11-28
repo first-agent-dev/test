@@ -377,6 +377,8 @@ class PlanConsistency(unittest.TestCase):
             "test_package_manager_query_failure_is_not_treated_as_absent",
             "test_package_manager_query_timeout_fails_closed",
             "test_adb_setup_failure_is_preserved_alongside_cleanup_diagnostic",
+            "test_live_diagnostics_are_visible_in_job_summary",
+            "test_job_summary_write_failure_does_not_mask_baseline_failure",
         ):
             self.assertIn(case, harness)
 

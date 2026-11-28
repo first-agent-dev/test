@@ -217,9 +217,12 @@ def _capture_live_device_diagnostics(root: Path, adb: Sequence[str], phase_dir: 
         except (OSError, subprocess.TimeoutExpired) as exc:
             sections.append(f"$ {' '.join(rendered_command)} (<unavailable: {exc}>)")
 
+    report_text = "\n\n".join(sections) + "\n"
     report_path = phase_dir / "live-device-failure-diagnostics.txt"
+    report_saved = False
     try:
-        report_path.write_text("\n\n".join(sections) + "\n", encoding="utf-8")
+        report_path.write_text(report_text, encoding="utf-8")
+        report_saved = True
         print(
             f"::notice title=VPN {phase_dir.name} live diagnostics::"
             f"Captured bounded ANR/window/pressure state to {report_path.relative_to(root)}"
@@ -227,9 +230,28 @@ def _capture_live_device_diagnostics(root: Path, adb: Sequence[str], phase_dir: 
     except OSError as exc:
         print(
             f"::warning title=VPN {phase_dir.name} live diagnostics::"
-            f"Could not persist best-effort device diagnostics: {exc}",
+            f"Could not persist artifact diagnostics: {exc}",
             file=sys.stderr,
         )
+
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        try:
+            with Path(summary_path).open("a", encoding="utf-8") as summary:
+                summary.write(f"\n## VPN {phase_dir.name} live device diagnostics\n\n")
+                summary.write("Best-effort, bounded snapshot; not a product verdict.\n\n")
+                summary.write(report_text)
+            if not report_saved:
+                print(
+                    f"::notice title=VPN {phase_dir.name} live diagnostics::"
+                    "Appended bounded diagnostics to the job summary"
+                )
+        except OSError as exc:
+            print(
+                f"::warning title=VPN {phase_dir.name} live diagnostics::"
+                f"Could not append best-effort diagnostics to job summary: {exc}",
+                file=sys.stderr,
+            )
 
 
 def _capture_live_device_diagnostics_safely(

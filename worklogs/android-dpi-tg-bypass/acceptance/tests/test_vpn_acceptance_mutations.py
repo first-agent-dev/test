@@ -24,6 +24,7 @@ class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
+        self.previous_step_summary = os.environ.pop("GITHUB_STEP_SUMMARY", None)
         fixture_script = self.root / runner.FIXTURE_SCRIPT
         fixture_script.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(runner.ROOT / runner.FIXTURE_SCRIPT, fixture_script)
@@ -51,6 +52,8 @@ class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
+        if self.previous_step_summary is not None:
+            os.environ["GITHUB_STEP_SUMMARY"] = self.previous_step_summary
 
     def _write_fake_gradle(self) -> None:
         script = f'''#!/usr/bin/env python3
@@ -228,6 +231,64 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
         self.assertIn("dumpsys window", commands)
         self.assertIn("dumpsys activity lastanr", commands)
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
+
+    def test_live_diagnostics_are_visible_in_job_summary(self) -> None:
+        previous_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        previous_baseline = os.environ.get("VPN_MUTATION_BASELINE_FAIL")
+        summary_path = self.root / "job-summary.md"
+        os.environ["GITHUB_STEP_SUMMARY"] = str(summary_path)
+        os.environ["VPN_MUTATION_BASELINE_FAIL"] = "1"
+        try:
+            with self.assertRaisesRegex(
+                runner.MutationVerificationError,
+                "baseline: restored VPN selector must pass; Gradle exit=1, failure=True",
+            ):
+                self._run()
+        finally:
+            if previous_summary is None:
+                os.environ.pop("GITHUB_STEP_SUMMARY", None)
+            else:
+                os.environ["GITHUB_STEP_SUMMARY"] = previous_summary
+            if previous_baseline is None:
+                os.environ.pop("VPN_MUTATION_BASELINE_FAIL", None)
+            else:
+                os.environ["VPN_MUTATION_BASELINE_FAIL"] = previous_baseline
+
+        summary = summary_path.read_text(encoding="utf-8")
+        self.assertIn("## VPN baseline live device diagnostics", summary)
+        self.assertIn("ANR in com.android.systemui", summary)
+        self.assertIn("mCurrentFocus=Window{synthetic SystemUI Application Not Responding}", summary)
+        self.assertIn("/proc/pressure/cpu", summary)
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
+
+    def test_job_summary_write_failure_does_not_mask_baseline_failure(self) -> None:
+        previous_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        previous_baseline = os.environ.get("VPN_MUTATION_BASELINE_FAIL")
+        os.environ["GITHUB_STEP_SUMMARY"] = str(self.root / "missing-parent" / "summary.md")
+        os.environ["VPN_MUTATION_BASELINE_FAIL"] = "1"
+        try:
+            with self.assertRaisesRegex(
+                runner.MutationVerificationError,
+                "baseline: restored VPN selector must pass; Gradle exit=1, failure=True",
+            ):
+                self._run()
+        finally:
+            if previous_summary is None:
+                os.environ.pop("GITHUB_STEP_SUMMARY", None)
+            else:
+                os.environ["GITHUB_STEP_SUMMARY"] = previous_summary
+            if previous_baseline is None:
+                os.environ.pop("VPN_MUTATION_BASELINE_FAIL", None)
+            else:
+                os.environ["VPN_MUTATION_BASELINE_FAIL"] = previous_baseline
+
+        diagnostic = self.root / runner.ARTIFACT_DIR / "baseline" / "live-device-failure-diagnostics.txt"
+        self.assertTrue(diagnostic.is_file(), "artifact copy should remain even when job summary is unavailable")
         self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
         self.assertFalse((self.root / ".vpn-app-installed").exists())
         self._assert_fixture_stopped()
