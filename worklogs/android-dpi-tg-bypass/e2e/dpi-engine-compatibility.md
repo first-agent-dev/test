@@ -69,6 +69,18 @@ For each TEST-I02-2.2 hosted run, use this evidence-to-ledger procedure before c
 
 Current hosted evidence for this boundary is appended as E188. Its exact smoke selector passed, but the full API run had eight focus ERRORs and the separate expected missing-VpnService FAIL; neither the Android producer/caller runtime mutations nor the VPN data path are proven.
 
+### Required Android runtime mutation sequence for TEST-I02-2.2
+
+The full API 37 job now runs `.github/scripts/run_hev_smoke_mutations.py` before the unchanged 14-selector suite. Its exact selector is `DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats`.
+
+1. Run a clean, unmutated baseline and require exactly that one JUnit testcase to pass.
+2. Remove only `add_subdirectory(hev)` from the app CMake root. A clean native/app build must complete and the exact selector must be collected as one test failure containing `UnsatisfiedLinkError`. A build/runner error or absent/duplicate XML is not a producer kill.
+3. Restore CMake, then replace only the `hev_socks5_tunnel_stats(...)` call in `hev_jni.c`. The exact selector must be collected as one assertion failure containing the sentinel-output diagnostic. The JNI bridge initializes the four output slots to `SIZE_MAX`; the upstream API must overwrite each one with zero while the tunnel is uninitialized. This makes bypassing the actual native caller edge observably different from a valid zero-counter result.
+4. Restore both original source files byte-for-byte in a `finally` path, require the exact selector to pass again, and remove its temporary XML from the normal acceptance result directory while retaining phase XML/logs under `artifacts/hev-smoke-mutations/`.
+5. Only then run the existing full acceptance runner and strict summarizer over the same 14 expected selectors. Any wrong failure reason, compile failure, selector mismatch, timeout, skip, restoration failure, or unexpected pass fails the job. The Q29 lane is unchanged and never runs this mutation sequence.
+
+The host-side `test_hev_smoke_mutations` tests exercise the automation and fail-closed classification with a fake Gradle process; they do not count as Android mutation evidence. Only successful execution of all four Android phases (baseline, producer removed, JNI edge bypassed, restored) on the hosted API 37 emulator closes the runtime sensitivity requirement.
+
 ## Device evidence and limits
 
 On the selected physical target, repeat the explicit Proxy path with the same engine/profile hash and record device model/build, ABI, Android API, network route/provider, app revision, engine revision, exact actions/commands and observer. A local fixture proves composition and request traversal through the selected local engine; it does **not** prove that DPI was bypassed on the Internet. Record real target-site/capability observations separately, and do not claim YouTube playback without the official YouTube app manual oracle. VPN and Telegram network acceptance remain separate gates.

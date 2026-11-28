@@ -55,7 +55,10 @@ class DpiVpnAcceptanceTest {
         assertEquals(HevNativeBridge.PINNED_REVISION, HevNativeBridge.nativeRevision())
         val stats = HevNativeBridge.nativeStats()
         assertEquals("HEV stats must expose tx/rx packets and bytes", 4, stats.size)
-        assertTrue("A stopped, uninitialized HEV library must report zero counters", stats.all { it == 0L })
+        assertTrue(
+            "The linked HEV stats API must overwrite all four native output sentinels; got=${stats.contentToString()}",
+            stats.all { it == 0L },
+        )
     }
 
     @Test

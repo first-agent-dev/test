@@ -59,7 +59,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer))$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -84,6 +84,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("python3 -m unittest test_android_test_result_summarizer", workflow)
         self.assertIn("TEST-I02-CI.6", increment)
         self.assertIn("DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn", increment)
+        self.assertIn("TEST-I02-CI.7", increment)
+        self.assertIn("python3 -m unittest test_hev_smoke_mutations", workflow)
 
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
@@ -107,7 +109,10 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i02_android_workflow_uses_instrumentation_runner_filters(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
+        self.assertIn("script: bash .github/scripts/run_i02_hev_acceptance.sh", workflow)
         self.assertIn("script: bash .github/scripts/run_android_acceptance.sh", workflow)
+        wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
+        self.assertLess(wrapper.index("run_hev_smoke_mutations.py"), wrapper.index("run_android_acceptance.sh"))
         runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn("gradle --no-daemon :app:connectedDebugAndroidTest", runner)
         self.assertNotIn("--tests", runner, "Gradle --tests is not an instrumentation-task selector")
@@ -121,11 +126,21 @@ class PlanConsistency(unittest.TestCase):
             "DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener",
             "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
             "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
+            "DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+            "DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
             "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
             "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke",
         )
+        full_selector_block = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
+        actual_methods = re.findall(
+            r"^\s+'dev\.firstagent\.androidbypass\.acceptance\.([A-Za-z0-9_]+#[A-Za-z0-9_]+)'$",
+            full_selector_block,
+            re.MULTILINE,
+        )
+        self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
+        self.assertEqual(len(actual_methods), 14)
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:
             class_name, method_name = method.split("#", 1)
@@ -163,8 +178,16 @@ class PlanConsistency(unittest.TestCase):
         for dependency in ("hev_yaml", "hev_lwip", "hev_task_system", "log"):
             self.assertIn(f"    {dependency}", cmake)
         self.assertIn("hev_socks5_tunnel_stats(", jni)
+        self.assertIn("size_t tx_packets = SIZE_MAX", jni)
+        vpn_test = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt"
+        self.assertIn("native output sentinels", vpn_test.read_text(encoding="utf-8"))
+        mutation_runner = (ROOT / ".github" / "scripts" / "run_hev_smoke_mutations.py").read_text(encoding="utf-8")
+        self.assertIn("producer-removed", mutation_runner)
+        self.assertIn("jni-caller-edge-bypassed", mutation_runner)
+        self.assertIn("restored", mutation_runner)
+        self.assertIn("hevNativeBridgeLoadsPinnedRevisionAndExposesStats", mutation_runner)
         self.assertIn("HEV_PINNED_REVISION", jni)
-        self.assertIn("hevNativeBridgeLoadsPinnedRevisionAndExposesStats", (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8"))
+        self.assertIn("hevNativeBridgeLoadsPinnedRevisionAndExposesStats", vpn_test.read_text(encoding="utf-8"))
 
     def test_emulator_startup_diagnostics_do_not_weaken_acceptance_gate(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")

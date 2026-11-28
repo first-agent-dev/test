@@ -19,17 +19,17 @@ JNIEXPORT jlongArray JNICALL
 Java_io_github_firstagentdev_byezapret_HevNativeBridge_nativeStats(
     JNIEnv *env, jobject instance) {
     (void)instance;
-    size_t tx_packets = 0;
-    size_t tx_bytes = 0;
-    size_t rx_packets = 0;
-    size_t rx_bytes = 0;
+    size_t tx_packets = SIZE_MAX;
+    size_t tx_bytes = SIZE_MAX;
+    size_t rx_packets = SIZE_MAX;
+    size_t rx_bytes = SIZE_MAX;
     jlong values[4];
 
     hev_socks5_tunnel_stats(&tx_packets, &tx_bytes, &rx_packets, &rx_bytes);
-    values[0] = (jlong)tx_packets;
-    values[1] = (jlong)tx_bytes;
-    values[2] = (jlong)rx_packets;
-    values[3] = (jlong)rx_bytes;
+    values[0] = tx_packets == SIZE_MAX ? -1 : (jlong)tx_packets;
+    values[1] = tx_bytes == SIZE_MAX ? -1 : (jlong)tx_bytes;
+    values[2] = rx_packets == SIZE_MAX ? -1 : (jlong)rx_packets;
+    values[3] = rx_bytes == SIZE_MAX ? -1 : (jlong)rx_bytes;
 
     jlongArray result = (*env)->NewLongArray(env, 4);
     if (result == NULL) return NULL;

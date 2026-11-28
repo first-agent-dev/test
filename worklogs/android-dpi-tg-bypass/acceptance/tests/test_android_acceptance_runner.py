@@ -40,7 +40,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         runner_block = workflow.split("Run exact Android acceptance selectors", 1)[1].split("- name: Capture emulator and instrumentation failure diagnostics", 1)[0]
         script_lines = [line.strip() for line in runner_block.splitlines() if line.lstrip().startswith("script:")]
-        self.assertEqual(script_lines, ["script: bash .github/scripts/run_android_acceptance.sh"])
+        self.assertEqual(script_lines, ["script: bash .github/scripts/run_i02_hev_acceptance.sh"])
+        gate_wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
+        self.assertLess(gate_wrapper.index("run_hev_smoke_mutations.py"), gate_wrapper.index("run_android_acceptance.sh"))
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("- q29-diagnostic", workflow)
         self.assertIn("android-q29-diagnostic-{0}", workflow)
