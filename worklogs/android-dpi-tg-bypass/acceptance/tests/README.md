@@ -33,3 +33,5 @@ Before a production slice:
 5. Treat skip, timeout, collection/setup/runner error, no tests, inability to prove sensitivity or unavailable required oracle as ERROR/BLOCKED—not PASS and not an implicit waiver.
 
 App acceptance mappings are maintained in the corresponding active increment. Device procedures and their executed evidence belong in `../../e2e/` relative to this file. Do not copy a proposed selector here and imply that it already ran.
+
+TEST-I02-2.2 is a new test-first dependency gate for Q28: it loads the app-owned HEV JNI library, checks the pinned revision marker, and calls the native stats API on the API 37 x86_64 emulator. The current source intentionally has no HEV target yet, so its first hosted execution is expected to be assertion-red at library loading while confirming collection of the expanded 14-selector set. A later native build must turn this exact selector green; this smoke test is not a VPN lifecycle or data-path result.

@@ -122,6 +122,7 @@ class PlanConsistency(unittest.TestCase):
             "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
             "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
             "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
+            "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke",
         )

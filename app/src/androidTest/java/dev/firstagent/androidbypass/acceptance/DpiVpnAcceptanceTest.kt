@@ -29,6 +29,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import io.github.firstagentdev.byezapret.HevNativeBridge
 import io.github.firstagentdev.byezapret.MainActivity
 import java.io.FileInputStream
 import java.io.IOException
@@ -49,6 +50,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class DpiVpnAcceptanceTest {
+    @Test
+    fun hevNativeBridgeLoadsPinnedRevisionAndExposesStats() {
+        assertEquals(HevNativeBridge.PINNED_REVISION, HevNativeBridge.nativeRevision())
+        val stats = HevNativeBridge.nativeStats()
+        assertEquals("HEV stats must expose tx/rx packets and bytes", 4, stats.size)
+        assertTrue("A stopped, uninitialized HEV library must report zero counters", stats.all { it == 0L })
+    }
+
     @Test
     fun preflightTestPackageUidReachesFixtureWithoutVpn() {
         grantTestUidLocalNetworkPermission()

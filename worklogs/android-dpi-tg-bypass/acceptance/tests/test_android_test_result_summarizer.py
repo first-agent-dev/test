@@ -99,8 +99,8 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
-            self.assertIn("Collected 13 tests: 11 passed, 1 failed, 1 errors", completed.stdout)
-            self.assertIn("::error title=Android instrumentation summary::collected=13 pass=11 fail=1 error=1", completed.stdout)
+            self.assertIn("Collected 14 tests: 12 passed, 1 failed, 1 errors", completed.stdout)
+            self.assertIn("::error title=Android instrumentation summary::collected=14 pass=12 fail=1 error=1", completed.stdout)
             self.assertIn("DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke=FAIL", completed.stdout)
             self.assertIn("Reported instrumentation test time: 1.2s total", completed.stdout)
             self.assertIn("mainActivityLaunchesAndShowsProductName` (1.25s)", completed.stdout)
@@ -144,7 +144,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
-            self.assertIn("Collected 13 tests: 13 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
+            self.assertIn("Collected 14 tests: 14 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
             self.assertNotIn("Android failure diagnostics", completed.stdout)
 
     def test_product_failure_also_publishes_logs_without_reclassifying_or_weakening_gate(self):
@@ -182,7 +182,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 1)
-            self.assertIn("collected=13 pass=12 fail=1 error=0", completed.stdout)
+            self.assertIn("collected=14 pass=13 fail=1 error=0", completed.stdout)
             self.assertIn("Non-PASS selectors:", completed.stdout)
             self.assertIn("startHevVpnExcludeTelegramAndRelayAndRevoke=FAIL", completed.stdout)
             self.assertIn("Process io.github.firstagentdev.byezapret:engine has died", completed.stdout)
