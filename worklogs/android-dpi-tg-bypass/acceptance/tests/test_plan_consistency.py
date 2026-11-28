@@ -168,8 +168,8 @@ class PlanConsistency(unittest.TestCase):
             api_job.index("uses: reactivecircus/android-emulator-runner@"),
         )
         self.assertIn(":app:clean :app:assembleDebug :app:assembleDebugAndroidTest", api_job)
-        self.assertIn("cores: 4", api_job)
-        self.assertIn("ram-size: 4096M", api_job)
+        self.assertIn("cores: 2", api_job)
+        self.assertNotIn("ram-size:", api_job, "use the previously boot-verified API 37 AVD memory profile")
         mutation_runner = (ROOT / ".github" / "scripts" / "run_vpn_acceptance_mutations.py").read_text(encoding="utf-8")
         self.assertNotIn(":app:clean", mutation_runner, "per-phase clean rebuilds native HEV while the UI emulator is running")
         self.assertIn("tracked outputs between phases", mutation_runner)
