@@ -91,6 +91,15 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "closed STEP-I02-2.0 runtime mutations must not repeat before active VPN gate")
         self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
 
+    def test_rc_release_workflow_requires_complete_i02_scope_before_signing(self):
+        workflow = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
+        guard = "python3 .github/scripts/verify_i02_rc_release_readiness.py"
+        self.assertIn(guard, workflow)
+        self.assertLess(workflow.index(guard), workflow.index("- name: Assemble signed release APK"))
+        self.assertLess(workflow.index(guard), workflow.index("- name: Publish APK and checksum to GitHub Release"))
+        self.assertTrue((ROOT / ".github" / "scripts" / "verify_i02_rc_release_readiness.py").is_file())
+        self.assertIn("python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v", workflow)
+
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn(":app:testDebugUnitTest", workflow)
@@ -269,6 +278,44 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("artifacts/emulator-resource-pressure.txt", diagnostic_job)
         self.assertIn("FULL acceptance gate", acceptance_runner)
         self.assertIn("NON-GATING", acceptance_runner)
+
+    def test_vpn_mutation_gate_distinguishes_fresh_state_from_adb_failure(self):
+        runner = (ROOT / ".github" / "scripts" / "run_vpn_acceptance_mutations.py").read_text(encoding="utf-8")
+        harness = (PROJECT / "acceptance" / "tests" / "test_vpn_acceptance_mutations.py").read_text(encoding="utf-8")
+        self.assertIn("def _ensure_adb_ready", runner)
+        self.assertIn('"get-state"', runner)
+        self.assertIn('"sys.boot_completed"', runner)
+        self.assertIn('"pm", "list", "packages", PACKAGE', runner)
+        self.assertIn("line.strip() == exact_package_line", runner)
+        self.assertNotIn('"pm", "path", PACKAGE', runner)
+        for case in (
+            "test_fresh_avd_without_target_package_is_a_valid_noop",
+            "test_only_exact_package_match_is_uninstalled",
+            "test_transient_adb_offline_state_is_bounded_and_recovers",
+            "test_package_manager_query_failure_is_not_treated_as_absent",
+            "test_package_manager_query_timeout_fails_closed",
+            "test_adb_setup_failure_is_preserved_alongside_cleanup_diagnostic",
+        ):
+            self.assertIn(case, harness)
+
+    def test_i02_rc_release_requires_same_mutation_and_strict_android_gates(self):
+        release = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
+        increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
+        later_increment = (PROJECT / "increments" / "increment-05-ux-automation-and-release.md").read_text(encoding="utf-8")
+        roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
+        self.assertIn("script: bash .github/scripts/run_i02_hev_acceptance.sh", release)
+        self.assertIn("summarize_android_test_results.py", release)
+        self.assertIn("assembleRelease", release)
+        self.assertIn('apksigner" verify', release)
+        self.assertIn("SHA256SUMS", release)
+        self.assertIn("ByeZapret-RC-I02", release)
+        self.assertIn("prerelease:", release)
+        self.assertLess(release.index("Run I02 mutation and exact Android acceptance gates"), release.index("Assemble signed release APK"))
+        self.assertLess(release.index("Assemble signed release APK"), release.index("Publish APK and checksum to GitHub Release"))
+        for phrase in ("ByeZapret-RC-I02", "Nothing Phone (3a)", "install that exact checksum", "all planned I02 device tests"):
+            self.assertIn(phrase, increment)
+        self.assertIn("final non-RC OSS APK", later_increment)
+        self.assertIn("Release → install", roadmap)
 
 
 if __name__ == "__main__":

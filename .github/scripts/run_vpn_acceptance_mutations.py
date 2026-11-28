@@ -121,50 +121,123 @@ def _adb_target(adb: Sequence[str]) -> list[str]:
     return [*adb, "-s", os.environ.get("ANDROID_SERIAL", "emulator-5554")]
 
 
-def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
-    """Remove prior VPN consent and app state so every phase exercises a fresh install."""
-    target_adb = _adb_target(adb)
-    path_result = subprocess.run(
-        [*target_adb, "shell", "pm", "path", PACKAGE],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=30,
-    )
-    if path_result.returncode != 0:
-        details = " ".join(part.strip() for part in (path_result.stdout, path_result.stderr) if part.strip())
+ADB_READY_TIMEOUT_SECONDS = 30
+ADB_COMMAND_TIMEOUT_SECONDS = 10
+PACKAGE_QUERY_TIMEOUT_SECONDS = 30
+APP_UNINSTALL_TIMEOUT_SECONDS = 60
+ADB_POLL_INTERVAL_SECONDS = 0.5
+
+
+def _adb_diagnostic(root: Path, target_adb: Sequence[str]) -> str:
+    try:
+        devices = subprocess.run(
+            [*target_adb, "devices", "-l"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        output = " ".join(part.strip() for part in (devices.stdout, devices.stderr) if part.strip())
+        return f"adb devices -l exit={devices.returncode}: {output or '<empty>'}"
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"adb devices -l diagnostic failed: {exc}"
+
+
+def _ensure_adb_ready(root: Path, target_adb: Sequence[str]) -> None:
+    """Wait briefly for the selected transport and Android package manager to be usable."""
+    deadline = time.monotonic() + ADB_READY_TIMEOUT_SECONDS
+    last_state = "no ADB state response"
+    while True:
         try:
-            devices = subprocess.run(
-                [*target_adb, "devices", "-l"],
+            state = subprocess.run(
+                [*target_adb, "get-state"],
                 cwd=root,
                 capture_output=True,
                 text=True,
                 check=False,
-                timeout=15,
+                timeout=ADB_COMMAND_TIMEOUT_SECONDS,
             )
-            device_output = " ".join(part.strip() for part in (devices.stdout, devices.stderr) if part.strip())
-            details += f"; adb devices -l exit={devices.returncode}: {device_output or '<empty>'}"
+            if state.returncode == 0 and state.stdout.strip() == "device":
+                boot = subprocess.run(
+                    [*target_adb, "shell", "getprop", "sys.boot_completed"],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=ADB_COMMAND_TIMEOUT_SECONDS,
+                )
+                if boot.returncode == 0 and boot.stdout.strip() == "1":
+                    return
+                last_state = (
+                    f"ADB state=device but boot_completed query returned exit={boot.returncode}, "
+                    f"stdout={boot.stdout.strip()!r}, stderr={boot.stderr.strip()!r}"
+                )
+            else:
+                last_state = (
+                    f"adb get-state exit={state.returncode}, stdout={state.stdout.strip()!r}, "
+                    f"stderr={state.stderr.strip()!r}"
+                )
         except (OSError, subprocess.TimeoutExpired) as exc:
-            details += f"; adb devices -l diagnostic failed: {exc}"
-        raise MutationVerificationError(
-            "Could not query installed target package before VPN phase: "
-            f"exit={path_result.returncode}, output={details or '<empty>'}"
+            last_state = f"ADB readiness command failed: {exc}"
+
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise MutationVerificationError(
+                f"ADB target did not become ready within {ADB_READY_TIMEOUT_SECONDS}s; "
+                f"last state: {last_state}; {_adb_diagnostic(root, target_adb)}"
+            )
+        time.sleep(min(ADB_POLL_INTERVAL_SECONDS, remaining))
+
+
+def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
+    """Reset prior app/consent state; an absent package is a valid fresh-install state."""
+    target_adb = _adb_target(adb)
+    _ensure_adb_ready(root, target_adb)
+    try:
+        package_result = subprocess.run(
+            [*target_adb, "shell", "pm", "list", "packages", PACKAGE],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=PACKAGE_QUERY_TIMEOUT_SECONDS,
         )
-    if "package:" not in path_result.stdout:
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise MutationVerificationError(
+            f"Package Manager package-list command failed: {exc}; {_adb_diagnostic(root, target_adb)}"
+        ) from exc
+    if package_result.returncode != 0:
+        details = " ".join(part.strip() for part in (package_result.stdout, package_result.stderr) if part.strip())
+        raise MutationVerificationError(
+            "Could not query installed target package with pm list packages: "
+            f"exit={package_result.returncode}, output={details or '<empty>'}; "
+            f"{_adb_diagnostic(root, target_adb)}"
+        )
+
+    exact_package_line = f"package:{PACKAGE}"
+    installed = any(line.strip() == exact_package_line for line in package_result.stdout.splitlines())
+    if not installed:
         return
-    uninstall = subprocess.run(
-        [*target_adb, "uninstall", PACKAGE],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=60,
-    )
+
+    try:
+        uninstall = subprocess.run(
+            [*target_adb, "uninstall", PACKAGE],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=APP_UNINSTALL_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise MutationVerificationError(
+            f"App uninstall command failed: {exc}; {_adb_diagnostic(root, target_adb)}"
+        ) from exc
     if uninstall.returncode != 0 or "success" not in uninstall.stdout.lower():
         raise MutationVerificationError(
             f"Could not reset installed app/VPN consent before phase: "
-            f"exit={uninstall.returncode}, output={uninstall.stdout.strip()} {uninstall.stderr.strip()}"
+            f"exit={uninstall.returncode}, output={uninstall.stdout.strip()} {uninstall.stderr.strip()}; "
+            f"{_adb_diagnostic(root, target_adb)}"
         )
 
 

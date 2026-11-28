@@ -12,7 +12,7 @@ dependencies: [RM-android-bypass-I01]
 
 Provide the first real DPI user path: choose a validated built-in strategy, start either SOCKS-only Proxy mode or VPN/TUN mode, send traffic through the chosen path, inspect state, and safely return to the previous/neutral state. Include domain-only hostlist composition and a manual candidate test with durable snapshot/restore. I02 does **not** implement autonomous search or Telegram; it must not break a TG owner when one is added later.
 
-I02 is complete only when every CT below passes its named acceptance test through its real UI/service caller, test sensitivity and bypass-edge checks pass, and the required device/integration evidence is recorded. Unit tests alone do not close a slice.
+I02 is complete only when every CT below passes its named acceptance test through its real UI/service caller, test sensitivity and bypass-edge checks pass, and the required device/integration evidence is recorded. The signed `ByeZapret-RC-I02` GitHub Release APK is part of this increment: build/release it from the gate-passing source, install that exact checksum on Nothing Phone (3a), and pass all planned I02 device tests before closing I02. Unit tests, emulator acceptance, or an APK build alone do not close a slice.
 
 ## Scope
 
@@ -240,6 +240,14 @@ STEP-EXIT-CHECKS:
 4. Only admit a slice when tests have been run, defects classified, and sensitive expected-red evidence is recorded. Then implement the smallest seam and run tests after changes, including both kill-targets.
 5. Record commands, code revision, test versions, outcomes, environment/device, reviewer, limitations and remaining work in the project ledger (`../ledger.md`, relative to `increments/`) and E2E records. A local pass is not device/host proof.
 
-## I02 exit gate
+## I02 RC release, installation and target-device exit gate
 
-All TEST-I02 selectors resolve and pass after known-bad witness sensitivity; each real UI/service caller is exercised; invalid-data/recovery negatives fail safely; proxy and VPN paths are observed at their appropriate levels; no TG behavior is claimed from I02. Target-device and end-to-end claims remain pending until actually run.
+I02 closeout is an ordered product gate, not merely a green build:
+
+1. The same source revision passes the active VPN producer-removal and caller/EDGE mutations, exact restored mutation selector, all currently planned exact Android selectors with strict collection/result checks, plus the required JVM/lint/native build gates. The release-only readiness audit additionally requires every connected Android selector in this increment's TEST matrix to be present in the full runner and the I02 implementation steps to be complete; this prevents the RC gate from silently omitting a planned Slice. Zero tests, mismatch, skip, setup error or runner failure is BLOCKED/ERROR.
+2. Build and publish the signed prerelease GitHub Release **`ByeZapret-RC-I02`** from that verified source revision (tag convention `v0.1.0-rc-i02`). Attach the APK and `SHA256SUMS`; record tag, commit, artifact SHA-256, signing verification and Actions run IDs. The release workflow must run the same mutation and strict full Android gate before publishing.
+3. Install the exact released APK/checksum on the user's Nothing Phone (3a); record app version, device/build fingerprint, Android API, ABI, installation result, tester and date. An Actions debug APK or a different locally rebuilt APK is not a substitute.
+4. On that installed RC, execute every planned I02 production path through its real UI/service caller: validated strategy/configuration and last-good rejection behavior; Proxy start, real request through the pinned ByeDPI engine, truthful state/stop and listener release; VPN consent, real routed request through HEV→ByeDPI, truthful state, revoke/cleanup and independent Proxy behavior; domain-only hostlist composition; and manual candidate test with snapshot/restore for success, failure, cancel/timeout/recovery paths. Verify the ByeZapret UID and official Telegram package remain excluded from the DPI VPN. Record evidence per test, not only a summary.
+5. Close I02 only when the release artifact passes installation and all I02 device checks pass with evidence. I02 does not claim Telegram relay messages/media (I03) or official YouTube playback/strategy certification beyond its separately scoped evidence (I04); no such result is inferred from this gate.
+
+All TEST-I02 selectors and kill targets remain unchanged. Emulator/host passes prove only their named environment and never substitute for step 3–5 target-device evidence.

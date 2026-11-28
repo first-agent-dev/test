@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -101,15 +102,38 @@ if args[:2] != ["-s", serial]:
     raise SystemExit("expected explicit Android serial, got: " + " ".join(args[:2]))
 args = args[2:]
 marker = Path.cwd() / ".vpn-app-installed"
+command_log = Path.cwd() / ".adb-command-log"
+with command_log.open("a", encoding="utf-8") as log:
+    log.write(" ".join(args) + "\\n")
 if args == ["devices", "-l"]:
     print("List of devices attached")
     raise SystemExit(0)
-if args[:3] == ["shell", "pm", "path"]:
+if args == ["get-state"]:
     if os.environ.get("VPN_MUTATION_ADB_UNAVAILABLE") == "1":
         print("fake emulator is unavailable", file=sys.stderr)
         raise SystemExit(1)
+    transient = os.environ.get("VPN_MUTATION_ADB_TRANSIENT_OFFLINE") == "1"
+    state_marker = Path.cwd() / ".adb-transient-offline-seen"
+    if transient and not state_marker.exists():
+        state_marker.write_text("seen", encoding="utf-8")
+        print("offline")
+        raise SystemExit(1)
+    print("device")
+    raise SystemExit(0)
+if args == ["shell", "getprop", "sys.boot_completed"]:
+    print("1")
+    raise SystemExit(0)
+if args[:4] == ["shell", "pm", "list", "packages"]:
+    if os.environ.get("VPN_MUTATION_PACKAGE_QUERY_TIMEOUT") == "1":
+        import time
+        time.sleep(2)
+    if os.environ.get("VPN_MUTATION_PACKAGE_QUERY_FAILURE") == "1":
+        print("fake package manager query failed", file=sys.stderr)
+        raise SystemExit(1)
     if marker.exists():
-        print("package:/data/app/fake/base.apk")
+        print("package:io.github.firstagentdev.byezapret")
+    if os.environ.get("VPN_MUTATION_PACKAGE_PREFIX_COLLISION") == "1":
+        print("package:io.github.firstagentdev.byezapret.debug")
     raise SystemExit(0)
 if args[:1] == ["uninstall"]:
     marker.unlink(missing_ok=True)
@@ -155,12 +179,84 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         self.assertFalse((self.root / ".vpn-app-installed").exists())
         self._assert_fixture_stopped()
 
+    def test_fresh_avd_without_target_package_is_a_valid_noop(self) -> None:
+        runner._uninstall_app(self.root, [str(self.adb)])
+
+        commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
+        self.assertIn("shell pm list packages io.github.firstagentdev.byezapret", commands)
+        self.assertNotIn("uninstall io.github.firstagentdev.byezapret", commands)
+        self.assertFalse((self.root / ".vpn-app-installed").exists())
+
+    def test_only_exact_package_match_is_uninstalled(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_PACKAGE_PREFIX_COLLISION")
+        os.environ["VPN_MUTATION_PACKAGE_PREFIX_COLLISION"] = "1"
+        try:
+            runner._uninstall_app(self.root, [str(self.adb)])
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_PACKAGE_PREFIX_COLLISION", None)
+            else:
+                os.environ["VPN_MUTATION_PACKAGE_PREFIX_COLLISION"] = previous
+
+        commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
+        self.assertNotIn("uninstall io.github.firstagentdev.byezapret", commands)
+
+    def test_package_manager_query_failure_is_not_treated_as_absent(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_PACKAGE_QUERY_FAILURE")
+        os.environ["VPN_MUTATION_PACKAGE_QUERY_FAILURE"] = "1"
+        try:
+            with self.assertRaisesRegex(runner.MutationVerificationError, "Could not query installed target package"):
+                runner._uninstall_app(self.root, [str(self.adb)])
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_PACKAGE_QUERY_FAILURE", None)
+            else:
+                os.environ["VPN_MUTATION_PACKAGE_QUERY_FAILURE"] = previous
+
+        commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
+        self.assertNotIn("uninstall io.github.firstagentdev.byezapret", commands)
+
+    def test_package_manager_query_timeout_fails_closed(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_PACKAGE_QUERY_TIMEOUT")
+        os.environ["VPN_MUTATION_PACKAGE_QUERY_TIMEOUT"] = "1"
+        try:
+            with patch.object(runner, "PACKAGE_QUERY_TIMEOUT_SECONDS", 0.01):
+                with self.assertRaisesRegex(runner.MutationVerificationError, "Package Manager package-list command failed"):
+                    runner._uninstall_app(self.root, [str(self.adb)])
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_PACKAGE_QUERY_TIMEOUT", None)
+            else:
+                os.environ["VPN_MUTATION_PACKAGE_QUERY_TIMEOUT"] = previous
+
+        commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
+        self.assertIn("devices -l", commands)
+
+    def test_transient_adb_offline_state_is_bounded_and_recovers(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_ADB_TRANSIENT_OFFLINE")
+        os.environ["VPN_MUTATION_ADB_TRANSIENT_OFFLINE"] = "1"
+        try:
+            self._run()
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_ADB_TRANSIENT_OFFLINE", None)
+            else:
+                os.environ["VPN_MUTATION_ADB_TRANSIENT_OFFLINE"] = previous
+
+        commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
+        self.assertTrue((self.root / ".adb-transient-offline-seen").exists())
+        self.assertIn("get-state", commands)
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
+
     def test_adb_setup_failure_is_preserved_alongside_cleanup_diagnostic(self) -> None:
         previous = os.environ.get("VPN_MUTATION_ADB_UNAVAILABLE")
         os.environ["VPN_MUTATION_ADB_UNAVAILABLE"] = "1"
         try:
-            with self.assertRaises(runner.MutationVerificationError) as raised:
-                self._run()
+            with patch.object(runner, "ADB_READY_TIMEOUT_SECONDS", 0.01):
+                with self.assertRaises(runner.MutationVerificationError) as raised:
+                    self._run()
         finally:
             if previous is None:
                 os.environ.pop("VPN_MUTATION_ADB_UNAVAILABLE", None)
@@ -168,7 +264,7 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
                 os.environ["VPN_MUTATION_ADB_UNAVAILABLE"] = previous
 
         message = str(raised.exception)
-        self.assertIn("primary failure: Could not query installed target package", message)
+        self.assertIn("primary failure: ADB target did not become ready", message)
         self.assertIn("fake emulator is unavailable", message)
         self.assertIn("adb devices -l exit=0: List of devices attached", message)
         self.assertIn("cleanup/restoration failure", message)
