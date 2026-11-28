@@ -59,7 +59,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations))$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -86,6 +86,10 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn", increment)
         self.assertIn("TEST-I02-CI.7", increment)
         self.assertIn("python3 -m unittest test_hev_smoke_mutations", workflow)
+        self.assertIn("python3 -m unittest test_vpn_acceptance_mutations", workflow)
+        wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
+        self.assertLess(wrapper.index("run_hev_smoke_mutations.py"), wrapper.index("run_vpn_acceptance_mutations.py"))
+        self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
 
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")

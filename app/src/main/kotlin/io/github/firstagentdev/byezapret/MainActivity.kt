@@ -1,6 +1,9 @@
 package io.github.firstagentdev.byezapret
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -22,8 +25,36 @@ class MainActivity : Activity() {
     private var activeArgumentsValidated = false
     private var engineStartRequested = false
     private var engineStopRequested = false
+    private var vpnConsentPending = false
+    private var vpnStartRequested = false
+    private var replaceExistingVpn = false
     private var startGeneration = 0
     private var presetValidationGeneration = 0
+
+    private val vpnCallback = object : ResultReceiver(mainHandler) {
+        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+            when (resultCode) {
+                VpnModeService.RESULT_READY -> {
+                    vpnConsentPending = false
+                    vpnStartRequested = true
+                    findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_running)
+                }
+                VpnModeService.RESULT_STOPPED -> {
+                    vpnConsentPending = false
+                    vpnStartRequested = false
+                    findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
+                }
+                VpnModeService.RESULT_FAILED -> {
+                    vpnConsentPending = false
+                    vpnStartRequested = false
+                    findViewById<TextView>(R.id.vpn_status).text = getString(
+                        R.string.vpn_failed,
+                        resultData?.getString(VpnModeService.EXTRA_ERROR) ?: "Неизвестная ошибка",
+                    )
+                }
+            }
+        }
+    }
 
     private val engineCallback = object : ResultReceiver(mainHandler) {
         override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
@@ -61,7 +92,91 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.start_proxy_button).setOnClickListener { startProxy() }
         findViewById<Button>(R.id.stop_proxy_button).setOnClickListener { stopProxy() }
+        findViewById<Button>(R.id.start_vpn_button).setOnClickListener { requestVpnStart() }
+        findViewById<Button>(R.id.stop_vpn_button).setOnClickListener { stopVpn() }
         findViewById<Button>(R.id.import_strategy_button).setOnClickListener { previewStrategy() }
+        if (VpnModeService.isActive) {
+            vpnStartRequested = true
+            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_running)
+        }
+    }
+
+    private fun requestVpnStart() {
+        if (vpnConsentPending || vpnStartRequested) return
+        if (hasActiveVpnNetwork()) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.vpn_conflict_title)
+                .setMessage(R.string.vpn_conflict_message)
+                .setPositiveButton(R.string.vpn_conflict_replace) { _, _ -> beginVpnConsent(replace = true) }
+                .setNeutralButton(R.string.vpn_conflict_proxy_only) { _, _ ->
+                    findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_conflict_proxy_selected)
+                    startProxy()
+                }
+                .setNegativeButton(R.string.vpn_conflict_cancel) { _, _ ->
+                    findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
+                }
+                .show()
+            return
+        }
+        beginVpnConsent(replace = false)
+    }
+
+    private fun hasActiveVpnNetwork(): Boolean {
+        val connectivity = getSystemService(ConnectivityManager::class.java)
+        return connectivity.allNetworks.any { network ->
+            connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        } || connectivity.activeNetwork?.let { active ->
+            connectivity.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        } == true
+    }
+
+    private fun beginVpnConsent(replace: Boolean) {
+        replaceExistingVpn = replace
+        vpnConsentPending = true
+        findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_consent_pending)
+        val consentIntent = android.net.VpnService.prepare(this)
+        if (consentIntent == null) {
+            vpnConsentPending = false
+            startVpnService()
+        } else {
+            startActivityForResult(consentIntent, VPN_CONSENT_REQUEST)
+        }
+    }
+
+    @Deprecated("Android VPN consent is delivered through Activity result on this API surface")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != VPN_CONSENT_REQUEST) return
+        vpnConsentPending = false
+        if (resultCode == RESULT_OK) {
+            startVpnService()
+        } else {
+            vpnStartRequested = false
+            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_consent_denied)
+        }
+    }
+
+    private fun startVpnService() {
+        try {
+            vpnStartRequested = true
+            VpnModeService.start(this, vpnCallback, replaceExistingVpn)
+            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_starting)
+        } catch (failure: RuntimeException) {
+            vpnStartRequested = false
+            findViewById<TextView>(R.id.vpn_status).text = getString(
+                R.string.vpn_failed,
+                failure.message ?: "Не удалось запросить запуск VPN",
+            )
+        }
+    }
+
+    private fun stopVpn() {
+        if (!vpnConsentPending && !vpnStartRequested) {
+            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
+            return
+        }
+        VpnModeService.stop(this, vpnCallback)
+        findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping)
     }
 
     private fun startProxy() {
@@ -199,11 +314,15 @@ class MainActivity : Activity() {
         startGeneration++
         presetValidationGeneration++
         presetValidationPending = false
-        if (engineStartRequested && !engineStopRequested) {
+        if (engineStartRequested && !engineStopRequested && !vpnStartRequested && !VpnModeService.isActive) {
             engineStopRequested = true
             runCatching { ByedpiEngineClient.stop(this, engineCallback) }
         }
         validationExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val VPN_CONSENT_REQUEST = 4102
     }
 }

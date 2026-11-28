@@ -74,6 +74,9 @@ jobs:
       - name: Test HEV smoke mutation harness
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_hev_smoke_mutations
 
+      - name: Test VPN acceptance mutation harness
+        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_vpn_acceptance_mutations
+
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -275,6 +278,7 @@ jobs:
             artifacts/emulator-resource-pressure.txt
             artifacts/vpn-http-fixture.log
             artifacts/hev-smoke-mutations/**
+            artifacts/vpn-acceptance-mutations/**
             artifacts/android-acceptance-gradle.log
             artifacts/emulator-boot-failure.txt
           if-no-files-found: warn
