@@ -100,6 +100,20 @@ class PlanConsistency(unittest.TestCase):
         self.assertTrue((ROOT / ".github" / "scripts" / "verify_i02_rc_release_readiness.py").is_file())
         self.assertIn("python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v", workflow)
 
+    def test_vpn_socks_readiness_probe_runs_off_service_main_thread_and_is_cancel_safe(self):
+        service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "VpnModeService.kt").read_text(encoding="utf-8")
+        start = service.split("private fun startTunnel(", 1)[1].split("private fun continueTunnelStart(", 1)[0]
+        self.assertLess(start.index("readinessExecutor.execute"), start.index("hasReadySocksListener()"))
+        self.assertIn("mainHandler.post", start)
+        continuation = service.split("private fun continueTunnelStart(", 1)[1].split("private fun hasReadySocksListener", 1)[0]
+        self.assertNotIn("hasReadySocksListener()", continuation)
+        self.assertIn("generation != startupGeneration", continuation)
+        self.assertIn("stopRequested.get()", continuation)
+        for method_name in ("override fun onDestroy()", "private fun finishStopped(", "private fun finishFailure("):
+            method = service.split(method_name, 1)[1].split("\n    private fun ", 1)[0]
+            self.assertIn("startupGeneration++", method, method_name)
+        self.assertIn("readinessExecutor.shutdownNow()", service)
+
     def test_vpn_ui_acceptance_launches_activity_before_espresso_assertions(self):
         vpn_test = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
         selector = vpn_test.split("fun startHevVpnExcludeTelegramAndRelayAndRevoke()", 1)[1].split("private fun approveSystemVpnConsent", 1)[0]
@@ -112,6 +126,11 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("assertEquals(", selector)
         self.assertIn("awaitSocks5Greeting()", selector)
         self.assertIn("awaitVpnNetwork(context, present = true)", selector)
+        self.assertLess(
+            selector.index('awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован")'),
+            selector.index("val probe = runTestUidHttpProbe()"),
+            "The data-path oracle must run only after the service reports HEV readiness",
+        )
         self.assertIn("vpn-fixture-ok", selector)
 
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):

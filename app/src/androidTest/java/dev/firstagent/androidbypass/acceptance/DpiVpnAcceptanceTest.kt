@@ -108,6 +108,10 @@ class DpiVpnAcceptanceTest {
             onView(withText("Запустить VPN")).perform(click())
             approveSystemVpnConsent(device)
             assertTrue("User consent must establish an Android VPN network", awaitVpnNetwork(context, present = true))
+            assertTrue(
+                "HEV initialization must reach truthful active UI state before routed traffic is tested",
+                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"),
+            )
 
             val probe = runTestUidHttpProbe()
             val response = probe.getString(VpnTrafficProbeService.EXTRA_RESPONSE).orEmpty()

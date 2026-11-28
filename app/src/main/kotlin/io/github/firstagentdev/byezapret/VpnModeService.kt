@@ -19,16 +19,22 @@ import android.util.Log
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Owns the Android TUN fd and the single native HEV runner for VPN mode. */
 class VpnModeService : VpnService() {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val readinessExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "hev-vpn-readiness").apply { isDaemon = true }
+    }
     private val stopRequested = AtomicBoolean(false)
     private var tunDescriptor: ParcelFileDescriptor? = null
     private var nativeThread: Thread? = null
     private var receiver: ResultReceiver? = null
     private var finishStarted = false
+    private var startupInProgress = false
+    private var startupGeneration = 0
     @Volatile private var nativeReady = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -45,9 +51,9 @@ class VpnModeService : VpnService() {
     }
 
     private fun startTunnel(replaceExistingVpn: Boolean) {
-        if (nativeThread != null) {
-            // A duplicate start may arrive while JNI is still initializing. Do not
-            // report READY until its successful initialization callback has fired.
+        if (startupInProgress || nativeThread != null) {
+            // A duplicate start may arrive while readiness or JNI initialization is
+            // in progress. Do not report READY until native initialization succeeds.
             if (nativeReady) sendResult(RESULT_READY)
             return
         }
@@ -60,13 +66,45 @@ class VpnModeService : VpnService() {
         stopRequested.set(false)
         finishStarted = false
         nativeReady = false
+        startupInProgress = true
+        val generation = ++startupGeneration
         try {
             startForeground(NOTIFICATION_ID, buildNotification(ongoing = true), foregroundType())
-            if (!hasReadySocksListener()) {
-                finishFailure("Сначала запустите ByeDPI SOCKS5 на 127.0.0.1:1080")
-                stopSelf()
-                return
+            readinessExecutor.execute {
+                val socksReady = try {
+                    hasReadySocksListener()
+                } catch (failure: Exception) {
+                    Log.e(TAG, "SOCKS5 readiness probe failed", failure)
+                    false
+                }
+                Log.i(TAG, if (socksReady) "SOCKS5 readiness probe passed" else "SOCKS5 readiness probe did not pass")
+                mainHandler.post {
+                    continueTunnelStart(generation, replaceExistingVpn, socksReady)
+                }
             }
+        } catch (failure: Exception) {
+            startupInProgress = false
+            startupGeneration++
+            Log.e(TAG, "Could not begin VPN startup", failure)
+            finishFailure(failure.message ?: "Не удалось запустить VPN")
+            stopSelf()
+        }
+    }
+
+    private fun continueTunnelStart(
+        generation: Int,
+        replaceExistingVpn: Boolean,
+        socksReady: Boolean,
+    ) {
+        if (generation != startupGeneration || !startupInProgress || stopRequested.get() || finishStarted) return
+        startupInProgress = false
+        if (!socksReady) {
+            finishFailure("Сначала запустите ByeDPI SOCKS5 на 127.0.0.1:1080")
+            stopSelf()
+            return
+        }
+
+        try {
             if (hasActiveVpnNetwork() && !replaceExistingVpn) {
                 finishFailure("Обнаружен другой VPN; выберите явную замену или используйте только Proxy")
                 stopSelf()
@@ -214,6 +252,9 @@ class VpnModeService : VpnService() {
     }
 
     override fun onDestroy() {
+        startupInProgress = false
+        startupGeneration++
+        readinessExecutor.shutdownNow()
         if (nativeThread?.isAlive == true && !stopRequested.get()) {
             stopRequested.set(true)
             if (nativeReady) HevNativeBridge.nativeStop()
@@ -224,6 +265,8 @@ class VpnModeService : VpnService() {
     private fun finishStopped(resultCode: Int = RESULT_STOPPED) {
         if (finishStarted) return
         finishStarted = true
+        startupInProgress = false
+        startupGeneration++
         closeTun()
         nativeThread = null
         nativeReady = false
@@ -236,6 +279,8 @@ class VpnModeService : VpnService() {
     private fun finishFailure(message: String) {
         if (finishStarted) return
         finishStarted = true
+        startupInProgress = false
+        startupGeneration++
         stopRequested.set(true)
         closeTun()
         nativeReady = false
