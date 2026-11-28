@@ -200,8 +200,10 @@ KILL-TARGETS:
 - CT-I02-S2.2 | TEST-I02-2.2 | SITE: remove the HEV native target or its upstream sources from the app CMake build, or sever the native API link; the exact instrumentation selector must fail library loading, revision assertion, or linked stats call after successful collection.
 
 STEP-EXIT-CHECKS:
-- CHECK-I02-2.1 | STEP: STEP-I02-2.1 | TEST-ID[]: [TEST-I02-2.1, TEST-I02-2.2]
+- CHECK-I02-2.2 | STEP: STEP-I02-2.0 | TEST-ID[]: [TEST-I02-2.2]
+- CHECK-I02-2.1 | STEP: STEP-I02-2.1 | TEST-ID[]: [TEST-I02-2.1]
 
+- [ ] STEP-I02-2.0: Vendor and build the Q28-pinned HEV source/dependencies through the app's existing CMake/NDK seam; prove packaged ABI linkage and the exact runtime smoke-selector. This is a prerequisite only and does not claim a working VPN or TUN. EXIT-CHECK: CHECK-I02-2.2.
 - [ ] STEP-I02-2.1: Wire VPN consent, start, traffic observation and revoke behavior through the real app path. EXIT-CHECK: CHECK-I02-2.1.
 
 ## SLICE-I02-3: Hostlist data and manual test recovery

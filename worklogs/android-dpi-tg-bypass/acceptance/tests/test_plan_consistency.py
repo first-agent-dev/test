@@ -136,6 +136,36 @@ class PlanConsistency(unittest.TestCase):
                 f"summarizer does not require: {method}",
             )
 
+    def test_hev_q28_native_dependency_is_pinned_and_linked(self):
+        native_root = ROOT / "app" / "src" / "main" / "cpp"
+        upstream = native_root / "hev" / "UPSTREAM.md"
+        cmake = (native_root / "hev" / "CMakeLists.txt").read_text(encoding="utf-8")
+        root_cmake = (native_root / "CMakeLists.txt").read_text(encoding="utf-8")
+        jni = (native_root / "hev_jni.c").read_text(encoding="utf-8")
+        self.assertTrue((native_root / "hev" / "LICENSE").is_file())
+        self.assertTrue(upstream.is_file())
+        provenance = upstream.read_text(encoding="utf-8")
+        pins = (
+            "867e1e59dcf30ed75c0ee840991e441539fafb92",
+            "f8c08a64482c22c48a971bde22ce47c113b4d7af",
+            "ded55c412b3951bc7decb5cb3b9135701e762998",
+            "8115cd6150ab32500db3d4d8bd8ad7ec6648534c",
+            "0c82efd10dc67b9e7f159d2c7f5d1dc3c1b5bc11",
+        )
+        for pin in pins:
+            self.assertIn(pin, provenance)
+        self.assertIn("add_subdirectory(hev)", root_cmake)
+        self.assertIn("add_library(hev_socks5_tunnel SHARED", cmake)
+        self.assertIn('list(REMOVE_ITEM HEV_SOURCES "${HEV_ROOT}/src/hev-jni.c")', cmake)
+        self.assertIn('set(HEV_REVISION "867e1e59dcf30ed75c0ee840991e441539fafb92")', cmake)
+        self.assertIn('"${CMAKE_CURRENT_LIST_DIR}/../hev_jni.c"', cmake)
+        self.assertIn("target_link_libraries(hev_socks5_tunnel PRIVATE", cmake)
+        for dependency in ("hev_yaml", "hev_lwip", "hev_task_system", "log"):
+            self.assertIn(f"    {dependency}", cmake)
+        self.assertIn("hev_socks5_tunnel_stats(", jni)
+        self.assertIn("HEV_PINNED_REVISION", jni)
+        self.assertIn("hevNativeBridgeLoadsPinnedRevisionAndExposesStats", (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8"))
+
     def test_emulator_startup_diagnostics_do_not_weaken_acceptance_gate(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn("disk-size: 4G", workflow)

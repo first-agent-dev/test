@@ -1,0 +1,9 @@
+# Keep upstream sources byte-identical to their pinned commits; these trees
+# contain historical whitespace that is intentionally not rewritten on import.
+src/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+third-part/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+.gitmodules whitespace=-blank-at-eol,-blank-at-eof
+Android.mk whitespace=-blank-at-eol,-blank-at-eof
+Application.mk whitespace=-blank-at-eol,-blank-at-eof
+build.mk whitespace=-blank-at-eol,-blank-at-eof
+LICENSE whitespace=-blank-at-eol,-blank-at-eof
