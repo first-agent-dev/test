@@ -294,3 +294,6 @@ The new run found the Android lint heuristic blocker for `systemExempted` (requi
 
 #### Q32 CI follow-up — run 46163479749
 Prelaunch now positively verifies the RAM normalizer: one `hw.ramSize=4096M`, no conflicting 2G line. Android lint, debug APK build, JVM tests and harnesses all pass, including scoped `systemExempted` lint exemption. But no ADB device came up and no Android selectors/XML were collected. This 4G outcome is not evidence of the SystemUI focus cause or VPN runtime. Returned workflow to the previously booted default RAM profile, with CPU at two cores. If a final targeted full lane is attempted, stop/diagnose if boot/focus fails; VPN acceptance requires baseline, actual test UID request route and exact oracle before mutation/full suite. I02 and TEST-I02-2.1 remain open.
+
+#### GitHub Actions billing blocker — run 46164413956
+The latest full workflow did not execute: GitHub denied job startup because account payments recently failed or the spending limit needs increase. No code conclusion can be drawn. Last complete build run `46163479749` passed lint/debug APK/JVM but API emulator had no ADB device before selectors. APK artifact exists but Actions blob download returns EOF. Pause hosted work pending billing restoration; I02 remains open.
