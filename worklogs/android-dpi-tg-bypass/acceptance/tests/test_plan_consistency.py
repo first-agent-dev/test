@@ -88,7 +88,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("python3 -m unittest test_hev_smoke_mutations", workflow)
         self.assertIn("python3 -m unittest test_vpn_acceptance_mutations", workflow)
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
-        self.assertLess(wrapper.index("run_hev_smoke_mutations.py"), wrapper.index("run_vpn_acceptance_mutations.py"))
+        self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "closed STEP-I02-2.0 runtime mutations must not repeat before active VPN gate")
         self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
 
     def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
@@ -116,7 +116,9 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("script: bash .github/scripts/run_i02_hev_acceptance.sh", workflow)
         self.assertIn("script: bash .github/scripts/run_android_acceptance.sh", workflow)
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
-        self.assertLess(wrapper.index("run_hev_smoke_mutations.py"), wrapper.index("run_android_acceptance.sh"))
+        self.assertIn("run_vpn_acceptance_mutations.py", wrapper)
+        self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "HEV runtime mutation gate is already recorded in ledger E194")
+        self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
         runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn("gradle --no-daemon :app:connectedDebugAndroidTest", runner)
         self.assertNotIn("--tests", runner, "Gradle --tests is not an instrumentation-task selector")

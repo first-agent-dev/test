@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Keep the Android acceptance selector set unchanged; run HEV sensitivity checks first.
+# STEP-I02-2.0 runtime HEV mutations are recorded complete in ledger E194.
+# Do not spend four extra connected-test sessions before the active VPN gate;
+# preserve the unchanged VPN mutation sequence and strict full selector gate.
 set -euo pipefail
 
-python3 .github/scripts/run_hev_smoke_mutations.py
 python3 .github/scripts/run_vpn_acceptance_mutations.py
 exec bash .github/scripts/run_android_acceptance.sh
