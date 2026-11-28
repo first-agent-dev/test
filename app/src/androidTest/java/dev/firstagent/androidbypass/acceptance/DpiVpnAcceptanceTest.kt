@@ -124,18 +124,43 @@ class DpiVpnAcceptanceTest {
         // not assume a target-app Activity also makes the test package eligible for service starts.
         val probe = runTestUidHttpProbe()
         val response = probe.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
+        assertEquals(
+            "Fixture probe failed; ${describeProbe(probe)}",
+            null,
+            probe.getString(VpnTrafficProbeActivity.EXTRA_ERROR),
+        )
         assertTrue("TUN traffic must traverse HEV and the selected ByeDPI SOCKS engine: $response",
             isFixtureSuccess(response))
         assertProbeUsesExpectedUid(probe)
         assertProbeRemainedForeground(probe)
-        assertTrue("The probe's active network before the socket must be the VPN",
+        assertTrue("The probe's active network before the socket must be the VPN; ${describeProbe(probe)}",
             probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE))
-        assertTrue("The probe's active network after the socket must remain the VPN",
+        assertTrue("The probe's active network after the socket must remain the VPN; ${describeProbe(probe)}",
             probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
         assertTrue(
             "ByeZapret itself must retain its underlying non-VPN network",
             !usesVpnTransport(context),
         )
+
+        // Exercise the negative HTTP oracle through the same active VPN path. A routed
+        // 404 must remain a real response, never be mistaken for successful fixture traffic.
+        val rejected = runTestUidHttpProbe("/not-vpn-check")
+        val rejectedResponse = rejected.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
+        assertEquals(
+            "VPN-routed negative probe failed; ${describeProbe(rejected)}",
+            null,
+            rejected.getString(VpnTrafficProbeActivity.EXTRA_ERROR),
+        )
+        assertTrue(
+            "The VPN-routed unknown fixture path must return HTTP 404: $rejectedResponse",
+            rejectedResponse.startsWith("HTTP/1.1 404 "),
+        )
+        assertTrue("Unknown fixture path must never satisfy the success oracle", !isFixtureSuccess(rejectedResponse))
+        assertProbeUsesExpectedUid(rejected)
+        assertProbeRemainedForeground(rejected)
+        assertTrue("Negative probe must use VPN before and after its socket; ${describeProbe(rejected)}",
+            rejected.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE) &&
+                rejected.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
 
         revokeVpnFromSystemSettings(device)
         assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
@@ -299,6 +324,19 @@ class DpiVpnAcceptanceTest {
             resultContext.unregisterReceiver(receiver)
         }
     }
+
+    private fun describeProbe(probe: Bundle): String = listOf(
+        "phase=${probe.getString(VpnTrafficProbeActivity.EXTRA_PHASE) ?: "unknown"}",
+        "error=${probe.getString(VpnTrafficProbeActivity.EXTRA_ERROR) ?: "none"}",
+        "target=10.0.2.2:18080",
+        "testUid=${probe.getInt(VpnTrafficProbeActivity.EXTRA_TEST_UID, -1)}",
+        "targetUid=${probe.getInt(VpnTrafficProbeActivity.EXTRA_TARGET_UID, -1)}",
+        "vpnBefore=${probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE)}",
+        "vpnAfter=${probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER)}",
+        "foregroundBefore=${probe.getBoolean(VpnTrafficProbeActivity.EXTRA_FOREGROUND_AT_START)}",
+        "foregroundAfter=${probe.getBoolean(VpnTrafficProbeActivity.EXTRA_FOREGROUND_AFTER)}",
+        "durationMs=${probe.getLong(VpnTrafficProbeActivity.EXTRA_DURATION_MS, -1L)}",
+    ).joinToString(" ")
 
     private fun assertProbeUsesExpectedUid(probe: Bundle) {
         val testUid = probe.getInt(VpnTrafficProbeActivity.EXTRA_TEST_UID, -1)

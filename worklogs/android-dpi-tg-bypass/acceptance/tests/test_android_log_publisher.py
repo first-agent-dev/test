@@ -1,6 +1,7 @@
 """The local Android run publisher snapshots only fresh logs and pushes a log-only commit."""
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -151,6 +152,95 @@ class AndroidLogPublisherTest(unittest.TestCase):
             manifest = (checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8")
             self.assertIn('"result": "FAIL_OR_INTERRUPTED"', manifest)
             self.assertIn('"test_exit_code": 1', manifest)
+
+    def test_force_adds_ignored_build_outputs_and_commits_manifest_inventory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            (checkout / ".gitignore").write_text("**/build/\n", encoding="utf-8")
+            fixture = checkout / "artifacts" / "vpn-acceptance-mutations" / "vpn-http-fixture.log"
+            raw_log = checkout / "app" / "build" / "outputs" / "androidTest-results" / "connected" / "probe-log.txt"
+            fixture.parent.mkdir(parents=True)
+            raw_log.parent.mkdir(parents=True)
+            before = publisher.snapshot_log_inputs(checkout)
+            fixture.write_text("probe=test-uid-probe GET /vpn-check 200\n", encoding="utf-8")
+            raw_log.write_text("raw Android probe socket diagnostics\n", encoding="utf-8")
+
+            bundle_rel = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=1,
+            )
+            manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
+            expected = {
+                f"{bundle_rel.as_posix()}/run-manifest.json",
+                *(f"{bundle_rel.as_posix()}/{entry['path']}" for entry in manifest["files"]),
+            }
+            committed = set(git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/{branch}").splitlines())
+            self.assertTrue(expected.issubset(committed))
+            self.assertIn(f"{bundle_rel.as_posix()}/{raw_log.relative_to(checkout).as_posix()}", committed)
+            self.assertEqual(len(manifest["files"]), 2)
+
+    def test_existing_bundle_hash_mismatch_fails_closed_before_git_operations(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, _remote, _branch = self._repo_pair(temp)
+            fixture = checkout / "artifacts" / "vpn-acceptance-mutations" / "vpn-http-fixture.log"
+            fixture.parent.mkdir(parents=True)
+            before = publisher.snapshot_log_inputs(checkout)
+            fixture.write_text("original fixture output\n", encoding="utf-8")
+            bundle_rel = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=1,
+                push=False,
+            )
+            bundled = checkout / bundle_rel / fixture.relative_to(checkout)
+            bundled.write_text("tampered after manifest creation\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(publisher.LogPublicationError, "size/hash mismatch"):
+                publisher.publish_existing_bundle(checkout, checkout / bundle_rel)
+            self.assertEqual(git(checkout, "rev-parse", "HEAD"), git(checkout, "rev-parse", "origin/arena/test-log-publish"))
+
+    def test_existing_bundle_repairs_legacy_ignored_files_without_new_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            (checkout / ".gitignore").write_text("**/build/\n", encoding="utf-8")
+            fixture = checkout / "artifacts" / "vpn-acceptance-mutations" / "vpn-http-fixture.log"
+            raw_log = checkout / "app" / "build" / "outputs" / "androidTest-results" / "connected" / "probe-log.txt"
+            fixture.parent.mkdir(parents=True)
+            raw_log.parent.mkdir(parents=True)
+            before = publisher.snapshot_log_inputs(checkout)
+            fixture.write_text("fixture marker\n", encoding="utf-8")
+            raw_log.write_text("retained ignored diagnostic\n", encoding="utf-8")
+            bundle_rel = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=1,
+                push=False,
+            )
+            bundle_arg = bundle_rel.as_posix()
+            git(checkout, "add", "--", bundle_arg)
+            git(
+                checkout,
+                "-c", "user.name=Test Author",
+                "-c", "user.email=test@example.invalid",
+                "commit", "--only", "-m", "test logs: legacy incomplete bundle [skip ci]", "--", bundle_arg,
+            )
+            git(checkout, "push", "origin", f"HEAD:refs/heads/{branch}")
+            self.assertNotIn(
+                f"{bundle_arg}/{raw_log.relative_to(checkout).as_posix()}",
+                git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/{branch}").splitlines(),
+            )
+
+            publisher.publish_existing_bundle(checkout, checkout / bundle_rel)
+            committed = set(git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/{branch}").splitlines())
+            self.assertIn(f"{bundle_arg}/{raw_log.relative_to(checkout).as_posix()}", committed)
+            self.assertEqual(git(checkout, "rev-parse", "HEAD"), git(remote, "rev-parse", f"refs/heads/{branch}"))
 
     def test_existing_bundle_retries_push_after_network_failure_without_new_run(self):
         with tempfile.TemporaryDirectory() as temporary:

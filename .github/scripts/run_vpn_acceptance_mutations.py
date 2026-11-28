@@ -70,6 +70,43 @@ def _clear_xml(root: Path) -> None:
             report.unlink()
 
 
+def _fixture_log_offset(root: Path) -> int:
+    log_path = root / ARTIFACT_DIR / "vpn-http-fixture.log"
+    try:
+        return log_path.stat().st_size
+    except OSError as exc:
+        raise MutationVerificationError(f"VPN fixture log is unavailable before Android phase: {exc}") from exc
+
+
+def _assert_fixture_requests(
+    root: Path,
+    phase: str,
+    offset: int,
+    expected: Sequence[tuple[str, int]],
+) -> None:
+    """Require Android test-UID probe headers to reach the HTTP handler after phase start."""
+    log_path = root / ARTIFACT_DIR / "vpn-http-fixture.log"
+    try:
+        text = log_path.read_bytes()[offset:].decode("utf-8", errors="replace")
+    except OSError as exc:
+        raise MutationVerificationError(f"{phase}: could not inspect fixture request evidence: {exc}") from exc
+    lines = text.splitlines()
+    missing = [
+        f"{path} HTTP/1.1 -> {status}"
+        for path, status in expected
+        if not any(
+            "probe=test-uid-probe" in line
+            and f'"GET {path} HTTP/1.1" {status} ' in line
+            for line in lines
+        )
+    ]
+    if missing:
+        raise MutationVerificationError(
+            f"{phase}: Android test-UID fixture request(s) were not logged after phase start: {missing}; "
+            "a host-loopback preflight alone is not route evidence"
+        )
+
+
 def _start_fixture(root: Path, artifact_root: Path) -> tuple[subprocess.Popen[bytes], BinaryIO, Path]:
     """Run the same deterministic host origin used by full API acceptance during every mutation phase."""
     script = root / FIXTURE_SCRIPT
@@ -164,7 +201,9 @@ def _bounded_device_excerpt(
     marker_by_label = {
         "logcat": re.compile(
             r"ANR|am_anr|not responding|InputDispatcher|WindowManager|ActivityManager|"
-            r"ActivityTaskManager|systemui|MainActivity|RootView|Watchdog",
+            r"ActivityTaskManager|systemui|MainActivity|RootView|Watchdog|VpnTrafficProbe|"
+            r"VpnModeService|HevNativeBridge|SOCKS5|VpnService|ConnectivityService|NetworkAgent|"
+            r"ACCESS_LOCAL_NETWORK|ECONNRESET|Connection reset|10\.0\.2\.2|18080",
             re.IGNORECASE,
         ),
         "window focus": re.compile(
@@ -177,6 +216,11 @@ def _bounded_device_excerpt(
         ),
         "input focus": re.compile(
             r"FocusedWindow|focused window|focusedApplication|mFocused", re.IGNORECASE
+        ),
+        "connectivity": re.compile(
+            r"VPN|TRANSPORT_VPN|NetworkAgent|NetworkCapabilities|LinkProperties|"
+            r"NetworkMonitor|10\.0\.2\.2|18080|DnsAddresses|Routes",
+            re.IGNORECASE,
         ),
     }
     marker = marker_by_label.get(label)
@@ -211,6 +255,8 @@ def _capture_live_device_diagnostics(root: Path, adb: Sequence[str], phase_dir: 
         ("window focus", ["shell", "dumpsys", "window"]),
         ("activity state", ["shell", "dumpsys", "activity", "activities"]),
         ("input focus", ["shell", "dumpsys", "input"]),
+        ("connectivity", ["shell", "dumpsys", "connectivity"]),
+        ("routes", ["shell", "ip", "route", "show", "table", "all"]),
         ("CPU pressure", ["shell", "cat", "/proc/pressure/cpu"]),
         ("memory pressure", ["shell", "cat", "/proc/pressure/memory"]),
         ("I/O pressure", ["shell", "cat", "/proc/pressure/io"]),
@@ -480,6 +526,7 @@ def _run_phase(
     phase_dir.mkdir(parents=True, exist_ok=True)
     _uninstall_app(root, adb)
     _clear_xml(root)
+    fixture_offset = _fixture_log_offset(root) if expected == "pass" else None
 
     # Keep Gradle's tracked outputs between phases. The API job prebuilds the baseline
     # APKs before booting the emulator; each source mutation is an input change that
@@ -512,7 +559,17 @@ def _run_phase(
                 f"{phase}: restored VPN selector must pass; Gradle exit={gradle_status}, "
                 f"failure={failure is not None}"
             )
-        print(f"PASS {phase}: exact {SELECTOR} collected and passed")
+        try:
+            _assert_fixture_requests(
+                root,
+                phase,
+                fixture_offset if fixture_offset is not None else 0,
+                (("/vpn-check", 200), ("/not-vpn-check", 404)),
+            )
+        except MutationVerificationError:
+            _capture_live_device_diagnostics_safely(root, adb, phase_dir)
+            raise
+        print(f"PASS {phase}: exact {SELECTOR} collected and passed with test-UID fixture evidence")
         return
 
     if failure is None or gradle_status == 0:
@@ -535,6 +592,7 @@ def _run_preflight_phase(root: Path, gradle: Sequence[str], adb: Sequence[str]) 
     phase_dir.mkdir(parents=True, exist_ok=True)
     _uninstall_app(root, adb)
     _clear_xml(root)
+    fixture_offset = _fixture_log_offset(root)
     selector_arg = f"-Pandroid.testInstrumentationRunnerArguments.class={PREFLIGHT_SELECTOR}"
     try:
         gradle_status = _run_command(
@@ -558,9 +616,19 @@ def _run_preflight_phase(root: Path, gradle: Sequence[str], adb: Sequence[str]) 
             f"test-UID no-VPN preflight must pass before VPN routing is tested; "
             f"Gradle exit={gradle_status}, failure={failure is not None}"
         )
+    try:
+        _assert_fixture_requests(
+            root,
+            "test-uid-preflight",
+            fixture_offset,
+            (("/vpn-check", 200), ("/not-vpn-check", 404)),
+        )
+    except MutationVerificationError:
+        _capture_live_device_diagnostics_safely(root, adb, phase_dir)
+        raise
     print(
         "PASS test-UID no-VPN preflight: exact "
-        f"{PREFLIGHT_SELECTOR} collected and passed"
+        f"{PREFLIGHT_SELECTOR} collected and fixture logged both test-UID requests"
     )
 
 
@@ -614,6 +682,9 @@ def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) ->
     primary_failure: BaseException | None = None
     try:
         fixture_process, fixture_log, fixture_ready = _start_fixture(root, artifact_root)
+        # First prove the distinct androidTest UID can reach the host fixture on the
+        # ordinary network. If this fails, do not diagnose the VPN datapath from it.
+        _run_preflight_phase(root, gradle, adb)
         _run_phase(root, gradle, adb, "baseline", "pass")
 
         _replace_once(

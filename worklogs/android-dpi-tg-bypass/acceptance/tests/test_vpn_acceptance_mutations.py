@@ -95,26 +95,46 @@ try:
             raise SystemExit("VPN fixture returned the wrong preflight response")
 except Exception as failure:
     raise SystemExit("VPN HTTP fixture was not active during Android phase: " + str(failure))
+selector = next((arg.split("=", 1)[1] for arg in sys.argv if arg.startswith("-Pandroid.testInstrumentationRunnerArguments.class=")), {runner.SELECTOR!r})
+class_name, method_name = selector.split("#", 1)
+if os.environ.get("VPN_MUTATION_WRONG_SELECTOR") == "1":
+    method_name = "wrongTest"
 manifest = (root / {str(runner.MANIFEST)!r}).read_bytes()
 activity = (root / {str(runner.ACTIVITY)!r}).read_bytes()
-if {runner.MANIFEST_SERVICE!r} not in manifest:
+if selector == {runner.PREFLIGHT_SELECTOR!r}:
+    reason = "test UID fixture preflight failed" if os.environ.get("VPN_MUTATION_PREFLIGHT_FAIL") == "1" else ""
+elif {runner.MANIFEST_SERVICE!r} not in manifest:
     reason = "VPN mode must be produced by an app-owned Android VpnService"
 elif {runner.CALLER_EDGE!r} not in activity:
     reason = "User consent must establish an Android VPN network"
 else:
     reason = ""
-if not reason and os.environ.get("VPN_MUTATION_BASELINE_FAIL") == "1":
+if not reason and selector == {runner.SELECTOR!r} and os.environ.get("VPN_MUTATION_BASELINE_FAIL") == "1":
     reason = "RootViewWithoutFocusException: test activity lost window focus"
+if not reason and os.environ.get("VPN_MUTATION_SUPPRESS_PROBE_MARKERS") != "1":
+    from urllib.error import HTTPError
+    from urllib.request import Request, urlopen
+    paths = [("/not-vpn-check", 404), ("/vpn-check", 200)]
+    for path, expected_status in paths:
+        request = Request(f"http://127.0.0.1:{runner.FIXTURE_PORT}{{path}}", headers={{"X-Arena-Probe-Id": "synthetic-probe-id"}})
+        try:
+            with urlopen(request, timeout=2) as response:
+                actual_status, body = response.status, response.read()
+        except HTTPError as response:
+            actual_status, body = response.code, response.read()
+        if actual_status != expected_status or (expected_status == 200 and body != b"vpn-fixture-ok"):
+            reason = f"synthetic test UID fixture mismatch: {{path}} status={{actual_status}}"
+            break
 if reason and os.environ.get("VPN_MUTATION_WRONG_REASON") == "1":
     reason = "unrelated failure"
 results = root / {str(runner.RESULTS_DIR)!r} / "debug"
 results.mkdir(parents=True, exist_ok=True)
 xml = results / "TEST-fake.xml"
 if reason:
-    xml.write_text("<testsuite tests=\\\"1\\\" failures=\\\"1\\\"><testcase classname=\\\"{runner.SELECTOR_CLASS}\\\" name=\\\"{runner.SELECTOR_METHOD}\\\"><failure message=\\\"assertion\\\">" + reason + "</failure></testcase></testsuite>", encoding="utf-8")
+    xml.write_text(f"<testsuite tests=\\\"1\\\" failures=\\\"1\\\"><testcase classname=\\\"{{class_name}}\\\" name=\\\"{{method_name}}\\\"><failure message=\\\"assertion\\\">" + reason + "</failure></testcase></testsuite>", encoding="utf-8")
     (root / ".vpn-app-installed").write_text("yes", encoding="utf-8")
     raise SystemExit(1)
-xml.write_text("<testsuite tests=\\\"1\\\" failures=\\\"0\\\"><testcase classname=\\\"{runner.SELECTOR_CLASS}\\\" name=\\\"{runner.SELECTOR_METHOD}\\\" /></testsuite>", encoding="utf-8")
+xml.write_text(f"<testsuite tests=\\\"1\\\" failures=\\\"0\\\"><testcase classname=\\\"{{class_name}}\\\" name=\\\"{{method_name}}\\\" /></testsuite>", encoding="utf-8")
 (root / ".vpn-app-installed").write_text("yes", encoding="utf-8")
 raise SystemExit(0)
 '''
@@ -159,6 +179,7 @@ if args and args[0] == "logcat":
         raise SystemExit(1)
     print("11-28 13:48:40.000 ActivityTaskManager: Displayed MainActivity")
     print("11-28 13:48:58.000 ActivityManager: ANR in com.android.systemui")
+    print("11-28 13:48:59.000 E VpnTrafficProbe: Fixture probe failed at phase=http-read target=10.0.2.2:18080")
     raise SystemExit(0)
 if args[:3] == ["shell", "dumpsys", "activity"] and args[3:] == ["lastanr"]:
     if os.environ.get("VPN_MUTATION_DIAGNOSTICS_FAIL") == "1":
@@ -177,6 +198,12 @@ if args[:4] == ["shell", "dumpsys", "activity", "activities"]:
     raise SystemExit(0)
 if args[:3] == ["shell", "dumpsys", "input"]:
     print("FocusedWindow: SystemUI ANR dialog")
+    raise SystemExit(0)
+if args[:3] == ["shell", "dumpsys", "connectivity"]:
+    print("NetworkAgentInfo{VPN TRANSPORT_VPN routes=0.0.0.0/0, ::/0}")
+    raise SystemExit(0)
+if args[:2] == ["shell", "ip"] and args[2:] == ["route", "show", "table", "all"]:
+    print("default dev tun0 table 100")
     raise SystemExit(0)
 if args[:3] == ["shell", "cat", "/proc/pressure/cpu"]:
     print("some avg10=12.00 avg60=8.00 avg300=4.00 total=123")
@@ -222,12 +249,62 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         self.assertFalse((self.root / ".vpn-app-installed").exists())
         self._assert_fixture_stopped()
         phases = self.root / runner.ARTIFACT_DIR
+        self.assertTrue((phases / "test-uid-preflight" / "TEST-fake.xml").exists())
         self.assertTrue((phases / "baseline" / "TEST-fake.xml").exists())
         self.assertTrue((phases / "vpn-producer-removed" / "TEST-fake.xml").exists())
         self.assertTrue((phases / "vpn-start-caller-bypassed" / "TEST-fake.xml").exists())
         self.assertTrue((phases / "restored" / "TEST-fake.xml").exists())
+        preflight_gradle = (phases / "test-uid-preflight" / "gradle.log").read_text(encoding="utf-8")
+        self.assertIn(runner.PREFLIGHT_SELECTOR, preflight_gradle)
+        fixture_log = (phases / "vpn-http-fixture.log").read_text(encoding="utf-8")
+        self.assertIn("probe=test-uid-probe", fixture_log)
+        self.assertIn('GET /not-vpn-check HTTP/1.1" 404', fixture_log)
+        self.assertIn('GET /vpn-check HTTP/1.1" 200', fixture_log)
         for phase in ("baseline", "vpn-producer-removed", "vpn-start-caller-bypassed", "restored"):
             self.assertFalse((phases / phase / "clean.log").exists(), "phase must reuse build outputs after prebuild")
+
+    def test_test_uid_preflight_fails_closed_before_vpn_mutation_oracle(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_PREFLIGHT_FAIL")
+        os.environ["VPN_MUTATION_PREFLIGHT_FAIL"] = "1"
+        try:
+            with self.assertRaisesRegex(
+                runner.MutationVerificationError,
+                "test-UID no-VPN preflight must pass before VPN routing is tested",
+            ):
+                self._run()
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_PREFLIGHT_FAIL", None)
+            else:
+                os.environ["VPN_MUTATION_PREFLIGHT_FAIL"] = previous
+
+        phases = self.root / runner.ARTIFACT_DIR
+        self.assertTrue((phases / "test-uid-preflight" / "TEST-fake.xml").exists())
+        self.assertFalse((phases / "baseline" / "gradle.log").exists())
+        self.assertFalse((phases / "vpn-producer-removed").exists())
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self.assertFalse((self.root / ".vpn-app-installed").exists())
+        self._assert_fixture_stopped()
+
+    def test_preflight_requires_android_marker_even_if_junit_passes(self) -> None:
+        previous = os.environ.get("VPN_MUTATION_SUPPRESS_PROBE_MARKERS")
+        os.environ["VPN_MUTATION_SUPPRESS_PROBE_MARKERS"] = "1"
+        try:
+            with self.assertRaisesRegex(
+                runner.MutationVerificationError,
+                "Android test-UID fixture request\\(s\\) were not logged",
+            ):
+                self._run()
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_SUPPRESS_PROBE_MARKERS", None)
+            else:
+                os.environ["VPN_MUTATION_SUPPRESS_PROBE_MARKERS"] = previous
+        phases = self.root / runner.ARTIFACT_DIR
+        self.assertTrue((phases / "test-uid-preflight" / "live-device-failure-diagnostics.txt").is_file())
+        self.assertFalse((phases / "baseline" / "gradle.log").exists())
+        self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
+        self._assert_fixture_stopped()
 
     def test_unexpected_baseline_failure_captures_live_device_diagnostics(self) -> None:
         previous = os.environ.get("VPN_MUTATION_BASELINE_FAIL")
@@ -247,6 +324,8 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         diagnostic = self.root / runner.ARTIFACT_DIR / "baseline" / "live-device-failure-diagnostics.txt"
         text = diagnostic.read_text(encoding="utf-8")
         self.assertIn("ANR in com.android.systemui", text)
+        self.assertIn("VpnTrafficProbe", text)
+        self.assertIn("phase=http-read", text)
         self.assertIn("Last ANR: com.android.systemui", text)
         self.assertIn("mCurrentFocus=Window{synthetic SystemUI Application Not Responding}", text)
         self.assertIn("FocusedWindow: SystemUI ANR dialog", text)
@@ -256,6 +335,10 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
         self.assertIn("dumpsys window", commands)
         self.assertIn("dumpsys activity lastanr", commands)
+        self.assertIn("dumpsys connectivity", commands)
+        self.assertIn("ip route show table all", commands)
+        self.assertIn("TRANSPORT_VPN", text)
+        self.assertIn("default dev tun0", text)
         self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
         self.assertFalse((self.root / ".vpn-app-installed").exists())
         self._assert_fixture_stopped()
@@ -485,15 +568,16 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         self._assert_fixture_stopped()
 
     def test_missing_or_wrong_collected_case_fails_closed_and_restores_sources(self) -> None:
-        self.gradle.write_text(
-            self.gradle.read_text(encoding="utf-8").replace(
-                f'name=\\\"{runner.SELECTOR_METHOD}\\\"',
-                'name=\\\"wrongTest\\\"',
-            ),
-            encoding="utf-8",
-        )
-        with self.assertRaises(runner.MutationVerificationError):
-            self._run()
+        previous = os.environ.get("VPN_MUTATION_WRONG_SELECTOR")
+        os.environ["VPN_MUTATION_WRONG_SELECTOR"] = "1"
+        try:
+            with self.assertRaises(runner.MutationVerificationError):
+                self._run()
+        finally:
+            if previous is None:
+                os.environ.pop("VPN_MUTATION_WRONG_SELECTOR", None)
+            else:
+                os.environ["VPN_MUTATION_WRONG_SELECTOR"] = previous
         self.assertEqual(self.originals, {self.manifest: self.manifest.read_bytes(), self.activity: self.activity.read_bytes()})
         self._assert_fixture_stopped()
 

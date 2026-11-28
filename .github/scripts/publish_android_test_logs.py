@@ -15,7 +15,7 @@ import re
 import subprocess
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Mapping
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -181,9 +181,88 @@ def _prepare_remote_branch(
     return branch
 
 
+def _verify_bundle_inventory(root: Path, bundle_relative: Path) -> set[str]:
+    """Fail closed unless every manifest-listed output exists in the on-disk bundle."""
+    bundle = root / bundle_relative
+    manifest_path = bundle / "run-manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise LogPublicationError(f"Could not validate run bundle manifest: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise LogPublicationError("Run bundle manifest root must be a JSON object")
+    entries = manifest.get("files")
+    if not isinstance(entries, list):
+        raise LogPublicationError("Run bundle manifest has no valid files list")
+
+    expected = {"run-manifest.json"}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise LogPublicationError("Run bundle manifest contains an invalid file entry")
+        relative = entry.get("path")
+        if not isinstance(relative, str) or "\\" in relative:
+            raise LogPublicationError(f"Run bundle contains an unsafe manifest path: {relative!r}")
+        pure_path = PurePosixPath(relative)
+        if pure_path.is_absolute() or not pure_path.parts or any(part in {"", ".", ".."} for part in pure_path.parts):
+            raise LogPublicationError(f"Run bundle contains an unsafe manifest path: {relative!r}")
+        if relative in expected:
+            raise LogPublicationError(f"Duplicate or reserved path in run manifest: {relative}")
+        expected.add(relative)
+        file_path = bundle.joinpath(*pure_path.parts)
+        if file_path.is_symlink() or not file_path.is_file():
+            raise LogPublicationError(f"Manifest-listed output is missing from bundle: {relative}")
+        try:
+            size = int(entry["size_bytes"])
+            digest = str(entry["sha256"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise LogPublicationError(f"Invalid size/hash in run manifest for {relative}") from exc
+        if file_path.stat().st_size != size or _sha256(file_path) != digest:
+            raise LogPublicationError(f"Manifest size/hash mismatch for bundled output: {relative}")
+
+    actual = {
+        path.relative_to(bundle).as_posix()
+        for path in bundle.rglob("*")
+        if path.is_file() and not path.is_symlink()
+    }
+    if actual != expected:
+        missing = sorted(expected - actual)
+        unexpected = sorted(actual - expected)
+        raise LogPublicationError(
+            f"Run bundle inventory differs from manifest; missing={missing}, unexpected={unexpected}"
+        )
+    return {f"{bundle_relative.as_posix()}/{relative}" for relative in expected}
+
+
+def _stage_bundle(root: Path, bundle_relative: Path) -> list[str]:
+    """Force-add ignored build outputs too, then verify Git indexes the complete inventory."""
+    bundle_arg = bundle_relative.as_posix()
+    expected_paths = _verify_bundle_inventory(root, bundle_relative)
+    _git(root, "add", "-f", "--", bundle_arg)
+    indexed = set(_git(root, "ls-files", "--cached", "--", bundle_arg).stdout.splitlines())
+    if indexed != expected_paths:
+        raise LogPublicationError(
+            "Git index does not contain the complete run bundle; "
+            f"missing={sorted(expected_paths - indexed)}, unexpected={sorted(indexed - expected_paths)}"
+        )
+    return _git(root, "diff", "--cached", "--name-only", "--", bundle_arg).stdout.splitlines()
+
+
+def _verify_committed_bundle(root: Path, bundle_relative: Path) -> None:
+    expected = _verify_bundle_inventory(root, bundle_relative)
+    actual = set(_git(
+        root,
+        "ls-tree", "-r", "--name-only", "HEAD", "--", bundle_relative.as_posix(),
+    ).stdout.splitlines())
+    if actual != expected:
+        raise LogPublicationError(
+            "Committed log tree does not match the run manifest; "
+            f"missing={sorted(expected - actual)}, unexpected={sorted(actual - expected)}"
+        )
+
+
 def _commit_logs_and_push(root: Path, bundle_relative: Path, message: str) -> None:
     bundle_arg = bundle_relative.as_posix()
-    _git(root, "add", "--", bundle_arg)
+    _stage_bundle(root, bundle_relative)
     commit = _git(
         root,
         "-c", "user.name=Arena Android test log publisher",
@@ -194,6 +273,7 @@ def _commit_logs_and_push(root: Path, bundle_relative: Path, message: str) -> No
     if commit.returncode != 0:
         detail = commit.stderr.strip() or commit.stdout.strip() or f"exit {commit.returncode}"
         raise LogPublicationError(f"Could not commit run logs ({detail}); bundle remains at {bundle_arg}")
+    _verify_committed_bundle(root, bundle_relative)
     _push_current_branch(root, bundle_relative)
 
 
@@ -226,20 +306,19 @@ def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
     except (OSError, json.JSONDecodeError) as exc:
         raise LogPublicationError(f"Could not read run manifest: {exc}") from exc
 
+    bundle_relative = BUNDLE_ROOT / relative
+    _verify_bundle_inventory(root, bundle_relative)
     branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    _prepare_remote_branch(root, branch, BUNDLE_ROOT / relative, allow_log_only_ahead=True)
-    relative_path = (BUNDLE_ROOT / relative).as_posix()
-    changes = _git(root, "status", "--porcelain", "--", relative_path).stdout.strip()
-    if changes:
+    _prepare_remote_branch(root, branch, bundle_relative, allow_log_only_ahead=True)
+    staged = _stage_bundle(root, bundle_relative)
+    if staged:
         stamp = candidate.name.split("-", 1)[0]
         source_sha = str(manifest.get("source_commit", "unknown"))[:12]
         message = f"test logs: {stamp} {source_sha} [skip ci]"
-        _commit_logs_and_push(root, BUNDLE_ROOT / relative, message)
+        _commit_logs_and_push(root, bundle_relative, message)
     else:
-        tracked = _git(root, "ls-tree", "-r", "--name-only", "HEAD", "--", relative_path).stdout.strip()
-        if not tracked:
-            raise LogPublicationError(f"The existing bundle has no staged or committed changes: {relative_path}")
-        _push_current_branch(root, BUNDLE_ROOT / relative)
+        _verify_committed_bundle(root, bundle_relative)
+        _push_current_branch(root, bundle_relative)
     return BUNDLE_ROOT / relative
 
 
@@ -319,6 +398,7 @@ def publish_run_logs(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    _verify_bundle_inventory(root, bundle_relative)
 
     print(f"Saved Android test run bundle: {bundle_relative.as_posix()} ({len(copied)} files, {total} bytes)")
     if not push:

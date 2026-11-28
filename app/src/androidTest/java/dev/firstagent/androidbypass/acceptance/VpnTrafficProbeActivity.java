@@ -7,6 +7,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Log;
 import android.widget.TextView;
 
 import java.io.ByteArrayOutputStream;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Test-APK-UID HTTP probe. The visible test-only Activity avoids forbidden background service starts;
@@ -38,7 +40,10 @@ public final class VpnTrafficProbeActivity extends Activity {
     public static final String EXTRA_FOREGROUND_AFTER = "vpn.acceptance.foreground_after";
     public static final String EXTRA_TEST_UID = "vpn.acceptance.test_uid";
     public static final String EXTRA_TARGET_UID = "vpn.acceptance.target_uid";
+    public static final String EXTRA_PHASE = "vpn.acceptance.phase";
+    public static final String EXTRA_DURATION_MS = "vpn.acceptance.duration_ms";
 
+    private static final String TAG = "VpnTrafficProbe";
     private static final String APP_PACKAGE = "io.github.firstagentdev.byezapret";
     private static final String FIXTURE_HOST = "10.0.2.2";
     private static final int FIXTURE_PORT = 18080;
@@ -113,20 +118,33 @@ public final class VpnTrafficProbeActivity extends Activity {
 
     private void executeProbe(String id, String path) {
         Bundle result = new Bundle();
+        AtomicReference<String> phase = new AtomicReference<>("setup");
+        long startedAt = SystemClock.elapsedRealtime();
         result.putString(EXTRA_REQUEST_ID, id);
         result.putInt(EXTRA_TEST_UID, getApplicationInfo().uid);
         result.putBoolean(EXTRA_FOREGROUND_AT_START, resumed && windowFocused);
         try {
+            phase.set("foreground-check");
             if (!resumed || !windowFocused) {
                 throw new IOException("probe Activity lost foreground focus before socket request");
             }
+            phase.set("target-uid-lookup");
             int targetUid = getPackageManager().getApplicationInfo(APP_PACKAGE, 0).uid;
             result.putInt(EXTRA_TARGET_UID, targetUid);
+            phase.set("vpn-state-before");
             result.putBoolean(EXTRA_VPN_BEFORE, activeNetworkUsesVpn());
-            result.putString(EXTRA_RESPONSE, requestFixture(path, id));
+            result.putString(EXTRA_RESPONSE, requestFixture(path, id, phase));
         } catch (Exception failure) {
+            result.putString(EXTRA_PHASE, phase.get());
             result.putString(EXTRA_ERROR, failure.getClass().getSimpleName() + ":" + safeMessage(failure));
+            Log.e(TAG, "Fixture probe failed at phase=" + phase.get()
+                    + " target=" + FIXTURE_HOST + ":" + FIXTURE_PORT
+                    + " vpnBefore=" + result.getBoolean(EXTRA_VPN_BEFORE)
+                    + " resumed=" + resumed + " windowFocused=" + windowFocused, failure);
         } finally {
+            phase.compareAndSet("setup", "vpn-state-after");
+            result.putString(EXTRA_PHASE, phase.get());
+            result.putLong(EXTRA_DURATION_MS, SystemClock.elapsedRealtime() - startedAt);
             result.putBoolean(EXTRA_VPN_AFTER, activeNetworkUsesVpn());
             result.putBoolean(EXTRA_FOREGROUND_AFTER, resumed && windowFocused);
             activeSocket = null;
@@ -134,14 +152,16 @@ public final class VpnTrafficProbeActivity extends Activity {
         publishResult(result);
     }
 
-    private String requestFixture(String path, String id) throws IOException {
+    private String requestFixture(String path, String id, AtomicReference<String> phase) throws IOException {
         long deadline = SystemClock.elapsedRealtime() + REQUEST_TIMEOUT_MS;
         ByteArrayOutputStream response = new ByteArrayOutputStream();
         Socket socket = new Socket();
         activeSocket = socket;
         try {
+            phase.set("socket-connect");
             int connectTimeout = remainingTimeout(deadline, CONNECT_TIMEOUT_MS);
             socket.connect(new InetSocketAddress(FIXTURE_HOST, FIXTURE_PORT), connectTimeout);
+            phase.set("http-write");
             OutputStream requestStream = socket.getOutputStream();
             String request = "GET " + path + " HTTP/1.1\r\n"
                     + "Host: android-vpn-fixture\r\n"
@@ -150,6 +170,7 @@ public final class VpnTrafficProbeActivity extends Activity {
             requestStream.write(request.getBytes(StandardCharsets.US_ASCII));
             requestStream.flush();
 
+            phase.set("http-read");
             InputStream input = socket.getInputStream();
             byte[] buffer = new byte[2_048];
             while (true) {
@@ -161,6 +182,7 @@ public final class VpnTrafficProbeActivity extends Activity {
                     throw new IOException("fixture response exceeded limit");
                 }
             }
+            phase.set("complete");
             return response.toString(StandardCharsets.US_ASCII.name());
         } finally {
             socket.close();
