@@ -37,13 +37,11 @@ MANIFEST_SERVICE = b'''        <service
             android:name=".VpnModeService"
             android:exported="true"
             android:permission="android.permission.BIND_VPN_SERVICE"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="systemExempted"
+            tools:ignore="ForegroundServicePermission">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started HEV VPN routed through the local ByeDPI SOCKS engine" />
         </service>
 '''
 CALLER_EDGE = b"            VpnModeService.start(this, vpnCallback, replaceExistingVpn)"

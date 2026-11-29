@@ -71,6 +71,42 @@ class FullGateLogPublicationTest(unittest.TestCase):
         ):
             self.assertEqual(full_gate.run_full_gate(args), 1)
 
+    def test_generated_artifacts_are_published_then_workspace_state_is_restored(self):
+        args = full_gate.parse_args([])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            artifacts = root / "artifacts"
+            artifacts.mkdir()
+            (artifacts / "user-file.txt").write_text("keep me", encoding="utf-8")
+
+            def run(_command, _env):
+                (artifacts / "full-i02-gate-console.log").write_text("gate output", encoding="utf-8")
+                generated = artifacts / "vpn-acceptance-mutations" / "baseline"
+                generated.mkdir(parents=True)
+                (generated / "gradle.log").write_text("phase output", encoding="utf-8")
+                return 4
+
+            def publish(**_kwargs):
+                self.assertTrue((artifacts / "full-i02-gate-console.log").is_file())
+                self.assertTrue((artifacts / "vpn-acceptance-mutations" / "baseline" / "gradle.log").is_file())
+                bundle = Path("bundle")
+                manifest = root / bundle / "run-manifest.json"
+                manifest.parent.mkdir(parents=True)
+                manifest.write_text(json.dumps({"omitted": []}), encoding="utf-8")
+                return bundle
+
+            with (
+                patch.object(full_gate, "ROOT", root),
+                patch.object(full_gate.publish_android_test_logs, "should_publish_local_logs", return_value=True),
+                patch.object(full_gate.publish_android_test_logs, "snapshot_log_inputs", return_value={}),
+                patch.object(full_gate.publish_android_test_logs, "publish_run_logs", side_effect=publish),
+                patch.object(full_gate, "_stream_gate", side_effect=run),
+            ):
+                self.assertEqual(full_gate.run_full_gate(args), 4)
+
+            self.assertEqual(sorted(path.relative_to(artifacts).as_posix() for path in artifacts.rglob("*")), ["user-file.txt"])
+            self.assertEqual((artifacts / "user-file.txt").read_text(encoding="utf-8"), "keep me")
+
     def test_ci_keeps_artifact_backend_without_local_git_publication(self):
         args = full_gate.parse_args([])
         with (

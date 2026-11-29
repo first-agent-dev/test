@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -17,7 +18,8 @@ import publish_android_test_logs
 
 ROOT = Path(__file__).resolve().parents[2]
 GATE_SCRIPT = ".github/scripts/run_i02_hev_acceptance.sh"
-CONSOLE_LOG = Path("artifacts/full-i02-gate-console.log")
+ARTIFACTS_DIR = Path("artifacts")
+CONSOLE_LOG = ARTIFACTS_DIR / "full-i02-gate-console.log"
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -90,49 +92,78 @@ def _stream_gate(command: list[str], env: dict[str, str]) -> int:
             return 130
 
 
+def _restore_artifacts(backup: Path, existed_before: bool) -> None:
+    artifacts = ROOT / ARTIFACTS_DIR
+    if artifacts.exists():
+        shutil.rmtree(artifacts)
+    if existed_before:
+        shutil.copytree(backup, artifacts, symlinks=True)
+
+
 def run_full_gate(args: argparse.Namespace) -> int:
     bash = _find_bash(args.bash)
     if not bash:
         print("Bash was not found. Install Git for Windows or pass --bash <path-to-bash.exe>.", file=sys.stderr)
         return 127
 
-    should_publish = publish_android_test_logs.should_publish_local_logs(disabled=args.no_publish_logs)
-    before = publish_android_test_logs.snapshot_log_inputs(ROOT) if should_publish else {}
-    started_at = datetime.now(timezone.utc)
-    env = os.environ.copy()
-    env["ANDROID_ADB"] = _windows_friendly_path(args.adb)
-    env["GATE_PYTHON"] = _windows_friendly_path(sys.executable)
-    command = [bash, GATE_SCRIPT]
-    gate_status = _stream_gate(command, env)
-
-    if should_publish:
+    artifacts = ROOT / ARTIFACTS_DIR
+    had_artifacts = artifacts.is_dir()
+    gate_status = 127
+    cleanup_failed = False
+    with tempfile.TemporaryDirectory(prefix="i02-full-gate-artifacts-") as temporary:
+        backup = Path(temporary) / "artifacts-before-run"
         try:
-            bundle = publish_android_test_logs.publish_run_logs(
-                root=ROOT,
-                before=before,
-                started_at=started_at,
-                test_exit_code=gate_status,
-                command=[
-                    sys.executable,
-                    Path(__file__).name,
-                    "--adb",
-                    args.adb,
-                    *( ["--bash", args.bash] if args.bash else [] ),
-                    *( ["--no-publish-logs"] if args.no_publish_logs else [] ),
-                ],
-            )
-            manifest = json.loads((ROOT / bundle / "run-manifest.json").read_text(encoding="utf-8"))
-            omitted = manifest.get("omitted", [])
-            if omitted:
-                paths = ", ".join(str(item.get("path", "?")) for item in omitted)
-                print(f"Full-gate bundle omitted oversized/unreadable log files: {paths}", file=sys.stderr)
-                if gate_status == 0:
-                    gate_status = 1
-            print(f"Full-gate logs published: {bundle.as_posix()}")
-        except (publish_android_test_logs.LogPublicationError, OSError, ValueError) as failure:
-            print(f"Full-gate log publication failed: {failure}", file=sys.stderr)
-            if gate_status == 0:
-                gate_status = 1
+            if had_artifacts:
+                shutil.copytree(artifacts, backup, symlinks=True)
+            should_publish = publish_android_test_logs.should_publish_local_logs(disabled=args.no_publish_logs)
+            before = publish_android_test_logs.snapshot_log_inputs(ROOT) if should_publish else {}
+            started_at = datetime.now(timezone.utc)
+            env = os.environ.copy()
+            env["ANDROID_ADB"] = _windows_friendly_path(args.adb)
+            env["GATE_PYTHON"] = _windows_friendly_path(sys.executable)
+            command = [bash, GATE_SCRIPT]
+            gate_status = _stream_gate(command, env)
+
+            if should_publish:
+                try:
+                    bundle = publish_android_test_logs.publish_run_logs(
+                        root=ROOT,
+                        before=before,
+                        started_at=started_at,
+                        test_exit_code=gate_status,
+                        command=[
+                            sys.executable,
+                            Path(__file__).name,
+                            "--adb",
+                            args.adb,
+                            *( ["--bash", args.bash] if args.bash else [] ),
+                            *( ["--no-publish-logs"] if args.no_publish_logs else [] ),
+                        ],
+                    )
+                    manifest = json.loads((ROOT / bundle / "run-manifest.json").read_text(encoding="utf-8"))
+                    omitted = manifest.get("omitted", [])
+                    if omitted:
+                        paths = ", ".join(str(item.get("path", "?")) for item in omitted)
+                        print(f"Full-gate bundle omitted oversized/unreadable log files: {paths}", file=sys.stderr)
+                        if gate_status == 0:
+                            gate_status = 1
+                    print(f"Full-gate logs published: {bundle.as_posix()}")
+                except (publish_android_test_logs.LogPublicationError, OSError, ValueError) as failure:
+                    print(f"Full-gate log publication failed: {failure}", file=sys.stderr)
+                    if gate_status == 0:
+                        gate_status = 1
+        except OSError as failure:
+            print(f"Could not snapshot full-gate artifacts: {failure}", file=sys.stderr)
+            gate_status = gate_status or 1
+        finally:
+            try:
+                _restore_artifacts(backup, had_artifacts)
+            except OSError as failure:
+                print(f"Could not restore pre-run artifacts directory: {failure}", file=sys.stderr)
+                cleanup_failed = True
+
+    if cleanup_failed and gate_status == 0:
+        gate_status = 1
     return gate_status
 
 

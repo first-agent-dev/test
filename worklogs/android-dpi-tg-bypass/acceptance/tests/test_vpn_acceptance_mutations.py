@@ -55,6 +55,10 @@ class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
         if self.previous_step_summary is not None:
             os.environ["GITHUB_STEP_SUMMARY"] = self.previous_step_summary
 
+    def test_vpn_producer_mutation_anchor_matches_repository_manifest_exactly(self) -> None:
+        manifest = (runner.ROOT / runner.MANIFEST).read_bytes()
+        self.assertEqual(manifest.count(runner.MANIFEST_SERVICE), 1)
+
     def test_default_gradle_command_selects_repo_wrapper_for_each_platform(self) -> None:
         windows_wrapper = self.root / "gradlew.bat"
         windows_wrapper.write_text("@echo off\n", encoding="utf-8")
