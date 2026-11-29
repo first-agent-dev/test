@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import android.util.Log
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.widget.Button
@@ -830,6 +831,10 @@ class MainActivity : Activity() {
             }
     }
 
+    private fun logPresetImport(message: String) {
+        if (BuildConfig.DEBUG) Log.i("PresetImport", message)
+    }
+
     /** Explicit Import validates the typed configuration before promoting it to persisted last-good. */
     private fun previewStrategy() {
         val generation = ++presetValidationGeneration
@@ -880,12 +885,23 @@ class MainActivity : Activity() {
                         timeoutMs = 8_000,
                     )
                     mainHandler.post {
-                        if (generation != presetValidationGeneration || isFinishing || isDestroyed) return@post
+                        if (generation != presetValidationGeneration || isFinishing || isDestroyed) {
+                            logPresetImport(
+                                "callback-discarded generation=$generation currentGeneration=$presetValidationGeneration " +
+                                    "finishing=$isFinishing destroyed=$isDestroyed result=${validation.javaClass.simpleName}",
+                            )
+                            return@post
+                        }
                         presetValidationPending = false
+                        logPresetImport("validation-complete generation=$generation result=${validation.javaClass.simpleName}")
                         when (validation) {
                             is ByedpiValidatorClient.ValidationResult.Accepted -> {
                                 val activeLabel = configuration.summary()
-                                if (!persistLastGoodConfiguration(arguments, activeLabel)) {
+                                val persisted = persistLastGoodConfiguration(arguments, activeLabel)
+                                logPresetImport(
+                                    "last-good-commit generation=$generation committed=$persisted argvCount=${arguments.size}",
+                                )
+                                if (!persisted) {
                                     errorView.setText(R.string.last_good_persist_failed)
                                     return@post
                                 }

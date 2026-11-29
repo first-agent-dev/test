@@ -74,21 +74,32 @@ public final class VpnTrafficProbeActivity extends Activity {
         Intent launch = getIntent();
         requestId = launch == null ? null : launch.getStringExtra(EXTRA_REQUEST_ID);
         requestPath = launch == null ? null : launch.getStringExtra(EXTRA_PATH);
+        Log.i(TAG, "onCreate requestId=" + requestId + " path=" + requestPath);
         if (!isValidRequest(requestId, requestPath)) {
             finishWithError(requestId, "invalid_request");
         }
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        Log.i(TAG, "onNewIntent requestId=" + intent.getStringExtra(EXTRA_REQUEST_ID)
+                + " path=" + intent.getStringExtra(EXTRA_PATH)
+                + " currentRequestId=" + requestId + " currentPath=" + requestPath);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         resumed = true;
+        Log.i(TAG, "onResume requestId=" + requestId + " path=" + requestPath);
         startProbeIfForeground();
     }
 
     @Override
     protected void onPause() {
         resumed = false;
+        Log.i(TAG, "onPause requestId=" + requestId + " path=" + requestPath);
         super.onPause();
     }
 
@@ -96,12 +107,15 @@ public final class VpnTrafficProbeActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         windowFocused = hasFocus;
+        Log.i(TAG, "windowFocusChanged requestId=" + requestId + " path=" + requestPath
+                + " focused=" + hasFocus + " resumed=" + resumed);
         startProbeIfForeground();
     }
 
     private void startProbeIfForeground() {
         if (resumed && windowFocused && requestId != null && requestPath != null
                 && probeStarted.compareAndSet(false, true)) {
+            Log.i(TAG, "probe-start requestId=" + requestId + " path=" + requestPath);
             worker.execute(() -> executeProbe(requestId, requestPath));
         }
     }
@@ -219,6 +233,16 @@ public final class VpnTrafficProbeActivity extends Activity {
         Intent response = new Intent(ACTION_RESULT)
                 .setPackage(APP_PACKAGE)
                 .putExtras(result);
+        String responseText = result.getString(EXTRA_RESPONSE);
+        int lineEnd = responseText == null ? -1 : responseText.indexOf('\n');
+        String statusLine = responseText == null ? "none"
+                : responseText.substring(0, lineEnd < 0 ? responseText.length() : lineEnd).trim();
+        Log.i(TAG, "publish-result requestId=" + result.getString(EXTRA_REQUEST_ID)
+                + " currentPath=" + requestPath
+                + " phase=" + result.getString(EXTRA_PHASE)
+                + " error=" + result.getString(EXTRA_ERROR)
+                + " status=" + statusLine
+                + " durationMs=" + result.getLong(EXTRA_DURATION_MS, -1L));
         sendBroadcast(response);
         runOnUiThread(this::finish);
     }
@@ -230,6 +254,8 @@ public final class VpnTrafficProbeActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        Log.i(TAG, "onDestroy requestId=" + requestId + " path=" + requestPath
+                + " probeStarted=" + probeStarted.get());
         worker.shutdownNow();
         Socket socket = activeSocket;
         if (socket != null) {

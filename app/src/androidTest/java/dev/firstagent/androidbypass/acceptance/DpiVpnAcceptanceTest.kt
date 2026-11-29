@@ -12,6 +12,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -331,7 +332,12 @@ class DpiVpnAcceptanceTest {
         val completed = CountDownLatch(1)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (intent.getStringExtra(VpnTrafficProbeActivity.EXTRA_REQUEST_ID) != requestId) return
+                val receivedId = intent.getStringExtra(VpnTrafficProbeActivity.EXTRA_REQUEST_ID)
+                Log.i(
+                    PROBE_LOG_TAG,
+                    "receiver-delivery expectedId=$requestId receivedId=$receivedId action=${intent.action}",
+                )
+                if (receivedId != requestId) return
                 result.set(Bundle(intent.extras ?: Bundle()))
                 completed.countDown()
             }
@@ -345,16 +351,25 @@ class DpiVpnAcceptanceTest {
         }
         try {
             val component = android.content.ComponentName(testContext, VpnTrafficProbeActivity::class.java).flattenToString()
+            Log.i(PROBE_LOG_TAG, "launch-request id=$requestId path=$path resultPackage=${resultContext.packageName}")
             val launchOutput = executeTestShellCommand(
                 "am start -W -n $component --es ${VpnTrafficProbeActivity.EXTRA_REQUEST_ID} $requestId " +
                     "--es ${VpnTrafficProbeActivity.EXTRA_PATH} $path",
             )
+            Log.i(PROBE_LOG_TAG, "launch-return id=$requestId path=$path output=${launchOutput.replace('\n', ' ').trim()}")
             assertTrue("Shell must launch the visible test-UID probe Activity: $launchOutput", launchOutput.contains("Status: ok"))
             val hasResult = completed.await(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             if (!hasResult) {
-                executeTestShellCommand("am force-stop ${testContext.packageName}")
+                Log.e(PROBE_LOG_TAG, "result-timeout id=$requestId path=$path waitMs=$PROBE_TIMEOUT_MS")
+                val forceStopOutput = executeTestShellCommand("am force-stop ${testContext.packageName}")
+                Log.e(PROBE_LOG_TAG, "timeout-cleanup id=$requestId output=${forceStopOutput.replace('\n', ' ').trim()}")
             }
-            assertTrue("The visible test-UID Activity must return bounded fixture evidence", hasResult)
+            assertTrue(
+                "The visible test-UID Activity must return bounded fixture evidence; " +
+                    "path=$path requestId=$requestId waitMs=$PROBE_TIMEOUT_MS " +
+                    "launchOutput=${launchOutput.replace('\n', ' ').trim()} resultPresent=${result.get() != null}",
+                hasResult,
+            )
             val data = result.get()
                 ?: throw AssertionError("The test-UID Activity must return request and route evidence")
             assertEquals(
@@ -476,6 +491,7 @@ class DpiVpnAcceptanceTest {
     }
 
     private companion object {
+        const val PROBE_LOG_TAG = "VpnAcceptanceProbe"
         const val APP_LABEL = "ByeZapret"
         const val CONSENT_TIMEOUT_MS = 10_000L
         const val SETTINGS_TIMEOUT_MS = 10_000L

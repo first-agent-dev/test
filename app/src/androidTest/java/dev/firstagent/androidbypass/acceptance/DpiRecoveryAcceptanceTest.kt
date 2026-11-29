@@ -191,7 +191,16 @@ class DpiRecoveryAcceptanceTest {
         onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 4"), closeSoftKeyboard())
         onView(withId(R.id.hostlist_input)).perform(replaceText("next-start.example"), closeSoftKeyboard())
         onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
-        assertTrue("Explicit Import must replace persisted last-good argv", awaitLastGoodArgumentsChange(context, initialLastGood))
+        val lastGoodChanged = awaitLastGoodArgumentsChange(context, initialLastGood)
+        assertTrue(
+            "Explicit Import must replace persisted last-good argv; " +
+                "previousSet=$initialLastGood currentSet=${readLastGoodArguments(context)} " +
+                "currentArgvJson=${readPersistedLastGoodArgv(context)} " +
+                "activeLabel=${readViewText(scenario, R.id.active_strategy_label)} " +
+                "preview=${readViewText(scenario, R.id.strategy_preview_label)} " +
+                "validation=${readViewText(scenario, R.id.validation_error)}",
+            lastGoodChanged,
+        )
         val baseline = Baseline(
             activeLabel = readActiveLabel(scenario),
             persistedArguments = readLastGoodArguments(context),
@@ -287,6 +296,22 @@ class DpiRecoveryAcceptanceTest {
             .toSet()
     }
 
+    private fun readPersistedLastGoodArgv(context: Context): String? =
+        context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_LAST_GOOD_ARGV_JSON, null)
+
+    private fun readViewText(scenario: ActivityScenario<MainActivity>, viewId: Int): String {
+        var text = "<unavailable>"
+        try {
+            scenario.onActivity { activity ->
+                text = activity.findViewById<TextView>(viewId)?.text?.toString().orEmpty()
+            }
+        } catch (failure: IllegalStateException) {
+            text = "<unavailable:${failure.javaClass.simpleName}>"
+        }
+        return text
+    }
+
     private fun readRuntimeArguments(context: Context): List<String> {
         val encoded = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
             .getString(KEY_RUNTIME_ARGUMENTS_JSON, null) ?: return emptyList()
@@ -359,6 +384,7 @@ class DpiRecoveryAcceptanceTest {
     private companion object {
         const val CONFIG_PREFS = "byedpi.configuration"
         const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
+        const val KEY_LAST_GOOD_ARGV_JSON = "last_good_argv_json"
         const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
