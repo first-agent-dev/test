@@ -41,6 +41,7 @@ class ByedpiEngineService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startIdForStop = startId
         if (intent == null) {
             sendResult(null, RESULT_FAILED, "Пустая команда ByeDPI")
             stopSelf(startId)
@@ -49,12 +50,32 @@ class ByedpiEngineService : Service() {
         when (intent.action) {
             ACTION_START -> startEngine(intent, startId)
             ACTION_STOP -> stopEngine(intent, startId)
+            ACTION_STATUS -> reportStatus(intent, startId)
             else -> {
                 sendResult(intent.resultReceiver(), RESULT_FAILED, "Неизвестная команда ByeDPI")
                 stopSelf(startId)
             }
         }
         return START_NOT_STICKY
+    }
+
+    private fun reportStatus(intent: Intent, startId: Int) {
+        val receiver = intent.resultReceiver()
+        if (receiver != null) callback = receiver
+        val queryId = intent.getLongExtra(EXTRA_STATUS_QUERY_ID, -1L)
+        val current = state.get()
+        val result = when (current) {
+            State.IDLE, State.TERMINAL -> RESULT_STOPPED
+            State.STARTING -> RESULT_STARTING
+            State.READY -> RESULT_READY
+            State.STOPPING -> RESULT_STOPPING
+        }
+        sendResult(receiver, result, null, queryId)
+        if (current == State.IDLE || current == State.TERMINAL) {
+            // Retire only this status start id. Unlike an explicit Stop, a query must
+            // not schedule a delayed process kill that could race a subsequent Start.
+            stopSelfResult(startId)
+        }
     }
 
     private fun startEngine(intent: Intent, startId: Int) {
@@ -97,7 +118,7 @@ class ByedpiEngineService : Service() {
             if (ready && state.compareAndSet(State.STARTING, State.READY)) {
                 Log.i(TAG, "SOCKS5 readiness greeting accepted")
                 updateNotification(getString(R.string.engine_notification_running))
-                sendResult(receiver, RESULT_READY, null)
+                sendResult(callback, RESULT_READY, null)
             } else if (!ready && state.compareAndSet(State.STARTING, State.STOPPING)) {
                 Log.w(TAG, "SOCKS5 readiness deadline expired")
                 stopRequested.set(true)
@@ -112,25 +133,38 @@ class ByedpiEngineService : Service() {
         Log.i(TAG, "Stop command received in state ${state.get()}")
         intent.resultReceiver()?.let { callback = it }
         startIdForStop = startId
-        when (val current = state.get()) {
-            State.STARTING, State.READY -> {
-                stopRequested.set(true)
-                if (state.compareAndSet(current, State.STOPPING)) {
+        while (true) {
+            when (val current = state.get()) {
+                State.STARTING, State.READY -> {
+                    stopRequested.set(true)
+                    if (!state.compareAndSet(current, State.STOPPING)) {
+                        // Readiness may win STARTING -> READY between get() and CAS.
+                        // Retry against the new state instead of silently losing Stop.
+                        continue
+                    }
                     updateNotification(getString(R.string.engine_notification_stopping))
                     requestNativeStop()
                     scheduleKillFallback()
+                    return
+                }
+                State.STOPPING -> {
+                    scheduleKillFallback()
+                    return
+                }
+                State.IDLE -> {
+                    state.set(State.TERMINAL)
+                    sendTerminal(RESULT_STOPPED, null)
+                    // A stop-only command can create this isolated service process even when
+                    // cancellation prevented the native engine from starting. Exit it just like
+                    // a normally completed engine so the idle :engine process is not left cached.
+                    stopForegroundAndExit()
+                    return
+                }
+                State.TERMINAL -> {
+                    sendTerminal(RESULT_STOPPED, null)
+                    return
                 }
             }
-            State.STOPPING -> scheduleKillFallback()
-            State.IDLE -> {
-                state.set(State.TERMINAL)
-                sendTerminal(RESULT_STOPPED, null)
-                // A stop-only command can create this isolated service process even when
-                // cancellation prevented the native engine from starting. Exit it just like
-                // a normally completed engine so the idle :engine process is not left cached.
-                stopForegroundAndExit()
-            }
-            State.TERMINAL -> sendTerminal(RESULT_STOPPED, null)
         }
     }
 
@@ -187,10 +221,11 @@ class ByedpiEngineService : Service() {
         if (terminalResultSent.compareAndSet(false, true)) sendResult(callback, code, error)
     }
 
-    private fun sendResult(receiver: ResultReceiver?, code: Int, error: String?) {
+    private fun sendResult(receiver: ResultReceiver?, code: Int, error: String?, queryId: Long? = null) {
         if (receiver == null) return
         val data = Bundle()
         if (error != null) data.putString(EXTRA_ERROR, error)
+        if (queryId != null && queryId >= 0L) data.putLong(EXTRA_STATUS_QUERY_ID, queryId)
         runCatching { receiver.send(code, data) }
             .onFailure { Log.w(TAG, "Engine state callback failed", it) }
     }
@@ -295,11 +330,15 @@ class ByedpiEngineService : Service() {
 
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_BYEDPI"
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_BYEDPI"
+        const val ACTION_STATUS = "io.github.firstagentdev.byezapret.action.STATUS_BYEDPI"
+        const val EXTRA_STATUS_QUERY_ID = "byedpi.status_query_id"
         const val EXTRA_ARGUMENTS = "byedpi.arguments"
         const val EXTRA_CALLBACK = "byedpi.callback"
         const val EXTRA_ERROR = "byedpi.error"
         const val RESULT_READY = 1
         const val RESULT_FAILED = 2
         const val RESULT_STOPPED = 3
+        const val RESULT_STARTING = 4
+        const val RESULT_STOPPING = 5
     }
 }

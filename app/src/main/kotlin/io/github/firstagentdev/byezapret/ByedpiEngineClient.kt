@@ -1,5 +1,6 @@
 package io.github.firstagentdev.byezapret
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -33,6 +34,26 @@ object ByedpiEngineClient {
             Intent(context, ByedpiEngineService::class.java)
                 .setAction(ByedpiEngineService.ACTION_STOP)
                 .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback),
+        )
+    }
+
+    /** Reads the live service state without starting or stopping the native engine. */
+    fun queryStatus(context: Context, callback: ResultReceiver, queryId: Long) {
+        val processes = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val engineProcessName = "${context.packageName}:engine"
+        val engineProcessRunning = processes.runningAppProcesses
+            ?.any { it.processName == engineProcessName } == true
+        if (!engineProcessRunning) {
+            callback.send(ByedpiEngineService.RESULT_STOPPED, android.os.Bundle().apply {
+                putLong(ByedpiEngineService.EXTRA_STATUS_QUERY_ID, queryId)
+            })
+            return
+        }
+        context.startService(
+            Intent(context, ByedpiEngineService::class.java)
+                .setAction(ByedpiEngineService.ACTION_STATUS)
+                .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback)
+                .putExtra(ByedpiEngineService.EXTRA_STATUS_QUERY_ID, queryId),
         )
     }
 }

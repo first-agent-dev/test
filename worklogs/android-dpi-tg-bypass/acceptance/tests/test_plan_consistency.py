@@ -194,6 +194,41 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("stopForegroundAndExit()", idle_stop,
                       "a stop-only command must not leave its newly spawned isolated :engine process cached")
 
+    def test_engine_stop_retries_cas_and_activity_recreation_reattaches_without_stopping_contours(self):
+        activity = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text(encoding="utf-8")
+        engine = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineService.kt").read_text(encoding="utf-8")
+        client = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineClient.kt").read_text(encoding="utf-8")
+        vpn = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "VpnModeService.kt").read_text(encoding="utf-8")
+        engine_test = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiNativeLifecycleAcceptanceTest.kt").read_text(encoding="utf-8")
+        vpn_test = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
+
+        stop = engine.split("private fun stopEngine(", 1)[1].split("private fun awaitSocks5Readiness", 1)[0]
+        destroy = activity.split("override fun onDestroy()", 1)[1].split("private class VpnActivityReceiver", 1)[0]
+        self.assertIn("while (true)", stop)
+        self.assertIn("if (!state.compareAndSet(current, State.STOPPING))", stop)
+        self.assertIn("continue", stop, "CAS conflict with STARTING -> READY must retry using the fresh state")
+        self.assertNotIn("ByedpiEngineClient.stop", destroy,
+                         "destroying/recreating UI must not be interpreted as an explicit contour Stop")
+        self.assertIn("ByedpiEngineClient.queryStatus(this, engineCallback, queryId)", activity)
+        self.assertIn("WeakReference(activity)", activity,
+                      "service-held ResultReceiver must not strongly retain a destroyed Activity")
+        self.assertIn("ACTION_STATUS -> reportStatus", engine)
+        query_client = client.split("fun queryStatus(", 1)[1]
+        self.assertIn("ACTION_STATUS", query_client)
+        self.assertIn("if (!engineProcessRunning)", query_client)
+        self.assertLess(query_client.index("if (!engineProcessRunning)"), query_client.index("context.startService("),
+                        "an ordinary stopped UI refresh must not spawn an isolated engine process")
+        self.assertIn("stopSelfResult(startId)", engine.split("private fun reportStatus(", 1)[1].split("private fun startEngine", 1)[0],
+                      "an idle query must not schedule the explicit-stop delayed process kill")
+        self.assertIn("it.recreate()", engine_test)
+        self.assertIn("awaitEngineProcessId(context) == enginePid", engine_test)
+        vpn_selector = vpn_test.split("fun startHevVpnExcludeTelegramAndRelayAndRevoke()", 1)[1].split("private fun approveSystemVpnConsent", 1)[0]
+        self.assertIn("scenario.recreate()", vpn_selector)
+        self.assertIn("VpnModeService.queryStatus(this, vpnCallback, queryId)", activity)
+        self.assertIn("ACTION_STATUS -> reportStatus", vpn)
+        self.assertIn("The independent Proxy listener must survive Activity recreation", vpn_selector)
+        self.assertIn("The recreated Activity must reattach to active VPN state", vpn_selector)
+
     def test_android_runner_e2e_is_planned_and_wired(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")

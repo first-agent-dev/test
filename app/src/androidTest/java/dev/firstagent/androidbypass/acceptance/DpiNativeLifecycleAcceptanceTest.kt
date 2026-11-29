@@ -81,6 +81,11 @@ class DpiNativeLifecycleAcceptanceTest {
                 "Engine readiness callback must update the UI after the SOCKS5 greeting",
                 awaitStatusContains(it, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),
             )
+            it.recreate()
+            assertTrue("Activity recreation must not stop the service-owned Proxy contour", awaitSocks5Greeting("127.0.0.1", 1080))
+            assertTrue("The recreated Activity must reattach to the service's READY state",
+                awaitStatusContains(it, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000))
+            assertTrue("Activity recreation must preserve the isolated engine process", awaitEngineProcessId(context) == enginePid)
             onView(withId(R.id.stop_proxy_button)).perform(click())
         }
         assertTrue("Stop must terminate the isolated engine process", awaitEngineProcessStopped(context))

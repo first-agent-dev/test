@@ -42,12 +42,24 @@ class VpnModeService : VpnService() {
         when (intent?.action) {
             ACTION_START -> startTunnel(intent?.getBooleanExtra(EXTRA_REPLACE_EXISTING, false) == true)
             ACTION_STOP -> stopTunnel(RESULT_STOPPED, null)
+            ACTION_STATUS -> reportStatus(intent?.getLongExtra(EXTRA_STATUS_QUERY_ID, -1L) ?: -1L, startId)
             else -> {
                 finishFailure("Некорректная команда VPN")
                 stopSelf(startId)
             }
         }
         return START_NOT_STICKY
+    }
+
+    private fun reportStatus(queryId: Long, startId: Int) {
+        val result = when {
+            stopRequested.get() -> RESULT_STOPPING
+            nativeReady -> RESULT_READY
+            startupInProgress || nativeThread?.isAlive == true -> RESULT_STARTING
+            else -> RESULT_STOPPED
+        }
+        sendResult(result, queryId = queryId)
+        if (result == RESULT_STOPPED) stopSelf(startId)
     }
 
     private fun startTunnel(replaceExistingVpn: Boolean) {
@@ -305,9 +317,10 @@ class VpnModeService : VpnService() {
         }
     }
 
-    private fun sendResult(code: Int, message: String? = null) {
-        val data = if (message == null) null else android.os.Bundle().apply {
-            putString(EXTRA_ERROR, message)
+    private fun sendResult(code: Int, message: String? = null, queryId: Long? = null) {
+        val data = if (message == null && queryId == null) null else android.os.Bundle().apply {
+            if (message != null) putString(EXTRA_ERROR, message)
+            if (queryId != null && queryId >= 0L) putLong(EXTRA_STATUS_QUERY_ID, queryId)
         }
         receiver?.send(code, data)
     }
@@ -367,12 +380,16 @@ class VpnModeService : VpnService() {
 
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_VPN"
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_VPN"
+        const val ACTION_STATUS = "io.github.firstagentdev.byezapret.action.STATUS_VPN"
+        const val EXTRA_STATUS_QUERY_ID = "vpn.status_query_id"
         const val EXTRA_RECEIVER = "vpn.result.receiver"
         const val EXTRA_ERROR = "vpn.error"
         const val EXTRA_REPLACE_EXISTING = "vpn.replace.existing"
         const val RESULT_READY = 20
         const val RESULT_STOPPED = 21
         const val RESULT_FAILED = 22
+        const val RESULT_STARTING = 23
+        const val RESULT_STOPPING = 24
         private const val TELEGRAM_PACKAGE = "org.telegram.messenger"
         private const val NOTIFICATION_ID = 1081
         private const val NOTIFICATION_CHANNEL = "vpn_mode"
@@ -400,6 +417,20 @@ class VpnModeService : VpnService() {
                 Intent(serviceContext, VpnModeService::class.java)
                     .setAction(ACTION_STOP)
                     .putExtra(EXTRA_RECEIVER, resultReceiver),
+            )
+        }
+
+        /** Reattaches the visible UI to service-owned lifecycle state without starting a tunnel. */
+        fun queryStatus(
+            serviceContext: android.content.Context,
+            resultReceiver: ResultReceiver,
+            queryId: Long,
+        ) {
+            serviceContext.startService(
+                Intent(serviceContext, VpnModeService::class.java)
+                    .setAction(ACTION_STATUS)
+                    .putExtra(EXTRA_RECEIVER, resultReceiver)
+                    .putExtra(EXTRA_STATUS_QUERY_ID, queryId),
             )
         }
     }

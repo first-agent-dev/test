@@ -11,6 +11,7 @@ import android.os.ResultReceiver
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 
 /** Main screen; every Proxy start is validated and owned by the isolated ByeDPI service. */
@@ -30,56 +31,82 @@ class MainActivity : Activity() {
     private var replaceExistingVpn = false
     private var startGeneration = 0
     private var presetValidationGeneration = 0
+    private var engineStatusQueryId = 0L
+    private var vpnStatusQueryId = 0L
 
-    private val vpnCallback = object : ResultReceiver(mainHandler) {
-        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
-            when (resultCode) {
-                VpnModeService.RESULT_READY -> {
-                    vpnConsentPending = false
-                    vpnStartRequested = true
-                    findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_running)
-                }
-                VpnModeService.RESULT_STOPPED -> {
-                    vpnConsentPending = false
-                    vpnStartRequested = false
-                    findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
-                }
-                VpnModeService.RESULT_FAILED -> {
-                    vpnConsentPending = false
-                    vpnStartRequested = false
-                    findViewById<TextView>(R.id.vpn_status).text = getString(
-                        R.string.vpn_failed,
-                        resultData?.getString(VpnModeService.EXTRA_ERROR) ?: "Неизвестная ошибка",
-                    )
-                }
+    private val vpnCallback = VpnActivityReceiver(this, mainHandler)
+    private val engineCallback = EngineActivityReceiver(this, mainHandler)
+
+    private fun handleVpnResult(resultCode: Int, resultData: Bundle?) {
+        val queryId = resultData?.takeIf { it.containsKey(VpnModeService.EXTRA_STATUS_QUERY_ID) }
+            ?.getLong(VpnModeService.EXTRA_STATUS_QUERY_ID)
+        if (queryId != null && queryId != vpnStatusQueryId) return
+        when (resultCode) {
+            VpnModeService.RESULT_READY -> {
+                vpnConsentPending = false
+                vpnStartRequested = true
+                findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_running)
+            }
+            VpnModeService.RESULT_STARTING -> {
+                vpnConsentPending = false
+                vpnStartRequested = true
+                findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_starting)
+            }
+            VpnModeService.RESULT_STOPPING -> {
+                vpnStartRequested = true
+                findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping)
+            }
+            VpnModeService.RESULT_STOPPED -> {
+                vpnConsentPending = false
+                vpnStartRequested = false
+                findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
+            }
+            VpnModeService.RESULT_FAILED -> {
+                vpnConsentPending = false
+                vpnStartRequested = false
+                findViewById<TextView>(R.id.vpn_status).text = getString(
+                    R.string.vpn_failed,
+                    resultData?.getString(VpnModeService.EXTRA_ERROR) ?: "Неизвестная ошибка",
+                )
             }
         }
     }
 
-    private val engineCallback = object : ResultReceiver(mainHandler) {
-        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
-            when (resultCode) {
-                ByedpiEngineService.RESULT_READY -> {
-                    validationPending = false
-                    engineStartRequested = true
-                    engineStopRequested = false
-                    findViewById<TextView>(R.id.proxy_status).text =
-                        getString(R.string.proxy_running, ByedpiEngineClient.REVISION)
-                }
-                ByedpiEngineService.RESULT_STOPPED -> {
-                    validationPending = false
-                    engineStartRequested = false
-                    engineStopRequested = false
-                    findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopped)
-                }
-                ByedpiEngineService.RESULT_FAILED -> {
-                    validationPending = false
-                    engineStartRequested = false
-                    engineStopRequested = false
-                    findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                    resultData?.getString(ByedpiEngineService.EXTRA_ERROR)?.let { reason ->
-                        findViewById<TextView>(R.id.validation_error).text = reason
-                    }
+    private fun handleEngineResult(resultCode: Int, resultData: Bundle?) {
+        val queryId = resultData?.takeIf { it.containsKey(ByedpiEngineService.EXTRA_STATUS_QUERY_ID) }
+            ?.getLong(ByedpiEngineService.EXTRA_STATUS_QUERY_ID)
+        if (queryId != null && queryId != engineStatusQueryId) return
+        when (resultCode) {
+            ByedpiEngineService.RESULT_READY -> {
+                validationPending = false
+                engineStartRequested = true
+                engineStopRequested = false
+                findViewById<TextView>(R.id.proxy_status).text =
+                    getString(R.string.proxy_running, ByedpiEngineClient.REVISION)
+            }
+            ByedpiEngineService.RESULT_STARTING -> {
+                engineStartRequested = true
+                engineStopRequested = false
+                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_starting)
+            }
+            ByedpiEngineService.RESULT_STOPPING -> {
+                engineStartRequested = true
+                engineStopRequested = true
+                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
+            }
+            ByedpiEngineService.RESULT_STOPPED -> {
+                validationPending = false
+                engineStartRequested = false
+                engineStopRequested = false
+                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopped)
+            }
+            ByedpiEngineService.RESULT_FAILED -> {
+                validationPending = false
+                engineStartRequested = false
+                engineStopRequested = false
+                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
+                resultData?.getString(ByedpiEngineService.EXTRA_ERROR)?.let { reason ->
+                    findViewById<TextView>(R.id.validation_error).text = reason
                 }
             }
         }
@@ -157,6 +184,7 @@ class MainActivity : Activity() {
     }
 
     private fun startVpnService() {
+        vpnStatusQueryId++
         try {
             vpnStartRequested = true
             VpnModeService.start(this, vpnCallback, replaceExistingVpn)
@@ -171,6 +199,7 @@ class MainActivity : Activity() {
     }
 
     private fun stopVpn() {
+        vpnStatusQueryId++
         if (!vpnConsentPending && !vpnStartRequested) {
             findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
             return
@@ -181,6 +210,7 @@ class MainActivity : Activity() {
 
     private fun startProxy() {
         if (validationPending || presetValidationPending || engineStartRequested) return
+        engineStatusQueryId++
         validationPending = true
         engineStopRequested = false
         val requestGeneration = ++startGeneration
@@ -232,6 +262,7 @@ class MainActivity : Activity() {
     }
 
     private fun stopProxy() {
+        engineStatusQueryId++
         startGeneration++
         validationPending = false
         if (engineStopRequested) return
@@ -323,16 +354,51 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!validationPending && !presetValidationPending) {
+            val queryId = ++engineStatusQueryId
+            runCatching { ByedpiEngineClient.queryStatus(this, engineCallback, queryId) }
+                .onFailure {
+                    findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
+                }
+        }
+        if (!vpnConsentPending) {
+            val queryId = ++vpnStatusQueryId
+            runCatching { VpnModeService.queryStatus(this, vpnCallback, queryId) }
+                .onFailure {
+                    findViewById<TextView>(R.id.vpn_status).text = getString(
+                        R.string.vpn_failed,
+                        it.message ?: "Не удалось получить состояние VPN",
+                    )
+                }
+        }
+    }
+
     override fun onDestroy() {
         startGeneration++
         presetValidationGeneration++
         presetValidationPending = false
-        if (engineStartRequested && !engineStopRequested && !vpnStartRequested && !VpnModeService.isActive) {
-            engineStopRequested = true
-            runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-        }
+        // Activity lifetime is not engine lifetime. Explicit Stop and service task
+        // removal own shutdown; rotations, process recreation and system callbacks do not.
         validationExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    private class VpnActivityReceiver(activity: MainActivity, handler: Handler) : ResultReceiver(handler) {
+        private val activity = WeakReference(activity)
+        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+            activity.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+                ?.handleVpnResult(resultCode, resultData)
+        }
+    }
+
+    private class EngineActivityReceiver(activity: MainActivity, handler: Handler) : ResultReceiver(handler) {
+        private val activity = WeakReference(activity)
+        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+            activity.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+                ?.handleEngineResult(resultCode, resultData)
+        }
     }
 
     private companion object {

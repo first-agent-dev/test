@@ -28,6 +28,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.HevNativeBridge
 import io.github.firstagentdev.byezapret.MainActivity
 import java.io.FileInputStream
@@ -113,6 +114,14 @@ class DpiVpnAcceptanceTest {
                 "HEV initialization must reach truthful active UI state before routed traffic is tested",
                 awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"),
             )
+            scenario.recreate()
+            assertTrue("The VPN service and Android VPN slot must survive Activity recreation",
+                awaitVpnNetwork(context, present = true))
+            assertTrue("The independent Proxy listener must survive Activity recreation", awaitSocks5Greeting())
+            assertTrue("The recreated Activity must reattach to the active Proxy state",
+                awaitActivityTextContains(scenario, ByedpiEngineClient.REVISION))
+            assertTrue("The recreated Activity must reattach to active VPN state",
+                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
         }
 
         // The system may background or destroy MainActivity after VPN consent. The foreground
