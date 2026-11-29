@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="14" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-29T10:08:24" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest" tests="1" failures="0" errors="0" skipped="0" time="7.501" timestamp="2026-11-29T10:08:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="mainActivityLaunchesAndShowsProductName" classname="dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest" time="7.501" />
+  </testsuite>
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" tests="2" failures="0" errors="0" skipped="0" time="7.189" timestamp="2026-11-29T10:08:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="startProxyWithImportedPresetAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="4.210" />
+    <testcase name="startProxyAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="2.979" />
+  </testsuite>
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest" tests="1" failures="0" errors="0" skipped="0" time="3.277" timestamp="2026-11-29T10:08:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="rejectMalformedCliLineAndKeepLastGood" classname="dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest" time="3.277" />
+  </testsuite>
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" tests="3" failures="0" errors="0" skipped="0" time="10.183" timestamp="2026-11-29T10:08:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="importPresetAndNativeDryValidateWithoutStartingListener" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="3.116" />
+    <testcase name="rejectIpSetAndUnknownFlagsWithoutChangingActivePreset" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="4.244" />
+    <testcase name="importBoundedCommunityLineAndShowTypedGroups" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="2.823" />
+  </testsuite>
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" tests="4" failures="0" errors="0" skipped="0" time="13.151" timestamp="2026-11-29T10:08:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="occupiedPortAndStartupCancellationDoNotReportRunning" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="5.566" />
+    <testcase name="engineReportsReadyAfterSocksGreetingAndStopReleasesPort" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.520" />
+    <testcase name="invalidNativeArgumentsNeverReportAccepted" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="0.426" />
+    <testcase name="validateInFreshProcessWithoutBindingListener" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.639" />
+  </testsuite>
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" tests="3" failures="0" errors="0" skipped="0" time="31.591" timestamp="2026-11-29T10:08:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="hevNativeBridgeLoadsPinnedRevisionAndExposesStats" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.005" />
+    <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="3.255" />
+    <testcase name="startHevVpnExcludeTelegramAndRelayAndRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="28.331" />
+  </testsuite>
+</testsuites>

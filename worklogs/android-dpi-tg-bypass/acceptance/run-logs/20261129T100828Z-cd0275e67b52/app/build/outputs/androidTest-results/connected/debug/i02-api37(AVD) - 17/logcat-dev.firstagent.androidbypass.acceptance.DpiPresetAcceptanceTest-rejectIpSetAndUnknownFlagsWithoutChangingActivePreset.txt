@@ -1,0 +1,232 @@
+11-29 14:07:31.717 10790 10803 I TestRunner: started: rejectIpSetAndUnknownFlagsWithoutChangingActivePreset(dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest)
+11-29 14:07:31.726  1074  1074 D RecentsView: onTaskRemoved: 112, not handling task stack changes
+11-29 14:07:31.727  1074  1074 D RecentsView: onTaskRemoved: 112, not handling task stack changes
+11-29 14:07:31.740 10790 10803 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+11-29 14:07:31.743   650  1327 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10266, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-29 14:07:31.745  1074  1074 D RecentsView: onTaskDisplayChanged: 114, new displayId = 0
+11-29 14:07:31.780  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+11-29 14:07:31.782  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+11-29 14:07:31.783  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+11-29 14:07:31.783  1328  1328 I AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():322 Update input view padding, isNavbarOverInputWindow=true, bottom inset=0
+11-29 14:07:31.793  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+11-29 14:07:31.797  1090  1090 V InlineSuggestionRenderService: handleDestroySuggestionViews called for 0:1700077463
+11-29 14:07:31.833   650   765 W InputChannel-JNI: Channel already disposed.
+11-29 14:07:31.840   914   965 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-29 14:07:31.850   914  1014 D SplashScreenView: Build android.window.SplashScreenView{6988fc0 V.E...... ......ID 0,0-0,0}
+11-29 14:07:31.850   914  1014 D SplashScreenView: Icon: view: null drawable: null size: 0
+11-29 14:07:31.850   914  1014 D SplashScreenView: Branding: view: android.view.View{941e4f9 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+11-29 14:07:31.857  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:31.858  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:31.875  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:31.883 10790 10790 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@3bd8ef6 in: PRE_ON_CREATE
+11-29 14:07:31.883 10790 10790 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+11-29 14:07:31.891 10817 10817 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-29 14:07:31.910 10790 10790 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-29 14:07:31.930 10790 10790 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@3bd8ef6 in: CREATED
+11-29 14:07:31.930 10790 10790 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@3bd8ef6
+11-29 14:07:31.930 10790 10790 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@3bd8ef6 in: STARTED
+11-29 14:07:31.930 10790 10790 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@3bd8ef6
+11-29 14:07:31.933   447 10934 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-29 14:07:31.933 10817 10817 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-29 14:07:31.945 10790 10790 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@3bd8ef6 in: RESUMED
+11-29 14:07:31.945 10790 10790 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@3bd8ef6
+11-29 14:07:31.948  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:31.950 10817 10817 D ViewRootImpl: Skipping stats log for color mode
+11-29 14:07:31.978   650  2314 W InputChannel-JNI: Channel already disposed.
+11-29 14:07:31.991 10790 10790 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@bf3b18e
+11-29 14:07:31.992 10790 10790 D AutofillManager: view not autofillable - has multiline input type
+11-29 14:07:31.993 10790 10790 D AutofillManager: view not autofillable - has multiline input type
+11-29 14:07:31.994 10790 10790 D AutofillManager: view not autofillable - has multiline input type
+11-29 14:07:31.994 10790 10790 D AutofillManager: view not autofillable - has multiline input type
+11-29 14:07:31.994 10790 10790 D VRI[MainActivity]: WindowInsets changed: 320x640 statusBars:[0,24,0,0] mandatorySystemGestures:[0,24,0,0] 
+11-29 14:07:32.022  1074  1120 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=113 windowingMode=1 user=0 lastActiveTime=7133971] null, [id=95 windowingMode=1 user=0 lastActiveTime=7134413] null, [id=114 windowingMode=1 user=0 lastActiveTime=7134468] null]
+11-29 14:07:32.026 10790 10790 I Surface : Creating surface for consumer unnamed-10790-5 with slotExpansion=1 for 64 slots
+11-29 14:07:32.026 10790 10790 I Surface : Creating surface for consumer VRI[MainActivity]#5(BLAST Consumer)5 with slotExpansion=1 for 64 slots
+11-29 14:07:32.116   447 10934 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-29 14:07:32.192   650   892 I Surface : Creating surface for consumer unnamed-650-105 with slotExpansion=1 for 64 slots
+11-29 14:07:32.194   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-105 with slotExpansion=1 for 64 slots
+11-29 14:07:32.198  1074  1074 D RecentsView: onTaskRemoved: 113, not handling task stack changes
+11-29 14:07:32.198  1074  1074 D RecentsView: onTaskRemoved: 113, not handling task stack changes
+11-29 14:07:32.198   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-29 14:07:32.212   434   470 I netd    : tetherGetStats() -> {[]} <0.40ms>
+11-29 14:07:32.213   650  3329 W InputChannel-JNI: Channel already disposed.
+11-29 14:07:32.219  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:32.235   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-105] abandonLocked: ConsumerBase is abandoned!
+11-29 14:07:32.299   914  1013 I Surface : Creating surface for consumer unnamed-914-88 with slotExpansion=1 for 64 slots
+11-29 14:07:32.299   914  1013 I Surface : Creating surface for consumer VRI[byezapret]#88(BLAST Consumer)88 with slotExpansion=1 for 64 slots
+11-29 14:07:32.416   650   678 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret/.MainActivity for user 0: +561ms
+11-29 14:07:32.466   496   565 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-29 14:07:32.475   447 10934 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-29 14:07:32.479  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:32.496   650   765 W InputChannel-JNI: Channel already disposed.
+11-29 14:07:32.508  1164  1164 D VRI[Settings$VpnSettingsActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-29 14:07:32.527  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+11-29 14:07:32.532  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+11-29 14:07:32.532  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+11-29 14:07:32.532  1328  1328 I AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():322 Update input view padding, isNavbarOverInputWindow=true, bottom inset=0
+11-29 14:07:32.579  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+11-29 14:07:32.579   650   892 I Surface : Creating surface for consumer unnamed-650-106 with slotExpansion=1 for 64 slots
+11-29 14:07:32.579   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-106 with slotExpansion=1 for 64 slots
+11-29 14:07:32.580   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-29 14:07:32.582  1328  1328 W NotificationCenter: NotificationCenter$NotificationQueue.notifyPendingNotificationsOnExecutor():877 Heavy notify work detected on UI thread: [nky->kzx, nky->mvc, nky->kzx, nky->kzx, nky->huf, nky->lcs, nky->njq, nky->kzx, nky->kzx, nky->kzx, nky->kxf, nky->gva, nky->ils, nky->psy, nky->kzx, nky->kzx, nky->mju, nky->gsc, nky->njz, nky->kzx, nky->kzx, nky->kzx, nky->kzx, nky->kzx, nky->pdq, nky->eqa] takes 50ms
+11-29 14:07:32.603   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-106] abandonLocked: ConsumerBase is abandoned!
+11-29 14:07:32.680 10790 10790 I ViewInteraction: Performing 'replace text(-s3 -s8)' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/strategy_json_input>
+11-29 14:07:32.735 10790 10790 I AssistStructure: Flattened final assist data: 4624 bytes, containing 1 windows, 15 views
+11-29 14:07:32.747 10790 10790 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/strategy_json_input>
+11-29 14:07:32.750 10790 10790 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@218d8b4]
+11-29 14:07:33.060 10790 10790 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@218d8b4]
+11-29 14:07:33.062 10790 10790 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130771972/io.github.firstagentdev.byezapret:id/import_strategy_button>
+11-29 14:07:33.123   650  3329 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-29 14:07:33.123   650  1327 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-29 14:07:33.124   650  1772 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99025, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-29 14:07:33.136   437   437 D Zygote  : Forked child process 10957
+11-29 14:07:33.160   492   587 D AudioFlinger: mixer(0x7f73f2a69790) throttle end: throttle time(43)
+11-29 14:07:33.160 10957 10957 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99025
+11-29 14:07:33.161 10957 10957 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99025/pid_10957
+11-29 14:07:33.170 10957 10957 I Zygote  : Process 10957 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+11-29 14:07:33.174 10957 10957 I alidatorService: Late-enabling -Xcheck:jni
+11-29 14:07:33.194 10957 10957 I alidatorService: Using generational CollectorTypeCMC GC.
+11-29 14:07:33.195 10957 10957 W alidatorService: Unexpected CPU variant for x86: x86_64.
+11-29 14:07:33.195 10957 10957 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-29 14:07:33.201   502   522 I adbd    : jdwp connection from 10957
+11-29 14:07:33.227 10957 10957 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-29 14:07:33.283 10957 10957 D CompatChangeReporter: Compat change id reported: 333566037; UID 99025; state: ENABLED
+11-29 14:07:33.289   650  1588 I AppSearchIcing: icing-search-engine.cc:2487: Persisting data to disk with mode 3
+11-29 14:07:33.293   650  1588 I AppSearchIcing: icing-search-engine.cc:2502: PersistToDisk completed.
+11-29 14:07:33.316 10957 10957 D nativeloader: Configuring clns-9 for other apk /data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/lib/x86_64:/data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+11-29 14:07:33.341 10957 10957 D CompatChangeReporter: Compat change id reported: 407952621; UID 99025; state: ENABLED
+11-29 14:07:33.343 10957 10957 D CompatChangeReporter: Compat change id reported: 419020719; UID 99025; state: ENABLED
+11-29 14:07:33.349 10957 10957 D CompatChangeReporter: Compat change id reported: 458413887; UID 99025; state: ENABLED
+11-29 14:07:33.357   492   554 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+11-29 14:07:33.374 10957 10957 I ByedpiValidator: Starting parse-only validation with 8 arguments
+11-29 14:07:33.374 10957 10957 D CompatChangeReporter: Compat change id reported: 418924588; UID 99025; state: ENABLED
+11-29 14:07:33.377 10957 10969 I ByedpiValidator: Calling native parser
+11-29 14:07:33.394 10957 10969 D nativeloader: Load /data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/base.apk!classes3.dex): ok
+11-29 14:07:33.397 10957 10969 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+11-29 14:07:33.398 10957 10957 I ByedpiValidator: ResultReceiver send returned for response=1
+11-29 14:07:33.389 10957 10957 W byedpi-validato: type=1400 audit(0.0:316): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+11-29 14:07:33.410   502   502 I adbd    : Remote process closed the socket (on MSG_PEEK)
+11-29 14:07:33.411   650   689 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99025/pid_10957
+11-29 14:07:33.411   650   689 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99025
+11-29 14:07:33.412   437   437 I Zygote  : Process 10957 exited due to signal 9 (Killed)
+11-29 14:07:33.424 10790 10790 I ViewInteraction: Checking 'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest$$ExternalSyntheticLambda0@4ebff38' assertion on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+11-29 14:07:33.429 10790 10790 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "e2684772fbda45f2ff4fc220922a010370534216"}' assertion on view view.getId() is <2130771968/io.github.firstagentdev.byezapret:id/active_strategy_label>
+11-29 14:07:33.431 10790 10790 I ViewInteraction: Performing 'replace text(-s1 -j :127.0.0.1/32)' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/strategy_json_input>
+11-29 14:07:33.457 10790 10790 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/strategy_json_input>
+11-29 14:07:33.458 10790 10790 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@8fdd6e4]
+11-29 14:07:33.478   650   801 D WifiClientModeImpl[22458:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=11 freq=2437 RxLinkSpeed=2
+11-29 14:07:33.478   650   801 D WifiClientModeImpl[22458:wlan0]: reported txKbps 12000 rxKbps 30000
+11-29 14:07:33.479   650   801 D WifiDataStall: tx tput in kbps: 37000
+11-29 14:07:33.479   650   801 D WifiDataStall: rx tput in kbps: 37000
+11-29 14:07:33.479   650   801 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+11-29 14:07:33.479   650   801 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-29 14:07:33.479   650   801 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-29 14:07:33.479   650   801 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-29 14:07:33.479   650   801 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-29 14:07:33.479   650   801 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-29 14:07:33.479   650   801 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-29 14:07:33.479   650   801 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-29 14:07:33.479   650   801 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-29 14:07:33.480   650   801 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+11-29 14:07:33.480   650   801 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 11Mbps, Tx Link speed: 11Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+11-29 14:07:33.480   650   801 D WifiScoreCard: txRate: 1 txSpeed: 11
+11-29 14:07:33.480   650   801 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+11-29 14:07:33.480   650   801 D WifiClientModeImpl[22458:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=11 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3007] from screen [on:0 period:650523752] score=100
+11-29 14:07:33.493   650  1332 I WifiService: getConnectionInfo uid=10210
+11-29 14:07:33.493   650  1332 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10210)
+11-29 14:07:33.494   650  1332 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10210 has app-op android:fine_location
+11-29 14:07:33.500   650   813 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-29 14:07:33.515   650  1332 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10210)
+11-29 14:07:33.525   650  1332 I WifiService: getWifiEnabledState uid=10189 state=3
+11-29 14:07:33.529  1237  3414 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+11-29 14:07:33.529  1237  3414 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+11-29 14:07:33.878 10790 10790 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@8fdd6e4]
+11-29 14:07:33.884 10790 10790 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130771972/io.github.firstagentdev.byezapret:id/import_strategy_button>
+11-29 14:07:33.918   447 10934 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-29 14:07:33.959   650  1327 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-29 14:07:33.959   650  3329 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-29 14:07:34.193 10790 10790 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "отклонена"}' assertion on view view.getId() is <2130771980/io.github.firstagentdev.byezapret:id/validation_error>
+11-29 14:07:34.197   492   554 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+11-29 14:07:34.200 10790 10790 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "e2684772fbda45f2ff4fc220922a010370534216"}' assertion on view view.getId() is <2130771968/io.github.firstagentdev.byezapret:id/active_strategy_label>
+11-29 14:07:34.205 10790 10790 I ViewInteraction: Checking 'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest$$ExternalSyntheticLambda1@7faeb49' assertion on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+11-29 14:07:34.211 10790 10790 I ViewInteraction: Performing 'replace text(-s3 --unknown-option)' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/strategy_json_input>
+11-29 14:07:34.223 10790 10790 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/strategy_json_input>
+11-29 14:07:34.227 10790 10790 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@2db1e7c]
+11-29 14:07:34.530 10790 10790 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@2db1e7c]
+11-29 14:07:34.534 10790 10790 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130771972/io.github.firstagentdev.byezapret:id/import_strategy_button>
+11-29 14:07:34.625   650  3329 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-29 14:07:34.626   650  1327 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-29 14:07:34.700   492   587 D AudioFlinger: mixer(0x7f73f2a69790) throttle end: throttle time(1)
+11-29 14:07:34.843 10790 10790 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "отклонена"}' assertion on view view.getId() is <2130771980/io.github.firstagentdev.byezapret:id/validation_error>
+11-29 14:07:34.848 10790 10790 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "e2684772fbda45f2ff4fc220922a010370534216"}' assertion on view view.getId() is <2130771968/io.github.firstagentdev.byezapret:id/active_strategy_label>
+11-29 14:07:34.852 10790 10790 I ViewInteraction: Checking 'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest$$ExternalSyntheticLambda1@9f9a668' assertion on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+11-29 14:07:34.858   650  1332 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10267, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-29 14:07:34.873  1074  1074 D RecentsView: onTaskDisplayChanged: 115, new displayId = 0
+11-29 14:07:34.880   914   965 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-29 14:07:34.889   914  1014 D SplashScreenView: Build android.window.SplashScreenView{1e1814d V.E...... ......ID 0,0-0,0}
+11-29 14:07:34.889   914  1014 D SplashScreenView: Icon: view: null drawable: null size: 0
+11-29 14:07:34.889   914  1014 D SplashScreenView: Branding: view: android.view.View{f7b402 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+11-29 14:07:34.895  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:34.895  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:34.899   492   554 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+11-29 14:07:34.902 10790 10790 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@3bd8ef6 in: PAUSED
+11-29 14:07:34.902 10790 10790 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@3bd8ef6
+11-29 14:07:34.917 10817 10832 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+11-29 14:07:34.920 10817 10832 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+11-29 14:07:34.943 10817 10832 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+11-29 14:07:34.948   650  1772 W InputChannel-JNI: Channel already disposed.
+11-29 14:07:34.949   434   470 I netd    : tetherGetStats() -> {[]} <1.46ms>
+11-29 14:07:34.969 10817 10832 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-29 14:07:34.969 10817 10832 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-29 14:07:34.985   914  1013 I Surface : Creating surface for consumer unnamed-914-89 with slotExpansion=1 for 64 slots
+11-29 14:07:34.991   914  1013 I Surface : Creating surface for consumer VRI[test]#89(BLAST Consumer)89 with slotExpansion=1 for 64 slots
+11-29 14:07:35.008 10817 10817 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-29 14:07:35.121   447 10934 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-29 14:07:35.192  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:35.199  1074  1120 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=95 windowingMode=1 user=0 lastActiveTime=7134413] null, [id=114 windowingMode=1 user=0 lastActiveTime=7137541] null, [id=115 windowingMode=1 user=0 lastActiveTime=7137572] null]
+11-29 14:07:35.275   496   565 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-29 14:07:35.289   447 10934 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-29 14:07:35.291   650  1327 W InputChannel-JNI: Channel already disposed.
+11-29 14:07:35.314 10790 10790 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-29 14:07:35.331 10817 10817 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@b14f91c
+11-29 14:07:35.331 10817 10817 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 320x640 statusBars:[0,24,0,0] mandatorySystemGestures:[0,24,0,0] 
+11-29 14:07:35.336  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:35.337 10790 10790 D AutofillManager: view not autofillable - has multiline input type
+11-29 14:07:35.341 10790 10790 D AutofillManager: view not autofillable - has multiline input type
+11-29 14:07:35.351 10817 10817 I Surface : Creating surface for consumer unnamed-10817-5 with slotExpansion=1 for 64 slots
+11-29 14:07:35.359 10817 10817 I Surface : Creating surface for consumer VRI[InstrumentationActivityInvoker$EmptyActivity]#5(BLAST Consumer)5 with slotExpansion=1 for 64 slots
+11-29 14:07:35.433   650   892 I Surface : Creating surface for consumer unnamed-650-107 with slotExpansion=1 for 64 slots
+11-29 14:07:35.438   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-107 with slotExpansion=1 for 64 slots
+11-29 14:07:35.440   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-29 14:07:35.472   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-107] abandonLocked: ConsumerBase is abandoned!
+11-29 14:07:35.528   650   678 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity for user 0: +669ms
+11-29 14:07:35.535   914   965 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-29 14:07:35.566  1164  1164 W PartnerConfigHelper: Method isSuwUseModalDialogEnabled is unknown
+11-29 14:07:35.588  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:35.593  1164  1164 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+11-29 14:07:35.613  1164  1164 I Surface : Creating surface for consumer unnamed-1164-54 with slotExpansion=1 for 64 slots
+11-29 14:07:35.614  1164  1164 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#54(BLAST Consumer)54 with slotExpansion=1 for 64 slots
+11-29 14:07:35.630   650   813 D ConnectivityService: NetReassign [no changes] [c 0] [a 31] [i 1]
+11-29 14:07:35.716  1164 10923 D SettingsActivity: No enabled state changed, skipping updateCategory call
+11-29 14:07:35.726  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:35.746  1074  1120 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=114 windowingMode=1 user=0 lastActiveTime=7137541] null, [id=115 windowingMode=1 user=0 lastActiveTime=7138193] null, [id=95 windowingMode=1 user=0 lastActiveTime=7138198] null]
+11-29 14:07:35.804   447 10934 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-29 14:07:35.830   650   726 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+11-29 14:07:35.832   650   726 W ParceledListSlice: Element #40 is 18408 bytes.
+11-29 14:07:35.835   650   726 W ParceledListSlice: Overly large reply size: 82680
+11-29 14:07:35.879   496   565 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-29 14:07:35.926  1164 10974 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+11-29 14:07:35.926  1164 10974 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+11-29 14:07:35.933 10790 10790 I AutofillManager: onInvisibleForAutofill(): expiringResponse
+11-29 14:07:35.933 10790 10790 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@3bd8ef6 in: STOPPED
+11-29 14:07:35.933 10790 10790 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@3bd8ef6
+11-29 14:07:35.934 10790 10790 D AutofillManager: onActivityFinishing(): calling cancelLocked()
+11-29 14:07:35.934 10790 10790 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-29 14:07:35.943  1090  1090 V InlineSuggestionRenderService: handleDestroySuggestionViews called for 0:386995745
+11-29 14:07:35.988   447 10934 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-29 14:07:35.998 10817 10817 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-29 14:07:36.011 10790 10790 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@3bd8ef6 in: DESTROYED
+11-29 14:07:36.012 10790 10790 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+11-29 14:07:36.012 10790 10790 D AutofillManager: view not autofillable - has multiline input type
+11-29 14:07:36.012 10790 10790 D AutofillManager: view not autofillable - has multiline input type
+11-29 14:07:36.012 10790 10803 I TestRunner: finished: rejectIpSetAndUnknownFlagsWithoutChangingActivePreset(dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest)

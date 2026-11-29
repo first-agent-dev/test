@@ -1,0 +1,42 @@
+11-29 14:07:48.027 10790 10803 I TestRunner: started: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+11-29 14:07:48.029   650   765 W InputChannel-JNI: Channel already disposed.
+11-29 14:07:48.057   650   726 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99030, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-29 14:07:48.075   437   437 D Zygote  : Forked child process 11105
+11-29 14:07:48.079 11105 11105 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99030
+11-29 14:07:48.080 11105 11105 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99030/pid_11105
+11-29 14:07:48.098 11105 11105 I Zygote  : Process 11105 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+11-29 14:07:48.098 11105 11105 I alidatorService: Late-enabling -Xcheck:jni
+11-29 14:07:48.102 10817 10817 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-29 14:07:48.134   650   892 I Surface : Creating surface for consumer unnamed-650-115 with slotExpansion=1 for 64 slots
+11-29 14:07:48.134   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-115 with slotExpansion=1 for 64 slots
+11-29 14:07:48.134   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-29 14:07:48.137 11105 11105 I alidatorService: Using generational CollectorTypeCMC GC.
+11-29 14:07:48.137 11105 11105 W alidatorService: Unexpected CPU variant for x86: x86_64.
+11-29 14:07:48.137 11105 11105 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-29 14:07:48.141  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:48.151 10817 10817 D ViewRootImpl: Skipping stats log for color mode
+11-29 14:07:48.170  1074  1074 D RecentsView: onTaskRemoved: 122, not handling task stack changes
+11-29 14:07:48.170  1074  1074 D RecentsView: onTaskRemoved: 122, not handling task stack changes
+11-29 14:07:48.205  1074  1074 D RecentsView: onTaskRemoved: 123, not handling task stack changes
+11-29 14:07:48.205  1074  1074 D RecentsView: onTaskRemoved: 123, not handling task stack changes
+11-29 14:07:48.213   502   522 I adbd    : jdwp connection from 11105
+11-29 14:07:48.254 11105 11105 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-29 14:07:48.282  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 14:07:48.291   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-115] abandonLocked: ConsumerBase is abandoned!
+11-29 14:07:48.331 11105 11105 D CompatChangeReporter: Compat change id reported: 333566037; UID 99030; state: ENABLED
+11-29 14:07:48.375 11105 11105 D nativeloader: Configuring clns-9 for other apk /data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/lib/x86_64:/data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+11-29 14:07:48.421   650   892 I Surface : Creating surface for consumer unnamed-650-116 with slotExpansion=1 for 64 slots
+11-29 14:07:48.421   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-116 with slotExpansion=1 for 64 slots
+11-29 14:07:48.421   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-29 14:07:48.425 11105 11105 D CompatChangeReporter: Compat change id reported: 407952621; UID 99030; state: ENABLED
+11-29 14:07:48.429 11105 11105 D CompatChangeReporter: Compat change id reported: 419020719; UID 99030; state: ENABLED
+11-29 14:07:48.433 11105 11105 D CompatChangeReporter: Compat change id reported: 458413887; UID 99030; state: ENABLED
+11-29 14:07:48.438   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-116] abandonLocked: ConsumerBase is abandoned!
+11-29 14:07:48.456 11105 11105 I ByedpiValidator: Starting parse-only validation with 2 arguments
+11-29 14:07:48.456 11105 11105 D CompatChangeReporter: Compat change id reported: 418924588; UID 99030; state: ENABLED
+11-29 14:07:48.459 11105 11118 I ByedpiValidator: Calling native parser
+11-29 14:07:48.472 11105 11118 D nativeloader: Load /data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~0LMjzBm7NPZOlncB-oYosw==/io.github.firstagentdev.byezapret-pzGTZoNoqi80hkOj6V54tQ==/base.apk!classes3.dex): ok
+11-29 14:07:48.473 11105 11118 I ByedpiValidator: Native validation returned status=-1 failure=false; response=2
+11-29 14:07:48.473 11105 11105 I ByedpiValidator: ResultReceiver send returned for response=2
+11-29 14:07:48.469 11105 11105 W byedpi-validato: type=1400 audit(0.0:321): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+11-29 14:07:48.484 10790 10803 I TestRunner: finished: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
