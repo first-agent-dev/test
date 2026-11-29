@@ -199,6 +199,23 @@ def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
     return result
 
 
+def _git_blob(root: Path, path: str) -> bytes:
+    """Read committed blob bytes without text decoding or platform newline conversion."""
+    try:
+        result = subprocess.run(
+            ["git", "cat-file", "blob", f"HEAD:{path}"],
+            cwd=root,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise LogPublicationError(f"Could not read committed log blob {path}: {exc}") from exc
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", errors="replace").strip() or f"exit {result.returncode}"
+        raise LogPublicationError(f"Could not read committed log blob {path}: {detail}")
+    return result.stdout
+
+
 def _is_ci() -> bool:
     return os.environ.get("GITHUB_ACTIONS", "").lower() == "true" or os.environ.get("CI", "").lower() == "true"
 
@@ -323,16 +340,37 @@ def _stage_bundle(root: Path, bundle_relative: Path) -> list[str]:
 
 
 def _verify_committed_bundle(root: Path, bundle_relative: Path) -> None:
-    expected = _verify_bundle_inventory(root, bundle_relative)
-    actual = set(_git(
+    expected_paths = _verify_bundle_inventory(root, bundle_relative)
+    bundle_arg = bundle_relative.as_posix()
+    actual_paths = set(_git(
         root,
-        "ls-tree", "-r", "--name-only", "HEAD", "--", bundle_relative.as_posix(),
+        "ls-tree", "-r", "--name-only", "HEAD", "--", bundle_arg,
     ).stdout.splitlines())
-    if actual != expected:
+    if actual_paths != expected_paths:
         raise LogPublicationError(
             "Committed log tree does not match the run manifest; "
-            f"missing={sorted(expected - actual)}, unexpected={sorted(actual - expected)}"
+            f"missing={sorted(expected_paths - actual_paths)}, unexpected={sorted(actual_paths - expected_paths)}"
         )
+
+    bundle = root / bundle_relative
+    manifest_bytes = (bundle / "run-manifest.json").read_bytes()
+    manifest = json.loads(manifest_bytes.decode("utf-8"))
+    entries = {entry["path"]: entry for entry in manifest["files"]}
+    for committed_path in sorted(expected_paths):
+        relative = committed_path.removeprefix(bundle_arg + "/")
+        committed_bytes = _git_blob(root, committed_path)
+        if relative == "run-manifest.json":
+            expected_size = len(manifest_bytes)
+            expected_hash = hashlib.sha256(manifest_bytes).hexdigest()
+        else:
+            entry = entries[relative]
+            expected_size = int(entry["size_bytes"])
+            expected_hash = str(entry["sha256"])
+        actual_hash = hashlib.sha256(committed_bytes).hexdigest()
+        if len(committed_bytes) != expected_size or actual_hash != expected_hash:
+            raise LogPublicationError(
+                f"Committed log blob differs from manifest (possible Git EOL/filter conversion): {relative}"
+            )
 
 
 def _commit_logs_and_push(root: Path, bundle_relative: Path, message: str) -> None:

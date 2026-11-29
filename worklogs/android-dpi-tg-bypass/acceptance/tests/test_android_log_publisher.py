@@ -1,6 +1,7 @@
 """The local Android run publisher snapshots only fresh logs and pushes a log-only commit."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from datetime import datetime, timezone
@@ -97,7 +98,9 @@ class AndroidLogPublisherTest(unittest.TestCase):
         git(seed, "config", "user.name", "Test Author")
         git(seed, "config", "user.email", "test@example.invalid")
         (seed / "README.md").write_text("source baseline\n", encoding="utf-8")
-        git(seed, "add", "README.md")
+        attributes = Path(__file__).resolve().parents[4] / ".gitattributes"
+        (seed / ".gitattributes").write_bytes(attributes.read_bytes())
+        git(seed, "add", "README.md", ".gitattributes")
         git(seed, "commit", "-m", "source baseline")
         git(seed, "remote", "add", "origin", str(remote))
         git(seed, "push", "-u", "origin", "HEAD:refs/heads/arena/test-log-publish")
@@ -334,6 +337,62 @@ class AndroidLogPublisherTest(unittest.TestCase):
             for path in outputs:
                 text = (checkout / bundle_rel / path.relative_to(checkout)).read_text(encoding="utf-8")
                 self.assertNotRegex(text, r"artifact-secret|report-secret|trace-secret")
+
+    def test_windows_autocrlf_preserves_committed_bundle_hashes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            git(checkout, "config", "core.autocrlf", "true")
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "artifacts" / "new-suite" / "windows-output.log"
+            output.parent.mkdir(parents=True)
+            output.write_bytes(b"first line\r\napi_key=private-value\r\n")
+
+            with patch.object(publisher, "_is_ci", return_value=False):
+                bundle_rel = publisher.publish_run_logs(
+                    root=checkout,
+                    before=before,
+                    started_at=datetime.now(timezone.utc),
+                    test_exit_code=0,
+                )
+
+            bundle_arg = bundle_rel.as_posix()
+            relative = output.relative_to(checkout).as_posix()
+            remote_ref = f"refs/heads/{branch}"
+            committed = subprocess.run(
+                ["git", "show", f"{remote_ref}:{bundle_arg}/{relative}"],
+                cwd=checkout,
+                capture_output=True,
+                check=True,
+            ).stdout
+            self.assertEqual(committed, b"first line\r\napi_key=[REDACTED]\r\n")
+            manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
+            entry = next(item for item in manifest["files"] if item["path"] == relative)
+            self.assertEqual(entry["size_bytes"], len(committed))
+            self.assertEqual(entry["sha256"], hashlib.sha256(committed).hexdigest())
+
+    def test_commit_with_eol_conversion_is_rejected_before_push(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            git(checkout, "config", "core.autocrlf", "true")
+            (checkout / ".gitattributes").write_text("", encoding="utf-8")
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "artifacts" / "new-suite" / "windows-output.log"
+            output.parent.mkdir(parents=True)
+            output.write_bytes(b"first line\r\nsecond line\r\n")
+            remote_head_before = git(remote, "rev-parse", f"refs/heads/{branch}")
+
+            with patch.object(publisher, "_is_ci", return_value=False):
+                with self.assertRaisesRegex(publisher.LogPublicationError, "EOL/filter conversion"):
+                    publisher.publish_run_logs(
+                        root=checkout,
+                        before=before,
+                        started_at=datetime.now(timezone.utc),
+                        test_exit_code=0,
+                    )
+
+            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), remote_head_before)
 
     def test_unreadable_candidate_is_carried_into_fail_closed_collection(self):
         with tempfile.TemporaryDirectory() as temporary:
