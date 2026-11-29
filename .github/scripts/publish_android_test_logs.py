@@ -234,14 +234,12 @@ def _tracked_worktree_is_clean(root: Path) -> bool:
 
 
 def _is_log_only_commit(root: Path, commit_sha: str) -> bool:
-    subject = _git(root, "show", "-s", "--format=%s", commit_sha).stdout.strip()
+    # Path scope is authoritative; allow a manually named log commit too.
     changed_paths = _git(
         root, "diff-tree", "--no-commit-id", "--name-only", "-r", commit_sha
     ).stdout.splitlines()
-    return (
-        subject.startswith("test logs: ")
-        and bool(changed_paths)
-        and all(path.startswith(BUNDLE_ROOT.as_posix() + "/") for path in changed_paths)
+    return bool(changed_paths) and all(
+        path.startswith(BUNDLE_ROOT.as_posix() + "/") for path in changed_paths
     )
 
 

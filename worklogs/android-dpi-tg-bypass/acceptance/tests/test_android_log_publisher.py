@@ -229,7 +229,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
             previous_bundle.mkdir(parents=True)
             (previous_bundle / "run-manifest.json").write_text("{}\n", encoding="utf-8")
             git(checkout, "add", previous_bundle.relative_to(checkout).as_posix())
-            git(checkout, "commit", "-m", "test logs: previous offline bundle [skip ci]")
+            git(checkout, "commit", "-m", "manually saved test bundle")
             previous_log_commit = git(checkout, "rev-parse", "HEAD")
             remote_source_commit = self._advance_remote_source(temp, remote, branch)
 
@@ -246,7 +246,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
             )
 
             self.assertEqual(git(checkout, "show", "-s", "--format=%P", "HEAD^"), remote_source_commit)
-            self.assertIn("test logs: previous offline bundle", git(checkout, "log", "--format=%s", "--all"))
+            self.assertIn("manually saved test bundle", git(checkout, "log", "--format=%s", "--all"))
             self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), git(checkout, "rev-parse", "HEAD"))
             self.assertTrue((checkout / bundle_rel / "run-manifest.json").is_file())
 
