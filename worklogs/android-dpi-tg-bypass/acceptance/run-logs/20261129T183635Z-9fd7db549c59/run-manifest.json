@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-11-29T18:36:30.669755+00:00",
+  "finished_at_utc": "2026-11-29T18:36:35.821668+00:00",
+  "source_commit": "9fd7db549c59",
+  "branch": "arena/9e712e7e-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:connectedDebugAndroidTest",
+    "-Pandroid",
+    ".testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261129T183630-2820.log",
+      "size_bytes": 916,
+      "sha256": "f25fdc13ff83a7002c69f21687bbbe2190efb847ba906ecdbfe4d60e71a1b5ed"
+    },
+    {
+      "path": "build/reports/problems/problems-report.html",
+      "size_bytes": 146046,
+      "sha256": "19928ec5185b959c4edf951c34ad80769cec1b3f7bb327db0455dddcf6962f31"
+    }
+  ],
+  "omitted": []
+}
