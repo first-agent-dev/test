@@ -191,6 +191,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("State.IDLE ->", idle_stop)
         self.assertIn("sendTerminal(RESULT_STOPPED, null)", idle_stop,
                       "a stop sent to an already-idle service must acknowledge stopped, not hang the UI")
+        self.assertIn("stopForegroundAndExit()", idle_stop,
+                      "a stop-only command must not leave its newly spawned isolated :engine process cached")
 
     def test_android_runner_e2e_is_planned_and_wired(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")

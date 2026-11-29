@@ -125,7 +125,10 @@ class ByedpiEngineService : Service() {
             State.IDLE -> {
                 state.set(State.TERMINAL)
                 sendTerminal(RESULT_STOPPED, null)
-                stopSelf(startId)
+                // A stop-only command can create this isolated service process even when
+                // cancellation prevented the native engine from starting. Exit it just like
+                // a normally completed engine so the idle :engine process is not left cached.
+                stopForegroundAndExit()
             }
             State.TERMINAL -> sendTerminal(RESULT_STOPPED, null)
         }
