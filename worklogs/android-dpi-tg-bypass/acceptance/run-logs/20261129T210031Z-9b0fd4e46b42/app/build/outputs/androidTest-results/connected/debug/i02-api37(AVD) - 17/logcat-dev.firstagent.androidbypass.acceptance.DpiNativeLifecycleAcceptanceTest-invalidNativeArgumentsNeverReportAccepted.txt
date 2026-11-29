@@ -1,0 +1,54 @@
+11-30 00:56:49.765 27083 27097 I TestRunner: started: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+11-30 00:56:49.778   650   661 I system_server: Background young concurrent mark compact GC freed 22MB AllocSpace bytes, 33(1308KB) LOS objects, 35% free, 42MB/65MB, paused 1.018ms,1.791ms total 216.792ms
+11-30 00:56:49.810   496   565 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-30 00:56:49.810   496   565 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-30 00:56:49.828  1074  1074 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] +[state_window_focused]
+11-30 00:56:49.844   650  1788 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99121, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 00:56:49.859   437   437 D Zygote  : Forked child process 27413
+11-30 00:56:49.884   650   765 W InputChannel-JNI: Channel already disposed.
+11-30 00:56:49.886  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+11-30 00:56:49.891  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+11-30 00:56:49.891  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.apps.nexuslauncher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+11-30 00:56:49.891  1328  1328 I AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():322 Update input view padding, isNavbarOverInputWindow=true, bottom inset=0
+11-30 00:56:49.892  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+11-30 00:56:49.916 27113 27113 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-30 00:56:49.922 27413 27413 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99121
+11-30 00:56:49.926   650   892 I Surface : Creating surface for consumer unnamed-650-350 with slotExpansion=1 for 64 slots
+11-30 00:56:49.926   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-350 with slotExpansion=1 for 64 slots
+11-30 00:56:49.926   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-30 00:56:49.929 27113 27113 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-30 00:56:49.937 27413 27413 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99121/pid_27413
+11-30 00:56:49.958   550 17657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 00:56:49.958   550 17657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 00:56:49.979   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:49.988 27113 27113 D ViewRootImpl: Skipping stats log for color mode
+11-30 00:56:49.989   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-350] abandonLocked: ConsumerBase is abandoned!
+11-30 00:56:50.082   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:50.093   914  1013 E FrameTracker: force finish cuj, time out: J<SPLASHSCREEN_EXIT_ANIM>
+11-30 00:56:50.094  1074  1074 D RecentsView: onTaskRemoved: 319, not handling task stack changes
+11-30 00:56:50.094  1074  1074 D RecentsView: onTaskRemoved: 319, not handling task stack changes
+11-30 00:56:50.094  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:50.094  1074  1074 D RecentsView: onTaskRemoved: 320, not handling task stack changes
+11-30 00:56:50.094  1074  1074 D RecentsView: onTaskRemoved: 320, not handling task stack changes
+11-30 00:56:50.094  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:50.125 27413 27413 I Zygote  : Process 27413 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+11-30 00:56:50.131 27413 27413 I alidatorService: Late-enabling -Xcheck:jni
+11-30 00:56:50.183 27413 27413 I alidatorService: Using generational CollectorTypeCMC GC.
+11-30 00:56:50.184 27413 27413 W alidatorService: Unexpected CPU variant for x86: x86_64.
+11-30 00:56:50.184 27413 27413 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-30 00:56:50.187   502   522 I adbd    : jdwp connection from 27413
+11-30 00:56:50.188   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:50.205 27413 27413 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-30 00:56:50.265 27413 27413 D CompatChangeReporter: Compat change id reported: 333566037; UID 99121; state: ENABLED
+11-30 00:56:50.290 27413 27413 D nativeloader: Configuring clns-9 for other apk /data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/lib/x86_64:/data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+11-30 00:56:50.313 27413 27413 D CompatChangeReporter: Compat change id reported: 407952621; UID 99121; state: ENABLED
+11-30 00:56:50.318 27413 27413 D CompatChangeReporter: Compat change id reported: 419020719; UID 99121; state: ENABLED
+11-30 00:56:50.325 27413 27413 D CompatChangeReporter: Compat change id reported: 458413887; UID 99121; state: ENABLED
+11-30 00:56:50.342 27413 27413 I ByedpiValidator: Starting parse-only validation with 2 arguments
+11-30 00:56:50.348 27413 27413 D CompatChangeReporter: Compat change id reported: 418924588; UID 99121; state: ENABLED
+11-30 00:56:50.351 27413 27427 I ByedpiValidator: Calling native parser
+11-30 00:56:50.363 27413 27427 D nativeloader: Load /data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/base.apk!classes3.dex): ok
+11-30 00:56:50.361 27413 27413 W byedpi-validato: type=1400 audit(0.0:872): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+11-30 00:56:50.369 27413 27427 I ByedpiValidator: Native validation returned status=-1 failure=false; response=2
+11-30 00:56:50.373 27413 27413 I ByedpiValidator: ResultReceiver send returned for response=2
+11-30 00:56:50.378 27083 27097 I TestRunner: finished: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)

@@ -1,0 +1,388 @@
+11-30 00:56:46.165 27083 27097 I TestRunner: started: engineReportsReadyAfterSocksGreetingAndStopReleasesPort(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+11-30 00:56:46.169   447 27371 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:46.188 27083 27097 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+11-30 00:56:46.201  1074  1074 D RecentsView: onTaskRemoved: 317, not handling task stack changes
+11-30 00:56:46.201  1074  1074 D RecentsView: onTaskRemoved: 317, not handling task stack changes
+11-30 00:56:46.227   650  3703 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10324, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 00:56:46.229  1074  1074 D RecentsView: onTaskDisplayChanged: 319, new displayId = 0
+11-30 00:56:46.255   914  1014 D SplashScreenView: Build android.window.SplashScreenView{6e2074c V.E...... ......ID 0,0-0,0}
+11-30 00:56:46.255   914  1014 D SplashScreenView: Icon: view: null drawable: null size: 0
+11-30 00:56:46.255   914  1014 D SplashScreenView: Branding: view: android.view.View{d3e7395 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+11-30 00:56:46.258  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:46.260  1074  1074 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] -[]
+11-30 00:56:46.265   914   965 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-30 00:56:46.282  1074  1074 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
+11-30 00:56:46.282  1074  1074 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
+11-30 00:56:46.282  1074  1074 W SplitSelectStateCtor: Missing session instanceIds
+11-30 00:56:46.282  1074  1074 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+11-30 00:56:46.291   447 27371 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:46.310  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:46.310  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:46.333 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@193af54 in: PRE_ON_CREATE
+11-30 00:56:46.333 27083 27083 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+11-30 00:56:46.376 27083 27083 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-30 00:56:46.377 27113 27113 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-30 00:56:46.387 27113 27113 D ViewRootImpl: Skipping stats log for color mode
+11-30 00:56:46.390  1074  1074 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
+11-30 00:56:46.400 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@193af54 in: CREATED
+11-30 00:56:46.401 27083 27083 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@193af54
+11-30 00:56:46.401   447 27371 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:46.409 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@193af54 in: STARTED
+11-30 00:56:46.409 27083 27083 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@193af54
+11-30 00:56:46.427 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@193af54 in: RESUMED
+11-30 00:56:46.427 27083 27083 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@193af54
+11-30 00:56:46.436   650  1162 W InputChannel-JNI: Channel already disposed.
+11-30 00:56:46.439   550 17657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 00:56:46.439   550 17657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 00:56:46.444 27083 27083 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@e081435
+11-30 00:56:46.444 27083 27083 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): io.github.firstagentdev.byezapret.MainActivity$$ExternalSyntheticLambda29@4de423b
+11-30 00:56:46.463 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:46.463 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:46.464 27083 27083 D VRI[MainActivity]: WindowInsets changed: 320x640 statusBars:[0,24,0,0] mandatorySystemGestures:[0,24,0,0] 
+11-30 00:56:46.471 27083 27083 I Surface : Creating surface for consumer unnamed-27083-9 with slotExpansion=1 for 64 slots
+11-30 00:56:46.476 27083 27083 I Surface : Creating surface for consumer VRI[MainActivity]#9(BLAST Consumer)9 with slotExpansion=1 for 64 slots
+11-30 00:56:46.482  1074  1120 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=195 windowingMode=1 user=0 lastActiveTime=46052601] null, [id=318 windowingMode=1 user=0 lastActiveTime=46087823] null, [id=319 windowingMode=1 user=0 lastActiveTime=46088966] null]
+11-30 00:56:46.523   447 27371 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:46.599   650   892 I Surface : Creating surface for consumer unnamed-650-348 with slotExpansion=1 for 64 slots
+11-30 00:56:46.599   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-348 with slotExpansion=1 for 64 slots
+11-30 00:56:46.600   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-30 00:56:46.644  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:46.652   447 27371 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:46.702  1074  1074 D RecentsView: onTaskRemoved: 318, not handling task stack changes
+11-30 00:56:46.702  1074  1074 D RecentsView: onTaskRemoved: 318, not handling task stack changes
+11-30 00:56:46.743   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-348] abandonLocked: ConsumerBase is abandoned!
+11-30 00:56:46.791  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:46.846  1328  1339 W putmethod.latin: Reducing the number of considered missed Gc histogram windows from 399 to 100
+11-30 00:56:46.901   650   678 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret/.MainActivity for user 0: +663ms
+11-30 00:56:46.936  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:46.938  1074  1074 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-30 00:56:46.941   650   813 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+11-30 00:56:46.943   914  1142 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@53a1c17
+11-30 00:56:46.950   650   813 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+11-30 00:56:46.950   650   813 D InetDiagMessage: Destroyed live tcp sockets for uids={10159} in 10ms
+11-30 00:56:46.951   650   813 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+11-30 00:56:46.951   650   813 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+11-30 00:56:46.951   650   813 D InetDiagMessage: Destroyed live tcp sockets for uids={20159} in 0ms
+11-30 00:56:46.952  1074  1074 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+11-30 00:56:46.995  1934  2629 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onBlockedStatusChanged callback true
+11-30 00:56:46.997   447 27371 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:47.008   650   813 D ConnectivityService: handleLingerComplete for [101 CELLULAR]
+11-30 00:56:47.008   650   813 I ConnectivityService: Update capabilities for net 101 : -FOREGROUND
+11-30 00:56:47.008   650   813 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+11-30 00:56:47.008   650   813 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+11-30 00:56:47.008   650   813 D InetDiagMessage: Destroyed live tcp sockets for lacking permission for netId:101 and permission:1 in 1ms
+11-30 00:56:47.013   434   473 I netd    : networkSetPermissionForNetwork(101, 1) <4.57ms>
+11-30 00:56:47.025   650   765 W InputChannel-JNI: Channel already disposed.
+11-30 00:56:47.028   650   813 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+11-30 00:56:47.034   650   813 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+11-30 00:56:47.034   650   813 D InetDiagMessage: Destroyed live tcp sockets for lacking permission for netId:101 and permission:1 in 7ms
+11-30 00:56:47.043  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+11-30 00:56:47.050  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+11-30 00:56:47.052  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+11-30 00:56:47.053  1328  1328 I AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():322 Update input view padding, isNavbarOverInputWindow=true, bottom inset=0
+11-30 00:56:47.058  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+11-30 00:56:47.061   447  3041 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 31424704
+11-30 00:56:47.063   447  3041 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: joining consumeThread
+11-30 00:56:47.068   447 27371 D android.hardware.audio@7.1-impl.ranchu: consumeThread: exiting
+11-30 00:56:47.078   650   813 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 00:56:47.121 27083 27083 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130771986/io.github.firstagentdev.byezapret:id/start_proxy_button>
+11-30 00:56:47.137   650   801 D WifiNetworkSelector: Current connected network: 0
+11-30 00:56:47.137   650   801 V WifiConnectivityManager: No full band scan because current network is sufficient
+11-30 00:56:47.139  1074  1074 D BaseActivity: Launcher flags updated: [] -[state_started]
+11-30 00:56:47.139  1074  1074 D BaseDepthController: setSurface:
+11-30 00:56:47.139  1074  1074 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+11-30 00:56:47.139  1074  1074 D BaseDepthController: 	mBaseSurface: null
+11-30 00:56:47.140  1074  1074 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+11-30 00:56:47.141  1074  1074 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+11-30 00:56:47.141  1074  1074 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:26)
+11-30 00:56:47.141  1074  1074 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:35)
+11-30 00:56:47.141  1074  1074 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:31)
+11-30 00:56:47.143  1074  1074 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+11-30 00:56:47.144  1074  1074 D KeyboardStateManager: hideKeyboard
+11-30 00:56:47.144  1074  1074 D KeyboardStateManager: isImeShown: false
+11-30 00:56:47.144  1074  1074 D StatsLog: LAUNCHER_ONSTOP
+11-30 00:56:47.150  1074  1074 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+11-30 00:56:47.153   650   801 V WifiConnectivityManager: schedulePeriodicScanTimer intervalMs 40000
+11-30 00:56:47.164   650   811 I WifiScanningService: Registering listener= com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@3b15877 uid=1000 packageName=null workSource=WorkSource{1000}
+11-30 00:56:47.164   650   811 I WifiScanningService: start scan: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@3b15877] package null AttributionTag null
+11-30 00:56:47.164   650   811 I WifiScanningService: addSingleScanRequest: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@3b15877],WorkSource{1010}, ScanSettings {  type:HIGH ACCURACY band:unspecified ignoreLocationSettings:false period:0 reportEvents:3 numBssidsPerScan:0 maxScansToCache:0 rnrSetting:2 6GhzPscOnlyEnabled:false channels:[ 2437  ]  } 
+11-30 00:56:47.164   650   811 D WifiScanningService: replySucceeded onSuccess
+11-30 00:56:47.164   650   811 E Nl80211Native: getChannelsMhzForBand: Wiphy index not recorded for band 8
+11-30 00:56:47.164   650   811 E Nl80211Native: getChannelsMhzForBand: Wiphy index not recorded for band 16
+11-30 00:56:47.164   650   811 D Nl80211Native: Ignoring unsupported scan type 2
+11-30 00:56:47.164   650   811 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{56}, nlmsg_type{30()}, nlmsg_flags{5(NLM_F_REQUEST|NLM_F_ACK)}, nlmsg_seq{976}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{33}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{-32723}, nla_value{04000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{10000000}, }, StructNlAttr{ nla_len{12}, nla_type{-32724}, nla_value{0800000085090000}, }, StructNlAttr{ nla_len{8}, nla_type{158}, nla_value{00000000}, }]} }
+11-30 00:56:47.167   898   898 D wpa_supplicant: nl80211: Drv Event 33 (NL80211_CMD_TRIGGER_SCAN) received for wlan0
+11-30 00:56:47.167   898   898 D wpa_supplicant: wlan0: nl80211: Scan trigger
+11-30 00:56:47.167   898   898 D wpa_supplicant: wlan0: Event SCAN_STARTED (47) received
+11-30 00:56:47.167   898   898 D wpa_supplicant: wlan0: External program started a scan
+11-30 00:56:47.168   650   811 I Nl80211Proxy: Received NLMSG_ERROR with error 0 for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{56}, nlmsg_type{30()}, nlmsg_flags{5(NLM_F_REQUEST|NLM_F_ACK)}, nlmsg_seq{976}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{33}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{-32723}, nla_value{04000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{10000000}, }, StructNlAttr{ nla_len{12}, nla_type{-32724}, nla_value{0800000085090000}, }, StructNlAttr{ nla_len{8}, nla_type{158}, nla_value{00000000}, }]} }
+11-30 00:56:47.212   650   726 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-30 00:56:47.220   650   725 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10324, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 00:56:47.223   650  3782 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-30 00:56:47.240   898   898 D wpa_supplicant: nl80211: Drv Event 34 (NL80211_CMD_NEW_SCAN_RESULTS) received for wlan0
+11-30 00:56:47.240   898   898 D wpa_supplicant: wlan0: nl80211: New scan results available
+11-30 00:56:47.240   898   898 D wpa_supplicant: nl80211: Scan probed for SSID ''
+11-30 00:56:47.240   898   898 D wpa_supplicant: nl80211: Scan included frequencies: 2437
+11-30 00:56:47.240   898   898 D wpa_supplicant: wlan0: Event SCAN_RESULTS (3) received
+11-30 00:56:47.240   898   898 D wpa_supplicant: nl80211: Received scan results (1 BSSes)
+11-30 00:56:47.240   898   898 D wpa_supplicant: nl80211: Scan results indicate BSS status with 02:15:b2:00:00:01 as associated
+11-30 00:56:47.240   898   898 D wpa_supplicant: wlan0: BSS: Start scan result update 316
+11-30 00:56:47.240   898   898 D wpa_supplicant: BSS: last_scan_res_used=1/32
+11-30 00:56:47.240   898   898 D wpa_supplicant: wlan0: New scan results available (own=0 ext=1)
+11-30 00:56:47.240   898   898 D wpa_supplicant: wlan0: Do not use results from externally requested scan operation for network selection
+11-30 00:56:47.241   650   801 D Nl80211Native: Received NL80211 broadcast: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{68}, nlmsg_type{30()}, nlmsg_flags{0()}, nlmsg_seq{0}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{34}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{1}, nla_value{01000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{10000000}, }, StructNlAttr{ nla_len{12}, nla_type{153}, nla_value{0100000001000000}, }, StructNlAttr{ nla_len{12}, nla_type{44}, nla_value{0800000085090000}, }, StructNlAttr{ nla_len{8}, nla_type{45}, nla_value{04000000}, }]} }
+11-30 00:56:47.241   650   801 D WifiNative: Scan result ready event
+11-30 00:56:47.241   650   811 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{20}, nlmsg_type{30()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{977}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{5}, version{1}, reserved{0} }}, attributes{[]} }
+11-30 00:56:47.242   650   811 I Nl80211Proxy: Received NLMSG_DONE for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{20}, nlmsg_type{30()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{977}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{5}, version{1}, reserved{0} }}, attributes{[]} }
+11-30 00:56:47.242   650   811 W Nl80211Utils: Malformed NEW_INTERFACE response: missing attributes
+11-30 00:56:47.242   650   811 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{28}, nlmsg_type{30()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{978}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{32}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{10000000}, }]} }
+11-30 00:56:47.242   650   811 I Nl80211Proxy: Received NLMSG_DONE for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{28}, nlmsg_type{30()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{978}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{32}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{10000000}, }]} }
+11-30 00:56:47.243   650   811 D WifiNative: get 1 scan results from nl80211
+11-30 00:56:47.243   650   811 D WificondScannerImpl: Filtering out 1 scan results.
+11-30 00:56:47.243   650   811 I WifiScanningService: singleScanResults: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@3b15877],results=0
+11-30 00:56:47.250   650   811 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@587ac09],results=0
+11-30 00:56:47.250   650   801 D WifiScanRequestProxy: Scan results received
+11-30 00:56:47.250   650   801 D WifiScanRequestProxy: Received 0 scan results
+11-30 00:56:47.250   650   811 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@21cf0e6],results=0
+11-30 00:56:47.250   650   811 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@a1ebd69],results=0
+11-30 00:56:47.253   650   811 I WifiScanningService: singleScanResults listener: ClientInfo[uid=10210, package=com.google.android.gms, attributionTag=network_location_provider, android.net.wifi.IWifiScannerListener$Stub$Proxy@a6e6a4d],results=0
+11-30 00:56:47.253   650   811 I WifiScanningService: singleScanResults listener: ClientInfo[uid=10210, package=com.google.android.gms, attributionTag=fused_location_provider, android.net.wifi.IWifiScannerListener$Stub$Proxy@32da6ca],results=0
+11-30 00:56:47.253   650   811 I WifiScanningService: Unregistering listener= com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@3b15877 uid=1000 packageName=null workSource=WorkSource{1000}
+11-30 00:56:47.265   650   801 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+11-30 00:56:47.265   650   801 V WifiConnectivityManager: AllSingleScanListener onResults: start network selection
+11-30 00:56:47.265   650   801 D WifiNetworkSelector: Empty connectivity scan result
+11-30 00:56:47.266   650   801 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+11-30 00:56:47.266   650   801 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+11-30 00:56:47.266   650   801 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+11-30 00:56:47.266   650   801 V WifiLastResortWatchdog: mRecentAvailableNetworks: 1
+11-30 00:56:47.266   650   801 V WifiLastResortWatchdog:  02:15:b2:00:00:01: "AndroidWifi" HasEverConnected: true, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}, Age: 2
+11-30 00:56:47.266   650   801 V WifiLastResortWatchdog: mSsidFailureCount:
+11-30 00:56:47.266   650   801 V WifiLastResortWatchdog: "AndroidWifi": 1, HasEverConnected: true, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}
+11-30 00:56:47.266   650   801 V WifiConnectivityManager: AllSingleScanListener:  No candidates
+11-30 00:56:47.278   437   437 D Zygote  : Forked child process 27392
+11-30 00:56:47.287 27392 27392 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10324/pid_27392
+11-30 00:56:47.298 27392 27392 I Zygote  : Process 27392 created for io.github.firstagentdev.byezapret:engine
+11-30 00:56:47.299 27392 27392 I yezapret:engine: Late-enabling -Xcheck:jni
+11-30 00:56:47.388   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:47.401   492   554 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+11-30 00:56:47.431 27392 27392 I yezapret:engine: Using generational CollectorTypeCMC GC.
+11-30 00:56:47.436 27392 27392 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+11-30 00:56:47.436 27392 27392 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-30 00:56:47.440   502   522 I adbd    : jdwp connection from 27392
+11-30 00:56:47.444 27392 27392 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-30 00:56:47.499 27392 27392 D CompatChangeReporter: Compat change id reported: 333566037; UID 10324; state: ENABLED
+11-30 00:56:47.518 27392 27392 D nativeloader: Configuring clns-9 for other apk /data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/lib/x86_64:/data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+11-30 00:56:47.544 27392 27392 V GraphicsEnvironment: Currently set values for:
+11-30 00:56:47.548 27392 27392 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-30 00:56:47.548 27392 27392 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-30 00:56:47.548 27392 27392 V GraphicsEnvironment: io.github.firstagentdev.byezapret is not listed in per-application setting
+11-30 00:56:47.550 27392 27392 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+11-30 00:56:47.552 27392 27392 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-30 00:56:47.566 27392 27392 D CompatChangeReporter: Compat change id reported: 407952621; UID 10324; state: ENABLED
+11-30 00:56:47.569 27392 27392 D CompatChangeReporter: Compat change id reported: 419020719; UID 10324; state: ENABLED
+11-30 00:56:47.579 27392 27392 D CompatChangeReporter: Compat change id reported: 458413887; UID 10324; state: ENABLED
+11-30 00:56:47.595 27392 27392 I ByedpiEngine: Starting isolated engine with 8 native arguments
+11-30 00:56:47.606 27392 27392 D CompatChangeReporter: Compat change id reported: 418924588; UID 10324; state: ENABLED
+11-30 00:56:47.617 27392 27405 D nativeloader: Load /data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~1g7exAgMgqXU7wxcxjxJBg==/io.github.firstagentdev.byezapret-T-T3v-OYxI39l5o8bn6y4A==/base.apk!classes3.dex): ok
+11-30 00:56:47.622 27392 27405 D proxy   : listen address: 127.0.0.1:1080
+11-30 00:56:47.635 27392 27405 V proxy   : new event: fd: 96, type: 1
+11-30 00:56:47.637 27392 27405 D proxy   : accept: fd=98, from=127.0.0.1
+11-30 00:56:47.637 27392 27405 V proxy   : new event: fd: 98, type: 1
+11-30 00:56:47.637 27392 27405 D proxy   : alloc new buffer
+11-30 00:56:47.643 27392 27405 V proxy   : new event: fd: 98, type: 1
+11-30 00:56:47.643 27392 27405 D proxy   : close: fd=98 (pair=-1), recv: 0, rounds: 0
+11-30 00:56:47.672 27392 27405 V proxy   : new event: fd: 96, type: 1
+11-30 00:56:47.673 27392 27405 D proxy   : accept: fd=99, from=127.0.0.1
+11-30 00:56:47.675 27392 27405 V proxy   : new event: fd: 99, type: 1
+11-30 00:56:47.675 27392 27405 V proxy   : new event: fd: 99, type: 1
+11-30 00:56:47.675 27392 27405 D proxy   : close: fd=99 (pair=-1), recv: 0, rounds: 0
+11-30 00:56:47.676 27392 27406 I ByedpiEngine: SOCKS5 readiness greeting accepted
+11-30 00:56:47.701 27083 27083 I ActivityThread: Schedule relaunch activity: io.github.firstagentdev.byezapret.MainActivity
+11-30 00:56:47.703 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@193af54 in: PAUSED
+11-30 00:56:47.703 27083 27083 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@193af54
+11-30 00:56:47.704 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@193af54 in: STOPPED
+11-30 00:56:47.704 27083 27083 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@193af54
+11-30 00:56:47.704 27083 27083 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@e081435
+11-30 00:56:47.704 27083 27083 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-30 00:56:47.704 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@193af54 in: DESTROYED
+11-30 00:56:47.704 27083 27083 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+11-30 00:56:47.706 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:47.706 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:47.706 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:47.706 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:47.734 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@57d9432 in: PRE_ON_CREATE
+11-30 00:56:47.734 27083 27083 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was DESTROYED
+11-30 00:56:47.734 27083 27083 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@a4b8583
+11-30 00:56:47.749 27083 27083 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-30 00:56:47.760 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:47.764 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:47.766 27083 27083 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): io.github.firstagentdev.byezapret.MainActivity$$ExternalSyntheticLambda29@f4882b9
+11-30 00:56:47.773 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@57d9432 in: CREATED
+11-30 00:56:47.773 27083 27083 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@57d9432
+11-30 00:56:47.773 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@57d9432 in: STARTED
+11-30 00:56:47.774 27083 27083 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@57d9432
+11-30 00:56:47.785 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@57d9432 in: RESUMED
+11-30 00:56:47.788 27083 27083 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@57d9432
+11-30 00:56:47.863 27392 27405 V proxy   : new event: fd: 96, type: 1
+11-30 00:56:47.871 27392 27405 D proxy   : accept: fd=98, from=127.0.0.1
+11-30 00:56:47.871 27392 27405 V proxy   : new event: fd: 98, type: 1
+11-30 00:56:47.883 27392 27405 V proxy   : new event: fd: 98, type: 1
+11-30 00:56:47.885 27392 27405 D proxy   : close: fd=98 (pair=-1), recv: 0, rounds: 0
+11-30 00:56:47.888 27083 27083 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130771988/io.github.firstagentdev.byezapret:id/stop_proxy_button>
+11-30 00:56:47.954 27392 27392 I ByedpiEngine: Stop command received in state READY
+11-30 00:56:47.958 27392 27405 V proxy   : new event: fd: 96, type: 16
+11-30 00:56:47.961 27392 27405 E proxy   : accept: Invalid argument
+11-30 00:56:47.964 27392 27405 D proxy   : close: fd=96 (pair=-1), recv: 0, rounds: 0
+11-30 00:56:47.964 27392 27405 D proxy   : exit
+11-30 00:56:47.966 27392 27405 D proxy   : buffers count: 1
+11-30 00:56:47.967 27392 27405 D proxy   : group: 0 (), triggered: 0, pri: 0, calls: 0
+11-30 00:56:47.967 27392 27405 D proxy   : group: 1 (), triggered: 0, pri: 0, calls: 0
+11-30 00:56:47.991   650   725 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-30 00:56:48.006   650   665 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+11-30 00:56:48.006   492   587 D AudioFlinger: mixer(0x7f73f2a69790) throttle end: throttle time(34)
+11-30 00:56:48.009   492   587 D AF::Track: interceptBuffer: took 884us to intercept 0 tracks
+11-30 00:56:48.209   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:48.225 27392 27392 I Process : Sending signal. PID: 27392 SIG: 9
+11-30 00:56:48.230   492   554 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+11-30 00:56:48.240   502   502 I adbd    : Remote process closed the socket (on MSG_PEEK)
+11-30 00:56:48.243   437   437 I Zygote  : Process 27392 exited due to signal 9 (Killed)
+11-30 00:56:48.248   650   689 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10324/pid_27392
+11-30 00:56:48.302   650  3782 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10325, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 00:56:48.309  1074  1074 D RecentsView: onTaskDisplayChanged: 320, new displayId = 0
+11-30 00:56:48.317   914  1014 D SplashScreenView: Build android.window.SplashScreenView{a8e1c03 V.E...... ......ID 0,0-0,0}
+11-30 00:56:48.317   914  1014 D SplashScreenView: Icon: view: null drawable: null size: 0
+11-30 00:56:48.317   914  1014 D SplashScreenView: Branding: view: android.view.View{85d0780 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+11-30 00:56:48.325   914   965 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-30 00:56:48.330  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:48.330  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:48.331   650   801 D WifiClientModeImpl[22458:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+11-30 00:56:48.332   650   801 D WifiClientModeImpl[22458:wlan0]: reported txKbps 12000 rxKbps 30000
+11-30 00:56:48.332   650   801 D WifiDataStall: tx tput in kbps: 37000
+11-30 00:56:48.332   650   801 D WifiDataStall: rx tput in kbps: 37000
+11-30 00:56:48.332   650   801 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+11-30 00:56:48.332   650   801 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-30 00:56:48.332   650   801 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-30 00:56:48.332   650   801 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-30 00:56:48.332   650   801 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-30 00:56:48.332   650   801 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-30 00:56:48.332   650   801 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-30 00:56:48.332   650   801 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-30 00:56:48.332   650   801 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-30 00:56:48.335 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@57d9432 in: PAUSED
+11-30 00:56:48.335 27083 27083 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@57d9432
+11-30 00:56:48.337 27113 27128 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+11-30 00:56:48.337 27113 27128 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+11-30 00:56:48.366   650  3702 W InputChannel-JNI: Channel already disposed.
+11-30 00:56:48.385 27113 27128 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+11-30 00:56:48.406   650   801 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+11-30 00:56:48.406   650   801 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+11-30 00:56:48.406   650   801 D WifiScoreCard: txRate: 2 txSpeed: 6
+11-30 00:56:48.415 27113 27113 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-30 00:56:48.422   650   801 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+11-30 00:56:48.430   650   801 D WifiClientModeImpl[22458:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 7 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=1.4, 0.0, 0.0 rx=0.8 bcn=0 [on:0 tx:0 rx:0 period:3103] from screen [on:0 period:689478702] score=100
+11-30 00:56:48.432   914  1013 I Surface : Creating surface for consumer unnamed-914-291 with slotExpansion=1 for 64 slots
+11-30 00:56:48.433   914  1013 I Surface : Creating surface for consumer VRI[test]#291(BLAST Consumer)291 with slotExpansion=1 for 64 slots
+11-30 00:56:48.515   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:48.531   650   813 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 00:56:48.531   650   813 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 00:56:48.531   650   813 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 00:56:48.533  1934  2629 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+11-30 00:56:48.546  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:48.567   434   473 I netd    : tetherGetStats() -> {[]} <6.85ms>
+11-30 00:56:48.584  1074  1120 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=195 windowingMode=1 user=0 lastActiveTime=46052601] null, [id=319 windowingMode=1 user=0 lastActiveTime=46090987] null, [id=320 windowingMode=1 user=0 lastActiveTime=46091030] null]
+11-30 00:56:48.589   650   725 I WifiService: getWifiEnabledState uid=10189 state=3
+11-30 00:56:48.598   650  3702 I WifiService: getConnectionInfo uid=10210
+11-30 00:56:48.598   650  3702 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10210)
+11-30 00:56:48.598   650  3702 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10210 has app-op android:fine_location
+11-30 00:56:48.598   650  3702 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10210)
+11-30 00:56:48.604 27113 27128 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-30 00:56:48.660 27113 27128 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-30 00:56:48.668  1237  1621 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+11-30 00:56:48.668  1237  1621 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+11-30 00:56:48.771   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:48.912   496   565 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-30 00:56:48.920   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:48.933 27083 27083 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-30 00:56:48.945   650   892 I Surface : Creating surface for consumer unnamed-650-349 with slotExpansion=1 for 64 slots
+11-30 00:56:48.945   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-349 with slotExpansion=1 for 64 slots
+11-30 00:56:48.945   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-30 00:56:48.955  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:49.014   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-349] abandonLocked: ConsumerBase is abandoned!
+11-30 00:56:49.028   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:49.130   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:49.159  1062  1198 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+11-30 00:56:49.159  1062  1198 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+11-30 00:56:49.159  1062  1198 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+11-30 00:56:49.159  1062  1198 V SatelliteController: satelliteConfigParser is not ready
+11-30 00:56:49.159  1062  1198 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+11-30 00:56:49.159  1062  1198 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+11-30 00:56:49.159  1062  1198 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+11-30 00:56:49.159  1062  1198 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+11-30 00:56:49.159  1062  1198 V SatelliteController: satelliteConfigParser is not ready
+11-30 00:56:49.159  1062  1198 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+11-30 00:56:49.160  1062  1198 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+11-30 00:56:49.160  1062  1198 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+11-30 00:56:49.160  1062  1198 V SatelliteController: satelliteConfigParser is not ready
+11-30 00:56:49.160  1062  1198 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+11-30 00:56:49.160  1062  1198 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+11-30 00:56:49.160  1062  1198 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+11-30 00:56:49.160  1062  1198 V SatelliteController: satelliteConfigParser is not ready
+11-30 00:56:49.160  1062  1198 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+11-30 00:56:49.160  1062  1198 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+11-30 00:56:49.160  1062  1198 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+11-30 00:56:49.160  1062  1198 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+11-30 00:56:49.160  1062  1198 V SatelliteController: satelliteConfigParser is not ready
+11-30 00:56:49.160  1062  1198 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+11-30 00:56:49.160  1062  1198 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+11-30 00:56:49.160  1062  1198 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+11-30 00:56:49.160  1062  1198 V SatelliteController: satelliteConfigParser is not ready
+11-30 00:56:49.160  1062  1198 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+11-30 00:56:49.181   650   726 W InputChannel-JNI: Channel already disposed.
+11-30 00:56:49.190   914   965 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-30 00:56:49.192 27113 27113 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@3acf722
+11-30 00:56:49.192 27113 27113 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 320x640 statusBars:[0,24,0,0] mandatorySystemGestures:[0,24,0,0] 
+11-30 00:56:49.195 27113 27113 I Surface : Creating surface for consumer unnamed-27113-9 with slotExpansion=1 for 64 slots
+11-30 00:56:49.197 27113 27113 I Surface : Creating surface for consumer VRI[InstrumentationActivityInvoker$EmptyActivity]#9(BLAST Consumer)9 with slotExpansion=1 for 64 slots
+11-30 00:56:49.282   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:49.389   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:49.428  1074  1074 D ViewRootImpl: Skipping stats log for color mode
+11-30 00:56:49.428  1074  1074 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
+11-30 00:56:49.429  1074  1074 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[state_resumed|state_user_active]
+11-30 00:56:49.429  1074  1074 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[]
+11-30 00:56:49.429  1074  1074 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] +[state_deferred_resumed]
+11-30 00:56:49.429  1074  1074 D StatsLog: LAUNCHER_ONRESUME
+11-30 00:56:49.429  1074  1123 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
+11-30 00:56:49.448  1074  1074 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
+11-30 00:56:49.464   914  1142 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@53a1c17
+11-30 00:56:49.469  1074  1074 I Surface : Creating surface for consumer unnamed-1074-167 with slotExpansion=1 for 64 slots
+11-30 00:56:49.471  1444  1666 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+11-30 00:56:49.471  1444  1666 I AiAiEcho: EchoTargets: 
+11-30 00:56:49.471  1444  1666 I AiAiEcho: Filtered by AiAi flag check: 
+11-30 00:56:49.471  1444  1666 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+11-30 00:56:49.472  1444  1666 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-30 00:56:49.473  1444  1666 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+11-30 00:56:49.473  1074  1074 I Surface : Creating surface for consumer VRI[NexusLauncherActivity]#133(BLAST Consumer)133 with slotExpansion=1 for 64 slots
+11-30 00:56:49.477  1074  1074 D BaseDepthController: setSurface:
+11-30 00:56:49.477  1074  1074 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+11-30 00:56:49.477  1074  1074 D BaseDepthController: 	mBaseSurface: Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#5886)/@0xd8eeb11
+11-30 00:56:49.478  1074  1074 V BaseDepthController: Applying blur: 0 to Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#5886)/@0xd8eeb11 applyImmediately: false
+11-30 00:56:49.478  1074  1074 D BaseDepthController: shouldBlurWorkspace: false targetState: Normal currentStableState: Normal mCurrentBlur: 0 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{19f7476 V.ED..... .......D 0,0-320,640 #7f0a0486 app:id/workspace}, com.android.launcher3.Hotseat{fa4ba77 V.ED..... .......D 0,467-320,640 #7f0a01f6 app:id/hotseat}]
+11-30 00:56:49.605  1074  1120 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=195 windowingMode=1 user=0 lastActiveTime=46052601] null, [id=319 windowingMode=1 user=0 lastActiveTime=46090987] null, [id=320 windowingMode=1 user=0 lastActiveTime=46091854] null]
+11-30 00:56:49.637  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:49.638  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 00:56:49.691   447 27391 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 00:56:49.696 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@57d9432 in: STOPPED
+11-30 00:56:49.696 27083 27083 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@57d9432
+11-30 00:56:49.700  1074  1074 D SsBaseTemplateCard: Passed-in item info is null
+11-30 00:56:49.700  1074  1074 D SsBaseTemplateCard: Passed-in item info is null
+11-30 00:56:49.700  1074  1074 D SsBaseTemplateCard: Passed-in item info is null
+11-30 00:56:49.700  1074  1074 D SsBaseTemplateCard: Passed-in item info is null
+11-30 00:56:49.700  1074  1074 I SsBaseTemplateCard: Secondary card pane is null
+11-30 00:56:49.702 27083 27083 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@a4b8583
+11-30 00:56:49.702 27083 27083 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-30 00:56:49.702 27083 27083 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@57d9432 in: DESTROYED
+11-30 00:56:49.702 27083 27083 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+11-30 00:56:49.703 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:49.703 27083 27083 D AutofillManager: view not autofillable - has multiline input type
+11-30 00:56:49.705 27083 27083 D ViewRootImpl: Skipping stats log for color mode
+11-30 00:56:49.713 27083 27097 I TestRunner: finished: engineReportsReadyAfterSocksGreetingAndStopReleasesPort(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
