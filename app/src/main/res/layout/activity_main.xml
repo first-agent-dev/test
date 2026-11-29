@@ -71,6 +71,15 @@
             android:inputType="textMultiLine|textNoSuggestions"
             android:minLines="3" />
 
+        <EditText
+            android:id="@+id/hostlist_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:hint="@string/hostlist_hint"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="2" />
+
         <Button
             android:id="@+id/import_strategy_button"
             android:layout_width="match_parent"

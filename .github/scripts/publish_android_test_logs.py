@@ -267,6 +267,7 @@ def _commit_logs_and_push(root: Path, bundle_relative: Path, message: str) -> No
     _stage_bundle(root, bundle_relative)
     commit = _git(
         root,
+        "-c", "core.longpaths=true",
         "-c", "user.name=Arena Android test log publisher",
         "-c", "user.email=arena-test-logs@users.noreply.github.com",
         "commit", "--only", "-m", message, "--", bundle_arg,

@@ -1,0 +1,50 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.ByedpiHostlist
+import io.github.firstagentdev.byezapret.HostlistResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ByedpiHostlistTest {
+    @Test
+    fun canonicalizesIdnAndDeduplicatesWithoutChangingDomainOrder() {
+        val result = ByedpiHostlist.parse("Example.COM\n\nBÜCHER.example\nexample.com\n")
+
+        assertTrue(result is HostlistResult.Accepted)
+        val hostlist = (result as HostlistResult.Accepted).hostlist
+        assertEquals(listOf("example.com", "xn--bcher-kva.example"), hostlist.domains)
+        assertEquals(listOf("--hosts", ":example.com\nxn--bcher-kva.example"), hostlist.toNativeArgv())
+    }
+
+    @Test
+    fun rejectsUrlIpCidrWildcardAndMalformedLabelsAtomically() {
+        val invalidEntries = listOf(
+            "https://example.com",
+            "192.168.1.1",
+            "127.1",
+            "0x7f.1",
+            "example.com/24",
+            "*.example.com",
+            "bad_label.example",
+            "-bad.example",
+            "example-.com",
+        )
+
+        invalidEntries.forEach { entry ->
+            assertTrue("Expected rejection for $entry", ByedpiHostlist.parse("good.example\n$entry") is HostlistResult.Rejected)
+        }
+        assertTrue(ByedpiHostlist.parse("good.example\nexample.net/path") is HostlistResult.Rejected)
+    }
+
+    @Test
+    fun emptyHostlistDoesNotAddNativeOptionsAndOversizedDataRejects() {
+        val empty = ByedpiHostlist.parse(" \n\t\n") as HostlistResult.Accepted
+        assertTrue(empty.hostlist.domains.isEmpty())
+        assertTrue(empty.hostlist.toNativeArgv().isEmpty())
+
+        assertFalse(ByedpiHostlist.parse(List(300) { "host$it.example" }.joinToString("\n")) is HostlistResult.Accepted)
+        assertFalse(ByedpiHostlist.parse("a".repeat(16_385)) is HostlistResult.Accepted)
+    }
+}

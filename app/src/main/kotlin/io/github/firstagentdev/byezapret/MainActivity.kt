@@ -234,16 +234,19 @@ class MainActivity : Activity() {
     private fun stopProxy() {
         startGeneration++
         validationPending = false
-        if (engineStartRequested && !engineStopRequested) {
-            engineStopRequested = true
-            findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
-            runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-                .onFailure {
-                    findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                }
-        } else if (!engineStartRequested) {
-            findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopped)
-        }
+        if (engineStopRequested) return
+
+        // Activity-local flags can be reset by recreation while the isolated :engine
+        // service survives. Stop is idempotent in the service, including its IDLE state,
+        // so always ask the service instead of treating a missing local start flag as proof
+        // that the process/listener is already gone.
+        engineStopRequested = true
+        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
+        runCatching { ByedpiEngineClient.stop(this, engineCallback) }
+            .onFailure {
+                engineStopRequested = false
+                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
+            }
     }
 
     /** Import is a typed preview; only the disposable native parser may promote it to last-good. */
@@ -258,7 +261,17 @@ class MainActivity : Activity() {
             }
             is ImportResult.Accepted -> {
                 val preset = result.preset
-                findViewById<TextView>(R.id.strategy_preview_label).text = preset.summary()
+                val hostlist = when (val parsed = ByedpiHostlist.parse(
+                    findViewById<EditText>(R.id.hostlist_input).text.toString(),
+                )) {
+                    is HostlistResult.Accepted -> parsed.hostlist
+                    is HostlistResult.Rejected -> {
+                        errorView.text = "Hostlist отклонён: ${parsed.reason}"
+                        return
+                    }
+                }
+                val configuration = ByedpiConfiguration(preset, hostlist)
+                findViewById<TextView>(R.id.strategy_preview_label).text = configuration.summary()
                 val notices = preset.warnings.toMutableList()
                 if (preset.requiredCapabilities.isNotEmpty()) {
                     notices += getString(R.string.capability_check_pending)
@@ -269,7 +282,7 @@ class MainActivity : Activity() {
                     return
                 }
                 val arguments = try {
-                    preset.toNativeArgv() + ByedpiEngineClient.neutralDefaultArguments()
+                    configuration.toNativeArgv() + ByedpiEngineClient.neutralDefaultArguments()
                 } catch (failure: IllegalArgumentException) {
                     errorView.text = getString(
                         R.string.strategy_rejected,
@@ -292,7 +305,7 @@ class MainActivity : Activity() {
                             is ByedpiValidatorClient.ValidationResult.Accepted -> {
                                 activeArguments = arguments
                                 activeArgumentsValidated = true
-                                findViewById<TextView>(R.id.active_strategy_label).text = preset.summary()
+                                findViewById<TextView>(R.id.active_strategy_label).text = configuration.summary()
                                 notices.remove(getString(R.string.native_validation_pending))
                                 notices += getString(R.string.native_validation_accepted)
                                 errorView.text = notices.joinToString("\n")

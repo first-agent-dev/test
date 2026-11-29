@@ -171,12 +171,25 @@ class AndroidLogPublisherTest(unittest.TestCase):
             fixture.write_text("probe=test-uid-probe GET /vpn-check 200\n", encoding="utf-8")
             raw_log.write_text("raw Android probe socket diagnostics\n", encoding="utf-8")
 
-            bundle_rel = publisher.publish_run_logs(
-                root=checkout,
-                before=before,
-                started_at=datetime.now(timezone.utc),
-                test_exit_code=1,
-            )
+            real_git = publisher._git
+            longpaths_commit_seen = False
+
+            def require_longpaths_for_bundle_commit(root: Path, *args: str, check: bool = True):
+                nonlocal longpaths_commit_seen
+                if "commit" in args:
+                    commit_index = args.index("commit")
+                    self.assertIn("core.longpaths=true", args[:commit_index])
+                    longpaths_commit_seen = True
+                return real_git(root, *args, check=check)
+
+            with patch.object(publisher, "_git", side_effect=require_longpaths_for_bundle_commit):
+                bundle_rel = publisher.publish_run_logs(
+                    root=checkout,
+                    before=before,
+                    started_at=datetime.now(timezone.utc),
+                    test_exit_code=1,
+                )
+            self.assertTrue(longpaths_commit_seen, "long-path commit mode was not applied")
             manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
             expected = {
                 f"{bundle_rel.as_posix()}/run-manifest.json",

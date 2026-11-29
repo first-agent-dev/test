@@ -174,6 +174,24 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("resultContext.unregisterReceiver(receiver)", test_source)
         self.assertIn("testContext", test_source, "the probe component and UID remain the test APK")
 
+    def test_proxy_stop_dispatch_is_not_gated_by_activity_local_start_state(self):
+        activity = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text(encoding="utf-8")
+        service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineService.kt").read_text(encoding="utf-8")
+        stop_method = activity.split("private fun stopProxy()", 1)[1].split("/** Import", 1)[0]
+        idle_stop = service.split("private fun stopEngine(", 1)[1].split("private fun awaitSocks5Readiness", 1)[0]
+
+        self.assertNotIn("engineStartRequested", stop_method,
+                         "a recreated Activity cannot use its local flag as proof that :engine is stopped")
+        self.assertIn("if (engineStopRequested) return", stop_method,
+                      "repeated UI stops should remain idempotent while an acknowledgement is pending")
+        self.assertIn("ByedpiEngineClient.stop(this, engineCallback)", stop_method,
+                      "the actual UI caller must dispatch stop to the service")
+        self.assertIn("engineStopRequested = false", stop_method,
+                      "a failed command dispatch must permit a user retry")
+        self.assertIn("State.IDLE ->", idle_stop)
+        self.assertIn("sendTerminal(RESULT_STOPPED, null)", idle_stop,
+                      "a stop sent to an already-idle service must acknowledge stopped, not hang the UI")
+
     def test_android_runner_e2e_is_planned_and_wired(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")

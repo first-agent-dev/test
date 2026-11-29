@@ -31,6 +31,7 @@
     <string name="vpn_conflict_cancel">Отмена</string>
     <string name="vpn_conflict_proxy_selected">VPN не запущен; выберите режим Proxy отдельно.</string>
     <string name="strategy_cli_hint">Одна строка параметров ByeDPI</string>
+    <string name="hostlist_hint">Домены hostlist — по одному на строку</string>
     <string name="import_strategy">Разобрать стратегию</string>
     <string name="active_strategy_default">Активная стратегия: neutral-default</string>
     <string name="strategy_preview_empty">Предпросмотр не выбранной стратегии</string>

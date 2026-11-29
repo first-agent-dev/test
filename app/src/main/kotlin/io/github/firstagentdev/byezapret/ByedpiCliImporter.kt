@@ -393,12 +393,18 @@ internal data class ByeDpiPreset(
     }
 
     /** Lower only typed fields to argv; provenance is never consulted or executed. */
-    fun toNativeArgv(targetHostname: String? = null): List<String> = buildList {
+    fun toNativeArgv(
+        targetHostname: String? = null,
+        hostlist: ByedpiHostlist? = null,
+    ): List<String> = buildList {
         groups.forEachIndexed { index, group ->
             if (index > 0) {
                 add("--auto")
                 add(group.triggers.joinToString(",") { it.cli })
             }
+            // Hostlist scope is the current native group. Repeat the same validated
+            // domain set after each --auto boundary so every fallback group is scoped.
+            hostlist?.toNativeArgv()?.let(::addAll)
             group.operations.forEach { addAll(it.toArgv(targetHostname)) }
         }
     }
