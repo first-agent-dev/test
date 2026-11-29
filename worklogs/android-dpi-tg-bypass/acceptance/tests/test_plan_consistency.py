@@ -100,7 +100,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_candidate_recovery_mutations|test_android_test_result_merge))$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_candidate_recovery_mutations|test_android_test_result_merge|test_candidate_data_mutations))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -361,8 +361,12 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("script: bash .github/scripts/run_android_acceptance.sh", workflow)
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn("run_vpn_acceptance_mutations.py", wrapper)
+        self.assertIn("run_candidate_data_mutations.py", wrapper)
+        self.assertIn("run_candidate_recovery_mutations.py", wrapper)
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "HEV runtime mutation gate is already recorded in ledger E194")
-        self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
+        self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_candidate_data_mutations.py"))
+        self.assertLess(wrapper.index("run_candidate_data_mutations.py"), wrapper.index("run_candidate_recovery_mutations.py"))
+        self.assertLess(wrapper.index("run_candidate_recovery_mutations.py"), wrapper.index("run_android_acceptance.sh"))
         runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn('"$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest', runner)
         self.assertNotIn("--tests", runner, "Gradle --tests is not an instrumentation-task selector")

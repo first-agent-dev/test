@@ -50,7 +50,11 @@ class DpiDataAcceptanceTest {
             listOf("example.com/24", "192.168.1.1", "https://example.com", "bad_label.example").forEach { invalid ->
                 onView(withId(R.id.hostlist_input)).perform(replaceText(invalid), closeSoftKeyboard())
                 onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
-                onView(withId(R.id.validation_error)).check(matches(withText(containsString("Некорректный домен"))))
+                val validationMessage = readValidationError(scenario)
+                assertTrue(
+                    "Hostlist validation must reject unsupported entry: $invalid",
+                    validationMessage.contains("Некорректный домен"),
+                )
                 assertTrue("Rejected hostlist must not replace the last-good configuration", readActiveLabel(scenario) == priorLabel)
             }
             assertTrue("Import preview must not start the engine listener", isListenerClosed())
@@ -243,6 +247,14 @@ class DpiDataAcceptanceTest {
         var result = ""
         scenario.onActivity { activity ->
             result = activity.findViewById<TextView>(R.id.active_strategy_label).text.toString()
+        }
+        return result
+    }
+
+    private fun readValidationError(scenario: ActivityScenario<MainActivity>): String {
+        var result = ""
+        scenario.onActivity { activity ->
+            result = activity.findViewById<TextView>(R.id.validation_error).text.toString()
         }
         return result
     }
