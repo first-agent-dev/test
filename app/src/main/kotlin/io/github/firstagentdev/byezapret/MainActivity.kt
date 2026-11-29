@@ -5,10 +5,13 @@ import android.app.ActivityManager
 import android.app.AlertDialog
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -49,6 +52,8 @@ class MainActivity : Activity() {
 
     private val vpnCallback = VpnActivityReceiver(this, mainHandler)
     private val engineCallback = EngineActivityReceiver(this, mainHandler)
+    // Keep the API-33 callback out of this Activity's field signature on API-29+ devices.
+    private var backInvokedCallback: Any? = null
 
     private fun handleVpnResult(resultCode: Int, resultData: Bundle?) {
         val queryId = resultData?.takeIf { it.containsKey(VpnModeService.EXTRA_STATUS_QUERY_ID) }
@@ -134,6 +139,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setTitle(R.string.app_name)
         setContentView(R.layout.activity_main)
+        registerBackNavigation()
 
         findViewById<Button>(R.id.start_proxy_button).setOnClickListener { startProxy() }
         findViewById<Button>(R.id.stop_proxy_button).setOnClickListener { stopProxy() }
@@ -172,13 +178,27 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.home_panel).visibility = View.VISIBLE
     }
 
-    @Deprecated("Back navigation is handled locally while ByeDPI settings are open")
-    override fun onBackPressed() {
+    private fun registerBackNavigation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val callback = OnBackInvokedCallback { navigateBack() }
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            callback,
+        )
+        backInvokedCallback = callback
+    }
+
+    private fun navigateBack() {
         if (findViewById<View>(R.id.byedpi_settings_panel).visibility == View.VISIBLE) {
             showHome()
         } else {
-            super.onBackPressed()
+            finish()
         }
+    }
+
+    @Deprecated("Use OnBackInvokedCallback on API 33 and newer")
+    override fun onBackPressed() {
+        navigateBack()
     }
 
     private fun loadLastGoodConfiguration() {
@@ -914,6 +934,12 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            (backInvokedCallback as? OnBackInvokedCallback)?.let { callback ->
+                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
+            }
+            backInvokedCallback = null
+        }
         startGeneration++
         presetValidationGeneration++
         candidateGeneration++
