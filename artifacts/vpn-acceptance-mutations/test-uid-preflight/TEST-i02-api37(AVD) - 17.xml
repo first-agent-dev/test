@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-28T21:58:31" hostname="localhost">
-  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" tests="1" failures="0" errors="0" skipped="0" time="3.765" timestamp="2026-11-28T21:58:31" hostname="localhost">
+<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-29T19:41:36" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" tests="1" failures="0" errors="0" skipped="0" time="4.503" timestamp="2026-11-29T19:41:36" hostname="localhost">
     <properties>
       <property name="device" value="emulator-5554" />
     </properties>
-    <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="3.765" />
+    <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="4.503" />
   </testsuite>
 </testsuites>
