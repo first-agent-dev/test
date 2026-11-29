@@ -1,0 +1,57 @@
+11-29 13:02:42.183  7856  7871 I TestRunner: started: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+11-29 13:02:42.197   650   885 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99015, packageName = null, attributionTag = null, token = android.os.Binder@5d6efd8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-29 13:02:42.199   650   813 D ConnectivityService: NetReassign [no changes] [c 0] [a 16] [i 1]
+11-29 13:02:42.208  7856  7856 D ViewRootImpl: Skipping stats log for color mode
+11-29 13:02:42.228   437   437 D Zygote  : Forked child process 8160
+11-29 13:02:42.242  8160  8160 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99015
+11-29 13:02:42.245  8160  8160 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99015/pid_8160
+11-29 13:02:42.258   496   565 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-29 13:02:42.258   496   565 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-29 13:02:42.262  8160  8160 I Zygote  : Process 8160 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+11-29 13:02:42.262  8160  8160 I alidatorService: Late-enabling -Xcheck:jni
+11-29 13:02:42.311  8160  8160 I alidatorService: Using generational CollectorTypeCMC GC.
+11-29 13:02:42.313  8160  8160 W alidatorService: Unexpected CPU variant for x86: x86_64.
+11-29 13:02:42.313  8160  8160 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-29 13:02:42.316   650  1327 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+11-29 13:02:42.316   650  1327 W ParceledListSlice: Element #40 is 18408 bytes.
+11-29 13:02:42.316   650  1327 W ParceledListSlice: Overly large reply size: 82680
+11-29 13:02:42.324  1164  8060 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+11-29 13:02:42.325  1164  8060 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+11-29 13:02:42.330   502   522 I adbd    : jdwp connection from 8160
+11-29 13:02:42.346  8160  8160 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-29 13:02:42.352  7884  7884 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-29 13:02:42.360  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+11-29 13:02:42.361  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+11-29 13:02:42.362  1328  1328 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+11-29 13:02:42.363  1328  1328 I AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():322 Update input view padding, isNavbarOverInputWindow=true, bottom inset=0
+11-29 13:02:42.375   650   892 I Surface : Creating surface for consumer unnamed-650-63 with slotExpansion=1 for 64 slots
+11-29 13:02:42.375   650   892 I Surface : Creating surface for consumer ImageReader-256x512f1m1-650-63 with slotExpansion=1 for 64 slots
+11-29 13:02:42.375  1328  1328 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+11-29 13:02:42.382  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 13:02:42.382  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 13:02:42.382   650   765 W InputChannel-JNI: Channel already disposed.
+11-29 13:02:42.403  1074  1074 D RecentsView: onTaskRemoved: 80, not handling task stack changes
+11-29 13:02:42.403  1074  1074 D RecentsView: onTaskRemoved: 80, not handling task stack changes
+11-29 13:02:42.411  1074  1120 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=80 windowingMode=1 user=0 lastActiveTime=3244500] null, [id=81 windowingMode=1 user=0 lastActiveTime=3244743] null, [id=39 windowingMode=1 user=0 lastActiveTime=3244799] null]
+11-29 13:02:42.414  7884  7884 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-29 13:02:42.418  7884  7884 D ViewRootImpl: Skipping stats log for color mode
+11-29 13:02:42.432  1074  1074 D RecentsView: onTaskRemoved: 81, not handling task stack changes
+11-29 13:02:42.432  1074  1074 D RecentsView: onTaskRemoved: 81, not handling task stack changes
+11-29 13:02:42.443   650   892 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-29 13:02:42.463  1328  1338 I putmethod.latin: JIT allocated 55KB for compiled code of boolean gum.b(oex, java.lang.Object[])
+11-29 13:02:42.464  1328  1338 I putmethod.latin: Compiler allocated 4559KB to compile boolean gum.b(oex, java.lang.Object[])
+11-29 13:02:42.476   650   892 E ConsumerBase: [ImageReader-256x512f1m1-650-63] abandonLocked: ConsumerBase is abandoned!
+11-29 13:02:42.484  1074  1074 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-29 13:02:42.517  8160  8160 D CompatChangeReporter: Compat change id reported: 333566037; UID 99015; state: ENABLED
+11-29 13:02:42.536  8160  8160 D nativeloader: Configuring clns-9 for other apk /data/app/~~lmAKofvp9Tl0oRthEXrKaw==/io.github.firstagentdev.byezapret-Pe6_8SWTpNPHUR2Evw9wzw==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~lmAKofvp9Tl0oRthEXrKaw==/io.github.firstagentdev.byezapret-Pe6_8SWTpNPHUR2Evw9wzw==/lib/x86_64:/data/app/~~lmAKofvp9Tl0oRthEXrKaw==/io.github.firstagentdev.byezapret-Pe6_8SWTpNPHUR2Evw9wzw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+11-29 13:02:42.549  8160  8160 D CompatChangeReporter: Compat change id reported: 407952621; UID 99015; state: ENABLED
+11-29 13:02:42.549  8160  8160 D CompatChangeReporter: Compat change id reported: 419020719; UID 99015; state: ENABLED
+11-29 13:02:42.556  8160  8160 D CompatChangeReporter: Compat change id reported: 458413887; UID 99015; state: ENABLED
+11-29 13:02:42.564  8160  8160 I ByedpiValidator: Starting parse-only validation with 2 arguments
+11-29 13:02:42.565  8160  8160 D CompatChangeReporter: Compat change id reported: 418924588; UID 99015; state: ENABLED
+11-29 13:02:42.567  8160  8173 I ByedpiValidator: Calling native parser
+11-29 13:02:42.577  8160  8173 D nativeloader: Load /data/app/~~lmAKofvp9Tl0oRthEXrKaw==/io.github.firstagentdev.byezapret-Pe6_8SWTpNPHUR2Evw9wzw==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~lmAKofvp9Tl0oRthEXrKaw==/io.github.firstagentdev.byezapret-Pe6_8SWTpNPHUR2Evw9wzw==/base.apk!classes3.dex): ok
+11-29 13:02:42.582  8160  8173 I ByedpiValidator: Native validation returned status=-1 failure=false; response=2
+11-29 13:02:42.573  8160  8160 W byedpi-validato: type=1400 audit(0.0:210): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+11-29 13:02:42.584  8160  8160 I ByedpiValidator: ResultReceiver send returned for response=2
+11-29 13:02:42.586  7856  7871 I TestRunner: finished: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
