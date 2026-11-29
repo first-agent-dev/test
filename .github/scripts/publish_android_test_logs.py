@@ -20,15 +20,26 @@ from typing import Mapping
 
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE_ROOT = Path("worklogs/android-dpi-tg-bypass/acceptance/run-logs")
-SOURCE_ROOTS = (
-    Path("artifacts"),
-    Path("app/build/outputs/androidTest-results/connected"),
-    Path("app/build/outputs/connected_android_test_additional_output"),
-    Path("app/build/reports/androidTests/connected"),
-    Path("app/build/test-results"),
-    Path("app/build/reports/tests"),
-)
-LOG_SUFFIXES = {".log", ".txt", ".xml", ".json", ".html", ".pb", ".png"}
+# Discover outputs by their conventional role, not by the current I02 selectors or
+# module name. New suites should write under artifacts/, a logs/reports directory,
+# or Gradle's standard build/{test-results,reports,outputs/androidTest-results} trees.
+TEST_OUTPUT_DIR_NAMES = {
+    "artifacts", "log", "logs", "report", "reports",
+    "test-output", "test-outputs", "test-report", "test-reports",
+    "test-result", "test-results", "androidtest-results", "androidtests",
+    "surefire-reports", "failsafe-reports", "junit-reports", "allure-results",
+    "allure-report", "playwright-report", "cypress", "connected_android_test_additional_output",
+}
+LOG_SUFFIXES = {
+    ".log", ".txt", ".xml", ".json", ".html", ".pb", ".png",
+    ".trace", ".out", ".csv", ".trx", ".junit", ".jsonl", ".ndjson", ".sarif", ".yaml",
+}
+WALK_EXCLUDED_DIRS = {
+    ".git", ".gradle", ".idea", ".venv", ".arena", ".cache",
+    "node_modules", "__pycache__", "unselected files", ".next", ".nuxt",
+    ".svelte-kit", ".turbo", ".nox", ".tox", ".pytest_cache",
+    ".mypy_cache", ".ruff_cache",
+}
 # The full I02 gate includes raw logcat plus per-phase mutation diagnostics.
 # Keep the combined publish below the workspace's 128 MiB patchset ceiling.
 MAX_FILE_BYTES = 64 * 1024 * 1024
@@ -56,24 +67,72 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _is_test_output_file(path: Path, root: Path) -> bool:
+    """Recognize common suite output conventions without knowing suite/selector names."""
+    try:
+        relative = path.relative_to(root)
+    except ValueError:
+        return False
+    parts = tuple(part.lower() for part in relative.parts)
+    bundle_parts = tuple(part.lower() for part in BUNDLE_ROOT.parts)
+    if parts[:len(bundle_parts)] == bundle_parts:
+        return False
+
+    # Dedicated artifact/log/report directories may contain new formats or HTML
+    # support assets, so collect every regular file in those output trees.
+    if any(part in TEST_OUTPUT_DIR_NAMES for part in parts[:-1]):
+        return True
+
+    # Also catch conventional log/report/result filenames outside a named output dir.
+    name = path.name.lower()
+    suffix = path.suffix.lower()
+    return suffix == ".log" or (
+        suffix in LOG_SUFFIXES
+        and any(
+            token in name
+            for token in ("log", "report", "result", "test-output", "test_result", "junit", "pytest", "surefire", "allure")
+        )
+    )
+
+
+def _raise_walk_error(error: OSError) -> None:
+    """Do not silently publish a partial inventory when an output directory is unreadable."""
+    raise error
+
+
+def _iter_test_output_files(root: Path):
+    """Walk the checkout for fresh output files, excluding VCS and dependency caches."""
+    root = root.resolve()
+    for directory, child_dirs, filenames in os.walk(
+        root, topdown=True, onerror=_raise_walk_error, followlinks=False,
+    ):
+        current = Path(directory)
+        child_dirs[:] = [
+            name for name in child_dirs
+            if name.lower() not in WALK_EXCLUDED_DIRS
+            and not (current / name).is_symlink()
+        ]
+        for filename in filenames:
+            path = current / filename
+            if path.is_symlink():
+                continue
+            if _is_test_output_file(path, root):
+                yield path
+
+
 def snapshot_log_inputs(root: Path = ROOT) -> dict[str, tuple[int, int, str]]:
-    """Hash candidate log files before a run so stale reports are not relabeled as new."""
+    """Hash candidate suite outputs before a run so stale reports are not relabeled."""
+    root = root.resolve()
     snapshot: dict[str, tuple[int, int, str]] = {}
-    for source_root in SOURCE_ROOTS:
-        directory = root / source_root
-        if not directory.is_dir():
+    for path in _iter_test_output_files(root):
+        try:
+            stat = path.stat()
+            relative = path.relative_to(root).as_posix()
+            snapshot[relative] = (stat.st_size, stat.st_mtime_ns, _sha256(path))
+        except OSError:
+            # Output directories may be concurrently cleaned by Gradle. The later
+            # collector records any artifact that remains readable after the run.
             continue
-        for path in directory.rglob("*"):
-            if path.is_symlink() or not path.is_file() or path.suffix.lower() not in LOG_SUFFIXES:
-                continue
-            try:
-                stat = path.stat()
-                relative = path.relative_to(root).as_posix()
-                snapshot[relative] = (stat.st_size, stat.st_mtime_ns, _sha256(path))
-            except OSError:
-                # Output directories may be concurrently cleaned by Gradle. The later
-                # collector records any artifact that remains readable after the run.
-                continue
     return snapshot
 
 
@@ -81,29 +140,41 @@ def _changed_log_inputs(
     root: Path,
     before: Mapping[str, tuple[int, int, str]],
 ) -> list[Path]:
+    root = root.resolve()
     changed: list[Path] = []
-    for source_root in SOURCE_ROOTS:
-        directory = root / source_root
-        if not directory.is_dir():
+    for path in _iter_test_output_files(root):
+        relative = path.relative_to(root).as_posix()
+        try:
+            stat = path.stat()
+            current = (stat.st_size, stat.st_mtime_ns, _sha256(path))
+        except OSError:
+            # Carry unreadable candidates into the collector so it records an omission
+            # and refuses to push a partial bundle instead of silently losing this log.
+            changed.append(path)
             continue
-        for path in directory.rglob("*"):
-            if path.is_symlink() or not path.is_file() or path.suffix.lower() not in LOG_SUFFIXES:
-                continue
-            relative = path.relative_to(root).as_posix()
-            try:
-                stat = path.stat()
-                current = (stat.st_size, stat.st_mtime_ns, _sha256(path))
-            except OSError:
-                continue
-            if before.get(relative) != current:
-                changed.append(path)
+        if before.get(relative) != current:
+            changed.append(path)
     return sorted(changed, key=lambda item: item.relative_to(root).as_posix().lower())
 
 
 def _sanitize_bytes(path: Path, payload: bytes) -> bytes:
-    if path.suffix.lower() not in {".log", ".txt", ".xml", ".json", ".html"}:
-        return payload
-    text = payload.decode("utf-8", errors="replace")
+    # Sanitize newly introduced text formats too (for example .trace or .out).
+    # Preserve arbitrary binary artifacts; known textual formats retain replacement
+    # decoding so one malformed byte cannot bypass publication or redaction.
+    known_text_suffixes = {
+        ".log", ".txt", ".xml", ".json", ".html", ".csv",
+        ".trace", ".out", ".trx", ".junit", ".jsonl", ".ndjson", ".sarif", ".yaml",
+    }
+    known_text = path.suffix.lower() in known_text_suffixes
+    if not known_text:
+        if b"\x00" in payload:
+            return payload
+        try:
+            text = payload.decode("utf-8")
+        except UnicodeDecodeError:
+            return payload
+    else:
+        text = payload.decode("utf-8", errors="replace")
     text = _HEADER_SECRET.sub(r"\1[REDACTED]", text)
     text = _KEY_VALUE_SECRET.sub(r"\1\2[REDACTED]", text)
     text = _URL_QUERY.sub(r"\g<url>?[REDACTED]", text)
@@ -310,6 +381,12 @@ def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise LogPublicationError(f"Could not read run manifest: {exc}") from exc
+    omitted = manifest.get("omitted", []) if isinstance(manifest, dict) else None
+    if omitted:
+        raise LogPublicationError(
+            f"Refusing to push incomplete run bundle ({len(omitted)} omitted files): {candidate}. "
+            "Recover the omitted outputs or increase the safe bundle limit before publishing."
+        )
 
     bundle_relative = BUNDLE_ROOT / relative
     _verify_bundle_inventory(root, bundle_relative)
@@ -411,6 +488,13 @@ def publish_run_logs(
     if _is_ci():
         print("Skipping remote log push in CI; the workflow owns its artifact upload")
         return bundle_relative
+    if omitted:
+        paths = ", ".join(item.get("path", "?") for item in omitted)
+        raise LogPublicationError(
+            f"Refusing to push incomplete run bundle at {bundle_relative.as_posix()}; "
+            f"{len(omitted)} output file(s) were omitted: {paths}. "
+            "The complete local manifest is retained; recover outputs or adjust safe limits before publishing."
+        )
 
     # Require the checkout to be exactly at the remote tip: the subsequent commit
     # then contains only this new bundle, not any unrelated local source commits.

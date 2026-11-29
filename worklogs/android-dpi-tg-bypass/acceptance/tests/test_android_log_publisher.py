@@ -292,6 +292,88 @@ class AndroidLogPublisherTest(unittest.TestCase):
             publisher.publish_existing_bundle(checkout, bundle)
             self.assertEqual(git(checkout, "rev-parse", "HEAD"), git(remote, "rev-parse", f"refs/heads/{branch}"))
 
+    def test_discovers_and_pushes_outputs_for_new_suites_modules_and_unknown_formats(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            source_fixture = checkout / "new-module" / "src" / "test" / "fixtures.json"
+            source_fixture.parent.mkdir(parents=True)
+            source_fixture.write_text('{"fixture": true}\n', encoding="utf-8")
+            before = publisher.snapshot_log_inputs(checkout)
+            self.assertNotIn(source_fixture.relative_to(checkout).as_posix(), before)
+
+            outputs = {
+                checkout / "artifacts" / "new-suite" / "console.custom": "api_key=artifact-secret\n",
+                checkout / "custom-module" / "build" / "test-results" / "newTestSuite" / "results.weird": "password=report-secret\n",
+                checkout / "custom-runner" / "logs" / "trace.unknown": "Authorization: Bearer trace-secret\n",
+                checkout / "another-suite" / "run.log": "suite log\n",
+            }
+            for path, content in outputs.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+
+            with patch.object(publisher, "_is_ci", return_value=False):
+                bundle_rel = publisher.publish_run_logs(
+                    root=checkout,
+                    before=before,
+                    started_at=datetime.now(timezone.utc),
+                    test_exit_code=0,
+                )
+            manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
+            copied = {entry["path"] for entry in manifest["files"]}
+            expected = {path.relative_to(checkout).as_posix() for path in outputs}
+            self.assertEqual(copied, expected)
+            self.assertNotIn(source_fixture.relative_to(checkout).as_posix(), copied)
+            remote_paths = set(git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/{branch}").splitlines())
+            pushed_bundle_files = {f"{bundle_rel.as_posix()}/run-manifest.json"}
+            pushed_bundle_files.update(f"{bundle_rel.as_posix()}/{path}" for path in expected)
+            self.assertTrue(pushed_bundle_files.issubset(remote_paths))
+            self.assertNotIn(source_fixture.relative_to(checkout).as_posix(), remote_paths)
+            first_output = next(iter(outputs))
+            self.assertIn("[REDACTED]", (checkout / bundle_rel / first_output.relative_to(checkout)).read_text(encoding="utf-8"))
+            for path in outputs:
+                text = (checkout / bundle_rel / path.relative_to(checkout)).read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"artifact-secret|report-secret|trace-secret")
+
+    def test_unreadable_candidate_is_carried_into_fail_closed_collection(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            checkout, _remote, _branch = self._repo_pair(root)
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "custom-suite" / "logs" / "unreadable.trace"
+            output.parent.mkdir(parents=True)
+            output.write_text("candidate output", encoding="utf-8")
+
+            with patch.object(publisher, "_sha256", side_effect=OSError("synthetic read error")):
+                changed = publisher._changed_log_inputs(checkout, before)
+            self.assertEqual(changed, [output])
+
+    def test_incomplete_log_bundle_is_not_pushed_or_republished(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            output = checkout / "artifacts" / "new-suite" / "large.log"
+            output.parent.mkdir(parents=True)
+            before = publisher.snapshot_log_inputs(checkout)
+            output.write_text("complete log must not be silently truncated\n", encoding="utf-8")
+            remote_head_before = git(remote, "rev-parse", f"refs/heads/{branch}")
+
+            with patch.object(publisher, "MAX_FILE_BYTES", 4):
+                with self.assertRaisesRegex(publisher.LogPublicationError, "Refusing to push incomplete"):
+                    publisher.publish_run_logs(
+                        root=checkout,
+                        before=before,
+                        started_at=datetime.now(timezone.utc),
+                        test_exit_code=1,
+                    )
+
+            bundle = next((checkout / publisher.BUNDLE_ROOT).iterdir())
+            manifest = json.loads((bundle / "run-manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(manifest["omitted"])
+            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), remote_head_before)
+            with self.assertRaisesRegex(publisher.LogPublicationError, "incomplete run bundle"):
+                publisher.publish_existing_bundle(checkout, bundle)
+
     def test_dry_bundle_excludes_unchanged_old_outputs(self):
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)

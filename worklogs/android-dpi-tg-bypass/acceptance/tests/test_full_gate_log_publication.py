@@ -107,6 +107,58 @@ class FullGateLogPublicationTest(unittest.TestCase):
             self.assertEqual(sorted(path.relative_to(artifacts).as_posix() for path in artifacts.rglob("*")), ["user-file.txt"])
             self.assertEqual((artifacts / "user-file.txt").read_text(encoding="utf-8"), "keep me")
 
+    def test_failed_publication_preserves_generated_artifacts_for_recovery(self):
+        args = full_gate.parse_args([])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            artifacts = root / "artifacts"
+            artifacts.mkdir()
+            original = artifacts / "user-file.txt"
+            original.write_text("keep me", encoding="utf-8")
+            generated = artifacts / "new-suite" / "trace.unknown"
+
+            def run(_command, _env):
+                generated.parent.mkdir(parents=True)
+                generated.write_text("preserve for re-publication", encoding="utf-8")
+                return 0
+
+            with (
+                patch.object(full_gate, "ROOT", root),
+                patch.object(full_gate.publish_android_test_logs, "should_publish_local_logs", return_value=True),
+                patch.object(full_gate.publish_android_test_logs, "snapshot_log_inputs", return_value={}),
+                patch.object(
+                    full_gate.publish_android_test_logs,
+                    "publish_run_logs",
+                    side_effect=full_gate.publish_android_test_logs.LogPublicationError("incomplete bundle"),
+                ),
+                patch.object(full_gate, "_stream_gate", side_effect=run),
+            ):
+                self.assertEqual(full_gate.run_full_gate(args), 1)
+
+            self.assertEqual(original.read_text(encoding="utf-8"), "keep me")
+            self.assertEqual(generated.read_text(encoding="utf-8"), "preserve for re-publication")
+
+    def test_any_omitted_output_fails_gate_instead_of_claiming_complete_publication(self):
+        args = full_gate.parse_args([])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+
+            def publish(**_kwargs):
+                bundle = Path("bundle")
+                manifest = root / bundle / "run-manifest.json"
+                manifest.parent.mkdir(parents=True)
+                manifest.write_text(json.dumps({"omitted": [{"path": "new-suite/raw.trace"}]}), encoding="utf-8")
+                return bundle
+
+            with (
+                patch.object(full_gate, "ROOT", root),
+                patch.object(full_gate.publish_android_test_logs, "should_publish_local_logs", return_value=True),
+                patch.object(full_gate.publish_android_test_logs, "snapshot_log_inputs", return_value={}),
+                patch.object(full_gate.publish_android_test_logs, "publish_run_logs", side_effect=publish),
+                patch.object(full_gate, "_stream_gate", return_value=0),
+            ):
+                self.assertEqual(full_gate.run_full_gate(args), 1)
+
     def test_ci_keeps_artifact_backend_without_local_git_publication(self):
         args = full_gate.parse_args([])
         with (

@@ -110,6 +110,7 @@ def run_full_gate(args: argparse.Namespace) -> int:
     had_artifacts = artifacts.is_dir()
     gate_status = 127
     cleanup_failed = False
+    preserve_generated_artifacts = False
     with tempfile.TemporaryDirectory(prefix="i02-full-gate-artifacts-") as temporary:
         backup = Path(temporary) / "artifacts-before-run"
         try:
@@ -145,22 +146,27 @@ def run_full_gate(args: argparse.Namespace) -> int:
                     if omitted:
                         paths = ", ".join(str(item.get("path", "?")) for item in omitted)
                         print(f"Full-gate bundle omitted oversized/unreadable log files: {paths}", file=sys.stderr)
-                        if gate_status == 0:
-                            gate_status = 1
-                    print(f"Full-gate logs published: {bundle.as_posix()}")
+                        gate_status = 1
+                    else:
+                        print(f"Full-gate logs published: {bundle.as_posix()}")
                 except (publish_android_test_logs.LogPublicationError, OSError, ValueError) as failure:
                     print(f"Full-gate log publication failed: {failure}", file=sys.stderr)
+                    print("Generated artifacts are preserved under artifacts/ for recovery.", file=sys.stderr)
+                    preserve_generated_artifacts = True
                     if gate_status == 0:
                         gate_status = 1
         except OSError as failure:
             print(f"Could not snapshot full-gate artifacts: {failure}", file=sys.stderr)
             gate_status = gate_status or 1
         finally:
-            try:
-                _restore_artifacts(backup, had_artifacts)
-            except OSError as failure:
-                print(f"Could not restore pre-run artifacts directory: {failure}", file=sys.stderr)
-                cleanup_failed = True
+            if preserve_generated_artifacts:
+                print("Skipping artifacts/ cleanup because log publication did not complete.", file=sys.stderr)
+            else:
+                try:
+                    _restore_artifacts(backup, had_artifacts)
+                except OSError as failure:
+                    print(f"Could not restore pre-run artifacts directory: {failure}", file=sys.stderr)
+                    cleanup_failed = True
 
     if cleanup_failed and gate_status == 0:
         gate_status = 1
