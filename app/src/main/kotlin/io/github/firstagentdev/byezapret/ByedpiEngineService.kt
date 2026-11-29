@@ -32,7 +32,7 @@ class ByedpiEngineService : Service() {
     private val readiness = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "byedpi-engine-readiness").apply { isDaemon = true }
     }
-    private val state = AtomicReference(State.IDLE)
+    private val state = AtomicReference(EngineLifecycleState.IDLE)
     private val stopRequested = AtomicBoolean(false)
     private val terminalResultSent = AtomicBoolean(false)
     @Volatile private var callback: ResultReceiver? = null
@@ -65,13 +65,13 @@ class ByedpiEngineService : Service() {
         val queryId = intent.getLongExtra(EXTRA_STATUS_QUERY_ID, -1L)
         val current = state.get()
         val result = when (current) {
-            State.IDLE, State.TERMINAL -> RESULT_STOPPED
-            State.STARTING -> RESULT_STARTING
-            State.READY -> RESULT_READY
-            State.STOPPING -> RESULT_STOPPING
+            EngineLifecycleState.IDLE, EngineLifecycleState.TERMINAL -> RESULT_STOPPED
+            EngineLifecycleState.STARTING -> RESULT_STARTING
+            EngineLifecycleState.READY -> RESULT_READY
+            EngineLifecycleState.STOPPING -> RESULT_STOPPING
         }
         sendResult(receiver, result, null, queryId)
-        if (current == State.IDLE || current == State.TERMINAL) {
+        if (current == EngineLifecycleState.IDLE || current == EngineLifecycleState.TERMINAL) {
             // Retire only this status start id. Unlike an explicit Stop, a query must
             // not schedule a delayed process kill that could race a subsequent Start.
             stopSelfResult(startId)
@@ -88,7 +88,7 @@ class ByedpiEngineService : Service() {
             stopSelf(startId)
             return
         }
-        if (!state.compareAndSet(State.IDLE, State.STARTING)) {
+        if (!state.compareAndSet(EngineLifecycleState.IDLE, EngineLifecycleState.STARTING)) {
             sendResult(receiver, RESULT_FAILED, "Процесс ByeDPI уже запускался")
             return
         }
@@ -102,7 +102,7 @@ class ByedpiEngineService : Service() {
         runner.execute {
             val result = runCatching { ByedpiNativeBridge.nativeRun(arguments) }
             val wasStopped = stopRequested.get()
-            state.set(State.TERMINAL)
+            state.set(EngineLifecycleState.TERMINAL)
             val error = when {
                 wasStopped -> null
                 result.isFailure -> result.exceptionOrNull()?.message ?: "Ошибка запуска ByeDPI"
@@ -115,11 +115,11 @@ class ByedpiEngineService : Service() {
 
         readiness.execute {
             val ready = awaitSocks5Readiness()
-            if (ready && state.compareAndSet(State.STARTING, State.READY)) {
+            if (ready && state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.READY)) {
                 Log.i(TAG, "SOCKS5 readiness greeting accepted")
                 updateNotification(getString(R.string.engine_notification_running))
                 sendResult(callback, RESULT_READY, null)
-            } else if (!ready && state.compareAndSet(State.STARTING, State.STOPPING)) {
+            } else if (!ready && state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.STOPPING)) {
                 Log.w(TAG, "SOCKS5 readiness deadline expired")
                 stopRequested.set(true)
                 sendTerminal(RESULT_FAILED, "ByeDPI не подтвердил SOCKS5 readiness до истечения срока")
@@ -133,44 +133,28 @@ class ByedpiEngineService : Service() {
         Log.i(TAG, "Stop command received in state ${state.get()}")
         intent.resultReceiver()?.let { callback = it }
         startIdForStop = startId
-        while (true) {
-            when (val current = state.get()) {
-                State.STARTING, State.READY -> {
-                    stopRequested.set(true)
-                    if (!state.compareAndSet(current, State.STOPPING)) {
-                        // Readiness may win STARTING -> READY between get() and CAS.
-                        // Retry against the new state instead of silently losing Stop.
-                        continue
-                    }
-                    updateNotification(getString(R.string.engine_notification_stopping))
-                    requestNativeStop()
-                    scheduleKillFallback()
-                    return
-                }
-                State.STOPPING -> {
-                    scheduleKillFallback()
-                    return
-                }
-                State.IDLE -> {
-                    state.set(State.TERMINAL)
-                    sendTerminal(RESULT_STOPPED, null)
-                    // A stop-only command can create this isolated service process even when
-                    // cancellation prevented the native engine from starting. Exit it just like
-                    // a normally completed engine so the idle :engine process is not left cached.
-                    stopForegroundAndExit()
-                    return
-                }
-                State.TERMINAL -> {
-                    sendTerminal(RESULT_STOPPED, null)
-                    return
-                }
+        when (retryEngineStopTransition(state::get, state::compareAndSet) { stopRequested.set(true) }) {
+            EngineStopTransition.REQUESTED -> {
+                updateNotification(getString(R.string.engine_notification_stopping))
+                requestNativeStop()
+                scheduleKillFallback()
             }
+            EngineStopTransition.ALREADY_STOPPING -> scheduleKillFallback()
+            EngineStopTransition.IDLE -> {
+                state.set(EngineLifecycleState.TERMINAL)
+                sendTerminal(RESULT_STOPPED, null)
+                // A stop-only command can create this isolated service process even when
+                // cancellation prevented the native engine from starting. Exit it just like
+                // a normally completed engine so the idle :engine process is not left cached.
+                stopForegroundAndExit()
+            }
+            EngineStopTransition.TERMINAL -> sendTerminal(RESULT_STOPPED, null)
         }
     }
 
     private fun awaitSocks5Readiness(): Boolean {
         val deadline = System.nanoTime() + READY_TIMEOUT_MS * 1_000_000L
-        while (System.nanoTime() < deadline && state.get() == State.STARTING) {
+        while (System.nanoTime() < deadline && state.get() == EngineLifecycleState.STARTING) {
             if (!ByedpiNativeBridge.nativeListenerBound()) {
                 if (!sleepBeforeReadinessRetry()) return false
                 continue
@@ -210,7 +194,7 @@ class ByedpiEngineService : Service() {
 
     private fun scheduleKillFallback() {
         mainHandler.postDelayed({
-            if (state.get() != State.TERMINAL) {
+            if (state.get() != EngineLifecycleState.TERMINAL) {
                 Log.w(TAG, "Engine stop deadline expired; killing isolated process")
                 Process.killProcess(Process.myPid())
             }
@@ -281,13 +265,12 @@ class ByedpiEngineService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val current = state.get()
-        if ((current == State.STARTING || current == State.READY) &&
-            state.compareAndSet(current, State.STOPPING)
-        ) {
-            stopRequested.set(true)
-            requestNativeStop()
-            scheduleKillFallback()
+        when (retryEngineStopTransition(state::get, state::compareAndSet) { stopRequested.set(true) }) {
+            EngineStopTransition.REQUESTED -> {
+                requestNativeStop()
+                scheduleKillFallback()
+            }
+            EngineStopTransition.ALREADY_STOPPING, EngineStopTransition.IDLE, EngineStopTransition.TERMINAL -> Unit
         }
         super.onTaskRemoved(rootIntent)
     }
@@ -295,13 +278,13 @@ class ByedpiEngineService : Service() {
     override fun onDestroy() {
         while (true) {
             val current = state.get()
-            if (current != State.STARTING && current != State.READY) break
-            if (state.compareAndSet(current, State.STOPPING)) {
+            if (current != EngineLifecycleState.STARTING && current != EngineLifecycleState.READY) break
+            if (state.compareAndSet(current, EngineLifecycleState.STOPPING)) {
                 stopRequested.set(true)
                 break
             }
         }
-        if (state.get() == State.STOPPING) {
+        if (state.get() == EngineLifecycleState.STOPPING) {
             stopRequested.set(true)
             requestNativeStop()
             scheduleKillFallback()
@@ -315,8 +298,6 @@ class ByedpiEngineService : Service() {
         @Suppress("DEPRECATION")
         return getParcelableExtra(EXTRA_CALLBACK) as? ResultReceiver
     }
-
-    private enum class State { IDLE, STARTING, READY, STOPPING, TERMINAL }
 
     companion object {
         private const val TAG = "ByedpiEngine"

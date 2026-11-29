@@ -188,7 +188,7 @@ class PlanConsistency(unittest.TestCase):
                       "the actual UI caller must dispatch stop to the service")
         self.assertIn("engineStopRequested = false", stop_method,
                       "a failed command dispatch must permit a user retry")
-        self.assertIn("State.IDLE ->", idle_stop)
+        self.assertIn("EngineStopTransition.IDLE ->", idle_stop)
         self.assertIn("sendTerminal(RESULT_STOPPED, null)", idle_stop,
                       "a stop sent to an already-idle service must acknowledge stopped, not hang the UI")
         self.assertIn("stopForegroundAndExit()", idle_stop,
@@ -197,6 +197,8 @@ class PlanConsistency(unittest.TestCase):
     def test_engine_stop_retries_cas_and_activity_recreation_reattaches_without_stopping_contours(self):
         activity = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text(encoding="utf-8")
         engine = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineService.kt").read_text(encoding="utf-8")
+        transition = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "EngineStopTransition.kt").read_text(encoding="utf-8")
+        transition_test = (ROOT / "app" / "src" / "test" / "kotlin" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "EngineStopTransitionTest.kt").read_text(encoding="utf-8")
         client = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineClient.kt").read_text(encoding="utf-8")
         vpn = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "VpnModeService.kt").read_text(encoding="utf-8")
         engine_test = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiNativeLifecycleAcceptanceTest.kt").read_text(encoding="utf-8")
@@ -204,9 +206,17 @@ class PlanConsistency(unittest.TestCase):
 
         stop = engine.split("private fun stopEngine(", 1)[1].split("private fun awaitSocks5Readiness", 1)[0]
         destroy = activity.split("override fun onDestroy()", 1)[1].split("private class VpnActivityReceiver", 1)[0]
-        self.assertIn("while (true)", stop)
-        self.assertIn("if (!state.compareAndSet(current, State.STOPPING))", stop)
-        self.assertIn("continue", stop, "CAS conflict with STARTING -> READY must retry using the fresh state")
+        self.assertIn("retryEngineStopTransition(state::get, state::compareAndSet) { stopRequested.set(true) }", stop)
+        self.assertIn("while (true)", transition)
+        self.assertIn("compareAndSet(current, EngineLifecycleState.STOPPING)", transition)
+        self.assertIn("if (compareAndSet(current, EngineLifecycleState.STOPPING))", transition)
+        self.assertIn("readinessWinsOnce", transition_test)
+        self.assertIn("state = EngineLifecycleState.READY", transition_test)
+        self.assertIn("assertEquals(EngineLifecycleState.STOPPING, state)", transition_test)
+        self.assertIn("return EngineStopTransition.REQUESTED", transition)
+        increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
+        self.assertIn("TEST-I02-1.18", increment)
+        self.assertIn("EngineStopTransitionTest.retriesStopWhenReadinessWinsTheInitialCompareAndSet", increment)
         self.assertNotIn("ByedpiEngineClient.stop", destroy,
                          "destroying/recreating UI must not be interpreted as an explicit contour Stop")
         self.assertIn("ByedpiEngineClient.queryStatus(this, engineCallback, queryId)", activity)
