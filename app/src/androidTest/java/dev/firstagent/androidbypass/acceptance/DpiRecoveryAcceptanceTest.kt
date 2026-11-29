@@ -175,10 +175,17 @@ class DpiRecoveryAcceptanceTest {
         onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 2"), closeSoftKeyboard())
         onView(withId(R.id.hostlist_input)).perform(replaceText("baseline.example"), closeSoftKeyboard())
         onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
-        assertTrue("Baseline configuration must become explicit last-good", awaitActiveLabel(scenario, "hostlist 1 domain(s)"))
+        val baselineLabel = "split(offset=2) · hostlist 1 domain(s)"
+        assertTrue(
+            "The unique baseline Import must finish before its state is captured",
+            awaitActiveLabel(scenario, baselineLabel),
+        )
         val initialLabel = readActiveLabel(scenario)
         val initialLastGood = readLastGoodArguments(context)
-        assertTrue("A last-good configuration must be persisted before candidate testing", initialLastGood.isNotEmpty())
+        assertTrue(
+            "The persisted last-good argv must be the requested baseline, not a prior run's config: $initialLastGood",
+            "--split" in initialLastGood && "2" in initialLastGood && ":baseline.example" in initialLastGood,
+        )
         pressBack()
         onView(withId(R.id.start_proxy_button)).perform(click())
         assertTrue("Baseline Proxy must complete a loopback SOCKS5 greeting", awaitSocks5Greeting())
