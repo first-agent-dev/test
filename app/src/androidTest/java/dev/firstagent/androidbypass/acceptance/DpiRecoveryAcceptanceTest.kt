@@ -39,7 +39,7 @@ class DpiRecoveryAcceptanceTest {
     fun restorePriorStateOnEveryTerminalPath() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         clearFaults(context)
-        var scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             val baseline = startBaselineProxy(scenario, context)
             openSettingsAndEnterDraft()
@@ -70,27 +70,6 @@ class DpiRecoveryAcceptanceTest {
             startCandidate()
             assertTrue("The configured test deadline must end the candidate", awaitText("Время проверки истекло", 8_000))
             assertRestored(scenario, context, baseline)
-            clearFaults(context)
-
-            // Simulate abrupt app-process death while a candidate is temporarily active.
-            openSettingsAndEnterDraft()
-            onView(withId(R.id.candidate_window_seconds)).perform(replaceText("45"), closeSoftKeyboard())
-            onView(withId(R.id.recovery_target_seconds)).perform(replaceText("33"), closeSoftKeyboard())
-            setCandidateWindow(context, 60_000)
-            startCandidate()
-            assertTrue("Process-recreation case requires a live temporary candidate", awaitText("Временно запущен кандидат"))
-            UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-                .executeShellCommand("am force-stop ${context.packageName}")
-            runCatching { scenario.close() }
-            scenario = ActivityScenario.launch(MainActivity::class.java)
-            onView(withId(R.id.candidate_window_seconds)).check(matches(withText("45")))
-            onView(withId(R.id.recovery_target_seconds)).check(matches(withText("33")))
-            assertRestored(
-                scenario,
-                context,
-                baseline,
-                terminalMarker = "Кандидат восстановлен после перезапуска",
-            )
             clearFaults(context)
 
             // Recovery failure remains actionable and retains the snapshot for a safe retry.
@@ -126,6 +105,98 @@ class DpiRecoveryAcceptanceTest {
             runCatching { scenario.close() }
         }
         assertTrue("Acceptance cleanup must release the Proxy listener", awaitListenerClosed())
+    }
+
+    /** CT-I02-S3.2 / TEST-I02-3.5 / INV5 + Q35. Run in its own instrumentation invocation. */
+    @Test
+    fun prepareInterruptedCandidateForProcessDeath() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        clearFaults(context)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var prepared = false
+        try {
+            val baseline = startBaselineProxy(scenario, context)
+            openSettingsAndEnterDraft()
+            onView(withId(R.id.candidate_window_seconds)).perform(replaceText("300"), closeSoftKeyboard())
+            onView(withId(R.id.recovery_target_seconds)).perform(replaceText("33"), closeSoftKeyboard())
+            setCandidateWindow(context, 300_000L)
+            startCandidate()
+            assertTrue("Process-death preparation must reach a running candidate", awaitText("Временно запущен кандидат"))
+            assertTrue("The temporary candidate must answer a real SOCKS5 greeting before interruption", awaitSocks5Greeting())
+
+            val journal = context.getSharedPreferences(CANDIDATE_PREFS, Context.MODE_PRIVATE)
+            assertTrue(
+                "The durable recovery journal must be committed before host-side process interruption",
+                journal.getBoolean(KEY_JOURNAL_ACTIVE, false),
+            )
+            assertTrue(
+                "Process-death recovery must remember that the prior Proxy was running",
+                journal.getBoolean(KEY_RECOVERY_WAS_RUNNING, false),
+            )
+            assertEquals(
+                "The journal must snapshot the exact running baseline argv",
+                baseline.runtimeArguments,
+                decodeArguments(journal.getString(KEY_RECOVERY_ARGUMENTS_JSON, null)),
+            )
+
+            // Keep this Activity alive until the separate host runner force-stops the target
+            // package after this instrumentation invocation has exited. Calling force-stop here
+            // would also SIGKILL AndroidJUnitRunner, which runs in the target app process.
+            retainedInterruptedScenario = scenario
+            prepared = true
+        } finally {
+            if (!prepared) {
+                clearFaults(context)
+                runCatching {
+                    scenario.onActivity { activity ->
+                        ByedpiEngineClient.stop(activity, ResultReceiver(null))
+                    }
+                }
+                runCatching { scenario.close() }
+            }
+        }
+    }
+
+    /** CT-I02-S3.2 / TEST-I02-3.6 / INV5 + Q35. Run after the host has force-stopped the app. */
+    @Test
+    fun restoreInterruptedCandidateAfterProcessDeath() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        clearFaults(context)
+        val expectedBaseline = Baseline(
+            activeLabel = "split(offset=4) · hostlist 1 domain(s)",
+            persistedArguments = EXPECTED_LAST_GOOD_ARGV.toSet(),
+            runtimeArguments = EXPECTED_RUNNING_BASELINE_ARGV,
+        )
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            try {
+                onView(withId(R.id.candidate_window_seconds)).check(matches(withText("300")))
+                onView(withId(R.id.recovery_target_seconds)).check(matches(withText("33")))
+                assertRestored(
+                    scenario,
+                    context,
+                    expectedBaseline,
+                    terminalMarker = "Кандидат восстановлен после перезапуска",
+                )
+                assertEquals(
+                    "Process-death recovery must retain the exact ordered last-good argv",
+                    EXPECTED_LAST_GOOD_ARGV,
+                    readPersistedLastGoodArgv(context)?.let(::decodeArguments),
+                )
+                assertTrue(
+                    "Successful recovery must clear the interrupted-candidate journal",
+                    !context.getSharedPreferences(CANDIDATE_PREFS, Context.MODE_PRIVATE)
+                        .getBoolean(KEY_JOURNAL_ACTIVE, false),
+                )
+            } finally {
+                clearFaults(context)
+                runCatching {
+                    scenario.onActivity { activity ->
+                        ByedpiEngineClient.stop(activity, ResultReceiver(null))
+                    }
+                }
+            }
+        }
+        assertTrue("Process-death recovery cleanup must release the Proxy listener", awaitListenerClosed())
     }
 
     /** CT-I02-S3.2 / TEST-I02-3.4 / INV5 + Q35. */
@@ -323,6 +394,12 @@ class DpiRecoveryAcceptanceTest {
         context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
             .getString(KEY_LAST_GOOD_ARGV_JSON, null)
 
+    private fun decodeArguments(encoded: String?): List<String> {
+        if (encoded.isNullOrBlank()) return emptyList()
+        val values = JSONArray(encoded)
+        return List(values.length()) { index -> values.getString(index) }
+    }
+
     private fun readViewText(scenario: ActivityScenario<MainActivity>, viewId: Int): String {
         var text = "<unavailable>"
         try {
@@ -405,10 +482,24 @@ class DpiRecoveryAcceptanceTest {
     )
 
     private companion object {
+        @Volatile
+        private var retainedInterruptedScenario: ActivityScenario<MainActivity>? = null
+
+        private val EXPECTED_LAST_GOOD_ARGV = listOf(
+            "--hosts", ":next-start.example", "--split", "4", "--ip", "127.0.0.1", "--port", "1080",
+        )
+        private val EXPECTED_RUNNING_BASELINE_ARGV = listOf(
+            "--hosts", ":baseline.example", "--split", "2", "--ip", "127.0.0.1", "--port", "1080",
+        )
+
         const val CONFIG_PREFS = "byedpi.configuration"
         const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
         const val KEY_LAST_GOOD_ARGV_JSON = "last_good_argv_json"
         const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
+        const val CANDIDATE_PREFS = "byedpi.candidate.journal"
+        const val KEY_JOURNAL_ACTIVE = "journal_active"
+        const val KEY_RECOVERY_ARGUMENTS_JSON = "recovery_arguments_json"
+        const val KEY_RECOVERY_WAS_RUNNING = "recovery_was_running"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
         const val KEY_CANDIDATE_WINDOW_MS = "candidate_window_ms"

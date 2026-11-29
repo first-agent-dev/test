@@ -27,6 +27,8 @@ FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "composeDomainsAndRejectUnsupportedEntries"),
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback"),
     ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "restorePriorStateOnEveryTerminalPath"),
+    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "prepareInterruptedCandidateForProcessDeath"),
+    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "restoreInterruptedCandidateAfterProcessDeath"),
     ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "blockNextCandidateUntilRecoveryCompletes"),
 }
 DIAGNOSTIC_EXPECTED = {
@@ -38,7 +40,7 @@ DIAGNOSTIC_EXPECTED = {
 
 def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
     if profile == "full":
-        return FULL_EXPECTED, "FULL acceptance gate: all 18 required selectors."
+        return FULL_EXPECTED, "FULL acceptance gate: all 20 required selectors, including host-orchestrated process recovery."
     if profile == "q29-diagnostic":
         return DIAGNOSTIC_EXPECTED, (
             "NON-GATING Q29 focused diagnostic: exactly 3 selectors; not Android acceptance, "
@@ -169,7 +171,11 @@ def main() -> int:
     except ValueError as exc:
         print(f"::error title=Android test profile::{escape_command_data(str(exc))}")
         return 2
-    report_root = Path(sys.argv[1] if len(sys.argv) > 1 else "app/build/outputs/androidTest-results/connected")
+    report_root = Path(
+        sys.argv[1]
+        if len(sys.argv) > 1
+        else os.environ.get("ANDROID_TEST_RESULTS_ROOT", "app/build/outputs/androidTest-results/connected")
+    )
     xml_files = sorted(report_root.rglob("TEST-*.xml")) if report_root.exists() else []
     summary: list[str] = ["### Android instrumentation results", f"**Test scope:** {scope_description}"]
     errors: list[str] = []

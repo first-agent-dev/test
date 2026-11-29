@@ -100,7 +100,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations))$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_candidate_recovery_mutations|test_android_test_result_merge))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -385,6 +385,8 @@ class PlanConsistency(unittest.TestCase):
             "DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
             "DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
             "DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath",
+            "DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
+            "DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
             "DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes",
         )
         full_selector_block = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
@@ -394,7 +396,15 @@ class PlanConsistency(unittest.TestCase):
             re.MULTILINE,
         )
         self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 18)
+        self.assertEqual(len(actual_methods), 20)
+        self.assertEqual(
+            len([selector for selector in actual_methods if selector not in (
+                "DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
+                "DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
+            )]),
+            18,
+            "the standard Gradle phase must exclude only host-destructive process-death selectors",
+        )
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)

@@ -17,4 +17,5 @@ timeout --signal=TERM --kill-after=10s 120s \
 
 echo "Android boot broadcast queues are idle; starting VPN mutation gate"
 "$gate_python" .github/scripts/run_vpn_acceptance_mutations.py --no-publish-logs --adb "$adb_executable"
+"$gate_python" .github/scripts/run_candidate_recovery_mutations.py --adb "$adb_executable"
 exec bash .github/scripts/run_android_acceptance.sh

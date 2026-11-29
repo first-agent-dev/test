@@ -35,7 +35,13 @@ SELECTORS = (
     "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
     "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
     "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath",
+    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
+    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
     "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes",
+)
+PROCESS_DEATH_SELECTORS = (
+    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
+    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
 )
 
 
@@ -93,7 +99,11 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("command -v gradle", helper)
         self.assertIn('"$REPOSITORY_ROOT/gradlew"', helper)
         self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
-        self.assertIn("connectedDebugAndroidTest command wall time", helper)
+        self.assertIn("Android instrumentation phases wall time", helper)
+        self.assertIn("host-orchestrated process-recovery selectors", helper)
+        self.assertIn('am force-stop io.github.firstagentdev.byezapret', helper)
+        self.assertIn('merge_android_test_results.py', helper)
+        self.assertNotIn('FULL acceptance gate: all 18 required selectors.', helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
         self.assertIn("dumpsys window", helper)
         self.assertEqual(helper.count('timeout --signal=TERM --kill-after=2s 15s "$ADB_EXECUTABLE"'), 4)
@@ -130,8 +140,13 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             gradle = bin_dir / "gradle"
             gradle.write_text(
                 "#!/usr/bin/env bash\n"
-                "python3 -c 'import json,os,sys; json.dump(sys.argv[1:], open(os.environ[\"FAKE_GRADLE_ARGS_FILE\"], \"w\"))' \"$@\"\n"
-                "sleep 0.1\n"
+                "python3 -c 'import json,os,sys,xml.etree.ElementTree as ET; from pathlib import Path; "
+                "args=sys.argv[1:]; p=Path(os.environ[\"FAKE_GRADLE_ARGS_FILE\"]); calls=json.loads(p.read_text()) if p.exists() else []; calls.append(args); p.write_text(json.dumps(calls)); "
+                "selectors=next(a.split(\"=\",1)[1] for a in args if a.startswith(\"-Pandroid.testInstrumentationRunnerArguments.class=\")).split(\",\"); "
+                "status=int(os.environ[\"FAKE_GRADLE_STATUS\"]); root=Path(os.environ[\"FAKE_RESULTS_ROOT\"]); root.mkdir(parents=True,exist_ok=True); "
+                "suite=ET.Element(\"testsuite\",tests=str(len(selectors))); "
+                "[(lambda c: ET.SubElement(c,\"failure\",message=\"synthetic failure\") if status else None)(ET.SubElement(suite,\"testcase\",classname=s.rsplit(\"#\",1)[0],name=s.rsplit(\"#\",1)[1])) for s in selectors]; "
+                "ET.ElementTree(suite).write(root/\"TEST-fake.xml\",encoding=\"utf-8\",xml_declaration=True)' \"$@\"\n"
                 "exit \"$FAKE_GRADLE_STATUS\"\n",
                 encoding="utf-8",
             )
@@ -154,14 +169,30 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                                 "ANDROID_ACCEPTANCE_PROFILE": profile,
                                 "FAKE_ADB_PID_FILE": str(local_pid_file),
                                 "FAKE_GRADLE_ARGS_FILE": str(local_args_file),
+                                "FAKE_RESULTS_ROOT": str(ROOT / "app/build/outputs/androidTest-results/connected"),
                                 "FAKE_GRADLE_STATUS": str(gradle_status),
                             }
                         )
+                        standard_selectors = [selector for selector in SELECTORS if selector not in PROCESS_DEATH_SELECTORS]
+                        phase_selectors = standard_selectors if profile == "full" else list(selected)
                         expected_arguments = [
                             "--no-daemon",
                             ":app:connectedDebugAndroidTest",
-                            "-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(selected),
+                            "-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(phase_selectors),
                         ]
+                        if profile == "full":
+                            expected_calls = [expected_arguments]
+                            if gradle_status == 0:
+                                expected_calls.extend([
+                                    ["--no-daemon", ":app:connectedDebugAndroidTest", "-Pandroid.testInstrumentationRunnerArguments.class=" + PROCESS_DEATH_SELECTORS[0]],
+                                    ["--no-daemon", ":app:connectedDebugAndroidTest", "-Pandroid.testInstrumentationRunnerArguments.class=" + PROCESS_DEATH_SELECTORS[1]],
+                                ])
+                            else:
+                                expected_calls.append(
+                                    ["--no-daemon", ":app:connectedDebugAndroidTest", "-Pandroid.testInstrumentationRunnerArguments.class=" + PROCESS_DEATH_SELECTORS[0]]
+                                )
+                        else:
+                            expected_calls = [expected_arguments]
                         completed = subprocess.run(
                             ["bash", str(RUNNER)],
                             cwd=work,
@@ -171,8 +202,12 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                             timeout=10,
                             check=False,
                         )
-                        self.assertEqual(completed.returncode, gradle_status, completed.stderr)
-                        self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_arguments)
+                        expected_exit = gradle_status if gradle_status != 0 else 0
+                        self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
+                        self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
+                        if profile == "full" and gradle_status == 0:
+                            self.assertIn("host force-stopped the target app", completed.stdout)
+                            self.assertIn("Merged 20 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
                             self.assertIn("NON-GATING", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)

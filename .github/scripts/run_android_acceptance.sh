@@ -22,8 +22,14 @@ readonly FULL_TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries'
   'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback'
   'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath'
+  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath'
+  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath'
   'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes'
 )
+readonly PROCESS_DEATH_PREP_SELECTOR='dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath'
+readonly PROCESS_DEATH_VERIFY_SELECTOR='dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath'
+readonly PHASE_RESULTS_ROOT='app/build/i02-acceptance-phases'
+readonly MERGED_RESULTS_ROOT='app/build/outputs/androidTest-results/connected/i02-phased'
 readonly Q29_DIAGNOSTIC_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName'
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort'
@@ -48,8 +54,13 @@ readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 case "$TEST_PROFILE" in
   full)
-    selected_selectors=("${FULL_TEST_SELECTORS[@]}")
-    profile_description="FULL acceptance gate: all 18 required selectors."
+    selected_selectors=()
+    for selector in "${FULL_TEST_SELECTORS[@]}"; do
+      if [[ "$selector" != "$PROCESS_DEATH_PREP_SELECTOR" && "$selector" != "$PROCESS_DEATH_VERIFY_SELECTOR" ]]; then
+        selected_selectors+=("$selector")
+      fi
+    done
+    profile_description="FULL acceptance gate: 18 standard selectors plus two host-orchestrated process-recovery selectors."
     ;;
   q29-diagnostic)
     selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")
@@ -171,31 +182,150 @@ capture_window_focus_diagnostics() {
   } | tee "$output"
 }
 
-selector_csv=$(IFS=,; printf '%s' "${selected_selectors[*]}")
-selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
-test_started_at=$SECONDS
-if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest "$selector_argument" > "$GRADLE_LOG_FILE" 2>&1; then
-  cat "$GRADLE_LOG_FILE"
-  gradle_status=0
-else
-  gradle_status=$?
-  cat "$GRADLE_LOG_FILE"
-  "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_gradle_failure.py" "$GRADLE_LOG_FILE"
-fi
-command_seconds=$((SECONDS - test_started_at))
-printf 'connectedDebugAndroidTest command wall time: %ss\n' "$command_seconds"
-if [[ "$TEST_PROFILE" == "q29-diagnostic" || "$gradle_status" -ne 0 ]]; then
+run_gradle_phase() {
+  local phase="$1"
+  shift
+  local selectors=("$@")
+  local serial="${ANDROID_SERIAL:-emulator-5554}"
+  local phase_dir="$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/$phase"
+  local phase_log="$REPOSITORY_ROOT/artifacts/android-acceptance-gradle-$phase.log"
+  local phase_capture="$phase_dir/gradle-output.log"
+  local selector_csv selector_argument phase_status
+
+  mkdir -p "$phase_dir" "$(dirname "$phase_log")"
+  rm -f "$phase_dir"/TEST-*.xml
+  rm -f "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected"/TEST-*.xml
+  find "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected" -type f -name 'TEST-*.xml' -delete 2>/dev/null || true
+  selector_csv=$(IFS=,; printf '%s' "${selectors[*]}")
+  selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
+
+  printf '\n===== Android instrumentation phase: %s =====\n' "$phase" | tee -a "$GRADLE_LOG_FILE"
+  printf 'Exact selectors (%s): %s\n' "${#selectors[@]}" "$selector_csv" | tee -a "$GRADLE_LOG_FILE"
+  if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest "$selector_argument" > "$phase_capture" 2>&1; then
+    phase_status=0
+  else
+    phase_status=$?
+    "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_gradle_failure.py" "$phase_capture" || true
+  fi
+  cat "$phase_capture" | tee "$phase_log" >> "$GRADLE_LOG_FILE"
+  if [[ "$phase_status" -ne 0 ]]; then
+    printf '::error title=Android instrumentation phase failed::%s exited %s\n' "$phase" "$phase_status"
+  fi
+
+  local -a reports=()
+  mapfile -t reports < <(find "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected" -type f -name 'TEST-*.xml' -print 2>/dev/null | sort)
+  if [[ "${#reports[@]}" -eq 0 ]]; then
+    printf '::error title=Android instrumentation phase results::%s produced no JUnit XML\n' "$phase"
+    return 1
+  fi
+  local report
+  for report in "${reports[@]}"; do
+    cp -- "$report" "$phase_dir/$(basename "$report")"
+  done
+  return "$phase_status"
+}
+
+capture_failure_diagnostics() {
+  local serial="${ANDROID_SERIAL:-emulator-5554}"
   capture_resource_pressure_diagnostics
-fi
-if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-  printf -- '- `connectedDebugAndroidTest` wall time: %ss\n' "$command_seconds" >> "$GITHUB_STEP_SUMMARY"
-fi
-if [[ "$gradle_status" -ne 0 ]]; then
   printf '%s\n' 'VPN HTTP fixture request log (host preflight plus any emulator requests):'
   cat "$VPN_FIXTURE_LOG" 2>/dev/null || true
+  local fixture_log_summary
   fixture_log_summary=$(tail -n 10 "$VPN_FIXTURE_LOG" 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')
   printf '::notice title=VPN HTTP fixture request log::%s\n' "$fixture_log_summary"
   capture_emulator_fixture_network_diagnostics
   capture_window_focus_diagnostics
+}
+
+: > "$GRADLE_LOG_FILE"
+rm -rf "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT" "$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT"
+mkdir -p "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT"
+readonly CONNECTED_RESULTS_ROOT="$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected"
+mkdir -p "$CONNECTED_RESULTS_ROOT"
+
+test_started_at=$SECONDS
+overall_status=0
+if [[ "$TEST_PROFILE" == "q29-diagnostic" ]]; then
+  if run_gradle_phase q29-diagnostic "${selected_selectors[@]}"; then
+    :
+  else
+    overall_status=$?
+  fi
+else
+  if run_gradle_phase full "${selected_selectors[@]}"; then
+    :
+  else
+    overall_status=$?
+  fi
+
+  prep_status=0
+  if run_gradle_phase recovery-prepare "$PROCESS_DEATH_PREP_SELECTOR"; then
+    printf '%s\n' 'PASS: candidate is journaled and active; process-death handoff is now host-owned.'
+  else
+    prep_status=$?
+    if [[ "$overall_status" -eq 0 ]]; then
+      overall_status=$prep_status
+    fi
+  fi
+
+  if [[ "$prep_status" -eq 0 ]]; then
+    if "$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" shell am force-stop io.github.firstagentdev.byezapret; then
+      printf '%s\n' 'PASS: host force-stopped the target app after the preparation instrumentation process exited.'
+      if run_gradle_phase recovery-verify "$PROCESS_DEATH_VERIFY_SELECTOR"; then
+        :
+      else
+        verify_status=$?
+        if [[ "$overall_status" -eq 0 ]]; then
+          overall_status=$verify_status
+        fi
+      fi
+    else
+      printf '::error title=Process-death recovery handoff::adb force-stop failed; verifier will not run\n'
+      if [[ "$overall_status" -eq 0 ]]; then
+        overall_status=1
+      fi
+    fi
+  else
+    printf '::error title=Process-death recovery handoff::prepare selector failed; verifier is not run\n'
+    "$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" shell am force-stop io.github.firstagentdev.byezapret >/dev/null 2>&1 || true
+  fi
+
+  phase_reports=("$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/full"/TEST-*.xml "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/recovery-prepare"/TEST-*.xml "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/recovery-verify"/TEST-*.xml)
+  report_args=()
+  for report in "${phase_reports[@]}"; do
+    [[ -f "$report" ]] && report_args+=("$report")
+  done
+  if [[ "${#report_args[@]}" -eq 0 ]]; then
+    printf '::error title=Android instrumentation results::No phase JUnit XML was captured\n'
+    if [[ "$overall_status" -eq 0 ]]; then
+      overall_status=1
+    fi
+  else
+    merged_report="$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT/TEST-i02-phased.xml"
+    if ! "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/merge_android_test_results.py" --output "$merged_report" "${report_args[@]}"; then
+      if [[ "$overall_status" -eq 0 ]]; then
+        overall_status=1
+      fi
+    else
+      export ANDROID_TEST_RESULTS_ROOT="$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT"
+      if [[ -n "${GITHUB_ENV:-}" ]]; then
+        printf 'ANDROID_TEST_RESULTS_ROOT=%s\n' "$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT" >> "$GITHUB_ENV"
+      fi
+      if ! "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_android_test_results.py" "$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT"; then
+        if [[ "$overall_status" -eq 0 ]]; then
+          overall_status=1
+        fi
+      fi
+    fi
+  fi
 fi
-exit "$gradle_status"
+
+command_seconds=$((SECONDS - test_started_at))
+printf 'Android instrumentation phases wall time: %ss\n' "$command_seconds"
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  printf -- '- Android instrumentation phases wall time: %ss\n' "$command_seconds" >> "$GITHUB_STEP_SUMMARY"
+fi
+if [[ "$TEST_PROFILE" == "q29-diagnostic" || "$overall_status" -ne 0 ]]; then
+  capture_failure_diagnostics
+fi
+exit "$overall_status"
