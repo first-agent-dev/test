@@ -4,6 +4,7 @@ import io.github.firstagentdev.byezapret.EngineLifecycleState
 import io.github.firstagentdev.byezapret.EngineStopTransition
 import io.github.firstagentdev.byezapret.retryEngineStopTransition
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EngineStopTransitionTest {
