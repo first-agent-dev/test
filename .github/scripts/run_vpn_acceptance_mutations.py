@@ -53,12 +53,21 @@ class MutationVerificationError(RuntimeError):
 
 
 def _replace_once(path: Path, original: bytes, old: bytes, new: bytes) -> None:
-    count = original.count(old)
+    # Git for Windows may check out XML/Kotlin sources with CRLF even though
+    # the Python byte literal has LF. Match either exact newline convention,
+    # while leaving every unrelated byte and the file's newline style intact.
+    anchors = (old, old.replace(b"\n", b"\r\n")) if b"\n" in old else (old,)
+    matches = [(anchor, original.count(anchor)) for anchor in dict.fromkeys(anchors)]
+    count = sum(occurrences for _, occurrences in matches)
     if count != 1:
         raise MutationVerificationError(
             f"Expected exactly one VPN mutation anchor in {path}, found {count}"
         )
-    path.write_bytes(original.replace(old, new, 1))
+    anchor = next(anchor for anchor, occurrences in matches if occurrences == 1)
+    replacement = new
+    if b"\r\n" in anchor:
+        replacement = new.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    path.write_bytes(original.replace(anchor, replacement, 1))
 
 
 def _clear_xml(root: Path) -> None:

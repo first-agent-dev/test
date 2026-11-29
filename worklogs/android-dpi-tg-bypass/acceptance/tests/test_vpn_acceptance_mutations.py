@@ -56,8 +56,22 @@ class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
             os.environ["GITHUB_STEP_SUMMARY"] = self.previous_step_summary
 
     def test_vpn_producer_mutation_anchor_matches_repository_manifest_exactly(self) -> None:
-        manifest = (runner.ROOT / runner.MANIFEST).read_bytes()
+        manifest = (runner.ROOT / runner.MANIFEST).read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(manifest.count(runner.MANIFEST_SERVICE), 1)
+
+    def test_manifest_mutation_anchor_and_replacement_support_windows_crlf(self) -> None:
+        original = runner.MANIFEST_SERVICE.replace(b"\n", b"\r\n")
+        replacement = b"        <!-- mutation: service removed -->\n"
+        self.manifest.write_bytes(original)
+
+        runner._replace_once(self.manifest, original, runner.MANIFEST_SERVICE, replacement)
+
+        expected = original.replace(
+            runner.MANIFEST_SERVICE.replace(b"\n", b"\r\n"),
+            replacement.replace(b"\n", b"\r\n"),
+            1,
+        )
+        self.assertEqual(self.manifest.read_bytes(), expected)
 
     def test_default_gradle_command_selects_repo_wrapper_for_each_platform(self) -> None:
         windows_wrapper = self.root / "gradlew.bat"
