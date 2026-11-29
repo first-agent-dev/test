@@ -21,7 +21,9 @@ class ByedpiHostlistTest {
 
     @Test
     fun parsedDomainsAreImmutableAndCannotBeRebuiltThroughGeneratedCopy() {
-        val hostlist = (ByedpiHostlist.parse("good.example") as HostlistResult.Accepted).hostlist
+        // Two entries ensure a toList()-only mutant exposes a mutable multi-element list;
+        // Kotlin may optimize a singleton to an immutable singletonList.
+        val hostlist = (ByedpiHostlist.parse("good.example\nother.example") as HostlistResult.Accepted).hostlist
         assertFalse(
             "Validated hostlists must not expose a generated data-class copy constructor",
             ByedpiHostlist::class.java.declaredMethods.any { it.name == "copy" },
@@ -34,8 +36,8 @@ class ByedpiHostlistTest {
         } catch (_: UnsupportedOperationException) {
             // The backing list is immutable even when viewed through Java/Kotlin casts.
         }
-        assertEquals(listOf("good.example"), hostlist.domains)
-        assertEquals(listOf("--hosts", ":good.example"), hostlist.toNativeArgv())
+        assertEquals(listOf("good.example", "other.example"), hostlist.domains)
+        assertEquals(listOf("--hosts", ":good.example\nother.example"), hostlist.toNativeArgv())
     }
 
     @Test
