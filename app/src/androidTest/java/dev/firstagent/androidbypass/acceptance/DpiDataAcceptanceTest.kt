@@ -135,7 +135,7 @@ class DpiDataAcceptanceTest {
             "Candidate must be reported as temporarily active before the user responds",
             awaitVisibleSemantic("Временно запущен кандидат"),
         )
-        onView(withContentDescription(outcomeAction)).perform(click())
+        onView(withContentDescription(outcomeAction)).perform(scrollTo(), click())
         assertTrue(
             "Outcome must remain explicitly user-reported",
             awaitVisibleSemantic(expectedReportedState),

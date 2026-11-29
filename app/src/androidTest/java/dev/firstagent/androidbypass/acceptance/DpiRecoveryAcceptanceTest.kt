@@ -48,13 +48,13 @@ class DpiRecoveryAcceptanceTest {
             // asserts their wording and absence of measurement/playback claims.
             startCandidate()
             assertTrue("Candidate must reach its temporary state", awaitText("Временно запущен кандидат"))
-            onView(withContentDescription("Я проверил: сработало")).perform(click())
+            onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
             assertRestored(scenario, context, baseline)
 
             openSettingsAndEnterDraft()
             startCandidate()
             assertTrue("Candidate must be active before cancellation", awaitText("Временно запущен кандидат"))
-            onView(withContentDescription("Отменить тест кандидата")).perform(click())
+            onView(withContentDescription("Отменить тест кандидата")).perform(scrollTo(), click())
             assertTrue("Cancellation must be recorded before recovery completes", awaitText("Проверка отменена"))
             assertRestored(scenario, context, baseline)
 
@@ -98,11 +98,11 @@ class DpiRecoveryAcceptanceTest {
             setFault(context, FAULT_RECOVERY_START)
             startCandidate()
             assertTrue("Recovery-failure case requires a live candidate", awaitText("Временно запущен кандидат"))
-            onView(withContentDescription("Я проверил: сработало")).perform(click())
+            onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
             assertTrue("Failed recovery must be surfaced, not reported as restored", awaitText("Не удалось восстановить предыдущую конфигурацию"))
             assertTrue("Recovery failure must expose an explicit retry", awaitText("Повторить восстановление"))
             clearFaults(context)
-            onView(withContentDescription("Повторить восстановление")).perform(click())
+            onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
             assertRestored(scenario, context, baseline)
 
             // A restored runtime is not fully terminal until its recovery journal is cleared.
@@ -110,11 +110,11 @@ class DpiRecoveryAcceptanceTest {
             setFault(context, FAULT_JOURNAL_CLEAR)
             startCandidate()
             assertTrue("Journal-clear case requires a live candidate", awaitText("Временно запущен кандидат"))
-            onView(withContentDescription("Я проверил: сработало")).perform(click())
+            onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
             assertTrue("Journal-clear failure must remain visible and actionable", awaitText("не удалось очистить журнал"))
             assertTrue("Journal-clear failure must offer a safe retry", awaitText("Повторить восстановление"))
             clearFaults(context)
-            onView(withContentDescription("Повторить восстановление")).perform(click())
+            onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
             assertRestored(scenario, context, baseline)
         } finally {
             clearFaults(context)
@@ -145,7 +145,7 @@ class DpiRecoveryAcceptanceTest {
                 onView(withId(R.id.strategy_json_input)).check(matches(not(isEnabled())))
                 onView(withId(R.id.hostlist_input)).check(matches(not(isEnabled())))
                 onView(withId(R.id.import_strategy_button)).check(matches(not(isEnabled())))
-                onView(withContentDescription("Я проверил: сработало")).perform(click())
+                onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
                 assertTrue("Recovery hold must expose the in-progress phase", awaitText("Восстановление предыдущей конфигурации"))
                 assertTrue("Exceeding the recovery target must be visible without aborting recovery", awaitText("целевой срок", 4_000))
 
@@ -156,7 +156,7 @@ class DpiRecoveryAcceptanceTest {
                 assertTrue("The temporary candidate must no longer be active during recovery", !awaitText("Временно запущен кандидат", 300))
 
                 clearFaults(context)
-                onView(withContentDescription("Повторить восстановление")).perform(click())
+                onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
                 assertRestored(scenario, context, baseline)
             } finally {
                 clearFaults(context)
