@@ -113,6 +113,22 @@ class DpiDataAcceptanceTest {
                 assertEquals("A manual no-success report must not promote the draft", baselineLabel, readActiveLabel(scenario))
                 assertEquals("Manual no-success must preserve persisted last-good argv", baselineArguments, readLastGoodArguments(context))
                 assertTrue("Manual no-success must restore the prior SOCKS runtime", awaitSocks5Greeting())
+
+                // Exercise recovery when there was no Proxy before the candidate. Runtime
+                // argv must describe the stopped engine, not retain the temporary candidate.
+                onView(withId(R.id.stop_proxy_button)).perform(click())
+                assertTrue("The baseline Proxy must stop before a stopped-state candidate", awaitSocks5Stopped(scenario))
+                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
+                onView(withContentDescription("Проверить кандидата")).perform(scrollTo(), click())
+                assertTrue("A candidate may be tested with the prior Proxy stopped", awaitVisibleSemantic("Временно запущен кандидат"))
+                onView(withContentDescription("Отменить тест кандидата")).perform(scrollTo(), click())
+                assertTrue("Stopped-state recovery must finish before dismissing the candidate", awaitVisibleSemantic("Предыдущая конфигурация восстановлена", 12_000))
+                assertTrue("Stopped-state recovery must leave the SOCKS listener closed", awaitListenerClosed())
+                assertFalse(
+                    "Stopped-state recovery must clear temporary runtime argv",
+                    context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
+                        .contains("runtime_arguments_json"),
+                )
             } finally {
                 // Cleanup is deliberately independent of the candidate/settings UI path.
                 runCatching {
@@ -171,6 +187,20 @@ class DpiDataAcceptanceTest {
         return device.findObjects(By.pkg("io.github.firstagentdev.byezapret")).flatMap { node ->
             listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
         }
+    }
+
+    private fun awaitSocks5Stopped(scenario: ActivityScenario<MainActivity>, timeoutMs: Long = 5_000): Boolean {
+        val expected = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.proxy_stopped)
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            var current = ""
+            scenario.onActivity { activity ->
+                current = activity.findViewById<TextView>(R.id.proxy_status).text.toString()
+            }
+            if (current == expected && isListenerClosed()) return true
+            Thread.sleep(50)
+        }
+        return false
     }
 
     private fun awaitSocks5Greeting(timeoutMs: Long = 5_000): Boolean {

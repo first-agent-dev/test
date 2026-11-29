@@ -535,6 +535,14 @@ class MainActivity : Activity() {
         candidateTimer = null
         recoveryTargetTimer?.let(mainHandler::removeCallbacks)
         recoveryTargetTimer = null
+        // Reconcile the persisted runtime marker with the recovered service state before
+        // retiring the journal. When no engine was running before the candidate, leaving
+        // candidate argv here makes a later Activity/process recreation observe stale state.
+        val restoredArguments = if (recoveryWasRunning) recoveryArguments else emptyList()
+        if (!persistRuntimeArguments(restoredArguments)) {
+            recoveryFailed()
+            return
+        }
         if (!clearCandidateJournal()) {
             candidatePhase = CandidatePhase.JOURNAL_CLEAR_FAILED
             showCandidateStatus("Предыдущая конфигурация восстановлена, но не удалось очистить журнал")
