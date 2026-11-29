@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-11-29T16:49:47.819796+00:00",
+  "finished_at_utc": "2026-11-29T16:49:58.912382+00:00",
+  "source_commit": "76d228d182d2",
+  "branch": "arena/9e712e7e-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.parsedDomainsAreImmutableAndCannotBeRebuiltThroughGeneratedCopy",
+    "--rerun-tasks"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/intermediates/manifest_merge_blame_file/debug/processDebugMainManifest/manifest-merger-blame-debug-report.txt",
+      "size_bytes": 6462,
+      "sha256": "5102a97a1107bc08a11db2263935f4fa5da82e536860980e909f7e8f0188705d"
+    },
+    {
+      "path": "app/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt",
+      "size_bytes": 15,
+      "sha256": "9c480558a2abf161482051a883120398c77c97be0a2c7a60df38dff324aade96"
+    },
+    {
+      "path": "app/build/outputs/logs/manifest-merger-debug-report.txt",
+      "size_bytes": 6628,
+      "sha256": "f30d92ffe3346b640fe96b056e856a9b6ab5d2ce5b003a249f97e6aa3d9523f5"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest/index.html",
+      "size_bytes": 3832,
+      "sha256": "ef255f96bef20d989767c976b0000092ae869f79bc44ac419fddb374c2eaf977"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest/parsedDomainsAreImmutableAndCannotBeRebuiltThroughGeneratedCopy.html",
+      "size_bytes": 7073,
+      "sha256": "8a2ac323a66a2535097e55f18c9f4a90b5f1114b7a60d1c772134c27641ed481"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/index.html",
+      "size_bytes": 3495,
+      "sha256": "85f2dd8bfb1457ea45bba684f34bf522bd321d47d7910cc66f02af99e181098e"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/output-events.bin",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/results-generic.bin",
+      "size_bytes": 4915,
+      "sha256": "ace32dc71b2c21fbd52cfbb7cf47858cd4ab07c108d3a7c9fecf683c88c66c0d"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.xml",
+      "size_bytes": 5106,
+      "sha256": "71e1cf2b83041c59a49c44cc7b73ebc8eaa6b7ea6b8ab6e293a0c84aaf97c4e5"
+    },
+    {
+      "path": "artifacts/gradle-console/20261129T164947-12724.log",
+      "size_bytes": 2354,
+      "sha256": "11c3f60752bc56f8c90b2b2c354280a9f2f026ed3616936b7a76b8c287e6cdce"
+    }
+  ],
+  "omitted": []
+}
