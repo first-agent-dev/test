@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-11-29T10:35:06.599540+00:00",
+  "finished_at_utc": "2026-11-29T10:35:11.434683+00:00",
+  "source_commit": "033a475bc02c",
+  "branch": "arena/9e712e7e-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest.retriesStopWhenReadinessWinsTheInitialCompareAndSet"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261129T103506-11484.log",
+      "size_bytes": 1700,
+      "sha256": "a197f71aafaf83a72de3cb032444aee9d9d47856c3f7fe17f5b35764b4416101"
+    }
+  ],
+  "omitted": []
+}
