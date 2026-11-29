@@ -156,6 +156,100 @@ class AndroidLogPublisherTest(unittest.TestCase):
             self.assertIn('"result": "FAIL_OR_INTERRUPTED"', manifest)
             self.assertIn('"test_exit_code": 1', manifest)
 
+    def _advance_remote_source(self, temporary: Path, remote: Path, branch: str) -> str:
+        writer = temporary / "remote-writer"
+        git(temporary, "clone", "--branch", branch, str(remote), str(writer))
+        git(writer, "config", "user.name", "Remote Author")
+        git(writer, "config", "user.email", "remote@example.invalid")
+        (writer / "README.md").write_text("remote source update\n", encoding="utf-8")
+        git(writer, "add", "README.md")
+        git(writer, "commit", "-m", "advance source on remote")
+        git(writer, "push", "origin", f"HEAD:refs/heads/{branch}")
+        return git(writer, "rev-parse", "HEAD")
+
+    def test_fast_forwards_clean_checkout_and_pushes_logs_after_remote_source_update(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            tested_commit = git(checkout, "rev-parse", "--short=12", "HEAD")
+            remote_source_commit = self._advance_remote_source(temp, remote, branch)
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "artifacts" / "suite" / "result.xml"
+            output.parent.mkdir(parents=True)
+            output.write_text("<testsuite tests=\"1\" failures=\"0\"/>\n", encoding="utf-8")
+
+            bundle_rel = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=0,
+                command=["gradlew", ":app:testDebugUnitTest"],
+            )
+
+            manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["source_commit"], tested_commit)
+            self.assertEqual(git(checkout, "show", "-s", "--format=%P", "HEAD"), remote_source_commit)
+            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), git(checkout, "rev-parse", "HEAD"))
+            self.assertEqual((checkout / "README.md").read_text(encoding="utf-8"), "remote source update\n")
+            committed_bundle = git(checkout, "show", "--pretty=format:", "--name-only", "HEAD").splitlines()
+            self.assertTrue(committed_bundle)
+            self.assertTrue(all(path.startswith(bundle_rel.as_posix() + "/") for path in committed_bundle))
+
+    def test_remote_fast_forward_refuses_to_overwrite_tracked_local_edits(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            self._advance_remote_source(temp, remote, branch)
+            (checkout / "README.md").write_text("uncommitted local source\n", encoding="utf-8")
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "artifacts" / "suite" / "result.xml"
+            output.parent.mkdir(parents=True)
+            output.write_text("<testsuite tests=\"1\" failures=\"0\"/>\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(publisher.LogPublicationError, "tracked local changes"):
+                publisher.publish_run_logs(
+                    root=checkout,
+                    before=before,
+                    started_at=datetime.now(timezone.utc),
+                    test_exit_code=0,
+                    command=["gradlew", ":app:testDebugUnitTest"],
+                )
+
+            self.assertEqual((checkout / "README.md").read_text(encoding="utf-8"), "uncommitted local source\n")
+            self.assertTrue((git(remote, "rev-parse", f"refs/heads/{branch}") != git(checkout, "rev-parse", "HEAD")))
+            bundles = list((checkout / publisher.BUNDLE_ROOT).iterdir())
+            self.assertEqual(len(bundles), 1)
+            self.assertTrue((bundles[0] / "run-manifest.json").is_file())
+
+    def test_rebases_only_local_log_commits_when_remote_source_advances(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            previous_bundle = checkout / publisher.BUNDLE_ROOT / "20261129T000000Z-previous"
+            previous_bundle.mkdir(parents=True)
+            (previous_bundle / "run-manifest.json").write_text("{}\n", encoding="utf-8")
+            git(checkout, "add", previous_bundle.relative_to(checkout).as_posix())
+            git(checkout, "commit", "-m", "test logs: previous offline bundle [skip ci]")
+            previous_log_commit = git(checkout, "rev-parse", "HEAD")
+            remote_source_commit = self._advance_remote_source(temp, remote, branch)
+
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "artifacts" / "suite" / "result.xml"
+            output.parent.mkdir(parents=True)
+            output.write_text("<testsuite tests=\"1\" failures=\"0\"/>\n", encoding="utf-8")
+            bundle_rel = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=0,
+                command=["gradlew", ":app:testDebugUnitTest"],
+            )
+
+            self.assertEqual(git(checkout, "show", "-s", "--format=%P", "HEAD^"), remote_source_commit)
+            self.assertIn("test logs: previous offline bundle", git(checkout, "log", "--format=%s", "--all"))
+            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), git(checkout, "rev-parse", "HEAD"))
+            self.assertTrue((checkout / bundle_rel / "run-manifest.json").is_file())
+
     def test_force_adds_ignored_windows_long_build_paths_and_commits_manifest_inventory(self):
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)

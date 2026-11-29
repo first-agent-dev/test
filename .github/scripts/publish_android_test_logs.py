@@ -226,6 +226,25 @@ def should_publish_local_logs(*, platform_name: str | None = None, disabled: boo
     return current_platform == "nt" and not _is_ci() and not disabled
 
 
+def _tracked_worktree_is_clean(root: Path) -> bool:
+    return (
+        _git(root, "diff", "--quiet", check=False).returncode == 0
+        and _git(root, "diff", "--cached", "--quiet", check=False).returncode == 0
+    )
+
+
+def _is_log_only_commit(root: Path, commit_sha: str) -> bool:
+    subject = _git(root, "show", "-s", "--format=%s", commit_sha).stdout.strip()
+    changed_paths = _git(
+        root, "diff-tree", "--no-commit-id", "--name-only", "-r", commit_sha
+    ).stdout.splitlines()
+    return (
+        subject.startswith("test logs: ")
+        and bool(changed_paths)
+        and all(path.startswith(BUNDLE_ROOT.as_posix() + "/") for path in changed_paths)
+    )
+
+
 def _prepare_remote_branch(
     root: Path,
     branch: str,
@@ -245,30 +264,65 @@ def _prepare_remote_branch(
         )
     local_head = _git(root, "rev-parse", "HEAD").stdout.strip()
     remote_head = _git(root, "rev-parse", remote_ref).stdout.strip()
-    if local_head != remote_head:
-        log_only_ahead = False
-        if allow_log_only_ahead and _git(
-            root, "merge-base", "--is-ancestor", remote_ref, "HEAD", check=False
-        ).returncode == 0:
-            commits = _git(root, "rev-list", "--reverse", f"{remote_ref}..HEAD").stdout.splitlines()
-            log_only_ahead = bool(commits)
-            for commit_sha in commits:
-                subject = _git(root, "show", "-s", "--format=%s", commit_sha).stdout.strip()
-                changed_paths = _git(
-                    root, "diff-tree", "--no-commit-id", "--name-only", "-r", commit_sha
-                ).stdout.splitlines()
-                if not subject.startswith("test logs: ") or not changed_paths or any(
-                    not path.startswith(BUNDLE_ROOT.as_posix() + "/") for path in changed_paths
-                ):
-                    log_only_ahead = False
-                    break
-        if not log_only_ahead:
+    if local_head == remote_head:
+        return branch
+
+    local_is_ancestor = _git(
+        root, "merge-base", "--is-ancestor", "HEAD", remote_ref, check=False
+    ).returncode == 0
+    remote_is_ancestor = _git(
+        root, "merge-base", "--is-ancestor", remote_ref, "HEAD", check=False
+    ).returncode == 0
+
+    if local_is_ancestor:
+        # The common case after a user pulls a source/doc commit on another machine.
+        # Fast-forward only with no tracked edits; untracked fresh run bundles are
+        # preserved, and Git itself refuses a path collision rather than overwriting.
+        if not _tracked_worktree_is_clean(root):
             raise LogPublicationError(
-                f"Current HEAD ({local_head[:12]}) differs from origin/{branch} ({remote_head[:12]}). "
-                f"No source commits were pushed; run bundle remains local at {bundle_relative.as_posix()}. "
-                "Synchronize the branch, then publish this existing bundle without rerunning tests."
+                f"origin/{branch} advanced but tracked local changes prevent a safe fast-forward. "
+                f"Run bundle remains at {bundle_relative.as_posix()}; commit or stash source changes, "
+                "then publish this existing bundle without rerunning tests."
             )
-    return branch
+        sync = _git(root, "merge", "--ff-only", remote_ref, check=False)
+        if sync.returncode != 0:
+            detail = sync.stderr.strip() or sync.stdout.strip()
+            raise LogPublicationError(
+                f"Could not safely fast-forward to origin/{branch} ({detail}). "
+                f"Run bundle remains at {bundle_relative.as_posix()}; resolve the path/worktree conflict "
+                "and publish this existing bundle without rerunning tests."
+            )
+        return branch
+
+    local_commits = _git(
+        root, "rev-list", "--reverse", f"{remote_ref}..HEAD"
+    ).stdout.splitlines()
+    only_log_commits = bool(local_commits) and all(
+        _is_log_only_commit(root, commit_sha) for commit_sha in local_commits
+    )
+    if allow_log_only_ahead and only_log_commits and _tracked_worktree_is_clean(root):
+        if remote_is_ancestor:
+            return branch
+        # Both sides moved since the common base. Replay only known log-only commits;
+        # never rebase source commits or force-push. Immutable run paths avoid normal
+        # overlap; if one does conflict, abort and leave the log bundle available.
+        replay = _git(root, "rebase", remote_ref, check=False)
+        if replay.returncode == 0:
+            return branch
+        _git(root, "rebase", "--abort", check=False)
+        detail = replay.stderr.strip() or replay.stdout.strip()
+        raise LogPublicationError(
+            f"Could not replay local log-only commits onto origin/{branch} ({detail}). "
+            f"No source commits were pushed; bundle remains at {bundle_relative.as_posix()}. "
+            "Resolve the log-path conflict and publish this existing bundle without rerunning tests."
+        )
+
+    raise LogPublicationError(
+        f"Local HEAD ({local_head[:12]}) and origin/{branch} ({remote_head[:12]}) have source divergence "
+        "or tracked working-tree changes. No source commits were pushed; "
+        f"run bundle remains at {bundle_relative.as_posix()}. Synchronize safely, then publish this existing bundle "
+        "without rerunning tests."
+    )
 
 
 def _verify_bundle_inventory(root: Path, bundle_relative: Path) -> set[str]:
@@ -393,13 +447,38 @@ def _commit_logs_and_push(root: Path, bundle_relative: Path, message: str) -> No
 
 def _push_current_branch(root: Path, bundle_relative: Path) -> None:
     branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    refspec = f"HEAD:refs/heads/{branch}"
     try:
-        _git(root, "push", "origin", f"HEAD:refs/heads/{branch}")
+        first = _git(root, "push", "origin", refspec, check=False)
     except LogPublicationError as exc:
         raise LogPublicationError(
             f"Log bundle at {bundle_relative.as_posix()} is committed locally, but push failed: {exc}. "
-            "After resolving Git connectivity, push the current branch; do not rerun the tests."
+            "The bundle and local log-only commit are preserved; publish this existing bundle without rerunning tests."
         ) from exc
+    if first.returncode == 0:
+        return
+
+    detail = first.stderr.strip() or first.stdout.strip() or f"exit {first.returncode}"
+    lowered = detail.lower()
+    raced_non_fast_forward = any(
+        marker in lowered for marker in ("non-fast-forward", "fetch first", "stale info", "rejected")
+    )
+    if raced_non_fast_forward:
+        try:
+            _prepare_remote_branch(root, branch, bundle_relative, allow_log_only_ahead=True)
+            _verify_committed_bundle(root, bundle_relative)
+            retry = _git(root, "push", "origin", refspec, check=False)
+            if retry.returncode == 0:
+                return
+            detail = retry.stderr.strip() or retry.stdout.strip() or f"exit {retry.returncode}"
+        except LogPublicationError as exc:
+            detail = str(exc)
+
+    raise LogPublicationError(
+        f"Log bundle at {bundle_relative.as_posix()} is committed locally, but push failed: {detail}. "
+        "The bundle and local log-only commit are preserved; resolve connectivity/branch state and "
+        "publish this existing bundle without rerunning the tests."
+    )
 
 
 def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
@@ -534,9 +613,9 @@ def publish_run_logs(
             "The complete local manifest is retained; recover outputs or adjust safe limits before publishing."
         )
 
-    # Require the checkout to be exactly at the remote tip: the subsequent commit
-    # then contains only this new bundle, not any unrelated local source commits.
-    _prepare_remote_branch(root, branch, bundle_relative)
+    # Synchronize only by safe fast-forward, or replay log-only commits. Source
+    # commits are never pushed by the publisher; this log commit contains one bundle.
+    _prepare_remote_branch(root, branch, bundle_relative, allow_log_only_ahead=True)
     commit_message = f"test logs: {stamp} {source_sha} [skip ci]"
     _commit_logs_and_push(root, bundle_relative, commit_message)
     print(f"Pushed log-only commit to origin/{branch}: {commit_message}")
