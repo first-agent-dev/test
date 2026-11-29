@@ -3,10 +3,13 @@ package dev.firstagent.androidbypass.acceptance
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import io.github.firstagentdev.byezapret.MainActivity
@@ -63,15 +66,17 @@ class DpiProxyAcceptanceTest {
     fun startProxyWithImportedPresetAndCompleteRealSocksRequest() {
         HttpFixture().use { fixture ->
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
                 onView(withId(R.id.strategy_json_input))
                     .perform(replaceText(DpiPresetFixtures.ORDERED_CLI), closeSoftKeyboard())
-                onView(withId(R.id.import_strategy_button)).perform(click())
+                onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
                 onView(withId(R.id.strategy_preview_label))
                     .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
                 assertTrue(
                     "Imported preset must become active only after native dry validation",
                     awaitStatusContains(scenario, R.id.active_strategy_label, DpiPresetFixtures.REVISION, 8_000),
                 )
+                pressBack()
 
                 onView(withId(R.id.start_proxy_button)).perform(click())
                 assertTrue(

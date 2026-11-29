@@ -1,17 +1,22 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import org.hamcrest.Matchers.containsString
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -19,18 +24,51 @@ import org.junit.runner.RunWith
 class DpiConfigAcceptanceTest {
     @Test
     fun rejectMalformedCliLineAndKeepLastGood() {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.getSharedPreferences("byedpi.configuration", android.content.Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        val testSeam = context.getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)
+        testSeam.edit().clear().putString("fault", "last-good-persist").commit()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             onView(withId(R.id.active_strategy_label))
                 .check(matches(withText(R.string.active_strategy_default)))
 
             onView(withId(R.id.strategy_json_input))
-                .perform(replaceText("-s banana"), closeSoftKeyboard())
-            onView(withId(R.id.import_strategy_button)).perform(click())
+                .perform(replaceText("-s 2"), closeSoftKeyboard())
+            onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
+            assertTrue("The persist-failure path must surface its error", awaitError(scenario, "Не удалось сохранить активную конфигурацию"))
+            onView(withId(R.id.validation_error))
+                .check(matches(withText(R.string.last_good_persist_failed)))
+            onView(withId(R.id.active_strategy_label))
+                .check(matches(withText(R.string.active_strategy_default)))
+            assertTrue(
+                "Failed persistence must not partially write last-good arguments",
+                context.getSharedPreferences("byedpi.configuration", android.content.Context.MODE_PRIVATE)
+                    .getStringSet("last_good_arguments", null).isNullOrEmpty(),
+            )
 
+            testSeam.edit().clear().commit()
+            onView(withId(R.id.strategy_json_input))
+                .perform(replaceText("-s banana"), closeSoftKeyboard())
+            onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
             onView(withId(R.id.validation_error))
                 .check(matches(withText(containsString("отклонена"))))
             onView(withId(R.id.active_strategy_label))
                 .check(matches(withText(R.string.active_strategy_default)))
         }
+    }
+
+    private fun awaitError(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
+        val deadline = System.nanoTime() + 8_000_000_000L
+        while (System.nanoTime() < deadline) {
+            var current = ""
+            scenario.onActivity { activity ->
+                current = activity.findViewById<TextView>(R.id.validation_error).text.toString()
+            }
+            if (expected in current) return true
+            Thread.sleep(50)
+        }
+        return false
     }
 }

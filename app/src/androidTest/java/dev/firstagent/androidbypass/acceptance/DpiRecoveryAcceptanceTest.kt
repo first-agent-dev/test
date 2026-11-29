@@ -9,10 +9,12 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -23,6 +25,7 @@ import io.github.firstagentdev.byezapret.R
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import org.json.JSONArray
 import org.hamcrest.Matchers.not
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,6 +74,8 @@ class DpiRecoveryAcceptanceTest {
 
             // Simulate abrupt app-process death while a candidate is temporarily active.
             openSettingsAndEnterDraft()
+            onView(withId(R.id.candidate_window_seconds)).perform(replaceText("45"), closeSoftKeyboard())
+            onView(withId(R.id.recovery_target_seconds)).perform(replaceText("33"), closeSoftKeyboard())
             setCandidateWindow(context, 60_000)
             startCandidate()
             assertTrue("Process-recreation case requires a live temporary candidate", awaitText("Временно запущен кандидат"))
@@ -78,6 +83,8 @@ class DpiRecoveryAcceptanceTest {
                 .executeShellCommand("am force-stop ${context.packageName}")
             runCatching { scenario.close() }
             scenario = ActivityScenario.launch(MainActivity::class.java)
+            onView(withId(R.id.candidate_window_seconds)).check(matches(withText("45")))
+            onView(withId(R.id.recovery_target_seconds)).check(matches(withText("33")))
             assertRestored(
                 scenario,
                 context,
@@ -94,6 +101,18 @@ class DpiRecoveryAcceptanceTest {
             onView(withContentDescription("Я проверил: сработало")).perform(click())
             assertTrue("Failed recovery must be surfaced, not reported as restored", awaitText("Не удалось восстановить предыдущую конфигурацию"))
             assertTrue("Recovery failure must expose an explicit retry", awaitText("Повторить восстановление"))
+            clearFaults(context)
+            onView(withContentDescription("Повторить восстановление")).perform(click())
+            assertRestored(scenario, context, baseline)
+
+            // A restored runtime is not fully terminal until its recovery journal is cleared.
+            openSettingsAndEnterDraft()
+            setFault(context, FAULT_JOURNAL_CLEAR)
+            startCandidate()
+            assertTrue("Journal-clear case requires a live candidate", awaitText("Временно запущен кандидат"))
+            onView(withContentDescription("Я проверил: сработало")).perform(click())
+            assertTrue("Journal-clear failure must remain visible and actionable", awaitText("не удалось очистить журнал"))
+            assertTrue("Journal-clear failure must offer a safe retry", awaitText("Повторить восстановление"))
             clearFaults(context)
             onView(withContentDescription("Повторить восстановление")).perform(click())
             assertRestored(scenario, context, baseline)
@@ -118,6 +137,7 @@ class DpiRecoveryAcceptanceTest {
             try {
                 val baseline = startBaselineProxy(scenario, context)
                 openSettingsAndEnterDraft()
+                onView(withId(R.id.recovery_target_seconds)).perform(replaceText("1"), closeSoftKeyboard())
                 setFault(context, FAULT_HOLD_RECOVERY)
                 startCandidate()
                 assertTrue("Candidate must reach the active phase", awaitText("Временно запущен кандидат"))
@@ -127,6 +147,7 @@ class DpiRecoveryAcceptanceTest {
                 onView(withId(R.id.import_strategy_button)).check(matches(not(isEnabled())))
                 onView(withContentDescription("Я проверил: сработало")).perform(click())
                 assertTrue("Recovery hold must expose the in-progress phase", awaitText("Восстановление предыдущей конфигурации"))
+                assertTrue("Exceeding the recovery target must be visible without aborting recovery", awaitText("целевой срок", 4_000))
 
                 onView(withContentDescription("Проверить кандидата")).check(matches(not(isEnabled())))
                 onView(withId(R.id.strategy_json_input)).check(matches(not(isEnabled())))
@@ -153,17 +174,37 @@ class DpiRecoveryAcceptanceTest {
         openSettingsAndEnterDraft()
         onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 2"), closeSoftKeyboard())
         onView(withId(R.id.hostlist_input)).perform(replaceText("baseline.example"), closeSoftKeyboard())
-        onView(withId(R.id.import_strategy_button)).perform(click())
+        onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
         assertTrue("Baseline configuration must become explicit last-good", awaitActiveLabel(scenario, "hostlist 1 domain(s)"))
+        val initialLabel = readActiveLabel(scenario)
+        val initialLastGood = readLastGoodArguments(context)
+        assertTrue("A last-good configuration must be persisted before candidate testing", initialLastGood.isNotEmpty())
         pressBack()
-        val baseline = Baseline(
-            activeLabel = readActiveLabel(scenario),
-            persistedArguments = readLastGoodArguments(context),
-        )
-        assertTrue("A last-good configuration must be persisted before candidate testing", baseline.persistedArguments.isNotEmpty())
         onView(withId(R.id.start_proxy_button)).perform(click())
         assertTrue("Baseline Proxy must complete a loopback SOCKS5 greeting", awaitSocks5Greeting())
         assertTrue("Baseline Proxy must report READY", awaitText("готов"))
+        val runningArguments = readRuntimeArguments(context)
+        assertTrue("The actual running argv snapshot must be durable", runningArguments.isNotEmpty())
+
+        // Explicit Import can change last-good without silently replacing the already-running Proxy.
+        onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
+        onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 4"), closeSoftKeyboard())
+        onView(withId(R.id.hostlist_input)).perform(replaceText("next-start.example"), closeSoftKeyboard())
+        onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
+        assertTrue("Explicit Import must replace persisted last-good argv", awaitLastGoodArgumentsChange(context, initialLastGood))
+        val baseline = Baseline(
+            activeLabel = readActiveLabel(scenario),
+            persistedArguments = readLastGoodArguments(context),
+            runtimeArguments = runningArguments,
+        )
+        assertTrue("The persisted last-good must be stored", baseline.persistedArguments.isNotEmpty())
+        assertTrue(
+            "Runtime and last-good snapshots must be tracked independently",
+            baseline.runtimeArguments.toSet() != baseline.persistedArguments,
+        )
+        assertEquals("Import must not replace the actual running argv", runningArguments, readRuntimeArguments(context))
+        pressBack()
+        assertTrue("Importing another last-good must not interrupt the running Proxy", awaitSocks5Greeting())
         return baseline
     }
 
@@ -174,7 +215,7 @@ class DpiRecoveryAcceptanceTest {
     }
 
     private fun startCandidate() {
-        onView(withContentDescription("Проверить кандидата")).perform(click())
+        onView(withContentDescription("Проверить кандидата")).perform(scrollTo(), click())
     }
 
     private fun assertRestored(
@@ -185,8 +226,11 @@ class DpiRecoveryAcceptanceTest {
     ) {
         assertTrue(
             "Every terminal path must reach a positive recovery-complete state before cleanup/exit",
-            awaitText(terminalMarker, 12_000),
+            awaitText("Предыдущая конфигурация восстановлена", 12_000),
         )
+        if (terminalMarker != "Предыдущая конфигурация восстановлена") {
+            assertTrue("Interrupted-candidate recovery must report its restart outcome", awaitText(terminalMarker, 4_000))
+        }
         // Recovery returns to the main contour screen; the user can reopen settings afterward.
         pressBack()
         assertEquals("Every terminal path must retain the persisted last-good label", baseline.activeLabel, readActiveLabel(scenario))
@@ -194,6 +238,11 @@ class DpiRecoveryAcceptanceTest {
             "Every terminal path, including process death, must preserve the stored last-good arguments",
             baseline.persistedArguments,
             readLastGoodArguments(context),
+        )
+        assertEquals(
+            "Recovery must restore the actual pre-candidate runtime argv, not merely current last-good",
+            baseline.runtimeArguments,
+            readRuntimeArguments(context),
         )
         assertTrue("Every running-baseline terminal path must restore the prior SOCKS listener", awaitSocks5Greeting())
         assertTrue("Recovery must finish in a truthful READY state", awaitText("готов"))
@@ -213,6 +262,15 @@ class DpiRecoveryAcceptanceTest {
         return false
     }
 
+    private fun awaitLastGoodArgumentsChange(context: Context, previous: Set<String>): Boolean {
+        val deadline = System.nanoTime() + 8_000_000_000L
+        while (System.nanoTime() < deadline) {
+            if (readLastGoodArguments(context) != previous) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
     private fun awaitActiveLabel(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
         val deadline = System.nanoTime() + 8_000_000_000L
         while (System.nanoTime() < deadline) {
@@ -227,6 +285,13 @@ class DpiRecoveryAcceptanceTest {
             .getStringSet(KEY_LAST_GOOD_ARGUMENTS, mutableSetOf())
             .orEmpty()
             .toSet()
+    }
+
+    private fun readRuntimeArguments(context: Context): List<String> {
+        val encoded = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_RUNTIME_ARGUMENTS_JSON, null) ?: return emptyList()
+        val values = JSONArray(encoded)
+        return List(values.length()) { index -> values.getString(index) }
     }
 
     private fun readActiveLabel(scenario: ActivityScenario<MainActivity>): String {
@@ -288,16 +353,19 @@ class DpiRecoveryAcceptanceTest {
     private data class Baseline(
         val activeLabel: String,
         val persistedArguments: Set<String>,
+        val runtimeArguments: List<String>,
     )
 
     private companion object {
         const val CONFIG_PREFS = "byedpi.configuration"
         const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
+        const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
         const val KEY_CANDIDATE_WINDOW_MS = "candidate_window_ms"
         const val FAULT_CANDIDATE_START = "candidate-start"
         const val FAULT_RECOVERY_START = "recovery-start"
         const val FAULT_HOLD_RECOVERY = "hold-recovery"
+        const val FAULT_JOURNAL_CLEAR = "journal-clear"
     }
 }

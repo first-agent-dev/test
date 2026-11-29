@@ -6,7 +6,9 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,6 +28,7 @@ class DpiPresetAcceptanceTest {
     @Test
     fun importBoundedCommunityLineAndShowTypedGroups() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             submit(DpiPresetFixtures.BOUNDED_GROUPED_CLI)
             assertTrue(
                 "Typed preset must become active only after native dry validation",
@@ -62,6 +65,7 @@ class DpiPresetAcceptanceTest {
     @Test
     fun importPresetAndNativeDryValidateWithoutStartingListener() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             submit(DpiPresetFixtures.ORDERED_CLI)
             assertTrue(
                 "Imported preset must be activated only after pinned native validation",
@@ -78,6 +82,7 @@ class DpiPresetAcceptanceTest {
     @Test
     fun rejectIpSetAndUnknownFlagsWithoutChangingActivePreset() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             submit(DpiPresetFixtures.ORDERED_CLI)
             assertTrue(
                 "Accepted preset must become active after native dry validation",
@@ -125,7 +130,7 @@ class DpiPresetAcceptanceTest {
     private fun submit(cliLine: String) {
         onView(withId(R.id.strategy_json_input))
             .perform(replaceText(cliLine), closeSoftKeyboard())
-        onView(withId(R.id.import_strategy_button)).perform(click())
+        onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
     }
 
     private fun isListenerClosed(): Boolean {

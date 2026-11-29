@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.content.Context
 import android.os.ResultReceiver
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
@@ -8,6 +9,7 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -34,19 +36,20 @@ class DpiDataAcceptanceTest {
     @Test
     fun composeDomainsAndRejectUnsupportedEntries() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 3"), closeSoftKeyboard())
             onView(withId(R.id.hostlist_input)).perform(
                 replaceText("Example.COM\nBÜCHER.example\nexample.com"),
                 closeSoftKeyboard(),
             )
-            onView(withId(R.id.import_strategy_button)).perform(click())
+            onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
             assertTrue("Native validation must accept the typed domain composition", awaitActiveLabel(scenario, "hostlist 2 domain(s)"))
             onView(withId(R.id.active_strategy_label)).check(matches(withText(containsString("hostlist 2 domain(s)"))))
 
             val priorLabel = readActiveLabel(scenario)
             listOf("example.com/24", "192.168.1.1", "https://example.com", "bad_label.example").forEach { invalid ->
                 onView(withId(R.id.hostlist_input)).perform(replaceText(invalid), closeSoftKeyboard())
-                onView(withId(R.id.import_strategy_button)).perform(click())
+                onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
                 onView(withId(R.id.validation_error)).check(matches(withText(containsString("Некорректный домен"))))
                 assertTrue("Rejected hostlist must not replace the last-good configuration", readActiveLabel(scenario) == priorLabel)
             }
@@ -61,11 +64,20 @@ class DpiDataAcceptanceTest {
      */
     @Test
     fun manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             try {
+                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
+                onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 2"), closeSoftKeyboard())
+                onView(withId(R.id.hostlist_input)).perform(replaceText("baseline.example"), closeSoftKeyboard())
+                onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
+                assertTrue("Explicit baseline Import must persist the typed configuration", awaitActiveLabel(scenario, "hostlist 1 domain(s)"))
+                val baselineLabel = readActiveLabel(scenario)
+                val baselineArguments = readLastGoodArguments(context)
+                assertTrue("Manual reports need a persisted last-good baseline", baselineArguments.isNotEmpty())
+                pressBack()
                 onView(withId(R.id.start_proxy_button)).perform(click())
                 assertTrue("Baseline Proxy must reach a real SOCKS5 greeting", awaitSocks5Greeting())
-                val baselineLabel = readActiveLabel(scenario)
 
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
                 onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 3"), closeSoftKeyboard())
@@ -83,6 +95,7 @@ class DpiDataAcceptanceTest {
                 assertNoMeasuredOrYoutubeClaims()
                 pressBack()
                 assertEquals("A manual success report must not promote the draft", baselineLabel, readActiveLabel(scenario))
+                assertEquals("Manual success must preserve persisted last-good argv", baselineArguments, readLastGoodArguments(context))
                 assertTrue("Manual success must restore the prior SOCKS runtime", awaitSocks5Greeting())
 
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
@@ -98,6 +111,7 @@ class DpiDataAcceptanceTest {
                 assertNoMeasuredOrYoutubeClaims()
                 pressBack()
                 assertEquals("A manual no-success report must not promote the draft", baselineLabel, readActiveLabel(scenario))
+                assertEquals("Manual no-success must preserve persisted last-good argv", baselineArguments, readLastGoodArguments(context))
                 assertTrue("Manual no-success must restore the prior SOCKS runtime", awaitSocks5Greeting())
             } finally {
                 // Cleanup is deliberately independent of the candidate/settings UI path.
@@ -116,7 +130,7 @@ class DpiDataAcceptanceTest {
         outcomeAction: String,
         expectedReportedState: String,
     ) {
-        onView(withContentDescription(startAction)).perform(click())
+        onView(withContentDescription(startAction)).perform(scrollTo(), click())
         assertTrue(
             "Candidate must be reported as temporarily active before the user responds",
             awaitVisibleSemantic("Временно запущен кандидат"),
@@ -202,6 +216,12 @@ class DpiDataAcceptanceTest {
         }
         return result
     }
+
+    private fun readLastGoodArguments(context: Context): Set<String> =
+        context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
+            .getStringSet("last_good_arguments", emptySet())
+            .orEmpty()
+            .toSet()
 
     private fun isListenerClosed(): Boolean = try {
         Socket().use { it.connect(InetSocketAddress("127.0.0.1", 1080), 150) }
