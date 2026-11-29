@@ -245,4 +245,10 @@ eval "set -- $(
         tr '\n' ' '
     )" '"$@"'
 
-exec "$JAVACMD" "$@"
+if command -v python3 >/dev/null 2>&1; then
+    exec python3 "$APP_HOME/.github/scripts/run_gradle_with_logs.py" -- "$JAVACMD" "$@"
+elif command -v python >/dev/null 2>&1; then
+    exec python "$APP_HOME/.github/scripts/run_gradle_with_logs.py" -- "$JAVACMD" "$@"
+else
+    exec "$JAVACMD" "$@"
+fi

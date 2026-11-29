@@ -122,6 +122,9 @@ def run_full_gate(args: argparse.Namespace) -> int:
             env = os.environ.copy()
             env["ANDROID_ADB"] = _windows_friendly_path(args.adb)
             env["GATE_PYTHON"] = _windows_friendly_path(sys.executable)
+            # This orchestrator publishes one immutable bundle after the entire gate;
+            # suppress per-Gradle wrapper publication from its nested commands.
+            env["GRADLE_AUTO_LOG_PUBLISH"] = "0"
             command = [bash, GATE_SCRIPT]
             gate_status = _stream_gate(command, env)
 

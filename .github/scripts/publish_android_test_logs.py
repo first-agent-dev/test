@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Snapshot a completed local Android test run and push only its log bundle.
+"""Snapshot a completed local test run and push only its log bundle.
 
-The local Windows acceptance runner calls this after test cleanup. CI is deliberately
-excluded: hosted jobs continue to use their normal artifact upload, and this helper
-never pushes source changes or force-updates a branch.
+Local Gradle wrappers and higher-level acceptance runners call this after test
+cleanup. CI is deliberately excluded: hosted jobs use their normal artifact upload,
+and this helper never pushes source changes or force-updates a branch.
 """
 from __future__ import annotations
 

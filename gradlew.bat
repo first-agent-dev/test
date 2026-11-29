@@ -72,10 +72,18 @@ echo location of your Java installation. 1>&2
 
 
 
-@rem Execute gradlew
-@rem endlocal doesn't take effect until after the line is parsed and variables are expanded
-@rem which allows us to clear the local environment before executing the java command
+@rem Execute gradlew through the local log publisher when Python is available.
+@rem CI and the full-gate runner opt out inside run_gradle_with_logs.py.
+where python >NUL 2>&1
+if %ERRORLEVEL% equ 0 goto executeWithLogPublisher
+
+@rem Keep the standard Gradle behavior when Python is not installed.
 endlocal & "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
+
+goto :eof
+
+:executeWithLogPublisher
+endlocal & python "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
 
 :exitWithErrorLevel
 @rem Use "%COMSPEC%" /c exit to allow operators to work properly in scripts
