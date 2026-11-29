@@ -28,7 +28,7 @@ class I02RcReleaseReadinessTest(unittest.TestCase):
             ready_plan = ready_plan.replace(f"- [ ] {step_id}:", f"- [x] {step_id}:")
         selectors = [
             "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
-            "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#httpProbeCannotClaimYoutubePlayback",
+            "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
             "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath",
             "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes",
         ]

@@ -27,6 +27,8 @@ readonly Q29_DIAGNOSTIC_SELECTORS=(
 )
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly ADB_EXECUTABLE="${ANDROID_ADB:-adb}"
+readonly GATE_PYTHON="${GATE_PYTHON:-$(command -v python3 || command -v python)}"
 readonly REPOSITORY_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 if command -v gradle >/dev/null 2>&1; then
   readonly GRADLE_EXECUTABLE="$(command -v gradle)"
@@ -64,9 +66,9 @@ fi
 
 mkdir -p "$(dirname "$LOGCAT_FILE")"
 rm -f "$VPN_FIXTURE_READY"
-adb -s "${ANDROID_SERIAL:-emulator-5554}" logcat -b main -b system -b crash -v brief > "$LOGCAT_FILE" 2>&1 &
+"$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" logcat -b main -b system -b crash -v brief > "$LOGCAT_FILE" 2>&1 &
 logcat_pid=$!
-python3 "$REPOSITORY_ROOT/.github/scripts/vpn_http_fixture.py" --ready-file "$VPN_FIXTURE_READY" > "$VPN_FIXTURE_LOG" 2>&1 &
+"$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/vpn_http_fixture.py" --ready-file "$VPN_FIXTURE_READY" > "$VPN_FIXTURE_LOG" 2>&1 &
 vpn_fixture_pid=$!
 cleanup() {
   local status=$?
@@ -111,9 +113,9 @@ fi
 capture_emulator_fixture_network_diagnostics() {
   local serial="${ANDROID_SERIAL:-emulator-5554}"
   local route tcp_status tcp_output
-  route=$(timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell ip route get 10.0.2.2 2>&1 || true)
+  route=$(timeout --signal=TERM --kill-after=2s 10s "$ADB_EXECUTABLE" -s "$serial" shell ip route get 10.0.2.2 2>&1 || true)
   set +e
-  tcp_output=$(timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell 'toybox nc -w 3 10.0.2.2 18080' </dev/null 2>&1)
+  tcp_output=$(timeout --signal=TERM --kill-after=2s 10s "$ADB_EXECUTABLE" -s "$serial" shell 'toybox nc -w 3 10.0.2.2 18080' </dev/null 2>&1)
   tcp_status=$?
   set -e
   printf 'Emulator shell route to fixture host: %s\n' "${route:-<no route output>}"
@@ -130,17 +132,17 @@ capture_resource_pressure_diagnostics() {
   {
     printf '%s\n' 'Bounded emulator ANR and CPU/memory/I/O pressure snapshot after instrumentation'
     printf '\n%s\n' '--- dumpsys activity lastanr ---'
-    timeout --signal=TERM --kill-after=2s 15s adb -s "$serial" shell dumpsys activity lastanr 2>&1 | tail -n 100 || true
+    timeout --signal=TERM --kill-after=2s 15s "$ADB_EXECUTABLE" -s "$serial" shell dumpsys activity lastanr 2>&1 | tail -n 100 || true
     printf '\n%s\n' '--- /proc/pressure/cpu ---'
-    timeout --signal=TERM --kill-after=2s 5s adb -s "$serial" shell cat /proc/pressure/cpu 2>&1 | head -n 20 || true
+    timeout --signal=TERM --kill-after=2s 5s "$ADB_EXECUTABLE" -s "$serial" shell cat /proc/pressure/cpu 2>&1 | head -n 20 || true
     printf '\n%s\n' '--- /proc/pressure/memory ---'
-    timeout --signal=TERM --kill-after=2s 5s adb -s "$serial" shell cat /proc/pressure/memory 2>&1 | head -n 20 || true
+    timeout --signal=TERM --kill-after=2s 5s "$ADB_EXECUTABLE" -s "$serial" shell cat /proc/pressure/memory 2>&1 | head -n 20 || true
     printf '\n%s\n' '--- /proc/pressure/io ---'
-    timeout --signal=TERM --kill-after=2s 5s adb -s "$serial" shell cat /proc/pressure/io 2>&1 | head -n 20 || true
+    timeout --signal=TERM --kill-after=2s 5s "$ADB_EXECUTABLE" -s "$serial" shell cat /proc/pressure/io 2>&1 | head -n 20 || true
     printf '\n%s\n' '--- dumpsys cpuinfo ---'
-    timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell dumpsys cpuinfo 2>&1 | head -n 80 || true
+    timeout --signal=TERM --kill-after=2s 10s "$ADB_EXECUTABLE" -s "$serial" shell dumpsys cpuinfo 2>&1 | head -n 80 || true
     printf '\n%s\n' '--- top snapshot ---'
-    timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell top -b -n 1 2>&1 | head -n 80 || true
+    timeout --signal=TERM --kill-after=2s 10s "$ADB_EXECUTABLE" -s "$serial" shell top -b -n 1 2>&1 | head -n 80 || true
   } | tee "$output"
 }
 
@@ -151,15 +153,15 @@ capture_window_focus_diagnostics() {
   {
     printf '%s\n' 'Android activity/window focus snapshot before emulator teardown'
     printf '\n%s\n' '--- dumpsys window (focus/window state) ---'
-    timeout --signal=TERM --kill-after=2s 15s adb -s "$serial" shell dumpsys window 2>&1 \
+    timeout --signal=TERM --kill-after=2s 15s "$ADB_EXECUTABLE" -s "$serial" shell dumpsys window 2>&1 \
       | grep -Ei -C 2 'mCurrentFocus|mFocusedApp|focusedWindow|focus.*window|window.*focus|isInteractive|screenState' \
       | tail -n 100 || true
     printf '\n%s\n' '--- dumpsys activity activities (resumed/top activity) ---'
-    timeout --signal=TERM --kill-after=2s 15s adb -s "$serial" shell dumpsys activity activities 2>&1 \
+    timeout --signal=TERM --kill-after=2s 15s "$ADB_EXECUTABLE" -s "$serial" shell dumpsys activity activities 2>&1 \
       | grep -Ei -C 2 'mResumedActivity|topResumedActivity|ResumedActivity|Resumed:' \
       | tail -n 80 || true
     printf '\n%s\n' '--- dumpsys input (focused input window) ---'
-    timeout --signal=TERM --kill-after=2s 15s adb -s "$serial" shell dumpsys input 2>&1 \
+    timeout --signal=TERM --kill-after=2s 15s "$ADB_EXECUTABLE" -s "$serial" shell dumpsys input 2>&1 \
       | grep -Ei -C 2 'FocusedWindow|focused window|focusedApplication|mFocused' \
       | tail -n 80 || true
   } | tee "$output"
@@ -174,7 +176,7 @@ if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :
 else
   gradle_status=$?
   cat "$GRADLE_LOG_FILE"
-  python3 "$REPOSITORY_ROOT/.github/scripts/summarize_gradle_failure.py" "$GRADLE_LOG_FILE"
+  "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_gradle_failure.py" "$GRADLE_LOG_FILE"
 fi
 command_seconds=$((SECONDS - test_started_at))
 printf 'connectedDebugAndroidTest command wall time: %ss\n' "$command_seconds"

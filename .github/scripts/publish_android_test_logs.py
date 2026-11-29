@@ -29,8 +29,10 @@ SOURCE_ROOTS = (
     Path("app/build/reports/tests"),
 )
 LOG_SUFFIXES = {".log", ".txt", ".xml", ".json", ".html", ".pb", ".png"}
-MAX_FILE_BYTES = 8 * 1024 * 1024
-MAX_BUNDLE_BYTES = 24 * 1024 * 1024
+# The full I02 gate includes raw logcat plus per-phase mutation diagnostics.
+# Keep the combined publish below the workspace's 128 MiB patchset ceiling.
+MAX_FILE_BYTES = 64 * 1024 * 1024
+MAX_BUNDLE_BYTES = 100 * 1024 * 1024
 
 _URL_QUERY = re.compile(r"(?P<url>https?://[^\s\"'<>?#]+)\?[^\s\"'<>#]*", re.IGNORECASE)
 _HEADER_SECRET = re.compile(
