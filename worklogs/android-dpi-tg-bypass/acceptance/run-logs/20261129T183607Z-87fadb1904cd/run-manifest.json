@@ -1,0 +1,106 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-11-29T18:36:01.111089+00:00",
+  "finished_at_utc": "2026-11-29T18:36:08.493360+00:00",
+  "source_commit": "87fadb1904cd",
+  "branch": "arena/9e712e7e-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest/index.html",
+      "size_bytes": 2719,
+      "sha256": "8b3308e41140d8e3d11ea0a951e4c0eeb6c88977889b6ce2ee681b140fc1022d"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest/index.html",
+      "size_bytes": 4545,
+      "sha256": "27a75ca7a739353ce58650f392b77f3d9d9820765622d8f1005bbaa884d5c6d0"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ByedpiConfigurationTest/index.html",
+      "size_bytes": 3374,
+      "sha256": "952cfa4b021f294076123e22834c30170867b2e56f993705829f97c4a7d17439"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest/index.html",
+      "size_bytes": 3691,
+      "sha256": "7cb981a4712e2eab36e353ee2074a40a9e2c5f5c6c768a8f85f6b5c8cf03ef25"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest/index.html",
+      "size_bytes": 3076,
+      "sha256": "12295ada7f64b032adf922603fdfcadfc75bd87a7d6373af0d479ffd465371af"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.HevVpnConfigTest/index.html",
+      "size_bytes": 3060,
+      "sha256": "03d9c2a2ccc561a4d9e0e9768b33f95b958d1f5fdea23e858357645b8c583d54"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/index.html",
+      "size_bytes": 4403,
+      "sha256": "6af73619cb9cd552636d85fca83ffe3447270d2025ff814b01d3df1db140f56e"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/output-events.bin",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/results-generic.bin",
+      "size_bytes": 3827,
+      "sha256": "21f6e29ea09b06b05d2753c8f01322a168c0bb64b47e7a99f7ef72231fec35c2"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.xml",
+      "size_bytes": 508,
+      "sha256": "75e91214b1553de3b11db29fc47bb29436ccc69a7908c3f0a5d785e1300209f9"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.xml",
+      "size_bytes": 1477,
+      "sha256": "46a7626a404e7cc506532d384b4345630eebef49b00530690259f29f9e74552b"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ByedpiConfigurationTest.xml",
+      "size_bytes": 859,
+      "sha256": "ee2d80995aabe17690d8e23ea489113fb6205551bf1695c7bca4b64708bbe1ac"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.xml",
+      "size_bytes": 1012,
+      "sha256": "70b2d72a54177994d9d52f43f0bdc67057c46da37ca26be6f3dd3f22b5c265bd"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest.xml",
+      "size_bytes": 700,
+      "sha256": "f64a8402fa9c07105f89696751474e23370c7cfea64abb1572469e554d163194"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.HevVpnConfigTest.xml",
+      "size_bytes": 680,
+      "sha256": "2c9ab14678d2c5737295445138b0d4995f934c5aa752b97cb4c5bc6d5e9976aa"
+    },
+    {
+      "path": "artifacts/gradle-console/20261129T183601-4024.log",
+      "size_bytes": 1679,
+      "sha256": "23cf5b9d005462aacfe0a0219275fa494482cbebe0b63b44d2c8431a086d446b"
+    }
+  ],
+  "omitted": []
+}
