@@ -1,12 +1,15 @@
 package io.github.firstagentdev.byezapret
 
 import java.net.IDN
+import java.util.Collections
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Parsed, app-owned domain-only input; values are never interpreted as paths or CLI text. */
-internal data class ByedpiHostlist private constructor(val domains: List<String>) {
+internal class ByedpiHostlist private constructor(domains: List<String>) {
+    val domains: List<String> = Collections.unmodifiableList(domains.toList())
+
     fun toNativeArgv(): List<String> = if (domains.isEmpty()) {
         emptyList()
     } else {

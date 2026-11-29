@@ -5,6 +5,7 @@ import io.github.firstagentdev.byezapret.HostlistResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class ByedpiHostlistTest {
@@ -16,6 +17,25 @@ class ByedpiHostlistTest {
         val hostlist = (result as HostlistResult.Accepted).hostlist
         assertEquals(listOf("example.com", "xn--bcher-kva.example"), hostlist.domains)
         assertEquals(listOf("--hosts", ":example.com\nxn--bcher-kva.example"), hostlist.toNativeArgv())
+    }
+
+    @Test
+    fun parsedDomainsAreImmutableAndCannotBeRebuiltThroughGeneratedCopy() {
+        val hostlist = (ByedpiHostlist.parse("good.example") as HostlistResult.Accepted).hostlist
+        assertFalse(
+            "Validated hostlists must not expose a generated data-class copy constructor",
+            ByedpiHostlist::class.java.declaredMethods.any { it.name == "copy" },
+        )
+
+        try {
+            @Suppress("UNCHECKED_CAST")
+            (hostlist.domains as MutableList<String>).add("not a valid domain")
+            fail("Parsed hostlist domains must reject mutation")
+        } catch (_: UnsupportedOperationException) {
+            // The backing list is immutable even when viewed through Java/Kotlin casts.
+        }
+        assertEquals(listOf("good.example"), hostlist.domains)
+        assertEquals(listOf("--hosts", ":good.example"), hostlist.toNativeArgv())
     }
 
     @Test
