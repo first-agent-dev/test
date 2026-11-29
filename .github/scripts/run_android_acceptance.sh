@@ -19,6 +19,10 @@ readonly FULL_TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats'
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn'
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke'
+  'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries'
+  'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback'
+  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath'
+  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes'
 )
 readonly Q29_DIAGNOSTIC_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName'
@@ -45,7 +49,7 @@ readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 case "$TEST_PROFILE" in
   full)
     selected_selectors=("${FULL_TEST_SELECTORS[@]}")
-    profile_description="FULL acceptance gate: all 14 required selectors."
+    profile_description="FULL acceptance gate: all 18 required selectors."
     ;;
   q29-diagnostic)
     selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")

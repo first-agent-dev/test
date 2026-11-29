@@ -15,12 +15,11 @@ class I02RcReleaseReadinessTest(unittest.TestCase):
         self.runner = RUNNER_PATH.read_text(encoding="utf-8")
         self.summarizer = SUMMARIZER_PATH.read_text(encoding="utf-8")
 
-    def test_current_i02_plan_fails_closed_while_slice_three_and_selectors_are_open(self):
+    def test_current_i02_plan_fails_closed_while_implementation_step_is_open(self):
         errors = release_readiness_errors(self.plan, self.runner, self.summarizer)
         self.assertTrue(errors)
         self.assertTrue(any("STEP-I02-3.1 is not marked complete" in error for error in errors))
-        self.assertTrue(any("TEST-I02-3.1 selector is absent" in error for error in errors))
-        self.assertTrue(any("TEST-I02-3.4 selector is absent" in error for error in errors))
+        self.assertFalse(any("selector is absent" in error for error in errors))
 
     def test_complete_plan_and_runner_pass(self):
         ready_plan = self.plan

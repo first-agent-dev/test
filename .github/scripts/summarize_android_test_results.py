@@ -24,6 +24,10 @@ FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "preflightTestPackageUidReachesFixtureWithoutVpn"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnExcludeTelegramAndRelayAndRevoke"),
+    ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "composeDomainsAndRejectUnsupportedEntries"),
+    ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback"),
+    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "restorePriorStateOnEveryTerminalPath"),
+    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "blockNextCandidateUntilRecoveryCompletes"),
 }
 DIAGNOSTIC_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
@@ -34,7 +38,7 @@ DIAGNOSTIC_EXPECTED = {
 
 def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
     if profile == "full":
-        return FULL_EXPECTED, "FULL acceptance gate: all 14 required selectors."
+        return FULL_EXPECTED, "FULL acceptance gate: all 18 required selectors."
     if profile == "q29-diagnostic":
         return DIAGNOSTIC_EXPECTED, (
             "NON-GATING Q29 focused diagnostic: exactly 3 selectors; not Android acceptance, "

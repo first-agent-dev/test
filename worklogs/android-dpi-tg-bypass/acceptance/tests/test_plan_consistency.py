@@ -382,6 +382,10 @@ class PlanConsistency(unittest.TestCase):
             "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke",
+            "DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
+            "DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
+            "DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath",
+            "DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes",
         )
         full_selector_block = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
         actual_methods = re.findall(
@@ -390,7 +394,16 @@ class PlanConsistency(unittest.TestCase):
             re.MULTILINE,
         )
         self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 14)
+        self.assertEqual(len(actual_methods), 18)
+        android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
+        for selector in actual_methods:
+            class_name, method_name = selector.split("#", 1)
+            source = (android_test_root / f"{class_name}.kt").read_text(encoding="utf-8")
+            self.assertRegex(
+                source,
+                rf"\bfun\s+{re.escape(method_name)}\s*\(",
+                f"selector method missing from {class_name}.kt: {method_name}",
+            )
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:
             class_name, method_name = method.split("#", 1)

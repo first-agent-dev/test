@@ -1,21 +1,30 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.os.ResultReceiver
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import org.hamcrest.Matchers.containsString
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +52,138 @@ class DpiDataAcceptanceTest {
             }
             assertTrue("Import preview must not start the engine listener", isListenerClosed())
         }
+    }
+
+    /**
+     * CT-I02-S3.1 / TEST-I02-3.2 / INV4 + Q34/Q35.
+     * Accessibility descriptions are the stable semantic seam; implementation may choose
+     * any button layout/copy while preserving these user-facing actions and result meanings.
+     */
+    @Test
+    fun manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            try {
+                onView(withId(R.id.start_proxy_button)).perform(click())
+                assertTrue("Baseline Proxy must reach a real SOCKS5 greeting", awaitSocks5Greeting())
+                val baselineLabel = readActiveLabel(scenario)
+
+                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
+                onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 3"), closeSoftKeyboard())
+                onView(withId(R.id.hostlist_input)).perform(replaceText("example.com"), closeSoftKeyboard())
+
+                reportCandidateOutcome(
+                    "Проверить кандидата",
+                    "Я проверил: сработало",
+                    "Пользователь сообщил: настройка сработала",
+                )
+                assertTrue(
+                    "Manual success must complete recovery before the draft can be left behind",
+                    awaitVisibleSemantic("Предыдущая конфигурация восстановлена", 12_000),
+                )
+                assertNoMeasuredOrYoutubeClaims()
+                pressBack()
+                assertEquals("A manual success report must not promote the draft", baselineLabel, readActiveLabel(scenario))
+                assertTrue("Manual success must restore the prior SOCKS runtime", awaitSocks5Greeting())
+
+                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
+                reportCandidateOutcome(
+                    "Проверить кандидата",
+                    "Не помогло",
+                    "Пользователь сообщил: результата нет",
+                )
+                assertTrue(
+                    "Manual no-success must complete recovery before the draft can be left behind",
+                    awaitVisibleSemantic("Предыдущая конфигурация восстановлена", 12_000),
+                )
+                assertNoMeasuredOrYoutubeClaims()
+                pressBack()
+                assertEquals("A manual no-success report must not promote the draft", baselineLabel, readActiveLabel(scenario))
+                assertTrue("Manual no-success must restore the prior SOCKS runtime", awaitSocks5Greeting())
+            } finally {
+                // Cleanup is deliberately independent of the candidate/settings UI path.
+                runCatching {
+                    scenario.onActivity { activity ->
+                        ByedpiEngineClient.stop(activity, ResultReceiver(null))
+                    }
+                }
+            }
+        }
+        assertTrue("TEST-I02-3.2 must leave the Proxy listener stopped", awaitListenerClosed())
+    }
+
+    private fun reportCandidateOutcome(
+        startAction: String,
+        outcomeAction: String,
+        expectedReportedState: String,
+    ) {
+        onView(withContentDescription(startAction)).perform(click())
+        assertTrue(
+            "Candidate must be reported as temporarily active before the user responds",
+            awaitVisibleSemantic("Временно запущен кандидат"),
+        )
+        onView(withContentDescription(outcomeAction)).perform(click())
+        assertTrue(
+            "Outcome must remain explicitly user-reported",
+            awaitVisibleSemantic(expectedReportedState),
+        )
+    }
+
+    private fun assertNoMeasuredOrYoutubeClaims() {
+        val visibleSemantics = readVisibleSemantics().joinToString(" ").lowercase()
+        val forbiddenClaims = listOf(
+            Regex("измерен\\w*.{0,40}(связ|подключ|доступ|интернет|connectivity|connection)"),
+            Regex("(связ|подключ|доступ|интернет|connectivity|connection).{0,40}(измерен|подтвержден|проверен|measured|verified)"),
+            Regex("youtube.{0,60}(воспроизвед.{0,20}(работает|подтвержден|успеш)|работает|подтвержден|успеш|verified|confirmed|works|success|succeed)"),
+            Regex("(воспроизвед.{0,20}(работает|подтвержден|успеш)|playback.{0,20}(verified|confirmed|works|success|succeed)).{0,40}youtube"),
+        )
+        assertFalse(
+            "Manual confirmation must not claim measured connectivity or YouTube playback: $visibleSemantics",
+            forbiddenClaims.any { it.containsMatchIn(visibleSemantics) },
+        )
+        assertTrue("The result must identify the outcome as user-reported", "пользователь сообщил" in visibleSemantics)
+    }
+
+    private fun awaitVisibleSemantic(expected: String, timeoutMs: Long = 8_000): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            if (expected in readVisibleSemantics()) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun readVisibleSemantics(): List<String> {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        return device.findObjects(By.pkg("io.github.firstagentdev.byezapret")).flatMap { node ->
+            listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
+        }
+    }
+
+    private fun awaitSocks5Greeting(timeoutMs: Long = 5_000): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            try {
+                Socket().use { socket ->
+                    socket.connect(InetSocketAddress("127.0.0.1", 1080), 200)
+                    socket.soTimeout = 200
+                    socket.getOutputStream().write(byteArrayOf(5, 1, 0))
+                    socket.getOutputStream().flush()
+                    return socket.getInputStream().read() == 5 && socket.getInputStream().read() == 0
+                }
+            } catch (_: IOException) {
+                Thread.sleep(50)
+            }
+        }
+        return false
+    }
+
+    private fun awaitListenerClosed(timeoutMs: Long = 5_000): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            if (isListenerClosed()) return true
+            Thread.sleep(50)
+        }
+        return false
     }
 
     private fun awaitActiveLabel(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {

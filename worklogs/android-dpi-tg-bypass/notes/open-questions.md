@@ -328,3 +328,10 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 - **Decision:** A. Candidate data comes from the strategy+hostlist draft and is validated before temporary execution. On every terminal path, including manual success, failure, cancel, timeout and process recreation, restore both the previous runtime and persisted last-good configuration. A manual report remains user-reported status only; it neither measures connectivity nor applies/promotes the candidate. Candidate activation requires a separate explicit Import/Start action.
 - **Date:** 2026-11-29.
 - **Boundary:** Q22's 20s candidate + 20s recovery values remain configurable starting targets, not measured guarantees. No auto-probe, no YouTube playback claim without the official app, and no I03 work.
+
+### Q34/Q35 clarification — manual report choices and reusable settings navigation
+- **Status:** DECIDED — user accepted the two-choice manual-report flow and the proposed reusable app-shell direction.
+- **Decision:** During temporary candidate testing, show two explicit user report actions: “I checked successfully” and “No success”. Either choice records only what the user reported and immediately enters recovery; neither promotes the draft, measures connectivity, or asserts YouTube playback. Keep candidate editing/import/start unavailable until recovery finishes; cancellation, timeout and recovery failure remain distinct visible states with an actionable recovery retry.
+- **App-shell direction:** The home screen is planned to expose independent TG local MTProto/WebSocket and ByeDPI-through-HEV/Android-VPN contours. Each gets its own main action and settings entry/page. Current prototype/implementation scope is the ByeDPI settings/candidate path only; this does not authorize TG implementation or I03.
+- **Date:** 2026-11-26.
+- **Boundary:** Q34/Q35 and Q22 remain authoritative: no automatic probes; restore prior runtime and persisted last-good state on every terminal path; configurable 20s + 20s values are unmeasured starting targets.

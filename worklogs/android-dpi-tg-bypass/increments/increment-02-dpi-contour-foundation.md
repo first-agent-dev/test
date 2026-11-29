@@ -101,7 +101,7 @@ CT-ID[]: [CT-I02-S3.1, CT-I02-S3.2]
 
 ### TEST-DEFECT-I02-Q34-1 — manual candidate result oracle
 
-Q34 replaces the planned automatic HTTP/TLS probe assertion in TEST-I02-3.2 with a manual-confirmation oracle. The exact selector is now `DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback`; it must distinguish a user-reported outcome from measured reachability and may not claim YouTube playback absent the user's official-app playback check. This is a versioned selector-contract change, not test evidence. The acceptance class is not yet implemented; Slice 3 remains BLOCKED.
+Q34 replaces the planned automatic HTTP/TLS probe assertion in TEST-I02-3.2 with a manual-confirmation oracle. The exact selector is `DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback`; it must distinguish a user-reported outcome from measured reachability and may not claim YouTube playback absent the user's official-app playback check. This is a versioned selector-contract change, not test evidence. Current status (2026-11-26): acceptance sources for TEST-I02-3.2/.3/.4 are authored in `DpiDataAcceptanceTest.kt` and `DpiRecoveryAcceptanceTest.kt`, but have not been compiled, collected, sensitivity-checked or run on Android; Slice 3 remains BLOCKED.
 
 ### TEST-DEFECT-I02-Q24-1 — selected-SHA CLI importer replan
 
@@ -234,11 +234,11 @@ PRODUCTION PRODUCER: User-supplied/bundled structured strategy and hostlist data
 REAL CALLER / EDGE: App settings/import/test UI invokes the same validator, active configuration and DPI lifecycle used during service operation; recovery path is observed after injected faults.
 
 CONTRACTS:
-- CT-I02-S3.1 [FUNCTIONAL] INV: INV4 — Domain hostlists compose to validated engine inputs; unsupported CIDR/IPSet and malformed entries are rejected; a manual probe reports classified outcomes and never labels generic HTTP/TLS success as YouTube playback.
+- CT-I02-S3.1 [FUNCTIONAL] INV: INV4 — Domain hostlists compose to validated engine inputs; unsupported CIDR/IPSet and malformed entries are rejected; manual candidate outcomes remain user-reported and never label generic connectivity evidence as YouTube playback. Q34 forbids an automatic network probe.
 - CT-I02-S3.2 [PRESERVATION] INV: INV5 — Before candidate disruption, preserve active DPI state; success, failure, cancel, timeout and process-recreation paths restore it or surface actionable recovery failure; only one candidate/recovery owner is active.
 
 KILL-TARGETS:
-- CT-I02-S3.1 | TEST-I02-3.1 / TEST-I02-3.2 | SITE: bypass hostlist validation or accept CIDR/malformed input; acceptance observes rejection/no active-data replacement. Force ordinary HTTP/TLS success to be mislabeled as playback; the real result UI assertion must fail.
+- CT-I02-S3.1 | TEST-I02-3.1 / TEST-I02-3.2 | SITE: bypass hostlist validation or accept CIDR/malformed input; acceptance observes rejection/no active-data replacement. Mutate a manual user-report state into a measured-connectivity or YouTube-playback claim; the real result UI assertion must fail.
 - CT-I02-S3.2 | TEST-I02-3.3 / TEST-I02-3.4 | SITE: remove snapshot/restore or bypass the serialized lifecycle caller; each injected terminal path must expose lost prior state, overlap, or recovery failure.
 
 STEP-EXIT-CHECKS:
@@ -275,3 +275,9 @@ The user explicitly approved starting STEP-I02-3.1 before closure of STEP-I02-2.
 The user selected a manual confirmation flow and rejected an automatic network probe. Candidate UI may report the candidate as temporarily active and preserve explicit user-reported outcomes; such confirmation is not measured connectivity. YouTube playback may only be reported after the user checks playback in the official YouTube app. Do not add an app-side HTTP/TLS oracle or choose a destination. Use Q22's configurable 20s candidate + 20s rollback-ready starting targets, clearly unmeasured. This decision does not waive snapshot, recovery, serialization, or acceptance tests. I02 remains BLOCKED.
 
 Q34 decision is recorded above and in `../notes/open-questions.md`. Candidate outcome copy and tests must treat manual confirmation as user-reported, never as an automatic probe result. [ledger E243]
+
+### Slice 3 UX clarification — Q34/Q35 user confirmation (2026-11-26)
+
+The candidate test UI offers two explicit user-reported choices (“I checked successfully” / “No success”); either begins recovery and neither promotes the draft. Editing/import/start is unavailable while a candidate or recovery owns the serialized lifecycle. Cancellation, timeout and recovery failure are distinct visible states, with an explicit retry only when recovery failed. The acceptance contract names debug-only shared-preference controls `byedpi.candidate.test` (`fault=candidate-start|recovery-start|hold-recovery`, `candidate_window_ms`) for candidate-start failure, held/failed recovery and a shortened timeout; implementation must keep them inert in release and must not bypass the real MainActivity→engine-service authority path. TEST-I02-3.3 also observes `byedpi.configuration:last_good_arguments` across the process kill/relaunch. The process-recreation case kills/relaunches the app process while a temporary candidate is active and asserts persisted last-good arguments, active label and prior runtime restoration. The TEST-3.2/.3/.4 selectors now have acceptance source files, but Android compilation/collection, mutations and device execution remain open.
+
+App-shell direction: home has independent TG local MTProto/WebSocket and ByeDPI→HEV/Android-VPN contour actions, each with a separate settings entry/page. Current prototype remains ByeDPI-only; no TG implementation or I03 work is admitted. [Q34/Q35 clarification; E267/E268]
