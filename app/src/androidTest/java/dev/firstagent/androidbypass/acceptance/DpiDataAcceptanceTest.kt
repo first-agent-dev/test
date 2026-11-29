@@ -119,9 +119,9 @@ class DpiDataAcceptanceTest {
                 onView(withId(R.id.stop_proxy_button)).perform(click())
                 assertTrue("The baseline Proxy must stop before a stopped-state candidate", awaitSocks5Stopped(scenario))
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-                onView(withContentDescription("Проверить кандидата")).perform(scrollTo(), click())
+                AcceptanceUi.clickContentDescription("Проверить кандидата")
                 assertTrue("A candidate may be tested with the prior Proxy stopped", awaitVisibleSemantic("Временно запущен кандидат"))
-                onView(withContentDescription("Отменить тест кандидата")).perform(scrollTo(), click())
+                AcceptanceUi.clickContentDescription("Отменить тест кандидата")
                 assertTrue("Stopped-state recovery must finish before dismissing the candidate", awaitVisibleSemantic("Предыдущая конфигурация восстановлена", 12_000))
                 assertTrue("Stopped-state recovery must leave the SOCKS listener closed", awaitListenerClosed())
                 assertFalse(
@@ -146,12 +146,12 @@ class DpiDataAcceptanceTest {
         outcomeAction: String,
         expectedReportedState: String,
     ) {
-        onView(withContentDescription(startAction)).perform(scrollTo(), click())
+        AcceptanceUi.clickContentDescription(startAction)
         assertTrue(
             "Candidate must be reported as temporarily active before the user responds",
             awaitVisibleSemantic("Временно запущен кандидат"),
         )
-        onView(withContentDescription(outcomeAction)).perform(scrollTo(), click())
+        AcceptanceUi.clickContentDescription(outcomeAction)
         assertTrue(
             "Outcome must remain explicitly user-reported",
             awaitVisibleSemantic(expectedReportedState),

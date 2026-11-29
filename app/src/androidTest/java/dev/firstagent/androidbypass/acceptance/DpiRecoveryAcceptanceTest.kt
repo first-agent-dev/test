@@ -48,13 +48,13 @@ class DpiRecoveryAcceptanceTest {
             // asserts their wording and absence of measurement/playback claims.
             startCandidate()
             assertTrue("Candidate must reach its temporary state", awaitText("Временно запущен кандидат"))
-            onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
+            AcceptanceUi.clickContentDescription("Я проверил: сработало")
             assertRestored(scenario, context, baseline)
 
             openSettingsAndEnterDraft()
             startCandidate()
             assertTrue("Candidate must be active before cancellation", awaitText("Временно запущен кандидат"))
-            onView(withContentDescription("Отменить тест кандидата")).perform(scrollTo(), click())
+            AcceptanceUi.clickContentDescription("Отменить тест кандидата")
             assertTrue("Cancellation must be recorded before recovery completes", awaitText("Проверка отменена"))
             assertRestored(scenario, context, baseline)
 
@@ -98,11 +98,11 @@ class DpiRecoveryAcceptanceTest {
             setFault(context, FAULT_RECOVERY_START)
             startCandidate()
             assertTrue("Recovery-failure case requires a live candidate", awaitText("Временно запущен кандидат"))
-            onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
+            AcceptanceUi.clickContentDescription("Я проверил: сработало")
             assertTrue("Failed recovery must be surfaced, not reported as restored", awaitText("Не удалось восстановить предыдущую конфигурацию"))
             assertTrue("Recovery failure must expose an explicit retry", awaitText("Повторить восстановление"))
             clearFaults(context)
-            onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
+            AcceptanceUi.clickContentDescription("Повторить восстановление")
             assertRestored(scenario, context, baseline)
 
             // A restored runtime is not fully terminal until its recovery journal is cleared.
@@ -110,11 +110,11 @@ class DpiRecoveryAcceptanceTest {
             setFault(context, FAULT_JOURNAL_CLEAR)
             startCandidate()
             assertTrue("Journal-clear case requires a live candidate", awaitText("Временно запущен кандидат"))
-            onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
+            AcceptanceUi.clickContentDescription("Я проверил: сработало")
             assertTrue("Journal-clear failure must remain visible and actionable", awaitText("не удалось очистить журнал"))
             assertTrue("Journal-clear failure must offer a safe retry", awaitText("Повторить восстановление"))
             clearFaults(context)
-            onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
+            AcceptanceUi.clickContentDescription("Повторить восстановление")
             assertRestored(scenario, context, baseline)
         } finally {
             clearFaults(context)
@@ -145,7 +145,7 @@ class DpiRecoveryAcceptanceTest {
                 onView(withId(R.id.strategy_json_input)).check(matches(not(isEnabled())))
                 onView(withId(R.id.hostlist_input)).check(matches(not(isEnabled())))
                 onView(withId(R.id.import_strategy_button)).check(matches(not(isEnabled())))
-                onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
+                AcceptanceUi.clickContentDescription("Я проверил: сработало")
                 assertTrue("Recovery hold must expose the in-progress phase", awaitText("Восстановление предыдущей конфигурации"))
                 assertTrue("Exceeding the recovery target must be visible without aborting recovery", awaitText("целевой срок", 4_000))
 
@@ -156,7 +156,7 @@ class DpiRecoveryAcceptanceTest {
                 assertTrue("The temporary candidate must no longer be active during recovery", !awaitText("Временно запущен кандидат", 300))
 
                 clearFaults(context)
-                onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
+                AcceptanceUi.clickContentDescription("Повторить восстановление")
                 assertRestored(scenario, context, baseline)
             } finally {
                 clearFaults(context)
@@ -182,9 +182,14 @@ class DpiRecoveryAcceptanceTest {
         )
         val initialLabel = readActiveLabel(scenario)
         val initialLastGood = readLastGoodArguments(context)
+        val initialLastGoodArgv = readPersistedLastGoodArgv(context)
         assertTrue(
             "The persisted last-good argv must be the requested baseline, not a prior run's config: $initialLastGood",
             "--split" in initialLastGood && "2" in initialLastGood && ":baseline.example" in initialLastGood,
+        )
+        assertTrue(
+            "The ordered persisted argv must include the requested baseline hostlist: $initialLastGoodArgv",
+            initialLastGoodArgv?.contains(":baseline.example") == true,
         )
         pressBack()
         onView(withId(R.id.start_proxy_button)).perform(click())
@@ -198,15 +203,26 @@ class DpiRecoveryAcceptanceTest {
         onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 4"), closeSoftKeyboard())
         onView(withId(R.id.hostlist_input)).perform(replaceText("next-start.example"), closeSoftKeyboard())
         onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
-        val lastGoodChanged = awaitLastGoodArgumentsChange(context, initialLastGood)
+        val lastGoodChanged = awaitLastGoodArgvChange(context, initialLastGoodArgv)
+        val importedArgvJson = readPersistedLastGoodArgv(context)
         assertTrue(
-            "Explicit Import must replace persisted last-good argv; " +
-                "previousSet=$initialLastGood currentSet=${readLastGoodArguments(context)} " +
-                "currentArgvJson=${readPersistedLastGoodArgv(context)} " +
+            "Explicit Import must replace the ordered persisted last-good argv; " +
+                "previousArgv=$initialLastGoodArgv currentSet=${readLastGoodArguments(context)} " +
+                "currentArgvJson=$importedArgvJson " +
                 "activeLabel=${readViewText(scenario, R.id.active_strategy_label)} " +
                 "preview=${readViewText(scenario, R.id.strategy_preview_label)} " +
                 "validation=${readViewText(scenario, R.id.validation_error)}",
             lastGoodChanged,
+        )
+        val expectedNextStartArgv = listOf(
+            "--hosts", ":next-start.example", "--split", "4", "--ip", "127.0.0.1", "--port", "1080",
+        )
+        assertEquals(
+            "Explicit Import must persist the exact validated argv in order",
+            expectedNextStartArgv,
+            importedArgvJson?.let { encoded ->
+                JSONArray(encoded).let { array -> List(array.length()) { index -> array.getString(index) } }
+            },
         )
         val baseline = Baseline(
             activeLabel = readActiveLabel(scenario),
@@ -231,7 +247,7 @@ class DpiRecoveryAcceptanceTest {
     }
 
     private fun startCandidate() {
-        onView(withContentDescription("Проверить кандидата")).perform(scrollTo(), click())
+        AcceptanceUi.clickContentDescription("Проверить кандидата")
     }
 
     private fun assertRestored(
@@ -278,10 +294,10 @@ class DpiRecoveryAcceptanceTest {
         return false
     }
 
-    private fun awaitLastGoodArgumentsChange(context: Context, previous: Set<String>): Boolean {
+    private fun awaitLastGoodArgvChange(context: Context, previous: String?): Boolean {
         val deadline = System.nanoTime() + 8_000_000_000L
         while (System.nanoTime() < deadline) {
-            if (readLastGoodArguments(context) != previous) return true
+            if (readPersistedLastGoodArgv(context) != previous) return true
             Thread.sleep(50)
         }
         return false
