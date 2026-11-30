@@ -1,0 +1,462 @@
+Android SDK visible to full gate: C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android
+PASS Android target preflight: only online device is emulator-5554
+Waiting up to 120s for Android boot broadcasts to become idle on emulator-5554
+Test idle passed
+All broadcast queues are idle!
+Android boot broadcast queues are idle; starting VPN mutation gate
+PASS VPN HTTP fixture: host preflight on port 18080
+PASS test-UID no-VPN preflight: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn collected and fixture logged both test-UID requests
+PASS baseline: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke collected and passed with test-UID fixture evidence
+KILLED vpn-producer-removed: exact selector failed for the targeted VPN edge
+KILLED vpn-start-caller-bypassed: exact selector failed for the targeted VPN edge
+PASS restored: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke collected and passed with test-UID fixture evidence
+VPN acceptance mutation gate passed; app state and source mutations restored
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS baseline-hostlist: collected and passed exact selectors ['dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries']
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS baseline-manual-report: collected and passed exact selectors ['dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback']
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED cidr-hostlist-accepted: dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries failed at intended assertion 'Hostlist validation must reject unsupported entry: example.com/24'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED manual-report-claims-automatic-connectivity: dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback failed at intended assertion 'Outcome must remain explicitly user-reported'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS restored: collected and passed exact selectors ['dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries', 'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback']
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS baseline: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath collected and passed
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED candidate-journal-producer-removed: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath failed at expected assertion 'The durable recovery journal must be committed before host-side process interruption'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED candidate-ui-caller-bypassed: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath failed at expected assertion 'Process-death preparation must reach a running candidate'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS restored: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath collected and passed
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS stopped-baseline: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath collected and passed
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED stopped-runtime-marker-omitted: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath failed at expected assertion 'Stopped-baseline recovery must clear the candidate runtime marker'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS stopped-restored: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath collected and passed
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+::notice title=Android test scope::FULL acceptance gate: 23 standard selectors plus two host-orchestrated process-recovery selectors.
+PASS Android target preflight: only online device is emulator-5554
+
+===== Android instrumentation phase: full =====
+Exact selectors (23): dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke,dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries,dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback,dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath,dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes
+::error title=Gradle build diagnostics::> Task :app:connectedDebugAndroidTest FAILED | FAILURE: Build failed with an exception. | * What went wrong: | Execution failed for task ':app:connectedDebugAndroidTest'. | BUILD FAILED in 3m 19s
+::error title=Android instrumentation phase failed::full exited 1
+
+===== Android instrumentation phase: recovery-prepare =====
+Exact selectors (1): dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath
+PASS: candidate is journaled and active; process-death handoff is now host-owned.
+PASS: host force-stopped the target app after the preparation instrumentation process exited.
+
+===== Android instrumentation phase: recovery-verify =====
+Exact selectors (1): dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath
+::error title=Gradle build diagnostics::> Task :app:connectedDebugAndroidTest FAILED | FAILURE: Build failed with an exception. | * What went wrong: | Execution failed for task ':app:connectedDebugAndroidTest'. | BUILD FAILED in 46s
+::error title=Android instrumentation phase failed::recovery-verify exited 1
+Merged 25 exact Android testcase result(s) into C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\build\outputs\androidTest-results\connected\i02-phased\TEST-i02-phased.xml
+::notice title=Android failure diagnostics::RootViewWithoutFocusException affected 6 selector(s): dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation, dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke, dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback, dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries, dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes, dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath%0ARun-level logcat/window/fixture excerpts are bounded and are not time-correlated to individual selectors.%0Alogcat-crash: E/TestRunner(17765): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout%0Alogcat-crash: E/TestRunner(17765): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout%0Alogcat-crash: E/TestRunner(17765): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout%0Alogcat-crash: E/TestRunner(17765): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout%0Alogcat-lifecycle: I/ByedpiEngine(19038): Stop command received in state IDLE%0Alogcat-lifecycle: I/ActivityManager(  688): Process io.github.firstagentdev.byezapret:engine (pid 19038) has died: cch CEM%0Alogcat-lifecycle: V/WindowManagerShell( 1164): Transition requested (#902): android.os.BinderProxy@afc0b2c TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=285 effectiveU%0Alogcat-lifecycle: V/WindowManager(  688): Sent Transition (#902) createdAt=11-30 17:33:04.102 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=285 effectiveUi%0Afixture GET /vpn-check -> 200
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName (3.36s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest (5.71s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest (3.02s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood (4.14s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener (3.98s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset (5.51s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups (3.32s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState (2.35s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning (5.60s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit (4.39s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort (3.65s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted (0.97s): 
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement (11.10s): java.lang.AssertionError: Each terminal Stop request must receive a fresh callback | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.awaitExplicitStopResult(DpiNativeLifecycleAcceptanceTest.kt:314)
+::error title=Android instrumentation result::ERROR dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation (12.61s): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root: | Root{application-window-token=android.view.ViewRootImpl$W@aed268e, window-token=android.view.ViewRootImpl$W@aed268e, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) sim={forwardNavigation} ty=BASE_APPLICATION wanim=0x103030d | fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS | pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener (4.50s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats (0.03s): 
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn (15.96s): java.lang.AssertionError: The visible test-UID Activity must return bounded fixture evidence; path=/not-vpn-check requestId=8bdf5f68-38ba-4cd3-8bed-106b04573dce waitMs=15000 launchOutput=Starting: Intent { cmp=io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity (has extras) } Status: ok LaunchState: WARM Activity: io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity TotalTime: 606 WaitTime: 614 Complete resultPresent=false | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.runTestUidHttpProbe(DpiVpnAcceptanceTest.kt:454)
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement (0.71s): 
+::error title=Android instrumentation result::ERROR dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke (12.76s): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root: | Root{application-window-token=android.view.ViewRootImpl$W@9dc0dc0, window-token=android.view.ViewRootImpl$W@9dc0dc0, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) sim={forwardNavigation} ty=BASE_APPLICATION wanim=0x103030d | fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS | pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+::error title=Android instrumentation result::ERROR dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback (13.25s): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root: | Root{application-window-token=android.view.ViewRootImpl$W@a58fd30, window-token=android.view.ViewRootImpl$W@a58fd30, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) ty=BASE_APPLICATION wanim=0x103030d | fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS | pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+::error title=Android instrumentation result::ERROR dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries (13.86s): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root: | Root{application-window-token=android.view.ViewRootImpl$W@700d01e, window-token=android.view.ViewRootImpl$W@700d01e, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) ty=BASE_APPLICATION wanim=0x103030d | fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS | pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+::error title=Android instrumentation result::ERROR dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes (13.34s): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root: | Root{application-window-token=android.view.ViewRootImpl$W@91c3d0e, window-token=android.view.ViewRootImpl$W@91c3d0e, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) sim={forwardNavigation} ty=BASE_APPLICATION wanim=0x103030d | fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS | pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+::error title=Android instrumentation result::ERROR dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath (13.02s): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root: | Root{application-window-token=android.view.ViewRootImpl$W@36fe7ac, window-token=android.view.ViewRootImpl$W@36fe7ac, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) sim={forwardNavigation} ty=BASE_APPLICATION wanim=0x103030d | fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS | pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath (15.58s): 
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath (4.17s): androidx.test.espresso.base.AssertionErrorHandler$AssertionFailedWithCauseError: 'an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300"' doesn't match the selected view. | Expected: an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300" | Got: view.getText() was "20" transformed text was "20" | View Details: EditText{id=2130771975, res-name=candidate_window_seconds, visibility=VISIBLE, width=0, height=0, has-focus=false, has-focusable=true, has-window-focus=true, is-clickable=true, is-enabled=true, is-focused=false, is-focusable=true, is-layout-requested=true, is-selected=false, layout-params=android.widget.LinearLayout$LayoutParams@YYYYYY, tag=null, root-is-layout-requested=false, has-input-connection=true, editor-info=[inputType=0x200002 imeOptions=0x6 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialToolType=0 initialCapsMode=0x0 hintText=null label=null packageName=null autofillId=null fieldId=0 fieldName=null extras=Bundle[{androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true}] hintLocales=null supportedHandwritingGestureTypes=SELECT|SELECT_RANGE|INSERT|DELETE|DELETE_RANGE|REMOVE_SPACE|JOIN_OR_SPLIT supportedHandwritingGesturePreviewTypes=SELECT|SELECT_RANGE|DELETE|DELETE_RANGE isStylusHandwritingEnabled=true writingToolsEnabled=false contentMimeTypes=null ], x=0.0, y=0.0, text=20, input-type=2, ime-target=false, has-links=false}
+::error title=Android instrumentation summary::collected=25 pass=16 fail=3 error=6 skipped=0; missing=[]; unexpected=[]; selectors: dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName=PASS; dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest=PASS; dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest=PASS; dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood=PASS; dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener=PASS; dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset=PASS; dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement=FAIL; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation=ERROR; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener=PASS; dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats=PASS; dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn=FAIL; dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement=PASS; dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke=ERROR; dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback=ERROR; dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries=ERROR; dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes=ERROR; dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath=ERROR; dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath=PASS; dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath=FAIL
+### Android instrumentation results
+**Test scope:** FULL acceptance gate: all 25 required selectors, including host-orchestrated process recovery.
+Collected 25 tests: 16 passed, 3 failed, 6 errors, 0 skipped.
+Reported instrumentation test time: 176.9s total (sum of JUnit testcase durations; excludes emulator boot and Gradle setup).
+
+### Run-level Android failure diagnostics
+RootViewWithoutFocusException affected 6 selector(s): dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation, dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke, dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback, dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries, dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes, dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath
+Run-level logcat/window/fixture excerpts are bounded and are not time-correlated to individual selectors.
+logcat-crash: E/TestRunner(17765): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout
+logcat-crash: E/TestRunner(17765): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout
+logcat-crash: E/TestRunner(17765): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout
+logcat-crash: E/TestRunner(17765): androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout
+logcat-lifecycle: I/ByedpiEngine(19038): Stop command received in state IDLE
+logcat-lifecycle: I/ActivityManager(  688): Process io.github.firstagentdev.byezapret:engine (pid 19038) has died: cch CEM
+logcat-lifecycle: V/WindowManagerShell( 1164): Transition requested (#902): android.os.BinderProxy@afc0b2c TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=285 effectiveU
+logcat-lifecycle: V/WindowManager(  688): Sent Transition (#902) createdAt=11-30 17:33:04.102 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=285 effectiveUi
+fixture GET /vpn-check -> 200
+- **PASS** `dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName` (3.36s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest` (5.71s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest` (3.02s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood` (4.14s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener` (3.98s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset` (5.51s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups` (3.32s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState` (2.35s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning` (5.60s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit` (4.39s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort` (3.65s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted` (0.97s)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement` (11.10s)
+  - java.lang.AssertionError: Each terminal Stop request must receive a fresh callback
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.awaitExplicitStopResult(DpiNativeLifecycleAcceptanceTest.kt:314)
+- **ERROR** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation` (12.61s)
+  - androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root:
+  - Root{application-window-token=android.view.ViewRootImpl$W@aed268e, window-token=android.view.ViewRootImpl$W@aed268e, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) sim={forwardNavigation} ty=BASE_APPLICATION wanim=0x103030d
+  - fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+  - pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener` (4.50s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats` (0.03s)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn` (15.96s)
+  - java.lang.AssertionError: The visible test-UID Activity must return bounded fixture evidence; path=/not-vpn-check requestId=8bdf5f68-38ba-4cd3-8bed-106b04573dce waitMs=15000 launchOutput=Starting: Intent { cmp=io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity (has extras) } Status: ok LaunchState: WARM Activity: io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity TotalTime: 606 WaitTime: 614 Complete resultPresent=false
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.runTestUidHttpProbe(DpiVpnAcceptanceTest.kt:454)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement` (0.71s)
+- **ERROR** `dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke` (12.76s)
+  - androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root:
+  - Root{application-window-token=android.view.ViewRootImpl$W@9dc0dc0, window-token=android.view.ViewRootImpl$W@9dc0dc0, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) sim={forwardNavigation} ty=BASE_APPLICATION wanim=0x103030d
+  - fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+  - pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+- **ERROR** `dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback` (13.25s)
+  - androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root:
+  - Root{application-window-token=android.view.ViewRootImpl$W@a58fd30, window-token=android.view.ViewRootImpl$W@a58fd30, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) ty=BASE_APPLICATION wanim=0x103030d
+  - fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+  - pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+- **ERROR** `dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries` (13.86s)
+  - androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root:
+  - Root{application-window-token=android.view.ViewRootImpl$W@700d01e, window-token=android.view.ViewRootImpl$W@700d01e, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) ty=BASE_APPLICATION wanim=0x103030d
+  - fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+  - pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+- **ERROR** `dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes` (13.34s)
+  - androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root:
+  - Root{application-window-token=android.view.ViewRootImpl$W@91c3d0e, window-token=android.view.ViewRootImpl$W@91c3d0e, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) sim={forwardNavigation} ty=BASE_APPLICATION wanim=0x103030d
+  - fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+  - pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+- **ERROR** `dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath` (13.02s)
+  - androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: Waited for the root of the view hierarchy to have window focus and not request layout for 10 seconds. If you specified a non default root matcher, it may be picking a root that never takes focus. Root:
+  - Root{application-window-token=android.view.ViewRootImpl$W@36fe7ac, window-token=android.view.ViewRootImpl$W@36fe7ac, has-window-focus=false, layout-params-type=1, layout-params-string={(0,0)(fillxfill) sim={forwardNavigation} ty=BASE_APPLICATION wanim=0x103030d
+  - fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+  - pfl=NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED FIT_INSETS_CONTROLLED
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath` (15.58s)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath` (4.17s)
+  - androidx.test.espresso.base.AssertionErrorHandler$AssertionFailedWithCauseError: 'an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300"' doesn't match the selected view.
+  - Expected: an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300"
+  - Got: view.getText() was "20" transformed text was "20"
+  - View Details: EditText{id=2130771975, res-name=candidate_window_seconds, visibility=VISIBLE, width=0, height=0, has-focus=false, has-focusable=true, has-window-focus=true, is-clickable=true, is-enabled=true, is-focused=false, is-focusable=true, is-layout-requested=true, is-selected=false, layout-params=android.widget.LinearLayout$LayoutParams@YYYYYY, tag=null, root-is-layout-requested=false, has-input-connection=true, editor-info=[inputType=0x200002 imeOptions=0x6 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialToolType=0 initialCapsMode=0x0 hintText=null label=null packageName=null autofillId=null fieldId=0 fieldName=null extras=Bundle[{androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true}] hintLocales=null supportedHandwritingGestureTypes=SELECT|SELECT_RANGE|INSERT|DELETE|DELETE_RANGE|REMOVE_SPACE|JOIN_OR_SPLIT supportedHandwritingGesturePreviewTypes=SELECT|SELECT_RANGE|DELETE|DELETE_RANGE isStylusHandwritingEnabled=true writingToolsEnabled=false contentMimeTypes=null ], x=0.0, y=0.0, text=20, input-type=2, ime-target=false, has-links=false}
+
+**CI gate:** 3 instrumentation test(s) failed.
+
+**CI gate:** 6 instrumentation test(s) errored.
+Android instrumentation phases wall time: 319s
+Bounded emulator ANR and CPU/memory/I/O pressure snapshot after instrumentation
+
+--- dumpsys activity lastanr ---
+ACTIVITY MANAGER LAST ANR (dumpsys activity lastanr)
+  <no ANR has occurred since boot>
+
+--- /proc/pressure/cpu ---
+cat: /proc/pressure/cpu: Permission denied
+
+--- /proc/pressure/memory ---
+cat: /proc/pressure/memory: Permission denied
+
+--- /proc/pressure/io ---
+some avg10=3.08 avg60=2.21 avg300=1.54 total=101646652
+full avg10=0.65 avg60=0.44 avg300=0.30 total=28361654
+
+--- dumpsys cpuinfo ---
+Load: 6.16 / 5.49 / 4.23
+CPU usage from 205568ms to 147394ms ago (2026-11-30 17:29:52.525 to 2026-11-30 17:30:50.699):
+  11% 688/system_server: 1.8% user + 9.8% kernel / faults: 8900 minor
+  6.3% 543/adbd: 0.1% user + 6.2% kernel / faults: 3600 minor
+  5.7% 502/android.hardware.graphics.composer3-service.ranchu: 0.1% user + 5.6% kernel / faults: 2 minor
+  4.8% 538/surfaceflinger: 0% user + 4.8% kernel / faults: 423 minor
+  3.6% 589/logcat: 0% user + 3.6% kernel
+  3.1% 1164/com.android.systemui: 0.6% user + 2.4% kernel / faults: 2393 minor
+  3% 17765/io.github.firstagentdev.byezapret: 0.7% user + 2.2% kernel / faults: 3786 minor
+  0% 2202/com.google.android.apps.photos: 0% user + 0% kernel / faults: 579 minor 4527 major
+  1.7% 306/logd: 0% user + 1.7% kernel / faults: 138 minor
+  1.6% 1394/com.android.settings: 0% user + 1.6% kernel / faults: 4793 minor 4508 major
+  1.5% 17798/io.github.firstagentdev.byezapret.test: 0.1% user + 1.3% kernel / faults: 6583 minor 7699 major
+  1.1% 498/android.hardware.sensors-service.multihal: 0% user + 1.1% kernel
+  0.8% 1436/com.google.android.apps.nexuslauncher: 0.3% user + 0.4% kernel / faults: 497 minor
+  0.6% 548/android.hardware.graphics.allocator-service.ranchu: 0% user + 0.6% kernel
+  0.6% 15801/kworker/3:0-events: 0% user + 0.6% kernel
+  0.6% 1746/com.google.android.gms: 0.1% user + 0.4% kernel / faults: 265 minor 4057 major
+  0.6% 17635/kworker/1:2-virtio_vsock: 0% user + 0.6% kernel
+  0.5% 10126/kworker/1:0-virtio_vsock: 0% user + 0.5% kernel
+  0.4% 1468/com.google.android.gms.persistent: 0.1% user + 0.3% kernel / faults: 818 minor
+  0% 3275/com.google.android.apps.pulse: 0% user + 0% kernel / faults: 253 minor 1350 major
+  0.3% 1727/com.google.android.providers.media.module: 0.1% user + 0.2% kernel / faults: 386 minor
+  0.2% 17631/logcat: 0% user + 0.2% kernel / faults: 2 minor
+  0.2% 11558/kworker/1:5-virtio_vsock: 0% user + 0.2% kernel
+  0.2% 1762/com.google.android.as: 0% user + 0.1% kernel / faults: 38 minor
+  0.2% 12185/kworker/3:1-virtio_vsock: 0% user + 0.2% kernel
+  0.1% 59/kcompactd0: 0% user + 0.1% kernel
+  0.1% 374/jbd2/dm-6-8: 0% user + 0.1% kernel
+  0.1% 1349/com.android.phone: 0% user + 0.1% kernel / faults: 385 minor
+  0.1% 18/rcu_preempt: 0% user + 0.1% kernel
+  0.1% 90/khvcd: 0% user + 0.1% kernel
+  0.1% 17657/logcat: 0% user + 0% kernel
+  0.1% 40/rcuog/2: 0% user + 0.1% kernel
+  0.1% 17745/app_process: 0% user + 0% kernel / faults: 106 minor
+  0% 45/ksoftirqd/3: 0% user + 0% kernel
+  0% 474/statsd: 0% user + 0% kernel
+  0% 10225/kworker/2:1-virtio_vsock: 0% user + 0% kernel
+  0% 4350/com.google.android.settings.intelligence: 0% user + 0% kernel / faults: 7 minor 7 major
+  0% 19/rcuog/0: 0% user + 0% kernel
+  0% 24/migration/0: 0% user + 0% kernel
+  0% 39/kworker/2:0H-events_highpri: 0% user + 0% kernel
+  0% 1332/com.google.android.bluetooth: 0% user + 0% kernel / faults: 3 minor
+  0% 14364/kworker/0:1-events: 0% user + 0% kernel
+  0% 1/init: 0% user + 0% kernel
+  0% 36/migration/2: 0% user + 0% kernel
+  0% 113/kworker/0:2H-kblockd: 0% user + 0% kernel
+  0% 334/keystore2: 0% user + 0% kernel / faults: 12 minor
+  0% 500/android.hardware.wifi-service: 0% user + 0% kernel
+  0% 822/vivid-000-tch-cap: 0% user + 0% kernel
+  0% 1116/android.hardware.biometrics.fingerprint-service.ranchu: 0% user + 0% kernel
+  0% 1271/com.android.networkstack.process: 0% user + 0% kernel / faults: 52 minor
+  0% 2284/zygote64: 0% user + 0% kernel / faults: 8 minor 11 major
+  0% 18165/io.github.firstagentdev.byezapret:engine: 0% user + 0% kernel / faults: 208 minor
+  0% 20/rcuop/0: 0% user + 0% kernel
+  0% 29/migration/1: 0% user + 0% kernel
+  0% 48/rcuop/3: 0% user + 0% kernel
+  0% 307/lmkd: 0% user + 0% kernel
+  0% 308/servicemanager: 0% user + 0% kernel
+  0% 310/hwservicemanager: 0% user + 0% kernel
+  0% 473/netd: 0% user + 0% kernel
+  0% 528/android.hardware.threadnetwork-service: 0% user + 0% kernel
+  0% 534/audioserver: 0% user + 0% kernel
+  0% 596/cameraserver: 0% user + 0% kernel
+  0% 694/kworker/3:2H-kverityd: 0% user + 0% kernel
+  0% 1142/ot-daemon: 0% user + 0% kernel
+  0% 1424/wpa_supplicant: 0% user + 0% kernel
+  0% 1629/com.google.android.inputmethod.latin: 0% user + 0% kernel / faults: 4 minor
+  0% 1735/com.google.android.googlequicksearchbox:interactor: 0% user + 0% kernel
+  0% 3696/kworker/u20:3-events_unbound: 0% user + 0% kernel
+  0% 5033/kworker/u19:1-kvfree_rcu_reclaim: 0% user + 0% kernel
+  0% 17446/kworker/2:0-virtio_vsock: 0% user + 0% kernel
+21% TOTAL: 1% user + 10% kernel + 0.5% iowait + 8.5% irq + 0.5% softirq
+
+--- top snapshot ---
+Tasks: 337 total,   2 running, 335 sleeping,   0 stopped,   0 zombie
+  Mem:  4006188K total,  3836804K used,   169384K free,   135312K buffers
+ Swap:  3004636K total,   330616K used,  2674020K free,  2048748K cached
+400%cpu   0%user   0%nice  57%sys 231%idle  49%iow  57%irq   6%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 2202 u0_a182      20   0  17G 156M 111M S 31.4   3.9   0:04.44 com.google.android.apps.photos
+  688 system       18  -2  18G 662M 362M S 17.1  16.9  27:38.33 system_server
+  543 shell        20   0  10G  13M 6.7M S  5.7   0.3   4:26.57 adbd --root_seclabel=u:r:su:s0 --tim_seclabel=u:r:adbd_tradeinmode:s0
+19196 shell        20   0  10G 5.2M 4.5M R  2.8   0.1   0:00.08 top -b -n 1
+19062 root         20   0    0    0    0 I  2.8   0.0   0:00.14 [kworker/3:2-events]
+ 1727 u0_a225      20   0  15G 156M 101M S  2.8   3.9   0:25.79 com.google.android.providers.media.module
+ 1468 u0_a227      20   0  16G 292M 210M S  2.8   7.4   2:12.22 com.google.android.gms.persistent
+ 1394 system       10 -10  16G 247M 180M S  2.8   6.3   1:59.73 com.android.settings
+  498 system       20   0  10G 7.2M 6.3M S  2.8   0.1   3:09.58 android.hardware.sensors-service.multihal
+   18 root         -2   0    0    0    0 I  2.8   0.0   0:07.83 [rcu_preempt]
+19150 system       20   0  10G 8.8M 8.0M S  0.0   0.2   0:00.03 virtualizationservice
+18986 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/2:2-events]
+18952 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/u20:1-events_unbound]
+18871 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u23:3]
+18823 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/0:2]
+18515 root         20   0    0    0    0 I  0.0   0.0   0:00.06 [kworker/u18:1-events_unbound]
+18364 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u23:2-fscrypt_read_queue]
+17913 root         20   0    0    0    0 I  0.0   0.0   0:00.22 [kworker/0:0-events]
+17635 root         20   0    0    0    0 I  0.0   0.0   0:02.91 [kworker/1:2-virtio_vsock]
+17631 shell        20   0  10G 4.4M 3.9M S  0.0   0.1   0:04.86 logcat -b main -b system -b crash -v brief
+17481 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u25:1-fscrypt_read_queue]
+17446 root         20   0    0    0    0 I  0.0   0.0   0:00.23 [kworker/2:0-mm_percpu_wq]
+17062 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u22:2-fscrypt_read_queue]
+16263 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u24:0-fscrypt_read_queue]
+16260 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u23:0-fscrypt_read_queue]
+15965 root         20   0    0    0    0 I  0.0   0.0   0:00.29 [kworker/0:3-events]
+15801 root         20   0    0    0    0 I  0.0   0.0   0:03.43 [kworker/3:0-events]
+15214 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u22:0-fscrypt_read_queue]
+14904 root         20   0    0    0    0 I  0.0   0.0   0:00.10 [kworker/u19:0-flush-254:6]
+14364 root         20   0    0    0    0 I  0.0   0.0   0:00.60 [kworker/0:1-virtio_vsock]
+14218 u0_a157      20   0  15G 114M  68M S  0.0   2.9   0:01.19 com.google.android.verifier
+13648 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u25:2-fscrypt_read_queue]
+13516 root         20   0    0    0    0 I  0.0   0.0   0:00.03 [kworker/u18:2-events_unbound]
+12185 root         20   0    0    0    0 I  0.0   0.0   0:03.99 [kworker/3:1-virtio_vsock]
+11558 root         20   0    0    0    0 I  0.0   0.0   0:07.62 [kworker/1:5-virtio_vsock]
+11402 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u23:1-fscrypt_read_queue]
+11220 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/u20:0]
+10951 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u25:0-fscrypt_read_queue]
+10225 root         20   0    0    0    0 I  0.0   0.0   0:00.92 [kworker/2:1-virtio_vsock]
+10126 root         20   0    0    0    0 I  0.0   0.0   0:04.72 [kworker/1:0-virtio_vsock]
+ 9724 root         20   0    0    0    0 I  0.0   0.0   0:05.26 [kworker/1:1-events]
+ 9446 root         20   0    0    0    0 I  0.0   0.0   0:00.04 [kworker/u19:2-ext4-rsv-conversion]
+ 8493 root         20   0    0    0    0 I  0.0   0.0   0:00.30 [kworker/u17:1-ext4-rsv-conversion]
+ 6975 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u24:1-fscrypt_read_queue]
+ 5033 root         20   0    0    0    0 I  0.0   0.0   0:00.43 [kworker/u19:1-ext4-rsv-conversion]
+ 3696 root         20   0    0    0    0 I  0.0   0.0   0:00.77 [kworker/u20:3-writeback]
+ 3568 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/u22:1-fscrypt_read_queue]
+ 2877 root         20   0    0    0    0 I  0.0   0.0   0:00.30 [kworker/u17:0-events_unbound]
+ 2725 root         20   0    0    0    0 I  0.0   0.0   0:01.18 [kworker/u20:2-events_unbound]
+28634 root         20   0    0    0    0 I  0.0   0.0   0:00.22 [kworker/u18:0-ext4-rsv-conversion]
+11504 root         20   0    0    0    0 I  0.0   0.0   0:00.59 [kworker/u17:3-events_unbound]
+ 6150 u0_a160      20   0  15G 174M 112M S  0.0   4.4   4:29.94 com.google.android.apps.wellbeing
+ 5914 u0_a107      20   0  15G 130M  88M S  0.0   3.3   0:10.29 com.android.vpndialogs
+ 5355 artd         20   0  10G  17M  16M S  0.0   0.4   0:00.99 artd
+ 5319 shell        20   0  10G 5.4M 4.5M S  0.0   0.1   0:01.04 abb
+ 4920 u0_a111      20   0  15G 121M  75M S  0.0   3.0   0:06.29 android.process.acore
+ 4350 u0_a155      20   0  33G 136M  92M S  0.0   3.4   0:03.58 com.google.android.settings.intelligence
+ 3812 u0_a213      20   0  15G 110M  64M S  0.0   2.8   0:00.93 com.google.android.adservices.api
+ 3684 u0_a184      20   0  40G 131M  84M S  0.0   3.3   0:02.15 com.android.chrome
+ 3623 u0_a152      20   0  15G 109M  65M S  0.0   2.7   0:00.12 com.google.android.projection.gearhead:car
+ 3605 u0_a144      20   0  16G 103M  59M S  0.0   2.6   0:00.06 com.android.carrierdefaultapp
+ 3590 u0_a120      20   0  15G 105M  59M S  0.0   2.6   0:01.67 com.google.android.packageinstaller
+ 3577 u0_a204      20   0  15G 100M  56M S  0.0   2.5   0:00.06 com.google.android.ondevicepersonalization.services
+ 3512 u0_a205      20   0  15G 100M  55M S  0.0   2.5   0:00.05 com.google.android.federatedcompute
+ 3395 u0_a147      20   0  15G 113M  68M S  0.0   2.8   0:00.45 com.google.android.configupdater
+ 3340 u0_a149      20   0  15G 123M  77M S  0.0   3.1   0:00.24 com.google.android.apps.restore
+ 3313 u0_a159      20   0  15G 136M  93M S  0.0   3.4   0:09.35 com.google.android.dialer
+ 3276 u0_a222      20   0  15G 114M  67M S  0.0   2.9   0:06.73 com.google.android.ext.services
+ 3275 u0_a158      20   0  15G 124M  77M S  0.0   3.1   0:04.33 com.google.android.apps.pulse
+ 3253 shell        20   0  15G 101M  57M S  0.0   2.5   0:00.05 com.android.shell
+ 3224 system       20   0  15G 104M  58M S  0.0   2.6   0:00.61 com.android.dynsystem:dynsystem
+ 3207 system       20   0  15G 102M  57M S  0.0   2.6   0:00.84 com.android.dynsystem
+ 3188 u0_a122      20   0  15G 104M  60M S  0.0   2.6   0:00.04 com.android.devicediagnostics
+ 3162 u0_a148      20   0  15G 107M  64M S  0.0   2.7   0:00.07 com.android.imsserviceentitlement
+ 3134 u0_a221      20   0  15G 119M  74M S  0.0   3.0   0:07.89 com.google.android.rkpdapp
+VPN HTTP fixture request log (host preflight plus any emulator requests):
+vpn-fixture listening on 0.0.0.0:18080
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=no-probe-id "GET /vpn-check HTTP/1.1" 200 -
+::notice title=VPN HTTP fixture request log::vpn-fixture listening on 0.0.0.0:18080%0D vpn-fixture source=host-loopback peer=127.0.0.1 probe=no-probe-id "GET /vpn-check HTTP/1.1" 200 -%0D 
+Emulator shell route to fixture host: 10.0.2.2 dev wlan0 table 1016 src 10.0.2.16 uid 2000 
+    cache 
+Emulator shell TCP connect to 10.0.2.2:18080: exit=0 output=<no output>
+::notice title=Emulator fixture network diagnostic::route=10.0.2.2 dev wlan0 table 1016 src 10.0.2.16 uid 2000 %0D     cache ; tcp-exit=0; tcp-output=none
+Android activity/window focus snapshot before emulator teardown
+
+--- dumpsys window (focus/window state) ---
+      userId=0
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+    Looper state:
+--
+  mImeParent=ActivityRecord{148337490 u0 com.android.settings/.Settings$VpnSettingsActivity t15}
+  mRemoteInsetsControlTarget=RemoteInsetsControlTarget{e525f3f displayId=0 requestedVisibleTypes=503 animatingTypes=0}
+  mCurrentFocus=Window{a140355 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+  mFocusedApp=ActivityRecord{148337490 u0 com.android.settings/.Settings$VpnSettingsActivity t15}
+  mFixedRotationLaunchingApp=null
+
+--
+    isKeyguardShowing=false
+    mTopGestureHost=Window{92dab4a u0 StatusBar}
+    mFocusedWindow=Window{a140355 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mTopFullscreenOpaqueWindowState=Window{a140355 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mSystemUiControllingWindow=Window{a140355 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+--
+
+  DisplayWindowSettingsProvider
+    SettingsEntry{mWindowingMode=0, mUserRotationMode=null, mUserRotation=null, mForcedWidth=0, mForcedHeight=0, mForcedDensity=0, mForcedDensityRatio=0.0, mForcedScalingMode=null, mRemoveContentMode=0, mShouldShowWithInsecureKeyguard=null, mShouldShowSystemDecors=null, mIsHomeSupported=null, mShouldShowIme=null, mFixedToUserRotation=null, mIgnoreOrientationRequest=null, mIgnoreDisplayCutout=null, mDontMoveToTop=null, mForceAppsUniversalResizable=null, mCanStealTopFocus=null}
+
+
+
+--- dumpsys activity activities (resumed/top activity) ---
+    mLastPausedActivity: ActivityRecord{148337490 u0 com.android.settings/.Settings$VpnSettingsActivity t15}
+    isSleeping=false
+    topResumedActivity=ActivityRecord{148337490 u0 com.android.settings/.Settings$VpnSettingsActivity t15}
+    * Hist  #0: ActivityRecord{148337490 u0 com.android.settings/.Settings$VpnSettingsActivity t15}
+      packageName=com.android.settings processName=com.android.settings
+--
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{148337490 u0 com.android.settings/.Settings$VpnSettingsActivity t15}
+
+  ResumedActivity: ActivityRecord{148337490 u0 com.android.settings/.Settings$VpnSettingsActivity t15}
+
+ActivityTaskSupervisor state:
+
+--- dumpsys input (focused input window) ---
+  InputFilterEnabled: false
+  FocusedDisplayId: 0
+  FocusedApplications:
+    displayId=0, name='ActivityRecord{148337490 u0 com.android.settings/.Settings$VpnSettingsActivity t15}', dispatchingTimeout=5000ms
+  FocusedWindows:
+    displayId=0, name='a140355 com.android.settings/com.android.settings.Settings$VpnSettingsActivity'
+  FocusRequests:
+--
+    KEYCODE_VOLUME_UP + KEYCODE_POWER
+  AppLaunchShortcutManager:
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Y, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=ComponentData{mPackageName='com.google.android.youtube', mClassName='com.google.android.youtube.app.honeycomb.Shell$HomeActivity'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_F, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_FILES'}], allowCaptureByFocusedWindow = true }
+  InputGestureManager:
+    System Shortcuts:
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_SPACE, mModifierState=65536}, action = Action[keyGestureType=5, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_A, mModifierState=65536}, action = Action[keyGestureType=85, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_LEFT, mModifierState=65536}, action = Action[keyGestureType=3, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_LEFT, mModifierState=69632}, action = Action[keyGestureType=27, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_UP, mModifierState=69632}, action = Action[keyGestureType=53, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_V, mModifierState=65538}, action = Action[keyGestureType=76, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_T, mModifierState=65538}, action = Action[keyGestureType=63, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_N, mModifierState=65536}, action = Action[keyGestureType=8, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_6, mModifierState=65538}, action = Action[keyGestureType=66, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_L, mModifierState=65536}, action = Action[keyGestureType=32, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_4, mModifierState=65538}, action = Action[keyGestureType=67, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_LEFT_BRACKET, mModifierState=65536}, action = Action[keyGestureType=68, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_LEFT_BRACKET, mModifierState=69632}, action = Action[keyGestureType=77, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_H, mModifierState=65536}, action = Action[keyGestureType=1, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_MINUS, mModifierState=65536}, action = Action[keyGestureType=70, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DEL, mModifierState=69632}, action = Action[keyGestureType=31, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_D, mModifierState=69632}, action = Action[keyGestureType=62, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_TAB, mModifierState=65536}, action = Action[keyGestureType=2, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_RIGHT, mModifierState=69632}, action = Action[keyGestureType=28, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_DOWN, mModifierState=69632}, action = Action[keyGestureType=52, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_W, mModifierState=69632}, action = Action[keyGestureType=81, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_F23, mModifierState=65537}, action = Action[keyGestureType=5, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=65536}, action = Action[keyGestureType=10, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_ESCAPE, mModifierState=65536}, action = Action[keyGestureType=3, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=69632}, action = Action[keyGestureType=83, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_SLASH, mModifierState=65536}, action = Action[keyGestureType=12, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=65538}, action = Action[keyGestureType=73, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Q, mModifierState=65536}, action = Action[keyGestureType=79, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_5, mModifierState=65538}, action = Action[keyGestureType=64, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_RIGHT_BRACKET, mModifierState=65536}, action = Action[keyGestureType=69, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_3, mModifierState=65538}, action = Action[keyGestureType=65, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_RIGHT_BRACKET, mModifierState=69632}, action = Action[keyGestureType=78, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_EQUALS, mModifierState=65536}, action = Action[keyGestureType=71, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65538}, action = Action[keyGestureType=72, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_I, mModifierState=65536}, action = Action[keyGestureType=7, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_ENTER, mModifierState=65536}, action = Action[keyGestureType=1, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_I, mModifierState=65538}, action = Action[keyGestureType=87, appLaunchData=null], allowCaptureByFocusedWindow = true }
+    Blocklisted Triggers:
+      KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}
