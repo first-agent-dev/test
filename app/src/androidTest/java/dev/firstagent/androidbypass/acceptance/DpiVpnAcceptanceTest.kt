@@ -137,116 +137,134 @@ class DpiVpnAcceptanceTest {
             vpnService!!.serviceInfo.permission,
         )
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            onView(withText("Запустить VPN")).check(matches(isDisplayed()))
-            // The two contours are deliberately started independently and remain active together.
-            onView(withText("Запустить прокси")).perform(click())
-            assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                onView(withText("Запустить VPN")).check(matches(isDisplayed()))
+                // The two contours are deliberately started independently and remain active together.
+                onView(withText("Запустить прокси")).perform(click())
+                assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
 
-            onView(withText("Запустить VPN")).perform(click())
-            approveSystemVpnConsent(device)
-            assertTrue("User consent must establish an Android VPN network", awaitVpnNetwork(context, present = true))
-            assertTrue(
-                "HEV initialization must reach truthful active UI state before routed traffic is tested",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"),
-            )
-            scenario.recreate()
-            assertTrue("The VPN service and Android VPN slot must survive Activity recreation",
-                awaitVpnNetwork(context, present = true))
-            assertTrue("The independent Proxy listener must survive Activity recreation", awaitSocks5Greeting())
-            assertTrue("The recreated Activity must reattach to the active Proxy state",
-                awaitActivityTextContains(scenario, ByedpiEngineClient.REVISION))
-            assertTrue("The recreated Activity must reattach to active VPN state",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+                onView(withText("Запустить VPN")).perform(click())
+                approveSystemVpnConsent(device)
+                assertTrue("User consent must establish an Android VPN network", awaitVpnNetwork(context, present = true))
+                assertTrue(
+                    "HEV initialization must reach truthful active UI state before routed traffic is tested",
+                    awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"),
+                )
+                scenario.recreate()
+                assertTrue("The VPN service and Android VPN slot must survive Activity recreation",
+                    awaitVpnNetwork(context, present = true))
+                assertTrue("The independent Proxy listener must survive Activity recreation", awaitSocks5Greeting())
+                assertTrue("The recreated Activity must reattach to the active Proxy state",
+                    awaitActivityTextContains(scenario, ByedpiEngineClient.REVISION))
+                assertTrue("The recreated Activity must reattach to active VPN state",
+                    awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
 
-            // The system may background or destroy MainActivity after VPN consent. The foreground
-            // VPN and Proxy owners must survive that UI lifecycle transition independently.
-            assertTrue("VPN must remain established when MainActivity leaves the foreground", awaitVpnNetwork(context, present = true))
-            assertTrue("Proxy must remain available when MainActivity leaves the foreground", awaitSocks5Greeting())
+                // The system may background or destroy MainActivity after VPN consent. The foreground
+                // VPN and Proxy owners must survive that UI lifecycle transition independently.
+                assertTrue("VPN must remain established when MainActivity leaves the foreground", awaitVpnNetwork(context, present = true))
+                assertTrue("Proxy must remain available when MainActivity leaves the foreground", awaitSocks5Greeting())
 
-            // Start a visible test-APK Activity (via shell/UI automation) for the distinct UID; do
-            // not assume a target-app Activity also makes the test package eligible for service starts.
-            val probe = runTestUidHttpProbe()
-            val response = probe.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
-            assertEquals(
-                "Fixture probe failed; ${describeProbe(probe)}",
-                null,
-                probe.getString(VpnTrafficProbeActivity.EXTRA_ERROR),
-            )
-            assertTrue("TUN traffic must traverse HEV and the selected ByeDPI SOCKS engine: $response",
-                isFixtureSuccess(response))
-            assertProbeUsesExpectedUid(probe)
-            assertProbeRemainedForeground(probe)
-            assertTrue("The probe's active network before the socket must be the VPN; ${describeProbe(probe)}",
-                probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE))
-            assertTrue("The probe's active network after the socket must remain the VPN; ${describeProbe(probe)}",
-                probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
-            assertTrue(
-                "ByeZapret itself must retain its underlying non-VPN network",
-                !usesVpnTransport(context),
-            )
+                // Start a visible test-APK Activity (via shell/UI automation) for the distinct UID; do
+                // not assume a target-app Activity also makes the test package eligible for service starts.
+                val probe = runTestUidHttpProbe()
+                val response = probe.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
+                assertEquals(
+                    "Fixture probe failed; ${describeProbe(probe)}",
+                    null,
+                    probe.getString(VpnTrafficProbeActivity.EXTRA_ERROR),
+                )
+                assertTrue("TUN traffic must traverse HEV and the selected ByeDPI SOCKS engine: $response",
+                    isFixtureSuccess(response))
+                assertProbeUsesExpectedUid(probe)
+                assertProbeRemainedForeground(probe)
+                assertTrue("The probe's active network before the socket must be the VPN; ${describeProbe(probe)}",
+                    probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE))
+                assertTrue("The probe's active network after the socket must remain the VPN; ${describeProbe(probe)}",
+                    probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
+                assertTrue(
+                    "ByeZapret itself must retain its underlying non-VPN network",
+                    !usesVpnTransport(context),
+                )
 
-            // Exercise the negative HTTP oracle through the same active VPN path. A routed
-            // 404 must remain a real response, never be mistaken for successful fixture traffic.
-            val rejected = runTestUidHttpProbe("/not-vpn-check")
-            val rejectedResponse = rejected.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
-            assertEquals(
-                "VPN-routed negative probe failed; ${describeProbe(rejected)}",
-                null,
-                rejected.getString(VpnTrafficProbeActivity.EXTRA_ERROR),
-            )
-            assertTrue(
-                "The VPN-routed unknown fixture path must return HTTP 404: $rejectedResponse",
-                rejectedResponse.startsWith("HTTP/1.1 404 "),
-            )
-            assertTrue("Unknown fixture path must never satisfy the success oracle", !isFixtureSuccess(rejectedResponse))
-            assertProbeUsesExpectedUid(rejected)
-            assertProbeRemainedForeground(rejected)
-            assertTrue("Negative probe must use VPN before and after its socket; ${describeProbe(rejected)}",
-                rejected.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE) &&
-                    rejected.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
-            // The test-APK probe owns the foreground while it runs. Explicitly bring
-            // MainActivity back before any further Espresso action instead of assuming
-            // that the ActivityScenario's Activity resumed itself after the probe finished.
-            launchMainActivity(device, "VPN активен; HEV инициализирован")
-            assertTrue("MainActivity must resume with truthful active VPN state after the probe",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+                // Exercise the negative HTTP oracle through the same active VPN path. A routed
+                // 404 must remain a real response, never be mistaken for successful fixture traffic.
+                val rejected = runTestUidHttpProbe("/not-vpn-check")
+                val rejectedResponse = rejected.getString(VpnTrafficProbeActivity.EXTRA_RESPONSE).orEmpty()
+                assertEquals(
+                    "VPN-routed negative probe failed; ${describeProbe(rejected)}",
+                    null,
+                    rejected.getString(VpnTrafficProbeActivity.EXTRA_ERROR),
+                )
+                assertTrue(
+                    "The VPN-routed unknown fixture path must return HTTP 404: $rejectedResponse",
+                    rejectedResponse.startsWith("HTTP/1.1 404 "),
+                )
+                assertTrue("Unknown fixture path must never satisfy the success oracle", !isFixtureSuccess(rejectedResponse))
+                assertProbeUsesExpectedUid(rejected)
+                assertProbeRemainedForeground(rejected)
+                assertTrue("Negative probe must use VPN before and after its socket; ${describeProbe(rejected)}",
+                    rejected.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE) &&
+                        rejected.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
+                // The test-APK probe owns the foreground while it runs. Explicitly bring
+                // MainActivity back before any further Espresso action instead of assuming
+                // that the ActivityScenario's Activity resumed itself after the probe finished.
+                launchMainActivity(device, "VPN активен; HEV инициализирован")
+                assertTrue("MainActivity must resume with truthful active VPN state after the probe",
+                    awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
 
-            // Q36: explicit Stop Proxy tears down the dependent VPN first, then the
-            // SOCKS engine. The inverse order would leave a live TUN without upstream.
-            onView(withText("Остановить прокси")).perform(click())
-            assertTrue("Stop Proxy must wait for the dependent VPN to leave Android's VPN slot",
-                awaitVpnNetwork(context, present = false))
-            assertTrue("Stop Proxy must then release the ByeDPI SOCKS listener", awaitSocks5Stopped())
+                // Q36: explicit Stop Proxy tears down the dependent VPN first, then the
+                // SOCKS engine. The inverse order would leave a live TUN without upstream.
+                onView(withText("Остановить прокси")).perform(click())
+                assertTrue("Stop Proxy must wait for the dependent VPN to leave Android's VPN slot",
+                    awaitVpnNetwork(context, present = false))
+                assertTrue("Stop Proxy must then release the ByeDPI SOCKS listener", awaitSocks5Stopped())
 
-            // Re-establish both owners so system revoke still proves that Stop VPN alone
-            // leaves Proxy running (the independent direction of the lifecycle contract).
-            onView(withText("Запустить прокси")).perform(click())
-            assertTrue("Proxy must restart after the completed cascade", awaitSocks5Greeting())
-            onView(withText("Запустить VPN")).perform(click())
-            approveSystemVpnConsentIfNeeded(device, context)
-            assertTrue("VPN must be startable again after Stop Proxy completed", awaitVpnNetwork(context, present = true))
-            assertTrue("Restarted HEV must report its truthful ready state",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+                // Re-establish both owners so system revoke still proves that Stop VPN alone
+                // leaves Proxy running (the independent direction of the lifecycle contract).
+                onView(withText("Запустить прокси")).perform(click())
+                assertTrue("Proxy must restart after the completed cascade", awaitSocks5Greeting())
+                onView(withText("Запустить VPN")).perform(click())
+                approveSystemVpnConsentIfNeeded(device, context)
+                assertTrue("VPN must be startable again after Stop Proxy completed", awaitVpnNetwork(context, present = true))
+                assertTrue("Restarted HEV must report its truthful ready state",
+                    awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
 
-            // The inverse user action is deliberately independent: Stop VPN must not stop Proxy.
-            onView(withText("Остановить VPN")).perform(click())
-            assertTrue("Explicit Stop VPN must release Android's VPN slot", awaitVpnNetwork(context, present = false))
-            assertTrue("Explicit Stop VPN must leave the independent Proxy SOCKS listener available",
-                awaitSocks5Greeting())
-            onView(withText("Запустить VPN")).perform(click())
-            approveSystemVpnConsentIfNeeded(device, context)
-            assertTrue("VPN must be restartable after independent Stop VPN", awaitVpnNetwork(context, present = true))
-            assertTrue("Restarted VPN must reach truthful HEV-ready state",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+                // The inverse user action is deliberately independent: Stop VPN must not stop Proxy.
+                onView(withText("Остановить VPN")).perform(click())
+                assertTrue("Explicit Stop VPN must release Android's VPN slot", awaitVpnNetwork(context, present = false))
+                assertTrue("Explicit Stop VPN must leave the independent Proxy SOCKS listener available",
+                    awaitSocks5Greeting())
+                onView(withText("Запустить VPN")).perform(click())
+                approveSystemVpnConsentIfNeeded(device, context)
+                assertTrue("VPN must be restartable after independent Stop VPN", awaitVpnNetwork(context, present = true))
+                assertTrue("Restarted VPN must reach truthful HEV-ready state",
+                    awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
 
-            revokeVpnFromSystemSettings(device)
-            assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
-            launchMainActivity(device, "VPN остановлен")
-            assertTrue("System revoke must not stop the independent Proxy listener", awaitSocks5Greeting())
-            onView(withText("Остановить прокси")).perform(click())
-            assertTrue("Stopping Proxy must release the independent SOCKS listener", awaitSocks5Stopped())
+                revokeVpnFromSystemSettings(device)
+                assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
+                launchMainActivity(device, "VPN остановлен")
+                assertTrue("System revoke must not stop the independent Proxy listener", awaitSocks5Greeting())
+                onView(withText("Остановить прокси")).perform(click())
+                assertTrue("Stopping Proxy must release the independent SOCKS listener", awaitSocks5Stopped())
+            }
+        } finally {
+            cleanupVpnAcceptanceState(context, device)
         }
+    }
+
+    /** Restore emulator UI and stop both services even when a consent/settings assertion fails. */
+    private fun cleanupVpnAcceptanceState(context: Context, device: UiDevice) {
+        val component = android.content.ComponentName(context, MainActivity::class.java).flattenToString()
+        runCatching { executeTestShellCommand("am start -W -n $component") }
+        runCatching { VpnModeService.stop(context, ResultReceiver(null)) }
+        runCatching { ByedpiEngineClient.stop(context, ResultReceiver(null)) }
+        runCatching { awaitVpnNetwork(context, present = false) }
+        runCatching { awaitSocks5Stopped() }
+        // The system VPN Settings/consent Activity can remain above the app after an
+        // assertion abort. Re-launch after teardown so later Espresso selectors get focus.
+        runCatching { executeTestShellCommand("am start -W -n $component") }
+        runCatching { device.wait(Until.hasObject(By.pkg(context.packageName)), 5_000L) }
     }
 
     private fun approveSystemVpnConsent(device: UiDevice) {
@@ -433,6 +451,10 @@ class DpiVpnAcceptanceTest {
             resultContext.registerReceiver(receiver, filter)
         }
         try {
+            // A previous system consent/settings screen can leave an ActivityScenario
+            // alive but unfocused. Start from Home so the test-UID probe can genuinely
+            // acquire foreground/window focus before it opens its socket.
+            UiDevice.getInstance(instrumentation).pressHome()
             val component = android.content.ComponentName(testContext, VpnTrafficProbeActivity::class.java).flattenToString()
             Log.i(PROBE_LOG_TAG, "launch-request id=$requestId path=$path resultPackage=${resultContext.packageName}")
             val launchOutput = executeTestShellCommand(
