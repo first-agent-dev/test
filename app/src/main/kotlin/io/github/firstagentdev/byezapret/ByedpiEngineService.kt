@@ -37,8 +37,13 @@ class ByedpiEngineService : Service() {
     private val terminalResultSent = AtomicBoolean(false)
     private val readinessTimedOut = AtomicBoolean(false)
     private val lifecycleLock = Any()
+    private val outcomeStore by lazy { LifecycleOutcomeStore(this, LifecycleContour.BYEDPI_ENGINE) }
     @Volatile private var callback: ResultReceiver? = null
     @Volatile private var startIdForStop = 0
+    @Volatile private var currentRunId = 0L
+    @Volatile private var terminalCode: Int? = null
+    @Volatile private var terminalError: String? = null
+    @Volatile private var outcomePersistenceFailure: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -63,19 +68,41 @@ class ByedpiEngineService : Service() {
 
     private fun reportStatus(intent: Intent, startId: Int) {
         val receiver = intent.resultReceiver()
-        if (receiver != null) callback = receiver
         val queryId = intent.getLongExtra(EXTRA_STATUS_QUERY_ID, -1L)
         val current = state.get()
-        val result = when (current) {
-            EngineLifecycleState.IDLE, EngineLifecycleState.TERMINAL -> RESULT_STOPPED
-            EngineLifecycleState.STARTING -> RESULT_STARTING
-            EngineLifecycleState.READY -> RESULT_READY
-            EngineLifecycleState.STOPPING -> RESULT_STOPPING
-        }
-        sendResult(receiver, result, null, queryId)
+        val result: Int
+        val error: String?
         if (current == EngineLifecycleState.IDLE || current == EngineLifecycleState.TERMINAL) {
-            // Retire only this status start id. Unlike an explicit Stop, a query must
-            // not schedule a delayed process kill that could race a subsequent Start.
+            if (current == EngineLifecycleState.TERMINAL && terminalCode != null) {
+                result = terminalCode!!
+                error = terminalError
+            } else {
+                val outcome = lifecycleOutcomeAfterOwnerExit(outcomeStore.read())
+                val (resolvedCode, resolvedError) = outcome.toEngineStatus()
+                result = resolvedCode
+                error = resolvedError
+                if (outcome is LifecycleOwnerOutcome.Failed) {
+                    currentRunId = outcome.runId ?: currentRunId
+                    state.compareAndSet(EngineLifecycleState.IDLE, EngineLifecycleState.TERMINAL)
+                    terminalCode = RESULT_FAILED
+                    terminalError = outcome.message
+                } else if (outcome is LifecycleOwnerOutcome.Stopped) {
+                    currentRunId = outcome.runId
+                }
+            }
+        } else {
+            result = when (current) {
+                EngineLifecycleState.STARTING -> RESULT_STARTING
+                EngineLifecycleState.READY -> RESULT_READY
+                EngineLifecycleState.STOPPING -> RESULT_STOPPING
+                else -> RESULT_STOPPED
+            }
+            error = null
+        }
+        if (current == EngineLifecycleState.TERMINAL) terminalResultSent.set(true)
+        sendResult(receiver, result, error, queryId)
+        if (current == EngineLifecycleState.IDLE || current == EngineLifecycleState.TERMINAL) {
+            // A status query acknowledges persisted owner state and never schedules a kill.
             stopSelfResult(startId)
         }
     }
@@ -95,78 +122,140 @@ class ByedpiEngineService : Service() {
             return
         }
 
+        val previous = outcomeStore.read()
+        if (previous is LifecycleOutcomeRead.Corrupt) {
+            state.set(EngineLifecycleState.IDLE)
+            sendResult(receiver, RESULT_FAILED, "Сохранённое состояние ByeDPI повреждено: ${previous.reason}")
+            stopSelf(startId)
+            return
+        }
+        currentRunId = try {
+            LifecycleOutcomeCodec.nextRunId((previous as? LifecycleOutcomeRead.Found)?.record)
+        } catch (failure: IOException) {
+            state.set(EngineLifecycleState.IDLE)
+            sendResult(receiver, RESULT_FAILED, failure.message ?: "Не удалось создать номер запуска ByeDPI")
+            stopSelf(startId)
+            return
+        }
+        if (!persistOutcome(LifecycleOutcomePhase.STARTING)) {
+            state.set(EngineLifecycleState.IDLE)
+            sendResult(receiver, RESULT_FAILED, "Не удалось сохранить состояние запуска ByeDPI; запуск отменён")
+            stopSelf(startId)
+            return
+        }
+        terminalCode = null
+        terminalError = null
+        outcomePersistenceFailure = null
         callback = receiver
         startIdForStop = startId
-        Log.i(TAG, "Starting isolated engine with ${arguments.size} native arguments")
+        Log.i(TAG, "Starting isolated engine run=$currentRunId with ${arguments.size} native arguments")
         createNotificationChannel()
         startForegroundCompat(notification(getString(R.string.engine_notification_starting)))
 
         runner.execute {
             val result = runCatching { ByedpiNativeBridge.nativeRun(arguments) }
-            val (wasStopped, readinessExpired) = synchronized(lifecycleLock) {
-                val stopped = stopRequested.get()
-                val readinessTimedOutAtExit = readinessTimedOut.get()
+            val (code, error) = synchronized(lifecycleLock) {
+                val readinessExpired = readinessTimedOut.get()
+                val outcome = engineTerminalOutcome(stopRequested.get(), readinessExpired)
+                var terminalMessage = when {
+                    outcomePersistenceFailure != null -> outcomePersistenceFailure
+                    readinessExpired -> "ByeDPI не подтвердил SOCKS5 readiness до истечения срока"
+                    outcome == EngineTerminalOutcome.STOPPED -> null
+                    result.isFailure -> result.exceptionOrNull()?.message ?: "Ошибка запуска ByeDPI"
+                    result.getOrNull() != 0 -> "ByeDPI завершился до подтверждения готовности (код ${result.getOrNull()})"
+                    else -> "ByeDPI завершился неожиданно до остановки"
+                }
+                var terminalResult = if (terminalMessage == null && outcome == EngineTerminalOutcome.STOPPED) RESULT_STOPPED else RESULT_FAILED
+                val terminalPhase = if (terminalResult == RESULT_STOPPED) LifecycleOutcomePhase.STOPPED else LifecycleOutcomePhase.FAILED
+                if (!persistOutcome(terminalPhase, terminalMessage)) {
+                    terminalResult = RESULT_FAILED
+                    terminalMessage = outcomePersistenceFailure ?: "Не удалось сохранить итог ByeDPI"
+                    persistOutcome(LifecycleOutcomePhase.FAILED, terminalMessage)
+                }
+                terminalCode = terminalResult
+                terminalError = terminalMessage
                 state.set(EngineLifecycleState.TERMINAL)
-                stopped to readinessTimedOutAtExit
+                terminalResult to terminalMessage
             }
-            val terminalOutcome = engineTerminalOutcome(wasStopped, readinessExpired)
-            val error = when {
-                readinessExpired -> "ByeDPI не подтвердил SOCKS5 readiness до истечения срока"
-                terminalOutcome == EngineTerminalOutcome.STOPPED -> null
-                result.isFailure -> result.exceptionOrNull()?.message ?: "Ошибка запуска ByeDPI"
-                result.getOrNull() != 0 -> "ByeDPI завершился до подтверждения готовности (код ${result.getOrNull()})"
-                else -> "ByeDPI завершился неожиданно до остановки"
-            }
-            sendTerminal(if (terminalOutcome == EngineTerminalOutcome.STOPPED) RESULT_STOPPED else RESULT_FAILED, error)
+            sendTerminal(code, error)
             stopForegroundAndExit()
         }
 
         readiness.execute {
             val ready = awaitSocks5Readiness()
-            if (ready && state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.READY)) {
-                Log.i(TAG, "SOCKS5 readiness greeting accepted")
-                updateNotification(getString(R.string.engine_notification_running))
-                sendResult(callback, RESULT_READY, null)
-            } else if (!ready) {
-                val timeoutWon = synchronized(lifecycleLock) {
-                    if (state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.STOPPING)) {
-                        readinessTimedOut.set(true)
-                        stopRequested.set(true)
-                        true
+            var timeoutWon = false
+            synchronized(lifecycleLock) {
+                if (ready && state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.READY)) {
+                    if (persistOutcome(LifecycleOutcomePhase.READY)) {
+                        Log.i(TAG, "SOCKS5 readiness greeting accepted")
+                        updateNotification(getString(R.string.engine_notification_running))
+                        sendResult(callback, RESULT_READY, null)
                     } else {
-                        false
+                        stopRequested.set(true)
+                        state.set(EngineLifecycleState.STOPPING)
+                        persistOutcome(LifecycleOutcomePhase.STOPPING)
+                        timeoutWon = true
                     }
+                } else if (!ready && state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.STOPPING)) {
+                    readinessTimedOut.set(true)
+                    stopRequested.set(true)
+                    persistOutcome(LifecycleOutcomePhase.STOPPING)
+                    timeoutWon = true
                 }
-                if (timeoutWon) {
-                    Log.w(TAG, "SOCKS5 readiness deadline expired; waiting for native cleanup")
-                    sendResult(callback, RESULT_STOPPING, null)
-                    requestNativeStop()
-                    scheduleKillFallback()
-                }
+            }
+            if (timeoutWon) {
+                Log.w(TAG, "SOCKS5 readiness deadline expired; waiting for native cleanup")
+                sendResult(callback, RESULT_STOPPING, outcomePersistenceFailure)
+                requestNativeStop()
+                scheduleKillFallback()
             }
         }
     }
 
     private fun stopEngine(intent: Intent, startId: Int) {
         Log.i(TAG, "Stop command received in state ${state.get()}")
-        intent.resultReceiver()?.let { callback = it }
+        val requestReceiver = intent.resultReceiver()
+        if (requestReceiver != null) callback = requestReceiver
         startIdForStop = startId
         when (retryEngineStopTransition(state::get, state::compareAndSet) { stopRequested.set(true) }) {
             EngineStopTransition.REQUESTED -> {
+                persistOutcome(LifecycleOutcomePhase.STOPPING)
                 updateNotification(getString(R.string.engine_notification_stopping))
+                // Every explicit caller gets an immediate acknowledgement; the one-shot
+                // terminal callback remains a separate cleanup completion event.
+                sendResult(requestReceiver, RESULT_STOPPING, outcomePersistenceFailure)
                 requestNativeStop()
                 scheduleKillFallback()
             }
-            EngineStopTransition.ALREADY_STOPPING -> scheduleKillFallback()
+            EngineStopTransition.ALREADY_STOPPING -> {
+                sendResult(requestReceiver, RESULT_STOPPING, null)
+                scheduleKillFallback()
+            }
             EngineStopTransition.IDLE -> {
+                val outcome = lifecycleOutcomeAfterOwnerExit(outcomeStore.read())
+                val (code, error) = outcome.toEngineStatus()
+                currentRunId = when (outcome) {
+                    LifecycleOwnerOutcome.NoPriorRun -> 0L
+                    is LifecycleOwnerOutcome.Stopped -> outcome.runId
+                    is LifecycleOwnerOutcome.Failed -> outcome.runId ?: 0L
+                }
+                terminalCode = code
+                terminalError = error
                 state.set(EngineLifecycleState.TERMINAL)
-                sendTerminal(RESULT_STOPPED, null)
-                // A stop-only command can create this isolated service process even when
-                // cancellation prevented the native engine from starting. Exit it just like
-                // a normally completed engine so the idle :engine process is not left cached.
+                if (outcome is LifecycleOwnerOutcome.Failed && outcome.runId != null) {
+                    persistOutcome(LifecycleOutcomePhase.FAILED, error)
+                }
+                sendResult(requestReceiver, code, error)
+                // A Stop-only command may create this isolated service process. It receives
+                // its own response, but never starts or duplicates the native stop operation.
                 stopForegroundAndExit()
             }
-            EngineStopTransition.TERMINAL -> sendTerminal(RESULT_STOPPED, null)
+            EngineStopTransition.TERMINAL -> {
+                val (code, error) = terminalCode?.let { it to terminalError }
+                    ?: lifecycleOutcomeAfterOwnerExit(outcomeStore.read()).toEngineStatus()
+                terminalResultSent.set(true)
+                sendResult(requestReceiver, code, error)
+            }
         }
     }
 
@@ -219,15 +308,42 @@ class ByedpiEngineService : Service() {
         }, STOP_TIMEOUT_MS)
     }
 
+    private fun persistOutcome(phase: LifecycleOutcomePhase, error: String? = null): Boolean {
+        if (currentRunId <= 0L) return false
+        return try {
+            outcomeStore.write(
+                LifecycleOutcomeRecord(
+                    runId = currentRunId,
+                    phase = phase,
+                    failureMessage = if (phase == LifecycleOutcomePhase.FAILED) error?.take(400) ?: "Ошибка ByeDPI" else null,
+                ),
+            )
+            true
+        } catch (failure: Exception) {
+            val detail = "Не удалось сохранить состояние ByeDPI ($phase): ${failure.message ?: failure.javaClass.simpleName}"
+            outcomePersistenceFailure = detail.take(400)
+            Log.e(TAG, "Could not persist ByeDPI lifecycle phase=$phase run=$currentRunId", failure)
+            false
+        }
+    }
+
     private fun sendTerminal(code: Int, error: String?) {
         if (terminalResultSent.compareAndSet(false, true)) sendResult(callback, code, error)
     }
 
-    private fun sendResult(receiver: ResultReceiver?, code: Int, error: String?, queryId: Long? = null) {
+    private fun sendResult(
+        receiver: ResultReceiver?,
+        code: Int,
+        error: String?,
+        queryId: Long? = null,
+        runId: Long = currentRunId,
+    ) {
         if (receiver == null) return
-        val data = Bundle()
-        if (error != null) data.putString(EXTRA_ERROR, error)
-        if (queryId != null && queryId >= 0L) data.putLong(EXTRA_STATUS_QUERY_ID, queryId)
+        val data = Bundle().apply {
+            if (error != null) putString(EXTRA_ERROR, error)
+            if (queryId != null && queryId >= 0L) putLong(EXTRA_STATUS_QUERY_ID, queryId)
+            putLong(EXTRA_RUN_ID, runId)
+        }
         runCatching { receiver.send(code, data) }
             .onFailure { Log.w(TAG, "Engine state callback failed", it) }
     }
@@ -331,6 +447,7 @@ class ByedpiEngineService : Service() {
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_BYEDPI"
         const val ACTION_STATUS = "io.github.firstagentdev.byezapret.action.STATUS_BYEDPI"
         const val EXTRA_STATUS_QUERY_ID = "byedpi.status_query_id"
+        const val EXTRA_RUN_ID = "byedpi.run_id"
         const val EXTRA_ARGUMENTS = "byedpi.arguments"
         const val EXTRA_CALLBACK = "byedpi.callback"
         const val EXTRA_ERROR = "byedpi.error"

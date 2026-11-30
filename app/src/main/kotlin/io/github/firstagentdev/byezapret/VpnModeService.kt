@@ -38,13 +38,45 @@ class VpnModeService : VpnService() {
     private var stopWaitInProgress = false
     private var lifecyclePhase = VpnLifecyclePhase.STOPPED
     private var terminalFailure: String? = null
+    private var outcomePersistenceFailure: String? = null
+    private val outcomeStore by lazy { LifecycleOutcomeStore(this, LifecycleContour.HEV_VPN) }
+    private var currentRunId = 0L
     @Volatile private var nativeReady = false
+
+    override fun onCreate() {
+        super.onCreate()
+        when (val saved = outcomeStore.read()) {
+            LifecycleOutcomeRead.Missing -> Unit
+            is LifecycleOutcomeRead.Corrupt -> {
+                lifecyclePhase = VpnLifecyclePhase.TERMINAL
+                terminalFailure = "Не удалось прочитать сохранённое состояние VPN: ${saved.reason}"
+                finishStarted = true
+            }
+            is LifecycleOutcomeRead.Found -> {
+                currentRunId = saved.record.runId
+                when (saved.record.phase) {
+                    LifecycleOutcomePhase.STOPPED -> lifecyclePhase = VpnLifecyclePhase.STOPPED
+                    LifecycleOutcomePhase.FAILED -> {
+                        lifecyclePhase = VpnLifecyclePhase.TERMINAL
+                        terminalFailure = saved.record.failureMessage
+                        finishStarted = true
+                    }
+                    LifecycleOutcomePhase.STARTING, LifecycleOutcomePhase.READY, LifecycleOutcomePhase.STOPPING -> {
+                        lifecyclePhase = VpnLifecyclePhase.TERMINAL
+                        terminalFailure = "VPN service process ended unexpectedly in ${saved.record.phase}; start the tunnel again"
+                        finishStarted = true
+                        persistOutcome(LifecycleOutcomePhase.FAILED, terminalFailure)
+                    }
+                }
+            }
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         receiver = intent?.getParcelableExtra(EXTRA_RECEIVER)
         when (intent?.action) {
             ACTION_START -> startTunnel(intent?.getBooleanExtra(EXTRA_REPLACE_EXISTING, false) == true)
-            ACTION_STOP -> stopTunnel(RESULT_STOPPED, null)
+            ACTION_STOP -> stopTunnel(RESULT_STOPPED, null, startId)
             ACTION_STATUS -> reportStatus(intent?.getLongExtra(EXTRA_STATUS_QUERY_ID, -1L) ?: -1L, startId)
             else -> {
                 finishFailure("Некорректная команда VPN")
@@ -74,7 +106,28 @@ class VpnModeService : VpnService() {
             return
         }
         if (prepare(this) != null) {
-            finishFailure("Сначала подтвердите системный запрос VPN")
+            // A request rejected before Android VPN consent is not an accepted run and
+            // must not erase the last completed outcome from durable status.
+            sendResult(RESULT_FAILED, "Сначала подтвердите системный запрос VPN")
+            stopSelf()
+            return
+        }
+        val previous = outcomeStore.read()
+        if (previous is LifecycleOutcomeRead.Corrupt) {
+            sendResult(RESULT_FAILED, "Сохранённое состояние VPN повреждено: ${previous.reason}")
+            stopSelf()
+            return
+        }
+        currentRunId = try {
+            LifecycleOutcomeCodec.nextRunId((previous as? LifecycleOutcomeRead.Found)?.record)
+        } catch (failure: IOException) {
+            sendResult(RESULT_FAILED, failure.message ?: "Не удалось создать номер запуска VPN")
+            stopSelf()
+            return
+        }
+        outcomePersistenceFailure = null
+        if (!persistOutcome(LifecycleOutcomePhase.STARTING)) {
+            sendResult(RESULT_FAILED, "Не удалось сохранить состояние запуска VPN; запуск отменён")
             stopSelf()
             return
         }
@@ -115,7 +168,7 @@ class VpnModeService : VpnService() {
         replaceExistingVpn: Boolean,
         socksReady: Boolean,
     ) {
-        if (generation != startupGeneration || !startupInProgress || stopRequested.get() || finishStarted) return
+        if (!isCurrentVpnCallbackGeneration(startupGeneration, generation) || !startupInProgress || stopRequested.get() || finishStarted) return
         startupInProgress = false
         if (!socksReady) {
             finishFailure("Сначала запустите ByeDPI SOCKS5 на 127.0.0.1:1080")
@@ -142,14 +195,14 @@ class VpnModeService : VpnService() {
                         HevVpnConfig.yaml(),
                         descriptor.fd,
                         HevNativeBridge.InitializationCallback { initResult ->
-                            mainHandler.post { onNativeInitialized(initResult) }
+                            mainHandler.post { onNativeInitialized(initResult, generation) }
                         },
                     )
                 } catch (failure: Throwable) {
                     Log.e(TAG, "Pinned HEV runner terminated", failure)
                     HevNativeBridge.INITIALIZATION_FAILED
                 }
-                mainHandler.post { onNativeReturned(result) }
+                mainHandler.post { onNativeReturned(result, generation) }
             }, "hev-vpn-tunnel").apply {
                 isDaemon = true
                 start()
@@ -207,12 +260,23 @@ class VpnModeService : VpnService() {
         return builder.establish()
     }
 
-    private fun onNativeInitialized(result: Int) {
+    private fun onNativeInitialized(result: Int, generation: Int) {
+        if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return
         if (result == HevNativeBridge.INITIALIZED) {
             nativeReady = true
-            lifecyclePhase = if (stopRequested.get()) VpnLifecyclePhase.STOPPING else VpnLifecyclePhase.READY
             isActive = true
-            if (stopRequested.get()) {
+            if (stopRequested.get() || lifecyclePhase == VpnLifecyclePhase.STOPPING || finishStarted) {
+                lifecyclePhase = VpnLifecyclePhase.STOPPING
+                persistOutcome(LifecycleOutcomePhase.STOPPING)
+                HevNativeBridge.nativeStop()
+                return
+            }
+            lifecyclePhase = VpnLifecyclePhase.READY
+            if (!persistOutcome(LifecycleOutcomePhase.READY)) {
+                lifecyclePhase = VpnLifecyclePhase.STOPPING
+                stopRequested.set(true)
+                persistOutcome(LifecycleOutcomePhase.STOPPING)
+                sendResult(RESULT_STOPPING, outcomePersistenceFailure)
                 HevNativeBridge.nativeStop()
                 return
             }
@@ -225,32 +289,45 @@ class VpnModeService : VpnService() {
         }
     }
 
-    private fun onNativeReturned(result: Int) {
-        if (stopRequested.get()) {
-            finishStopped()
-        } else if (result == HevNativeBridge.INITIALIZATION_FAILED) {
-            finishFailure("HEV не смог инициализировать TUN-интерфейс")
-        } else {
-            finishFailure("Нативный HEV-движок неожиданно завершился (код $result)")
+    private fun onNativeReturned(result: Int, generation: Int) {
+        if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return
+        if (outcomePersistenceFailure != null) {
+            finishFailure(outcomePersistenceFailure!!)
+            return
+        }
+        when (vpnNativeOutcome(stopRequested.get(), result)) {
+            VpnNativeOutcome.STOPPED -> finishStopped()
+            VpnNativeOutcome.FAILED -> {
+                val detail = when {
+                    result == HevNativeBridge.INITIALIZATION_FAILED -> "HEV не смог инициализировать TUN-интерфейс"
+                    stopRequested.get() -> "HEV завершил очистку с ошибкой (код $result)"
+                    else -> "Нативный HEV-движок неожиданно завершился (код $result)"
+                }
+                finishFailure(detail)
+            }
         }
     }
 
-    private fun stopTunnel(resultCode: Int, message: String?) {
+    private fun stopTunnel(resultCode: Int, message: String?, startId: Int = 0) {
         val decision = vpnStopDecision(lifecyclePhase)
         when (decision) {
             VpnStopDecision.REQUEST_NATIVE_STOP -> {
                 lifecyclePhase = VpnLifecyclePhase.STOPPING
                 stopRequested.set(true)
+                persistOutcome(LifecycleOutcomePhase.STOPPING)
                 if (nativeReady) HevNativeBridge.nativeStop()
             }
             VpnStopDecision.WAIT_FOR_TERMINAL -> Unit
             VpnStopDecision.ALREADY_TERMINAL -> {
-                if (message != null) sendResult(RESULT_FAILED, message)
-                finishStopped(resultCode)
+                val acknowledgement = vpnStopAcknowledgement(lifecyclePhase, terminalFailure != null)
+                val terminalCode = if (acknowledgement == VpnStopAcknowledgement.FAILED) RESULT_FAILED else RESULT_STOPPED
+                sendResult(terminalCode, message ?: terminalFailure.takeIf { terminalCode == RESULT_FAILED })
+                if (startId > 0) stopSelf(startId) else stopSelf()
                 return
             }
         }
         if (message != null) sendResult(RESULT_FAILED, message)
+        else sendResult(RESULT_STOPPING, outcomePersistenceFailure)
 
         val worker = nativeThread
         if (worker == null || !worker.isAlive) {
@@ -309,6 +386,12 @@ class VpnModeService : VpnService() {
         finishStarted = true
         lifecyclePhase = VpnLifecyclePhase.STOPPED
         terminalFailure = null
+        val outcomeSaved = persistOutcome(LifecycleOutcomePhase.STOPPED)
+        if (!outcomeSaved) {
+            terminalFailure = outcomePersistenceFailure ?: "Не удалось сохранить итог VPN"
+            lifecyclePhase = VpnLifecyclePhase.TERMINAL
+            persistOutcome(LifecycleOutcomePhase.FAILED, terminalFailure)
+        }
         stopWaitInProgress = false
         startupInProgress = false
         startupGeneration++
@@ -316,7 +399,7 @@ class VpnModeService : VpnService() {
         nativeThread = null
         nativeReady = false
         isActive = false
-        sendResult(resultCode)
+        sendResult(if (outcomeSaved) resultCode else RESULT_FAILED, terminalFailure.takeIf { !outcomeSaved })
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -326,6 +409,10 @@ class VpnModeService : VpnService() {
         finishStarted = true
         lifecyclePhase = VpnLifecyclePhase.TERMINAL
         terminalFailure = message
+        if (!persistOutcome(LifecycleOutcomePhase.FAILED, message)) {
+            terminalFailure = "$message; ${outcomePersistenceFailure ?: "итог не сохранён"}".take(400)
+            persistOutcome(LifecycleOutcomePhase.FAILED, terminalFailure)
+        }
         stopWaitInProgress = false
         startupInProgress = false
         startupGeneration++
@@ -333,10 +420,28 @@ class VpnModeService : VpnService() {
         closeTun()
         nativeReady = false
         isActive = false
-        sendResult(RESULT_FAILED, message)
+        sendResult(RESULT_FAILED, terminalFailure)
         updateNotification("VPN остановлен из-за ошибки")
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun persistOutcome(phase: LifecycleOutcomePhase, error: String? = null): Boolean {
+        if (currentRunId <= 0L) return false
+        return try {
+            outcomeStore.write(
+                LifecycleOutcomeRecord(
+                    runId = currentRunId,
+                    phase = phase,
+                    failureMessage = if (phase == LifecycleOutcomePhase.FAILED) error?.take(400) ?: "Ошибка VPN" else null,
+                ),
+            )
+            true
+        } catch (failure: Exception) {
+            outcomePersistenceFailure = "Не удалось сохранить состояние VPN ($phase): ${failure.message ?: failure.javaClass.simpleName}".take(400)
+            Log.e(TAG, "Could not persist VPN lifecycle phase=$phase run=$currentRunId", failure)
+            false
+        }
     }
 
     private fun closeTun() {
@@ -350,11 +455,13 @@ class VpnModeService : VpnService() {
     }
 
     private fun sendResult(code: Int, message: String? = null, queryId: Long? = null) {
-        val data = if (message == null && queryId == null) null else android.os.Bundle().apply {
+        val data = android.os.Bundle().apply {
             if (message != null) putString(EXTRA_ERROR, message)
             if (queryId != null && queryId >= 0L) putLong(EXTRA_STATUS_QUERY_ID, queryId)
+            putLong(EXTRA_RUN_ID, currentRunId)
         }
-        receiver?.send(code, data)
+        runCatching { receiver?.send(code, data) }
+            .onFailure { Log.w(TAG, "VPN state callback failed", it) }
     }
 
     private fun buildNotification(
@@ -414,6 +521,7 @@ class VpnModeService : VpnService() {
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_VPN"
         const val ACTION_STATUS = "io.github.firstagentdev.byezapret.action.STATUS_VPN"
         const val EXTRA_STATUS_QUERY_ID = "vpn.status_query_id"
+        const val EXTRA_RUN_ID = "vpn.run_id"
         const val EXTRA_RECEIVER = "vpn.result.receiver"
         const val EXTRA_ERROR = "vpn.error"
         const val EXTRA_REPLACE_EXISTING = "vpn.replace.existing"

@@ -4,6 +4,9 @@ import android.app.ActivityManager
 import android.content.Context
 import android.view.View
 import android.widget.TextView
+import android.os.Handler
+import android.os.Looper
+import android.os.ResultReceiver
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,7 +15,11 @@ import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import io.github.firstagentdev.byezapret.ByedpiEngineClient
+import io.github.firstagentdev.byezapret.ByedpiEngineService
 import io.github.firstagentdev.byezapret.ByedpiValidatorClient
+import io.github.firstagentdev.byezapret.EngineLifecycleState
+import io.github.firstagentdev.byezapret.shouldApplyEngineCallback
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import java.io.IOException
@@ -20,7 +27,11 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.hamcrest.Matchers.containsString
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -157,6 +168,76 @@ class DpiNativeLifecycleAcceptanceTest {
     }
 
     @Test
+    fun statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withId(R.id.start_proxy_button)).perform(click())
+            assertTrue("Initial engine must become ready", awaitSocks5Greeting("127.0.0.1", 1080))
+            onView(withId(R.id.stop_proxy_button)).perform(click())
+            assertTrue("Successful terminal stop must be visible", awaitStatus(scenario, context.getString(R.string.proxy_stopped)))
+            assertTrue("Stopped engine process must exit before status reattachment", awaitEngineProcessStopped(context))
+            scenario.recreate()
+            assertTrue(
+                "Recreated Activity must query the persisted STOPPED outcome, not infer from an empty process list",
+                awaitStatus(scenario, context.getString(R.string.proxy_stopped)),
+            )
+
+            ServerSocket(1080, 1, InetAddress.getByName("127.0.0.1")).use {
+                onView(withId(R.id.start_proxy_button)).perform(click())
+                assertTrue(
+                    "A failed native readiness run must settle as FAILED before owner-process exit",
+                    awaitStatusContains(
+                        scenario,
+                        R.id.proxy_status,
+                        context.getString(R.string.proxy_start_failed),
+                        20_000,
+                    ),
+                )
+                assertTrue("Failed engine process must exit before the restored Activity query", awaitEngineProcessStopped(context))
+                scenario.recreate()
+                assertTrue(
+                    "Recreated Activity must retain FAILED rather than collapse it to STOPPED",
+                    awaitStatus(scenario, context.getString(R.string.proxy_start_failed)),
+                )
+                scenario.onActivity { activity ->
+                    val detail = activity.findViewById<TextView>(R.id.validation_error).text.toString()
+                    assertTrue("Stored failure detail must survive owner-process teardown: $detail", detail.contains("readiness", ignoreCase = true))
+                }
+            }
+        }
+        assertTrue("Failure run must not leave a ByeDPI engine process", awaitEngineProcessStopped(context))
+        assertTrue("Failure run must not bind the contested listener", awaitPortClosed("127.0.0.1", 1080))
+    }
+
+    @Test
+    fun repeatedStopAfterTerminalGetsFreshAcknowledgement() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withId(R.id.start_proxy_button)).perform(click())
+            assertTrue("Engine must be ready before Stop", awaitSocks5Greeting("127.0.0.1", 1080))
+            onView(withId(R.id.stop_proxy_button)).perform(click())
+            assertTrue("Initial Stop must settle", awaitStatus(it, context.getString(R.string.proxy_stopped)))
+        }
+        assertTrue("Engine process must exit before repeated terminal Stop requests", awaitEngineProcessStopped(context))
+
+        val first = awaitExplicitStopResult(context)
+        val second = awaitExplicitStopResult(context)
+        assertEquals(ByedpiEngineService.RESULT_STOPPED, first.first)
+        assertEquals(ByedpiEngineService.RESULT_STOPPED, second.first)
+        assertEquals("Repeated Stops must acknowledge the same completed run", first.second, second.second)
+        assertTrue("Repeated Stop must not recreate the native listener", awaitPortClosed("127.0.0.1", 1080))
+    }
+
+    @Test
+    fun readyCallbackCannotOverwriteNewerStopState() {
+        assertTrue(shouldApplyEngineCallback(12L, false, true, 12L, EngineLifecycleState.STOPPING))
+        assertTrue(!shouldApplyEngineCallback(12L, false, true, 12L, EngineLifecycleState.READY))
+        assertTrue(!shouldApplyEngineCallback(12L, true, false, 12L, EngineLifecycleState.READY))
+        assertTrue(!shouldApplyEngineCallback(12L, false, false, 11L, EngineLifecycleState.READY))
+        assertTrue(shouldApplyEngineCallback(12L, true, true, 13L, EngineLifecycleState.READY))
+    }
+
+    @Test
     fun invalidNativeArgumentsNeverReportAccepted() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val invalid = ByedpiValidatorClient.validateArguments(
@@ -174,6 +255,27 @@ class DpiNativeLifecycleAcceptanceTest {
             "Malformed numeric input must be rejected by the native parser, got ${rejected.reason}",
             rejected.reason.startsWith("ByeDPI отклонил конфигурацию"),
         )
+    }
+
+    private fun awaitExplicitStopResult(context: Context): Pair<Int, Long> {
+        val delivered = CountDownLatch(1)
+        val callbackCount = AtomicInteger(0)
+        var resultCode = -1
+        var runId = -1L
+        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+            override fun onReceiveResult(code: Int, resultData: android.os.Bundle?) {
+                callbackCount.incrementAndGet()
+                resultCode = code
+                runId = resultData?.getLong(ByedpiEngineService.EXTRA_RUN_ID, -1L) ?: -1L
+                delivered.countDown()
+            }
+        }
+        ByedpiEngineClient.stop(context, receiver)
+        assertTrue("Each terminal Stop request must receive a fresh callback", delivered.await(8, TimeUnit.SECONDS))
+        Thread.sleep(250)
+        assertEquals("One Stop request must not receive a duplicate terminal event", 1, callbackCount.get())
+        assertTrue("Completed engine run id must be present", runId > 0L)
+        return resultCode to runId
     }
 
     private fun awaitStatus(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {

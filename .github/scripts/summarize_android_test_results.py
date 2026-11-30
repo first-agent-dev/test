@@ -22,7 +22,11 @@ FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "immediateRestartAfterStopWaitsForOneShotProcessExit"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "occupiedPortAndStartupCancellationDoNotReportRunning"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "invalidNativeArgumentsNeverReportAccepted"),
+    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation"),
+    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "repeatedStopAfterTerminalGetsFreshAcknowledgement"),
+    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "readyCallbackCannotOverwriteNewerStopState"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
+    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "repeatedStopAfterTerminalGetsFreshAcknowledgement"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "preflightTestPackageUidReachesFixtureWithoutVpn"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnExcludeTelegramAndRelayAndRevoke"),
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "composeDomainsAndRejectUnsupportedEntries"),
@@ -41,7 +45,7 @@ DIAGNOSTIC_EXPECTED = {
 
 def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
     if profile == "full":
-        return FULL_EXPECTED, "FULL acceptance gate: all 21 required selectors, including host-orchestrated process recovery."
+        return FULL_EXPECTED, "FULL acceptance gate: all 25 required selectors, including host-orchestrated process recovery."
     if profile == "q29-diagnostic":
         return DIAGNOSTIC_EXPECTED, (
             "NON-GATING Q29 focused diagnostic: exactly 3 selectors; not Android acceptance, "

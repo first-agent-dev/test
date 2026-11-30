@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.EngineLifecycleState
 import io.github.firstagentdev.byezapret.EngineStopTransition
+import io.github.firstagentdev.byezapret.shouldApplyEngineCallback
 import io.github.firstagentdev.byezapret.EngineTerminalOutcome
 import io.github.firstagentdev.byezapret.engineTerminalOutcome
 import io.github.firstagentdev.byezapret.retryEngineStopTransition
@@ -46,6 +47,25 @@ class EngineStopTransitionTest {
         assertEquals(EngineTerminalOutcome.FAILED, engineTerminalOutcome(stopRequested = true, readinessTimedOut = true))
         assertEquals(EngineTerminalOutcome.STOPPED, engineTerminalOutcome(stopRequested = true, readinessTimedOut = false))
         assertEquals(EngineTerminalOutcome.FAILED, engineTerminalOutcome(stopRequested = false, readinessTimedOut = false))
+    }
+
+    @Test
+    fun staleReadyCannotSupersedeStopOrTerminalButFreshRunCanBecomeReady() {
+        assertTrue(
+            shouldApplyEngineCallback(7L, false, true, 7L, EngineLifecycleState.STOPPING),
+        )
+        assertTrue(
+            !shouldApplyEngineCallback(7L, false, true, 7L, EngineLifecycleState.READY),
+        )
+        assertTrue(
+            !shouldApplyEngineCallback(7L, true, false, 7L, EngineLifecycleState.READY),
+        )
+        assertTrue(
+            !shouldApplyEngineCallback(8L, false, false, 7L, EngineLifecycleState.READY),
+        )
+        assertTrue(
+            shouldApplyEngineCallback(7L, true, true, 8L, EngineLifecycleState.READY),
+        )
     }
 
     @Test

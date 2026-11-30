@@ -245,10 +245,17 @@ eval "set -- $(
         tr '\n' ' '
     )" '"$@"'
 
-if command -v python3 >/dev/null 2>&1; then
-    exec python3 "$APP_HOME/.github/scripts/run_gradle_with_logs.py" -- "$JAVACMD" "$@"
-elif command -v python >/dev/null 2>&1; then
-    exec python "$APP_HOME/.github/scripts/run_gradle_with_logs.py" -- "$JAVACMD" "$@"
+PYTHON_EXECUTABLE="${GATE_PYTHON:-}"
+if [ -z "$PYTHON_EXECUTABLE" ]; then
+    if command -v python3 >/dev/null 2>&1; then
+        PYTHON_EXECUTABLE="$(command -v python3)"
+    elif command -v python >/dev/null 2>&1; then
+        PYTHON_EXECUTABLE="$(command -v python)"
+    fi
+fi
+if [ "${GRADLE_AUTO_LOG_PUBLISH:-1}" != "0" ] && [ "${GRADLE_AUTO_LOG_PUBLISH:-1}" != "false" ] && [ -n "$PYTHON_EXECUTABLE" ] && \
+   "$PYTHON_EXECUTABLE" -c 'import sys' >/dev/null 2>&1; then
+    exec "$PYTHON_EXECUTABLE" "$APP_HOME/.github/scripts/run_gradle_with_logs.py" -- "$JAVACMD" "$@"
 else
     exec "$JAVACMD" "$@"
 fi

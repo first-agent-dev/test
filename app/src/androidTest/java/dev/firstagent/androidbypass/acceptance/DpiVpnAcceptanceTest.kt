@@ -11,6 +11,9 @@ import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ResultReceiver
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
@@ -31,7 +34,14 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.HevNativeBridge
+import io.github.firstagentdev.byezapret.LifecycleContour
+import io.github.firstagentdev.byezapret.LifecycleOutcomeCodec
+import io.github.firstagentdev.byezapret.LifecycleOutcomePhase
+import io.github.firstagentdev.byezapret.LifecycleOutcomeRead
+import io.github.firstagentdev.byezapret.LifecycleOutcomeRecord
+import io.github.firstagentdev.byezapret.LifecycleOutcomeStore
 import io.github.firstagentdev.byezapret.MainActivity
+import io.github.firstagentdev.byezapret.VpnModeService
 import java.io.FileInputStream
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -78,6 +88,31 @@ class DpiVpnAcceptanceTest {
         assertTrue("Fixture preflight must run before any VPN is active", !probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE))
         assertTrue("Fixture preflight must remain outside VPN after the request", !probe.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
         assertProbeRemainedForeground(probe)
+    }
+
+    @Test
+    fun repeatedStopAfterTerminalGetsFreshAcknowledgement() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LifecycleOutcomeStore(context, LifecycleContour.HEV_VPN)
+        val previous = (store.read() as? LifecycleOutcomeRead.Found)?.record
+        val runId = LifecycleOutcomeCodec.nextRunId(previous)
+        store.write(LifecycleOutcomeRecord(runId, LifecycleOutcomePhase.FAILED, "synthetic retained HEV failure"))
+
+        try {
+            val query = awaitVpnStatusResult(context, queryId = 77L)
+            assertEquals(VpnModeService.RESULT_FAILED, query.first)
+            assertEquals(runId, query.second)
+            assertEquals("synthetic retained HEV failure", query.third)
+
+            val first = awaitVpnStopResult(context)
+            val second = awaitVpnStopResult(context)
+            assertEquals(VpnModeService.RESULT_FAILED, first.first)
+            assertEquals(VpnModeService.RESULT_FAILED, second.first)
+            assertEquals("Repeated VPN Stop must acknowledge the same terminal run", runId, first.second)
+            assertEquals(runId, second.second)
+        } finally {
+            store.write(LifecycleOutcomeRecord(runId, LifecycleOutcomePhase.STOPPED))
+        }
     }
 
     @Test
@@ -474,6 +509,48 @@ class DpiVpnAcceptanceTest {
         val bodyStart = response.indexOf("\r\n\r\n")
         return response.startsWith("HTTP/1.1 200 OK\r\n") &&
             bodyStart >= 0 && response.substring(bodyStart + 4) == "vpn-fixture-ok"
+    }
+
+    private fun awaitVpnStatusResult(context: Context, queryId: Long): Triple<Int, Long, String?> {
+        val delivered = CountDownLatch(1)
+        var resultCode = -1
+        var runId = -1L
+        var returnedQueryId = -1L
+        var error: String? = null
+        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+            override fun onReceiveResult(code: Int, resultData: Bundle?) {
+                resultCode = code
+                runId = resultData?.getLong(VpnModeService.EXTRA_RUN_ID, -1L) ?: -1L
+                returnedQueryId = resultData?.getLong(VpnModeService.EXTRA_STATUS_QUERY_ID, -1L) ?: -1L
+                error = resultData?.getString(VpnModeService.EXTRA_ERROR)
+                delivered.countDown()
+            }
+        }
+        VpnModeService.queryStatus(context, receiver, queryId)
+        assertTrue("Recreated VPN service must answer its status query", delivered.await(8, TimeUnit.SECONDS))
+        assertEquals("Status response must echo its query id", queryId, returnedQueryId)
+        return Triple(resultCode, runId, error)
+    }
+
+    private fun awaitVpnStopResult(context: Context): Pair<Int, Long> {
+        val delivered = CountDownLatch(1)
+        val callbackCount = java.util.concurrent.atomic.AtomicInteger(0)
+        var resultCode = -1
+        var runId = -1L
+        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+            override fun onReceiveResult(code: Int, resultData: Bundle?) {
+                callbackCount.incrementAndGet()
+                resultCode = code
+                runId = resultData?.getLong(VpnModeService.EXTRA_RUN_ID, -1L) ?: -1L
+                delivered.countDown()
+            }
+        }
+        VpnModeService.stop(context, receiver)
+        assertTrue("Each explicit VPN Stop must receive a fresh callback", delivered.await(8, TimeUnit.SECONDS))
+        Thread.sleep(250)
+        assertEquals("One VPN Stop must not deliver duplicate terminal results", 1, callbackCount.get())
+        assertTrue("VPN run id must be included in the acknowledgement", runId >= 0L)
+        return resultCode to runId
     }
 
     private fun awaitSocks5Stopped(): Boolean = !awaitSocks5Greeting()

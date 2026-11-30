@@ -4,7 +4,9 @@
 
 The user approved beginning I02 Slice 3 before Slice 2 closes and deferring Android execution until accumulated changes can be checked together. This does not waive any gate: Slice 2 mutations/restored/full suite, Slice 3 TEST-I02-3.1…3.4 and sensitivity checks, and device/release evidence remain mandatory. I02 remains **BLOCKED**; no Android runtime acceptance is implied by interim host/static checks. See Q33 and ledger E241.
 
-## Current state: VPN mutation gate passes; full API 37 suite remains blocked by idle engine-process cleanup
+## Current state: Q38/Q37 source round needs a fresh Windows full gate
+
+The prior API 37 and Windows bundles predate the current lifecycle-retention/callback and Python-tool-discovery edits. Do not treat historical selector results as verification of this source. The exact instrumentation inventory remains 25; run the prepared full gate below from the user's Windows PowerShell after the source commit is pushed. Arena host tests are not Android compilation or runtime evidence.
 
 ### Second adversarial review — implementation candidate, Android verification pending (2026-11-26)
 
@@ -91,13 +93,25 @@ The default-RAM revision's full workflow never started any job steps. GitHub che
 ### Evidence correction — uploaded artifacts for run 46163479749 (commit ed111ab)
 The full emulator/JVM/Actions artifacts are now present in the repository. Correction to the earlier E235 summary: “no ADB device” came from a diagnostic collector running after the emulator action shut the device down; it was not an emulator startup failure. QEMU explicitly reports boot complete in 71.388s. The normalized AVD had exactly one `hw.ramSize=4096M`; the API baseline test was collected and ran for 19.513s. It failed only at the first Espresso view assertion, `DpiVpnAcceptanceTest.kt:104`, because a visible “System UI isn't responding” dialog owned window focus. MainActivity had resumed and was displayed. `lastanr` reports none, and no SystemUI trace/stack is in logcat, so the dialog is evidenced but its underlying cause is not known. Fixture log is host preflight GET 200 only; there was no Proxy/VPN click, consent, TUN/HEV, test-UID request, route, revoke, independence, mutation, or full-suite evidence. Earlier run 46154575476 did get through consent, VPN network/TUN registration and HEV initialization but then hit the separate test-UID background-service restriction. The app debug APK (4,101,124 bytes) is in `android-jvm-and-debug-46163479749.zip`. This correction supersedes the previous claim that the 4G profile failed to boot. I02 remains open.
 
-### Local Windows test-log publishing
+### Next required run — current source full gate
 
-For the **complete local I02 gate**, use `.github/scripts/run_i02_hev_acceptance.py` (not direct Gradle commands and not the mutation-only runner):
+After pushing this source revision, run this from Windows VS Code PowerShell with the user's SDK ADB path:
 
 ```powershell
-python .github/scripts/run_i02_hev_acceptance.py --adb "D:\Android\Sdk\platform-tools\adb.exe"
+.\.github\scripts\run_i02_hev_acceptance.ps1 --adb "D:\Android\Sdk\platform-tools\adb.exe"
 ```
+
+This is the full VPN mutation + exact 25-selector Android acceptance sequence, not an Android gate run from Arena. The bootstrap must resolve/probe Python >=3.10, JDK 17+ including `javac`, selected-SDK ADB and Git Bash before device mutations. It then publishes one immutable sanitized bundle on the current branch. A setup error, missing selector, skip, test error or incomplete publication blocks the gate; classify each phase from the manifest/JUnit/logs. If the installed Python is not discoverable through the Python launcher, common installation roots or PATH, set `$env:GATE_PYTHON` to its actual `python.exe` before running the same command. Do not pass a bare `python` command.
+
+### Local Windows test-log publishing
+
+For the **complete local Windows I02 gate**, use the PowerShell bootstrap (not a bare `python` command, direct Gradle commands, or the mutation-only runner):
+
+```powershell
+.\.github\scripts\run_i02_hev_acceptance.ps1 --adb "D:\Android\Sdk\platform-tools\adb.exe"
+```
+
+The bootstrap probes real installed Python executables (>=3.10) and excludes WindowsApps execution aliases, then the orchestrator probes Java 17+, the selected SDK's ADB and Git Bash before any device interaction. It passes exact paths to child processes and always uses the repository Gradle wrapper. Missing/invalid tools emit `SETUP_ERROR[...]` and stop before the gate; no runtime is installed automatically. Direct invocation of the Python orchestrator remains supported only when the caller already supplies a real Python executable; it performs its own Java/SDK/ADB/Bash preflight.
 
 The wrapper snapshots outputs before the broadcast-idle barrier, VPN test-UID preflight, VPN baseline, producer/caller mutations, restored selector and full Android selector suite. It suppresses the mutation runner's intermediate publisher, then writes one sanitized bundle after the entire gate finishes, including failures and cleanup diagnostics. Discovery is suite- and module-independent: it diffs outputs under any `artifacts/`, `logs/`, `reports/`, `test-results/` and standard Android/Gradle test-result trees across the checkout, including unknown file extensions inside those output trees. New runners should follow one of these conventions; no selector/test-suite list needs updating. Text is sanitized independent of extension, symlinks, VCS data, caches and unchanged old outputs are excluded. If any output cannot fit the bounded bundle, publication fails closed and leaves a local manifest instead of pushing a knowingly partial bundle. After successful publication, it restores the pre-run `artifacts/` directory so generated console, XML and Gradle logs do not remain as workspace residue; the published bundle is retained. If publication fails, it deliberately preserves generated `artifacts/` files for recovery/republication. On local Windows it commits and pushes only that log bundle to the current branch with `[skip ci]`; CI continues using its normal Actions artifact upload. The wrapper accepts `--bash <path>` if Git Bash cannot be auto-discovered, and `--no-publish-logs` to opt out. It targets `ANDROID_SERIAL` or defaults to `emulator-5554`.
 

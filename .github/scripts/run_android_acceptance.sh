@@ -17,7 +17,11 @@ readonly FULL_TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit'
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning'
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted'
+  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation'
+  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement'
+  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState'
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats'
+  'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement'
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn'
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke'
   'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries'
@@ -38,17 +42,28 @@ readonly Q29_DIAGNOSTIC_SELECTORS=(
 )
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly ADB_EXECUTABLE="${ANDROID_ADB:-adb}"
-readonly GATE_PYTHON="${GATE_PYTHON:-$(command -v python3 || command -v python)}"
 readonly REPOSITORY_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
-if command -v gradle >/dev/null 2>&1; then
-  readonly GRADLE_EXECUTABLE="$(command -v gradle)"
-elif [[ -x "$REPOSITORY_ROOT/gradlew" ]]; then
-  readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/gradlew"
-else
-  echo "::error::Gradle not found and repository wrapper is not executable"
-  exit 127
+readonly ADB_EXECUTABLE="${ANDROID_ADB:-adb}"
+gate_python="${GATE_PYTHON:-}"
+if [[ -z "$gate_python" ]]; then
+  for candidate in "$(command -v python3 2>/dev/null || true)" "$(command -v python 2>/dev/null || true)"; do
+    [[ -n "$candidate" ]] || continue
+    if "$candidate" -c 'import sys' >/dev/null 2>&1; then gate_python="$candidate"; break; fi
+  done
+elif ! "$gate_python" -c 'import sys' >/dev/null 2>&1; then
+  printf 'SETUP_ERROR[python]: selected executable failed its import probe: %s\\n' "$gate_python"
+  exit 2
 fi
+if [[ -z "$gate_python" ]]; then
+  printf 'SETUP_ERROR[python]: no executable Python interpreter found on PATH\\n'
+  exit 2
+fi
+readonly GATE_PYTHON="$gate_python"
+if [[ ! -x "$REPOSITORY_ROOT/gradlew" ]]; then
+  echo "SETUP_ERROR[gradle]: repository Gradle wrapper is missing or not executable"
+  exit 2
+fi
+readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/gradlew"
 readonly VPN_FIXTURE_READY="artifacts/vpn-http-fixture.ready"
 readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
 readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
@@ -61,7 +76,7 @@ case "$TEST_PROFILE" in
         selected_selectors+=("$selector")
       fi
     done
-    profile_description="FULL acceptance gate: 19 standard selectors plus two host-orchestrated process-recovery selectors."
+    profile_description="FULL acceptance gate: 23 standard selectors plus two host-orchestrated process-recovery selectors."
     ;;
   q29-diagnostic)
     selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")

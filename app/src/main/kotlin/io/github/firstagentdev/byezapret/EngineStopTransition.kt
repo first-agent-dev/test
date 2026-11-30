@@ -7,6 +7,22 @@ internal enum class EngineStopTransition { REQUESTED, ALREADY_STOPPING, IDLE, TE
 
 internal enum class EngineTerminalOutcome { STOPPED, FAILED }
 
+/** Rejects out-of-order callbacks from older runs and READY after a newer stop/terminal. */
+internal fun shouldApplyEngineCallback(
+    activeRunId: Long,
+    terminalObserved: Boolean,
+    stopRequested: Boolean,
+    callbackRunId: Long,
+    callbackState: EngineLifecycleState,
+): Boolean {
+    if (callbackRunId < activeRunId) return false
+    if (callbackRunId > activeRunId) return true
+    if (callbackState == EngineLifecycleState.STARTING || callbackState == EngineLifecycleState.READY) {
+        return !terminalObserved && !stopRequested
+    }
+    return true
+}
+
 /** A readiness deadline is not terminal until cleanup returns, then it remains a failure. */
 internal fun engineTerminalOutcome(stopRequested: Boolean, readinessTimedOut: Boolean): EngineTerminalOutcome = when {
     readinessTimedOut -> EngineTerminalOutcome.FAILED

@@ -19,6 +19,25 @@ spec.loader.exec_module(full_gate)
 
 
 class FullGateLogPublicationTest(unittest.TestCase):
+    def setUp(self):
+        self.preflight = patch.object(
+            full_gate,
+            "_preflight_local_toolchain",
+            side_effect=self._fake_preflight,
+        )
+        self.preflight.start()
+        self.addCleanup(self.preflight.stop)
+
+    @staticmethod
+    def _fake_preflight(args, _environ):
+        return (
+            "C:/Git/bin/bash.exe",
+            Path(args.sdk or tempfile.gettempdir()),
+            Path(args.adb),
+            Path("C:/Program Files/Java/jdk-17"),
+            Path(sys.executable),
+        )
+
     def test_publishes_after_whole_gate_and_preserves_failure_status(self):
         events: list[str] = []
         args = full_gate.parse_args(["--sdk", tempfile.gettempdir(), "--adb", r"D:\Android\Sdk\platform-tools\adb.exe"])

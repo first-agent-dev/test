@@ -48,6 +48,10 @@ Build robust, maintainable implementations without speculative abstractions or o
 
 Where the plan leaves room for engineering judgment, choose the approach an experienced real-world production team would take.
 
+For every lifecycle or asynchronous path, carry and validate the owning run ID/generation and request/query ID; serialize state transitions at the owner and propagate each accepted status change to the real caller/UI. Reject stale callbacks and never let READY/STARTING overwrite a newer STOPPING/terminal state.
+
+Check and explicitly handle every storage, dispatch, native-cleanup, callback and recovery result. Return bounded actionable errors, perform safe cleanup, and never report READY/STOPPED when persistence or authoritative cleanup failed; logging alone is not error handling.
+
 Plan new E2E tests for ledger appends to verify features work as intended.
 
 Stop and Escalation Rules
@@ -122,19 +126,26 @@ The user's local runner is Windows VS Code's integrated PowerShell. Give copy/pa
 
 ### Full local I02 gate (preferred when ready)
 
-Run the repository's Windows-aware Python orchestrator. It discovers Git for Windows Bash, starts the fixture, runs the I02 VPN mutation/full acceptance sequence, and publishes one sanitized log bundle to the current branch:
+Start the PowerShell bootstrap, not `python` directly. It execution-probes Python >=3.10 and searches an explicitly supplied `GATE_PYTHON`, registered installs from `py -0p`, common install roots, and PATH; WindowsApps Store aliases and non-executable shims are rejected before any device action. The selected absolute Python path is passed to the orchestrator and Gradle child processes. The bootstrap then discovers Git for Windows Bash, starts the fixture, runs the I02 VPN mutation/full acceptance sequence, and publishes one sanitized log bundle to the current branch:
 
 ```powershell
-python .github/scripts/run_i02_hev_acceptance.py --adb "D:\Android\Sdk\platform-tools\adb.exe"
+.\.github\scripts\run_i02_hev_acceptance.ps1 --adb "D:\Android\Sdk\platform-tools\adb.exe"
 ```
 
-Replace only the `--adb` value if the user's Android SDK is elsewhere. If Bash auto-discovery fails but Git for Windows is installed, pass its real path explicitly:
+Replace only the `--adb` value if the user's Android SDK is elsewhere. If their working Python installation is in a custom location that is not returned by `py -0p`, a common install root, or PATH, pin its executable explicitly; do not rely on a bare `python` command or Store alias:
 
 ```powershell
-python .github/scripts/run_i02_hev_acceptance.py --adb "D:\Android\Sdk\platform-tools\adb.exe" --bash "C:\Program Files\Git\bin\bash.exe"
+$env:GATE_PYTHON = "C:\Tools\Python314\python.exe"
+.\.github\scripts\run_i02_hev_acceptance.ps1 --adb "D:\Android\Sdk\platform-tools\adb.exe"
 ```
 
-If the orchestrator reports that Bash cannot be found, that is setup failure; install/configure Git for Windows or supply the existing `bash.exe` path. Do not classify it as an Android test result. Avoid running the `.sh` file directly from PowerShell.
+If Bash auto-discovery fails but Git for Windows is installed, pass its real path explicitly:
+
+```powershell
+.\.github\scripts\run_i02_hev_acceptance.ps1 --adb "D:\Android\Sdk\platform-tools\adb.exe" --bash "C:\Program Files\Git\bin\bash.exe"
+```
+
+If the bootstrap reports `SETUP_ERROR[python]`, inspect the selected path/version and set `GATE_PYTHON` to the actual `python.exe`; the script prints searched sources and starts no Android/device phase on setup failure. If Bash cannot be found, configure Git for Windows or supply its real `bash.exe` path. These are setup failures, not Android results. Do not classify them as Android assertions or run the `.sh` file directly from PowerShell.
 
 ### Focused Windows commands
 

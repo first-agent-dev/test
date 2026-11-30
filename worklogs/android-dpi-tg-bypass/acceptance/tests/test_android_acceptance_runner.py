@@ -30,7 +30,11 @@ SELECTORS = (
     "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit",
     "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
     "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
+    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation",
+    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
+    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState",
     "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+    "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
     "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
     "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke",
     "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
@@ -99,8 +103,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("capture_window_focus_diagnostics", helper)
         self.assertIn("capture_emulator_fixture_network_diagnostics", helper)
         self.assertIn("toybox nc -w 3 10.0.2.2 18080", helper)
-        self.assertIn("command -v gradle", helper)
-        self.assertIn('"$REPOSITORY_ROOT/gradlew"', helper)
+        self.assertIn('readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/gradlew"', helper)
+        self.assertNotIn("command -v gradle", helper)
+        self.assertIn('SETUP_ERROR[python]', helper)
         self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
         self.assertIn("Android instrumentation phases wall time", helper)
         self.assertIn("host-orchestrated process-recovery selectors", helper)
@@ -157,6 +162,19 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             )
             adb.chmod(0o755)
             gradle.chmod(0o755)
+            fake_java_home = sandbox / "fake-jdk"
+            java_bin = fake_java_home / "bin"
+            java_bin.mkdir(parents=True)
+            java = java_bin / "java"
+            java.write_text(
+                "#!/usr/bin/env bash\n"
+                "while [[ $# -gt 0 && $1 != -jar ]]; do shift; done\n"
+                "[[ $# -gt 1 ]] || exit 97\n"
+                "shift 2\n"
+                f"exec {gradle} \"$@\"\n",
+                encoding="utf-8",
+            )
+            java.chmod(0o755)
 
             for profile, selected in (("full", SELECTORS), ("q29-diagnostic", FOCUSED_SELECTORS)):
                 for gradle_status in (0, 23):
@@ -170,6 +188,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         env.update(
                             {
                                 "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}",
+                                "JAVA_HOME": str(fake_java_home),
+                                "GRADLE_AUTO_LOG_PUBLISH": "0",
                                 "ANDROID_SERIAL": "emulator-5554",
                                 "ANDROID_ACCEPTANCE_PROFILE": profile,
                                 "FAKE_ADB_PID_FILE": str(local_pid_file),
@@ -212,7 +232,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
                         if profile == "full" and gradle_status == 0:
                             self.assertIn("host force-stopped the target app", completed.stdout)
-                            self.assertIn("Merged 21 exact Android testcase result(s)", completed.stdout)
+                            self.assertIn("Merged 25 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
                             self.assertIn("NON-GATING", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)

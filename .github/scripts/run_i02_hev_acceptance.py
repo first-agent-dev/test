@@ -6,6 +6,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -45,6 +46,98 @@ def _find_bash(explicit: str | None) -> str | None:
                 if candidate.is_file():
                     return str(candidate)
     return None
+
+
+def _probe(command: list[str], *, timeout: float = 15.0) -> subprocess.CompletedProcess[str] | None:
+    try:
+        return subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _resolve_java(environ: dict[str, str]) -> tuple[Path, Path]:
+    """Find and execute-probe a Java 17+ runtime; never trust JAVA_HOME or PATH presence alone."""
+    executable_name = "java.exe" if os.name == "nt" else "java"
+    candidates: list[Path] = []
+    java_home = environ.get("JAVA_HOME")
+    if java_home:
+        candidates.append(Path(java_home).expanduser() / "bin" / executable_name)
+    located = shutil.which(executable_name, path=environ.get("PATH"))
+    if located:
+        candidates.append(Path(located))
+
+    failures: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = str(candidate).casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        result = _probe([str(candidate), "-version"])
+        output = "\n".join((result.stdout, result.stderr)) if result else "not executable"
+        match = re.search(r'(?:version\s+"|openjdk\s+)(\d+)(?:[.\\"+\-]|$)', output, re.IGNORECASE)
+        if result and result.returncode == 0 and match and int(match.group(1)) >= 17:
+            resolved = candidate.resolve()
+            resolved_home = resolved.parent.parent
+            javac_name = "javac.exe" if os.name == "nt" else "javac"
+            javac = resolved_home / "bin" / javac_name
+            compiler = _probe([str(javac), "-version"])
+            compiler_output = "\n".join((compiler.stdout, compiler.stderr)) if compiler else ""
+            compiler_match = re.search(r"javac\s+(\d+)(?:[.\\+\-]|$)", compiler_output, re.IGNORECASE)
+            if compiler and compiler.returncode == 0 and compiler_match and int(compiler_match.group(1)) >= 17:
+                return resolved, resolved_home
+            failures.append(f"{resolved_home}: Java is {match.group(1)} but JDK compiler javac 17+ did not pass its execution probe")
+            continue
+        version = match.group(1) if match else "unknown"
+        failures.append(f"{candidate}: Java {version}; required 17+" if result else f"{candidate}: could not execute")
+
+    details = "; ".join(failures) if failures else "JAVA_HOME and PATH contained no candidate"
+    raise ValueError(f"Java/JDK setup error: {details}. Install/select JDK 17+ and set JAVA_HOME.")
+
+
+def _resolve_adb(args: argparse.Namespace, sdk_root: Path, environ: dict[str, str]) -> Path:
+    """Select a concrete executable ADB, preferring the selected SDK over PATH aliases."""
+    name = "adb.exe" if os.name == "nt" else "adb"
+    requested = str(args.adb)
+    candidates: list[Path] = []
+    if requested in {"adb", "adb.exe"}:
+        candidates.append(sdk_root / "platform-tools" / name)
+    requested_path = Path(requested).expanduser()
+    if requested_path.is_absolute() or requested_path.parent != Path("."):
+        candidates.append(requested_path)
+    else:
+        located = shutil.which(requested, path=environ.get("PATH"))
+        if located:
+            candidates.append(Path(located))
+        if requested not in {"adb", "adb.exe"}:
+            candidates.append(sdk_root / "platform-tools" / name)
+
+    failures: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = str(candidate).casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        result = _probe([str(candidate), "version"])
+        if result and result.returncode == 0 and "Android Debug Bridge" in (result.stdout + result.stderr):
+            resolved = candidate.resolve()
+            if resolved.parent.name.casefold() == "platform-tools" and resolved.parent.parent != sdk_root.resolve():
+                raise ValueError(
+                    f"ADB/SDK mismatch: {resolved} belongs to {resolved.parent.parent}, "
+                    f"but selected SDK is {sdk_root.resolve()}. Select matching --adb and --sdk paths."
+                )
+            return resolved
+        failures.append(f"{candidate}: missing or failed `adb version` probe")
+    detail = "; ".join(failures) if failures else "no candidate path"
+    raise ValueError(f"ADB setup error: {detail}. Install Android SDK platform-tools or pass --adb <adb executable>.")
+
+
+def _validate_bash(bash: str) -> str:
+    result = _probe([bash, "--version"])
+    if not result or result.returncode != 0 or "bash" not in (result.stdout + result.stderr).lower():
+        raise ValueError(f"Bash setup error: selected executable did not pass `--version`: {bash}")
+    return str(Path(bash).resolve())
 
 
 def _windows_friendly_path(value: str) -> str:
@@ -87,14 +180,28 @@ def _resolve_sdk_root(args: argparse.Namespace, environ: dict[str, str]) -> Path
     return candidate.resolve()
 
 
-def _gate_environment(args: argparse.Namespace, environ: dict[str, str], sdk_root: Path) -> dict[str, str]:
-    """Explicitly hand the same SDK root to Bash and every Gradle child process."""
+def _gate_environment(
+    args: argparse.Namespace,
+    environ: dict[str, str],
+    sdk_root: Path,
+    *,
+    adb: Path | None = None,
+    java_home: Path | None = None,
+    python: Path | None = None,
+) -> dict[str, str]:
+    """Explicitly hand probed tool executables and the same SDK root to all child phases."""
     result = environ.copy()
     sdk = _windows_friendly_path(str(sdk_root))
     result["ANDROID_HOME"] = sdk
     result["ANDROID_SDK_ROOT"] = sdk
-    result["ANDROID_ADB"] = _windows_friendly_path(args.adb)
-    result["GATE_PYTHON"] = _windows_friendly_path(sys.executable)
+    result["ANDROID_ADB"] = _windows_friendly_path(str(adb or args.adb))
+    result["GATE_PYTHON"] = _windows_friendly_path(str(python or Path(sys.executable).resolve()))
+    if java_home is not None:
+        result["JAVA_HOME"] = _windows_friendly_path(str(java_home))
+        result["JAVA_EXE"] = _windows_friendly_path(str(java_home / "bin" / ("java.exe" if os.name == "nt" else "java")))
+    result["PATH"] = os.pathsep.join(
+        [str(sdk_root / "platform-tools"), str(java_home / "bin") if java_home else "", result.get("PATH", "")]
+    ).rstrip(os.pathsep)
     # This orchestrator publishes one immutable bundle after the entire gate;
     # suppress per-Gradle wrapper publication from its nested commands.
     result["GRADLE_AUTO_LOG_PUBLISH"] = "0"
@@ -150,16 +257,27 @@ def _restore_artifacts(backup: Path, existed_before: bool) -> None:
         shutil.copytree(backup, artifacts, symlinks=True)
 
 
-def run_full_gate(args: argparse.Namespace) -> int:
+def _preflight_local_toolchain(args: argparse.Namespace, environ: dict[str, str]) -> tuple[str, Path, Path, Path, Path]:
+    """Resolve/probe every runtime before the shell gate can inspect or mutate a device."""
+    python_executable = Path(sys.executable).resolve()
+    if "windowsapps" in str(python_executable).casefold() or not _probe([str(python_executable), "-c", "import sys"]):
+        raise ValueError("Python setup error: current interpreter is not a working installed executable; use run_i02_hev_acceptance.ps1.")
     bash = _find_bash(args.bash)
     if not bash:
-        print("Bash was not found. Install Git for Windows or pass --bash <path-to-bash.exe>.", file=sys.stderr)
-        return 127
+        raise ValueError("Bash setup error: Git Bash was not found. Install Git for Windows or pass --bash <path-to-bash.exe>.")
+    bash = _validate_bash(bash)
+    sdk_root = _resolve_sdk_root(args, environ)
+    adb = _resolve_adb(args, sdk_root, environ)
+    _, java_home = _resolve_java(environ)
+    return bash, sdk_root, adb, java_home, python_executable
 
+
+def run_full_gate(args: argparse.Namespace) -> int:
+    # Complete read-only toolchain discovery before the shell gate can touch a device.
     try:
-        sdk_root = _resolve_sdk_root(args, os.environ)
+        bash, sdk_root, adb, java_home, python_executable = _preflight_local_toolchain(args, os.environ)
     except ValueError as failure:
-        print(f"Android SDK setup error: {failure}", file=sys.stderr)
+        print(f"SETUP_ERROR[toolchain]: {failure}", file=sys.stderr)
         return 2
 
     artifacts = ROOT / ARTIFACTS_DIR
@@ -175,7 +293,14 @@ def run_full_gate(args: argparse.Namespace) -> int:
             should_publish = publish_android_test_logs.should_publish_local_logs(disabled=args.no_publish_logs)
             before = publish_android_test_logs.snapshot_log_inputs(ROOT) if should_publish else {}
             started_at = datetime.now(timezone.utc)
-            env = _gate_environment(args, os.environ, sdk_root)
+            env = _gate_environment(
+                args,
+                os.environ,
+                sdk_root,
+                adb=adb,
+                java_home=java_home,
+                python=python_executable,
+            )
             print(f"Android SDK root passed to gate: {env['ANDROID_HOME']}")
             command = [bash, GATE_SCRIPT]
             gate_status = _stream_gate(command, env)

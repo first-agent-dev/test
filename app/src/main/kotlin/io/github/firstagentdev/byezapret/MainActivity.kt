@@ -34,8 +34,13 @@ class MainActivity : Activity() {
     private var activeArgumentsValidated = false
     private var engineStartRequested = false
     private var engineStopRequested = false
+    private var engineTerminalObserved = false
+    private var engineRunId = 0L
     private var vpnConsentPending = false
     private var vpnStartRequested = false
+    private var vpnStopRequested = false
+    private var vpnTerminalObserved = false
+    private var vpnRunId = 0L
     private var replaceExistingVpn = false
     private var startGeneration = 0
     private var presetValidationGeneration = 0
@@ -60,6 +65,16 @@ class MainActivity : Activity() {
         val queryId = resultData?.takeIf { it.containsKey(VpnModeService.EXTRA_STATUS_QUERY_ID) }
             ?.getLong(VpnModeService.EXTRA_STATUS_QUERY_ID)
         if (queryId != null && queryId != vpnStatusQueryId) return
+        val resultRunId = resultData?.getLong(VpnModeService.EXTRA_RUN_ID, 0L) ?: 0L
+        if (resultRunId < vpnRunId) return
+        if (resultRunId > vpnRunId) {
+            vpnRunId = resultRunId
+            vpnTerminalObserved = false
+            vpnStopRequested = false
+        }
+        if ((vpnTerminalObserved || vpnStopRequested) &&
+            resultCode in setOf(VpnModeService.RESULT_READY, VpnModeService.RESULT_STARTING)
+        ) return
         when (resultCode) {
             VpnModeService.RESULT_READY -> {
                 vpnConsentPending = false
@@ -72,15 +87,20 @@ class MainActivity : Activity() {
                 findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_starting)
             }
             VpnModeService.RESULT_STOPPING -> {
+                vpnStopRequested = true
                 vpnStartRequested = true
                 findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping)
             }
             VpnModeService.RESULT_STOPPED -> {
+                vpnTerminalObserved = true
+                vpnStopRequested = false
                 vpnConsentPending = false
                 vpnStartRequested = false
                 findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
             }
             VpnModeService.RESULT_FAILED -> {
+                vpnTerminalObserved = true
+                vpnStopRequested = false
                 vpnConsentPending = false
                 vpnStartRequested = false
                 findViewById<TextView>(R.id.vpn_status).text = getString(
@@ -111,6 +131,20 @@ class MainActivity : Activity() {
         val queryId = resultData?.takeIf { it.containsKey(ByedpiEngineService.EXTRA_STATUS_QUERY_ID) }
             ?.getLong(ByedpiEngineService.EXTRA_STATUS_QUERY_ID)
         if (queryId != null && queryId != engineStatusQueryId) return
+        val resultRunId = resultData?.getLong(ByedpiEngineService.EXTRA_RUN_ID, 0L) ?: 0L
+        val callbackState = when (resultCode) {
+            ByedpiEngineService.RESULT_STARTING -> EngineLifecycleState.STARTING
+            ByedpiEngineService.RESULT_READY -> EngineLifecycleState.READY
+            ByedpiEngineService.RESULT_STOPPING -> EngineLifecycleState.STOPPING
+            ByedpiEngineService.RESULT_FAILED, ByedpiEngineService.RESULT_STOPPED -> EngineLifecycleState.TERMINAL
+            else -> EngineLifecycleState.IDLE
+        }
+        if (!shouldApplyEngineCallback(engineRunId, engineTerminalObserved, engineStopRequested, resultRunId, callbackState)) return
+        if (resultRunId > engineRunId) {
+            engineRunId = resultRunId
+            engineTerminalObserved = false
+            engineStopRequested = false
+        }
         engineStatusKnown = true
         when (resultCode) {
             ByedpiEngineService.RESULT_READY -> {
@@ -131,6 +165,7 @@ class MainActivity : Activity() {
                 findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
             }
             ByedpiEngineService.RESULT_STOPPED -> {
+                engineTerminalObserved = true
                 validationPending = false
                 engineStartRequested = false
                 engineStopRequested = false
@@ -138,6 +173,7 @@ class MainActivity : Activity() {
                 findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopped)
             }
             ByedpiEngineService.RESULT_FAILED -> {
+                engineTerminalObserved = true
                 validationPending = false
                 engineStartRequested = false
                 engineStopRequested = false
@@ -777,6 +813,7 @@ class MainActivity : Activity() {
 
     private fun stopVpn() {
         vpnStatusQueryId++
+        vpnStopRequested = true
         vpnConsentPending = false
         getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
             .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, true)
@@ -785,6 +822,7 @@ class MainActivity : Activity() {
         runCatching { VpnModeService.stop(this, vpnCallback) }
             .onSuccess { findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping) }
             .onFailure { failure ->
+                vpnStopRequested = false
                 findViewById<TextView>(R.id.vpn_status).text = getString(
                     R.string.vpn_failed,
                     failure.message ?: "Не удалось запросить остановку VPN",
@@ -922,9 +960,11 @@ class MainActivity : Activity() {
     }
 
     private fun requestVpnStopForProxyCascade() {
+        vpnStopRequested = true
         findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping)
         runCatching { VpnModeService.stop(this, vpnCallback) }
             .onFailure { failure ->
+                vpnStopRequested = false
                 findViewById<TextView>(R.id.vpn_status).text = getString(
                     R.string.vpn_failed,
                     failure.message ?: "Не удалось запросить остановку VPN; повторите остановку Proxy",

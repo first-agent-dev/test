@@ -4,7 +4,21 @@
 # preserve the unchanged VPN mutation sequence and strict full selector gate.
 set -euo pipefail
 
-readonly gate_python="${GATE_PYTHON:-$(command -v python3 || command -v python)}"
+gate_python="${GATE_PYTHON:-}"
+if [[ -z "$gate_python" ]]; then
+    for candidate in "$(command -v python3 2>/dev/null || true)" "$(command -v python 2>/dev/null || true)"; do
+        [[ -n "$candidate" ]] || continue
+        if "$candidate" -c 'import sys' >/dev/null 2>&1; then gate_python="$candidate"; break; fi
+    done
+elif ! "$gate_python" -c 'import sys' >/dev/null 2>&1; then
+    printf 'SETUP_ERROR[python]: selected executable failed its import probe: %s\\n' "$gate_python"
+    exit 2
+fi
+if [[ -z "$gate_python" ]]; then
+    printf 'SETUP_ERROR[python]: no executable Python interpreter found on PATH\\n'
+    exit 2
+fi
+readonly gate_python
 readonly adb_executable="${ANDROID_ADB:-adb}"
 readonly sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [[ -z "$sdk_root" || ! -d "$sdk_root" ]]; then

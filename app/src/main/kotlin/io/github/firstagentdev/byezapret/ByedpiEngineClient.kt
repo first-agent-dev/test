@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.ResultReceiver
 
 /** Explicit control boundary for the selected, one-shot ByeDPI engine process. */
@@ -44,8 +45,18 @@ object ByedpiEngineClient {
         val engineProcessRunning = processes.runningAppProcesses
             ?.any { it.processName == engineProcessName } == true
         if (!engineProcessRunning) {
-            callback.send(ByedpiEngineService.RESULT_STOPPED, android.os.Bundle().apply {
+            val outcome = lifecycleOutcomeAfterOwnerExit(
+                LifecycleOutcomeStore(context, LifecycleContour.BYEDPI_ENGINE).read(),
+            )
+            val (code, runId, error) = when (outcome) {
+                LifecycleOwnerOutcome.NoPriorRun -> Triple(ByedpiEngineService.RESULT_STOPPED, 0L, null)
+                is LifecycleOwnerOutcome.Stopped -> Triple(ByedpiEngineService.RESULT_STOPPED, outcome.runId, null)
+                is LifecycleOwnerOutcome.Failed -> Triple(ByedpiEngineService.RESULT_FAILED, outcome.runId ?: 0L, outcome.message)
+            }
+            callback.send(code, Bundle().apply {
                 putLong(ByedpiEngineService.EXTRA_STATUS_QUERY_ID, queryId)
+                putLong(ByedpiEngineService.EXTRA_RUN_ID, runId)
+                if (error != null) putString(ByedpiEngineService.EXTRA_ERROR, error)
             })
             return
         }

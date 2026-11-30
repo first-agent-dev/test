@@ -100,7 +100,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=(?:\.github/scripts:)?worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_android_target_state|test_candidate_data_mutations|test_candidate_recovery_mutations|test_android_test_result_merge))$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=(?:\.github/scripts:)?worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_android_target_state|test_candidate_data_mutations|test_candidate_recovery_mutations|test_android_test_result_merge|test_local_toolchain_discovery|test_plan_consistency(?:\.PlanConsistency\.test_lifecycle_persistence_failures_never_report_a_false_ready_or_stopped_outcome)?))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -189,8 +189,11 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("engineStopRequested = false", stop_method,
                       "a failed command dispatch must permit a user retry")
         self.assertIn("EngineStopTransition.IDLE ->", idle_stop)
-        self.assertIn("sendTerminal(RESULT_STOPPED, null)", idle_stop,
-                      "a stop sent to an already-idle service must acknowledge stopped, not hang the UI")
+        self.assertIn("sendResult(requestReceiver, code, error)", idle_stop,
+                      "a stop sent to an already-idle service must acknowledge the persisted terminal outcome")
+        self.assertIn("EngineStopTransition.TERMINAL ->", idle_stop)
+        self.assertIn("terminalResultSent.set(true)", idle_stop,
+                      "an explicit repeat acknowledgement must not race a second one-shot terminal callback")
         self.assertIn("stopForegroundAndExit()", idle_stop,
                       "a stop-only command must not leave its newly spawned isolated :engine process cached")
 
@@ -285,7 +288,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("repeatedStopWhileStoppingOnlyWaitsForExistingTerminalCallback", transition_test)
         self.assertIn("readinessTimedOut.set(true)", readiness)
         self.assertNotIn("sendTerminal(RESULT_FAILED", readiness)
-        self.assertIn("engineTerminalOutcome(wasStopped, readinessExpired)", runner_exit)
+        self.assertIn("engineTerminalOutcome(stopRequested.get(), readinessExpired)", runner_exit)
         self.assertIn("readinessTimedOut -> EngineTerminalOutcome.FAILED", engine_transition)
 
         # Negative/mutation guard: changing the STOPPING edge to permit Proxy shutdown
@@ -297,11 +300,11 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("VpnCascadeSignal.STOPPING -> ProxyCascadeAction.WAIT_FOR_VPN", mutated)
         with self.assertRaises(AssertionError):
             self.assertIn("VpnCascadeSignal.STOPPING -> ProxyCascadeAction.WAIT_FOR_VPN", mutated)
-        timeout_mutant = timeout_branch.replace("sendResult(RESULT_STOPPING)", "sendResult(RESULT_FAILED)")
+        timeout_mutant = timeout_branch.replace("sendResult(RESULT_STOPPING", "sendResult(RESULT_FAILED")
         with self.assertRaises(AssertionError):
             self.assertNotIn("sendResult(RESULT_FAILED)", timeout_mutant)
         readiness_mutant = readiness.replace(
-            "sendResult(callback, RESULT_STOPPING, null)",
+            "sendResult(callback, RESULT_STOPPING",
             "sendTerminal(RESULT_FAILED, \"readiness timeout\")",
         )
         with self.assertRaises(AssertionError):
@@ -349,7 +352,7 @@ class PlanConsistency(unittest.TestCase):
         recovery_mutations = (ROOT / ".github" / "scripts" / "run_candidate_recovery_mutations.py").read_text(encoding="utf-8")
         full = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
         selectors = [line.strip() for line in full.splitlines() if line.strip().startswith("'dev.firstagent.androidbypass.acceptance.") and "#" in line]
-        self.assertEqual(len(selectors), 21)
+        self.assertEqual(len(selectors), 25)
         for selector in ("prepareInterruptedCandidateForProcessDeath", "restoreInterruptedCandidateAfterProcessDeath"):
             self.assertIn(selector, runner)
             self.assertIn(selector, recovery)
@@ -392,6 +395,48 @@ class PlanConsistency(unittest.TestCase):
         self.assertTrue((ROOT / ".github" / "scripts" / "verify_i02_rc_release_readiness.py").is_file())
         self.assertIn("python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v", workflow)
 
+    def test_lifecycle_persistence_failures_never_report_a_false_ready_or_stopped_outcome(self):
+        engine = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineService.kt").read_text(encoding="utf-8")
+        vpn = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "VpnModeService.kt").read_text(encoding="utf-8")
+        store = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "LifecycleOutcomeStore.kt").read_text(encoding="utf-8")
+        engine_ready = engine.split("if (ready && state.compareAndSet", 1)[1].split("} else if (!ready", 1)[0]
+        self.assertIn("if (persistOutcome(LifecycleOutcomePhase.READY))", engine_ready)
+        self.assertIn("state.set(EngineLifecycleState.STOPPING)", engine_ready)
+        self.assertIn("requestNativeStop()", engine.split("if (timeoutWon)", 1)[1].split("private fun stopEngine", 1)[0])
+        self.assertIn("if (!persistOutcome(terminalPhase, terminalMessage))", engine)
+        self.assertIn("terminalResult = RESULT_FAILED", engine)
+        vpn_ready = vpn.split("lifecyclePhase = VpnLifecyclePhase.READY", 1)[1].split("sendResult(RESULT_READY)", 1)[0]
+        self.assertIn("if (!persistOutcome(LifecycleOutcomePhase.READY))", vpn_ready)
+        self.assertIn("HevNativeBridge.nativeStop()", vpn_ready)
+        self.assertIn("if (outcomePersistenceFailure != null)", vpn.split("private fun onNativeReturned", 1)[1].split("private fun stopTunnel", 1)[0])
+        self.assertIn("val outcomeSaved = persistOutcome(LifecycleOutcomePhase.STOPPED)", vpn)
+        self.assertIn("if (outcomeSaved) resultCode else RESULT_FAILED", vpn)
+        self.assertIn("sendResult(RESULT_FAILED, terminalFailure)", vpn)
+        self.assertIn("file.channel.lock()", store)
+        self.assertIn("atomicFile.startWrite()", store)
+        self.assertIn("readBounded(input)", store)
+        self.assertIn("MAX_RECORD_BYTES + 1", store)
+        self.assertNotIn("readBytes()", store)
+
+        ready_mutant = engine_ready.replace("if (persistOutcome(LifecycleOutcomePhase.READY))", "if (true)", 1)
+        with self.assertRaises(AssertionError):
+            self.assertIn("if (persistOutcome(LifecycleOutcomePhase.READY))", ready_mutant)
+        terminal_mutant = engine.replace("terminalResult = RESULT_FAILED", "terminalResult = RESULT_STOPPED", 1)
+        with self.assertRaises(AssertionError):
+            self.assertIn("terminalResult = RESULT_FAILED", terminal_mutant)
+        vpn_callback_mutant = vpn.replace(
+            "if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return",
+            "if (true) return",
+        )
+        with self.assertRaises(AssertionError):
+            self.assertIn("if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return", vpn_callback_mutant)
+        lock_mutant = store.replace("file.channel.lock().use { block() }", "block()", 1)
+        with self.assertRaises(AssertionError):
+            self.assertIn("file.channel.lock().use { block() }", lock_mutant)
+        unbounded_read_mutant = store.replace("readBounded(input)", "input.readBytes()", 1)
+        with self.assertRaises(AssertionError):
+            self.assertIn("readBounded(input)", unbounded_read_mutant)
+
     def test_vpn_socks_readiness_probe_runs_off_service_main_thread_and_is_cancel_safe(self):
         service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "VpnModeService.kt").read_text(encoding="utf-8")
         start = service.split("private fun startTunnel(", 1)[1].split("private fun continueTunnelStart(", 1)[0]
@@ -399,7 +444,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("mainHandler.post", start)
         continuation = service.split("private fun continueTunnelStart(", 1)[1].split("private fun hasReadySocksListener", 1)[0]
         self.assertNotIn("hasReadySocksListener()", continuation)
-        self.assertIn("generation != startupGeneration", continuation)
+        self.assertIn("isCurrentVpnCallbackGeneration(startupGeneration, generation)", continuation)
         self.assertIn("stopRequested.get()", continuation)
         for method_name in ("override fun onDestroy()", "private fun finishStopped(", "private fun finishFailure("):
             method = service.split(method_name, 1)[1].split("\n    private fun ", 1)[0]
@@ -498,7 +543,11 @@ class PlanConsistency(unittest.TestCase):
             "DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit",
             "DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
             "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
+            "DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation",
+            "DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
+            "DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState",
             "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+            "DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke",
             "DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
@@ -515,7 +564,7 @@ class PlanConsistency(unittest.TestCase):
             re.MULTILINE,
         )
         self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 21)
+        self.assertEqual(len(actual_methods), 25)
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)
@@ -638,7 +687,7 @@ class PlanConsistency(unittest.TestCase):
         diagnostic_script = (ROOT / ".github" / "scripts" / "capture_emulator_setup.py").read_text(encoding="utf-8")
         self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
         full_runner = acceptance_runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
-        self.assertEqual(full_runner.count("DpiNativeLifecycleAcceptanceTest#"), 5)
+        self.assertEqual(full_runner.count("DpiNativeLifecycleAcceptanceTest#"), 8)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("- q29-diagnostic", workflow)
         self.assertIn("android-q29-diagnostic-{0}", workflow)

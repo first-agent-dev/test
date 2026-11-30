@@ -43,7 +43,7 @@ if defined JAVA_HOME goto findJavaFromJavaHome
 
 set JAVA_EXE=java.exe
 %JAVA_EXE% -version >NUL 2>&1
-if %ERRORLEVEL% equ 0 goto execute
+if %ERRORLEVEL% equ 0 goto initGradle
 
 echo. 1>&2
 echo ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH. 1>&2
@@ -57,7 +57,7 @@ echo location of your Java installation. 1>&2
 set JAVA_HOME=%JAVA_HOME:"=%
 set JAVA_EXE=%JAVA_HOME%/bin/java.exe
 
-if exist "%JAVA_EXE%" goto execute
+if exist "%JAVA_EXE%" goto initGradle
 
 echo. 1>&2
 echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME% 1>&2
@@ -67,23 +67,27 @@ echo location of your Java installation. 1>&2
 
 "%COMSPEC%" /c exit 1
 
-:execute
+:initGradle
 @rem Setup the command line
 
 
 
-@rem Execute gradlew through the local log publisher when Python is available.
-@rem CI and the full-gate runner opt out inside run_gradle_with_logs.py.
-where python >NUL 2>&1
-if %ERRORLEVEL% equ 0 goto executeWithLogPublisher
+@rem The Windows bootstrap passes an execution-probed absolute Python in GATE_PYTHON.
+@rem Log publishing is optional; a Store alias must never replace the Gradle invocation.
+if /I "%GRADLE_AUTO_LOG_PUBLISH%"=="0" goto runGradle
+if not defined GATE_PYTHON goto runGradle
+"%GATE_PYTHON%" -c "import sys" >NUL 2>&1
+if errorlevel 1 goto runGradle
 
-@rem Keep the standard Gradle behavior when Python is not installed.
+goto executeWithLogPublisher
+
+:runGradle
 endlocal & "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
 
 goto :eof
 
 :executeWithLogPublisher
-endlocal & python "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
+endlocal & "%GATE_PYTHON%" "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
 
 :exitWithErrorLevel
 @rem Use "%COMSPEC%" /c exit to allow operators to work properly in scripts

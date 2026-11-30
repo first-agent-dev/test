@@ -4,6 +4,22 @@ package io.github.firstagentdev.byezapret
 internal enum class VpnLifecyclePhase { STOPPED, STARTING, READY, STOPPING, TERMINAL }
 
 internal enum class VpnStopDecision { REQUEST_NATIVE_STOP, WAIT_FOR_TERMINAL, ALREADY_TERMINAL }
+internal enum class VpnStopAcknowledgement { PENDING, STOPPED, FAILED }
+internal enum class VpnNativeOutcome { STOPPED, FAILED }
+
+internal fun isCurrentVpnCallbackGeneration(activeGeneration: Int, callbackGeneration: Int): Boolean =
+    activeGeneration == callbackGeneration
+
+/** HEV returns 0 for completed shutdown; a Stop request cannot hide a native error. */
+internal fun vpnNativeOutcome(stopRequested: Boolean, nativeResult: Int): VpnNativeOutcome =
+    if (stopRequested && nativeResult == 0) VpnNativeOutcome.STOPPED else VpnNativeOutcome.FAILED
+
+/** A terminal repeat gets an answer but never re-enters native cleanup. */
+internal fun vpnStopAcknowledgement(phase: VpnLifecyclePhase, hasFailure: Boolean): VpnStopAcknowledgement = when {
+    phase == VpnLifecyclePhase.TERMINAL && hasFailure -> VpnStopAcknowledgement.FAILED
+    phase == VpnLifecyclePhase.STOPPED || phase == VpnLifecyclePhase.TERMINAL -> VpnStopAcknowledgement.STOPPED
+    else -> VpnStopAcknowledgement.PENDING
+}
 
 /** Only the first stop of a live lifecycle may call nativeStop; later Stops only await completion. */
 internal fun vpnStopDecision(phase: VpnLifecyclePhase): VpnStopDecision = when (phase) {
