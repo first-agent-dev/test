@@ -82,19 +82,40 @@ The SDK pins match the repository: Android platform `37.0`, Build Tools `37.0.0`
 
 ### Persist SDK environment variables for this Windows account
 
-The commands above set SDK variables only for the current PowerShell process. To persist them for the current Windows user, update the one machine-specific `$SdkRoot` value below and run this single-line command in PowerShell. It sets both supported SDK variables, adds that SDK's `platform-tools` directory to the **User** `Path` without replacing the existing path, updates the current PowerShell session immediately, and probes the exact `adb.exe` it selected:
+The setup is intentionally split into short checkpoints: each command prints a result, so it is clear which part is taking time. Run them in the same PowerShell window. These settings are saved for the current Windows user; the commands also update the current session so child gate processes see them immediately. On another PC, change only `$SdkRoot` to that PC's SDK location.
+
+1. Set the machine-specific SDK root and confirm the expected ADB file exists. `True` means continue; a missing file stops with an error.
 
 ```powershell
-$SdkRoot='D:\Android\Sdk'; $PlatformTools=Join-Path $SdkRoot 'platform-tools'; $Adb=Join-Path $PlatformTools 'adb.exe'; if(-not(Test-Path -LiteralPath $Adb)){throw "ADB not found: $Adb"}; [Environment]::SetEnvironmentVariable('ANDROID_HOME',$SdkRoot,'User'); [Environment]::SetEnvironmentVariable('ANDROID_SDK_ROOT',$SdkRoot,'User'); $UserEntries=@([Environment]::GetEnvironmentVariable('Path','User') -split ';' | Where-Object { $_ }); if(-not($UserEntries | Where-Object { $_.TrimEnd('\') -ieq $PlatformTools.TrimEnd('\') })){$UserEntries=@($PlatformTools)+$UserEntries; [Environment]::SetEnvironmentVariable('Path',($UserEntries -join ';'),'User')}; $env:ANDROID_HOME=$SdkRoot; $env:ANDROID_SDK_ROOT=$SdkRoot; if(-not(($env:Path -split ';') | Where-Object { $_.TrimEnd('\') -ieq $PlatformTools.TrimEnd('\') })){$env:Path="$PlatformTools;$env:Path"}; & $Adb version; if($LASTEXITCODE -ne 0){throw "adb version failed: $LASTEXITCODE"}
+$SdkRoot='D:\Android\Sdk'; $Adb=Join-Path $SdkRoot 'platform-tools\adb.exe'; if(-not(Test-Path -LiteralPath $Adb)){throw "ADB not found: $Adb"}; Write-Host "ADB file found: $Adb"
 ```
 
-`D:\Android\Sdk` is only the example for the current PC; on another PC, change `$SdkRoot` to that machine's SDK root before running the command. These are per-user Windows settings, not repository settings. The current terminal is updated immediately; restart VS Code to make its newly opened terminals inherit persistent user settings. After `platform-tools` is on `Path`, `Get-Command adb.exe` can find ADB, but the gate should still receive the explicit path so it cannot accidentally select an ADB from a different SDK:
+2. Persist both Android SDK variables for the current user and set them in this PowerShell process.
 
 ```powershell
-$Adb=Join-Path $env:ANDROID_SDK_ROOT 'platform-tools\adb.exe'; .\.github\scripts\run_i02_hev_acceptance.ps1 --adb "$Adb"
+[Environment]::SetEnvironmentVariable('ANDROID_HOME',$SdkRoot,'User'); [Environment]::SetEnvironmentVariable('ANDROID_SDK_ROOT',$SdkRoot,'User'); $env:ANDROID_HOME=$SdkRoot; $env:ANDROID_SDK_ROOT=$SdkRoot; Write-Host "ANDROID_HOME and ANDROID_SDK_ROOT set to $SdkRoot"
 ```
 
-Do not set a custom `$env:adb` and expect `Get-Command` to use it: PowerShell command discovery searches `Path`, while this gate accepts ADB through `--adb`. If a later PC has a different SDK location, update that PC's `$SdkRoot`; do not commit machine-specific paths to the repository.
+3. Add this SDK's `platform-tools` to the current user's `Path`, preserving existing entries and avoiding an exact duplicate. The command also prepends it to this terminal's `Path`.
+
+```powershell
+$PlatformTools=Split-Path -Parent $Adb; $UserPath=[Environment]::GetEnvironmentVariable('Path','User'); if(($UserPath -split ';') -notcontains $PlatformTools){$NewUserPath=if([string]::IsNullOrWhiteSpace($UserPath)){$PlatformTools}else{"$PlatformTools;$UserPath"}; [Environment]::SetEnvironmentVariable('Path',$NewUserPath,'User')}; if(($env:Path -split ';') -notcontains $PlatformTools){$env:Path="$PlatformTools;$env:Path"}; Write-Host "platform-tools added: $PlatformTools"
+```
+
+4. Probe ADB separately. This should print its version promptly; if it stalls, the issue is the ADB executable/startup, not the environment-variable writes.
+
+```powershell
+& $Adb version
+if ($LASTEXITCODE -ne 0) { throw "adb version failed: $LASTEXITCODE" }
+```
+
+Then run the local gate from the repository root, passing this exact SDK's ADB path:
+
+```powershell
+.\.github\scripts\run_i02_hev_acceptance.ps1 --adb "$Adb"
+```
+
+`D:\Android\Sdk` is only the example for the current PC; change `$SdkRoot` in step 1 on another PC. These are per-user Windows settings, not repository settings. The current terminal is updated immediately; restart VS Code for other/new VS Code terminals to inherit the saved settings. After `platform-tools` is on `Path`, `Get-Command adb.exe` can locate ADB, but always pass `$Adb` to the gate so it cannot select ADB from a different SDK. Do not set a custom `$env:adb` and expect `Get-Command` to use it: command discovery searches `Path`, while this gate accepts the explicit `--adb` argument.
 
 ## 4. Enable Windows hypervisor acceleration and create the AVD
 
