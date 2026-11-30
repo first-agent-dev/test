@@ -11,6 +11,7 @@ import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -79,7 +80,7 @@ class DpiRecoveryAcceptanceTest {
             assertTrue("Recovery-failure case requires a live candidate", awaitText("Временно запущен кандидат"))
             onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
             assertTrue("Failed recovery must be surfaced, not reported as restored", awaitText("Не удалось восстановить предыдущую конфигурацию"))
-            assertTrue("Recovery failure must expose an explicit retry", awaitText("Повторить восстановление"))
+            assertRetryRecoveryActionAvailable()
             clearFaults(context)
             onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
             assertRestored(scenario, context, baseline)
@@ -91,7 +92,7 @@ class DpiRecoveryAcceptanceTest {
             assertTrue("Journal-clear case requires a live candidate", awaitText("Временно запущен кандидат"))
             onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
             assertTrue("Journal-clear failure must remain visible and actionable", awaitText("не удалось очистить журнал"))
-            assertTrue("Journal-clear failure must offer a safe retry", awaitText("Повторить восстановление"))
+            assertRetryRecoveryActionAvailable()
             clearFaults(context)
             onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
             assertRestored(scenario, context, baseline)
@@ -368,6 +369,15 @@ class DpiRecoveryAcceptanceTest {
         )
         assertTrue("Every running-baseline terminal path must restore the prior SOCKS listener", awaitSocks5Greeting())
         assertTrue("Recovery must finish in a truthful READY state", awaitText("готов"))
+    }
+
+    private fun assertRetryRecoveryActionAvailable() {
+        // Retry is a real View inside the settings ScrollView. Querying it through UiDevice's
+        // current accessibility viewport can miss a scrollable child, so scroll it into view
+        // and assert the actual action control is displayed before attempting the retry.
+        onView(withId(R.id.retry_recovery_button))
+            .perform(scrollTo())
+            .check(matches(isDisplayed()))
     }
 
     private fun awaitText(expected: String, timeoutMs: Long = 8_000): Boolean {

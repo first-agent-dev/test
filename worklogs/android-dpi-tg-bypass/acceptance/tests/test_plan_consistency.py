@@ -300,6 +300,13 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("STOPPED_RUNTIME_ORACLE", recovery_mutations)
         self.assertIn("Stopped-baseline recovery must clear the candidate runtime marker", recovery)
         self.assertIn("stopped-runtime-marker-omitted", recovery_mutations)
+        retry_check = recovery.split("private fun assertRetryRecoveryActionAvailable()", 1)[1].split(
+            "private fun awaitText", 1
+        )[0]
+        self.assertIn("withId(R.id.retry_recovery_button)", retry_check)
+        self.assertIn(".perform(scrollTo())", retry_check)
+        self.assertIn(".check(matches(isDisplayed()))", retry_check)
+        self.assertEqual(recovery.count("assertRetryRecoveryActionAvailable()"), 3)
 
     def test_rc_release_workflow_requires_complete_i02_scope_before_signing(self):
         workflow = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
