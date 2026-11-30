@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.content.Context
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -12,6 +13,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import java.io.IOException
@@ -19,6 +21,8 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,6 +85,8 @@ class DpiPresetAcceptanceTest {
 
     @Test
     fun rejectIpSetAndUnknownFlagsWithoutChangingActivePreset() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val configuration = context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             submit(DpiPresetFixtures.ORDERED_CLI)
@@ -97,6 +103,8 @@ class DpiPresetAcceptanceTest {
             }
             onView(withId(R.id.active_strategy_label))
                 .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
+            val priorPersistedArgv = configuration.getString("last_good_argv_json", null)
+            assertNotNull("Accepted typed preset must persist exact ordered last-good argv", priorPersistedArgv)
 
             listOf(DpiPresetFixtures.FORBIDDEN_IPSET_CLI, "-s3 --unknown-option").forEach { invalidLine ->
                 submit(invalidLine)
@@ -109,6 +117,11 @@ class DpiPresetAcceptanceTest {
                     val summary = (view as TextView).text.toString()
                     assertTrue(summary.contains("split(offset=3") && summary.contains("split(offset=8"))
                 }
+                assertEquals(
+                    "Rejected CLI must preserve exact persisted last-good argv: $invalidLine",
+                    priorPersistedArgv,
+                    configuration.getString("last_good_argv_json", null),
+                )
                 assertTrue("Rejected preview must not start the listener", isListenerClosed())
             }
         }

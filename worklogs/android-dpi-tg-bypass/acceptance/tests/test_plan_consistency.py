@@ -127,6 +127,138 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("User-started local ByeDPI proxy engine", proxy_block,
                       "the separate Proxy service continues to declare its actual special-use reason")
 
+    def test_unsupported_cli_rejection_checks_persisted_last_good_with_mutant_witness(self):
+        source = (
+            ROOT
+            / "app"
+            / "src"
+            / "androidTest"
+            / "java"
+            / "dev"
+            / "firstagent"
+            / "androidbypass"
+            / "acceptance"
+            / "DpiPresetAcceptanceTest.kt"
+        ).read_text(encoding="utf-8")
+        selector = source.split("fun rejectIpSetAndUnknownFlagsWithoutChangingActivePreset()", 1)[1].split("private fun awaitActiveStrategy", 1)[0]
+
+        def checks_persisted_rejection(candidate: str) -> bool:
+            return (
+                'val priorPersistedArgv = configuration.getString("last_good_argv_json", null)' in candidate
+                and "assertNotNull(\"Accepted typed preset must persist exact ordered last-good argv\", priorPersistedArgv)" in candidate
+                and '"Rejected CLI must preserve exact persisted last-good argv: $invalidLine"' in candidate
+                and "priorPersistedArgv,\n                    configuration.getString(\"last_good_argv_json\", null)" in candidate
+            )
+
+        self.assertTrue(checks_persisted_rejection(selector))
+        mutant = selector.replace(
+            '"Rejected CLI must preserve exact persisted last-good argv: $invalidLine"',
+            '"mutation: omitted persisted last-good assertion"',
+            1,
+        )
+        self.assertFalse(checks_persisted_rejection(mutant))
+
+    def test_persist_failure_fault_seam_is_cleared_after_test_failure_with_mutant_witness(self):
+        source = (
+            ROOT
+            / "app"
+            / "src"
+            / "androidTest"
+            / "java"
+            / "dev"
+            / "firstagent"
+            / "androidbypass"
+            / "acceptance"
+            / "DpiConfigAcceptanceTest.kt"
+        ).read_text(encoding="utf-8")
+
+        def cleanup_is_unconditional(candidate: str) -> bool:
+            if "@After\n    fun clearPersistenceFault()" not in candidate:
+                return False
+            cleanup = candidate.split("@After", 1)[1].split("private fun awaitError", 1)[0]
+            return (
+                'getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)' in cleanup
+                and "testSeam.edit().clear().commit()" in cleanup
+                and "must not leak into later acceptance tests" in cleanup
+            )
+
+        self.assertIn('putString("fault", "last-good-persist")', source)
+        self.assertTrue(cleanup_is_unconditional(source))
+        mutant = source.replace("@After\n    fun clearPersistenceFault()", "fun clearPersistenceFault()", 1)
+        self.assertFalse(cleanup_is_unconditional(mutant))
+
+    def test_hostlist_rejection_checks_persisted_last_good_arguments_with_mutant_witness(self):
+        source = (
+            ROOT
+            / "app"
+            / "src"
+            / "androidTest"
+            / "java"
+            / "dev"
+            / "firstagent"
+            / "androidbypass"
+            / "acceptance"
+            / "DpiDataAcceptanceTest.kt"
+        ).read_text(encoding="utf-8")
+        selector = source.split("fun composeDomainsAndRejectUnsupportedEntries()", 1)[1].split("\n    /**", 1)[0]
+
+        def checks_persisted_rejection(candidate: str) -> bool:
+            return (
+                'val priorPersistedArgv = configuration.getString("last_good_argv_json", null)' in candidate
+                and "assertNotNull(\"Valid hostlist import must persist exact ordered last-good argv\", priorPersistedArgv)" in candidate
+                and '"Rejected hostlist must preserve exact persisted last-good argv: $invalid"' in candidate
+                and "priorPersistedArgv,\n                    configuration.getString(\"last_good_argv_json\", null)" in candidate
+            )
+
+        self.assertTrue(checks_persisted_rejection(selector))
+        persisted_mutant = selector.replace(
+            '"Rejected hostlist must preserve exact persisted last-good argv: $invalid"',
+            '"mutation: omitted persisted last-good assertion"',
+            1,
+        )
+        self.assertFalse(checks_persisted_rejection(persisted_mutant))
+
+    def test_proxy_acceptance_observes_exact_fixture_request_and_response_with_mutant_witnesses(self):
+        source = (
+            ROOT
+            / "app"
+            / "src"
+            / "androidTest"
+            / "java"
+            / "dev"
+            / "firstagent"
+            / "androidbypass"
+            / "acceptance"
+            / "DpiProxyAcceptanceTest.kt"
+        ).read_text(encoding="utf-8")
+        self.assertIn("private class HttpFixture", source)
+
+        def oracle_is_complete(candidate: str) -> bool:
+            fixture_source = candidate.split("private class HttpFixture", 1)[1]
+            return (
+                candidate.count("fixture.assertObservedExpectedHealthRequest()") == 2
+                and candidate.count("HttpFixture.EXPECTED_RESPONSE, response") == 2
+                and 'requestLine == HEALTH_REQUEST' in fixture_source
+                and '"Host: fixture" in requestLines' in fixture_source
+                and '"Connection: close" in requestLines' in fixture_source
+                and "requestHeadersTerminated" in fixture_source
+                and "assertEquals(\"The fixture must observe the exact health request line\", HEALTH_REQUEST, requestLines.firstOrNull())" in fixture_source
+            )
+
+        self.assertTrue(oracle_is_complete(source))
+        weak_response_mutant = source.replace(
+            'HttpFixture.EXPECTED_RESPONSE, response)',
+            '"fixture-ok", response.orEmpty().takeLast(10))',
+            1,
+        )
+        self.assertFalse(oracle_is_complete(weak_response_mutant))
+        wrong_request_mutant = source.replace(
+            "requestLine == HEALTH_REQUEST",
+            "requestLine != HEALTH_REQUEST",
+            1,
+        )
+        self.assertFalse(oracle_is_complete(wrong_request_mutant))
+
     def test_vpn_probe_uses_visible_test_uid_activity_not_background_service(self):
         manifest = (ROOT / "app" / "src" / "androidTest" / "AndroidManifest.xml").read_text(encoding="utf-8")
         app_manifest = (ROOT / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
