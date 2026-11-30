@@ -14,6 +14,7 @@ import platform
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Mapping
@@ -199,11 +200,11 @@ def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
     return result
 
 
-def _git_blob(root: Path, path: str) -> bytes:
+def _git_blob(root: Path, path: str, revision: str = "HEAD") -> bytes:
     """Read committed blob bytes without text decoding or platform newline conversion."""
     try:
         result = subprocess.run(
-            ["git", "cat-file", "blob", f"HEAD:{path}"],
+            ["git", "cat-file", "blob", f"{revision}:{path}"],
             cwd=root,
             capture_output=True,
             check=False,
@@ -224,103 +225,6 @@ def should_publish_local_logs(*, platform_name: str | None = None, disabled: boo
     """Only local Windows runner invocations auto-push; CI keeps its artifact backend."""
     current_platform = os.name if platform_name is None else platform_name
     return current_platform == "nt" and not _is_ci() and not disabled
-
-
-def _tracked_worktree_is_clean(root: Path) -> bool:
-    return (
-        _git(root, "diff", "--quiet", check=False).returncode == 0
-        and _git(root, "diff", "--cached", "--quiet", check=False).returncode == 0
-    )
-
-
-def _is_log_only_commit(root: Path, commit_sha: str) -> bool:
-    # Path scope is authoritative; allow a manually named log commit too.
-    changed_paths = _git(
-        root, "diff-tree", "--no-commit-id", "--name-only", "-r", commit_sha
-    ).stdout.splitlines()
-    return bool(changed_paths) and all(
-        path.startswith(BUNDLE_ROOT.as_posix() + "/") for path in changed_paths
-    )
-
-
-def _prepare_remote_branch(
-    root: Path,
-    branch: str,
-    bundle_relative: Path,
-    *,
-    allow_log_only_ahead: bool = False,
-) -> str:
-    if branch in {"", "HEAD"}:
-        raise LogPublicationError(f"Detached HEAD; run bundle remains at {bundle_relative.as_posix()}")
-    if _git(root, "remote", "get-url", "origin", check=False).returncode != 0:
-        raise LogPublicationError(f"No origin remote; run bundle remains at {bundle_relative.as_posix()}")
-    remote_ref = f"refs/remotes/origin/{branch}"
-    fetch = _git(root, "fetch", "--no-tags", "origin", f"refs/heads/{branch}:{remote_ref}", check=False)
-    if fetch.returncode != 0:
-        raise LogPublicationError(
-            f"Could not fetch origin/{branch}; run bundle remains local at {bundle_relative.as_posix()}"
-        )
-    local_head = _git(root, "rev-parse", "HEAD").stdout.strip()
-    remote_head = _git(root, "rev-parse", remote_ref).stdout.strip()
-    if local_head == remote_head:
-        return branch
-
-    local_is_ancestor = _git(
-        root, "merge-base", "--is-ancestor", "HEAD", remote_ref, check=False
-    ).returncode == 0
-    remote_is_ancestor = _git(
-        root, "merge-base", "--is-ancestor", remote_ref, "HEAD", check=False
-    ).returncode == 0
-
-    if local_is_ancestor:
-        # The common case after a user pulls a source/doc commit on another machine.
-        # Fast-forward only with no tracked edits; untracked fresh run bundles are
-        # preserved, and Git itself refuses a path collision rather than overwriting.
-        if not _tracked_worktree_is_clean(root):
-            raise LogPublicationError(
-                f"origin/{branch} advanced but tracked local changes prevent a safe fast-forward. "
-                f"Run bundle remains at {bundle_relative.as_posix()}; commit or stash source changes, "
-                "then publish this existing bundle without rerunning tests."
-            )
-        sync = _git(root, "merge", "--ff-only", remote_ref, check=False)
-        if sync.returncode != 0:
-            detail = sync.stderr.strip() or sync.stdout.strip()
-            raise LogPublicationError(
-                f"Could not safely fast-forward to origin/{branch} ({detail}). "
-                f"Run bundle remains at {bundle_relative.as_posix()}; resolve the path/worktree conflict "
-                "and publish this existing bundle without rerunning tests."
-            )
-        return branch
-
-    local_commits = _git(
-        root, "rev-list", "--reverse", f"{remote_ref}..HEAD"
-    ).stdout.splitlines()
-    only_log_commits = bool(local_commits) and all(
-        _is_log_only_commit(root, commit_sha) for commit_sha in local_commits
-    )
-    if allow_log_only_ahead and only_log_commits and _tracked_worktree_is_clean(root):
-        if remote_is_ancestor:
-            return branch
-        # Both sides moved since the common base. Replay only known log-only commits;
-        # never rebase source commits or force-push. Immutable run paths avoid normal
-        # overlap; if one does conflict, abort and leave the log bundle available.
-        replay = _git(root, "rebase", remote_ref, check=False)
-        if replay.returncode == 0:
-            return branch
-        _git(root, "rebase", "--abort", check=False)
-        detail = replay.stderr.strip() or replay.stdout.strip()
-        raise LogPublicationError(
-            f"Could not replay local log-only commits onto origin/{branch} ({detail}). "
-            f"No source commits were pushed; bundle remains at {bundle_relative.as_posix()}. "
-            "Resolve the log-path conflict and publish this existing bundle without rerunning tests."
-        )
-
-    raise LogPublicationError(
-        f"Local HEAD ({local_head[:12]}) and origin/{branch} ({remote_head[:12]}) have source divergence "
-        "or tracked working-tree changes. No source commits were pushed; "
-        f"run bundle remains at {bundle_relative.as_posix()}. Synchronize safely, then publish this existing bundle "
-        "without rerunning tests."
-    )
 
 
 def _verify_bundle_inventory(root: Path, bundle_relative: Path) -> set[str]:
@@ -375,28 +279,12 @@ def _verify_bundle_inventory(root: Path, bundle_relative: Path) -> set[str]:
     return {f"{bundle_relative.as_posix()}/{relative}" for relative in expected}
 
 
-def _stage_bundle(root: Path, bundle_relative: Path) -> list[str]:
-    """Force-add ignored build outputs too, then verify Git indexes the complete inventory."""
-    bundle_arg = bundle_relative.as_posix()
-    expected_paths = _verify_bundle_inventory(root, bundle_relative)
-    # Gradle's Android test outputs can contain deeply nested per-device logcat files.
-    # Windows Git otherwise rejects those valid paths at MAX_PATH during staging.
-    _git(root, "-c", "core.longpaths=true", "add", "-f", "--", bundle_arg)
-    indexed = set(_git(root, "ls-files", "--cached", "--", bundle_arg).stdout.splitlines())
-    if indexed != expected_paths:
-        raise LogPublicationError(
-            "Git index does not contain the complete run bundle; "
-            f"missing={sorted(expected_paths - indexed)}, unexpected={sorted(indexed - expected_paths)}"
-        )
-    return _git(root, "diff", "--cached", "--name-only", "--", bundle_arg).stdout.splitlines()
-
-
-def _verify_committed_bundle(root: Path, bundle_relative: Path) -> None:
+def _verify_committed_bundle(root: Path, bundle_relative: Path, revision: str = "HEAD") -> None:
     expected_paths = _verify_bundle_inventory(root, bundle_relative)
     bundle_arg = bundle_relative.as_posix()
     actual_paths = set(_git(
         root,
-        "ls-tree", "-r", "--name-only", "HEAD", "--", bundle_arg,
+        "ls-tree", "-r", "--name-only", revision, "--", bundle_arg,
     ).stdout.splitlines())
     if actual_paths != expected_paths:
         raise LogPublicationError(
@@ -410,7 +298,7 @@ def _verify_committed_bundle(root: Path, bundle_relative: Path) -> None:
     entries = {entry["path"]: entry for entry in manifest["files"]}
     for committed_path in sorted(expected_paths):
         relative = committed_path.removeprefix(bundle_arg + "/")
-        committed_bytes = _git_blob(root, committed_path)
+        committed_bytes = _git_blob(root, committed_path, revision)
         if relative == "run-manifest.json":
             expected_size = len(manifest_bytes)
             expected_hash = hashlib.sha256(manifest_bytes).hexdigest()
@@ -425,57 +313,94 @@ def _verify_committed_bundle(root: Path, bundle_relative: Path) -> None:
             )
 
 
-def _commit_logs_and_push(root: Path, bundle_relative: Path, message: str) -> None:
-    bundle_arg = bundle_relative.as_posix()
-    _stage_bundle(root, bundle_relative)
-    commit = _git(
-        root,
-        "-c", "core.longpaths=true",
-        "-c", "user.name=Arena Android test log publisher",
-        "-c", "user.email=arena-test-logs@users.noreply.github.com",
-        "commit", "--only", "-m", message, "--", bundle_arg,
-        check=False,
-    )
-    if commit.returncode != 0:
-        detail = commit.stderr.strip() or commit.stdout.strip() or f"exit {commit.returncode}"
-        raise LogPublicationError(f"Could not commit run logs ({detail}); bundle remains at {bundle_arg}")
-    _verify_committed_bundle(root, bundle_relative)
-    _push_current_branch(root, bundle_relative)
-
-
-def _push_current_branch(root: Path, bundle_relative: Path) -> None:
-    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    refspec = f"HEAD:refs/heads/{branch}"
+def _git_with_index(root: Path, index_path: Path, *args: str) -> str:
+    """Run Git against a private index, preserving the user's staged and unstaged changes."""
+    environment = os.environ.copy()
+    environment["GIT_INDEX_FILE"] = str(index_path)
     try:
-        first = _git(root, "push", "origin", refspec, check=False)
-    except LogPublicationError as exc:
-        raise LogPublicationError(
-            f"Log bundle at {bundle_relative.as_posix()} is committed locally, but push failed: {exc}. "
-            "The bundle and local log-only commit are preserved; publish this existing bundle without rerunning tests."
-        ) from exc
-    if first.returncode == 0:
-        return
+        result = subprocess.run(
+            ["git", *args], cwd=root, env=environment,
+            capture_output=True, text=True, errors="replace", check=False,
+        )
+    except OSError as exc:
+        raise LogPublicationError(f"Could not run isolated-index git {' '.join(args)}: {exc}") from exc
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip() or f"exit {result.returncode}"
+        raise LogPublicationError(f"Isolated-index git {' '.join(args)} failed: {detail}")
+    return result.stdout.strip()
 
-    detail = first.stderr.strip() or first.stdout.strip() or f"exit {first.returncode}"
-    lowered = detail.lower()
-    raced_non_fast_forward = any(
-        marker in lowered for marker in ("non-fast-forward", "fetch first", "stale info", "rejected")
-    )
-    if raced_non_fast_forward:
-        try:
-            _prepare_remote_branch(root, branch, bundle_relative, allow_log_only_ahead=True)
-            _verify_committed_bundle(root, bundle_relative)
-            retry = _git(root, "push", "origin", refspec, check=False)
-            if retry.returncode == 0:
+
+def _publish_bundle_commit(root: Path, bundle_relative: Path, message: str) -> None:
+    """Create and push a log-only commit based on remote HEAD without moving local refs."""
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if branch in {"", "HEAD"}:
+        raise LogPublicationError(f"Detached HEAD; run bundle remains at {bundle_relative.as_posix()}")
+    if _git(root, "remote", "get-url", "origin", check=False).returncode != 0:
+        raise LogPublicationError(f"No origin remote; run bundle remains at {bundle_relative.as_posix()}")
+
+    bundle_arg = bundle_relative.as_posix()
+    expected_paths = _verify_bundle_inventory(root, bundle_relative)
+    remote_ref = f"refs/remotes/origin/{branch}"
+    for _attempt in range(3):
+        fetch = _git(root, "fetch", "--no-tags", "origin", f"refs/heads/{branch}:{remote_ref}", check=False)
+        if fetch.returncode != 0:
+            detail = fetch.stderr.strip() or fetch.stdout.strip() or f"exit {fetch.returncode}"
+            raise LogPublicationError(
+                f"Could not fetch origin/{branch}; run bundle remains at {bundle_arg}: {detail}"
+            )
+        remote_head = _git(root, "rev-parse", remote_ref).stdout.strip()
+        existing = set(_git(
+            root, "ls-tree", "-r", "--name-only", remote_head, "--", bundle_arg,
+        ).stdout.splitlines())
+        if existing == expected_paths:
+            try:
+                _verify_committed_bundle(root, bundle_relative, remote_head)
+            except LogPublicationError:
+                # An older partial commit may use the same bundle path. Rebuild
+                # the complete bundle below; inventory checks prevent extra paths.
+                pass
+            else:
                 return
-            detail = retry.stderr.strip() or retry.stdout.strip() or f"exit {retry.returncode}"
-        except LogPublicationError as exc:
-            detail = str(exc)
 
+        with tempfile.TemporaryDirectory(prefix="android-log-index-") as temporary:
+            index_path = Path(temporary) / "index"
+            _git_with_index(root, index_path, "read-tree", remote_head)
+            _git_with_index(
+                root, index_path, "-c", "core.longpaths=true", "add", "-f", "--", bundle_arg,
+            )
+            indexed = set(_git_with_index(root, index_path, "ls-files", "--cached", "--", bundle_arg).splitlines())
+            if indexed != expected_paths:
+                raise LogPublicationError(
+                    "Private Git index does not contain the complete run bundle; "
+                    f"missing={sorted(expected_paths - indexed)}, unexpected={sorted(indexed - expected_paths)}"
+                )
+            tree = _git_with_index(root, index_path, "write-tree")
+            commit = _git(
+                root,
+                "-c", "user.name=Arena Android test log publisher",
+                "-c", "user.email=arena-test-logs@users.noreply.github.com",
+                "commit-tree", tree, "-p", remote_head, "-m", message,
+            ).stdout.strip()
+        _verify_committed_bundle(root, bundle_relative, commit)
+        try:
+            pushed = _git(root, "push", "origin", f"{commit}:refs/heads/{branch}", check=False)
+        except LogPublicationError as exc:
+            raise LogPublicationError(
+                f"Log bundle at {bundle_arg} could not be pushed: {exc}. "
+                "The local bundle is preserved; publish this existing bundle without rerunning tests."
+            ) from exc
+        if pushed.returncode == 0:
+            return
+        detail = pushed.stderr.strip() or pushed.stdout.strip() or f"exit {pushed.returncode}"
+        if any(marker in detail.lower() for marker in ("non-fast-forward", "fetch first", "stale info", "rejected")):
+            continue
+        raise LogPublicationError(
+            f"Log bundle at {bundle_arg} could not be pushed: {detail}. "
+            "The local bundle is preserved; publish this existing bundle without rerunning tests."
+        )
     raise LogPublicationError(
-        f"Log bundle at {bundle_relative.as_posix()} is committed locally, but push failed: {detail}. "
-        "The bundle and local log-only commit are preserved; resolve connectivity/branch state and "
-        "publish this existing bundle without rerunning the tests."
+        f"origin/{branch} kept advancing while publishing {bundle_arg}; "
+        "the complete local bundle is preserved for a later publish attempt."
     )
 
 
@@ -505,17 +430,10 @@ def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
 
     bundle_relative = BUNDLE_ROOT / relative
     _verify_bundle_inventory(root, bundle_relative)
-    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    _prepare_remote_branch(root, branch, bundle_relative, allow_log_only_ahead=True)
-    staged = _stage_bundle(root, bundle_relative)
-    if staged:
-        stamp = candidate.name.split("-", 1)[0]
-        source_sha = str(manifest.get("source_commit", "unknown"))[:12]
-        message = f"test logs: {stamp} {source_sha} [skip ci]"
-        _commit_logs_and_push(root, bundle_relative, message)
-    else:
-        _verify_committed_bundle(root, bundle_relative)
-        _push_current_branch(root, bundle_relative)
+    stamp = candidate.name.split("-", 1)[0]
+    source_sha = str(manifest.get("source_commit", "unknown"))[:12]
+    message = f"test logs: {stamp} {source_sha} [skip ci]"
+    _publish_bundle_commit(root, bundle_relative, message)
     return BUNDLE_ROOT / relative
 
 
@@ -611,11 +529,11 @@ def publish_run_logs(
             "The complete local manifest is retained; recover outputs or adjust safe limits before publishing."
         )
 
-    # Synchronize only by safe fast-forward, or replay log-only commits. Source
-    # commits are never pushed by the publisher; this log commit contains one bundle.
-    _prepare_remote_branch(root, branch, bundle_relative, allow_log_only_ahead=True)
+    # Build atop fetched origin/branch through a private index. Source changes in
+    # the checkout remain untouched and are never part of this log-only push.
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     commit_message = f"test logs: {stamp} {source_sha} [skip ci]"
-    _commit_logs_and_push(root, bundle_relative, commit_message)
+    _publish_bundle_commit(root, bundle_relative, commit_message)
     print(f"Pushed log-only commit to origin/{branch}: {commit_message}")
     return bundle_relative
 

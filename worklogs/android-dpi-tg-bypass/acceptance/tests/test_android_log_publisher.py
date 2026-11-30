@@ -98,9 +98,10 @@ class AndroidLogPublisherTest(unittest.TestCase):
         git(seed, "config", "user.name", "Test Author")
         git(seed, "config", "user.email", "test@example.invalid")
         (seed / "README.md").write_text("source baseline\n", encoding="utf-8")
+        (seed / "docs.md").write_text("baseline documentation\n", encoding="utf-8")
         attributes = Path(__file__).resolve().parents[4] / ".gitattributes"
         (seed / ".gitattributes").write_bytes(attributes.read_bytes())
-        git(seed, "add", "README.md", ".gitattributes")
+        git(seed, "add", "README.md", "docs.md", ".gitattributes")
         git(seed, "commit", "-m", "source baseline")
         git(seed, "remote", "add", "origin", str(remote))
         git(seed, "push", "-u", "origin", "HEAD:refs/heads/arena/test-log-publish")
@@ -139,8 +140,11 @@ class AndroidLogPublisherTest(unittest.TestCase):
 
             self.assertEqual(git(checkout, "rev-parse", "--abbrev-ref", "HEAD"), branch)
             pushed = git(remote, "rev-parse", f"refs/heads/{branch}")
-            self.assertEqual(pushed, git(checkout, "rev-parse", "HEAD"))
-            changed_paths = git(checkout, "show", "--pretty=format:", "--name-only", "HEAD").splitlines()
+            self.assertNotEqual(pushed, git(checkout, "rev-parse", "HEAD"))
+            self.assertEqual(git(checkout, "status", "--short").splitlines()[0][:2], "A ")
+            pushed_tree = git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/{branch}").splitlines()
+            self.assertNotIn("unrelated-source.txt", pushed_tree)
+            changed_paths = git(remote, "diff-tree", "--no-commit-id", "--name-only", "-r", pushed).splitlines()
             self.assertIn(f"{bundle_rel.as_posix()}/run-manifest.json", changed_paths)
             self.assertTrue(all(path.startswith(bundle_rel.as_posix() + "/") for path in changed_paths))
             self.assertNotIn("unrelated-source.txt", changed_paths)
@@ -167,11 +171,11 @@ class AndroidLogPublisherTest(unittest.TestCase):
         git(writer, "push", "origin", f"HEAD:refs/heads/{branch}")
         return git(writer, "rev-parse", "HEAD")
 
-    def test_fast_forwards_clean_checkout_and_pushes_logs_after_remote_source_update(self):
+    def test_pushes_logs_after_remote_source_update_without_fast_forwarding_checkout(self):
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)
             checkout, remote, branch = self._repo_pair(temp)
-            tested_commit = git(checkout, "rev-parse", "--short=12", "HEAD")
+            tested_commit = git(checkout, "rev-parse", "HEAD")
             remote_source_commit = self._advance_remote_source(temp, remote, branch)
             before = publisher.snapshot_log_inputs(checkout)
             output = checkout / "artifacts" / "suite" / "result.xml"
@@ -187,41 +191,94 @@ class AndroidLogPublisherTest(unittest.TestCase):
             )
 
             manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
-            self.assertEqual(manifest["source_commit"], tested_commit)
-            self.assertEqual(git(checkout, "show", "-s", "--format=%P", "HEAD"), remote_source_commit)
-            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), git(checkout, "rev-parse", "HEAD"))
-            self.assertEqual((checkout / "README.md").read_text(encoding="utf-8"), "remote source update\n")
-            committed_bundle = git(checkout, "show", "--pretty=format:", "--name-only", "HEAD").splitlines()
+            self.assertEqual(manifest["source_commit"], tested_commit[:12])
+            self.assertEqual(git(checkout, "rev-parse", "HEAD"), tested_commit)
+            remote_head = git(remote, "rev-parse", f"refs/heads/{branch}")
+            self.assertEqual(git(remote, "show", "-s", "--format=%P", remote_head), remote_source_commit)
+            self.assertEqual((checkout / "README.md").read_text(encoding="utf-8"), "source baseline\n")
+            committed_bundle = git(remote, "diff-tree", "--no-commit-id", "--name-only", "-r", remote_head).splitlines()
             self.assertTrue(committed_bundle)
             self.assertTrue(all(path.startswith(bundle_rel.as_posix() + "/") for path in committed_bundle))
 
-    def test_remote_fast_forward_refuses_to_overwrite_tracked_local_edits(self):
+    def test_remote_push_race_rebuilds_log_commit_on_new_remote_head(self):
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)
             checkout, remote, branch = self._repo_pair(temp)
-            self._advance_remote_source(temp, remote, branch)
-            (checkout / "README.md").write_text("uncommitted local source\n", encoding="utf-8")
+            writer = temp / "racing-writer"
+            git(temp, "clone", "--branch", branch, str(remote), str(writer))
+            git(writer, "config", "user.name", "Race Author")
+            git(writer, "config", "user.email", "race@example.invalid")
+            original_head = git(checkout, "rev-parse", "HEAD")
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "artifacts" / "suite" / "result.xml"
+            output.parent.mkdir(parents=True)
+            output.write_text("<testsuite tests=\"1\" failures=\"0\"/>\n", encoding="utf-8")
+            real_git = publisher._git
+            race_commit: str | None = None
+
+            def race_before_first_push(root: Path, *args: str, check: bool = True):
+                nonlocal race_commit
+                if args and args[0] == "push" and race_commit is None:
+                    (writer / "docs.md").write_text("concurrent remote documentation\n", encoding="utf-8")
+                    git(writer, "add", "docs.md")
+                    git(writer, "commit", "-m", "concurrent documentation update")
+                    git(writer, "push", "origin", f"HEAD:refs/heads/{branch}")
+                    race_commit = git(writer, "rev-parse", "HEAD")
+                return real_git(root, *args, check=check)
+
+            with patch.object(publisher, "_git", side_effect=race_before_first_push):
+                bundle_rel = publisher.publish_run_logs(
+                    root=checkout,
+                    before=before,
+                    started_at=datetime.now(timezone.utc),
+                    test_exit_code=0,
+                )
+
+            self.assertIsNotNone(race_commit)
+            self.assertEqual(git(checkout, "rev-parse", "HEAD"), original_head)
+            remote_head = git(remote, "rev-parse", f"refs/heads/{branch}")
+            self.assertEqual(git(remote, "show", "-s", "--format=%P", remote_head), race_commit)
+            changes = git(remote, "diff-tree", "--no-commit-id", "--name-only", "-r", remote_head).splitlines()
+            self.assertTrue(changes)
+            self.assertTrue(all(path.startswith(bundle_rel.as_posix() + "/") for path in changes))
+
+    def test_remote_advance_and_tracked_local_edits_do_not_block_log_only_push(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            remote_source_commit = self._advance_remote_source(temp, remote, branch)
+            original_head = git(checkout, "rev-parse", "HEAD")
+            (checkout / "README.md").write_text("local uncommitted documentation edit\n", encoding="utf-8")
+            (checkout / "docs.md").write_text("staged documentation edit\n", encoding="utf-8")
+            git(checkout, "add", "docs.md")
             before = publisher.snapshot_log_inputs(checkout)
             output = checkout / "artifacts" / "suite" / "result.xml"
             output.parent.mkdir(parents=True)
             output.write_text("<testsuite tests=\"1\" failures=\"0\"/>\n", encoding="utf-8")
 
-            with self.assertRaisesRegex(publisher.LogPublicationError, "tracked local changes"):
-                publisher.publish_run_logs(
-                    root=checkout,
-                    before=before,
-                    started_at=datetime.now(timezone.utc),
-                    test_exit_code=0,
-                    command=["gradlew", ":app:testDebugUnitTest"],
-                )
+            bundle_rel = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=0,
+                command=["gradlew", ":app:testDebugUnitTest"],
+            )
 
-            self.assertEqual((checkout / "README.md").read_text(encoding="utf-8"), "uncommitted local source\n")
-            self.assertTrue((git(remote, "rev-parse", f"refs/heads/{branch}") != git(checkout, "rev-parse", "HEAD")))
-            bundles = list((checkout / publisher.BUNDLE_ROOT).iterdir())
-            self.assertEqual(len(bundles), 1)
-            self.assertTrue((bundles[0] / "run-manifest.json").is_file())
+            self.assertEqual(git(checkout, "rev-parse", "HEAD"), original_head)
+            self.assertEqual((checkout / "README.md").read_text(encoding="utf-8"), "local uncommitted documentation edit\n")
+            self.assertEqual((checkout / "docs.md").read_text(encoding="utf-8"), "staged documentation edit\n")
+            status = git(checkout, "status", "--short")
+            self.assertIn("M README.md", status)
+            self.assertIn("M  docs.md", status)
+            remote_head = git(remote, "rev-parse", f"refs/heads/{branch}")
+            self.assertEqual(git(remote, "show", "-s", "--format=%P", remote_head), remote_source_commit)
+            changed = git(remote, "diff-tree", "--no-commit-id", "--name-only", "-r", remote_head).splitlines()
+            self.assertTrue(changed)
+            self.assertTrue(all(path.startswith(bundle_rel.as_posix() + "/") for path in changed))
+            self.assertEqual(git(remote, "show", f"{remote_head}:docs.md"), "baseline documentation")
+            self.assertEqual(git(remote, "show", f"{remote_head}:README.md"), "remote source update")
 
-    def test_rebases_only_local_log_commits_when_remote_source_advances(self):
+    def test_remote_log_commit_does_not_replay_local_commits_or_source_changes(self):
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)
             checkout, remote, branch = self._repo_pair(temp)
@@ -245,12 +302,16 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 command=["gradlew", ":app:testDebugUnitTest"],
             )
 
-            self.assertEqual(git(checkout, "show", "-s", "--format=%P", "HEAD^"), remote_source_commit)
+            remote_head = git(remote, "rev-parse", f"refs/heads/{branch}")
+            self.assertEqual(git(remote, "show", "-s", "--format=%P", remote_head), remote_source_commit)
             self.assertIn("manually saved test bundle", git(checkout, "log", "--format=%s", "--all"))
-            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), git(checkout, "rev-parse", "HEAD"))
+            remote_changes = git(remote, "diff-tree", "--no-commit-id", "--name-only", "-r", remote_head).splitlines()
+            self.assertTrue(remote_changes)
+            self.assertTrue(all(path.startswith(bundle_rel.as_posix() + "/") for path in remote_changes))
+            self.assertNotIn(previous_bundle.relative_to(checkout).as_posix() + "/run-manifest.json", git(remote, "ls-tree", "-r", "--name-only", remote_head).splitlines())
             self.assertTrue((checkout / bundle_rel / "run-manifest.json").is_file())
 
-    def test_force_adds_ignored_windows_long_build_paths_and_commits_manifest_inventory(self):
+    def test_private_index_force_adds_ignored_windows_long_paths_and_manifest_inventory(self):
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)
             checkout, remote, branch = self._repo_pair(temp)
@@ -268,25 +329,25 @@ class AndroidLogPublisherTest(unittest.TestCase):
             fixture.write_text("probe=test-uid-probe GET /vpn-check 200\n", encoding="utf-8")
             raw_log.write_text("raw Android probe socket diagnostics\n", encoding="utf-8")
 
-            real_git = publisher._git
-            longpaths_commit_seen = False
+            real_index_git = publisher._git_with_index
+            longpaths_add_seen = False
 
-            def require_longpaths_for_bundle_commit(root: Path, *args: str, check: bool = True):
-                nonlocal longpaths_commit_seen
-                if "commit" in args:
-                    commit_index = args.index("commit")
-                    self.assertIn("core.longpaths=true", args[:commit_index])
-                    longpaths_commit_seen = True
-                return real_git(root, *args, check=check)
+            def require_longpaths_for_bundle_add(root: Path, index_path: Path, *args: str):
+                nonlocal longpaths_add_seen
+                if "add" in args:
+                    add_index = args.index("add")
+                    self.assertIn("core.longpaths=true", args[:add_index])
+                    longpaths_add_seen = True
+                return real_index_git(root, index_path, *args)
 
-            with patch.object(publisher, "_git", side_effect=require_longpaths_for_bundle_commit):
+            with patch.object(publisher, "_git_with_index", side_effect=require_longpaths_for_bundle_add):
                 bundle_rel = publisher.publish_run_logs(
                     root=checkout,
                     before=before,
                     started_at=datetime.now(timezone.utc),
                     test_exit_code=1,
                 )
-            self.assertTrue(longpaths_commit_seen, "long-path commit mode was not applied")
+            self.assertTrue(longpaths_add_seen, "long-path staging mode was not applied")
             manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
             expected = {
                 f"{bundle_rel.as_posix()}/run-manifest.json",
@@ -352,10 +413,12 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/{branch}").splitlines(),
             )
 
+            local_head = git(checkout, "rev-parse", "HEAD")
             publisher.publish_existing_bundle(checkout, checkout / bundle_rel)
             committed = set(git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/{branch}").splitlines())
             self.assertIn(f"{bundle_arg}/{raw_log.relative_to(checkout).as_posix()}", committed)
-            self.assertEqual(git(checkout, "rev-parse", "HEAD"), git(remote, "rev-parse", f"refs/heads/{branch}"))
+            self.assertEqual(git(checkout, "rev-parse", "HEAD"), local_head)
+            self.assertNotEqual(git(checkout, "rev-parse", "HEAD"), git(remote, "rev-parse", f"refs/heads/{branch}"))
 
     def test_existing_bundle_retries_push_after_network_failure_without_new_run(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -376,7 +439,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 return real_git(root, *args, check=check)
 
             with patch.object(publisher, "_git", side_effect=fail_first_push):
-                with self.assertRaisesRegex(publisher.LogPublicationError, "push failed"):
+                with self.assertRaisesRegex(publisher.LogPublicationError, "could not be pushed"):
                     publisher.publish_run_logs(
                         root=checkout,
                         before=before,
@@ -385,9 +448,16 @@ class AndroidLogPublisherTest(unittest.TestCase):
                     )
 
             bundle = next((checkout / publisher.BUNDLE_ROOT).iterdir())
-            self.assertNotEqual(git(checkout, "rev-parse", "HEAD"), git(remote, "rev-parse", f"refs/heads/{branch}"))
+            local_head = git(checkout, "rev-parse", "HEAD")
+            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), local_head)
             publisher.publish_existing_bundle(checkout, bundle)
-            self.assertEqual(git(checkout, "rev-parse", "HEAD"), git(remote, "rev-parse", f"refs/heads/{branch}"))
+            self.assertEqual(git(checkout, "rev-parse", "HEAD"), local_head)
+            remote_head = git(remote, "rev-parse", f"refs/heads/{branch}")
+            self.assertNotEqual(local_head, remote_head)
+            self.assertIn(
+                f"{bundle.relative_to(checkout).as_posix()}/run-manifest.json",
+                git(remote, "ls-tree", "-r", "--name-only", remote_head).splitlines(),
+            )
 
     def test_discovers_and_pushes_outputs_for_new_suites_modules_and_unknown_formats(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -452,7 +522,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
 
             bundle_arg = bundle_rel.as_posix()
             relative = output.relative_to(checkout).as_posix()
-            remote_ref = f"refs/heads/{branch}"
+            remote_ref = f"refs/remotes/origin/{branch}"
             committed = subprocess.run(
                 ["git", "show", f"{remote_ref}:{bundle_arg}/{relative}"],
                 cwd=checkout,
