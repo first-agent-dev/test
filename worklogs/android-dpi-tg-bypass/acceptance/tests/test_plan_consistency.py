@@ -307,6 +307,13 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn(".perform(scrollTo())", retry_check)
         self.assertIn(".check(matches(isDisplayed()))", retry_check)
         self.assertEqual(recovery.count("assertRetryRecoveryActionAvailable()"), 3)
+        stopped_setup = recovery.split("// A previously stopped Proxy", 1)[1].split("        } finally {", 1)[0]
+        self.assertIn("R.id.stop_proxy_button", stopped_setup)
+        self.assertIn("awaitText(context.getString(R.string.proxy_stopped))", stopped_setup)
+        self.assertNotIn("ByedpiEngineClient.stop(activity", stopped_setup)
+        listener_wait = recovery.split("private fun awaitListenerClosed", 1)[1].split("private fun tryConnect", 1)[0]
+        self.assertIn("LISTENER_CLOSED_STABILITY_MS", listener_wait)
+        self.assertIn("closedSinceNanos = 0L", listener_wait)
 
     def test_rc_release_workflow_requires_complete_i02_scope_before_signing(self):
         workflow = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")

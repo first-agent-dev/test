@@ -99,9 +99,13 @@ class DpiRecoveryAcceptanceTest {
 
             // A previously stopped Proxy must remain stopped after candidate recovery;
             // stale candidate argv must not survive as the persisted runtime marker.
-            scenario.onActivity { activity -> ByedpiEngineClient.stop(activity, ResultReceiver(null)) }
-            assertTrue("Stopped-baseline setup must release the Proxy listener", awaitListenerClosed())
+            onView(withId(R.id.stop_proxy_button)).perform(scrollTo(), click())
+            assertTrue(
+                "Stopped-baseline setup must reach the user-visible stopped state",
+                awaitText(context.getString(R.string.proxy_stopped)),
+            )
             assertTrue("Stopped-baseline setup must clear runtime argv", awaitEmptyRuntimeArguments(context))
+            assertTrue("Stopped-baseline setup must release the Proxy listener", awaitListenerClosed())
             openSettingsAndEnterDraft()
             startCandidate()
             assertTrue("Stopped-baseline candidate must start", awaitText("Временно запущен кандидат"))
@@ -484,11 +488,20 @@ class DpiRecoveryAcceptanceTest {
 
     private fun awaitListenerClosed(timeoutMs: Long = 5_000): Boolean {
         val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        var closedSinceNanos = 0L
         while (System.nanoTime() < deadline) {
-            if (tryConnect()) return false
+            if (tryConnect()) {
+                // A stop request is asynchronous: a successful connection during its
+                // shutdown window must reset, not permanently fail, the wait.
+                closedSinceNanos = 0L
+            } else {
+                val now = System.nanoTime()
+                if (closedSinceNanos == 0L) closedSinceNanos = now
+                if (now - closedSinceNanos >= LISTENER_CLOSED_STABILITY_MS * 1_000_000L) return true
+            }
             Thread.sleep(50)
         }
-        return true
+        return false
     }
 
     private fun tryConnect(): Boolean = try {
@@ -544,5 +557,6 @@ class DpiRecoveryAcceptanceTest {
         const val FAULT_RECOVERY_START = "recovery-start"
         const val FAULT_HOLD_RECOVERY = "hold-recovery"
         const val FAULT_JOURNAL_CLEAR = "journal-clear"
+        const val LISTENER_CLOSED_STABILITY_MS = 500L
     }
 }
