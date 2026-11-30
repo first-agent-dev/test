@@ -485,6 +485,24 @@ def _read_case(
 ) -> tuple[ET.Element, ET.Element]:
     expected_class, expected_method = selector.split("#", 1)
     reports = sorted((root / RESULTS_DIR).rglob("TEST-*.xml"))
+    if not reports:
+        gradle_log = phase_dir / "gradle.log"
+        output = gradle_log.read_text(encoding="utf-8", errors="replace") if gradle_log.is_file() else ""
+        if ":app:compileDebugAndroidTestKotlin FAILED" in output:
+            diagnostics = [
+                line.strip()
+                for line in output.splitlines()
+                if "Unresolved reference" in line or "e: file:" in line
+            ]
+            detail = "; ".join(diagnostics[-8:]) or "see gradle.log for compiler diagnostics"
+            raise MutationVerificationError(
+                f"{phase_dir.name}: androidTest Kotlin compilation failed before JUnit collection; {detail}"
+            )
+        excerpt = "\n".join(output.splitlines()[-12:]).strip()
+        detail = f" Gradle output tail: {excerpt}" if excerpt else " No Gradle log was produced."
+        raise MutationVerificationError(
+            f"{phase_dir.name}: no JUnit XML; selector collection was not proven.{detail}"
+        )
     if len(reports) != 1:
         raise MutationVerificationError(
             f"{phase_dir.name}: expected exactly one JUnit XML for {selector}, found {len(reports)}"

@@ -20,6 +20,76 @@ sys.modules[spec.name] = runner
 spec.loader.exec_module(runner)
 
 
+def _matching_kotlin_brace(source: str, opening: int) -> int:
+    """Find a Kotlin block close while ignoring braces in comments and literals."""
+    depth = 0
+    index = opening
+    state = "code"
+    while index < len(source):
+        char = source[index]
+        following = source[index : index + 2]
+        if state == "line-comment":
+            if char == "\n":
+                state = "code"
+        elif state == "block-comment":
+            if following == "*/":
+                state = "code"
+                index += 1
+        elif state in ("string", "char"):
+            if char == "\\":
+                index += 1
+            elif (state == "string" and char == '"') or (state == "char" and char == "'"):
+                state = "code"
+        elif following == "//":
+            state = "line-comment"
+            index += 1
+        elif following == "/*":
+            state = "block-comment"
+            index += 1
+        elif char == '"':
+            state = "string"
+        elif char == "'":
+            state = "char"
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return index
+        index += 1
+    raise AssertionError("Unclosed Kotlin block in VPN acceptance source")
+
+
+def _vpn_scenario_covers_full_interactive_flow(source: str) -> bool:
+    method_start = source.find("fun startHevVpnExcludeTelegramAndRelayAndRevoke()")
+    method_end = source.find("private fun approveSystemVpnConsent(", method_start)
+    if method_start < 0 or method_end < 0:
+        return False
+    method = source[method_start:method_end]
+    launch = method.find("ActivityScenario.launch(MainActivity::class.java).use { scenario ->")
+    if launch < 0:
+        return False
+    opening = method.find("{", launch)
+    closing = _matching_kotlin_brace(method, opening)
+    interactive = []
+    for marker in ("onView(", "awaitActivityTextContains(scenario", "scenario"):
+        position = method.find(marker)
+        while position >= 0:
+            interactive.append(position)
+            position = method.find(marker, position + len(marker))
+    if not interactive or not all(launch < position < closing for position in interactive):
+        return False
+    last_probe = method.rfind("runTestUidHttpProbe(")
+    foreground_handoff = method.find('launchMainActivity(device, "VPN активен; HEV инициализирован")')
+    post_probe_ui = [position for position in interactive if position > last_probe]
+    return (
+        last_probe >= 0
+        and foreground_handoff > last_probe
+        and foreground_handoff < closing
+        and all(foreground_handoff < position < closing for position in post_probe_ui)
+    )
+
+
 class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -54,6 +124,57 @@ class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
         self.temp_dir.cleanup()
         if self.previous_step_summary is not None:
             os.environ["GITHUB_STEP_SUMMARY"] = self.previous_step_summary
+
+    def test_vpn_ui_and_scenario_assertions_remain_inside_live_activity_scope(self) -> None:
+        source = (
+            runner.ROOT
+            / "app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiVpnAcceptanceTest.kt"
+        ).read_text(encoding="utf-8")
+        self.assertTrue(_vpn_scenario_covers_full_interactive_flow(source))
+
+    def test_vpn_activity_scope_guard_kills_a_close_before_post_probe_ui_actions(self) -> None:
+        source = (
+            runner.ROOT
+            / "app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiVpnAcceptanceTest.kt"
+        ).read_text(encoding="utf-8")
+        early_close = "            // The system may background or destroy MainActivity after VPN consent."
+        self.assertIn(early_close, source)
+        mutant = source.replace(early_close, "        }\n" + early_close, 1)
+        self.assertFalse(_vpn_scenario_covers_full_interactive_flow(mutant))
+
+    def test_vpn_foreground_handoff_guard_kills_missing_main_activity_relaunch(self) -> None:
+        source = (
+            runner.ROOT
+            / "app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiVpnAcceptanceTest.kt"
+        ).read_text(encoding="utf-8")
+        handoff = 'launchMainActivity(device, "VPN активен; HEV инициализирован")'
+        self.assertIn(handoff, source)
+        mutant = source.replace(handoff, "// mutation: omit explicit foreground handoff", 1)
+        self.assertFalse(_vpn_scenario_covers_full_interactive_flow(mutant))
+
+    def test_missing_junit_xml_classifies_android_test_compile_failure_explicitly(self) -> None:
+        phase = self.root / "artifacts" / "baseline"
+        phase.mkdir(parents=True)
+        (phase / "gradle.log").write_text(
+            "> Task :app:compileDebugAndroidTestKotlin FAILED\n"
+            "e: file:///repo/DpiVpnAcceptanceTest.kt:225: Unresolved reference 'scenario'\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(
+            runner.MutationVerificationError,
+            "androidTest Kotlin compilation failed before JUnit collection.*Unresolved reference",
+        ):
+            runner._read_case(self.root, phase)
+
+    def test_missing_junit_xml_without_compile_signature_is_not_misclassified(self) -> None:
+        phase = self.root / "artifacts" / "baseline"
+        phase.mkdir(parents=True)
+        (phase / "gradle.log").write_text("Emulator disconnected before tests started\n", encoding="utf-8")
+        with self.assertRaisesRegex(
+            runner.MutationVerificationError,
+            "no JUnit XML; selector collection was not proven.*Emulator disconnected",
+        ):
+            runner._read_case(self.root, phase)
 
     def test_vpn_producer_mutation_anchor_matches_repository_manifest_exactly(self) -> None:
         manifest = (runner.ROOT / runner.MANIFEST).read_bytes().replace(b"\r\n", b"\n")
