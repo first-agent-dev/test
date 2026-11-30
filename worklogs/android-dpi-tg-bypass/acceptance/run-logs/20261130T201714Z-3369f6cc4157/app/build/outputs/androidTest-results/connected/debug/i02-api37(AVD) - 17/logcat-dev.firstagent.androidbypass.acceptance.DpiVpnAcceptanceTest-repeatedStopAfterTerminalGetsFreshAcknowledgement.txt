@@ -1,0 +1,32 @@
+12-01 00:12:56.472  8874  8889 I TestRunner: started: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
+12-01 00:12:56.589  1016  1095 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
+12-01 00:12:56.658   657   999 W system_server: Long monitor contention with owner binder:657_8 (980) at int com.android.server.wm.WindowManagerService.relayoutWindow(com.android.server.wm.Session, android.view.IWindow, android.view.WindowManager$LayoutParams, int, int, int, int, int, int, android.view.WindowRelayoutResult, android.view.SurfaceControl)(WindowManagerService.java:2987) waiters=0 in int com.android.server.wm.WindowManagerService$LocalService.getDisplayIdForWindow(android.os.IBinder) for 172ms
+12-01 00:12:56.689   914  1185 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4f57192
+12-01 00:12:56.798  1016  1093 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=333 windowingMode=1 user=0 lastActiveTime=17091105] null, [id=595 windowingMode=1 user=0 lastActiveTime=17119555] null, [id=598 windowingMode=1 user=0 lastActiveTime=17139001] null]
+12-01 00:12:56.974  8903  8903 I VpnTrafficProbe: windowFocusChanged requestId=633c64a3-1141-4a08-b114-e7c6fbc42a4c path=/vpn-check focused=false resumed=false
+12-01 00:12:57.216   899   899 D wpa_supplicant: nl80211: Drv Event 64 (NL80211_CMD_NOTIFY_CQM) received for wlan0
+12-01 00:12:57.216   899   899 D wpa_supplicant: nl80211: Beacon loss event
+12-01 00:12:57.216   899   899 D wpa_supplicant: wlan0: Event BEACON_LOSS (53) received
+12-01 00:12:57.216   899   899 I wpa_supplicant: wlan0: CTRL-EVENT-BEACON-LOSS 
+12-01 00:12:57.359  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 00:12:57.364  1016  1016 I Choreographer: Skipped 54 frames!  The application may be doing too much work on its main thread.
+12-01 00:12:57.366  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 00:12:57.388  1016  1016 D SsBaseTemplateCard: Passed-in item info is null
+12-01 00:12:57.388  1016  1016 D SsBaseTemplateCard: Passed-in item info is null
+12-01 00:12:57.388  1016  1016 D SsBaseTemplateCard: Passed-in item info is null
+12-01 00:12:57.389  1016  1016 D SsBaseTemplateCard: Passed-in item info is null
+12-01 00:12:57.389  1016  1016 I SsBaseTemplateCard: Secondary card pane is null
+12-01 00:12:57.448  1016  1016 D LauncherStateManager: StateManager.cancelAnimation: animation ongoing: false, partial trace:
+12-01 00:12:57.448  1016  1016 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.setCurrentAnimation(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:59)
+12-01 00:12:57.448  1016  1016 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:712)
+12-01 00:12:57.448  1016  1016 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager$WallpaperOpenLauncherAnimationRunner.onAnimationStart(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:135)
+12-01 00:12:57.449  1016  1016 D LauncherStateManager: StateManager.createAtomicAnimation: fromState: Normal, toState: Normal, partial trace:
+12-01 00:12:57.449  1016  1016 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.prepareToAnimate(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:19)
+12-01 00:12:57.449  1016  1016 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.<init>(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:10)
+12-01 00:12:57.449  1016  1016 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:753)
+12-01 00:12:57.449  1016  1016 D AllAppsTransitionController: shouldProtectHeader: false skipScrim: true state: Normal stateManager.getState(): Normal
+12-01 00:12:57.456  1016  1016 D KeyboardInsetsHandler: removePendingImeController: pendingImeController=null
+12-01 00:12:57.456  1016  1016 D b/311077782: LauncherAnimationRunner.setAnimation
+12-01 00:12:57.456  1016  1016 D WorkspaceRevealAnim: onAnimationEnd: workspace alpha = 1.0
+12-01 00:12:57.569  1016  8478 I HWUI    : Davey! duration=843ms; Flags=1, FrameTimelineVsyncId=357848, IntendedVsync=17139049466943, Vsync=17139049466943, InputEventId=0, HandleInputStart=17139064777483, AnimationStart=17139064782031, PerformTraversalsStart=17139064782401, DrawStart=17139613746732, FrameDeadline=17139066133609, FrameStartTime=17139064772224, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=17139049466943, SyncQueued=17139620290702, SyncStart=17139729471186, IssueDrawCommandsStart=17139729739094, SwapBuffers=17139995439349, FrameCompleted=17140001834283, DequeueBufferDuration=7122, QueueBufferDuration=5069092, GpuCompleted=17140001124868, SwapBuffersCompleted=17140001834283, DisplayPresentTime=0, CommandSubmissionCompleted=17139995439349, 
+12-01 00:12:57.639  8874  8889 I TestRunner: finished: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
