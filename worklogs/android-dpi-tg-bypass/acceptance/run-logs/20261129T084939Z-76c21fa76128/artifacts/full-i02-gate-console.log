@@ -1,8 +1,0 @@
-Waiting up to 120s for Android boot broadcasts to become idle on emulator-5554
-Test idle passed
-All broadcast queues are idle!
-Android boot broadcast queues are idle; starting VPN mutation gate
-::error title=VPN acceptance mutation verification::Expected exactly one VPN mutation anchor in D:\Github\test\app\src\main\AndroidManifest.xml, found 0
-PASS VPN HTTP fixture: host preflight on port 18080
-PASS test-UID no-VPN preflight: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn collected and fixture logged both test-UID requests
-PASS baseline: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke collected and passed with test-UID fixture evidence
