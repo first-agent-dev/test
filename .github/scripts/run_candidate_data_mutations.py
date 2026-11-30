@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import android_target_state
+import android_test_results
 from typing import Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -199,7 +200,12 @@ def _run_phase(
 
     target = selectors[0]
     outcome, detail = _failure_detail(cases[target])
-    failure_message = detail.splitlines()[0] if detail else ""
+    failure_node = cases[target].find("failure")
+    failure_message = (
+        android_test_results.failure_assertion_message(failure_node)
+        if failure_node is not None
+        else ""
+    )
     if status == 0 or outcome != "FAIL" or failure_message != expected_mutation_failure:
         raise MutationError(
             f"{phase}: expected exact collected assertion message {expected_mutation_failure!r}; "

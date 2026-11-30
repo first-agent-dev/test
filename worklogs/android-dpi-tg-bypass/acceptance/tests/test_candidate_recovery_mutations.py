@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -126,6 +127,33 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
             self.assertEqual(len(artifacts), 1, phase)
             self.assertTrue((self.root / mutation.ARTIFACTS / phase / "gradle.log").is_file())
         self.assertEqual(list((self.root / mutation.RESULTS).rglob("TEST-*.xml")), [])
+
+    def test_body_only_android_assertion_header_counts_as_the_exact_targeted_kill(self):
+        expected = mutation.MUTATIONS[0].expected_failure
+
+        def android_reporter_format(command, cwd, **kwargs):
+            completed = self.fake_run(command, cwd, **kwargs)
+            command = list(command)
+            source = (self.root / mutation.ACTIVITY).read_bytes()
+            if command[0] != "fake-adb" and mutation.JOURNAL_BYPASS in source:
+                report = next((self.root / mutation.RESULTS).rglob("TEST-*.xml"))
+                xml_root = ET.parse(report).getroot()
+                failure = xml_root.find(".//failure")
+                self.assertIsNotNone(failure)
+                assert failure is not None
+                failure.attrib.pop("message", None)
+                failure.text = (
+                    f"\njava.lang.AssertionError: {expected}\n"
+                    "    at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest"
+                    "(DpiRecoveryAcceptanceTest.kt:88)\n"
+                )
+                ET.ElementTree(xml_root).write(report, encoding="unicode")
+            return completed
+
+        with patch.object(mutation.subprocess, "run", side_effect=android_reporter_format):
+            mutation.run_mutations(self.root, ["fake-gradle"], "fake-adb")
+
+        self.assertEqual((self.root / mutation.ACTIVITY).read_bytes(), self.original)
 
     def test_wrong_assertion_reason_does_not_count_as_a_mutation_kill(self):
         def wrong_reason(command, cwd, **kwargs):

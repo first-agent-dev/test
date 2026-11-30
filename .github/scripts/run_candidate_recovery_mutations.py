@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import android_target_state
+import android_test_results
 from typing import Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -102,7 +103,7 @@ def _invoke(
     return completed.returncode, completed.stdout
 
 
-def _case_result(root: Path, selector: str = SELECTOR) -> tuple[str, str]:
+def _case_result(root: Path, selector: str = SELECTOR) -> tuple[str, str, str]:
     selector_class, selector_method = selector.split("#", 1)
     reports = sorted((root / RESULTS).rglob("TEST-*.xml"))
     cases: list[ET.Element] = []
@@ -123,12 +124,18 @@ def _case_result(root: Path, selector: str = SELECTOR) -> tuple[str, str]:
     failure = case.find("failure")
     error = case.find("error")
     if error is not None:
-        return "ERROR", "\n".join((error.attrib.get("message", ""), error.text or ""))
+        detail = "\n".join((error.attrib.get("message", ""), error.text or ""))
+        return "ERROR", detail, ""
     if failure is not None:
-        return "FAIL", "\n".join((failure.attrib.get("message", ""), failure.text or ""))
+        detail = "\n".join((failure.attrib.get("message", ""), failure.text or ""))
+        return (
+            "FAIL",
+            detail,
+            android_test_results.failure_assertion_message(failure),
+        )
     if case.find("skipped") is not None:
-        return "SKIPPED", "test was skipped"
-    return "PASS", ""
+        return "SKIPPED", "test was skipped", ""
+    return "PASS", "", ""
 
 
 def _clear_result_reports(root: Path) -> None:
@@ -156,7 +163,7 @@ def _run_phase(
     reports = sorted(result_root.rglob("TEST-*.xml")) if result_root.exists() else []
     for index, report in enumerate(reports):
         shutil.copy2(report, artifact_dir / f"junit-{index + 1}-{report.name}")
-    outcome, detail = _case_result(root, selector=selector)
+    outcome, detail, failure_message = _case_result(root, selector=selector)
     if expected is None:
         if status != 0 or outcome != "PASS":
             raise MutationError(
@@ -164,7 +171,6 @@ def _run_phase(
             )
         print(f"PASS {phase}: exact {selector} collected and passed")
         return
-    failure_message = detail.splitlines()[0] if detail else ""
     if status == 0 or outcome != "FAIL" or failure_message != expected:
         raise MutationError(
             f"{phase}: expected exact collected assertion message {expected!r}; "
