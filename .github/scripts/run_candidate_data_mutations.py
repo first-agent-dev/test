@@ -110,11 +110,27 @@ def _command(command: Sequence[str], cwd: Path, timeout_seconds: int) -> tuple[i
 
 
 def _reset_target_data(root: Path, adb: str) -> None:
+    """Treat an absent target package as fresh state; clear data only when installed."""
     serial = os.environ.get("ANDROID_SERIAL", "emulator-5554")
-    status, output = _command([adb, "-s", serial, "shell", "pm", "clear", PACKAGE], root, 45)
-    if status != 0 or "Success" not in output:
+    package_status, package_output = _command(
+        [adb, "-s", serial, "shell", "pm", "list", "packages", PACKAGE], root, 45
+    )
+    if package_status != 0:
         raise MutationError(
-            f"could not reset app data before candidate data mutation phase: exit={status}, output={output.strip()}"
+            "could not query installed app package before candidate data reset: "
+            f"exit={package_status}, output={package_output.strip()}"
+        )
+    exact_package_line = f"package:{PACKAGE}"
+    if not any(line.strip() == exact_package_line for line in package_output.splitlines()):
+        return
+
+    clear_status, clear_output = _command(
+        [adb, "-s", serial, "shell", "pm", "clear", PACKAGE], root, 45
+    )
+    if clear_status != 0 or "Success" not in clear_output:
+        raise MutationError(
+            "could not reset app data before candidate data mutation phase: "
+            f"exit={clear_status}, output={clear_output.strip()}"
         )
 
 
