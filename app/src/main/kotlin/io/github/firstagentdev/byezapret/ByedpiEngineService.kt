@@ -35,6 +35,8 @@ class ByedpiEngineService : Service() {
     private val state = AtomicReference(EngineLifecycleState.IDLE)
     private val stopRequested = AtomicBoolean(false)
     private val terminalResultSent = AtomicBoolean(false)
+    private val readinessTimedOut = AtomicBoolean(false)
+    private val lifecycleLock = Any()
     @Volatile private var callback: ResultReceiver? = null
     @Volatile private var startIdForStop = 0
 
@@ -101,15 +103,21 @@ class ByedpiEngineService : Service() {
 
         runner.execute {
             val result = runCatching { ByedpiNativeBridge.nativeRun(arguments) }
-            val wasStopped = stopRequested.get()
-            state.set(EngineLifecycleState.TERMINAL)
+            val (wasStopped, readinessExpired) = synchronized(lifecycleLock) {
+                val stopped = stopRequested.get()
+                val readinessTimedOutAtExit = readinessTimedOut.get()
+                state.set(EngineLifecycleState.TERMINAL)
+                stopped to readinessTimedOutAtExit
+            }
+            val terminalOutcome = engineTerminalOutcome(wasStopped, readinessExpired)
             val error = when {
-                wasStopped -> null
+                readinessExpired -> "ByeDPI не подтвердил SOCKS5 readiness до истечения срока"
+                terminalOutcome == EngineTerminalOutcome.STOPPED -> null
                 result.isFailure -> result.exceptionOrNull()?.message ?: "Ошибка запуска ByeDPI"
                 result.getOrNull() != 0 -> "ByeDPI завершился до подтверждения готовности (код ${result.getOrNull()})"
                 else -> "ByeDPI завершился неожиданно до остановки"
             }
-            sendTerminal(if (wasStopped) RESULT_STOPPED else RESULT_FAILED, error)
+            sendTerminal(if (terminalOutcome == EngineTerminalOutcome.STOPPED) RESULT_STOPPED else RESULT_FAILED, error)
             stopForegroundAndExit()
         }
 
@@ -119,12 +127,22 @@ class ByedpiEngineService : Service() {
                 Log.i(TAG, "SOCKS5 readiness greeting accepted")
                 updateNotification(getString(R.string.engine_notification_running))
                 sendResult(callback, RESULT_READY, null)
-            } else if (!ready && state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.STOPPING)) {
-                Log.w(TAG, "SOCKS5 readiness deadline expired")
-                stopRequested.set(true)
-                sendTerminal(RESULT_FAILED, "ByeDPI не подтвердил SOCKS5 readiness до истечения срока")
-                requestNativeStop()
-                scheduleKillFallback()
+            } else if (!ready) {
+                val timeoutWon = synchronized(lifecycleLock) {
+                    if (state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.STOPPING)) {
+                        readinessTimedOut.set(true)
+                        stopRequested.set(true)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (timeoutWon) {
+                    Log.w(TAG, "SOCKS5 readiness deadline expired; waiting for native cleanup")
+                    sendResult(callback, RESULT_STOPPING, null)
+                    requestNativeStop()
+                    scheduleKillFallback()
+                }
             }
         }
     }

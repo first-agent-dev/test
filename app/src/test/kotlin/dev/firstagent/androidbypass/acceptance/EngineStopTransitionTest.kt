@@ -2,6 +2,8 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.EngineLifecycleState
 import io.github.firstagentdev.byezapret.EngineStopTransition
+import io.github.firstagentdev.byezapret.EngineTerminalOutcome
+import io.github.firstagentdev.byezapret.engineTerminalOutcome
 import io.github.firstagentdev.byezapret.retryEngineStopTransition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,6 +39,13 @@ class EngineStopTransitionTest {
         assertEquals(EngineStopTransition.REQUESTED, transition)
         assertEquals(2, attempts)
         assertEquals(EngineLifecycleState.STOPPING, state)
+    }
+
+    @Test
+    fun readinessTimeoutRemainsFailureButOnlyAsTerminalOutcome() {
+        assertEquals(EngineTerminalOutcome.FAILED, engineTerminalOutcome(stopRequested = true, readinessTimedOut = true))
+        assertEquals(EngineTerminalOutcome.STOPPED, engineTerminalOutcome(stopRequested = true, readinessTimedOut = false))
+        assertEquals(EngineTerminalOutcome.FAILED, engineTerminalOutcome(stopRequested = false, readinessTimedOut = false))
     }
 
     @Test

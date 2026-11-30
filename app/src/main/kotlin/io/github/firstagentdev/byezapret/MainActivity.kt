@@ -89,6 +89,22 @@ class MainActivity : Activity() {
                 )
             }
         }
+        if (isProxyStopCascadePending()) {
+            val signal = when (resultCode) {
+                VpnModeService.RESULT_READY -> VpnCascadeSignal.READY
+                VpnModeService.RESULT_STARTING -> VpnCascadeSignal.STARTING
+                VpnModeService.RESULT_STOPPING -> VpnCascadeSignal.STOPPING
+                VpnModeService.RESULT_STOPPED -> VpnCascadeSignal.STOPPED
+                VpnModeService.RESULT_FAILED -> VpnCascadeSignal.FAILED
+                else -> null
+            }
+            when (signal?.let(::proxyCascadeAction)) {
+                ProxyCascadeAction.REQUEST_VPN_STOP -> requestVpnStopForProxyCascade()
+                ProxyCascadeAction.WAIT_FOR_VPN -> Unit // Keep cascade and runtime markers until terminal callback.
+                ProxyCascadeAction.STOP_PROXY -> stopProxyEngineAfterVpnTerminal()
+                null -> Unit
+            }
+        }
     }
 
     private fun handleEngineResult(resultCode: Int, resultData: Bundle?) {
@@ -131,6 +147,11 @@ class MainActivity : Activity() {
                     findViewById<TextView>(R.id.validation_error).text = reason
                 }
             }
+        }
+        if (isProxyStopCascadePending() && isProxyStopCascadeEnginePhase() &&
+            (resultCode == ByedpiEngineService.RESULT_STOPPED || resultCode == ByedpiEngineService.RESULT_FAILED)
+        ) {
+            clearProxyStopCascade()
         }
         if (queryId == null) handleCandidateEngineResult(resultCode)
         refreshCandidateActionEnabled()
@@ -625,7 +646,7 @@ class MainActivity : Activity() {
     private fun refreshCandidateActionEnabled() {
         findViewById<Button>(R.id.test_candidate_button).isEnabled =
             candidatePhase == CandidatePhase.IDLE && engineStatusKnown && !engineStopRequested &&
-                !validationPending && !presetValidationPending
+                !validationPending && !presetValidationPending && !isProxyStopCascadePending()
     }
 
     private fun setCandidateControlsLocked(locked: Boolean) {
@@ -676,7 +697,10 @@ class MainActivity : Activity() {
         getSharedPreferences(TEST_SEAM_PREFS, MODE_PRIVATE).getString(KEY_FAULT, null) == fault
 
     private fun requestVpnStart() {
-        if (vpnConsentPending || vpnStartRequested) return
+        if (isProxyStopCascadePending() || vpnConsentPending || vpnStartRequested) return
+        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
+            .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, false)
+            .commit()
         if (hasActiveVpnNetwork()) {
             AlertDialog.Builder(this)
                 .setTitle(R.string.vpn_conflict_title)
@@ -722,6 +746,12 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != VPN_CONSENT_REQUEST) return
         vpnConsentPending = false
+        if (getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
+                .getBoolean(KEY_VPN_START_BLOCKED_BY_STOP, false)
+        ) {
+            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
+            return
+        }
         if (resultCode == RESULT_OK) {
             startVpnService()
         } else {
@@ -747,16 +777,23 @@ class MainActivity : Activity() {
 
     private fun stopVpn() {
         vpnStatusQueryId++
-        if (!vpnConsentPending && !vpnStartRequested) {
-            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
-            return
-        }
-        VpnModeService.stop(this, vpnCallback)
-        findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping)
+        vpnConsentPending = false
+        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
+            .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, true)
+            .commit()
+        vpnStartRequested = true
+        runCatching { VpnModeService.stop(this, vpnCallback) }
+            .onSuccess { findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping) }
+            .onFailure { failure ->
+                findViewById<TextView>(R.id.vpn_status).text = getString(
+                    R.string.vpn_failed,
+                    failure.message ?: "Не удалось запросить остановку VPN",
+                )
+            }
     }
 
     private fun startProxy() {
-        if (validationPending || presetValidationPending || engineStartRequested) return
+        if (isProxyStopCascadePending() || validationPending || presetValidationPending || engineStartRequested) return
         engineStatusQueryId++
         validationPending = true
         engineStopRequested = false
@@ -833,23 +870,94 @@ class MainActivity : Activity() {
     }
 
     private fun stopProxy() {
-        engineStatusQueryId++
         startGeneration++
         validationPending = false
-        if (engineStopRequested) return
+        if (!isProxyStopCascadePending()) {
+            val saved = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
+                .putBoolean(KEY_PROXY_STOP_CASCADE_PENDING, true)
+                .putBoolean(KEY_PROXY_STOP_ENGINE_PHASE, false)
+                .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, true)
+                .commit()
+            if (!saved) {
+                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
+                findViewById<TextView>(R.id.validation_error).text = "Не удалось сохранить ожидающую остановку VPN"
+                return
+            }
+        }
+        // A repeated explicit Stop is also the recovery action if the prior service
+        // command or its callback was lost; service-side STOPPING deduplicates nativeStop.
+        engineStopRequested = false
+        refreshCandidateActionEnabled()
+        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
+        // Always re-query service-owned state: Activity-local flags and the static
+        // isActive hint do not survive process recreation reliably. Persisting the
+        // cascade before dispatch makes onResume able to continue it after recreation.
+        requestVpnStatusForProxyCascade()
+    }
 
-        // Activity-local flags can be reset by recreation while the isolated :engine
-        // service survives. Stop is idempotent in the service, including its IDLE state,
-        // so always ask the service instead of treating a missing local start flag as proof
-        // that the process/listener is already gone.
+    private fun isProxyStopCascadePending(): Boolean =
+        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_PROXY_STOP_CASCADE_PENDING, false)
+
+    private fun isProxyStopCascadeEnginePhase(): Boolean =
+        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_PROXY_STOP_ENGINE_PHASE, false)
+
+    private fun clearProxyStopCascade() {
+        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
+            .remove(KEY_PROXY_STOP_CASCADE_PENDING)
+            .remove(KEY_PROXY_STOP_ENGINE_PHASE)
+            .commit()
+    }
+
+    private fun requestVpnStatusForProxyCascade() {
+        val queryId = ++vpnStatusQueryId
+        runCatching { VpnModeService.queryStatus(this, vpnCallback, queryId) }
+            .onFailure { failure ->
+                findViewById<TextView>(R.id.vpn_status).text = getString(
+                    R.string.vpn_failed,
+                    failure.message ?: "Не удалось проверить состояние VPN; повторите остановку Proxy",
+                )
+            }
+    }
+
+    private fun requestVpnStopForProxyCascade() {
+        findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping)
+        runCatching { VpnModeService.stop(this, vpnCallback) }
+            .onFailure { failure ->
+                findViewById<TextView>(R.id.vpn_status).text = getString(
+                    R.string.vpn_failed,
+                    failure.message ?: "Не удалось запросить остановку VPN; повторите остановку Proxy",
+                )
+            }
+    }
+
+    private fun stopProxyEngineAfterVpnTerminal() {
+        if (!isProxyStopCascadePending()) return
+        val saved = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
+            .putBoolean(KEY_PROXY_STOP_ENGINE_PHASE, true)
+            .commit()
+        if (!saved) {
+            findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
+            findViewById<TextView>(R.id.validation_error).text = "VPN остановлен, но состояние каскада не сохранено; повторите остановку Proxy"
+            return
+        }
+        dispatchProxyEngineStop()
+    }
+
+    private fun dispatchProxyEngineStop() {
+        if (engineStopRequested) return
         engineStopRequested = true
+        engineStatusQueryId++
         refreshCandidateActionEnabled()
         findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
         runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-            .onFailure {
+            .onFailure { failure ->
                 engineStopRequested = false
                 refreshCandidateActionEnabled()
                 findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
+                findViewById<TextView>(R.id.validation_error).text =
+                    failure.message ?: "Не удалось запросить остановку Proxy; повторите действие"
             }
     }
 
@@ -1028,6 +1136,9 @@ class MainActivity : Activity() {
         const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
         const val KEY_LAST_GOOD_ARGV_JSON = "last_good_argv_json"
         const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
+        const val KEY_PROXY_STOP_CASCADE_PENDING = "proxy_stop_cascade_pending"
+        const val KEY_PROXY_STOP_ENGINE_PHASE = "proxy_stop_cascade_engine_phase"
+        const val KEY_VPN_START_BLOCKED_BY_STOP = "vpn_start_blocked_by_stop"
         const val KEY_LAST_GOOD_LABEL = "last_good_label"
         const val KEY_CANDIDATE_TARGET_MS = "candidate_target_ms"
         const val KEY_RECOVERY_TARGET_MS = "recovery_target_ms"

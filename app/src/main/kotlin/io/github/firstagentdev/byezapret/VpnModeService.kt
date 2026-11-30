@@ -35,6 +35,9 @@ class VpnModeService : VpnService() {
     private var finishStarted = false
     private var startupInProgress = false
     private var startupGeneration = 0
+    private var stopWaitInProgress = false
+    private var lifecyclePhase = VpnLifecyclePhase.STOPPED
+    private var terminalFailure: String? = null
     @Volatile private var nativeReady = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -52,14 +55,15 @@ class VpnModeService : VpnService() {
     }
 
     private fun reportStatus(queryId: Long, startId: Int) {
-        val result = when {
-            stopRequested.get() -> RESULT_STOPPING
-            nativeReady -> RESULT_READY
-            startupInProgress || nativeThread?.isAlive == true -> RESULT_STARTING
-            else -> RESULT_STOPPED
+        val result = when (lifecyclePhase) {
+            VpnLifecyclePhase.STOPPING -> RESULT_STOPPING
+            VpnLifecyclePhase.READY -> RESULT_READY
+            VpnLifecyclePhase.STARTING -> RESULT_STARTING
+            VpnLifecyclePhase.STOPPED -> RESULT_STOPPED
+            VpnLifecyclePhase.TERMINAL -> if (terminalFailure == null) RESULT_STOPPED else RESULT_FAILED
         }
-        sendResult(result, queryId = queryId)
-        if (result == RESULT_STOPPED) stopSelf(startId)
+        sendResult(result, message = terminalFailure.takeIf { result == RESULT_FAILED }, queryId = queryId)
+        if (result == RESULT_STOPPED || result == RESULT_FAILED) stopSelf(startId)
     }
 
     private fun startTunnel(replaceExistingVpn: Boolean) {
@@ -77,6 +81,9 @@ class VpnModeService : VpnService() {
 
         stopRequested.set(false)
         finishStarted = false
+        stopWaitInProgress = false
+        lifecyclePhase = VpnLifecyclePhase.STARTING
+        terminalFailure = null
         nativeReady = false
         startupInProgress = true
         val generation = ++startupGeneration
@@ -203,6 +210,7 @@ class VpnModeService : VpnService() {
     private fun onNativeInitialized(result: Int) {
         if (result == HevNativeBridge.INITIALIZED) {
             nativeReady = true
+            lifecyclePhase = if (stopRequested.get()) VpnLifecyclePhase.STOPPING else VpnLifecyclePhase.READY
             isActive = true
             if (stopRequested.get()) {
                 HevNativeBridge.nativeStop()
@@ -228,15 +236,31 @@ class VpnModeService : VpnService() {
     }
 
     private fun stopTunnel(resultCode: Int, message: String?) {
-        stopRequested.set(true)
+        val decision = vpnStopDecision(lifecyclePhase)
+        when (decision) {
+            VpnStopDecision.REQUEST_NATIVE_STOP -> {
+                lifecyclePhase = VpnLifecyclePhase.STOPPING
+                stopRequested.set(true)
+                if (nativeReady) HevNativeBridge.nativeStop()
+            }
+            VpnStopDecision.WAIT_FOR_TERMINAL -> Unit
+            VpnStopDecision.ALREADY_TERMINAL -> {
+                if (message != null) sendResult(RESULT_FAILED, message)
+                finishStopped(resultCode)
+                return
+            }
+        }
         if (message != null) sendResult(RESULT_FAILED, message)
-        if (nativeReady) HevNativeBridge.nativeStop()
 
         val worker = nativeThread
         if (worker == null || !worker.isAlive) {
             finishStopped(resultCode)
             return
         }
+        // An explicit Stop may be repeated while the native callback is outstanding.
+        // Reuse its one waiter and native request rather than multiplying callbacks.
+        if (stopWaitInProgress) return
+        stopWaitInProgress = true
         Thread({
             try {
                 worker.join(STOP_TIMEOUT_MS)
@@ -244,11 +268,13 @@ class VpnModeService : VpnService() {
                 Thread.currentThread().interrupt()
             }
             mainHandler.post {
+                stopWaitInProgress = false
+                if (finishStarted) return@post
                 if (worker.isAlive) {
-                    // Keep the descriptor owned and the service foreground until
-                    // native cleanup actually finishes; never report a false stop.
-                    sendResult(RESULT_FAILED, "HEV не завершился после остановки; VPN остаётся в состоянии ошибки")
-                    updateNotification("Ошибка остановки HEV; туннель ещё освобождается")
+                    // A deadline is not a terminal failure: preserve STOPPING and wait
+                    // for onNativeReturned() to report the actual cleanup result.
+                    sendResult(RESULT_STOPPING)
+                    updateNotification("HEV ещё освобождает туннель; ожидание завершения")
                 } else {
                     finishStopped(resultCode)
                 }
@@ -281,6 +307,9 @@ class VpnModeService : VpnService() {
     private fun finishStopped(resultCode: Int = RESULT_STOPPED) {
         if (finishStarted) return
         finishStarted = true
+        lifecyclePhase = VpnLifecyclePhase.STOPPED
+        terminalFailure = null
+        stopWaitInProgress = false
         startupInProgress = false
         startupGeneration++
         closeTun()
@@ -295,6 +324,9 @@ class VpnModeService : VpnService() {
     private fun finishFailure(message: String) {
         if (finishStarted) return
         finishStarted = true
+        lifecyclePhase = VpnLifecyclePhase.TERMINAL
+        terminalFailure = message
+        stopWaitInProgress = false
         startupInProgress = false
         startupGeneration++
         stopRequested.set(true)

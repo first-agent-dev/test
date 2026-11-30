@@ -238,6 +238,74 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("ACTION_STATUS -> reportStatus", vpn)
         self.assertIn("The independent Proxy listener must survive Activity recreation", vpn_selector)
         self.assertIn("The recreated Activity must reattach to active VPN state", vpn_selector)
+        self.assertIn("Stop Proxy must wait for the dependent VPN", vpn_selector)
+        self.assertIn("System revoke must not stop the independent Proxy listener", vpn_selector)
+
+    def test_vpn_stop_timeout_and_proxy_cascade_are_terminal_state_gated(self):
+        root = ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret"
+        vpn = (root / "VpnModeService.kt").read_text(encoding="utf-8")
+        activity = (root / "MainActivity.kt").read_text(encoding="utf-8")
+        transition = (root / "VpnLifecycleTransition.kt").read_text(encoding="utf-8")
+        transition_test = (ROOT / "app" / "src" / "test" / "kotlin" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "VpnLifecycleTransitionTest.kt").read_text(encoding="utf-8")
+        engine = (root / "ByedpiEngineService.kt").read_text(encoding="utf-8")
+        engine_transition = (root / "EngineStopTransition.kt").read_text(encoding="utf-8")
+
+        stop = vpn.split("private fun stopTunnel(", 1)[1].split("override fun onRevoke", 1)[0]
+        status = vpn.split("private fun reportStatus(", 1)[1].split("private fun startTunnel", 1)[0]
+        readiness = engine.split("readiness.execute", 1)[1].split("private fun stopEngine", 1)[0]
+        runner_exit = engine.split("runner.execute", 1)[1].split("readiness.execute", 1)[0]
+        self.assertIn("vpnStopDecision(lifecyclePhase)", stop)
+        self.assertIn("when (lifecyclePhase)", status)
+        self.assertIn("VpnLifecyclePhase.TERMINAL -> if (terminalFailure == null) RESULT_STOPPED else RESULT_FAILED", status)
+        self.assertIn("terminalFailure = message", vpn)
+        self.assertIn("if (nativeReady) HevNativeBridge.nativeStop()", stop)
+        self.assertIn("if (stopWaitInProgress) return", stop)
+        self.assertIn("sendResult(RESULT_STOPPING)", stop)
+        timeout_branch = stop.split("if (worker.isAlive)", 1)[1].split("} else {", 1)[0]
+        self.assertNotIn("sendResult(RESULT_FAILED", timeout_branch,
+                         "a stop deadline cannot report terminal failure before native cleanup returns")
+        self.assertIn("VpnLifecyclePhase.STOPPING -> VpnStopDecision.WAIT_FOR_TERMINAL", transition)
+        self.assertIn("VpnCascadeSignal.STOPPING -> ProxyCascadeAction.WAIT_FOR_VPN", transition)
+        self.assertIn("VpnCascadeSignal.STOPPED, VpnCascadeSignal.FAILED -> ProxyCascadeAction.STOP_PROXY", transition)
+        self.assertIn("signal?.let(::proxyCascadeAction)", activity)
+        vpn_result_handler = activity.split("if (isProxyStopCascadePending())", 1)[1].split("private fun handleEngineResult", 1)[0]
+        self.assertIn("ProxyCascadeAction.STOP_PROXY -> stopProxyEngineAfterVpnTerminal()", vpn_result_handler)
+        self.assertIn("ProxyCascadeAction.WAIT_FOR_VPN -> Unit", vpn_result_handler)
+        self.assertIn("requestVpnStatusForProxyCascade()", activity)
+        self.assertIn("KEY_PROXY_STOP_CASCADE_PENDING", activity)
+        self.assertIn("KEY_PROXY_STOP_ENGINE_PHASE", activity)
+        self.assertIn("if (isProxyStopCascadePending() || validationPending", activity)
+        self.assertIn("ByedpiEngineClient.stop(this, engineCallback)", activity)
+        vpn_stop_caller = activity.split("private fun stopVpn()", 1)[1].split("private fun startProxy()", 1)[0]
+        self.assertIn("VpnModeService.stop(this, vpnCallback)", vpn_stop_caller)
+        self.assertNotIn("if (!vpnStartRequested)", vpn_stop_caller,
+                         "VPN Stop must query/stop service-owned state after Activity recreation")
+        self.assertIn("KEY_VPN_START_BLOCKED_BY_STOP", activity)
+        self.assertIn("proxyCascadeNeverStopsEngineBeforeVpnIsTerminal", transition_test)
+        self.assertIn("repeatedStopWhileStoppingOnlyWaitsForExistingTerminalCallback", transition_test)
+        self.assertIn("readinessTimedOut.set(true)", readiness)
+        self.assertNotIn("sendTerminal(RESULT_FAILED", readiness)
+        self.assertIn("engineTerminalOutcome(wasStopped, readinessExpired)", runner_exit)
+        self.assertIn("readinessTimedOut -> EngineTerminalOutcome.FAILED", engine_transition)
+
+        # Negative/mutation guard: changing the STOPPING edge to permit Proxy shutdown
+        # must violate this host oracle even before Android instrumentation is available.
+        mutated = transition.replace(
+            "VpnCascadeSignal.STOPPING -> ProxyCascadeAction.WAIT_FOR_VPN",
+            "VpnCascadeSignal.STOPPING -> ProxyCascadeAction.STOP_PROXY",
+        )
+        self.assertNotIn("VpnCascadeSignal.STOPPING -> ProxyCascadeAction.WAIT_FOR_VPN", mutated)
+        with self.assertRaises(AssertionError):
+            self.assertIn("VpnCascadeSignal.STOPPING -> ProxyCascadeAction.WAIT_FOR_VPN", mutated)
+        timeout_mutant = timeout_branch.replace("sendResult(RESULT_STOPPING)", "sendResult(RESULT_FAILED)")
+        with self.assertRaises(AssertionError):
+            self.assertNotIn("sendResult(RESULT_FAILED)", timeout_mutant)
+        readiness_mutant = readiness.replace(
+            "sendResult(callback, RESULT_STOPPING, null)",
+            "sendTerminal(RESULT_FAILED, \"readiness timeout\")",
+        )
+        with self.assertRaises(AssertionError):
+            self.assertNotIn("sendTerminal(RESULT_FAILED", readiness_mutant)
 
     def test_android_runner_e2e_is_planned_and_wired(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")

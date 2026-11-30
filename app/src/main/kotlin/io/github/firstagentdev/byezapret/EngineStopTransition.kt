@@ -5,6 +5,15 @@ internal enum class EngineLifecycleState { IDLE, STARTING, READY, STOPPING, TERM
 
 internal enum class EngineStopTransition { REQUESTED, ALREADY_STOPPING, IDLE, TERMINAL }
 
+internal enum class EngineTerminalOutcome { STOPPED, FAILED }
+
+/** A readiness deadline is not terminal until cleanup returns, then it remains a failure. */
+internal fun engineTerminalOutcome(stopRequested: Boolean, readinessTimedOut: Boolean): EngineTerminalOutcome = when {
+    readinessTimedOut -> EngineTerminalOutcome.FAILED
+    stopRequested -> EngineTerminalOutcome.STOPPED
+    else -> EngineTerminalOutcome.FAILED
+}
+
 /**
  * Atomically moves an active engine to STOPPING, retrying if readiness won the observed CAS.
  * The small function seam lets the unit test force that exact interleaving without timing stress.

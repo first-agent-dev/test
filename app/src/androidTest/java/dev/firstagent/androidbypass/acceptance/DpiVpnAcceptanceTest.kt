@@ -172,6 +172,34 @@ class DpiVpnAcceptanceTest {
             rejected.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_BEFORE) &&
                 rejected.getBoolean(VpnTrafficProbeActivity.EXTRA_VPN_AFTER))
 
+        // Q36: explicit Stop Proxy tears down the dependent VPN first, then the
+        // SOCKS engine. The inverse order would leave a live TUN without upstream.
+        onView(withText("Остановить прокси")).perform(click())
+        assertTrue("Stop Proxy must wait for the dependent VPN to leave Android's VPN slot",
+            awaitVpnNetwork(context, present = false))
+        assertTrue("Stop Proxy must then release the ByeDPI SOCKS listener", awaitSocks5Stopped())
+
+        // Re-establish both owners so system revoke still proves that Stop VPN alone
+        // leaves Proxy running (the independent direction of the lifecycle contract).
+        onView(withText("Запустить прокси")).perform(click())
+        assertTrue("Proxy must restart after the completed cascade", awaitSocks5Greeting())
+        onView(withText("Запустить VPN")).perform(click())
+        approveSystemVpnConsentIfNeeded(device, context)
+        assertTrue("VPN must be startable again after Stop Proxy completed", awaitVpnNetwork(context, present = true))
+        assertTrue("Restarted HEV must report its truthful ready state",
+            awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+
+        // The inverse user action is deliberately independent: Stop VPN must not stop Proxy.
+        onView(withText("Остановить VPN")).perform(click())
+        assertTrue("Explicit Stop VPN must release Android's VPN slot", awaitVpnNetwork(context, present = false))
+        assertTrue("Explicit Stop VPN must leave the independent Proxy SOCKS listener available",
+            awaitSocks5Greeting())
+        onView(withText("Запустить VPN")).perform(click())
+        approveSystemVpnConsentIfNeeded(device, context)
+        assertTrue("VPN must be restartable after independent Stop VPN", awaitVpnNetwork(context, present = true))
+        assertTrue("Restarted VPN must reach truthful HEV-ready state",
+            awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+
         revokeVpnFromSystemSettings(device)
         assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
         launchMainActivity(device)
@@ -188,6 +216,20 @@ class DpiVpnAcceptanceTest {
         )
         assertNotNull("Android must show its VpnService consent prompt before activating VPN", prompt)
         prompt!!.click()
+    }
+
+    private fun approveSystemVpnConsentIfNeeded(device: UiDevice, context: Context) {
+        val prompt = waitForText(
+            device,
+            listOf("OK", "Allow", "Allow connection", "Разрешить", "Подключить"),
+            2_000L,
+        )
+        if (prompt != null) {
+            prompt.click()
+        } else {
+            assertEquals("A missing second consent prompt is valid only if Android retains VPN approval",
+                null, VpnService.prepare(context))
+        }
     }
 
     private fun revokeVpnFromSystemSettings(device: UiDevice) {
