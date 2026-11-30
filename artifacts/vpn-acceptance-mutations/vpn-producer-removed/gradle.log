@@ -1,4 +1,4 @@
-$ C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\gradlew.bat --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke
+$ D:\Github\test\gradlew.bat --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :app:preBuild UP-TO-DATE
@@ -85,7 +85,7 @@ Daemon will be stopped at the end of the build
 > Task :app:createDebugApkListingFileRedirect UP-TO-DATE
 
 > Task :app:connectedDebugAndroidTest
-Running tests on devices: I02_API37(AVD) - 17
+Running tests on devices: i02-api37(AVD) - 17
 
 > Task :app:connectedDebugAndroidTest FAILED
 
@@ -93,7 +93,7 @@ FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':app:connectedDebugAndroidTest'.
-> There were failing tests. See the report at: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/build/reports/androidTests/connected/debug/index.html
+> There were failing tests. See the report at: file:///D:/Github/test/app/build/reports/androidTests/connected/debug/index.html
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
@@ -101,5 +101,5 @@ Execution failed for task ':app:connectedDebugAndroidTest'.
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 50s
+BUILD FAILED in 26s
 76 actionable tasks: 6 executed, 4 from cache, 66 up-to-date

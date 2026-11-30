@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-30T17:18:00" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="44.029" timestamp="2026-11-30T17:18:00" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="restorePriorStateOnEveryTerminalPath" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="44.029">
+      <failure>java.lang.AssertionError: Explicit Import must replace the ordered persisted last-good argv; previousArgv=["--hosts",":baseline.example","--split","2","--ip","127.0.0.1","--port","1080"] currentSet=[1080, --split, 2, --ip, :baseline.example, --port, --hosts, 127.0.0.1] currentArgvJson=["--hosts",":baseline.example","--split","2","--ip","127.0.0.1","--port","1080"] activeLabel=ByeDPI 17.3 · e2684772fbda45f2ff4fc220922a010370534216 · group 0: split(offset=2) · hostlist 1 domain(s) preview=ByeDPI 17.3 · e2684772fbda45f2ff4fc220922a010370534216 · group 0: split(offset=4) · hostlist 1 domain(s) validation=Истекло время ожидания native-валидации
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.startBaselineProxy(DpiRecoveryAcceptanceTest.kt:306)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath(DpiRecoveryAcceptanceTest.kt:46)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -22,6 +22,7 @@ Daemon will be stopped at the end of the build
 > Task :app:processDebugManifestForPackage UP-TO-DATE
 > Task :app:processDebugResources UP-TO-DATE
 > Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:bundleDebugClassesToCompileJar
 > Task :app:mergeDebugAndroidTestManifest UP-TO-DATE
 > Task :app:processDebugAndroidTestManifest UP-TO-DATE
 > Task :app:generateDebugAndroidTestBuildConfig UP-TO-DATE
@@ -30,9 +31,8 @@ Daemon will be stopped at the end of the build
 > Task :app:processDebugAndroidTestNavigationResources UP-TO-DATE
 > Task :app:parseDebugAndroidTestLocalResources UP-TO-DATE
 > Task :app:generateDebugAndroidTestRFile UP-TO-DATE
-> Task :app:bundleDebugClassesToCompileJar
-> Task :app:javaPreCompileDebugAndroidTest UP-TO-DATE
 > Task :app:compileDebugAndroidTestKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebugAndroidTest UP-TO-DATE
 > Task :app:compileDebugAndroidTestJavaWithJavac UP-TO-DATE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets UP-TO-DATE
@@ -84,8 +84,8 @@ Daemon will be stopped at the end of the build
 > Task :app:createDebugApkListingFileRedirect UP-TO-DATE
 
 > Task :app:connectedDebugAndroidTest
-Running tests on devices: I02_API37(AVD) - 17
+Running tests on devices: i02-api37(AVD) - 17
 
-BUILD SUCCESSFUL in 1m 6s
+BUILD SUCCESSFUL in 52s
 76 actionable tasks: 7 executed, 3 from cache, 66 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html

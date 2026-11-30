@@ -1,4 +1,4 @@
-Android SDK visible to full gate: C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android
+Android SDK visible to full gate: D:/Android/Sdk
 PASS Android target preflight: only online device is emulator-5554
 Waiting up to 120s for Android boot broadcasts to become idle on emulator-5554
 Test idle passed
@@ -26,12 +26,12 @@ KILLED manual-report-claims-automatic-connectivity: dev.firstagent.androidbypass
 PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
 PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
 PASS restored: collected and passed exact selectors ['dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries', 'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback']
-::error title=Candidate recovery mutation gate::stopped-baseline: restored-source baseline must pass; Gradle exit=1, result=FAIL: 
-androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
-	at androidx.test.uiautomator.UiObject2.getText(UiObject2.java:401)
-	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.awaitText(DpiRecoveryAcceptanceTest.kt:392)
-	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath(DpiRecoveryAcceptanceTest.kt:72)
+::error title=Candidate recovery mutation gate::stopped-runtime-marker-omitted: expected exact collected assertion message 'Stopped-baseline recovery must clear the candidate runtime marker'; Gradle exit=1, result=FAIL: 
+java.lang.AssertionError: Explicit Import must replace the ordered persisted last-good argv; previousArgv=["--hosts",":baseline.example","--split","2","--ip","127.0.0.1","--port","1080"] currentSet=[1080, --split, 2, --ip, :baseline.example, --port, --hosts, 127.0.0.1] currentArgvJson=["--hosts",":baseline.example","--split","2","--ip","127.0.0.1","--port","1080"] activeLabel=ByeDPI 17.3 � e2684772fbda45f2ff4fc220922a010370534216 � group 0: split(offset=2) � hostlist 1 domain(s) preview=ByeDPI 17.3 � e2684772fbda45f2ff4fc220922a010370534216 � group 0: split(offset=4) � hostlist 1 domain(s) validation=������� ����� �������� native-���������
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.startBaselineProxy(DpiRecoveryAcceptanceTest.kt:306)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath(DpiRecoveryAcceptanceTest.kt:46)
 
 PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
 PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
@@ -45,5 +45,8 @@ KILLED candidate-ui-caller-bypassed: exact dev.firstagent.androidbypass.acceptan
 PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
 PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
 PASS restored: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath collected and passed
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS stopped-baseline: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath collected and passed
 PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
 PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent

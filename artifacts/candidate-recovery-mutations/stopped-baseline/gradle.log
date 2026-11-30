@@ -84,21 +84,8 @@ Daemon will be stopped at the end of the build
 > Task :app:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
 
 > Task :app:connectedDebugAndroidTest
-Running tests on devices: I02_API37(AVD) - 17
+Running tests on devices: i02-api37(AVD) - 17
 
-> Task :app:connectedDebugAndroidTest FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:connectedDebugAndroidTest'.
-> There were failing tests. See the report at: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/build/reports/androidTests/connected/debug/index.html
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights from a Build Scan (powered by Develocity).
-> Get more help at https://help.gradle.org.
-
-BUILD FAILED in 1m 6s
+BUILD SUCCESSFUL in 1m 15s
 76 actionable tasks: 5 executed, 71 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html
