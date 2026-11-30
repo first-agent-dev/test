@@ -12,6 +12,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -404,6 +405,93 @@ def _publish_bundle_commit(root: Path, bundle_relative: Path, message: str) -> N
     )
 
 
+def _try_fast_forward_after_publish(root: Path, bundle_relative: Path) -> str:
+    """Track the just-published bundle locally when a clean checkout can fast-forward safely.
+
+    The remote push is authoritative and must not fail because local source edits exist.
+    In that case, leave the worktree and index untouched and explain how to sync later.
+    """
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if branch in {"", "HEAD"}:
+        return "local checkout remains unchanged (detached HEAD)"
+    remote_ref = f"refs/remotes/origin/{branch}"
+    fetch = _git(root, "fetch", "--no-tags", "origin", f"refs/heads/{branch}:{remote_ref}", check=False)
+    if fetch.returncode != 0:
+        detail = fetch.stderr.strip() or fetch.stdout.strip() or f"exit {fetch.returncode}"
+        return f"remote push succeeded; local checkout was not synchronized (fetch failed: {detail})"
+
+    remote_head = _git(root, "rev-parse", remote_ref).stdout.strip()
+    try:
+        _verify_committed_bundle(root, bundle_relative, remote_head)
+    except LogPublicationError as exc:
+        return f"remote push succeeded; local checkout was not synchronized (remote bundle verification failed: {exc})"
+
+    local_head = _git(root, "rev-parse", "HEAD").stdout.strip()
+    if local_head == remote_head:
+        return "local branch already matches origin"
+    tracked_changes = (
+        _git(root, "diff", "--quiet", check=False).returncode != 0
+        or _git(root, "diff", "--cached", "--quiet", check=False).returncode != 0
+    )
+    if tracked_changes:
+        return (
+            "remote push succeeded; local fast-forward skipped to preserve staged/unstaged source changes. "
+            "The bundle remains local and may appear as untracked alongside incoming additions."
+        )
+    ancestor = _git(root, "merge-base", "--is-ancestor", "HEAD", remote_ref, check=False)
+    if ancestor.returncode != 0:
+        return "remote push succeeded; local fast-forward skipped because local HEAD is not an ancestor of origin"
+
+    bundle = root / bundle_relative
+    bundle_arg = bundle_relative.as_posix()
+    tracked_bundle_paths = _git(root, "ls-files", "--cached", "--", bundle_arg).stdout.splitlines()
+    backup_dir: Path | None = None
+    backup_bundle: Path | None = None
+    moved_bundle = False
+    try:
+        if bundle.exists() and not tracked_bundle_paths:
+            # Git refuses a fast-forward if untracked files occupy paths added by
+            # the remote commit, even if they are byte-for-byte identical. Move only
+            # this verified, wholly-untracked bundle aside. If part of the bundle is
+            # already tracked, keep it in place: moving it would hide unchanged tracked
+            # files from Git's checkout during a repair/retry.
+            backup_dir = Path(tempfile.mkdtemp(prefix=".android-log-sync-", dir=bundle.parent))
+            backup_bundle = backup_dir / bundle.name
+            shutil.move(str(bundle), str(backup_bundle))
+            moved_bundle = True
+
+        merge = _git(root, "merge", "--ff-only", remote_ref, check=False)
+        if merge.returncode != 0:
+            detail = merge.stderr.strip() or merge.stdout.strip() or f"exit {merge.returncode}"
+            if moved_bundle and backup_bundle is not None and backup_bundle.exists() and not bundle.exists():
+                shutil.move(str(backup_bundle), str(bundle))
+                shutil.rmtree(backup_dir, ignore_errors=True)
+                moved_bundle = False
+            return f"remote push succeeded; local fast-forward failed safely: {detail}"
+
+        _verify_committed_bundle(root, bundle_relative, "HEAD")
+        if backup_dir is not None:
+            shutil.rmtree(backup_dir)
+        return "local branch fast-forwarded; published bundle is now tracked"
+    except (OSError, LogPublicationError) as exc:
+        if moved_bundle and backup_bundle is not None and backup_bundle.exists() and not bundle.exists():
+            try:
+                shutil.move(str(backup_bundle), str(bundle))
+                if backup_dir is not None:
+                    shutil.rmtree(backup_dir, ignore_errors=True)
+            except OSError as restore_error:
+                return (
+                    "remote push succeeded, but local sync failed and the original bundle was preserved at "
+                    f"{backup_bundle}: {exc}; restore error: {restore_error}"
+                )
+        elif moved_bundle and backup_bundle is not None and backup_bundle.exists():
+            return (
+                "remote push succeeded, but local sync failed; the verified source bundle remains at "
+                f"{backup_bundle}: {exc}"
+            )
+        return f"remote push succeeded; local synchronization was skipped safely: {exc}"
+
+
 def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
     """Commit/push an already-created local bundle after resolving branch connectivity."""
     root = root.resolve()
@@ -434,6 +522,8 @@ def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
     source_sha = str(manifest.get("source_commit", "unknown"))[:12]
     message = f"test logs: {stamp} {source_sha} [skip ci]"
     _publish_bundle_commit(root, bundle_relative, message)
+    sync_status = _try_fast_forward_after_publish(root, bundle_relative)
+    print(f"Log bundle publication: {sync_status}")
     return BUNDLE_ROOT / relative
 
 
@@ -535,6 +625,7 @@ def publish_run_logs(
     commit_message = f"test logs: {stamp} {source_sha} [skip ci]"
     _publish_bundle_commit(root, bundle_relative, commit_message)
     print(f"Pushed log-only commit to origin/{branch}: {commit_message}")
+    print(f"Log bundle publication: {_try_fast_forward_after_publish(root, bundle_relative)}")
     return bundle_relative
 
 
