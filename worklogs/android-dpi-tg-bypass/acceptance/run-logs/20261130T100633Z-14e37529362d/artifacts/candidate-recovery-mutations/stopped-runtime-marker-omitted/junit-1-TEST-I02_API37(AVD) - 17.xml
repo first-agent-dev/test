@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-30T10:04:50" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="42.693" timestamp="2026-11-30T10:04:50" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="restorePriorStateOnEveryTerminalPath" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="42.693">
+      <failure>java.lang.AssertionError: Stopped-baseline recovery must clear the candidate runtime marker
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath(DpiRecoveryAcceptanceTest.kt:117)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

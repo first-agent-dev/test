@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-30T09:55:56" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="16.644" timestamp="2026-11-30T09:55:56" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="16.644">
+      <failure>java.lang.AssertionError: Outcome must remain explicitly user-reported
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.reportCandidateOutcome(DpiDataAcceptanceTest.kt:159)
+	at dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback(DpiDataAcceptanceTest.kt:90)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
