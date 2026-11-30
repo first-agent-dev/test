@@ -26,6 +26,7 @@ import java.net.Socket
 import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertTrue
@@ -53,8 +54,8 @@ class DpiProxyAcceptanceTest {
                     "Tapping Start Proxy must create a SOCKS5 path that completes a real HTTP request",
                     response,
                 )
-                assertTrue(response.orEmpty().contains("HTTP/1.1 200 OK"))
-                assertTrue(response.orEmpty().endsWith("fixture-ok"))
+                fixture.assertObservedExpectedHealthRequest()
+                assertEquals("SOCKS5 must return the complete deterministic fixture response", HttpFixture.EXPECTED_RESPONSE, response)
 
                 onView(withId(R.id.stop_proxy_button)).perform(click())
                 assertTrue("Stop Proxy must release the listener", awaitPortClosed("127.0.0.1", 1080))
@@ -93,8 +94,8 @@ class DpiProxyAcceptanceTest {
                     "The imported custom preset must start the pinned ByeDPI engine and complete a real SOCKS request",
                     response,
                 )
-                assertTrue(response.orEmpty().contains("HTTP/1.1 200 OK"))
-                assertTrue(response.orEmpty().endsWith("fixture-ok"))
+                fixture.assertObservedExpectedHealthRequest()
+                assertEquals("SOCKS5 must return the complete deterministic fixture response", HttpFixture.EXPECTED_RESPONSE, response)
 
                 onView(withId(R.id.stop_proxy_button)).perform(click())
                 assertTrue("Stop must release the engine listener", awaitPortClosed("127.0.0.1", 1080))
@@ -141,18 +142,43 @@ private class HttpFixture : Closeable {
     // The SOCKS5 request below deliberately targets IPv4 127.0.0.1; bind the fixture to the
     // same address family instead of relying on the emulator's possibly IPv6-first loopback.
     private val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+    @Volatile private var observedRequestLines: List<String>? = null
+    @Volatile private var requestHeadersTerminated = false
+    @Volatile private var workerFailure: Throwable? = null
     private val worker = Thread {
-        runCatching {
+        try {
             server.accept().use { client ->
                 client.soTimeout = 2_000
                 val reader = BufferedReader(InputStreamReader(client.getInputStream(), StandardCharsets.US_ASCII))
-                while (reader.readLine()?.isNotEmpty() == true) Unit
-                val response = "HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\nfixture-ok"
+                val requestLines = mutableListOf<String>()
+                val requestLine = reader.readLine()
+                if (requestLine != null) requestLines += requestLine
+                while (true) {
+                    val header = reader.readLine() ?: break
+                    if (header.isEmpty()) {
+                        requestHeadersTerminated = true
+                        break
+                    }
+                    requestLines += header
+                }
+                observedRequestLines = requestLines
+                val expectedRequest =
+                    requestLine == HEALTH_REQUEST &&
+                        "Host: fixture" in requestLines &&
+                        "Connection: close" in requestLines &&
+                        requestHeadersTerminated
+                val response = if (expectedRequest) {
+                    EXPECTED_RESPONSE
+                } else {
+                    "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                }
                 client.getOutputStream().apply {
                     write(response.toByteArray(StandardCharsets.US_ASCII))
                     flush()
                 }
             }
+        } catch (failure: Throwable) {
+            workerFailure = failure
         }
     }.apply {
         name = "byezapret-http-fixture"
@@ -162,9 +188,27 @@ private class HttpFixture : Closeable {
 
     val port: Int = server.localPort
 
+    fun assertObservedExpectedHealthRequest() {
+        worker.join(3_000)
+        assertFalse("HTTP fixture worker must finish after the response is read", worker.isAlive)
+        workerFailure?.let { throw AssertionError("HTTP fixture failed while reading the request", it) }
+        val requestLines = observedRequestLines
+            ?: throw AssertionError("The fixture must observe an HTTP request from the SOCKS client")
+        assertTrue("The HTTP request must have a complete header terminator", requestHeadersTerminated)
+        assertEquals("The fixture must observe the exact health request line", HEALTH_REQUEST, requestLines.firstOrNull())
+        assertTrue("The fixture must observe the expected Host header", "Host: fixture" in requestLines)
+        assertTrue("The fixture must observe the expected close semantics", "Connection: close" in requestLines)
+    }
+
     override fun close() {
         runCatching { server.close() }
         worker.join(500)
+    }
+
+    companion object {
+        const val HEALTH_REQUEST = "GET /health HTTP/1.1"
+        const val EXPECTED_RESPONSE =
+            "HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\nfixture-ok"
     }
 }
 

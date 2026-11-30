@@ -2,11 +2,12 @@ package dev.firstagent.androidbypass.acceptance
 
 import android.app.ActivityManager
 import android.content.Context
-import android.view.View
-import android.widget.TextView
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import android.view.View
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,8 +19,6 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.ByedpiEngineService
 import io.github.firstagentdev.byezapret.ByedpiValidatorClient
-import io.github.firstagentdev.byezapret.EngineLifecycleState
-import io.github.firstagentdev.byezapret.shouldApplyEngineCallback
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import java.io.IOException
@@ -230,11 +229,52 @@ class DpiNativeLifecycleAcceptanceTest {
 
     @Test
     fun readyCallbackCannotOverwriteNewerStopState() {
-        assertTrue(shouldApplyEngineCallback(12L, false, true, 12L, EngineLifecycleState.STOPPING))
-        assertTrue(!shouldApplyEngineCallback(12L, false, true, 12L, EngineLifecycleState.READY))
-        assertTrue(!shouldApplyEngineCallback(12L, true, false, 12L, EngineLifecycleState.READY))
-        assertTrue(!shouldApplyEngineCallback(12L, false, false, 11L, EngineLifecycleState.READY))
-        assertTrue(shouldApplyEngineCallback(12L, true, true, 13L, EngineLifecycleState.READY))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val stoppedRunId = Long.MAX_VALUE - 1L
+        val freshRunId = Long.MAX_VALUE
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // Deliver explicit callback order on the Activity's main thread; do not depend on
+            // timing between the engine's independent readiness and terminal executors. Sentinel
+            // IDs also make any asynchronous initial STATUS result from the idle service stale.
+            scenario.onActivity { activity ->
+                dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPING, stoppedRunId)
+            }
+            onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopping))))
+
+            scenario.onActivity { activity ->
+                dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)
+            }
+            onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopping))))
+
+            scenario.onActivity { activity ->
+                dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPED, stoppedRunId)
+            }
+            onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopped))))
+
+            scenario.onActivity { activity ->
+                dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)
+            }
+            onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopped))))
+
+            scenario.onActivity { activity ->
+                dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, freshRunId)
+            }
+            onView(withId(R.id.proxy_status)).check(
+                matches(withText(context.getString(R.string.proxy_running, ByedpiEngineClient.REVISION))),
+            )
+        }
+    }
+
+    private fun dispatchEngineResult(activity: MainActivity, resultCode: Int, runId: Long) {
+        val resultData = Bundle().apply {
+            putLong(ByedpiEngineService.EXTRA_RUN_ID, runId)
+        }
+        val handler = MainActivity::class.java.getDeclaredMethod(
+            "handleEngineResult",
+            Int::class.javaPrimitiveType!!,
+            Bundle::class.java,
+        ).apply { isAccessible = true }
+        handler.invoke(activity, resultCode, resultData)
     }
 
     @Test

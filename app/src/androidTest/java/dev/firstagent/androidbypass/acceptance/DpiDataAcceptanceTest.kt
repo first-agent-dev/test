@@ -27,6 +27,7 @@ import java.net.Socket
 import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +36,8 @@ import org.junit.runner.RunWith
 class DpiDataAcceptanceTest {
     @Test
     fun composeDomainsAndRejectUnsupportedEntries() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val configuration = context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 3"), closeSoftKeyboard())
@@ -47,6 +50,8 @@ class DpiDataAcceptanceTest {
             onView(withId(R.id.active_strategy_label)).check(matches(withText(containsString("hostlist 2 domain(s)"))))
 
             val priorLabel = readActiveLabel(scenario)
+            val priorPersistedArgv = configuration.getString("last_good_argv_json", null)
+            assertNotNull("Valid hostlist import must persist exact ordered last-good argv", priorPersistedArgv)
             listOf("example.com/24", "192.168.1.1", "https://example.com", "bad_label.example").forEach { invalid ->
                 onView(withId(R.id.hostlist_input)).perform(replaceText(invalid), closeSoftKeyboard())
                 onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
@@ -55,7 +60,12 @@ class DpiDataAcceptanceTest {
                     "Hostlist validation must reject unsupported entry: $invalid",
                     validationMessage.contains("Некорректный домен"),
                 )
-                assertTrue("Rejected hostlist must not replace the last-good configuration", readActiveLabel(scenario) == priorLabel)
+                assertEquals("Rejected hostlist must preserve the visible last-good label", priorLabel, readActiveLabel(scenario))
+                assertEquals(
+                    "Rejected hostlist must preserve exact persisted last-good argv: $invalid",
+                    priorPersistedArgv,
+                    configuration.getString("last_good_argv_json", null),
+                )
             }
             assertTrue("Import preview must not start the engine listener", isListenerClosed())
         }

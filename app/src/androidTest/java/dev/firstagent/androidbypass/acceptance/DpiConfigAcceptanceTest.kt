@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,7 +49,7 @@ class DpiConfigAcceptanceTest {
                     .getStringSet("last_good_arguments", null).isNullOrEmpty(),
             )
 
-            testSeam.edit().clear().commit()
+            assertTrue("The injected persistence fault must be cleared before malformed syntax is tested", testSeam.edit().clear().commit())
             onView(withId(R.id.strategy_json_input))
                 .perform(replaceText("-s banana"), closeSoftKeyboard())
             onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
@@ -57,6 +58,13 @@ class DpiConfigAcceptanceTest {
             onView(withId(R.id.active_strategy_label))
                 .check(matches(withText(R.string.active_strategy_default)))
         }
+    }
+
+    @After
+    fun clearPersistenceFault() {
+        val testSeam = InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)
+        assertTrue("The injected persistence fault must not leak into later acceptance tests", testSeam.edit().clear().commit())
     }
 
     private fun awaitError(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
