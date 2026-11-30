@@ -157,6 +157,14 @@ def run_instrumentation(command: list[str], timeout: int) -> tuple[str, bool, fl
     return output, process_ok, time.monotonic() - started
 
 
+def build_instrumentation_command(adb: str, serial: str, selector: str) -> list[str]:
+    """Request raw status events so the host can validate the exact test result."""
+    return [
+        adb, "-s", serial, "shell", "am", "instrument", "-w", "-r",
+        "-e", "class", selector, INSTRUMENTATION,
+    ]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", required=True, help="Resolved adb executable")
@@ -168,10 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.selector.count("#") != 1 or not all(args.selector.split("#", 1)):
         parser.error("--selector must be a fully qualified class#method")
 
-    command = [
-        args.adb, "-s", args.serial, "shell", "am", "instrument", "-w",
-        "-e", "class", args.selector, INSTRUMENTATION,
-    ]
+    command = build_instrumentation_command(args.adb, args.serial, args.selector)
     output, process_ok, elapsed = run_instrumentation(command, args.timeout)
 
     args.phase_dir.mkdir(parents=True, exist_ok=True)
