@@ -69,6 +69,19 @@ class EngineStopTransitionTest {
     }
 
     @Test
+    fun delayedStoppingCannotOverwriteTerminalEngineState() {
+        assertTrue(
+            !shouldApplyEngineCallback(7L, true, false, 7L, EngineLifecycleState.STOPPING),
+        )
+        assertTrue(
+            shouldApplyEngineCallback(7L, false, true, 7L, EngineLifecycleState.STOPPING),
+        )
+        assertTrue(
+            shouldApplyEngineCallback(7L, true, true, 8L, EngineLifecycleState.STOPPING),
+        )
+    }
+
+    @Test
     fun stopAgainstAlreadyStoppingStateDoesNotAttemptAnotherTransition() {
         var compareAndSetCalls = 0
         var beforeAttemptCalls = 0

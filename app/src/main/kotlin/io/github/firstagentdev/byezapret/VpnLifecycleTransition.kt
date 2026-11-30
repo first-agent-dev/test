@@ -10,6 +10,25 @@ internal enum class VpnNativeOutcome { STOPPED, FAILED }
 internal fun isCurrentVpnCallbackGeneration(activeGeneration: Int, callbackGeneration: Int): Boolean =
     activeGeneration == callbackGeneration
 
+/** Reject stale same-run progress after a terminal VPN callback without blocking fresh runs. */
+internal fun shouldApplyVpnCallback(
+    activeRunId: Long,
+    terminalObserved: Boolean,
+    stopRequested: Boolean,
+    callbackRunId: Long,
+    callbackPhase: VpnLifecyclePhase,
+): Boolean {
+    if (callbackRunId < activeRunId) return false
+    if (callbackRunId > activeRunId) return true
+    if (terminalObserved && callbackPhase !in setOf(VpnLifecyclePhase.STOPPED, VpnLifecyclePhase.TERMINAL)) {
+        return false
+    }
+    if (stopRequested && callbackPhase in setOf(VpnLifecyclePhase.STARTING, VpnLifecyclePhase.READY)) {
+        return false
+    }
+    return true
+}
+
 /** HEV returns 0 for completed shutdown; a Stop request cannot hide a native error. */
 internal fun vpnNativeOutcome(stopRequested: Boolean, nativeResult: Int): VpnNativeOutcome =
     if (stopRequested && nativeResult == 0) VpnNativeOutcome.STOPPED else VpnNativeOutcome.FAILED

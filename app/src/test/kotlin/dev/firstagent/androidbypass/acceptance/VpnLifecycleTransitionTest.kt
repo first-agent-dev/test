@@ -8,6 +8,7 @@ import io.github.firstagentdev.byezapret.VpnStopAcknowledgement
 import io.github.firstagentdev.byezapret.VpnNativeOutcome
 import io.github.firstagentdev.byezapret.vpnNativeOutcome
 import io.github.firstagentdev.byezapret.isCurrentVpnCallbackGeneration
+import io.github.firstagentdev.byezapret.shouldApplyVpnCallback
 import io.github.firstagentdev.byezapret.vpnStopAcknowledgement
 import io.github.firstagentdev.byezapret.proxyCascadeAction
 import io.github.firstagentdev.byezapret.vpnStopDecision
@@ -37,6 +38,26 @@ class VpnLifecycleTransitionTest {
         assertEquals(true, isCurrentVpnCallbackGeneration(4, 4))
         assertEquals(false, isCurrentVpnCallbackGeneration(5, 4))
         assertEquals(false, isCurrentVpnCallbackGeneration(4, 5))
+    }
+
+    @Test
+    fun delayedStoppingCannotOverwriteTerminalVpnState() {
+        assertEquals(
+            false,
+            shouldApplyVpnCallback(7L, true, false, 7L, VpnLifecyclePhase.STOPPING),
+        )
+        assertEquals(
+            true,
+            shouldApplyVpnCallback(7L, false, true, 7L, VpnLifecyclePhase.STOPPING),
+        )
+        assertEquals(
+            true,
+            shouldApplyVpnCallback(7L, true, true, 8L, VpnLifecyclePhase.STOPPING),
+        )
+        assertEquals(
+            false,
+            shouldApplyVpnCallback(7L, false, false, 6L, VpnLifecyclePhase.READY),
+        )
     }
 
     @Test

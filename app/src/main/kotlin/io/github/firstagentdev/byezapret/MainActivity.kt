@@ -66,15 +66,20 @@ class MainActivity : Activity() {
             ?.getLong(VpnModeService.EXTRA_STATUS_QUERY_ID)
         if (queryId != null && queryId != vpnStatusQueryId) return
         val resultRunId = resultData?.getLong(VpnModeService.EXTRA_RUN_ID, 0L) ?: 0L
-        if (resultRunId < vpnRunId) return
+        val callbackPhase = when (resultCode) {
+            VpnModeService.RESULT_READY -> VpnLifecyclePhase.READY
+            VpnModeService.RESULT_STARTING -> VpnLifecyclePhase.STARTING
+            VpnModeService.RESULT_STOPPING -> VpnLifecyclePhase.STOPPING
+            VpnModeService.RESULT_STOPPED -> VpnLifecyclePhase.STOPPED
+            VpnModeService.RESULT_FAILED -> VpnLifecyclePhase.TERMINAL
+            else -> return
+        }
+        if (!shouldApplyVpnCallback(vpnRunId, vpnTerminalObserved, vpnStopRequested, resultRunId, callbackPhase)) return
         if (resultRunId > vpnRunId) {
             vpnRunId = resultRunId
             vpnTerminalObserved = false
             vpnStopRequested = false
         }
-        if ((vpnTerminalObserved || vpnStopRequested) &&
-            resultCode in setOf(VpnModeService.RESULT_READY, VpnModeService.RESULT_STARTING)
-        ) return
         when (resultCode) {
             VpnModeService.RESULT_READY -> {
                 vpnConsentPending = false
@@ -427,11 +432,20 @@ class MainActivity : Activity() {
         when {
             resultCode == ByedpiEngineService.RESULT_STOPPED && candidatePhase == CandidatePhase.STOPPING_BASELINE ->
                 startCandidateEngine()
+            // A failed Stop response may describe an already-dead owner. Do not
+            // assume the engine is gone: startCandidateEngine waits for process exit.
+            resultCode == ByedpiEngineService.RESULT_FAILED && candidatePhase == CandidatePhase.STOPPING_BASELINE ->
+                startCandidateEngine()
             resultCode == ByedpiEngineService.RESULT_READY && candidatePhase == CandidatePhase.STARTING ->
                 candidateStarted()
             resultCode == ByedpiEngineService.RESULT_FAILED && candidatePhase == CandidatePhase.STARTING ->
                 failCandidateStart("Ошибка запуска ByeDPI")
             resultCode == ByedpiEngineService.RESULT_STOPPED && candidatePhase == CandidatePhase.RECOVERING ->
+                continueRecovery()
+            // After process death, a new service instance can truthfully report the
+            // persisted READY owner as failed. Recovery must still wait for that
+            // service process to exit, then restore the durable pre-candidate snapshot.
+            resultCode == ByedpiEngineService.RESULT_FAILED && candidatePhase == CandidatePhase.RECOVERING ->
                 continueRecovery()
             resultCode == ByedpiEngineService.RESULT_READY && candidatePhase == CandidatePhase.RESTORING ->
                 finishRecovery()
@@ -1097,7 +1111,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!validationPending && !presetValidationPending) {
+        if (!validationPending && !presetValidationPending && candidatePhase == CandidatePhase.IDLE) {
             engineStatusKnown = false
             refreshCandidateActionEnabled()
             val queryId = ++engineStatusQueryId

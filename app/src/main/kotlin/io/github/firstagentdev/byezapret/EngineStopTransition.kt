@@ -17,8 +17,11 @@ internal fun shouldApplyEngineCallback(
 ): Boolean {
     if (callbackRunId < activeRunId) return false
     if (callbackRunId > activeRunId) return true
+    // Once this run is terminal, no delayed nonterminal callback—including STOPPING—
+    // may roll the Activity's visible state back. Fresh run IDs remain admissible.
+    if (terminalObserved && callbackState != EngineLifecycleState.TERMINAL) return false
     if (callbackState == EngineLifecycleState.STARTING || callbackState == EngineLifecycleState.READY) {
-        return !terminalObserved && !stopRequested
+        return !stopRequested
     }
     return true
 }

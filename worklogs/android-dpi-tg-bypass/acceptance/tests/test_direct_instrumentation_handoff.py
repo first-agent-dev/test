@@ -123,6 +123,20 @@ class DirectInstrumentationHandoffTest(unittest.TestCase):
             saved = (phase_dir / "instrumentation-output.txt").read_text(encoding="utf-8")
             self.assertEqual(saved, output)
 
+    def test_orphaned_engine_failure_is_consumed_by_candidate_recovery(self):
+        source = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text(encoding="utf-8")
+        self.assertRegex(
+            source,
+            r"RESULT_FAILED && candidatePhase == CandidatePhase\.STOPPING_BASELINE\s*->\s*startCandidateEngine\(\)",
+        )
+        self.assertRegex(
+            source,
+            r"RESULT_FAILED && candidatePhase == CandidatePhase\.RECOVERING\s*->\s*continueRecovery\(\)",
+        )
+        self.assertIn("if (!validationPending && !presetValidationPending && candidatePhase == CandidatePhase.IDLE)", source)
+        self.assertIn("private fun startCandidateEngine()", source)
+        self.assertIn("waitForEngineProcessExit(", source)
+
     def test_runner_uses_direct_instrumentation_and_installs_before_recovery(self):
         source = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn("install -r \"$app_apk\"", source)
