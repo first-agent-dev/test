@@ -95,12 +95,12 @@ $SdkRoot = 'C:\Users\r.kolomeichuk.ao\Documents\GitHub\Android'
 $env:ANDROID_HOME = $SdkRoot
 $env:ANDROID_SDK_ROOT = $SdkRoot
 $AvdManager = Join-Path $SdkRoot 'cmdline-tools\latest\bin\avdmanager.bat'
-$AvdPath = Join-Path $HOME '.android\avd\I02_API37.avd'
+$AvdPath = Join-Path $HOME '.android\avd\i02-api37.avd'
 if (-not (Test-Path $AvdPath)) {
-    @('no') | & $AvdManager create avd --name 'I02_API37' --package 'system-images;android-37.0;google_apis;x86_64' --device 'pixel_2'
+    @('no') | & $AvdManager create avd --name 'i02-api37' --package 'system-images;android-37.0;google_apis;x86_64' --device 'pixel_2'
     if ($LASTEXITCODE -ne 0) { throw "AVD creation failed: $LASTEXITCODE" }
 } else {
-    Write-Host 'I02_API37 already exists; keeping the existing AVD.'
+    Write-Host 'i02-api37 already exists; keeping the existing AVD.'
 }
 ```
 
@@ -114,7 +114,7 @@ $Devices = & $Adb devices
 $EmulatorRow = $Devices | Where-Object { $_ -match '^emulator-5554\s+' }
 if ($EmulatorRow -and $EmulatorRow -notmatch '^emulator-5554\s+device\b') { throw "emulator-5554 exists but is not ready: $EmulatorRow" }
 if (-not $EmulatorRow) {
-    Start-Process -FilePath $Emulator -ArgumentList @('-avd', 'I02_API37', '-no-snapshot', '-no-boot-anim', '-gpu', 'auto')
+    Start-Process -FilePath $Emulator -ArgumentList @('-avd', 'i02-api37', '-no-snapshot', '-no-boot-anim', '-gpu', 'auto')
 }
 & $Adb -s emulator-5554 wait-for-device
 $Booted = $false
@@ -128,7 +128,7 @@ if ($Api -ne '37') { throw "Expected API 37, got API $Api." }
 & $Adb devices -l
 ```
 
-Confirm the device row says `device`, not `offline` or `unauthorized`. The full gate itself waits for Android's boot broadcast queues to become idle before starting the VPN mutation phase.
+Confirm the device row says `device`, not `offline` or `unauthorized`. If the emulator window closes immediately, run `& $Emulator -avd i02-api37 -no-snapshot -no-boot-anim -gpu auto -verbose` in the foreground to expose the fatal startup message; `Start-Process` hides that diagnostic. The full gate itself waits for Android's boot broadcast queues to become idle before starting the VPN mutation phase.
 
 ## 5. Run the full I02 gate
 
