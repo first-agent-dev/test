@@ -706,6 +706,30 @@ class PlanConsistency(unittest.TestCase):
                 rf"\bfun\s+{re.escape(method_name)}\s*\(",
                 f"selector method missing from {class_name}.kt: {method_name}",
             )
+        lifecycle_test = (android_test_root / "DpiNativeLifecycleAcceptanceTest.kt").read_text(encoding="utf-8")
+        callback_selector = re.search(
+            r"fun readyCallbackCannotOverwriteNewerStopState\(\)\s*\{(.*?)\n    \}",
+            lifecycle_test,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(callback_selector, "TEST-I02-1.21 selector body must remain present")
+        callback_body = callback_selector.group(1)
+        self.assertIn("val stoppedRunId = Long.MAX_VALUE - 1L", callback_body)
+        self.assertIn("val freshRunId = Long.MAX_VALUE", callback_body)
+        self.assertIn("dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPING, stoppedRunId)", callback_body)
+        self.assertGreaterEqual(
+            callback_body.count("dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)"),
+            2,
+            "TEST-I02-1.21 must deliver stale READY both during Stop and after terminal",
+        )
+        self.assertIn("dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPED, stoppedRunId)", callback_body)
+        self.assertIn("dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, freshRunId)", callback_body)
+        for visible_state in ("proxy_stopping", "proxy_stopped", "proxy_running"):
+            self.assertIn(visible_state, callback_body, f"TEST-I02-1.21 must assert visible {visible_state} UI")
+        self.assertIn('"handleEngineResult"', lifecycle_test,
+                      "TEST-I02-1.21 must deliver results to the production Activity handler")
+        self.assertIn("handler.invoke(activity, resultCode, resultData)", lifecycle_test)
+
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:
             class_name, method_name = method.split("#", 1)
