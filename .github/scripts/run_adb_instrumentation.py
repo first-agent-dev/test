@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one AndroidJUnitRunner selector without Gradle package cleanup between recovery phases."""
+"""Run one exact AndroidJUnitRunner selector without Gradle package cleanup."""
 from __future__ import annotations
 
 import argparse
@@ -11,45 +11,73 @@ import time
 import xml.etree.ElementTree as ET
 
 INSTRUMENTATION = "io.github.firstagentdev.byezapret.test/androidx.test.runner.AndroidJUnitRunner"
+START_TEST_CODE = "1"
 TERMINAL_TEST_CODES = {"0", "-2", "-3", "-4"}
 
 
 def parse_status_events(output: str) -> list[dict[str, str]]:
-    """Extract completed test status blocks emitted by AndroidJUnitRunner."""
+    """Extract terminal per-test status bundles from AndroidJUnitRunner output."""
     pending: dict[str, str] = {}
     records: list[dict[str, str]] = []
     for line in output.splitlines():
-        event = re.match(r"INSTRUMENTATION_STATUS: ([^=]+)=(.*)$", line)
+        event = re.fullmatch(r"INSTRUMENTATION_STATUS: ([^=]+)=(.*)", line.strip())
         if event:
             pending[event.group(1)] = event.group(2)
             continue
-        code = re.match(r"INSTRUMENTATION_STATUS_CODE: (-?\d+)$", line)
+        code = re.fullmatch(r"INSTRUMENTATION_STATUS_CODE: (-?\d+)", line.strip())
         if not code:
             continue
         status = code.group(1)
-        if status in TERMINAL_TEST_CODES and pending.get("test"):
-            record = dict(pending)
-            record["status_code"] = status
-            records.append(record)
+        if status == START_TEST_CODE:
+            # Each start event begins a new bundle. Do not let stale/malformed
+            # fields from an earlier event make a later result look complete.
+            pending = dict(pending)
+            continue
+        if status in TERMINAL_TEST_CODES:
+            if pending.get("class") and pending.get("test"):
+                record = dict(pending)
+                record["status_code"] = status
+                records.append(record)
             pending = {}
-        elif status != "1":
+        else:
+            # Preserve unexpected terminal events as non-passing evidence so
+            # they cannot be silently ignored beside a nominal pass.
+            if pending.get("test"):
+                record = dict(pending)
+                record["status_code"] = status
+                records.append(record)
             pending = {}
     return records
 
 
+def _runner_end_codes(output: str) -> list[str]:
+    """Return terminal codes; a successful invocation ends with "INSTRUMENTATION_CODE: -1"."""
+    return re.findall(r"^\s*INSTRUMENTATION_CODE:\s*(-?\d+)\s*$", output, re.MULTILINE)
+
+
+def _has_runner_failure_marker(output: str) -> bool:
+    return any(
+        re.match(r"^\s*INSTRUMENTATION_(?:FAILED|ABORTED):", line)
+        for line in output.splitlines()
+    )
+
+
 def write_junit_report(path: Path, selector: str, output: str, process_ok: bool, elapsed: float) -> bool:
-    expected_class, expected_method = selector.rsplit("#", 1)
+    if selector.count("#") != 1:
+        raise ValueError("selector must contain exactly one '#' between class and method")
+    expected_class, expected_method = selector.split("#", 1)
     records = parse_status_events(output)
-    matching = [
-        record for record in records
-        if record.get("class") == expected_class and record.get("test") == expected_method
-    ]
-    valid_runner_end = "INSTRUMENTATION_CODE: -1" in output
-    one_result = len(matching) == 1
-    result_code = matching[0].get("status_code") if one_result else None
-    passed = process_ok and valid_runner_end and one_result and result_code == "0"
-    test_failed = one_result and result_code == "-2"
-    test_skipped = one_result and result_code in {"-3", "-4"}
+    runner_end_codes = _runner_end_codes(output)
+    runner_end_ok = runner_end_codes == ["-1"] and not _has_runner_failure_marker(output)
+    exact_single_result = (
+        len(records) == 1
+        and records[0].get("class") == expected_class
+        and records[0].get("test") == expected_method
+    )
+    result_code = records[0].get("status_code") if exact_single_result else None
+    passed = process_ok and runner_end_ok and exact_single_result and result_code == "0"
+    test_failed = exact_single_result and result_code == "-2"
+    test_skipped = exact_single_result and result_code in {"-3", "-4"}
 
     suite = ET.Element(
         "testsuite",
@@ -68,10 +96,12 @@ def write_junit_report(path: Path, selector: str, output: str, process_ok: bool,
         {"classname": expected_class, "name": expected_method, "time": f"{max(0.0, elapsed):.3f}"},
     )
     if not passed:
-        status = result_code or "missing"
+        status = result_code or "missing-or-ambiguous"
         detail = (
             f"Direct instrumentation did not produce exactly one passing result for {selector}; "
-            f"process_ok={process_ok}, runner_end={valid_runner_end}, status_code={status}.\n\n"
+            f"process_ok={process_ok}, runner_end_codes={runner_end_codes!r}, "
+            f"runner_failure_marker={_has_runner_failure_marker(output)}, "
+            f"collected_results={len(records)}, status_code={status}.\n\n"
             f"{output[-12000:]}"
         )
         if test_failed:
@@ -85,6 +115,48 @@ def write_junit_report(path: Path, selector: str, output: str, process_ok: bool,
     return passed
 
 
+def _text(value: str | bytes | None) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
+def _combine_streams(stdout: str | bytes | None, stderr: str | bytes | None) -> str:
+    out = _text(stdout)
+    err = _text(stderr)
+    if out and err:
+        return f"{out}{'' if out.endswith(chr(10)) else chr(10)}{err}"
+    return out or err
+
+
+def run_instrumentation(command: list[str], timeout: int) -> tuple[str, bool, float]:
+    """Run adb, retaining partial stdout/stderr if the command times out."""
+    started = time.monotonic()
+    try:
+        completed = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+        output = _combine_streams(completed.stdout, completed.stderr)
+        process_ok = completed.returncode == 0
+    except subprocess.TimeoutExpired as failure:
+        output = _combine_streams(failure.stdout, failure.stderr)
+        timeout_note = f"Instrumentation command timed out after {timeout} seconds."
+        output = f"{output}{'' if not output or output.endswith(chr(10)) else chr(10)}{timeout_note}"
+        process_ok = False
+    except OSError as failure:
+        output = f"Instrumentation command failed: {failure}"
+        process_ok = False
+    return output, process_ok, time.monotonic() - started
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", required=True, help="Resolved adb executable")
@@ -93,24 +165,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--phase-dir", required=True, type=Path, help="Directory for raw output and JUnit XML")
     parser.add_argument("--timeout", type=int, default=1500, help="Instrumentation timeout in seconds")
     args = parser.parse_args(argv)
-    if "#" not in args.selector:
+    if args.selector.count("#") != 1 or not all(args.selector.split("#", 1)):
         parser.error("--selector must be a fully qualified class#method")
 
     command = [
         args.adb, "-s", args.serial, "shell", "am", "instrument", "-w",
         "-e", "class", args.selector, INSTRUMENTATION,
     ]
-    started = time.monotonic()
-    process_ok = False
-    try:
-        completed = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=args.timeout, check=False)
-        output = completed.stdout + completed.stderr
-        process_ok = completed.returncode == 0
-    except (OSError, subprocess.TimeoutExpired) as failure:
-        output = f"Instrumentation command failed: {failure}"
-    elapsed = time.monotonic() - started
+    output, process_ok, elapsed = run_instrumentation(command, args.timeout)
 
     args.phase_dir.mkdir(parents=True, exist_ok=True)
+    # Always persist the complete captured output (including partial timeout
+    # output); JUnit keeps only a bounded diagnostic tail to avoid huge XML.
     raw_path = args.phase_dir / "instrumentation-output.txt"
     raw_path.write_text(output, encoding="utf-8")
     report = args.phase_dir / "TEST-process-death.xml"
