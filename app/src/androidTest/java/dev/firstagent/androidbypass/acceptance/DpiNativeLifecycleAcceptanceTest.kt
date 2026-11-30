@@ -93,6 +93,36 @@ class DpiNativeLifecycleAcceptanceTest {
     }
 
     @Test
+    fun immediateRestartAfterStopWaitsForOneShotProcessExit() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withId(R.id.start_proxy_button)).perform(click())
+            assertTrue("Initial engine must become ready", awaitSocks5Greeting("127.0.0.1", 1080))
+            val stoppedEnginePid = awaitEngineProcessId(context)
+            assertNotNull("Initial engine must run in its isolated process", stoppedEnginePid)
+
+            onView(withId(R.id.stop_proxy_button)).perform(click())
+            assertTrue("Stop callback must settle the visible state", awaitStatus(scenario, context.getString(R.string.proxy_stopped)))
+
+            // The service deliberately exits shortly after reporting STOPPED. A new START
+            // during that grace period must wait for process teardown, not hit its TERMINAL state.
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.start_proxy_button).performClick()
+            }
+            assertTrue("Immediate restart must reach SOCKS5 readiness", awaitSocks5Greeting("127.0.0.1", 1080))
+            assertTrue(
+                "Immediate restart must reattach to a ready engine process",
+                awaitStatusContains(scenario, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),
+            )
+
+            onView(withId(R.id.stop_proxy_button)).perform(click())
+            assertTrue("Final stop must settle", awaitStatus(scenario, context.getString(R.string.proxy_stopped)))
+        }
+        assertTrue("Restarted engine must eventually exit", awaitEngineProcessStopped(context))
+        assertTrue("Restarted engine must release its listener", awaitPortClosed("127.0.0.1", 1080))
+    }
+
+    @Test
     fun occupiedPortAndStartupCancellationDoNotReportRunning() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         ServerSocket(1080, 1, InetAddress.getByName("127.0.0.1")).use { occupiedPort ->

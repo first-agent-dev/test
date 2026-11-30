@@ -281,7 +281,7 @@ class PlanConsistency(unittest.TestCase):
         recovery_mutations = (ROOT / ".github" / "scripts" / "run_candidate_recovery_mutations.py").read_text(encoding="utf-8")
         full = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
         selectors = [line.strip() for line in full.splitlines() if line.strip().startswith("'dev.firstagent.androidbypass.acceptance.") and "#" in line]
-        self.assertEqual(len(selectors), 20)
+        self.assertEqual(len(selectors), 21)
         for selector in ("prepareInterruptedCandidateForProcessDeath", "restoreInterruptedCandidateAfterProcessDeath"):
             self.assertIn(selector, runner)
             self.assertIn(selector, recovery)
@@ -427,6 +427,7 @@ class PlanConsistency(unittest.TestCase):
             "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
             "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
             "DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+            "DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit",
             "DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
             "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
             "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
@@ -446,7 +447,7 @@ class PlanConsistency(unittest.TestCase):
             re.MULTILINE,
         )
         self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 20)
+        self.assertEqual(len(actual_methods), 21)
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)
@@ -569,7 +570,7 @@ class PlanConsistency(unittest.TestCase):
         diagnostic_script = (ROOT / ".github" / "scripts" / "capture_emulator_setup.py").read_text(encoding="utf-8")
         self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
         full_runner = acceptance_runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
-        self.assertEqual(full_runner.count("DpiNativeLifecycleAcceptanceTest#"), 4)
+        self.assertEqual(full_runner.count("DpiNativeLifecycleAcceptanceTest#"), 5)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("- q29-diagnostic", workflow)
         self.assertIn("android-q29-diagnostic-{0}", workflow)

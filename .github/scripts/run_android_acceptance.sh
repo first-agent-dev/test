@@ -14,6 +14,7 @@ readonly FULL_TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset'
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener'
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort'
+  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit'
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning'
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted'
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats'
@@ -60,7 +61,7 @@ case "$TEST_PROFILE" in
         selected_selectors+=("$selector")
       fi
     done
-    profile_description="FULL acceptance gate: 18 standard selectors plus two host-orchestrated process-recovery selectors."
+    profile_description="FULL acceptance gate: 19 standard selectors plus two host-orchestrated process-recovery selectors."
     ;;
   q29-diagnostic)
     selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")

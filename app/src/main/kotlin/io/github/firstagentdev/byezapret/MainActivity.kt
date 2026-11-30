@@ -768,7 +768,7 @@ class MainActivity : Activity() {
 
         if (activeArgumentsValidated) {
             validationPending = false
-            launchEngine(arguments)
+            launchEngine(arguments, requestGeneration)
             return
         }
 
@@ -784,7 +784,7 @@ class MainActivity : Activity() {
                 when (validation) {
                     is ByedpiValidatorClient.ValidationResult.Accepted -> {
                         activeArgumentsValidated = true
-                        launchEngine(arguments)
+                        launchEngine(arguments, requestGeneration)
                     }
                     is ByedpiValidatorClient.ValidationResult.Rejected -> showStartFailure(validation.reason)
                     is ByedpiValidatorClient.ValidationResult.Failed -> showStartFailure(validation.reason)
@@ -793,22 +793,37 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun launchEngine(arguments: List<String>) {
-        if (!persistRuntimeArguments(arguments)) {
-            showStartFailure("Не удалось сохранить аргументы запуска ByeDPI")
-            return
-        }
-        try {
-            engineStatusQueryId++
-            ByedpiEngineClient.start(this, arguments, engineCallback)
-            engineStartRequested = true
-            engineStatusKnown = true
-            refreshCandidateActionEnabled()
-        } catch (failure: RuntimeException) {
-            engineStartRequested = false
-            clearRuntimeArguments()
-            showStartFailure(failure.message ?: "Не удалось запросить запуск ByeDPI")
-        }
+    private fun launchEngine(arguments: List<String>, requestGeneration: Int) {
+        // A stopped engine is a one-shot process: its native globals cannot be reused.
+        // The stop callback can arrive just before the service's delayed process exit, so
+        // do not send START into that terminal service instance and lose an immediate restart.
+        waitForEngineProcessExit(
+            onExited = {
+                if (requestGeneration != startGeneration || isFinishing || isDestroyed) return@waitForEngineProcessExit
+                if (!persistRuntimeArguments(arguments)) {
+                    showStartFailure("Не удалось сохранить аргументы запуска ByeDPI")
+                    return@waitForEngineProcessExit
+                }
+                try {
+                    engineStatusQueryId++
+                    ByedpiEngineClient.start(this, arguments, engineCallback)
+                    engineStartRequested = true
+                    engineStatusKnown = true
+                    refreshCandidateActionEnabled()
+                } catch (failure: RuntimeException) {
+                    engineStartRequested = false
+                    clearRuntimeArguments()
+                    showStartFailure(failure.message ?: "Не удалось запросить запуск ByeDPI")
+                }
+            },
+            onTimeout = {
+                if (requestGeneration == startGeneration) {
+                    engineStartRequested = false
+                    clearRuntimeArguments()
+                    showStartFailure("Изолированный процесс ByeDPI не завершился перед повторным запуском")
+                }
+            },
+        )
     }
 
     private fun showStartFailure(reason: String) {

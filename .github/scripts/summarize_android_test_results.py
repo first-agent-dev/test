@@ -19,6 +19,7 @@ FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "rejectIpSetAndUnknownFlagsWithoutChangingActivePreset"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "validateInFreshProcessWithoutBindingListener"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
+    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "immediateRestartAfterStopWaitsForOneShotProcessExit"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "occupiedPortAndStartupCancellationDoNotReportRunning"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "invalidNativeArgumentsNeverReportAccepted"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
@@ -40,7 +41,7 @@ DIAGNOSTIC_EXPECTED = {
 
 def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
     if profile == "full":
-        return FULL_EXPECTED, "FULL acceptance gate: all 20 required selectors, including host-orchestrated process recovery."
+        return FULL_EXPECTED, "FULL acceptance gate: all 21 required selectors, including host-orchestrated process recovery."
     if profile == "q29-diagnostic":
         return DIAGNOSTIC_EXPECTED, (
             "NON-GATING Q29 focused diagnostic: exactly 3 selectors; not Android acceptance, "
