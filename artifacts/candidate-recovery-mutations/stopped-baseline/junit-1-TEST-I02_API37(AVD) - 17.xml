@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-30T12:58:48" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="25.667" timestamp="2026-11-30T12:58:48" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="restorePriorStateOnEveryTerminalPath" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="25.667">
+      <failure>androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
+	at androidx.test.uiautomator.UiObject2.getText(UiObject2.java:401)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.awaitText(DpiRecoveryAcceptanceTest.kt:392)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath(DpiRecoveryAcceptanceTest.kt:72)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
