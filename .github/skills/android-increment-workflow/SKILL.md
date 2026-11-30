@@ -122,7 +122,7 @@ For every source round, state the exact allowed paths before editing. Keep artif
 
 ## Windows VS Code PowerShell test workflow
 
-The user's local runner is Windows VS Code's integrated PowerShell. Give copy/paste-ready PowerShell commands, not bare Bash commands. In particular, do **not** tell the user to run `bash .github/scripts/run_i02_hev_acceptance.sh` directly unless Bash is known to be on `PATH`.
+The user's local runner is Windows VS Code's integrated PowerShell. Give copy/paste-ready PowerShell commands, not bare Bash commands. In particular, do **not** tell the user to run `bash .github/scripts/run_i02_hev_acceptance.sh` directly unless Bash is known to be on `PATH`. Command blocks must use concrete paths already provided or discovered from the user's environment—never runnable-looking `<placeholder>` paths—and should be organized as small, ordered, self-contained blocks. For multi-step device flows, wrap each block in `& { ... }`, set `$ErrorActionPreference = 'Stop'`, check `$LASTEXITCODE` immediately after every native command, and gate later phases on prior success; never install or test APKs after a failed build.
 
 ### Full local I02 gate (preferred when ready)
 

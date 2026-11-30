@@ -51,14 +51,22 @@ class DirectInstrumentationHandoffTest(unittest.TestCase):
                 self.assertEqual(case.attrib["name"], selector.split("#")[1])
 
     def test_summary_only_junit_output_is_not_accepted_as_selector_evidence(self):
-        # The previously observed Gradle/JUnit text has no exact method result
-        # or terminal instrumentation marker. A generic OK must never pass.
-        output = "DpiRecoveryAcceptanceTest:.\n\nOK (1 test)\n"
+        # am instrument without -r reformats the result as this human summary;
+        # it omits the exact method status and terminal instrumentation marker.
+        # A generic OK must never pass.
+        output = "DpiRecoveryAcceptanceTest:.\n\nTime: 15.996\n\nOK (1 test)\n"
         with tempfile.TemporaryDirectory() as temporary:
             report = Path(temporary) / "summary-only.xml"
             self.assertFalse(RUNNER.write_junit_report(report, PREP, output, True, 0.1))
             root = ET.parse(report).getroot()
             self.assertEqual(root.attrib["errors"], "1")
+
+    def test_adb_command_requests_raw_exact_selector_status_protocol(self):
+        command = RUNNER.build_instrumentation_command("adb.exe", "emulator-5554", PREP)
+        self.assertIn("-r", command)
+        self.assertEqual(command[command.index("-e") + 1 : command.index(RUNNER.INSTRUMENTATION)], ["class", PREP])
+        self.assertEqual(command[-1], RUNNER.INSTRUMENTATION)
+        self.assertLess(command.index("-w"), command.index("-r"))
 
     def test_failure_wrong_selector_and_extra_collected_test_are_not_pass(self):
         failed = runner_output(VERIFY, "-2").replace(
