@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="i02-phased-instrumentation" tests="24" failures="0" errors="1" skipped="0" time="250.306"><testcase name="mainActivityLaunchesAndShowsProductName" classname="dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest" time="3.723" />
+  <testcase name="startProxyWithImportedPresetAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="6.196" />
+    <testcase name="startProxyAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="4.186" />
+  <testcase name="rejectMalformedCliLineAndKeepLastGood" classname="dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest" time="4.815" />
+  <testcase name="importPresetAndNativeDryValidateWithoutStartingListener" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="4.733" />
+    <testcase name="rejectIpSetAndUnknownFlagsWithoutChangingActivePreset" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="8.821" />
+    <testcase name="importBoundedCommunityLineAndShowTypedGroups" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="8.153" />
+  <testcase name="readyCallbackCannotOverwriteNewerStopState" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="2.415" />
+    <testcase name="occupiedPortAndStartupCancellationDoNotReportRunning" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="8.556" />
+    <testcase name="immediateRestartAfterStopWaitsForOneShotProcessExit" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="7.969" />
+    <testcase name="engineReportsReadyAfterSocksGreetingAndStopReleasesPort" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="5.986" />
+    <testcase name="invalidNativeArgumentsNeverReportAccepted" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="0.534" />
+    <testcase name="repeatedStopAfterTerminalGetsFreshAcknowledgement" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="6.675" />
+    <testcase name="statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="4.958" />
+    <testcase name="validateInFreshProcessWithoutBindingListener" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.605" />
+  <testcase name="hevNativeBridgeLoadsPinnedRevisionAndExposesStats" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.007" />
+    <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="6.478" />
+    <testcase name="repeatedStopAfterTerminalGetsFreshAcknowledgement" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.681" />
+    <testcase name="startHevVpnExcludeTelegramAndRelayAndRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="50.444" />
+  <testcase name="manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="19.481" />
+    <testcase name="composeDomainsAndRejectUnsupportedEntries" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="7.210" />
+  <testcase name="blockNextCandidateUntilRecoveryCompletes" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="18.941" />
+    <testcase name="restorePriorStateOnEveryTerminalPath" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="48.762" />
+  <testcase classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" name="prepareInterruptedCandidateForProcessDeath" time="16.977"><error message="AndroidJUnitRunner status or selector collection error">Direct instrumentation did not produce exactly one passing result for dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath; process_ok=True, runner_end=False, status_code=missing.
+
+
+dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest:.
+
+Time: 15.276
+
+OK (1 test)
+
+
+</error></testcase></testsuite>

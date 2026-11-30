@@ -1,0 +1,45 @@
+11-30 22:06:07.552 28262 28276 I TestRunner: started: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+11-30 22:06:07.566   657  1161 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99188, packageName = null, attributionTag = null, token = android.os.Binder@fcc5f9, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 22:06:07.595 28262 28262 D ViewRootImpl: Skipping stats log for color mode
+11-30 22:06:07.613   657   816 D ConnectivityService: NetReassign [no changes] [c 1] [a 106] [i 24]
+11-30 22:06:07.620 28601 28601 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99188
+11-30 22:06:07.624   441   441 D Zygote  : Forked child process 28601
+11-30 22:06:07.643 28601 28601 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99188/pid_28601
+11-30 22:06:07.648  1016  1093 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=503 windowingMode=1 user=0 lastActiveTime=9528198] null, [id=504 windowingMode=1 user=0 lastActiveTime=9529643] null, [id=333 windowingMode=1 user=0 lastActiveTime=9530085] null]
+11-30 22:06:07.652   452 28581 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 22:06:07.666  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 22:06:07.669 28601 28601 I Zygote  : Process 28601 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+11-30 22:06:07.672 28601 28601 I alidatorService: Late-enabling -Xcheck:jni
+11-30 22:06:07.705  1113  4099 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-30 22:06:07.716  1113  4099 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-30 22:06:07.732   657   896 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+11-30 22:06:07.733   657   896 W ParceledListSlice: Element #40 is 18408 bytes.
+11-30 22:06:07.733   657   896 W ParceledListSlice: Overly large reply size: 82680
+11-30 22:06:07.733  1113 28491 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+11-30 22:06:07.733  1113 28491 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+11-30 22:06:07.755 28601 28601 I alidatorService: Using generational CollectorTypeCMC GC.
+11-30 22:06:07.755   657   685 W system_server: Long monitor contention with owner android.anim (686) at void com.android.server.wm.WindowAnimator.lambda$new$1(android.view.Choreographer$FrameData)(WindowAnimator.java:122) waiters=0 in void com.android.server.wm.SnapshotController.lambda$new$0(android.hardware.HardwareBuffer) for 102ms
+11-30 22:06:07.760 28601 28601 W alidatorService: Unexpected CPU variant for x86: x86_64.
+11-30 22:06:07.760 28601 28601 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-30 22:06:07.765  1016  1016 D RecentsView: onTaskRemoved: 503, not handling task stack changes
+11-30 22:06:07.768  1016  1016 D RecentsView: onTaskRemoved: 503, not handling task stack changes
+11-30 22:06:07.768  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 22:06:07.770   512   534 I adbd    : jdwp connection from 28601
+11-30 22:06:07.776 28601 28601 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-30 22:06:07.840 28601 28601 D CompatChangeReporter: Compat change id reported: 333566037; UID 99188; state: ENABLED
+11-30 22:06:07.859   452 28581 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 22:06:07.904 28601 28601 D nativeloader: Configuring clns-9 for other apk /data/app/~~CXvlCgdD5otQJEDXsJmzMg==/io.github.firstagentdev.byezapret-acHqfKQa156NU9YAl_VXXA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~CXvlCgdD5otQJEDXsJmzMg==/io.github.firstagentdev.byezapret-acHqfKQa156NU9YAl_VXXA==/lib/x86_64:/data/app/~~CXvlCgdD5otQJEDXsJmzMg==/io.github.firstagentdev.byezapret-acHqfKQa156NU9YAl_VXXA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+11-30 22:06:07.989   452 28581 W android.hardware.audio@7.1-impl.ranchu: consumeThread: timeout waiting for tinyalsa, error: ''
+11-30 22:06:07.990   452  3899 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 46197568
+11-30 22:06:07.990   452  3899 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: joining consumeThread
+11-30 22:06:07.993   452 28581 D android.hardware.audio@7.1-impl.ranchu: consumeThread: exiting
+11-30 22:06:08.130 28601 28601 D CompatChangeReporter: Compat change id reported: 407952621; UID 99188; state: ENABLED
+11-30 22:06:08.138 28601 28601 D CompatChangeReporter: Compat change id reported: 419020719; UID 99188; state: ENABLED
+11-30 22:06:08.150 28601 28601 D CompatChangeReporter: Compat change id reported: 458413887; UID 99188; state: ENABLED
+11-30 22:06:08.170 28601 28601 I ByedpiValidator: Starting parse-only validation with 2 arguments
+11-30 22:06:08.175 28601 28601 D CompatChangeReporter: Compat change id reported: 418924588; UID 99188; state: ENABLED
+11-30 22:06:08.185 28601 28614 I ByedpiValidator: Calling native parser
+11-30 22:06:08.228 28601 28614 D nativeloader: Load /data/app/~~CXvlCgdD5otQJEDXsJmzMg==/io.github.firstagentdev.byezapret-acHqfKQa156NU9YAl_VXXA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~CXvlCgdD5otQJEDXsJmzMg==/io.github.firstagentdev.byezapret-acHqfKQa156NU9YAl_VXXA==/base.apk!classes3.dex): ok
+11-30 22:06:08.230 28601 28614 I ByedpiValidator: Native validation returned status=-1 failure=false; response=2
+11-30 22:06:08.231 28601 28601 I ByedpiValidator: ResultReceiver send returned for response=2
+11-30 22:06:08.235 28262 28276 I TestRunner: finished: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
