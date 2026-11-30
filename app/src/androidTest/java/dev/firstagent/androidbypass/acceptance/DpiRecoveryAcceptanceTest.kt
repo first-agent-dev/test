@@ -19,6 +19,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.MainActivity
@@ -388,11 +389,16 @@ class DpiRecoveryAcceptanceTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val deadline = System.nanoTime() + timeoutMs * 1_000_000L
         while (System.nanoTime() < deadline) {
-            if (device.findObjects(By.pkg("io.github.firstagentdev.byezapret")).any { node ->
-                    node.text?.contains(expected, ignoreCase = true) == true ||
-                        node.contentDescription?.contains(expected, ignoreCase = true) == true
-                }
-            ) return true
+            try {
+                if (device.findObjects(By.pkg("io.github.firstagentdev.byezapret")).any { node ->
+                        node.text?.contains(expected, ignoreCase = true) == true ||
+                            node.contentDescription?.contains(expected, ignoreCase = true) == true
+                    }
+                ) return true
+            } catch (_: StaleObjectException) {
+                // The accessibility hierarchy may be replaced between query and text access.
+                // Re-query on the next bounded poll; unrelated failures still escape.
+            }
             Thread.sleep(50)
         }
         return false

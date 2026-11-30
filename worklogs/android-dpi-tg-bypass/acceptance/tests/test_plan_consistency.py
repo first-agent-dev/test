@@ -503,6 +503,15 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("STOPPED_RUNTIME_ORACLE", recovery_mutations)
         self.assertIn("Stopped-baseline recovery must clear the candidate runtime marker", recovery)
         self.assertIn("stopped-runtime-marker-omitted", recovery_mutations)
+        await_text = recovery.split("private fun awaitText", 1)[1].split("private fun awaitLastGoodArgvChange", 1)[0]
+        self.assertIn("import androidx.test.uiautomator.StaleObjectException", recovery)
+        self.assertIn("while (System.nanoTime() < deadline)", await_text)
+        self.assertIn("catch (_: StaleObjectException)", await_text)
+        self.assertIn("Thread.sleep(50)", await_text)
+        self.assertNotIn("catch (_: Exception)", await_text,
+                         "transient stale-node retry must not hide unrelated test failures")
+        self.assertLess(await_text.index("try {"), await_text.index("device.findObjects"))
+        self.assertLess(await_text.index("device.findObjects"), await_text.index("catch (_: StaleObjectException)"))
         retry_check = recovery.split("private fun assertRetryRecoveryActionAvailable()", 1)[1].split(
             "private fun awaitText", 1
         )[0]
