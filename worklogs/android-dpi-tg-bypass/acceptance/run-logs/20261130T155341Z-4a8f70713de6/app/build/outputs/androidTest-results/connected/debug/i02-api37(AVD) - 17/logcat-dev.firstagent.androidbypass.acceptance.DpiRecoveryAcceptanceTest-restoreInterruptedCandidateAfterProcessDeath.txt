@@ -1,0 +1,342 @@
+11-30 19:53:26.767 13362 13376 I TestRunner: started: restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest)
+11-30 19:53:26.788 13362 13376 D CompatChangeReporter: Compat change id reported: 418924588; UID 10272; state: ENABLED
+11-30 19:53:26.805 13362 13376 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+11-30 19:53:26.834   657   980 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10272, packageName = null, attributionTag = null, token = android.os.Binder@fcc5f9, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 19:53:26.841  1016  1016 D RecentsView: onTaskDisplayChanged: 408, new displayId = 0
+11-30 19:53:26.857   914  1100 D SplashScreenView: Build android.window.SplashScreenView{98be36b V.E...... ......ID 0,0-0,0}
+11-30 19:53:26.857   914  1100 D SplashScreenView: Icon: view: null drawable: null size: 0
+11-30 19:53:26.857   914  1100 D SplashScreenView: Branding: view: android.view.View{f9c9ec8 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+11-30 19:53:26.862   657   980 W InputChannel-JNI: Channel already disposed.
+11-30 19:53:26.870   914   963 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-30 19:53:26.878   914  1097 I Surface : Creating surface for consumer unnamed-914-83 with slotExpansion=1 for 64 slots
+11-30 19:53:26.882   914  1097 I Surface : Creating surface for consumer VRI[byezapret]#83(BLAST Consumer)83 with slotExpansion=1 for 64 slots
+11-30 19:53:26.920  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 19:53:26.974 13362 13362 D DesktopExperienceFlags: Toggle override initialized to: false
+11-30 19:53:27.034   504   544 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-30 19:53:27.040 13362 13379 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+11-30 19:53:27.041 13362 13379 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+11-30 19:53:27.089 13362 13379 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+11-30 19:53:27.102  1016  1016 D b/417220811: Current thumbnail: android.graphics.Bitmap@13186b1, replacing with android.graphics.Bitmap@38ebac0
+11-30 19:53:27.102  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 19:53:27.102  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 19:53:27.106 13362 13362 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@14de74f in: PRE_ON_CREATE
+11-30 19:53:27.106 13362 13362 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+11-30 19:53:27.117  1016  1093 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=9 windowingMode=0 user=0 lastActiveTime=38099] null, [id=333 windowingMode=1 user=0 lastActiveTime=1569498] null, [id=408 windowingMode=1 user=0 lastActiveTime=1569535] null]
+11-30 19:53:27.121  1016  1016 D TaskThumbnailView: [TaskThumbnailView@be51870] taskId: 333 - uiState changed from: SnapshotSplash(snapshot=Snapshot(bitmap=android.graphics.Bitmap@13186b1, thumbnailRotation=0, backgroundColor=-1118730), splash=com.android.launcher3.icons.FastBitmapDrawable@2c138ee) to: SnapshotSplash(snapshot=Snapshot(bitmap=android.graphics.Bitmap@38ebac0, thumbnailRotation=0, backgroundColor=-1118730), splash=com.android.launcher3.icons.FastBitmapDrawable@2c138ee)
+11-30 19:53:27.134  1113  1113 D VRI[Settings$VpnSettingsActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-30 19:53:27.136 13362 13379 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-30 19:53:27.138 13362 13379 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-30 19:53:27.180   657   887 I Surface : Creating surface for consumer unnamed-657-115 with slotExpansion=1 for 64 slots
+11-30 19:53:27.180   657   887 I Surface : Creating surface for consumer ImageReader-256x512f1m1-657-115 with slotExpansion=1 for 64 slots
+11-30 19:53:27.181   657   887 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-30 19:53:27.243   657   887 E ConsumerBase: [ImageReader-256x512f1m1-657-115] abandonLocked: ConsumerBase is abandoned!
+11-30 19:53:27.407 13362 13362 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@14de74f in: CREATED
+11-30 19:53:27.408 13362 13362 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@14de74f
+11-30 19:53:27.409 13362 13362 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@14de74f in: STARTED
+11-30 19:53:27.410 13362 13362 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@14de74f
+11-30 19:53:27.418 13362 13362 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@14de74f in: RESUMED
+11-30 19:53:27.419 13362 13362 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@14de74f
+11-30 19:53:27.429 13362 13362 W HWUI    : Unknown dataspace 0
+11-30 19:53:27.454 13362 13385 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+11-30 19:53:27.454   657  3123 W InputChannel-JNI: Channel already disposed.
+11-30 19:53:27.461 13362 13362 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@d5fdafa
+11-30 19:53:27.462 13362 13362 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): io.github.firstagentdev.byezapret.MainActivity$$ExternalSyntheticLambda31@1b4b08
+11-30 19:53:27.473 13362 13362 D AutofillManager: view not autofillable - has multiline input type
+11-30 19:53:27.474 13362 13362 D AutofillManager: view not autofillable - has multiline input type
+11-30 19:53:27.477 13362 13362 D VRI[MainActivity]: WindowInsets changed: 320x640 statusBars:[0,24,0,0] mandatorySystemGestures:[0,24,0,0] 
+11-30 19:53:27.478 13362 13362 I HWUI    : Using FreeType backend (prop=Auto)
+11-30 19:53:27.493   504   598 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10272 pid=13362
+11-30 19:53:27.493   504   598 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10272 => denied (294 us)
+11-30 19:53:27.493   504   598 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10272 pid=13362
+11-30 19:53:27.493   504   598 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10272 => denied (74 us)
+11-30 19:53:27.493   504   598 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10272 pid=13362
+11-30 19:53:27.493   504   598 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10272 => denied (56 us)
+11-30 19:53:27.493   504   598 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10272 pid=13362
+11-30 19:53:27.493   504   598 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10272 => denied (108 us)
+11-30 19:53:27.500 13362 13362 I Surface : Creating surface for consumer unnamed-13362-0 with slotExpansion=1 for 64 slots
+11-30 19:53:27.501 13362 13362 I Surface : Creating surface for consumer VRI[MainActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+11-30 19:53:27.634   657  3123 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10272 pid=0
+11-30 19:53:27.634   657  3123 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10272 => denied (668 us)
+11-30 19:53:27.635   657  3123 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10272 pid=0
+11-30 19:53:27.635   657  3123 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10272 => denied (35 us)
+11-30 19:53:27.635   657  3123 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10272 pid=0
+11-30 19:53:27.635   657  3123 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10272 => denied (23 us)
+11-30 19:53:27.635   657  3123 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10272 pid=0
+11-30 19:53:27.635   657  3123 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10272 => denied (20 us)
+11-30 19:53:27.651   657   682 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret/.MainActivity for user 0: +820ms
+11-30 19:53:27.697   439   479 I netd    : tetherGetStats() -> {[]} <0.40ms>
+11-30 19:53:27.807   657  3123 W InputChannel-JNI: Channel already disposed.
+11-30 19:53:27.808  1294  1294 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+11-30 19:53:27.810  1294  1294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+11-30 19:53:27.811  1294  1294 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+11-30 19:53:27.811  1294  1294 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+11-30 19:53:27.812  1294  1294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+11-30 19:53:27.916 13362 13376 I Tracing : Tracer added: class androidx.test.platform.tracing.AndroidXTracer
+11-30 19:53:27.953 13362 13362 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300"}' assertion on view view.getId() is <2130771975/io.github.firstagentdev.byezapret:id/candidate_window_seconds>
+11-30 19:53:27.988 13362 13376 I UiAutomation: Initialized for user 0 on display 0
+11-30 19:53:27.998   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:27.998 13362 13390 V UiAutomation: Init UiAutomation@7ea8b41[id=18, displayId=0, flags=0]
+11-30 19:53:27.999   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.000   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.000   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.001   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.001   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.002   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.003   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.003   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.004   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.006   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.006   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.006   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.006   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.011   657   657 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+11-30 19:53:28.012  1385  2063 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+11-30 19:53:28.019  1385  1592 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+11-30 19:53:28.019  1385  1592 I AiAiEcho: EchoTargets: 
+11-30 19:53:28.019  1385  1592 I AiAiEcho: Filtered by AiAi flag check: 
+11-30 19:53:28.019  1385  1592 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+11-30 19:53:28.019  1385  1592 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-30 19:53:28.019  1385  1592 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+11-30 19:53:28.019  1385  1592 I AiAiEcho: EchoTargets: 
+11-30 19:53:28.019  1385  1592 I AiAiEcho: Filtered by AiAi flag check: 
+11-30 19:53:28.019  1385  1592 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+11-30 19:53:28.019  1385  1592 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-30 19:53:28.019  1385  1592 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+11-30 19:53:28.019  1385  1592 I AiAiEcho: EchoTargets: 
+11-30 19:53:28.019  1385  1592 I AiAiEcho: Filtered by AiAi flag check: 
+11-30 19:53:28.019  1385  1592 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+11-30 19:53:28.033  1385  1592 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-30 19:53:28.033  1385  1592 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+11-30 19:53:28.037  1385  1592 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface ambientcue with targets# 0 (types=[])
+11-30 19:53:28.037  1385  1592 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+11-30 19:53:28.038   914  1121 I AmbientCueRepository: Receiving SmartSpace targets # 0
+11-30 19:53:28.040 13362 13362 D DeviceCapture: Found 1 global views to redraw
+11-30 19:53:28.060 13362 13362 I forceRedraw: FrameCommitCallback complete
+11-30 19:53:28.105   657   806 D WifiClientModeImpl[24342:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=2 freq=2437 RxLinkSpeed=2
+11-30 19:53:28.105   657   806 D WifiDataStall: tx tput in kbps: 37000
+11-30 19:53:28.105   657   806 D WifiDataStall: rx tput in kbps: 37000
+11-30 19:53:28.105   657   806 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+11-30 19:53:28.105   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-30 19:53:28.105   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-30 19:53:28.105   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-30 19:53:28.105   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-30 19:53:28.105   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-30 19:53:28.105   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-30 19:53:28.105   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+11-30 19:53:28.105   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+11-30 19:53:28.115   657   806 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+11-30 19:53:28.120   657   806 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 2Mbps, Tx Link speed: 2Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+11-30 19:53:28.120   657   806 D WifiScoreCard: txRate: 1 txSpeed: 2
+11-30 19:53:28.120   657   806 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+11-30 19:53:28.120   657   806 D WifiClientModeImpl[24342:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 2 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=2 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3018] from screen [on:0 period:757678392] score=100
+11-30 19:53:28.210   504   544 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-30 19:53:28.210   504   544 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-30 19:53:28.253 13362 13362 I DeviceCapture: got bitmap, returning
+11-30 19:53:28.255 13362 13376 D FileTestStorage: openOutputFile from /sdcard/Android/media/io.github.firstagentdev.byezapret/additional_test_output/view-op-error-1.png
+11-30 19:53:28.269  1336  3061 V MediaProvider: calling app has PERMISSION_READ_IMAGES? false
+11-30 19:53:28.273  1336  3061 W MediaProvider: Forgot to handle a top level directory in getContentUriForFile?
+11-30 19:53:28.277  1336  3061 D CompatChangeReporter: Compat change id reported: 461429441; UID 10219; state: ENABLED
+11-30 19:53:28.280  1336  3061 W MediaProvider: isAppCloneUserPair for user 0: false
+11-30 19:53:28.282  1336  3061 W MediaProvider: isAppCloneUserPair for user 0: false
+11-30 19:53:28.286  1336  3061 W MediaProvider: isAppCloneUserPair for user 0: false
+11-30 19:53:28.306  1200  2274 I UriTaskContentObserver: Throttling content uri change event for content://media/external/file/35 [CONTEXT service_id=218 ]
+11-30 19:53:28.314  1336  1415 D DatabaseBackupAndRecovery: xattr set to 100 for key:user.nextownerid on path: /data/media/0/.transforms/recovery/leveldb-ownership.
+11-30 19:53:28.314  1336  1415 D DatabaseBackupAndRecovery: Updated next owner id to: 100
+11-30 19:53:28.315  1336  1415 V DatabaseBackupAndRecovery: Created relation b/w 50 and io.github.firstagentdev.byezapret::0
+11-30 19:53:28.317  1200  2274 I UriTaskContentObserver: Throttling content uri change event for content://media/external/file/36 [CONTEXT service_id=218 ]
+11-30 19:53:28.325   657  1488 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10272, packageName = null, attributionTag = null, token = android.os.Binder@fcc5f9, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 19:53:28.330  1336  1415 V DatabaseBackupAndRecovery: Got backed up next generation number 1001 for volume external_primary
+11-30 19:53:28.340   441   441 D Zygote  : Forked child process 13392
+11-30 19:53:28.345   657  1488 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10273, packageName = null, attributionTag = null, token = android.os.Binder@fcc5f9, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 19:53:28.348 13392 13392 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10272/pid_13392
+11-30 19:53:28.373   657   685 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10273, packageName = null, attributionTag = null, token = android.os.Binder@fcc5f9, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+11-30 19:53:28.373 13392 13392 I Zygote  : Process 13392 created for io.github.firstagentdev.byezapret:engine
+11-30 19:53:28.374 13392 13392 I yezapret:engine: Late-enabling -Xcheck:jni
+11-30 19:53:28.384 13362 13362 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@14de74f in: PAUSED
+11-30 19:53:28.389   441   441 D Zygote  : Forked child process 13393
+11-30 19:53:28.394 13393 13393 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10273
+11-30 19:53:28.396 13393 13393 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10273/pid_13393
+11-30 19:53:28.398 13362 13362 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@14de74f
+11-30 19:53:28.403 13393 13393 I Zygote  : Process 13393 created for io.github.firstagentdev.byezapret.test
+11-30 19:53:28.405 13393 13393 I .byezapret.test: Late-enabling -Xcheck:jni
+11-30 19:53:28.406   914  1100 D SplashScreenView: Build android.window.SplashScreenView{a20ee96 V.E...... ......ID 0,0-0,0}
+11-30 19:53:28.406   914  1100 D SplashScreenView: Icon: view: null drawable: null size: 0
+11-30 19:53:28.406   914  1100 D SplashScreenView: Branding: view: android.view.View{6bb7a17 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+11-30 19:53:28.387   914   963 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-30 19:53:28.420  1016  1016 D RecentsView: onTaskDisplayChanged: 409, new displayId = 0
+11-30 19:53:28.425 13392 13392 I yezapret:engine: Using generational CollectorTypeCMC GC.
+11-30 19:53:28.426 13392 13392 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+11-30 19:53:28.426 13392 13392 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-30 19:53:28.431   512   534 I adbd    : jdwp connection from 13392
+11-30 19:53:28.433 13393 13393 I .byezapret.test: Using generational CollectorTypeCMC GC.
+11-30 19:53:28.435 13393 13393 W .byezapret.test: Unexpected CPU variant for x86: x86_64.
+11-30 19:53:28.435 13393 13393 W .byezapret.test: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-30 19:53:28.436   657  1575 W InputChannel-JNI: Channel already disposed.
+11-30 19:53:28.441   512   534 I adbd    : jdwp connection from 13393
+11-30 19:53:28.453 13393 13393 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-30 19:53:28.468   914  1097 I Surface : Creating surface for consumer unnamed-914-84 with slotExpansion=1 for 64 slots
+11-30 19:53:28.476   914  1097 I Surface : Creating surface for consumer VRI[test]#84(BLAST Consumer)84 with slotExpansion=1 for 64 slots
+11-30 19:53:28.502  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 19:53:28.503 13392 13392 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-30 19:53:28.556  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 19:53:28.594   504   544 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+11-30 19:53:28.596  1016  1093 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=333 windowingMode=1 user=0 lastActiveTime=1569498] null, [id=408 windowingMode=1 user=0 lastActiveTime=1570999] null, [id=409 windowingMode=1 user=0 lastActiveTime=1571010] null]
+11-30 19:53:28.643 13362 13362 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-30 19:53:28.670  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 19:53:28.729   657   887 I Surface : Creating surface for consumer unnamed-657-116 with slotExpansion=1 for 64 slots
+11-30 19:53:28.729   657   887 I Surface : Creating surface for consumer ImageReader-256x512f1m1-657-116 with slotExpansion=1 for 64 slots
+11-30 19:53:28.730   657   887 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+11-30 19:53:28.734 13393 13393 D CompatChangeReporter: Compat change id reported: 333566037; UID 10273; state: ENABLED
+11-30 19:53:28.737 13392 13392 D CompatChangeReporter: Compat change id reported: 333566037; UID 10272; state: ENABLED
+11-30 19:53:28.805 13393 13393 D nativeloader: Configuring clns-9 for other apk /data/app/~~RtKOuC4-rGVlkqqCKxGNKg==/io.github.firstagentdev.byezapret.test-pedcBHXjO0PMzpslh5Hizg==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~RtKOuC4-rGVlkqqCKxGNKg==/io.github.firstagentdev.byezapret.test-pedcBHXjO0PMzpslh5Hizg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret.test
+11-30 19:53:28.816 13392 13392 D nativeloader: Configuring clns-9 for other apk /data/app/~~JGE5o4Q5ZKOyJ7xKBJ67oA==/io.github.firstagentdev.byezapret-_G7pp1kjw77YS3SOw0XQbg==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~JGE5o4Q5ZKOyJ7xKBJ67oA==/io.github.firstagentdev.byezapret-_G7pp1kjw77YS3SOw0XQbg==/lib/x86_64:/data/app/~~JGE5o4Q5ZKOyJ7xKBJ67oA==/io.github.firstagentdev.byezapret-_G7pp1kjw77YS3SOw0XQbg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+11-30 19:53:28.832 13393 13393 V GraphicsEnvironment: Currently set values for:
+11-30 19:53:28.833 13393 13393 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-30 19:53:28.833 13393 13393 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-30 19:53:28.834 13393 13393 V GraphicsEnvironment: io.github.firstagentdev.byezapret.test is not listed in per-application setting
+11-30 19:53:28.835 13393 13393 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+11-30 19:53:28.836 13393 13393 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-30 19:53:28.836  1200 12825 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 1571 [CONTEXT service_id=218 ]
+11-30 19:53:28.842   657   887 E ConsumerBase: [ImageReader-256x512f1m1-657-116] abandonLocked: ConsumerBase is abandoned!
+11-30 19:53:28.846 13393 13393 D CompatChangeReporter: Compat change id reported: 407952621; UID 10273; state: ENABLED
+11-30 19:53:28.848 13393 13393 D CompatChangeReporter: Compat change id reported: 419020719; UID 10273; state: ENABLED
+11-30 19:53:28.852 13392 13392 V GraphicsEnvironment: Currently set values for:
+11-30 19:53:28.852 13392 13392 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-30 19:53:28.852 13392 13392 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-30 19:53:28.852 13392 13392 V GraphicsEnvironment: io.github.firstagentdev.byezapret is not listed in per-application setting
+11-30 19:53:28.853 13392 13392 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+11-30 19:53:28.860 13393 13393 D CompatChangeReporter: Compat change id reported: 458413887; UID 10273; state: ENABLED
+11-30 19:53:28.871 13392 13392 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-30 19:53:28.894 13392 13392 D CompatChangeReporter: Compat change id reported: 407952621; UID 10272; state: ENABLED
+11-30 19:53:28.894 13392 13392 D CompatChangeReporter: Compat change id reported: 419020719; UID 10272; state: ENABLED
+11-30 19:53:28.894  1200 13323 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 201 uptime_millis: 201 exec_start_elapsed_seconds: 1571 [CONTEXT service_id=218 ]
+11-30 19:53:28.902 13392 13392 D CompatChangeReporter: Compat change id reported: 458413887; UID 10272; state: ENABLED
+11-30 19:53:28.933 13392 13392 I ByedpiEngine: Stop command received in state IDLE
+11-30 19:53:28.974 13393 13419 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+11-30 19:53:28.993 13393 13419 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+11-30 19:53:28.996 13393 13419 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+11-30 19:53:29.016 13393 13393 D CompatChangeReporter: Compat change id reported: 418924588; UID 10273; state: ENABLED
+11-30 19:53:29.038 13393 13419 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-30 19:53:29.049 13393 13419 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-30 19:53:29.053 13393 13393 W HWUI    : Unknown dataspace 0
+11-30 19:53:29.054 13393 13424 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+11-30 19:53:29.132  2038  2045 W .apps.wellbeing: Suspending all threads took: 12.430ms
+11-30 19:53:29.187   657  1488 W InputChannel-JNI: Channel already disposed.
+11-30 19:53:29.220 13392 13392 I Process : Sending signal. PID: 13392 SIG: 9
+11-30 19:53:29.240   512   512 I adbd    : Remote process closed the socket (on MSG_PEEK)
+11-30 19:53:29.240   657   693 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10272/pid_13392
+11-30 19:53:29.242   441   441 I Zygote  : Process 13392 exited due to signal 9 (Killed)
+11-30 19:53:29.246   914   963 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+11-30 19:53:29.253 13393 13393 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@d409f03
+11-30 19:53:29.256 13393 13393 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 320x640 statusBars:[0,24,0,0] mandatorySystemGestures:[0,24,0,0] 
+11-30 19:53:29.263   504   537 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10273 pid=13393
+11-30 19:53:29.263   504   537 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10273 => denied (976 us)
+11-30 19:53:29.263   504   537 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10273 pid=13393
+11-30 19:53:29.263   504   537 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10273 => denied (74 us)
+11-30 19:53:29.263   504   537 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10273 pid=13393
+11-30 19:53:29.263   504   537 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10273 => denied (263 us)
+11-30 19:53:29.263   504   537 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10273 pid=13393
+11-30 19:53:29.263   504   537 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10273 => denied (62 us)
+11-30 19:53:29.271 13393 13393 I Surface : Creating surface for consumer unnamed-13393-0 with slotExpansion=1 for 64 slots
+11-30 19:53:29.283 13393 13393 I Surface : Creating surface for consumer VRI[InstrumentationActivityInvoker$EmptyActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+11-30 19:53:29.374   657   731 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10273 pid=0
+11-30 19:53:29.374   657   731 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10273 => denied (94 us)
+11-30 19:53:29.374   657   731 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10273 pid=0
+11-30 19:53:29.374   657   731 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10273 => denied (25 us)
+11-30 19:53:29.374   657   731 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10273 pid=0
+11-30 19:53:29.374   657   731 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10273 => denied (20 us)
+11-30 19:53:29.374   657   731 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10273 pid=0
+11-30 19:53:29.374   657   731 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10273 => denied (21 us)
+11-30 19:53:29.392  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 19:53:29.395  1113  1113 W PartnerConfigHelper: Method isSuwUseModalDialogEnabled is unknown
+11-30 19:53:29.412  1113  1113 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+11-30 19:53:29.416  1113 12939 D SettingsActivity: No enabled state changed, skipping updateCategory call
+11-30 19:53:29.420   657   816 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 1]
+11-30 19:53:29.449  1113  1113 I Surface : Creating surface for consumer unnamed-1113-44 with slotExpansion=1 for 64 slots
+11-30 19:53:29.449  1113  1113 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#44(BLAST Consumer)44 with slotExpansion=1 for 64 slots
+11-30 19:53:29.487  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+11-30 19:53:29.490   657  1488 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+11-30 19:53:29.490   657  1488 W ParceledListSlice: Element #40 is 18408 bytes.
+11-30 19:53:29.490   657  1488 W ParceledListSlice: Overly large reply size: 82680
+11-30 19:53:29.526  1113 12939 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+11-30 19:53:29.526  1113 12939 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+11-30 19:53:29.528  1016  1093 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=408 windowingMode=1 user=0 lastActiveTime=1570999] null, [id=409 windowingMode=1 user=0 lastActiveTime=1571892] null, [id=333 windowingMode=1 user=0 lastActiveTime=1572025] null]
+11-30 19:53:29.538 13362 13362 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@14de74f in: STOPPED
+11-30 19:53:29.540 13362 13362 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@14de74f
+11-30 19:53:29.543 13362 13362 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@d5fdafa
+11-30 19:53:29.546 13362 13362 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-30 19:53:29.546 13362 13362 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@14de74f in: DESTROYED
+11-30 19:53:29.547 13362 13362 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+11-30 19:53:29.548 13362 13362 D AutofillManager: view not autofillable - has multiline input type
+11-30 19:53:29.551 13362 13376 E TestRunner: failed: restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest)
+11-30 19:53:29.554 13362 13376 E TestRunner: ----- begin exception -----
+11-30 19:53:29.554 13362 13376 E TestRunner: androidx.test.espresso.base.AssertionErrorHandler$AssertionFailedWithCauseError: 'an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300"' doesn't match the selected view.
+11-30 19:53:29.554 13362 13376 E TestRunner: Expected: an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300"
+11-30 19:53:29.554 13362 13376 E TestRunner:      Got: view.getText() was "20" transformed text was "20"
+11-30 19:53:29.554 13362 13376 E TestRunner: View Details: EditText{id=2130771975, res-name=candidate_window_seconds, visibility=VISIBLE, width=0, height=0, has-focus=false, has-focusable=true, has-window-focus=true, is-clickable=true, is-enabled=true, is-focused=false, is-focusable=true, is-layout-requested=true, is-selected=false, layout-params=android.widget.LinearLayout$LayoutParams@YYYYYY, tag=null, root-is-layout-requested=false, has-input-connection=true, editor-info=[inputType=0x200002 imeOptions=0x6 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialToolType=0 initialCapsMode=0x0 hintText=null label=null packageName=null autofillId=null fieldId=0 fieldName=null extras=Bundle[{androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true}] hintLocales=null supportedHandwritingGestureTypes=SELECT|SELECT_RANGE|INSERT|DELETE|DELETE_RANGE|REMOVE_SPACE|JOIN_OR_SPLIT supportedHandwritingGesturePreviewTypes=SELECT|SELECT_RANGE|DELETE|DELETE_RANGE isStylusHandwritingEnabled=true writingToolsEnabled=false contentMimeTypes=null ], x=0.0, y=0.0, text=20, input-type=2, ime-target=false, has-links=false}
+11-30 19:53:29.554 13362 13376 E TestRunner: 
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at java.lang.Thread.getStackTrace(Thread.java:2852)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at androidx.test.espresso.base.AssertionErrorHandler.handleSafely(AssertionErrorHandler.java:35)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at androidx.test.espresso.base.AssertionErrorHandler.handleSafely(AssertionErrorHandler.java:26)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:387)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at androidx.test.espresso.ViewInteraction.check(ViewInteraction.java:366)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restoreInterruptedCandidateAfterProcessDeath(DpiRecoveryAcceptanceTest.kt:199)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:128)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:27)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+11-30 19:53:29.554 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+11-30 19:53:29.561 13362 13376 E TestRunner: Caused by: junit.framework.AssertionFailedError: 'an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300"' doesn't match the selected view.
+11-30 19:53:29.561 13362 13376 E TestRunner: Expected: an instance of android.widget.TextView and view.getText() with or without transformation to match: is "300"
+11-30 19:53:29.561 13362 13376 E TestRunner:      Got: view.getText() was "20" transformed text was "20"
+11-30 19:53:29.561 13362 13376 E TestRunner: View Details: EditText{id=2130771975, res-name=candidate_window_seconds, visibility=VISIBLE, width=0, height=0, has-focus=false, has-focusable=true, has-window-focus=true, is-clickable=true, is-enabled=true, is-focused=false, is-focusable=true, is-layout-requested=true, is-selected=false, layout-params=android.widget.LinearLayout$LayoutParams@YYYYYY, tag=null, root-is-layout-requested=false, has-input-connection=true, editor-info=[inputType=0x200002 imeOptions=0x6 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialToolType=0 initialCapsMode=0x0 hintText=null label=null packageName=null autofillId=null fieldId=0 fieldName=null extras=Bundle[{androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true}] hintLocales=null supportedHandwritingGestureTypes=SELECT|SELECT_RANGE|INSERT|DELETE|DELETE_RANGE|REMOVE_SPACE|JOIN_OR_SPLIT supportedHandwritingGesturePreviewTypes=SELECT|SELECT_RANGE|DELETE|DELETE_RANGE isStylusHandwritingEnabled=true writingToolsEnabled=false contentMimeTypes=null ], x=0.0, y=0.0, text=20, input-type=2, ime-target=false, has-links=false}
+11-30 19:53:29.561 13362 13376 E TestRunner: 
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at androidx.test.espresso.matcher.ViewMatchers.assertThat(ViewMatchers.java:620)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at androidx.test.espresso.assertion.ViewAssertions$MatchesViewAssertion.check(ViewAssertions.java:97)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at androidx.test.espresso.ViewInteraction$SingleExecutionViewAssertion.check(ViewInteraction.java:488)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at androidx.test.espresso.ViewInteraction$2.call(ViewInteraction.java:346)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at androidx.test.espresso.ViewInteraction$2.call(ViewInteraction.java:319)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at android.os.Handler.handleCallback(Handler.java:1095)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at android.os.Handler.dispatchMessageImpl(Handler.java:135)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at android.os.Handler.dispatchMessage(Handler.java:125)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at android.os.Looper.loopOnce(Looper.java:296)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at android.os.Looper.loop(Looper.java:397)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at android.app.ActivityThread.main(ActivityThread.java:9523)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+11-30 19:53:29.561 13362 13376 E TestRunner: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+11-30 19:53:29.561 13362 13376 E TestRunner: ----- end exception -----
+11-30 19:53:29.580 13362 13362 D AutofillManager: view not autofillable - has multiline input type
+11-30 19:53:29.582 13362 13376 I TestRunner: finished: restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest)
