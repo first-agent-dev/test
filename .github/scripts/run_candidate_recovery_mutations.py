@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prove the candidate journal producer and real UI caller edge with exact Android assertions."""
+"""Prove candidate journaling, stopped-baseline recovery, and real UI edges with exact Android assertions."""
 from __future__ import annotations
 
 import argparse
@@ -10,15 +10,23 @@ import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import android_target_state
 from typing import Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTIVITY = Path("app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt")
+STOPPED_SELECTOR_METHOD = "restorePriorStateOnEveryTerminalPath"
+STOPPED_RUNTIME_ANCHOR = b"val restoredArguments = if (recoveryWasRunning) recoveryArguments else emptyList()"
+STOPPED_RUNTIME_BYPASS = b"val restoredArguments = recoveryArguments"
+STOPPED_RUNTIME_ORACLE = "Stopped-baseline recovery must clear the candidate runtime marker"
 RESULTS = Path("app/build/outputs/androidTest-results/connected")
 ARTIFACTS = Path("artifacts/candidate-recovery-mutations")
 SELECTOR_CLASS = "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest"
 SELECTOR_METHOD = "prepareInterruptedCandidateForProcessDeath"
 SELECTOR = f"{SELECTOR_CLASS}#{SELECTOR_METHOD}"
+STOPPED_SELECTOR = f"{SELECTOR_CLASS}#{STOPPED_SELECTOR_METHOD}"
 PACKAGE = "io.github.firstagentdev.byezapret"
 
 JOURNAL_PRODUCER = b'if (!persistCandidateJournal("candidate_active")) {'
@@ -74,12 +82,14 @@ def _gradle_command(root: Path, platform: str | None = None) -> list[str]:
     return [str(wrapper)] if wrapper.is_file() else ["gradle"]
 
 
-def _invoke(command: Sequence[str], cwd: Path, timeout_seconds: int) -> tuple[int, str]:
+def _invoke(
+    command: Sequence[str], cwd: Path, timeout_seconds: int, selector: str = SELECTOR
+) -> tuple[int, str]:
     invocation = list(command)
     if os.name == "nt" and invocation and invocation[0].lower().endswith((".bat", ".cmd")):
         invocation = [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", "call", *invocation]
     completed = subprocess.run(
-        [*invocation, "--no-daemon", ":app:connectedDebugAndroidTest", f"-Pandroid.testInstrumentationRunnerArguments.class={SELECTOR}"],
+        [*invocation, "--no-daemon", ":app:connectedDebugAndroidTest", f"-Pandroid.testInstrumentationRunnerArguments.class={selector}"],
         cwd=cwd,
         env=os.environ.copy(),
         stdout=subprocess.PIPE,
@@ -92,7 +102,8 @@ def _invoke(command: Sequence[str], cwd: Path, timeout_seconds: int) -> tuple[in
     return completed.returncode, completed.stdout
 
 
-def _case_result(root: Path) -> tuple[str, str]:
+def _case_result(root: Path, selector: str = SELECTOR) -> tuple[str, str]:
+    selector_class, selector_method = selector.split("#", 1)
     reports = sorted((root / RESULTS).rglob("TEST-*.xml"))
     cases: list[ET.Element] = []
     for report in reports:
@@ -103,11 +114,11 @@ def _case_result(root: Path) -> tuple[str, str]:
         cases.extend(xml_root.findall(".//testcase"))
     matches = [
         case for case in cases
-        if case.attrib.get("classname") == SELECTOR_CLASS and case.attrib.get("name") == SELECTOR_METHOD
+        if case.attrib.get("classname") == selector_class and case.attrib.get("name") == selector_method
     ]
     if len(matches) != 1 or len(cases) != 1:
         names = [f"{case.attrib.get('classname')}#{case.attrib.get('name')}" for case in cases]
-        raise MutationError(f"expected exactly {SELECTOR} collected once; observed {names}")
+        raise MutationError(f"expected exactly {selector} collected once; observed {names}")
     case = matches[0]
     failure = case.find("failure")
     error = case.find("error")
@@ -127,82 +138,68 @@ def _clear_result_reports(root: Path) -> None:
             report.unlink()
 
 
-def _run_phase(root: Path, gradle: Sequence[str], phase: str, expected: str | None) -> None:
+def _run_phase(
+    root: Path,
+    gradle: Sequence[str],
+    phase: str,
+    expected: str | None,
+    selector: str = SELECTOR,
+) -> None:
     result_root = root / RESULTS
     if result_root.exists():
         for report in result_root.rglob("TEST-*.xml"):
             report.unlink()
     artifact_dir = root / ARTIFACTS / phase
     artifact_dir.mkdir(parents=True, exist_ok=True)
-    status, output = _invoke(gradle, root, 15 * 60)
+    status, output = _invoke(gradle, root, 15 * 60, selector=selector)
     (artifact_dir / "gradle.log").write_text(output, encoding="utf-8")
     reports = sorted(result_root.rglob("TEST-*.xml")) if result_root.exists() else []
     for index, report in enumerate(reports):
         shutil.copy2(report, artifact_dir / f"junit-{index + 1}-{report.name}")
-    outcome, detail = _case_result(root)
+    outcome, detail = _case_result(root, selector=selector)
     if expected is None:
         if status != 0 or outcome != "PASS":
             raise MutationError(
                 f"{phase}: restored-source baseline must pass; Gradle exit={status}, result={outcome}: {detail}"
             )
-        print(f"PASS {phase}: exact {SELECTOR} collected and passed")
+        print(f"PASS {phase}: exact {selector} collected and passed")
         return
-    if status == 0 or outcome != "FAIL" or expected not in detail:
+    failure_message = detail.splitlines()[0] if detail else ""
+    if status == 0 or outcome != "FAIL" or failure_message != expected:
         raise MutationError(
-            f"{phase}: expected collected assertion failure containing {expected!r}; "
+            f"{phase}: expected exact collected assertion message {expected!r}; "
             f"Gradle exit={status}, result={outcome}: {detail}"
         )
-    print(f"KILLED {phase}: exact selector failed at expected assertion {expected!r}")
+    print(f"KILLED {phase}: exact {selector} failed at expected assertion {expected!r}")
 
 
 def _reset_target_data(root: Path, adb: str) -> None:
-    """Treat an absent target package as clean state; clear data only when installed."""
+    """Use shared exact-package reset; absence is clean, errors fail closed."""
     serial = os.environ.get("ANDROID_SERIAL", "emulator-5554")
-    query = subprocess.run(
-        [adb, "-s", serial, "shell", "pm", "list", "packages", PACKAGE],
-        cwd=root,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        errors="replace",
-        timeout=45,
-        check=False,
-    )
-    if query.returncode != 0:
-        raise MutationError(
-            f"could not query installed target app before candidate mutation phase: "
-            f"exit={query.returncode}, output={query.stdout.strip()}"
+    try:
+        cleared = android_target_state.clear_package_if_installed(
+            [adb], serial, PACKAGE, cwd=root
         )
-    exact_package_line = f"package:{PACKAGE}"
-    if not any(line.strip() == exact_package_line for line in query.stdout.splitlines()):
-        return
-
-    completed = subprocess.run(
-        [adb, "-s", serial, "shell", "pm", "clear", PACKAGE],
-        cwd=root,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        errors="replace",
-        timeout=45,
-        check=False,
+    except android_target_state.TargetStateError as exc:
+        prefix = "could not query installed target app" if "Package Manager query failed" in str(exc) else "could not reset target app data"
+        raise MutationError(f"{prefix}: {exc}") from exc
+    action = "cleared-installed-package" if cleared else "skip-clear-absent"
+    print(
+        f"PASS candidate-recovery app-state reset: serial={serial} package={PACKAGE} "
+        f"installed={str(cleared).lower()} action={action}"
     )
-    if completed.returncode != 0 or "Success" not in completed.stdout:
-        raise MutationError(
-            f"could not reset target app data before candidate mutation phase: "
-            f"exit={completed.returncode}, output={completed.stdout.strip()}"
-        )
-
 
 def run_mutations(root: Path, gradle: Sequence[str], adb: str) -> None:
     source = root / ACTIVITY
     try:
-        original = source.read_bytes()
+        original_bytes = source.read_bytes()
     except OSError as exc:
         raise MutationError(f"cannot read candidate production source {ACTIVITY}: {exc}") from exc
+    stopped_source = root / ACTIVITY
+    stopped_original: bytes | None = None
 
-    original_bytes = original
     try:
+        stopped_original = stopped_source.read_bytes()
         _reset_target_data(root, adb)
         _run_phase(root, gradle, "baseline", expected=None)
         _reset_target_data(root, adb)
@@ -218,9 +215,40 @@ def run_mutations(root: Path, gradle: Sequence[str], adb: str) -> None:
             _reset_target_data(root, adb)
         _run_phase(root, gradle, "restored", expected=None)
         _reset_target_data(root, adb)
+
+        # A separate exact selector checks recovery when no Proxy was running before
+        # the candidate. The stale-runtime-marker mutant must die at that assertion.
+        _run_phase(root, gradle, "stopped-baseline", expected=None, selector=STOPPED_SELECTOR)
+        _reset_target_data(root, adb)
+        mutated_stopped = _replace_exactly_once(
+            stopped_original,
+            STOPPED_RUNTIME_ANCHOR,
+            STOPPED_RUNTIME_BYPASS,
+            "stopped-baseline-runtime-marker",
+        )
+        stopped_source.write_bytes(mutated_stopped)
+        try:
+            _run_phase(
+                root,
+                gradle,
+                "stopped-runtime-marker-omitted",
+                expected=STOPPED_RUNTIME_ORACLE,
+                selector=STOPPED_SELECTOR,
+            )
+        finally:
+            stopped_source.write_bytes(stopped_original)
+        if stopped_source.read_bytes() != stopped_original:
+            raise MutationError("stopped-baseline-runtime-marker: source was not byte-for-byte restored")
+        _reset_target_data(root, adb)
+        _run_phase(root, gradle, "stopped-restored", expected=None, selector=STOPPED_SELECTOR)
+        _reset_target_data(root, adb)
     finally:
         source.write_bytes(original_bytes)
-        if source.read_bytes() != original_bytes:
+        if stopped_original is not None:
+            stopped_source.write_bytes(stopped_original)
+        if source.read_bytes() != original_bytes or (
+            stopped_original is not None and stopped_source.read_bytes() != stopped_original
+        ):
             raise MutationError("candidate source did not restore byte-for-byte after mutation suite")
         _clear_result_reports(root)
 

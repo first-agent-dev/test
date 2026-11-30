@@ -13,10 +13,18 @@ if [[ -z "$sdk_root" || ! -d "$sdk_root" ]]; then
 fi
 echo "Android SDK visible to full gate: $sdk_root"
 
+readonly emulator_serial="${ANDROID_SERIAL:-emulator-5554}"
+if ! timeout --signal=TERM --kill-after=10s 120s "$adb_executable" -s "$emulator_serial" wait-for-device; then
+    echo "::error title=Android target-device preflight::Selected device ${emulator_serial} is unavailable"
+    exit 1
+fi
+if ! "$gate_python" .github/scripts/android_target_state.py --adb "$adb_executable" --serial "$emulator_serial" --require-only-online-device; then
+    exit 1
+fi
+
 # sys.boot_completed is necessary but not sufficient on API 37: Android can
 # still be dispatching boot-completed receivers when the UI test launches.
 # Wait for the framework broadcast queues to drain without weakening tests.
-readonly emulator_serial="${ANDROID_SERIAL:-emulator-5554}"
 echo "Waiting up to 120s for Android boot broadcasts to become idle on ${emulator_serial}"
 timeout --signal=TERM --kill-after=10s 120s \
     "$adb_executable" -s "${emulator_serial}" shell am wait-for-broadcast-idle

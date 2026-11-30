@@ -1,9 +1,0 @@
-<?xml version='1.0' encoding='UTF-8' ?>
-<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-29T19:04:24" hostname="localhost">
-  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" tests="1" failures="0" errors="0" skipped="0" time="5.746" timestamp="2026-11-29T19:04:24" hostname="localhost">
-    <properties>
-      <property name="device" value="emulator-5554" />
-    </properties>
-    <testcase name="startProxyWithImportedPresetAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="5.746" />
-  </testsuite>
-</testsuites>

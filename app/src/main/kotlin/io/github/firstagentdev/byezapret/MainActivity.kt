@@ -535,9 +535,8 @@ class MainActivity : Activity() {
         candidateTimer = null
         recoveryTargetTimer?.let(mainHandler::removeCallbacks)
         recoveryTargetTimer = null
-        // Reconcile the persisted runtime marker with the recovered service state before
-        // retiring the journal. When no engine was running before the candidate, leaving
-        // candidate argv here makes a later Activity/process recreation observe stale state.
+        // Persist the runtime marker for the state just recovered before retiring
+        // the journal. If the prior engine was stopped, remove stale candidate argv.
         val restoredArguments = if (recoveryWasRunning) recoveryArguments else emptyList()
         if (!persistRuntimeArguments(restoredArguments)) {
             recoveryFailed()

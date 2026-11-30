@@ -1,7 +1,11 @@
 package dev.firstagent.androidbypass.acceptance;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Build;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -30,6 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class VpnTrafficProbeActivity extends Activity {
     public static final String ACTION_RESULT = "dev.firstagent.androidbypass.acceptance.VPN_PROBE_RESULT";
+    public static final String ACTION_CANCEL = "dev.firstagent.androidbypass.acceptance.VPN_PROBE_CANCEL";
     public static final String EXTRA_REQUEST_ID = "vpn.acceptance.request_id";
     public static final String EXTRA_PATH = "vpn.acceptance.path";
     public static final String EXTRA_RESPONSE = "vpn.acceptance.response";
@@ -57,6 +62,25 @@ public final class VpnTrafficProbeActivity extends Activity {
         return thread;
     });
     private final AtomicBoolean probeStarted = new AtomicBoolean(false);
+    private final BroadcastReceiver cancelReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String cancelId = intent.getStringExtra(EXTRA_REQUEST_ID);
+            if (requestId == null || !requestId.equals(cancelId)) return;
+            Log.w(TAG, "probe-cancel requestId=" + requestId + " phase=timeout-cleanup");
+            Socket socket = activeSocket;
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (IOException ignored) {
+                    // The worker also closes the socket in its finally block.
+                }
+            }
+            worker.shutdownNow();
+            finish();
+        }
+    };
+    private volatile boolean cancelReceiverRegistered;
     private volatile Socket activeSocket;
     private volatile String requestId;
     private volatile String requestPath;
@@ -74,10 +98,22 @@ public final class VpnTrafficProbeActivity extends Activity {
         Intent launch = getIntent();
         requestId = launch == null ? null : launch.getStringExtra(EXTRA_REQUEST_ID);
         requestPath = launch == null ? null : launch.getStringExtra(EXTRA_PATH);
+        IntentFilter cancelFilter = new IntentFilter(ACTION_CANCEL);
+        registerCancelReceiver(cancelFilter);
         Log.i(TAG, "onCreate requestId=" + requestId + " path=" + requestPath);
         if (!isValidRequest(requestId, requestPath)) {
             finishWithError(requestId, "invalid_request");
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void registerCancelReceiver(IntentFilter filter) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(cancelReceiver, filter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(cancelReceiver, filter);
+        }
+        cancelReceiverRegistered = true;
     }
 
     @Override
@@ -257,6 +293,10 @@ public final class VpnTrafficProbeActivity extends Activity {
         Log.i(TAG, "onDestroy requestId=" + requestId + " path=" + requestPath
                 + " probeStarted=" + probeStarted.get());
         worker.shutdownNow();
+        if (cancelReceiverRegistered) {
+            unregisterReceiver(cancelReceiver);
+            cancelReceiverRegistered = false;
+        }
         Socket socket = activeSocket;
         if (socket != null) {
             try {

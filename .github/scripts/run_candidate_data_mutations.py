@@ -10,6 +10,9 @@ import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import android_target_state
 from typing import Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -110,29 +113,20 @@ def _command(command: Sequence[str], cwd: Path, timeout_seconds: int) -> tuple[i
 
 
 def _reset_target_data(root: Path, adb: str) -> None:
-    """Treat an absent target package as fresh state; clear data only when installed."""
+    """Use shared exact-package reset; absence is clean, errors fail closed."""
     serial = os.environ.get("ANDROID_SERIAL", "emulator-5554")
-    package_status, package_output = _command(
-        [adb, "-s", serial, "shell", "pm", "list", "packages", PACKAGE], root, 45
-    )
-    if package_status != 0:
-        raise MutationError(
-            "could not query installed app package before candidate data reset: "
-            f"exit={package_status}, output={package_output.strip()}"
+    try:
+        cleared = android_target_state.clear_package_if_installed(
+            [adb], serial, PACKAGE, cwd=root
         )
-    exact_package_line = f"package:{PACKAGE}"
-    if not any(line.strip() == exact_package_line for line in package_output.splitlines()):
-        return
-
-    clear_status, clear_output = _command(
-        [adb, "-s", serial, "shell", "pm", "clear", PACKAGE], root, 45
+    except android_target_state.TargetStateError as exc:
+        prefix = "could not query installed app package" if "Package Manager query failed" in str(exc) else "could not reset app data"
+        raise MutationError(f"{prefix}: {exc}") from exc
+    action = "cleared-installed-package" if cleared else "skip-clear-absent"
+    print(
+        f"PASS candidate-data app-state reset: serial={serial} package={PACKAGE} "
+        f"installed={str(cleared).lower()} action={action}"
     )
-    if clear_status != 0 or "Success" not in clear_output:
-        raise MutationError(
-            "could not reset app data before candidate data mutation phase: "
-            f"exit={clear_status}, output={clear_output.strip()}"
-        )
-
 
 def _clear_reports(root: Path) -> None:
     result_root = root / RESULTS
@@ -205,9 +199,10 @@ def _run_phase(
 
     target = selectors[0]
     outcome, detail = _failure_detail(cases[target])
-    if status == 0 or outcome != "FAIL" or expected_mutation_failure not in detail:
+    failure_message = detail.splitlines()[0] if detail else ""
+    if status == 0 or outcome != "FAIL" or failure_message != expected_mutation_failure:
         raise MutationError(
-            f"{phase}: expected exact collected assertion failure containing {expected_mutation_failure!r}; "
+            f"{phase}: expected exact collected assertion message {expected_mutation_failure!r}; "
             f"Gradle exit={status}, result={outcome}: {detail}"
         )
     print(f"KILLED {phase}: {target} failed at intended assertion {expected_mutation_failure!r}")

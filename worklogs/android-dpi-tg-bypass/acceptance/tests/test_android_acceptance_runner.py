@@ -132,6 +132,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             adb = bin_dir / "adb"
             adb.write_text(
                 "#!/usr/bin/env bash\n"
+                "if [[ \" $* \" == *\" wait-for-device \"* ]]; then exit 0; fi\n"
+                "if [[ \" $* \" == *\" devices -l \"* ]]; then printf 'List of devices attached\\nemulator-5554 device product:sdk\\n'; exit 0; fi\n"
                 "if [[ \" $* \" == *\" shell dumpsys \"* ]]; then echo 'mCurrentFocus=Window{synthetic}'; exit 0; fi\n"
                 "if [[ \" $* \" == *\" shell \"* ]]; then echo 'synthetic emulator shell diagnostic'; exit 0; fi\n"
                 "printf 'I/ByedpiValidator: synthetic logcat evidence\\n'\n"

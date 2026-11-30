@@ -27,9 +27,19 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
             b"activity setup\n"
             + mutation.UI_CALLER + b"\n"
             + mutation.JOURNAL_PRODUCER + b"\n"
+            + mutation.STOPPED_RUNTIME_ANCHOR + b"\n"
         )
         self.original = source.read_bytes()
         self.gradle_calls: list[list[str]] = []
+        self.expected_selectors = [
+            mutation.SELECTOR,
+            mutation.SELECTOR,
+            mutation.SELECTOR,
+            mutation.SELECTOR,
+            mutation.STOPPED_SELECTOR,
+            mutation.STOPPED_SELECTOR,
+            mutation.STOPPED_SELECTOR,
+        ]
         self.adb_calls: list[list[str]] = []
         self.package_queries = 0
         self.clear_calls = 0
@@ -64,48 +74,53 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
         self.gradle_calls.append(command)
         self.app_installed = True  # connectedAndroidTest installs the app before executing selectors
         self.assertIn(":app:connectedDebugAndroidTest", command)
-        self.assertIn(
-            f"-Pandroid.testInstrumentationRunnerArguments.class={mutation.SELECTOR}",
-            command,
-        )
+        selected = next(arg.split("=", 1)[1] for arg in command if arg.startswith("-Pandroid.testInstrumentationRunnerArguments.class="))
+        self.assertEqual(selected, self.expected_selectors[len(self.gradle_calls) - 1])
         source = (self.root / mutation.ACTIVITY).read_bytes()
         if mutation.JOURNAL_BYPASS in source:
             passed, message = False, "The durable recovery journal must be committed before host-side process interruption"
         elif mutation.UI_BYPASS in source:
             passed, message = False, "Process-death preparation must reach a running candidate"
+        elif selected == mutation.STOPPED_SELECTOR and mutation.STOPPED_RUNTIME_BYPASS in source:
+            passed, message = False, mutation.STOPPED_RUNTIME_ORACLE
         else:
             passed, message = True, ""
 
         result_dir = self.root / mutation.RESULTS / "test-device" / "debug"
         result_dir.mkdir(parents=True, exist_ok=True)
         failure = "" if passed else f'<failure message="{message}">{message}</failure>'
+        selected_class, selected_method = selected.rsplit("#", 1)
         (result_dir / "TEST-exact.xml").write_text(
             "<testsuites><testsuite tests=\"1\" failures=\"{}\" errors=\"0\" skipped=\"0\">"
             "<testcase classname=\"{}\" name=\"{}\">{}</testcase>"
             "</testsuite></testsuites>".format(
                 0 if passed else 1,
-                mutation.SELECTOR_CLASS,
-                mutation.SELECTOR_METHOD,
+                selected_class,
+                selected_method,
                 failure,
             ),
             encoding="utf-8",
         )
+        self.app_installed = False  # model connected-test teardown/uninstall at a lane boundary
         return type("Completed", (), {"returncode": 0 if passed else 1, "stdout": "synthetic Gradle output"})()
 
     def test_baseline_targeted_mutations_and_restoration_are_fail_closed(self):
         with patch.object(mutation.subprocess, "run", side_effect=self.fake_run):
             mutation.run_mutations(self.root, ["fake-gradle"], "fake-adb")
 
-        self.assertEqual(len(self.gradle_calls), 4)
-        self.assertEqual(self.package_queries, 5)
-        self.assertEqual(self.clear_calls, 4, "fresh package skips clear; installed app data is cleared between phases")
-        self.assertEqual(len(self.adb_calls), 9)
+        self.assertEqual(len(self.gradle_calls), 7)
+        self.assertEqual(self.package_queries, 8)
+        self.assertEqual(self.clear_calls, 0, "an absent package is clean at each connected-test lane boundary")
+        self.assertEqual(len(self.adb_calls), 8)
         self.assertEqual((self.root / mutation.ACTIVITY).read_bytes(), self.original)
         for phase in (
             "baseline",
             "candidate-journal-producer-removed",
             "candidate-ui-caller-bypassed",
             "restored",
+            "stopped-baseline",
+            "stopped-runtime-marker-omitted",
+            "stopped-restored",
         ):
             artifacts = list((self.root / mutation.ARTIFACTS / phase).glob("junit-*.xml"))
             self.assertEqual(len(artifacts), 1, phase)
@@ -116,7 +131,12 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
         def wrong_reason(command, cwd, **kwargs):
             command = list(command)
             if command[0] == "fake-adb":
-                return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+                if "list" in command and "packages" in command:
+                    output = f"package:{mutation.PACKAGE}\n" if self.app_installed else ""
+                    return type("Completed", (), {"returncode": 0, "stdout": output})()
+                if "clear" in command:
+                    return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+                self.fail(f"Unexpected fake adb command: {command}")
             self.gradle_calls.append(command)
             phase_number = len(self.gradle_calls)
             result_dir = self.root / mutation.RESULTS / "test" / "debug"
@@ -133,7 +153,7 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
             return type("Completed", (), {"returncode": 1 if failure else 0, "stdout": "synthetic Gradle output"})()
 
         with patch.object(mutation.subprocess, "run", side_effect=wrong_reason):
-            with self.assertRaisesRegex(mutation.MutationError, "expected collected assertion failure"):
+            with self.assertRaisesRegex(mutation.MutationError, "expected exact collected assertion message"):
                 mutation.run_mutations(self.root, ["fake-gradle"], "fake-adb")
         self.assertEqual((self.root / mutation.ACTIVITY).read_bytes(), self.original)
 
@@ -141,7 +161,12 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
         def no_xml(command, cwd, **kwargs):
             command = list(command)
             if command[0] == "fake-adb":
-                return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+                if "list" in command and "packages" in command:
+                    output = f"package:{mutation.PACKAGE}\n" if self.app_installed else ""
+                    return type("Completed", (), {"returncode": 0, "stdout": output})()
+                if "clear" in command:
+                    return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+                self.fail(f"Unexpected fake adb command: {command}")
             self.gradle_calls.append(command)
             return type("Completed", (), {"returncode": 1, "stdout": "instrumentation did not collect"})()
 

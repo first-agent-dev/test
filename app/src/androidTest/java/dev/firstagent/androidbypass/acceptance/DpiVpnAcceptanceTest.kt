@@ -361,8 +361,12 @@ class DpiVpnAcceptanceTest {
             val hasResult = completed.await(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             if (!hasResult) {
                 Log.e(PROBE_LOG_TAG, "result-timeout id=$requestId path=$path waitMs=$PROBE_TIMEOUT_MS")
-                val forceStopOutput = executeTestShellCommand("am force-stop ${testContext.packageName}")
-                Log.e(PROBE_LOG_TAG, "timeout-cleanup id=$requestId output=${forceStopOutput.replace('\n', ' ').trim()}")
+                val cancelOutput = executeTestShellCommand(
+                    "am broadcast -a ${VpnTrafficProbeActivity.ACTION_CANCEL} " +
+                        "-p ${testContext.packageName} " +
+                        "--es ${VpnTrafficProbeActivity.EXTRA_REQUEST_ID} $requestId",
+                )
+                Log.e(PROBE_LOG_TAG, "timeout-cleanup id=$requestId output=${cancelOutput.replace('\n', ' ').trim()}")
             }
             assertTrue(
                 "The visible test-UID Activity must return bounded fixture evidence; " +

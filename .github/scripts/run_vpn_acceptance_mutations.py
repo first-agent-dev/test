@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import BinaryIO, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import android_target_state
 import publish_android_test_logs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -411,28 +412,20 @@ def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
     target_adb = _adb_target(adb)
     _ensure_adb_ready(root, target_adb)
     try:
-        package_result = subprocess.run(
-            [*target_adb, "shell", "pm", "list", "packages", PACKAGE],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
+        installed = android_target_state.query_installed_package(
+            adb, os.environ.get("ANDROID_SERIAL", "emulator-5554"), PACKAGE,
             timeout=PACKAGE_QUERY_TIMEOUT_SECONDS,
+            cwd=root,
         )
-    except (OSError, subprocess.TimeoutExpired) as exc:
+    except android_target_state.TargetStateError as exc:
+        query_prefix = (
+            "Package Manager package-list command failed"
+            if "timed out after" in str(exc)
+            else "Could not query installed target package with pm list packages"
+        )
         raise MutationVerificationError(
-            f"Package Manager package-list command failed: {exc}; {_adb_diagnostic(root, target_adb)}"
+            f"{query_prefix}: {exc}; {_adb_diagnostic(root, target_adb)}"
         ) from exc
-    if package_result.returncode != 0:
-        details = " ".join(part.strip() for part in (package_result.stdout, package_result.stderr) if part.strip())
-        raise MutationVerificationError(
-            "Could not query installed target package with pm list packages: "
-            f"exit={package_result.returncode}, output={details or '<empty>'}; "
-            f"{_adb_diagnostic(root, target_adb)}"
-        )
-
-    exact_package_line = f"package:{PACKAGE}"
-    installed = any(line.strip() == exact_package_line for line in package_result.stdout.splitlines())
     if not installed:
         return
 

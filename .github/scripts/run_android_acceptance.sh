@@ -79,6 +79,14 @@ if [[ "$TEST_PROFILE" == "q29-diagnostic" ]]; then
   printf '::warning::This manually dispatched focused diagnostic is NON-GATING and is not Android acceptance.\n'
 fi
 
+serial="${ANDROID_SERIAL:-emulator-5554}"
+if ! timeout --signal=TERM --kill-after=10s 120s "$ADB_EXECUTABLE" -s "$serial" wait-for-device; then
+  printf '::error title=Android target-device preflight::Selected device %s did not become available\n' "$serial"
+  exit 1
+fi
+if ! "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/android_target_state.py" --adb "$ADB_EXECUTABLE" --serial "$serial" --require-only-online-device; then
+  exit 1
+fi
 mkdir -p "$(dirname "$LOGCAT_FILE")"
 rm -f "$VPN_FIXTURE_READY"
 "$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" logcat -b main -b system -b crash -v brief > "$LOGCAT_FILE" 2>&1 &

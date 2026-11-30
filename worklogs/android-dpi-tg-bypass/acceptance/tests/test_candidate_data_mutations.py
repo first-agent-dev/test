@@ -80,6 +80,7 @@ class CandidateDataMutationRunnerTest(unittest.TestCase):
         xml = f'<testsuite tests="{len(cases)}">{"".join(cases)}</testsuite>'
         (result_dir / "TEST-candidate-data.xml").write_text(xml, encoding="utf-8")
         failed = any("<failure " in case for case in cases)
+        self.app_installed = False  # model connected-test teardown/uninstall at a lane boundary
         return type("Completed", (), {"returncode": 1 if failed else 0, "stdout": "synthetic Gradle output"})()
 
     def test_both_targeted_mutations_are_killed_and_sources_restored(self):
@@ -88,8 +89,8 @@ class CandidateDataMutationRunnerTest(unittest.TestCase):
 
         self.assertEqual(len(self.gradle_calls), 5)
         self.assertEqual(self.package_queries, 5)
-        self.assertEqual(self.clear_calls, 4, "fresh install skips pm clear; later phases clear installed app data")
-        self.assertEqual(len(self.adb_calls), 9)
+        self.assertEqual(self.clear_calls, 0, "an absent package is clean at each connected-test lane boundary")
+        self.assertEqual(len(self.adb_calls), 5)
         for path, original in self.originals.items():
             self.assertEqual((self.root / path).read_bytes(), original)
         self.assertEqual(list((self.root / mutation.RESULTS).rglob("TEST-*.xml")), [])
@@ -109,7 +110,12 @@ class CandidateDataMutationRunnerTest(unittest.TestCase):
         def wrong_reason(command, cwd, **kwargs):
             command = list(command)
             if command[0] == "fake-adb":
-                return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+                if "list" in command and "packages" in command:
+                    output = f"package:{mutation.PACKAGE}\n" if self.app_installed else ""
+                    return type("Completed", (), {"returncode": 0, "stdout": output})()
+                if "clear" in command:
+                    return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+                self.fail(f"Unexpected fake adb command: {command}")
             self.gradle_calls.append(command)
             selector = next(item.split("=", 1)[1] for item in command if item.startswith("-Pandroid.testInstrumentationRunnerArguments.class="))
             host_source = (self.root / mutation.HOSTLIST_SOURCE).read_bytes()
@@ -128,7 +134,7 @@ class CandidateDataMutationRunnerTest(unittest.TestCase):
             return type("Completed", (), {"returncode": 1 if failure else 0, "stdout": "synthetic"})()
 
         with patch.object(mutation.subprocess, "run", side_effect=wrong_reason):
-            with self.assertRaisesRegex(mutation.MutationError, "expected exact collected assertion failure"):
+            with self.assertRaisesRegex(mutation.MutationError, "expected exact collected assertion message"):
                 mutation.run_mutations(self.root, ["fake-gradle"], "fake-adb")
         for path, original in self.originals.items():
             self.assertEqual((self.root / path).read_bytes(), original)
@@ -137,7 +143,12 @@ class CandidateDataMutationRunnerTest(unittest.TestCase):
         def no_result(command, cwd, **kwargs):
             command = list(command)
             if command[0] == "fake-adb":
-                return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+                if "list" in command and "packages" in command:
+                    output = f"package:{mutation.PACKAGE}\n" if self.app_installed else ""
+                    return type("Completed", (), {"returncode": 0, "stdout": output})()
+                if "clear" in command:
+                    return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+                self.fail(f"Unexpected fake adb command: {command}")
             self.gradle_calls.append(command)
             return type("Completed", (), {"returncode": 1, "stdout": "selector not collected"})()
 

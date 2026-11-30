@@ -100,7 +100,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_candidate_recovery_mutations|test_android_test_result_merge|test_candidate_data_mutations))$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=(?:\.github/scripts:)?worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_android_target_state|test_candidate_data_mutations|test_candidate_recovery_mutations|test_android_test_result_merge))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -265,7 +265,41 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("python3 -m unittest test_vpn_acceptance_mutations", workflow)
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "closed STEP-I02-2.0 runtime mutations must not repeat before active VPN gate")
-        self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
+        self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_candidate_data_mutations.py"))
+        self.assertLess(wrapper.index("run_candidate_data_mutations.py"), wrapper.index("run_candidate_recovery_mutations.py"))
+        self.assertLess(wrapper.index("run_candidate_recovery_mutations.py"), wrapper.index("run_android_acceptance.sh"))
+        for harness in ("test_candidate_data_mutations.py", "test_candidate_recovery_mutations.py", "test_android_test_result_merge.py"):
+            self.assertTrue((PROJECT / "acceptance" / "tests" / harness).is_file(), harness)
+
+    def test_process_death_recovery_is_host_owned_and_exactly_collected(self):
+        runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
+        android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
+        recovery = (android_test_root / "DpiRecoveryAcceptanceTest.kt").read_text(encoding="utf-8")
+        vpn_test = (android_test_root / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
+        probe_activity = (android_test_root / "VpnTrafficProbeActivity.java").read_text(encoding="utf-8")
+        summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
+        recovery_mutations = (ROOT / ".github" / "scripts" / "run_candidate_recovery_mutations.py").read_text(encoding="utf-8")
+        full = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
+        selectors = [line.strip() for line in full.splitlines() if line.strip().startswith("'dev.firstagent.androidbypass.acceptance.") and "#" in line]
+        self.assertEqual(len(selectors), 20)
+        for selector in ("prepareInterruptedCandidateForProcessDeath", "restoreInterruptedCandidateAfterProcessDeath"):
+            self.assertIn(selector, runner)
+            self.assertIn(selector, recovery)
+            self.assertIn(selector, summarizer)
+        self.assertNotIn('executeShellCommand("am force-stop', recovery)
+        self.assertNotIn('executeTestShellCommand("am force-stop', vpn_test)
+        self.assertIn("am broadcast -a ${VpnTrafficProbeActivity.ACTION_CANCEL}", vpn_test)
+        self.assertIn("ACTION_CANCEL", probe_activity)
+        self.assertIn("Context.RECEIVER_EXPORTED", probe_activity)
+        self.assertIn("requestId.equals(cancelId)", probe_activity)
+        self.assertIn("worker.shutdownNow()", probe_activity)
+        phases = runner.split('if run_gradle_phase recovery-prepare', 1)[1]
+        self.assertLess(phases.index('shell am force-stop'), phases.index('run_gradle_phase recovery-verify'))
+        self.assertIn("merge_android_test_results.py", runner)
+        self.assertIn("restorePriorStateOnEveryTerminalPath", recovery_mutations)
+        self.assertIn("STOPPED_RUNTIME_ORACLE", recovery_mutations)
+        self.assertIn("Stopped-baseline recovery must clear the candidate runtime marker", recovery)
+        self.assertIn("stopped-runtime-marker-omitted", recovery_mutations)
 
     def test_rc_release_workflow_requires_complete_i02_scope_before_signing(self):
         workflow = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
@@ -361,8 +395,6 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("script: bash .github/scripts/run_android_acceptance.sh", workflow)
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn("run_vpn_acceptance_mutations.py", wrapper)
-        self.assertIn("run_candidate_data_mutations.py", wrapper)
-        self.assertIn("run_candidate_recovery_mutations.py", wrapper)
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "HEV runtime mutation gate is already recorded in ledger E194")
         self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_candidate_data_mutations.py"))
         self.assertLess(wrapper.index("run_candidate_data_mutations.py"), wrapper.index("run_candidate_recovery_mutations.py"))
@@ -401,14 +433,6 @@ class PlanConsistency(unittest.TestCase):
         )
         self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
         self.assertEqual(len(actual_methods), 20)
-        self.assertEqual(
-            len([selector for selector in actual_methods if selector not in (
-                "DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
-                "DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
-            )]),
-            18,
-            "the standard Gradle phase must exclude only host-destructive process-death selectors",
-        )
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)
@@ -549,8 +573,10 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("def _ensure_adb_ready", runner)
         self.assertIn('"get-state"', runner)
         self.assertIn('"sys.boot_completed"', runner)
-        self.assertIn('"pm", "list", "packages", PACKAGE', runner)
-        self.assertIn("line.strip() == exact_package_line", runner)
+        self.assertIn("android_target_state.query_installed_package", runner)
+        shared_state = (ROOT / ".github" / "scripts" / "android_target_state.py").read_text(encoding="utf-8")
+        self.assertIn('[*adb, "-s", serial, "shell", "pm", "list", "packages", package]', shared_state)
+        self.assertIn("listed_package == package", shared_state)
         self.assertNotIn('"pm", "path", PACKAGE', runner)
         for case in (
             "test_fresh_avd_without_target_package_is_a_valid_noop",
@@ -563,6 +589,23 @@ class PlanConsistency(unittest.TestCase):
             "test_job_summary_write_failure_does_not_mask_baseline_failure",
         ):
             self.assertIn(case, harness)
+
+    def test_candidate_recovery_reconciles_runtime_marker_before_journal_retirement(self):
+        activity = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text(encoding="utf-8")
+        finish = activity.split("private fun finishRecovery()", 1)[1].split("private fun recoverInterruptedCandidateIfNeeded()", 1)[0]
+        self.assertIn("val restoredArguments = if (recoveryWasRunning) recoveryArguments else emptyList()", finish)
+        self.assertLess(finish.index("persistRuntimeArguments(restoredArguments)"), finish.index("clearCandidateJournal()"))
+        self.assertIn("if (!persistRuntimeArguments(restoredArguments))", finish)
+
+    def test_android_entrypoints_fail_closed_on_ambiguous_adb_target(self):
+        helper = (ROOT / ".github" / "scripts" / "android_target_state.py").read_text(encoding="utf-8")
+        self.assertIn("def require_only_online_device", helper)
+        self.assertIn("if online != [serial]", helper)
+        for script_name in ("run_i02_hev_acceptance.sh", "run_android_acceptance.sh"):
+            script = (ROOT / ".github" / "scripts" / script_name).read_text(encoding="utf-8")
+            self.assertIn("wait-for-device", script)
+            self.assertIn("--require-only-online-device", script)
+            self.assertIn("android_target_state.py", script)
 
     def test_i02_rc_release_requires_same_mutation_and_strict_android_gates(self):
         release = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")

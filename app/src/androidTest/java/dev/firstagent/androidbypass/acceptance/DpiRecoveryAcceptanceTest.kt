@@ -95,6 +95,27 @@ class DpiRecoveryAcceptanceTest {
             clearFaults(context)
             onView(withContentDescription("Повторить восстановление")).perform(scrollTo(), click())
             assertRestored(scenario, context, baseline)
+
+            // A previously stopped Proxy must remain stopped after candidate recovery;
+            // stale candidate argv must not survive as the persisted runtime marker.
+            scenario.onActivity { activity -> ByedpiEngineClient.stop(activity, ResultReceiver(null)) }
+            assertTrue("Stopped-baseline setup must release the Proxy listener", awaitListenerClosed())
+            assertTrue("Stopped-baseline setup must clear runtime argv", awaitEmptyRuntimeArguments(context))
+            openSettingsAndEnterDraft()
+            startCandidate()
+            assertTrue("Stopped-baseline candidate must start", awaitText("Временно запущен кандидат"))
+            onView(withContentDescription("Я проверил: сработало")).perform(scrollTo(), click())
+            assertTrue("Stopped-baseline candidate recovery must complete", awaitText("Предыдущая конфигурация восстановлена"))
+            pressBack()
+            assertEquals("Stopped-baseline recovery must retain last-good label", baseline.activeLabel, readActiveLabel(scenario))
+            assertEquals("Stopped-baseline recovery must retain last-good arguments", baseline.persistedArguments, readLastGoodArguments(context))
+            assertTrue("Stopped-baseline recovery must clear the candidate runtime marker", readRuntimeArguments(context).isEmpty())
+            assertEquals(
+                "Stopped-baseline recovery must leave Proxy stopped",
+                context.getString(R.string.proxy_stopped),
+                readViewText(scenario, R.id.proxy_status),
+            )
+            assertTrue("Stopped-baseline recovery must leave listener closed", awaitListenerClosed())
         } finally {
             clearFaults(context)
             runCatching {
@@ -251,16 +272,16 @@ class DpiRecoveryAcceptanceTest {
             "The unique baseline Import must finish before its state is captured",
             awaitActiveLabel(scenario, baselineLabel),
         )
-        val initialLabel = readActiveLabel(scenario)
         val initialLastGood = readLastGoodArguments(context)
         val initialLastGoodArgv = readPersistedLastGoodArgv(context)
         assertTrue(
             "The persisted last-good argv must be the requested baseline, not a prior run's config: $initialLastGood",
             "--split" in initialLastGood && "2" in initialLastGood && ":baseline.example" in initialLastGood,
         )
-        assertTrue(
-            "The ordered persisted argv must include the requested baseline hostlist: $initialLastGoodArgv",
-            initialLastGoodArgv?.contains(":baseline.example") == true,
+        assertEquals(
+            "The ordered persisted argv must be the requested baseline",
+            EXPECTED_RUNNING_BASELINE_ARGV,
+            initialLastGoodArgv?.let(::decodeArguments),
         )
         pressBack()
         onView(withId(R.id.start_proxy_button)).perform(click())
@@ -283,7 +304,7 @@ class DpiRecoveryAcceptanceTest {
                 "activeLabel=${readViewText(scenario, R.id.active_strategy_label)} " +
                 "preview=${readViewText(scenario, R.id.strategy_preview_label)} " +
                 "validation=${readViewText(scenario, R.id.validation_error)}",
-            lastGoodChanged,
+            lastGoodChanged && importedArgvJson != initialLastGoodArgv,
         )
         val expectedNextStartArgv = listOf(
             "--hosts", ":next-start.example", "--split", "4", "--ip", "127.0.0.1", "--port", "1080",
@@ -291,9 +312,7 @@ class DpiRecoveryAcceptanceTest {
         assertEquals(
             "Explicit Import must persist the exact validated argv in order",
             expectedNextStartArgv,
-            importedArgvJson?.let { encoded ->
-                JSONArray(encoded).let { array -> List(array.length()) { index -> array.getString(index) } }
-            },
+            importedArgvJson?.let(::decodeArguments),
         )
         val baseline = Baseline(
             activeLabel = readActiveLabel(scenario),
@@ -374,6 +393,15 @@ class DpiRecoveryAcceptanceTest {
         return false
     }
 
+    private fun awaitEmptyRuntimeArguments(context: Context): Boolean {
+        val deadline = System.nanoTime() + 8_000_000_000L
+        while (System.nanoTime() < deadline) {
+            if (readRuntimeArguments(context).isEmpty()) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
     private fun awaitActiveLabel(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
         val deadline = System.nanoTime() + 8_000_000_000L
         while (System.nanoTime() < deadline) {
@@ -394,12 +422,6 @@ class DpiRecoveryAcceptanceTest {
         context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
             .getString(KEY_LAST_GOOD_ARGV_JSON, null)
 
-    private fun decodeArguments(encoded: String?): List<String> {
-        if (encoded.isNullOrBlank()) return emptyList()
-        val values = JSONArray(encoded)
-        return List(values.length()) { index -> values.getString(index) }
-    }
-
     private fun readViewText(scenario: ActivityScenario<MainActivity>, viewId: Int): String {
         var text = "<unavailable>"
         try {
@@ -412,12 +434,17 @@ class DpiRecoveryAcceptanceTest {
         return text
     }
 
-    private fun readRuntimeArguments(context: Context): List<String> {
-        val encoded = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_RUNTIME_ARGUMENTS_JSON, null) ?: return emptyList()
+    private fun decodeArguments(encoded: String?): List<String> {
+        if (encoded.isNullOrBlank()) return emptyList()
         val values = JSONArray(encoded)
         return List(values.length()) { index -> values.getString(index) }
     }
+
+    private fun readRuntimeArguments(context: Context): List<String> =
+        decodeArguments(
+            context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_RUNTIME_ARGUMENTS_JSON, null),
+        )
 
     private fun readActiveLabel(scenario: ActivityScenario<MainActivity>): String {
         var result = ""
