@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-30T08:56:39" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="43.830" timestamp="2026-11-30T08:56:39" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="restorePriorStateOnEveryTerminalPath" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="43.830">
+      <failure>java.lang.AssertionError: Journal-clear failure must offer a safe retry
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath(DpiRecoveryAcceptanceTest.kt:94)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,48 @@
+Android SDK visible to full gate: C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android
+PASS Android target preflight: only online device is emulator-5554
+Waiting up to 120s for Android boot broadcasts to become idle on emulator-5554
+Test idle passed
+All broadcast queues are idle!
+Android boot broadcast queues are idle; starting VPN mutation gate
+PASS VPN HTTP fixture: host preflight on port 18080
+PASS test-UID no-VPN preflight: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn collected and fixture logged both test-UID requests
+PASS baseline: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke collected and passed with test-UID fixture evidence
+KILLED vpn-producer-removed: exact selector failed for the targeted VPN edge
+KILLED vpn-start-caller-bypassed: exact selector failed for the targeted VPN edge
+PASS restored: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke collected and passed with test-UID fixture evidence
+VPN acceptance mutation gate passed; app state and source mutations restored
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS baseline-hostlist: collected and passed exact selectors ['dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries']
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS baseline-manual-report: collected and passed exact selectors ['dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback']
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED cidr-hostlist-accepted: dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries failed at intended assertion 'Hostlist validation must reject unsupported entry: example.com/24'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED manual-report-claims-automatic-connectivity: dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback failed at intended assertion 'Outcome must remain explicitly user-reported'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-data app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS restored: collected and passed exact selectors ['dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries', 'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback']
+::error title=Candidate recovery mutation gate::stopped-baseline: restored-source baseline must pass; Gradle exit=1, result=FAIL: 
+java.lang.AssertionError: Journal-clear failure must offer a safe retry
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restorePriorStateOnEveryTerminalPath(DpiRecoveryAcceptanceTest.kt:94)
+
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS baseline: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath collected and passed
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED candidate-journal-producer-removed: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath failed at expected assertion 'The durable recovery journal must be committed before host-side process interruption'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+KILLED candidate-ui-caller-bypassed: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath failed at expected assertion 'Process-death preparation must reach a running candidate'
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
+PASS restored: exact dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath collected and passed
+PASS Android target state: io.github.firstagentdev.byezapret absent on emulator-5554; pm clear skipped
+PASS candidate-recovery app-state reset: serial=emulator-5554 package=io.github.firstagentdev.byezapret installed=false action=skip-clear-absent
