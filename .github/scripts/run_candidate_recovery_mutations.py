@@ -156,7 +156,27 @@ def _run_phase(root: Path, gradle: Sequence[str], phase: str, expected: str | No
 
 
 def _reset_target_data(root: Path, adb: str) -> None:
+    """Treat an absent target package as clean state; clear data only when installed."""
     serial = os.environ.get("ANDROID_SERIAL", "emulator-5554")
+    query = subprocess.run(
+        [adb, "-s", serial, "shell", "pm", "list", "packages", PACKAGE],
+        cwd=root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
+        timeout=45,
+        check=False,
+    )
+    if query.returncode != 0:
+        raise MutationError(
+            f"could not query installed target app before candidate mutation phase: "
+            f"exit={query.returncode}, output={query.stdout.strip()}"
+        )
+    exact_package_line = f"package:{PACKAGE}"
+    if not any(line.strip() == exact_package_line for line in query.stdout.splitlines()):
+        return
+
     completed = subprocess.run(
         [adb, "-s", serial, "shell", "pm", "clear", PACKAGE],
         cwd=root,

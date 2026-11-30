@@ -31,6 +31,12 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
         self.original = source.read_bytes()
         self.gradle_calls: list[list[str]] = []
         self.adb_calls: list[list[str]] = []
+        self.package_queries = 0
+        self.clear_calls = 0
+        self.app_installed = False
+        self.package_query_status = 0
+        self.clear_status = 0
+        self.package_output_override: str | None = None
 
     def tearDown(self):
         self.temp.cleanup()
@@ -40,9 +46,23 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
         self.assertEqual(Path(cwd), self.root)
         if command[0] == "fake-adb":
             self.adb_calls.append(command)
-            return type("Completed", (), {"returncode": 0, "stdout": "Success"})()
+            if "list" in command and "packages" in command:
+                self.package_queries += 1
+                output = self.package_output_override
+                if output is None:
+                    output = f"package:{mutation.PACKAGE}\n" if self.app_installed else ""
+                if self.package_query_status:
+                    output = "device offline"
+                return type("Completed", (), {"returncode": self.package_query_status, "stdout": output})()
+            if "clear" in command:
+                self.clear_calls += 1
+                status = self.clear_status if self.app_installed else 1
+                output = "Success" if status == 0 else "Failed"
+                return type("Completed", (), {"returncode": status, "stdout": output})()
+            self.fail(f"Unexpected fake adb command: {command}")
 
         self.gradle_calls.append(command)
+        self.app_installed = True  # connectedAndroidTest installs the app before executing selectors
         self.assertIn(":app:connectedDebugAndroidTest", command)
         self.assertIn(
             f"-Pandroid.testInstrumentationRunnerArguments.class={mutation.SELECTOR}",
@@ -77,7 +97,9 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
             mutation.run_mutations(self.root, ["fake-gradle"], "fake-adb")
 
         self.assertEqual(len(self.gradle_calls), 4)
-        self.assertEqual(len(self.adb_calls), 5)
+        self.assertEqual(self.package_queries, 5)
+        self.assertEqual(self.clear_calls, 4, "fresh package skips clear; installed app data is cleared between phases")
+        self.assertEqual(len(self.adb_calls), 9)
         self.assertEqual((self.root / mutation.ACTIVITY).read_bytes(), self.original)
         for phase in (
             "baseline",
@@ -128,17 +150,37 @@ class CandidateRecoveryMutationRunnerTest(unittest.TestCase):
                 mutation.run_mutations(self.root, ["fake-gradle"], "fake-adb")
         self.assertEqual((self.root / mutation.ACTIVITY).read_bytes(), self.original)
 
-    def test_adb_data_reset_failure_blocks_android_mutations(self):
-        def adb_failure(command, cwd, **kwargs):
-            command = list(command)
-            if command[0] == "fake-adb":
-                return type("Completed", (), {"returncode": 1, "stdout": "device offline"})()
-            self.fail("Gradle must not run when package-data reset fails")
-
-        with patch.object(mutation.subprocess, "run", side_effect=adb_failure):
-            with self.assertRaisesRegex(mutation.MutationError, "could not reset target app data"):
+    def test_package_query_failure_blocks_android_mutations(self):
+        self.package_query_status = 1
+        with patch.object(mutation.subprocess, "run", side_effect=self.fake_run):
+            with self.assertRaisesRegex(mutation.MutationError, "could not query installed target app"):
                 mutation.run_mutations(self.root, ["fake-gradle"], "fake-adb")
         self.assertEqual((self.root / mutation.ACTIVITY).read_bytes(), self.original)
+        self.assertEqual(self.gradle_calls, [])
+        self.assertEqual(self.clear_calls, 0)
+
+    def test_absent_package_is_fresh_state_without_clear(self):
+        with patch.object(mutation.subprocess, "run", side_effect=self.fake_run):
+            mutation._reset_target_data(self.root, "fake-adb")
+        self.assertEqual(self.package_queries, 1)
+        self.assertEqual(self.clear_calls, 0)
+        self.assertEqual(self.adb_calls[0][-3:], ["list", "packages", mutation.PACKAGE])
+
+    def test_similarly_named_package_is_not_cleared(self):
+        self.package_output_override = f"package:{mutation.PACKAGE}.debug\n"
+        with patch.object(mutation.subprocess, "run", side_effect=self.fake_run):
+            mutation._reset_target_data(self.root, "fake-adb")
+        self.assertEqual(self.package_queries, 1)
+        self.assertEqual(self.clear_calls, 0)
+
+    def test_installed_package_clear_failure_blocks_android_mutations(self):
+        self.app_installed = True
+        self.clear_status = 1
+        with patch.object(mutation.subprocess, "run", side_effect=self.fake_run):
+            with self.assertRaisesRegex(mutation.MutationError, "could not reset target app data"):
+                mutation._reset_target_data(self.root, "fake-adb")
+        self.assertEqual(self.package_queries, 1)
+        self.assertEqual(self.clear_calls, 1)
         self.assertEqual(self.gradle_calls, [])
 
 
