@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Parcel
 import android.os.ResultReceiver
 import android.view.View
 import android.widget.TextView
@@ -297,6 +298,23 @@ class DpiNativeLifecycleAcceptanceTest {
         )
     }
 
+    /**
+     * Parcel the callback once into Android's framework ResultReceiver proxy before placing it
+     * in a target-app Intent. This preserves the Binder callback to this test process while
+     * ensuring the target-app class loader only needs android.os.ResultReceiver, not this
+     * androidTest APK's anonymous subclass.
+     */
+    private fun asBinderProxy(receiver: ResultReceiver): ResultReceiver {
+        val parcel = Parcel.obtain()
+        return try {
+            receiver.writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+            ResultReceiver.CREATOR.createFromParcel(parcel)
+        } finally {
+            parcel.recycle()
+        }
+    }
+
     private fun awaitExplicitStopResult(context: Context): Pair<Int, Long> {
         val delivered = CountDownLatch(1)
         val callbackCount = AtomicInteger(0)
@@ -310,7 +328,7 @@ class DpiNativeLifecycleAcceptanceTest {
                 delivered.countDown()
             }
         }
-        ByedpiEngineClient.stop(context, receiver)
+        ByedpiEngineClient.stop(context, asBinderProxy(receiver))
         assertTrue("Each terminal Stop request must receive a fresh callback", delivered.await(8, TimeUnit.SECONDS))
         Thread.sleep(250)
         assertEquals("One Stop request must not receive a duplicate terminal event", 1, callbackCount.get())
