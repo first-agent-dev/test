@@ -100,7 +100,7 @@ class PlanConsistency(unittest.TestCase):
         for test_id, _, selector in test_rows:
             self.assertRegex(
                 selector,
-                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=(?:\.github/scripts:)?worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_android_target_state|test_candidate_data_mutations|test_candidate_recovery_mutations|test_android_test_result_merge|test_local_toolchain_discovery|test_plan_consistency(?:\.PlanConsistency\.test_lifecycle_persistence_failures_never_report_a_false_ready_or_stopped_outcome)?))$",
+                r"^(?:(?:\./gradlew|gradle) :app:(?:testDebugUnitTest --tests '[\w.]+'|connectedDebugAndroidTest -Pandroid\.testInstrumentationRunnerArguments\.class='[\w.]+#[A-Za-z0-9_]+')|PYTHONPATH=(?:\.github/scripts:)?worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest (?:test_android_acceptance_runner(?:\.AndroidAcceptanceRunnerTest\.test_workflow_helper_preserves_selectors_logcat_and_exit_status)?|test_gradle_diagnostics|test_android_test_result_summarizer|test_hev_smoke_mutations|test_vpn_acceptance_mutations|test_android_target_state|test_candidate_data_mutations|test_candidate_recovery_mutations|test_android_test_result_merge|test_local_toolchain_discovery|test_direct_instrumentation_handoff|test_plan_consistency(?:\.PlanConsistency\.test_lifecycle_persistence_failures_never_report_a_false_ready_or_stopped_outcome)?))$",
                 test_id,
             )
             self.assertIn(test_id, text.split("STEP-EXIT-CHECKS:", 1)[1], f"{test_id} is not connected to a step exit check")
@@ -496,8 +496,16 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("Context.RECEIVER_EXPORTED", probe_activity)
         self.assertIn("requestId.equals(cancelId)", probe_activity)
         self.assertIn("worker.shutdownNow()", probe_activity)
-        phases = runner.split('if run_gradle_phase recovery-prepare', 1)[1]
-        self.assertLess(phases.index('shell am force-stop'), phases.index('run_gradle_phase recovery-verify'))
+        phases = runner.split('elif run_process_death_instrumentation_phase recovery-prepare', 1)[1]
+        self.assertLess(phases.index('shell am force-stop'), phases.index('run_process_death_instrumentation_phase recovery-verify'))
+        self.assertIn('install -r "$app_apk"', runner)
+        self.assertIn('install -r "$test_apk"', runner)
+        self.assertNotIn('run_gradle_phase recovery-prepare', runner)
+        self.assertNotIn('run_gradle_phase recovery-verify', runner)
+        direct_runner = (ROOT / ".github" / "scripts" / "run_adb_instrumentation.py").read_text(encoding="utf-8")
+        self.assertIn('"am", "instrument", "-w"', direct_runner)
+        self.assertIn('"INSTRUMENTATION_CODE: -1"', direct_runner)
+        self.assertIn('TEST-process-death.xml', direct_runner)
         self.assertIn("merge_android_test_results.py", runner)
         self.assertIn("restorePriorStateOnEveryTerminalPath", recovery_mutations)
         self.assertIn("STOPPED_RUNTIME_ORACLE", recovery_mutations)

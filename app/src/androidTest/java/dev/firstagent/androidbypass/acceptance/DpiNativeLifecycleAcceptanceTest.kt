@@ -201,7 +201,10 @@ class DpiNativeLifecycleAcceptanceTest {
                 )
                 scenario.onActivity { activity ->
                     val detail = activity.findViewById<TextView>(R.id.validation_error).text.toString()
-                    assertTrue("Stored failure detail must survive owner-process teardown: $detail", detail.contains("readiness", ignoreCase = true))
+                    assertTrue(
+                        "Stored failure detail must survive owner-process teardown: $detail",
+                        detail.contains("подтверждения готовности", ignoreCase = true),
+                    )
                 }
             }
         }

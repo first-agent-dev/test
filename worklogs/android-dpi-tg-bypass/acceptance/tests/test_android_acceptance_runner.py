@@ -139,6 +139,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             adb.write_text(
                 "#!/usr/bin/env bash\n"
                 "if [[ \" $* \" == *\" wait-for-device \"* ]]; then exit 0; fi\n"
+                "if [[ \" $* \" == *\" install -r \"* ]]; then echo Success; exit 0; fi\n"
+                "if [[ \" $* \" == *\" shell am instrument \"* ]]; then if [[ \" $* \" == *\"restoreInterruptedCandidateAfterProcessDeath\"* ]]; then test=restoreInterruptedCandidateAfterProcessDeath; else test=prepareInterruptedCandidateForProcessDeath; fi; printf '%s\\n' 'INSTRUMENTATION_STATUS: class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest' \"INSTRUMENTATION_STATUS: test=$test\" 'INSTRUMENTATION_STATUS_CODE: 1' 'INSTRUMENTATION_STATUS: class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest' \"INSTRUMENTATION_STATUS: test=$test\" 'INSTRUMENTATION_STATUS_CODE: 0' 'INSTRUMENTATION_CODE: -1'; exit 0; fi\n"
                 "if [[ \" $* \" == *\" devices -l \"* ]]; then printf 'List of devices attached\\nemulator-5554 device product:sdk\\n'; exit 0; fi\n"
                 "if [[ \" $* \" == *\" shell dumpsys \"* ]]; then echo 'mCurrentFocus=Window{synthetic}'; exit 0; fi\n"
                 "if [[ \" $* \" == *\" shell \"* ]]; then echo 'synthetic emulator shell diagnostic'; exit 0; fi\n"
@@ -184,6 +186,10 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         work.mkdir()
                         local_pid_file = sandbox / f"logcat-{case_name}.pid"
                         local_args_file = sandbox / f"gradle-args-{case_name}.json"
+                        fake_app_apk = sandbox / f"app-{case_name}.apk"
+                        fake_test_apk = sandbox / f"test-{case_name}.apk"
+                        fake_app_apk.write_bytes(b"synthetic debug apk")
+                        fake_test_apk.write_bytes(b"synthetic androidTest apk")
                         env = os.environ.copy()
                         env.update(
                             {
@@ -196,6 +202,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                                 "FAKE_GRADLE_ARGS_FILE": str(local_args_file),
                                 "FAKE_RESULTS_ROOT": str(ROOT / "app/build/outputs/androidTest-results/connected"),
                                 "FAKE_GRADLE_STATUS": str(gradle_status),
+                                "ANDROID_ACCEPTANCE_APP_APK": str(fake_app_apk),
+                                "ANDROID_ACCEPTANCE_TEST_APK": str(fake_test_apk),
                             }
                         )
                         standard_selectors = [selector for selector in SELECTORS if selector not in PROCESS_DEATH_SELECTORS]
@@ -205,19 +213,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                             ":app:connectedDebugAndroidTest",
                             "-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(phase_selectors),
                         ]
-                        if profile == "full":
-                            expected_calls = [expected_arguments]
-                            if gradle_status == 0:
-                                expected_calls.extend([
-                                    ["--no-daemon", ":app:connectedDebugAndroidTest", "-Pandroid.testInstrumentationRunnerArguments.class=" + PROCESS_DEATH_SELECTORS[0]],
-                                    ["--no-daemon", ":app:connectedDebugAndroidTest", "-Pandroid.testInstrumentationRunnerArguments.class=" + PROCESS_DEATH_SELECTORS[1]],
-                                ])
-                            else:
-                                expected_calls.append(
-                                    ["--no-daemon", ":app:connectedDebugAndroidTest", "-Pandroid.testInstrumentationRunnerArguments.class=" + PROCESS_DEATH_SELECTORS[0]]
-                                )
-                        else:
-                            expected_calls = [expected_arguments]
+                        expected_calls = [expected_arguments]
                         completed = subprocess.run(
                             ["bash", str(RUNNER)],
                             cwd=work,
