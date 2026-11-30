@@ -25,6 +25,7 @@ CONSOLE_LOG = ARTIFACTS_DIR / "full-i02-gate-console.log"
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb", help="Android Debug Bridge executable")
+    parser.add_argument("--sdk", default=None, help="Android SDK root (inferred from --adb or SDK environment variables when omitted)")
     parser.add_argument("--bash", default=None, help="Bash executable (auto-discovered when omitted)")
     parser.add_argument("--no-publish-logs", action="store_true", help="Disable local Windows log bundle commit/push")
     return parser.parse_args(argv)
@@ -49,6 +50,55 @@ def _find_bash(explicit: str | None) -> str | None:
 def _windows_friendly_path(value: str) -> str:
     # Forward slashes are accepted by Win32 CreateProcess and survive Git Bash env passing.
     return value.replace("\\", "/") if os.name == "nt" else value
+
+
+def _sdk_root_from_adb(adb: str) -> Path | None:
+    """Infer an SDK root only when adb is located in its standard platform-tools directory."""
+    resolved = shutil.which(adb) if not Path(adb).is_absolute() else adb
+    if not resolved:
+        return None
+    adb_path = Path(resolved).resolve()
+    if adb_path.parent.name.casefold() != "platform-tools":
+        return None
+    return adb_path.parent.parent
+
+
+def _resolve_sdk_root(args: argparse.Namespace, environ: dict[str, str]) -> Path:
+    """Select one existing SDK root and fail before launching a partial acceptance run."""
+    requested = args.sdk
+    if requested:
+        candidate = Path(requested).expanduser()
+        source = "--sdk"
+    else:
+        candidate = _sdk_root_from_adb(args.adb)
+        source = "--adb"
+        if candidate is None:
+            requested = environ.get("ANDROID_HOME") or environ.get("ANDROID_SDK_ROOT")
+            if requested:
+                candidate = Path(requested).expanduser()
+                source = "ANDROID_HOME/ANDROID_SDK_ROOT"
+
+    if candidate is None or not candidate.is_dir():
+        value = str(candidate) if candidate is not None else "<not configured>"
+        raise ValueError(
+            f"Android SDK root is unavailable ({source}: {value}). Pass --sdk <SDK root>, "
+            "or set ANDROID_HOME/ANDROID_SDK_ROOT and rerun."
+        )
+    return candidate.resolve()
+
+
+def _gate_environment(args: argparse.Namespace, environ: dict[str, str], sdk_root: Path) -> dict[str, str]:
+    """Explicitly hand the same SDK root to Bash and every Gradle child process."""
+    result = environ.copy()
+    sdk = _windows_friendly_path(str(sdk_root))
+    result["ANDROID_HOME"] = sdk
+    result["ANDROID_SDK_ROOT"] = sdk
+    result["ANDROID_ADB"] = _windows_friendly_path(args.adb)
+    result["GATE_PYTHON"] = _windows_friendly_path(sys.executable)
+    # This orchestrator publishes one immutable bundle after the entire gate;
+    # suppress per-Gradle wrapper publication from its nested commands.
+    result["GRADLE_AUTO_LOG_PUBLISH"] = "0"
+    return result
 
 
 def _stream_gate(command: list[str], env: dict[str, str]) -> int:
@@ -106,6 +156,12 @@ def run_full_gate(args: argparse.Namespace) -> int:
         print("Bash was not found. Install Git for Windows or pass --bash <path-to-bash.exe>.", file=sys.stderr)
         return 127
 
+    try:
+        sdk_root = _resolve_sdk_root(args, os.environ)
+    except ValueError as failure:
+        print(f"Android SDK setup error: {failure}", file=sys.stderr)
+        return 2
+
     artifacts = ROOT / ARTIFACTS_DIR
     had_artifacts = artifacts.is_dir()
     gate_status = 127
@@ -119,12 +175,8 @@ def run_full_gate(args: argparse.Namespace) -> int:
             should_publish = publish_android_test_logs.should_publish_local_logs(disabled=args.no_publish_logs)
             before = publish_android_test_logs.snapshot_log_inputs(ROOT) if should_publish else {}
             started_at = datetime.now(timezone.utc)
-            env = os.environ.copy()
-            env["ANDROID_ADB"] = _windows_friendly_path(args.adb)
-            env["GATE_PYTHON"] = _windows_friendly_path(sys.executable)
-            # This orchestrator publishes one immutable bundle after the entire gate;
-            # suppress per-Gradle wrapper publication from its nested commands.
-            env["GRADLE_AUTO_LOG_PUBLISH"] = "0"
+            env = _gate_environment(args, os.environ, sdk_root)
+            print(f"Android SDK root passed to gate: {env['ANDROID_HOME']}")
             command = [bash, GATE_SCRIPT]
             gate_status = _stream_gate(command, env)
 
@@ -138,6 +190,8 @@ def run_full_gate(args: argparse.Namespace) -> int:
                         command=[
                             sys.executable,
                             Path(__file__).name,
+                            "--sdk",
+                            str(sdk_root),
                             "--adb",
                             args.adb,
                             *( ["--bash", args.bash] if args.bash else [] ),

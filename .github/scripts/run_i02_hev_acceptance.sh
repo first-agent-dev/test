@@ -6,6 +6,12 @@ set -euo pipefail
 
 readonly gate_python="${GATE_PYTHON:-$(command -v python3 || command -v python)}"
 readonly adb_executable="${ANDROID_ADB:-adb}"
+readonly sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+if [[ -z "$sdk_root" || ! -d "$sdk_root" ]]; then
+    printf '::error title=Android SDK setup::Gradle cannot run: SDK path is missing or not a directory (ANDROID_HOME=%s, ANDROID_SDK_ROOT=%s)\n' "${ANDROID_HOME:-<unset>}" "${ANDROID_SDK_ROOT:-<unset>}"
+    exit 2
+fi
+echo "Android SDK visible to full gate: $sdk_root"
 
 # sys.boot_completed is necessary but not sufficient on API 37: Android can
 # still be dispatching boot-completed receivers when the UI test launches.

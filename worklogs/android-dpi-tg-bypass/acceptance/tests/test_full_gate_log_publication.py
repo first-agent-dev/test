@@ -21,7 +21,7 @@ spec.loader.exec_module(full_gate)
 class FullGateLogPublicationTest(unittest.TestCase):
     def test_publishes_after_whole_gate_and_preserves_failure_status(self):
         events: list[str] = []
-        args = full_gate.parse_args(["--adb", r"D:\Android\Sdk\platform-tools\adb.exe"])
+        args = full_gate.parse_args(["--sdk", tempfile.gettempdir(), "--adb", r"D:\Android\Sdk\platform-tools\adb.exe"])
 
         def run(command, env):
             events.append("gate")
@@ -54,7 +54,7 @@ class FullGateLogPublicationTest(unittest.TestCase):
         self.assertEqual(events, ["gate", "publish"])
 
     def test_publisher_failure_does_not_mask_gate_failure_but_fails_a_green_gate(self):
-        args = full_gate.parse_args([])
+        args = full_gate.parse_args(["--sdk", tempfile.gettempdir()])
         with (
             patch.object(full_gate.publish_android_test_logs, "should_publish_local_logs", return_value=True),
             patch.object(full_gate.publish_android_test_logs, "snapshot_log_inputs", return_value={}),
@@ -72,7 +72,7 @@ class FullGateLogPublicationTest(unittest.TestCase):
             self.assertEqual(full_gate.run_full_gate(args), 1)
 
     def test_generated_artifacts_are_published_then_workspace_state_is_restored(self):
-        args = full_gate.parse_args([])
+        args = full_gate.parse_args(["--sdk", tempfile.gettempdir()])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             artifacts = root / "artifacts"
@@ -108,7 +108,7 @@ class FullGateLogPublicationTest(unittest.TestCase):
             self.assertEqual((artifacts / "user-file.txt").read_text(encoding="utf-8"), "keep me")
 
     def test_failed_publication_preserves_generated_artifacts_for_recovery(self):
-        args = full_gate.parse_args([])
+        args = full_gate.parse_args(["--sdk", tempfile.gettempdir()])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             artifacts = root / "artifacts"
@@ -139,7 +139,7 @@ class FullGateLogPublicationTest(unittest.TestCase):
             self.assertEqual(generated.read_text(encoding="utf-8"), "preserve for re-publication")
 
     def test_any_omitted_output_fails_gate_instead_of_claiming_complete_publication(self):
-        args = full_gate.parse_args([])
+        args = full_gate.parse_args(["--sdk", tempfile.gettempdir()])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
 
@@ -160,7 +160,7 @@ class FullGateLogPublicationTest(unittest.TestCase):
                 self.assertEqual(full_gate.run_full_gate(args), 1)
 
     def test_ci_keeps_artifact_backend_without_local_git_publication(self):
-        args = full_gate.parse_args([])
+        args = full_gate.parse_args(["--sdk", tempfile.gettempdir()])
         with (
             patch.object(full_gate.publish_android_test_logs, "should_publish_local_logs", return_value=False),
             patch.object(full_gate.publish_android_test_logs, "snapshot_log_inputs") as snapshot,
