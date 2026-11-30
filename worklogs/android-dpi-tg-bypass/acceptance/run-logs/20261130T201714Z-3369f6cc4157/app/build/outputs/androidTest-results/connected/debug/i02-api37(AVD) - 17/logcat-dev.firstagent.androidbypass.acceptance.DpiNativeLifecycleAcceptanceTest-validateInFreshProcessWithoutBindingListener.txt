@@ -1,0 +1,165 @@
+12-01 00:12:39.580  8874  8889 I TestRunner: started: validateInFreshProcessWithoutBindingListener(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-01 00:12:39.641  8874  8874 D ViewRootImpl: Skipping stats log for color mode
+12-01 00:12:39.651  1016  1016 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] +[state_window_focused]
+12-01 00:12:39.930   504   544 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 00:12:39.930   504   544 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 00:12:40.054   657  1575 W system_server: Long monitor contention with owner android.anim (686) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:204) waiters=1 in android.app.ActivityTaskManager$RootTaskInfo com.android.server.wm.ActivityTaskManagerService.getFocusedRootTaskInfo() for 560ms
+12-01 00:12:40.055   657  4215 W system_server: Long monitor contention with owner android.anim (686) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:204) waiters=2 in void com.android.server.wm.ActivityTaskManagerService.setRunningRemoteTransitionDelegate(android.os.IBinder) for 504ms
+12-01 00:12:40.055   657  1160 W system_server: Long monitor contention with owner android.anim (686) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:204) waiters=3 in void com.android.server.wm.BLASTSyncEngine$SyncGroup$1CommitCallback.onCommitted(android.view.SurfaceControl$Transaction) for 498ms
+12-01 00:12:40.055   657   999 W system_server: Long monitor contention with owner android.anim (686) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:204) waiters=4 in void com.android.server.wm.Session.setOnBackInvokedCallbackInfo(android.view.IWindow, android.window.OnBackInvokedCallbackInfo) for 490ms
+12-01 00:12:40.056   657   730 W system_server: Long monitor contention with owner android.anim (686) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:204) waiters=5 in void com.android.server.wm.ActivityTaskManagerService$LocalService.onProcessRemoved(java.lang.String, int) for 461ms
+12-01 00:12:40.056   657   730 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99280, packageName = null, attributionTag = null, token = android.os.Binder@fcc5f9, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 00:12:40.057   657   771 W system_server: Long monitor contention with owner android.anim (686) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:204) waiters=7 in int com.android.server.wm.WindowManagerService$LocalService.hasInputMethodClientFocus(android.os.IBinder, int, int, int) for 405ms
+12-01 00:12:40.079   657   686 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-01 00:12:40.106   657   771 W InputChannel-JNI: Channel already disposed.
+12-01 00:12:40.117  8903  8903 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-01 00:12:40.128   657   887 I Surface : Creating surface for consumer unnamed-657-405 with slotExpansion=1 for 64 slots
+12-01 00:12:40.128   657   887 I Surface : Creating surface for consumer ImageReader-256x512f1m1-657-405 with slotExpansion=1 for 64 slots
+12-01 00:12:40.128   657   887 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-01 00:12:40.142   441   441 D Zygote  : Forked child process 9341
+12-01 00:12:40.160  9341  9341 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99280
+12-01 00:12:40.161  9341  9341 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99280/pid_9341
+12-01 00:12:40.176  8874  8874 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-01 00:12:40.219  1294  1294 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-01 00:12:40.259  9341  9341 I Zygote  : Process 9341 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 00:12:40.259  9341  9341 I alidatorService: Late-enabling -Xcheck:jni
+12-01 00:12:40.275  9341  9341 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 00:12:40.276  9341  9341 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 00:12:40.276  9341  9341 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 00:12:40.425  9341  9341 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 00:12:40.448   512   534 I adbd    : jdwp connection from 9341
+12-01 00:12:40.476  1294  1294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-01 00:12:40.476  1294  1294 W NotificationCenter: NotificationCenter$NotificationQueue.notifyPendingNotificationsOnExecutor():877 Heavy notify work detected on UI thread: [nky->mju, nky->lcs, nky->njz, nky->kzx, nky->kzx, nky->gsc, nky->psy, nky->kzx, nky->njq, nky->kzx, nky->eqa, nky->huf, nky->kzx, nky->kzx, nky->kxf, nky->kzx, nky->pdq, nky->kzx, nky->kzx, nky->kzx, nky->gva, nky->kzx, nky->kzx, nky->kzx] takes 257ms
+12-01 00:12:40.476  1294  1294 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.apps.nexuslauncher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-01 00:12:40.477  1294  1294 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-01 00:12:40.519  1016  1016 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-01 00:12:40.531   657   887 E ConsumerBase: [ImageReader-256x512f1m1-657-405] abandonLocked: ConsumerBase is abandoned!
+12-01 00:12:40.548   657   806 D WifiClientModeImpl[24342:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=5 freq=2437 RxLinkSpeed=2
+12-01 00:12:40.548   657   806 D WifiClientModeImpl[24342:wlan0]: reported txKbps 12000 rxKbps 30000
+12-01 00:12:40.548   657   806 D WifiDataStall: tx tput in kbps: 37000
+12-01 00:12:40.548   657   806 D WifiDataStall: rx tput in kbps: 37000
+12-01 00:12:40.548   657   806 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-01 00:12:40.548   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 00:12:40.548   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 00:12:40.548   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 00:12:40.548   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 00:12:40.549   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 00:12:40.549   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 00:12:40.549   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 00:12:40.549   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 00:12:40.554  1294  1294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-01 00:12:40.554  1294  1294 W NotificationCenter: NotificationCenter$NotificationQueue.notifyPendingNotificationsOnExecutor():877 Heavy notify work detected on UI thread: [nky->mju, nky->lcs, nky->njz, nky->kzx, nky->kzx, nky->gsc, nky->psy, nky->kzx, nky->njq, nky->kzx, nky->eqa, nky->huf, nky->kzx, nky->kzx, nky->kxf, nky->kzx, nky->pdq, nky->kzx, nky->kzx, nky->kzx, nky->gva, nky->kzx, nky->kzx, nky->kzx] takes 77ms
+12-01 00:12:40.560   657   980 W system_server: Long monitor contention with owner android.anim (686) at void com.android.server.wm.WindowAnimator.lambda$new$1(android.view.Choreographer$FrameData)(WindowAnimator.java:122) waiters=2 in void com.android.server.wm.WindowManagerService$LocalService.updateImeTargetWindow(android.os.IBinder) for 304ms
+12-01 00:12:40.623   657   691 W system_server: Long monitor contention with owner ActivityManager:procStart (692) at void com.android.server.am.ProcessList.lambda$handleProcessStart$1(com.android.server.am.ProcessRecord, java.lang.String, int[], int, int, int, java.lang.String, java.lang.String, java.lang.String, long)(ProcessList.java:2221) waiters=1 in boolean com.android.server.am.BroadcastQueueImpl.lambda$new$0(android.os.Message) for 406ms
+12-01 00:12:40.649   657  1575 W system_server: Long monitor contention with owner ActivityManager:procStart (692) at void com.android.server.am.ProcessList.lambda$handleProcessStart$1(com.android.server.am.ProcessRecord, java.lang.String, int[], int, int, int, java.lang.String, java.lang.String, java.lang.String, long)(ProcessList.java:2221) waiters=3 in void com.android.server.am.ActivityManagerService.attachApplication(android.app.IApplicationThread, long) for 195ms
+12-01 00:12:40.662   657   806 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-01 00:12:40.662   657   806 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 5Mbps, Tx Link speed: 5Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-01 00:12:40.662   657   806 D WifiScoreCard: txRate: 1 txSpeed: 5
+12-01 00:12:40.662   657   806 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+12-01 00:12:40.662   657   806 D WifiClientModeImpl[24342:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 5 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=5 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3134] from screen [on:0 period:773230934] score=100
+12-01 00:12:40.702   657   685 W system_server: Long monitor contention with owner ActivityManager:procStart (692) at void com.android.server.am.ProcessList.lambda$handleProcessStart$1(com.android.server.am.ProcessRecord, java.lang.String, int[], int, int, int, java.lang.String, java.lang.String, java.lang.String, long)(ProcessList.java:2221) waiters=2 in void com.android.server.am.ProcessRecord.setRunningRemoteAnimation(boolean) for 485ms
+12-01 00:12:40.717  8903  8903 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-01 00:12:40.923  8903  8903 D ViewRootImpl: Skipping stats log for color mode
+12-01 00:12:40.939  1016 11586 I HWUI    : Davey! duration=873ms; Flags=0, FrameTimelineVsyncId=356460, IntendedVsync=17122182800951, Vsync=17122182800951, InputEventId=0, HandleInputStart=17122186112634, AnimationStart=17122186115195, PerformTraversalsStart=17122191575959, DrawStart=17122191666038, FrameDeadline=17122316134279, FrameStartTime=17122186109659, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=17122182800951, SyncQueued=17122191746370, SyncStart=17122294453878, IssueDrawCommandsStart=17122298229655, SwapBuffers=17122719587481, FrameCompleted=17123158766156, DequeueBufferDuration=5036, QueueBufferDuration=35762854, GpuCompleted=17123158682598, SwapBuffersCompleted=17123158766156, DisplayPresentTime=0, CommandSubmissionCompleted=17122719587481, 
+12-01 00:12:40.940  1016  1016 D RecentsView: onTaskRemoved: 595, not handling task stack changes
+12-01 00:12:40.947  1016  1016 D RecentsView: onTaskRemoved: 595, not handling task stack changes
+12-01 00:12:40.974  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 00:12:41.008   657   816 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-01 00:12:41.013   657   816 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-01 00:12:41.013   657   816 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-01 00:12:41.037   914  1680 I HWUI    : Davey! duration=1280ms; Flags=0, FrameTimelineVsyncId=356453, IntendedVsync=17122166134285, Vsync=17122166134285, InputEventId=0, HandleInputStart=17122167074320, AnimationStart=17122167077665, PerformTraversalsStart=17122167078031, DrawStart=17122167111277, FrameDeadline=17122332800945, FrameStartTime=17122167069984, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=17122166134285, SyncQueued=17122167389023, SyncStart=17122305075965, IssueDrawCommandsStart=17122321746083, SwapBuffers=17123178276085, FrameCompleted=17123584051028, DequeueBufferDuration=2508, QueueBufferDuration=219913, GpuCompleted=17123584051028, SwapBuffersCompleted=17123366369774, DisplayPresentTime=0, CommandSubmissionCompleted=17123178276085, 
+12-01 00:12:41.067  9341  9341 D CompatChangeReporter: Compat change id reported: 333566037; UID 99280; state: ENABLED
+12-01 00:12:41.089  1016  1016 D RecentsView: onTaskRemoved: 596, not handling task stack changes
+12-01 00:12:41.089  1016  1016 D RecentsView: onTaskRemoved: 596, not handling task stack changes
+12-01 00:12:41.090  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 00:12:41.108   657  3123 I WifiService: getWifiEnabledState uid=10189 state=3
+12-01 00:12:41.113  1200 14304 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-01 00:12:41.113  1200 14304 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-01 00:12:41.166   657  3123 I WifiService: getConnectionInfo uid=10210
+12-01 00:12:41.167   657  3123 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10210)
+12-01 00:12:41.167   657  3123 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10210 has app-op android:fine_location
+12-01 00:12:41.167   657  3123 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10210)
+12-01 00:12:41.227   899   899 D wpa_supplicant: nl80211: Drv Event 64 (NL80211_CMD_NOTIFY_CQM) received for wlan0
+12-01 00:12:41.227   899   899 D wpa_supplicant: nl80211: Beacon loss event
+12-01 00:12:41.227   899   899 D wpa_supplicant: wlan0: Event BEACON_LOSS (53) received
+12-01 00:12:41.227   899   899 I wpa_supplicant: wlan0: CTRL-EVENT-BEACON-LOSS 
+12-01 00:12:41.252  9341  9341 D nativeloader: Configuring clns-9 for other apk /data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/lib/x86_64:/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 00:12:41.378  9341  9341 D CompatChangeReporter: Compat change id reported: 407952621; UID 99280; state: ENABLED
+12-01 00:12:41.393  9341  9341 D CompatChangeReporter: Compat change id reported: 419020719; UID 99280; state: ENABLED
+12-01 00:12:41.407  9341  9341 D CompatChangeReporter: Compat change id reported: 458413887; UID 99280; state: ENABLED
+12-01 00:12:41.441  9341  9341 I ByedpiValidator: Starting parse-only validation with 6 arguments
+12-01 00:12:41.441  9341  9341 D CompatChangeReporter: Compat change id reported: 418924588; UID 99280; state: ENABLED
+12-01 00:12:41.455  9341  9353 I ByedpiValidator: Calling native parser
+12-01 00:12:41.514  9341  9341 W byedpi-validato: type=1400 audit(0.0:1415): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 00:12:41.494  9341  9353 D nativeloader: Load /data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!classes3.dex): ok
+12-01 00:12:41.516  9341  9353 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-01 00:12:41.517  9341  9341 I ByedpiValidator: ResultReceiver send returned for response=1
+12-01 00:12:41.612   439 11948 I netd    : tetherGetStats() -> {[]} <0.37ms>
+12-01 00:12:41.620  1016  8478 I HWUI    : Davey! duration=1077ms; Flags=0, FrameTimelineVsyncId=356483, IntendedVsync=17122316134279, Vsync=17123149467579, InputEventId=0, HandleInputStart=17123200165883, AnimationStart=17123200168554, PerformTraversalsStart=17123200213680, DrawStart=17123200260677, FrameDeadline=17123699467557, FrameStartTime=17123164718018, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=17123149467579, SyncQueued=17123200333905, SyncStart=17123585485839, IssueDrawCommandsStart=17123592538697, SwapBuffers=17123664602157, FrameCompleted=17123778945281, DequeueBufferDuration=98631220, QueueBufferDuration=432841, GpuCompleted=17123777825798, SwapBuffersCompleted=17123778945281, DisplayPresentTime=0, CommandSubmissionCompleted=17123664602157, 
+12-01 00:12:41.626   512   512 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 00:12:41.628   441   441 I Zygote  : Process 9341 exited due to signal 9 (Killed)
+12-01 00:12:41.629   657   693 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99280/pid_9341
+12-01 00:12:41.629   657   693 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99280
+12-01 00:12:41.633   914   914 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-01 00:12:43.041   657  1160 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99281, packageName = null, attributionTag = null, token = android.os.Binder@fcc5f9, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 00:12:43.051   441   441 D Zygote  : Forked child process 9354
+12-01 00:12:43.060  9354  9354 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99281
+12-01 00:12:43.064  9354  9354 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99281/pid_9354
+12-01 00:12:43.079  9354  9354 I Zygote  : Process 9354 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 00:12:43.079  9354  9354 I alidatorService: Late-enabling -Xcheck:jni
+12-01 00:12:43.107  9354  9354 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 00:12:43.108  9354  9354 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 00:12:43.108  9354  9354 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 00:12:43.119   512   534 I adbd    : jdwp connection from 9354
+12-01 00:12:43.140  9354  9354 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 00:12:43.194  9354  9354 D CompatChangeReporter: Compat change id reported: 333566037; UID 99281; state: ENABLED
+12-01 00:12:43.231  9354  9354 D nativeloader: Configuring clns-9 for other apk /data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/lib/x86_64:/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 00:12:43.264  9354  9354 D CompatChangeReporter: Compat change id reported: 407952621; UID 99281; state: ENABLED
+12-01 00:12:43.269  9354  9354 D CompatChangeReporter: Compat change id reported: 419020719; UID 99281; state: ENABLED
+12-01 00:12:43.278  9354  9354 D CompatChangeReporter: Compat change id reported: 458413887; UID 99281; state: ENABLED
+12-01 00:12:43.299  9354  9354 I ByedpiValidator: Starting parse-only validation with 6 arguments
+12-01 00:12:43.305  9354  9354 D CompatChangeReporter: Compat change id reported: 418924588; UID 99281; state: ENABLED
+12-01 00:12:43.308  9354  9366 I ByedpiValidator: Calling native parser
+12-01 00:12:43.329  9354  9366 D nativeloader: Load /data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!classes3.dex): ok
+12-01 00:12:43.337  9354  9366 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-01 00:12:43.326  9354  9354 W byedpi-validato: type=1400 audit(0.0:1416): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 00:12:43.339  9354  9354 I ByedpiValidator: ResultReceiver send returned for response=1
+12-01 00:12:43.362   512   512 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 00:12:43.362   441   441 I Zygote  : Process 9354 exited due to signal 9 (Killed)
+12-01 00:12:43.364   657   693 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99281/pid_9354
+12-01 00:12:43.364   657   693 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99281
+12-01 00:12:43.663   657   806 D WifiClientModeImpl[24342:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=2 freq=2437 RxLinkSpeed=2
+12-01 00:12:43.664   657   806 D WifiClientModeImpl[24342:wlan0]: reported txKbps 12000 rxKbps 30000
+12-01 00:12:43.686   657   806 D WifiDataStall: tx tput in kbps: 37000
+12-01 00:12:43.691   657   806 D WifiDataStall: rx tput in kbps: 37000
+12-01 00:12:43.691   657   806 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-01 00:12:43.693   657   730 I WifiService: getWifiEnabledState uid=10189 state=3
+12-01 00:12:43.695  1200  1590 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-01 00:12:43.695  1200  1590 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-01 00:12:43.695   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 00:12:43.695   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 00:12:43.695   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 00:12:43.695   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 00:12:43.695   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 00:12:43.695   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 00:12:43.695   657   806 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 00:12:43.695   657   806 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 00:12:43.703   657  1160 I WifiService: getConnectionInfo uid=10210
+12-01 00:12:43.703   657  1160 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10210)
+12-01 00:12:43.710   657  1160 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10210 has app-op android:fine_location
+12-01 00:12:43.717   657   816 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-01 00:12:43.717   657   816 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-01 00:12:43.720   657   816 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-01 00:12:43.720   657  1160 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10210)
+12-01 00:12:43.721   657   806 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-01 00:12:43.721   657   806 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 2Mbps, Tx Link speed: 2Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-01 00:12:43.721   657   806 D WifiScoreCard: txRate: 1 txSpeed: 2
+12-01 00:12:43.721   657   806 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+12-01 00:12:43.721   657   806 D WifiClientModeImpl[24342:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 5 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=2 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3059] from screen [on:0 period:773233993] score=100
+12-01 00:12:44.497   657   816 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 00:12:44.499   657   816 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 00:12:44.499   657   816 D InetDiagMessage: Destroyed live tcp sockets for uids={10378} in 4ms
+12-01 00:12:44.500   657   816 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 00:12:44.500   657   816 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 00:12:44.500   657   816 D InetDiagMessage: Destroyed live tcp sockets for uids={20378} in 0ms
+12-01 00:12:44.894  8874  8889 I TestRunner: finished: validateInFreshProcessWithoutBindingListener(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)

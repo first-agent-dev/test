@@ -1,0 +1,38 @@
+12-01 00:12:21.116  8874  8889 I TestRunner: started: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-01 00:12:21.126   657  4215 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99279, packageName = null, attributionTag = null, token = android.os.Binder@fcc5f9, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 00:12:21.168   441   441 D Zygote  : Forked child process 9253
+12-01 00:12:21.184  8874  8874 D ViewRootImpl: Skipping stats log for color mode
+12-01 00:12:21.192  9253  9253 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99279
+12-01 00:12:21.193  9253  9253 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99279/pid_9253
+12-01 00:12:21.278  9253  9253 I Zygote  : Process 9253 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 00:12:21.280  9253  9253 I alidatorService: Late-enabling -Xcheck:jni
+12-01 00:12:21.368  9253  9253 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 00:12:21.369  9253  9253 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 00:12:21.369  9253  9253 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 00:12:21.389   512   534 I adbd    : jdwp connection from 9253
+12-01 00:12:21.432  9253  9253 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 00:12:21.477  1016  1016 D RecentsView: onTaskRemoved: 591, not handling task stack changes
+12-01 00:12:21.478  1016  1016 D RecentsView: onTaskRemoved: 591, not handling task stack changes
+12-01 00:12:21.481  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 00:12:21.797  9253  9253 D CompatChangeReporter: Compat change id reported: 333566037; UID 99279; state: ENABLED
+12-01 00:12:21.899  9253  9253 D nativeloader: Configuring clns-9 for other apk /data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/lib/x86_64:/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 00:12:22.014  8903  8903 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-01 00:12:22.016   914 11429 I HWUI    : Davey! duration=925ms; Flags=0, FrameTimelineVsyncId=354231, IntendedVsync=17103632812794, Vsync=17103632812794, InputEventId=0, HandleInputStart=17103639105159, AnimationStart=17103639108086, PerformTraversalsStart=17103650934767, DrawStart=17103650965256, FrameDeadline=17103649479460, FrameStartTime=17103639101146, FrameInterval=16666665, WorkloadTarget=16666666, AnimationTime=17103632812794, SyncQueued=17103651371300, SyncStart=17103652872166, IssueDrawCommandsStart=17103652946700, SwapBuffers=17103906680127, FrameCompleted=17104560151849, DequeueBufferDuration=4003, QueueBufferDuration=322280, GpuCompleted=17104560151849, SwapBuffersCompleted=17104050547056, DisplayPresentTime=0, CommandSubmissionCompleted=17103906680127, 
+12-01 00:12:22.019   657   887 E ConsumerBase: [ImageReader-256x512f1m1-657-401] abandonLocked: ConsumerBase is abandoned!
+12-01 00:12:22.020  8903  8903 D ViewRootImpl: Skipping stats log for color mode
+12-01 00:12:22.029  8903  8903 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-01 00:12:22.034  9253  9253 D CompatChangeReporter: Compat change id reported: 407952621; UID 99279; state: ENABLED
+12-01 00:12:22.055  1016  1016 D RecentsView: onTaskRemoved: 592, not handling task stack changes
+12-01 00:12:22.055  1016  1016 D RecentsView: onTaskRemoved: 592, not handling task stack changes
+12-01 00:12:22.059  1016  1016 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 00:12:22.060  9253  9253 D CompatChangeReporter: Compat change id reported: 419020719; UID 99279; state: ENABLED
+12-01 00:12:22.066  9253  9253 D CompatChangeReporter: Compat change id reported: 458413887; UID 99279; state: ENABLED
+12-01 00:12:22.104   439 11948 I netd    : tetherGetStats() -> {[]} <0.44ms>
+12-01 00:12:22.112  9253  9253 I ByedpiValidator: Starting parse-only validation with 2 arguments
+12-01 00:12:22.115  9253  9253 D CompatChangeReporter: Compat change id reported: 418924588; UID 99279; state: ENABLED
+12-01 00:12:22.118  9253  9266 I ByedpiValidator: Calling native parser
+12-01 00:12:22.159  9253  9266 D nativeloader: Load /data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~Xpz60mpPmYfS9BMcYFFQIg==/io.github.firstagentdev.byezapret-bnGqOR4TTf4L4wSvj6j_gQ==/base.apk!classes3.dex): ok
+12-01 00:12:22.162  9253  9253 W byedpi-validato: type=1400 audit(0.0:1414): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 00:12:22.169  9253  9266 I ByedpiValidator: Native validation returned status=-1 failure=false; response=2
+12-01 00:12:22.173  9253  9253 I ByedpiValidator: ResultReceiver send returned for response=2
+12-01 00:12:22.178  8874  8889 I TestRunner: finished: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
