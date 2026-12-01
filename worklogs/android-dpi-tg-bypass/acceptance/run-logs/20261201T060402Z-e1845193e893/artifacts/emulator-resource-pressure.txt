@@ -1,0 +1,19 @@
+Bounded emulator ANR and CPU/memory/I/O pressure snapshot after instrumentation
+
+--- dumpsys activity lastanr ---
+mCurrentFocus=Window{synthetic}
+
+--- /proc/pressure/cpu ---
+synthetic emulator shell diagnostic
+
+--- /proc/pressure/memory ---
+synthetic emulator shell diagnostic
+
+--- /proc/pressure/io ---
+synthetic emulator shell diagnostic
+
+--- dumpsys cpuinfo ---
+mCurrentFocus=Window{synthetic}
+
+--- top snapshot ---
+synthetic emulator shell diagnostic

@@ -1,0 +1,41 @@
+::notice title=Android test scope::NON-GATING Q29 diagnostic subset: 3 selectors; not Android acceptance.
+::warning::This manually dispatched focused diagnostic is NON-GATING and is not Android acceptance.
+PASS Android target preflight: only online device is emulator-5554
+
+===== Android instrumentation phase: q29-diagnostic =====
+Exact selectors (3): dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats
+Android instrumentation phases wall time: 0s
+Bounded emulator ANR and CPU/memory/I/O pressure snapshot after instrumentation
+
+--- dumpsys activity lastanr ---
+mCurrentFocus=Window{synthetic}
+
+--- /proc/pressure/cpu ---
+synthetic emulator shell diagnostic
+
+--- /proc/pressure/memory ---
+synthetic emulator shell diagnostic
+
+--- /proc/pressure/io ---
+synthetic emulator shell diagnostic
+
+--- dumpsys cpuinfo ---
+mCurrentFocus=Window{synthetic}
+
+--- top snapshot ---
+synthetic emulator shell diagnostic
+VPN HTTP fixture request log (host preflight plus any emulator requests):
+vpn-fixture listening on 0.0.0.0:18080
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=no-probe-id "GET /vpn-check HTTP/1.1" 200 -
+::notice title=VPN HTTP fixture request log::vpn-fixture listening on 0.0.0.0:18080 vpn-fixture source=host-loopback peer=127.0.0.1 probe=no-probe-id "GET /vpn-check HTTP/1.1" 200 - 
+Emulator shell route to fixture host: synthetic emulator shell diagnostic
+Emulator shell TCP connect to 10.0.2.2:18080: exit=0 output=synthetic emulator shell diagnostic
+::notice title=Emulator fixture network diagnostic::route=synthetic emulator shell diagnostic; tcp-exit=0; tcp-output=synthetic emulator shell diagnostic
+Android activity/window focus snapshot before emulator teardown
+
+--- dumpsys window (focus/window state) ---
+mCurrentFocus=Window{synthetic}
+
+--- dumpsys activity activities (resumed/top activity) ---
+
+--- dumpsys input (focused input window) ---
