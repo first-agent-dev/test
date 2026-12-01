@@ -4,7 +4,7 @@ Roadmap-ID: RM-android-bypass
 slug: android-dpi-tg-bypass
 date: 2026-12-01
 status: IN_PROGRESS
-active-increment: RM-android-bypass-I03
+active-increment: RM-android-bypass-I04
 ---
 
 # ByeZapret — Android DPI + Telegram bypass roadmap
@@ -51,8 +51,8 @@ Project completion requires all of the following, with evidence linked from the 
 |---|---|---|---|
 | [RM-android-bypass-I01](increments/increment-01-research-and-invariants.md) | Research provenance, invariant registry, decisions and planning baseline | COMPLETE — historical docs deliverable; see E1–E15 | — |
 | [RM-android-bypass-I02](increments/increment-02-dpi-contour-foundation.md) | First runnable DPI vertical slice, validated config, TUN/Proxy lifecycle and last-good test/restore | IMPLEMENTED (device gate & refactor folded into I03) | I01 |
-| [RM-android-bypass-I03](increments/increment-03-pipeline-and-architecture-refactor.md) | **Active:** SDK 35 + Hybrid testing pipeline (R1), architecture refactor via JVM TDD (R2), Nothing Phone (3a) USB dogfooding & DPI closeout (R3) | IN_PROGRESS | I02 |
-| [RM-android-bypass-I04](increments/increment-04-tg-contour.md) | Local TG bridge, upstream runtime parity and target-device message/media path | OUTLINED; refine before activation | I02 + I03 |
+| [RM-android-bypass-I03](increments/increment-03-pipeline-and-architecture-refactor.md) | SDK 35 + Hybrid testing pipeline (R1), architecture refactor via JVM TDD (R2), Nothing Phone (3a) USB dogfooding & DPI closeout (R3) | COMPLETE (see E291–E292) | I02 |
+| [RM-android-bypass-I04](increments/increment-04-tg-contour.md) | **Active:** Local TG bridge (MTProto→WS), upstream runtime parity and target-device message/media path | IN_PROGRESS (refine before coding) | I02 + I03 |
 | [RM-android-bypass-I05](increments/increment-05-auto-pick-and-autoswitch.md) | Capability-aware candidate evaluation, bounded search, measured rollback and monitor | OUTLINED; refine after I03/I04 evidence | I03 + I04 |
 | [RM-android-bypass-I06](increments/increment-06-ux-automation-and-release.md) | V1 controls/settings, lifecycle, data updates, diagnostics, release and E2E | OUTLINED; refine after I03–I05 interfaces stabilize | I03 + I04 + I05 |
 
