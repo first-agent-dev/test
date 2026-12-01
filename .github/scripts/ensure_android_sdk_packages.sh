@@ -7,7 +7,7 @@ readonly SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sd
 readonly SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
 readonly REQUIRED_PACKAGES=(
   "platforms;android-35|platforms/android-35"
-  "build-tools;35.0.0|build-tools/35.0.0"
+  "build-tools;36.0.0|build-tools/36.0.0"
   "platform-tools|platform-tools/adb"
   "ndk;27.2.12479018|ndk/27.2.12479018/source.properties"
   "cmake;3.22.1|cmake/3.22.1/bin/cmake"

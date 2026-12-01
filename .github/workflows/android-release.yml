@@ -149,7 +149,7 @@ jobs:
       - name: Verify signature and record checksum
         run: |
           mkdir -p artifacts
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk 2>&1 | tee artifacts/release-signature-check.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk 2>&1 | tee artifacts/release-signature-check.txt
           sha256sum app/build/outputs/apk/release/app-release.apk > SHA256SUMS
           cat SHA256SUMS | tee artifacts/release-checksum.txt
 

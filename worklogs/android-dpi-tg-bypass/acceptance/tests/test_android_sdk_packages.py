@@ -12,7 +12,7 @@ HELPER = ROOT / ".github" / "scripts" / "ensure_android_sdk_packages.sh"
 
 PACKAGES = {
     "platforms/android-35": None,
-    "build-tools/35.0.0": None,
+    "build-tools/36.0.0": None,
     "platform-tools/adb": "file",
     "ndk/27.2.12479018/source.properties": "file",
     "cmake/3.22.1/bin/cmake": "file",
@@ -81,12 +81,12 @@ class AndroidSdkPackagesTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            sdk, log = self.make_sdk(root, set(PACKAGES) - {"build-tools/35.0.0"})
+            sdk, log = self.make_sdk(root, set(PACKAGES) - {"build-tools/36.0.0"})
 
             result = self.run_helper(sdk, log, sdkmanager_exit=29)
 
             self.assertEqual(result.returncode, 29)
-            self.assertIn("build-tools;35.0.0", log.read_text(encoding="utf-8"))
+            self.assertIn("build-tools;36.0.0", log.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

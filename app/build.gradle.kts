@@ -7,7 +7,6 @@ plugins {
 android {
     namespace = "io.github.firstagentdev.byezapret"
     compileSdk = 35
-    buildToolsVersion = "35.0.0"
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
