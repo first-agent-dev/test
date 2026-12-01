@@ -74,7 +74,13 @@ object PresetStore {
                 "Отсутствует schemaVersion сохранённого пресета; выполнен откат на neutral-default",
             )
         }
-        val schemaVersion = root.optInt(KEY_SCHEMA_VERSION, -1)
+        val rawSchemaVersion = root.opt(KEY_SCHEMA_VERSION)
+        if (rawSchemaVersion !is Int) {
+            return PresetLoadResult.Invalidated(
+                "Некорректный тип schemaVersion сохранённого пресета; выполнен откат на neutral-default",
+            )
+        }
+        val schemaVersion = rawSchemaVersion
         if (schemaVersion != SCHEMA_VERSION) {
             return PresetLoadResult.Invalidated(
                 "Неподдерживаемая версия схемы пресета ($schemaVersion != $SCHEMA_VERSION); выполнен откат на neutral-default",

@@ -35,6 +35,7 @@ class VpnModeService : VpnService() {
     }
     private val upstreamHealthTracker = VpnUpstreamHealthTracker()
     private var upstreamMonitorTask: ScheduledFuture<*>? = null
+    private var pendingFailureReason: String? = null
     private val stopRequested = AtomicBoolean(false)
     private var tunDescriptor: ParcelFileDescriptor? = null
     private var nativeThread: Thread? = null
@@ -141,6 +142,7 @@ class VpnModeService : VpnService() {
 
         stopRequested.set(false)
         finishStarted = false
+        pendingFailureReason = null
         stopWaitInProgress = false
         lifecyclePhase = VpnLifecyclePhase.STARTING
         terminalFailure = null
@@ -303,6 +305,12 @@ class VpnModeService : VpnService() {
             finishFailure(outcomePersistenceFailure!!)
             return
         }
+        if (pendingFailureReason != null) {
+            val reason = pendingFailureReason!!
+            pendingFailureReason = null
+            finishFailure(reason)
+            return
+        }
         when (vpnNativeOutcome(stopRequested.get(), result)) {
             VpnNativeOutcome.STOPPED -> finishStopped()
             VpnNativeOutcome.FAILED -> {
@@ -395,6 +403,7 @@ class VpnModeService : VpnService() {
                     if (upstreamHealthTracker.recordProbe(reachable) == VpnUpstreamHealthAction.UPSTREAM_LOST) {
                         val reason = "Локальный ByeDPI SOCKS5 upstream недоступен"
                         Log.w(TAG, reason)
+                        pendingFailureReason = reason
                         terminalFailure = reason
                         stopTunnel(RESULT_FAILED, reason)
                     }

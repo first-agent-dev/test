@@ -109,12 +109,15 @@ goto :eof
 
 :executeWithLogPublisher
 endlocal & "%GATE_PYTHON%" "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
+goto :eof
 
 :executeWithPythonLauncher
 endlocal & py -3 "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
+goto :eof
 
 :executeWithPathPython
 endlocal & python "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
+goto :eof
 
 :exitWithErrorLevel
 @rem Use "%COMSPEC%" /c exit to allow operators to work properly in scripts
