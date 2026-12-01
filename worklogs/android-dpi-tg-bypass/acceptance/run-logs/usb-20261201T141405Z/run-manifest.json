@@ -1,0 +1,9 @@
+{
+  "type": "usb-dogfood",
+  "timestamp_utc": "20261201T141405Z",
+  "source_commit": "7617b7cf237e",
+  "device_model": "A059",
+  "android_rel": "17",
+  "android_sdk": "37",
+  "apk_path": "app\\build\\outputs\\apk\\debug\\app-debug.apk"
+}

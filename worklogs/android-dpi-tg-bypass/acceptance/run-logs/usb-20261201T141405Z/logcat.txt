@@ -1,0 +1,647 @@
+--------- beginning of main
+12-01 18:18:57.991  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SETUP_SESSION_BASED_STORAGE_CHANGE_ID com.google.android.apps.restore.409902959
+12-01 18:18:57.991  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHANGE_ID_ASYNC_TASK_CLIENT com.google.android.apps.restore.428685469
+12-01 18:18:57.991  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override UX_DVT_IMPROVEMENTS_AND_BUG_FIXES com.google.android.apps.restore.392794832
+12-01 18:18:57.991  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override NETWORK_ACTIVITY_USES_FRAGMENT_LOGIC com.google.android.apps.restore.342555863
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override WIZARD_MANAGER_USE_BACKGROUND_NEXT_ACTION_INLINE com.google.android.apps.restore.344004346
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override NETWORK_CHECK_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.apps.restore.349785000
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHECK_FRP_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.apps.restore.355158178
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override GMS_CHECKIN_USES_FRAGMENT_LOGIC com.google.android.apps.restore.355424870
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override AUTH_EARLY_UPDATE_ROLLBACK_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.apps.restore.368378446
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override AUTH_EARLY_UPDATE_ROLLBACK_USES_FRAGMENT_LOGIC com.google.android.apps.restore.399865595
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override EARLY_SIM_INFO com.google.android.apps.restore.434904270
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ENABLE_MULTI_WORKER_IN_NEXT_ACTION_CONTROLLER com.google.android.apps.restore.450443584
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ESIM_FALLBACK_SEPARATION com.google.android.apps.restore.475397409
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ELIMINATE_GOOGLE_SERVICES_LOADING_SCREEN com.google.android.apps.restore.408436303
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override AVAILABLE_2024_01_02_RELEASED_2024_02_02_CHANGE_ID com.google.android.apps.restore.3456789
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.apps.restore.p10_dvt
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.apps.restore.use_orchestrated_tasks
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SEND_LARGE_DATA_IN_CHUNKS_CHANGE_ID com.google.android.apps.safetyhub.394763768
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHANGE_ID_ASYNC_TASK_CLIENT com.google.android.apps.safetyhub.428685469
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override USE_ORCHESTRATOR_CHANGE_ID com.google.android.apps.safetyhub.404239383
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PROVISIONING_PROFILE_CHECKER_USE_FRAGMENT_LOGIC com.google.android.apps.safetyhub.342441204
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHECKIN_AND_UPDATE_USES_FRAGMENT_LOGIC com.google.android.apps.safetyhub.343135237
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ESIM_SETUP_WRAPPER_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.apps.safetyhub.348625650
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHECK_FRP_USES_FRAGMENT_LOGIC com.google.android.apps.safetyhub.355158019
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override GMS_CHECKIN_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.apps.safetyhub.355425460
+12-01 18:18:57.992  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override TWEEN_SETUP_SELECTION_USES_FRAGMENT_LOGIC com.google.android.apps.safetyhub.377286779
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PERSIST_ACCOUNTS_SNAPSHOT com.google.android.apps.safetyhub.401476658
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ESIM_ORCHESTRATION_SUPPORT com.google.android.apps.safetyhub.444632096
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SINGLE_COMPONENT_AVAILABLE_2024_01_02_RELEASED_2024_02_02_CHANGE_ID com.google.android.apps.safetyhub.111111
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.apps.safetyhub.next
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.apps.safetyhub.move_to_background
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override DEFAULT_INTERRUPT_SUPPORT com.google.android.apps.setupwizard.searchselector.390390338
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override GET_TASK_STATE_WITH_CALLBACK_ID com.google.android.apps.setupwizard.searchselector.427841662
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SUB_ORCHESTRATION_CHANGE_ID com.google.android.apps.setupwizard.searchselector.383718037
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PROVISIONING_PROFILE_CHECKER_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.apps.setupwizard.searchselector.342448453
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHECKIN_AND_UPDATE_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.apps.setupwizard.searchselector.343135258
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PRE_SYNC_ACTIVITY_USES_FRAGMENT_LOGIC com.google.android.apps.setupwizard.searchselector.350934907
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ZERO_TOUCH_USES_FRAGMENT_LOGIC com.google.android.apps.setupwizard.searchselector.354932258
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SLOTS_SELECTION_USES_FRAGMENT_LOGIC com.google.android.apps.setupwizard.searchselector.349359412
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override TWEEN_SETUP_SELECTION_USES_FRAGMENT_LOGIC com.google.android.apps.setupwizard.searchselector.377286779
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override BASE_APP_COMPAT_ACTIVITY_METADATA com.google.android.apps.setupwizard.searchselector.382425611
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override TRANSFER_WIFI_INFO_TASK_DOES_NOT_USE_LOGIC com.google.android.apps.setupwizard.searchselector.401531972
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ESIM_ORCHESTRATION_SUPPORT com.google.android.apps.setupwizard.searchselector.444632096
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override WIZARD_GRAPH_METADATA com.google.android.apps.setupwizard.searchselector.477196978
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override AVAILABLE_2024_01_02_CHANGE_ID com.google.android.apps.setupwizard.searchselector.2345678
+12-01 18:18:57.993  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.apps.setupwizard.searchselector.next
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.apps.setupwizard.searchselector.UNAVAILABLE_CHANGE_ID_TAG
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SUB_ORCHESTRATION_CHANGE_ID com.google.android.gms.383718037
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PROVISIONING_PROFILE_CHECKER_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.gms.342448453
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHECKIN_AND_UPDATE_USES_FRAGMENT_LOGIC com.google.android.gms.343135237
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ZERO_TOUCH_USES_FRAGMENT_LOGIC com.google.android.gms.354932258
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ACCOUNT_SETUP_WRAPPER_USES_FRAGMENT_LOGIC com.google.android.gms.368378946
+--------- beginning of kernel
+12-01 18:18:57.740   867   867 I servicemanager: Caller(pid=2954,uid=10206,sid=u:r:priv_app_36:s0:c512,c768) Found vendor.qti.hardware.perf2.IPerf/default in device VINTF manifest.
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ESIM_ORCHESTRATION_SUPPORT com.google.android.gms.444632096
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override WIZARD_GRAPH_METADATA com.google.android.gms.477196978
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override UNAVAILABLE_CHANGE_ID com.google.android.gms.1234567
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.gms.p10_dvt
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.gms.move_to_background
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override STORE_TASK_STATES_CHANGE_ID com.google.android.setupwizard.416177493
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override TRANSFER_WIFI_INFO_USE_FRAGMENT_LOGIC com.google.android.setupwizard.341941999
+12-01 18:18:57.994  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override COMPLETE_IN_FLIGHT_UPDATES_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.setupwizard.343134879
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ACCOUNT_SETUP_WRAPPER_USES_FRAGMENT_LOGIC com.google.android.setupwizard.368378946
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override BASE_APP_COMPAT_ACTIVITY_METADATA com.google.android.setupwizard.382425611
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PRE_PHENOTYPE_PRECALC_TASKS com.google.android.setupwizard.410554685
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SUPPORT_MULTI_NEXT_ACTIONS_AND_YIELD_IN_SCRIPT com.google.android.setupwizard.448547273
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ELIMINATE_GOOGLE_SERVICES_LOADING_SCREEN com.google.android.setupwizard.408436303
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override AVAILABLE_2024_01_02_RELEASED_2024_02_02_CHANGE_ID com.google.android.setupwizard.3456789
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.setupwizard.p11_evt
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.setupwizard.UNAVAILABLE_CHANGE_ID_TAG
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SETUP_SESSION_BASED_STORAGE_CACHE_CHANGE_ID com.google.android.gms.474505888
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHANGE_ID_ASYNC_TASK_SERVER com.google.android.gms.429537734
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ORCHESTRATED_VISIBILITY_CHANGE_ID com.google.android.gms.408958992
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PROVISIONING_PROFILE_CHECKER_USE_FRAGMENT_LOGIC com.google.android.gms.342441204
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override WIZARD_MANAGER_USE_BACKGROUND_NEXT_ACTION_INLINE com.google.android.gms.344004346
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PRE_SYNC_ACTIVITY_USES_FRAGMENT_LOGIC com.google.android.gms.350934907
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override NETWORK_CHECK_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.gms.349785000
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override GMS_CHECKIN_RUNS_WITHOUT_UI_DEPENDENCY com.google.android.gms.355425460
+12-01 18:18:57.995  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SUW_TASK_FAILURE_CALLBACK_FOR_AUTH_HACK_CHANGE_ID com.google.android.gms.415074459
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SUPPORT_MULTI_NEXT_ACTIONS_AND_YIELD_IN_SCRIPT com.google.android.gms.448547273
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override WIZARD_GRAPH_METADATA com.google.android.gms.477196978
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override AVAILABLE_2024_01_02_RELEASED_2024_02_02_CHANGE_ID com.google.android.gms.3456789
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.gms.p10_dvt
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.gms.use_orchestrated_tasks
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override SEND_LARGE_DATA_IN_CHUNKS_CHANGE_ID com.google.android.apps.work.clouddpc.394763768
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CHANGE_ID_ASYNC_TASK_SERVER com.google.android.apps.work.clouddpc.429537734
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override UX_DVT_IMPROVEMENTS_AND_BUG_FIXES com.google.android.apps.work.clouddpc.392794832
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override PROVISIONING_PROFILE_CHECKER_USE_FRAGMENT_LOGIC com.google.android.apps.work.clouddpc.342441204
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override WIZARD_MANAGER_USE_BACKGROUND_NEXT_ACTION_INLINE com.google.android.apps.work.clouddpc.344004346
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override CARRIER_SETUP_USES_FRAGMENT_LOGIC com.google.android.apps.work.clouddpc.349303956
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override LOAD_ADD_ACCOUNT_INTENT_USES_FRAGMENT_LOGIC com.google.android.apps.work.clouddpc.355187780
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override GMS_CHECKIN_USES_FRAGMENT_LOGIC com.google.android.apps.work.clouddpc.355424870
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override AUTH_EARLY_UPDATE_ROLLBACK_USES_FRAGMENT_LOGIC com.google.android.apps.work.clouddpc.399865595
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override ESIM_ORCHESTRATION_SUPPORT com.google.android.apps.work.clouddpc.444632096
+12-01 18:18:57.996  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property change override NEVER_AVAILABLE_SINGLE_COMPONENT_CHANGE com.google.android.apps.work.clouddpc.111113
+12-01 18:18:57.997  2954  2954 V SetupWizard: [migrateOnboardingChangeOverrides]: Looking up system property tag override com.google.android.apps.work.clouddpc.use_fragment_logic
+12-01 18:18:57.998  2954  2954 E ANDR-PERF-CLIENT-SYS: death recipent object is fine
+12-01 18:18:57.998  2954  2982 W SetupWizard: [PartnerCustomizationProvider] Invalidate method called. method=getSuwSessionId, lifecycle=null, callingPackage=com.google.android.gms
+12-01 18:18:57.998  2954  2954 W oid.setupwizard: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-01 18:18:57.999  3729  3745 I AndroidBackupEventsLogg: (REDACTED) Logging with sampling event %s
+12-01 18:18:58.001  3729  3745 I Backup  : [GmsBackupTransport] New restore session, 1 apps
+12-01 18:18:58.004  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.chimera.PersistentDirectBootAwareApiService and for client com.google.android.setupwizard
+12-01 18:18:58.005  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.chimera.PersistentDirectBootAwareApiServiceare :25
+12-01 18:18:58.005  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.setupwizardare :1
+12-01 18:18:58.006  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.chimera.GmsInternalBoundBrokerService and for client com.google.android.gms
+12-01 18:18:58.006  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.chimera.GmsInternalBoundBrokerServiceare :1
+12-01 18:18:58.006  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.gmsare :9
+12-01 18:18:58.009  3729  3729 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS xflg=0x4 pkg=com.google.android.gms }
+12-01 18:18:58.009  3729  3729 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS xflg=0x4 pkg=com.google.android.gms }
+12-01 18:18:58.018  3729  3745 I Backup  : [DenylistedInfoRequestProcessor] Attaching GetAppKeyDenylistInfo request to restore request.
+12-01 18:18:58.025  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService and for client system
+12-01 18:18:58.025  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorServiceare :1
+12-01 18:18:58.025  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : systemare :38
+12-01 18:18:58.035  3555  3555 D QtiLinkBandwidthEstimator-0: handleMessage: 2
+12-01 18:18:58.035  3555  3555 D QtiLinkBandwidthEstimator-0: MSG_TRAFFIC_STATS_POLL
+12-01 18:18:58.037  3555  3555 D QtiLinkBandwidthEstimator-0: isDataPacketsCaluclationOnEachSimSeperately : true
+12-01 18:18:58.040  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.chimera.PersistentApiService and for client com.google.android.gms
+12-01 18:18:58.040  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.chimera.PersistentApiServiceare :39
+12-01 18:18:58.040  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.gmsare :9
+12-01 18:18:58.042  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: unbindService is called for service : com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService and for client system
+12-01 18:18:58.042  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: size of service connections for service: com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorServiceafter removal is 0
+12-01 18:18:58.042  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: size of client connections for client: systemafter removal is 37
+12-01 18:18:58.043  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: destroyService is called for service : com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService
+12-01 18:18:58.045  3555  3555 D TelephonyManager: requestModemActivityInfo: Sending result to app: ModemActivityInfo{ mTimestamp=88859195 mSleepTimeMs=75493983 mIdleTimeMs=3340274 mActivityStatsTechSpecificInfo=[{mRat=UNKNOWN,mFrequencyRange=UNKNOWN,mTxTimeMs[]=[526500, 176121, 194353, 122228, 89988],mRxTimeMs=8899848}]}
+12-01 18:18:58.045  3555  3555 D QtiLinkBandwidthEstimator-0: handleMessage: 3
+12-01 18:18:58.049  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.auth.be.appcert.AppCertService and for client com.google.android.gms
+12-01 18:18:58.049  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.auth.be.appcert.AppCertServiceare :1
+12-01 18:18:58.049  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.gmsare :10
+12-01 18:18:58.054  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.auth.GetToken and for client com.google.android.gms
+12-01 18:18:58.054  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.auth.GetTokenare :2
+12-01 18:18:58.054  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.gmsare :11
+--------- beginning of system
+12-01 18:18:58.353  2684  2726 W ActivityManager: Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10148, TargetPkg: com.google.android.gms
+12-01 18:18:58.521  3729  3745 I Backup  : [RestoreRequestProcessor] Skipping app with no doc url or kv pairs: @pm@
+12-01 18:18:58.523  3729  3745 I AndroidBackupEventsLogg: (REDACTED) Logging with sampling event %s
+12-01 18:18:58.524  2684  5301 E BackupManagerService: Required package metadata but got NO_MORE_PACKAGES
+12-01 18:18:58.524  1778  1906 D Dolphin.LayerManager: Layer [VRI-StatusBar#79] get pkg from AppInfo cache (uid=10218): com.android.systemui
+12-01 18:18:58.524  3729  3745 I AndroidBackupEventsLogg: (REDACTED) Logging with sampling event %s
+12-01 18:18:58.525  3729  3745 I AndroidBackupEventsLogg: (REDACTED) Logging with sampling event %s
+12-01 18:18:58.525  3729  3745 I Backup  : [GmsBackupTransport] restore finished
+12-01 18:18:58.525  3729  3745 I AndroidBackupEventsLogg: (REDACTED) Logging with sampling event %s
+12-01 18:18:58.526  2684  5301 I BackupManagerService: Restore complete.
+12-01 18:18:58.527  3729  3745 I AndroidBackupEventsLogg: (REDACTED) Logging with sampling event %s
+12-01 18:18:58.528  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: unbindService is called for service : com.google.android.gms/.backup.BackupTransportService and for client system
+12-01 18:18:58.528  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: size of service connections for service: com.google.android.gms/.backup.BackupTransportServiceafter removal is 0
+12-01 18:18:58.528  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: size of client connections for client: systemafter removal is 36
+12-01 18:18:58.529  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: destroyService is called for service : com.google.android.gms/.backup.BackupTransportService
+12-01 18:18:58.531  2684  2773 I PackageManager: installation completed for package:io.github.firstagentdev.byezapret. Final code path: /data/app/~~C0E5nOWIJP_0lhohOGtBEA==/io.github.firstagentdev.byezapret-N6GP6g7dPi5bLrgSElXpWw==
+12-01 18:18:58.531  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionControllerServiceImpl and for client system
+12-01 18:18:58.531  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionControllerServiceImplare :1
+12-01 18:18:58.531  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : systemare :37
+12-01 18:18:58.532  2684  5301 D BackupManagerService: [UserID:0] Released wakelock:*backup*-0-5301
+12-01 18:18:58.532  2684  3280 D OomAdjuster: process : com.google.android.permissioncontroller, pid = 32447, isTop = false, uid = 10246, hasActivity = false
+12-01 18:18:58.532  2684  3280 D OomAdjuster: process : com.google.android.permissioncontroller is not top!
+12-01 18:18:58.533  2684  2773 I AppsFilter: interaction: PackageSetting{d39c703 com.android.microdroid.empty_payload/10257} -> PackageSetting{ce153b6 io.github.firstagentdev.byezapret/10075} BLOCKED
+12-01 18:18:58.533  2684  3280 D ActivityManager: sync unfroze 32447 com.google.android.permissioncontroller for 6
+12-01 18:18:58.539  2684  2773 D PackageInstallerSession: Marking session 2036642170 as applied
+12-01 18:18:58.538  2684  2684 W binder:2684_1F: type=1400 audit(0.0:17190): avc:  denied  { getopt } for  scontext=u:r:system_server:s0 tcontext=u:r:shell:s0 tclass=unix_stream_socket permissive=0
+12-01 18:18:58.543  2684  2704 W ProcessStats: Tracking association SourceState{babff8d system/1000 ImpFg #52541} whose proc state 5 is better than process ProcessState{9fe4319 com.google.android.permissioncontroller/10246 pkg=com.google.android.permissioncontroller} proc state 14 (4 skipped)
+12-01 18:18:58.543  2684  6245 W libbinder.Binder: Binder transaction to android.content.pm.IPackageManager, function: UNKNOWN_FUNCTION_NAME, code: 1598246212, took 1908ms. Data bytes: 196 Reply bytes: 4 Flags: 16
+12-01 18:18:58.538  2684  2684 W binder:2684_1F: type=1400 audit(0.0:17192): avc:  denied  { getopt } for  scontext=u:r:system_server:s0 tcontext=u:r:shell:s0 tclass=unix_stream_socket permissive=0
+12-01 18:18:58.548 32447  3005 I BackupHelper: Restoring permissions backup. Source platform version: 36
+12-01 18:18:58.550  3939  3983 D SessionCommitReceiver: Removing unneeded PromiseIcon for package: io.github.firstagentdev.byezapret, install reason: 0, alreadyAddedPromiseIcon: false
+12-01 18:18:58.550  2684  2773 D CompatibilityInfo: mCompatibilityFlags - 0
+12-01 18:18:58.550  2684  2773 D CompatibilityInfo: applicationDensity - 420
+12-01 18:18:58.550  2684  2773 D CompatibilityInfo: applicationScale - 1.0
+12-01 18:18:58.554  3489  3489 I RegisteredComponentCache: generateComponentsList: New Components => 
+12-01 18:18:58.554  3489  3489 I RegisteredComponentCache: generateComponentsList: Removed Components => 
+12-01 18:18:58.555  2684  3227 I AppWidgetServiceImpl: queryIntentReceivers for user 0 found: 0 receivers.
+12-01 18:18:58.556  3555  3716 V MessagingReadRestrictionAllowlistMonitor: onBroadcastReceived: No AppOp changes for package: io.github.firstagentdev.byezapret
+12-01 18:18:58.557  2684  6245 W PackageInfo: Large parcel: size=47596 pkg=com.google.android.gms uid=10148 perm=18128(95) reqPerm=20420(390) prevAllowSquashing=false
+12-01 18:18:58.558  3555  3784 I SatelliteAppTracker: onPackageAdded : io.github.firstagentdev.byezapret
+12-01 18:18:58.558  2684  3200 E AppOps  : attributionTag VCN not declared in manifest of android
+12-01 18:18:58.558  2684  6245 W PackageInfo: Large parcel: size=17120 pkg=com.google.android.gsf uid=10148 perm=12268(65) reqPerm=2648(58) prevAllowSquashing=false
+12-01 18:18:58.559  2684  6245 W PackageInfo: Large parcel: size=34580 pkg=com.android.shell uid=2000 perm=188(1) reqPerm=30436(624) prevAllowSquashing=false
+12-01 18:18:58.560  2684  3244 D ShortcutService: received package broadcast intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package: flg=0x4000010 (has extras) }
+12-01 18:18:58.560  2684  3244 D ShortcutService: adding package: io.github.firstagentdev.byezapret userId=0
+12-01 18:18:58.563  3555  3555 D CarrierSvcBindHelper: onPackageAdded: io.github.firstagentdev.byezapret
+12-01 18:18:58.564  2684  2726 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@84848989 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 18:18:58.565  3322  3322 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 1
+12-01 18:18:58.565  3555  3555 D CarrierSvcBindHelper: No carrier app for: 0
+12-01 18:18:58.565  3555  3555 D CarrierSvcBindHelper: No carrier app for: 1
+12-01 18:18:58.568  1926  2184 W TileUtils: Found com.nothing.user.center.ui.AccountActivity for intent Intent { act=com.android.settings.action.EXTRA_SETTINGS } missing metadata com.android.settings.category
+12-01 18:18:58.569  2684  4833 W PackageInfo: Large parcel: size=34580 pkg=com.android.shell uid=2000 perm=188(1) reqPerm=30436(624) prevAllowSquashing=false
+12-01 18:18:58.571  3489  3489 D NfcService: renewTagAppPrefList: TagAppPreference changed false
+12-01 18:18:58.576  2684  2684 D AS.AudioService: received android.intent.action.PACKAGE_ADDED replacing: false archival: false for package io.github.firstagentdev.byezapret with uid 10075
+12-01 18:18:58.577  3322  3322 W QSFactory: No stock tile spec: reverse
+12-01 18:18:58.578  2684  2684 D TransparencyService: Not an update. Skipping...
+12-01 18:18:58.578  2684  2684 I PackageManager: getInstalledPackages: callingUid=1000 flags=134217728 updatedFlags=135004160 userId=0
+12-01 18:18:58.580  1757 15034 D NativePermissionController: updatePackagesForUid, UidPackageState{uid: 10075, packageStates: [PackageState{packageName: io.github.firstagentdev.byezapret, targetSdk: 35, isPlaybackCaptureAllowed: true, pccId: -1}]}
+12-01 18:18:58.581  1926  2184 W TileUtils: Found com.google.android.apps.carrier.carrierwifi.appinfo.AppInfoSettingsActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata com.android.settings.category
+12-01 18:18:58.581 32447  1432 I PermissionControllerServiceImpl: Updating user sensitive for uid 10075
+12-01 18:18:58.581  1926  2184 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-01 18:18:58.581  3555  4006 D ImsResolver: maybeAddedImsService, packageName: io.github.firstagentdev.byezapret
+12-01 18:18:58.581  3555  4006 V ImsResolver: searchForImsServices: package=io.github.firstagentdev.byezapret, users=[UserHandle{0}]
+12-01 18:18:58.581  3555  4006 V ImsResolver: searchForImsServices: package=io.github.firstagentdev.byezapret, users=[UserHandle{0}]
+12-01 18:18:58.582  3322  3322 D NTRiveBluetoothWrapper: refreshAndFireEdges: slot=bluetooth loc=HOME no state change; calls=2 in 260560ms; enabled=false connectedCount=0
+12-01 18:18:58.582  3322  3322 D NTRiveBluetoothWrapper: refreshAndFireEdges: slot=bluetooth loc=KEYGUARD no state change; calls=2 in 260560ms; enabled=false connectedCount=0
+12-01 18:18:58.582  3322  3322 D NTRiveBluetoothWrapper: refreshAndFireEdges: slot=bluetooth loc=QS no state change; calls=2 in 260560ms; enabled=false connectedCount=0
+12-01 18:18:58.582  3322  3322 D NTRiveBluetoothWrapper: refreshAndFireEdges: slot=bluetooth loc=QS no state change; calls=2 in 260560ms; enabled=false connectedCount=0
+12-01 18:18:58.582  3322  3322 D NTRiveBluetoothWrapper: refreshAndFireEdges: slot=bluetooth loc=QS no state change; calls=2 in 260560ms; enabled=false connectedCount=0
+12-01 18:18:58.582  3322  3322 D NTRiveBluetoothWrapper: refreshAndFireEdges: slot=bluetooth loc=QS no state change; calls=2 in 260560ms; enabled=false connectedCount=0
+12-01 18:18:58.582  3555  3555 W VvmPkgInstalledRcvr: carrierVvmPkgAdded: carrier vvm packages doesn't contain io.github.firstagentdev.byezapret
+12-01 18:18:58.584  2684  3099 I RoleService: Granting default roles...
+12-01 18:18:58.584  2684  2773 D CompatibilityInfo: mCompatibilityFlags - 0
+12-01 18:18:58.584  2684  2773 D CompatibilityInfo: applicationDensity - 420
+12-01 18:18:58.584  2684  2773 D CompatibilityInfo: applicationScale - 1.0
+12-01 18:18:58.585  2684  2773 D CompatibilityInfo: mCompatibilityFlags - 0
+12-01 18:18:58.585  2684  2773 D CompatibilityInfo: applicationDensity - 420
+12-01 18:18:58.585  2684  2773 D CompatibilityInfo: applicationScale - 1.0
+12-01 18:18:58.590  2684  3414 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION, user: 0
+12-01 18:18:58.590  2684  2684 I BackupManagerService: No delayed restore requests for the given dependency: io.github.firstagentdev.byezapret
+12-01 18:18:58.591  2684  3414 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_CALL_STREAMING due to missing RequiredComponent{mFlags='0', mIntentFilterData=IntentFilterData{mAction='android.telecom.CallStreamingService', mCategories='[]', mDataScheme='null', mDataType='null'}, mMetaData=[], mPermission='android.permission.BIND_CALL_STREAMING_SERVICE', mQueryFlags=0} Requirement{mFeatureFlag=null, mMinTargetSdkVersion=1}
+12-01 18:18:58.591  2684  3414 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING, user: 0
+12-01 18:18:58.591  2684  3414 I DevicePolicyManager: Found incompatible accounts on any user, not allowing bypassing
+12-01 18:18:58.591  3322  3643 D Tile.CastTile: handleSetListening true
+12-01 18:18:58.591  2684  3252 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10075, mPackageName='io.github.firstagentdev.byezapret, mAppProcessToken='null'}
+12-01 18:18:58.591  2684  3414 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+12-01 18:18:58.593 32447 32447 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: io.github.firstagentdev.byezapret, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-01 18:18:58.594  1449  1449 D Zygote  : Forked child process 3007
+12-01 18:18:58.598  3007  3007 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10228/pid_3007
+12-01 18:18:58.599  2684  2727 I ActivityManager: Start proc 3007:com.qualcomm.qti.workloadclassifier/u0a228 for broadcast {com.qualcomm.qti.workloadclassifier/com.qualcomm.qti.workloadclassifier.WLCReceiver}
+12-01 18:18:58.601  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+12-01 18:18:58.601  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}
+12-01 18:18:58.601  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+12-01 18:18:58.601  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+12-01 18:18:58.601  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+12-01 18:18:58.601  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+12-01 18:18:58.601  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+12-01 18:18:58.601  2684  5329 I PackageManager: getInstalledPackages: callingUid=1000 flags=134217856 updatedFlags=135004288 userId=0
+12-01 18:18:58.604  2684  3156 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+12-01 18:18:58.604  3007  3007 I Zygote  : Process 3007 created for com.qualcomm.qti.workloadclassifier
+12-01 18:18:58.604  3007  3007 I kloadclassifier: Using generational CollectorTypeCMC GC.
+12-01 18:18:58.606  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+12-01 18:18:58.606  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+12-01 18:18:58.606  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+12-01 18:18:58.607  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}
+12-01 18:18:58.607  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+12-01 18:18:58.607  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+12-01 18:18:58.607  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+12-01 18:18:58.607  2684  3156 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-01 18:18:58.608  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.tapandpay.globalactions.WalletQuickAccessWalletService and for client com.android.systemui
+12-01 18:18:58.608  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.tapandpay.globalactions.WalletQuickAccessWalletServiceare :1
+12-01 18:18:58.608  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.android.systemuiare :5
+12-01 18:18:58.608  2684  2684 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+12-01 18:18:58.609  1702  1825 I SDM     : DisplayBase::CommitThread: Received idle timeout, panel: video, timeout: 70000 us
+12-01 18:18:58.610  2684  3414 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.projection.gearhead, role: android.app.role.SYSTEM_AUTOMOTIVE_PROJECTION, user: 0
+12-01 18:18:58.614  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+12-01 18:18:58.614  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+12-01 18:18:58.614  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+12-01 18:18:58.614  4987  4987 I AppInfoManager: onPermissionsChanged: 10075
+12-01 18:18:58.614  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}
+12-01 18:18:58.615  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+12-01 18:18:58.615  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+12-01 18:18:58.615  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+12-01 18:18:58.615  2684  2684 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-01 18:18:58.615  4987  4987 I AppInfoManager: onPermissionsChanged: 10075
+12-01 18:18:58.618  2684  2684 I AppsFilter: interaction: PackageSetting{362de5c com.android.microdroid.empty_payload/10257} -> PackageSetting{800e565 io.github.firstagentdev.byezapret/10075} BLOCKED
+12-01 18:18:58.620  3007  3007 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 18:18:58.625  1688  1688 I adbd    : adbd service requested 'shell,v2,raw:getprop ro.product.model'
+12-01 18:18:58.627  3322  3643 D ControlsListingControllerImpl: Subscribing callback, service count: 1
+12-01 18:18:58.628  2684  3992 W ApplicationInfo: Large ApplicationInfo parcel: size=21160 package=com.google.android.googlequicksearchbox splits=4 sharedLibs=5 resDirs=1 overlayPaths=1
+12-01 18:18:58.631  2684  3227 I AppWidgetServiceImpl: queryIntentReceivers for user 0 found: 0 receivers.
+12-01 18:18:58.631  3489  3489 I RegisteredComponentCache: generateComponentsList: New Components => 
+12-01 18:18:58.631  3489  3489 I RegisteredComponentCache: generateComponentsList: Removed Components => 
+12-01 18:18:58.635  2684  3244 D ShortcutService: received package broadcast intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x5000010 (has extras) }
+12-01 18:18:58.635  2684  3244 D ShortcutService: changing package: io.github.firstagentdev.byezapret userId=0
+12-01 18:18:58.639  3322  3643 D Tile.CastTile: handleSetListening false
+12-01 18:18:58.645  2684  2728 D ActivityManager: uid = 10228, pid = 3007, processName = com.qualcomm.qti.workloadclassifier is not top app, set nt foreground
+12-01 18:18:58.646  2684  4838 D AccessibilityManagerService: notifyQuickSettingsTilesChanged userId: 0, tileComponentNames: [ComponentInfo{com.android.server.accessibility/ReduceBrightColorsTile}, ComponentInfo{com.android.server.accessibility/ColorInversionTile}, ComponentInfo{com.android.server.accessibility/FontSizeTile}], userInitializationCompleted? true
+12-01 18:18:58.648  3555  3555 D CarrierSvcBindHelper: onPackageModified: io.github.firstagentdev.byezapret
+12-01 18:18:58.648  3555  3784 I SatelliteAppTracker: onPackageModified : io.github.firstagentdev.byezapret
+12-01 18:18:58.648  3555  3716 V MessagingReadRestrictionAllowlistMonitor: onBroadcastReceived: No AppOp changes for package: io.github.firstagentdev.byezapret
+12-01 18:18:58.650  3555  3555 D CarrierSvcBindHelper: No carrier app for: 0
+12-01 18:18:58.650  3555  3555 D CarrierSvcBindHelper: No carrier app for: 1
+12-01 18:18:58.650 29415 29415 I Finsky  : [2] aohz - Received: android.intent.action.PACKAGE_ADDED, [k8340u3rjiXUi82VjLdsGLSOWnD_JSqtKpXyG2orHs0]
+12-01 18:18:58.650 27436 27436 I Finsky:background: [2] aoht - Received: android.intent.action.PACKAGE_ADDED, [k8340u3rjiXUi82VjLdsGLSOWnD_JSqtKpXyG2orHs0]
+12-01 18:18:58.656 29415 29415 I Finsky  : [2] AIM: AppInfoCacheUpdater -> invalidating apps: [io.github.firstagentdev.byezapret]
+12-01 18:18:58.657 29415 29415 I Finsky  : [2] AIM: AppInfoManager-Perf > getApps > called for 1 apps
+12-01 18:18:58.657  2684  2726 D OomAdjuster: process : com.android.vending:background, pid = 27436, isTop = false, uid = 10143, hasActivity = false
+12-01 18:18:58.657  2684  2726 D OomAdjuster: process : com.android.vending:background is not top!
+12-01 18:18:58.659 29415 29415 I Finsky  : [2] Clearing split related stale data.
+12-01 18:18:58.659 29415 29448 I Finsky  : [198] AIM: AppInfoManager-Perf > OnDeviceAppInfo > cacheHitCount=0, cacheMissCount=1. Missed  in cache (limit 10) : [io.github.firstagentdev.byezapret]
+12-01 18:18:58.659 29415 29415 I Finsky  : [2] DTU: Received onPackageAdded, replacing: false
+12-01 18:18:58.660 29415 29448 I Finsky  : [198] AIM: Got app ownership map. App counts: . Unique apps: 0
+12-01 18:18:58.662  2684  4833 D CompatibilityInfo: mCompatibilityFlags - 0
+12-01 18:18:58.662  2684  4833 D CompatibilityInfo: applicationDensity - 420
+12-01 18:18:58.662  2684  4833 D CompatibilityInfo: applicationScale - 1.0
+12-01 18:18:58.664  2684  4833 D OomAdjuster: process : com.qualcomm.qti.workloadclassifier, pid = 3007, isTop = false, uid = 10228, hasActivity = false
+12-01 18:18:58.664  2684  4833 D OomAdjuster: process : com.qualcomm.qti.workloadclassifier is not top!
+12-01 18:18:58.665  4987  5003 V OsAgent : broadcastSystemEvent - 7
+12-01 18:18:58.666  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+12-01 18:18:58.666  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}
+12-01 18:18:58.666  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+12-01 18:18:58.666  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+12-01 18:18:58.666  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+12-01 18:18:58.666  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+12-01 18:18:58.666  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+12-01 18:18:58.667  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.chimera.GmsApiService and for client com.google.android.gms
+12-01 18:18:58.667  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.chimera.GmsApiServiceare :8
+12-01 18:18:58.667  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.gmsare :12
+12-01 18:18:58.668  2684  3156 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+12-01 18:18:58.669  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+12-01 18:18:58.669  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+12-01 18:18:58.669  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+12-01 18:18:58.669  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}
+12-01 18:18:58.669  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+12-01 18:18:58.669  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+12-01 18:18:58.669  2684  3156 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+12-01 18:18:58.669  2684  3156 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-01 18:18:58.670 29415 29448 E Finsky  : [198] [Counters] attempted to use a non-positive increment for: 4752
+12-01 18:18:58.671 29415 29448 E Finsky  : [198] [Counters] attempted to use a non-positive increment for: 4753
+12-01 18:18:58.673  3322  3322 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 1
+12-01 18:18:58.673  2684  2684 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+12-01 18:18:58.673  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+12-01 18:18:58.673  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+12-01 18:18:58.673  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+12-01 18:18:58.674  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ColorInversion, com.android.server.accessibility/ReduceBrightColors}
+12-01 18:18:58.674  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+12-01 18:18:58.674  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+12-01 18:18:58.674  2684  2684 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+12-01 18:18:58.674  2684  2684 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-01 18:18:58.677  3007  3007 D NtScrollerManagerImpl: init NtScrollerManagerImpl
+12-01 18:18:58.679  3007  3007 W Typeface: The initialized pending Typeface (sans-serif) is replaced with another Typeface.
+12-01 18:18:58.679  3007  3007 W Typeface: The initialized pending Typeface (serif) is replaced with another Typeface.
+12-01 18:18:58.679  3007  3007 W Typeface: The initialized pending Typeface (monospace) is replaced with another Typeface.
+12-01 18:18:58.679  3007  3007 W Typeface: The initialized pending Typeface (null) is replaced with another Typeface.
+12-01 18:18:58.680 32447 32456 I PermissionControllerServiceImpl: Updating user sensitive for uid 10075
+12-01 18:18:58.683  3555  4006 D ImsResolver: maybeAddedImsService, packageName: io.github.firstagentdev.byezapret
+12-01 18:18:58.683  3555  4006 V ImsResolver: searchForImsServices: package=io.github.firstagentdev.byezapret, users=[UserHandle{0}]
+12-01 18:18:58.684  3555  4006 V ImsResolver: searchForImsServices: package=io.github.firstagentdev.byezapret, users=[UserHandle{0}]
+12-01 18:18:58.686  2684  3414 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.devicelockcontroller, role: android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER, user: 0
+12-01 18:18:58.690 27436 27436 I Finsky:background: [2] aoht - Received: android.intent.action.PACKAGE_CHANGED, [k8340u3rjiXUi82VjLdsGLSOWnD_JSqtKpXyG2orHs0]
+12-01 18:18:58.691 29415 29444 I Finsky  : [194] AIM: AppInfoManager-Perf > OnDeviceAppInfo > cacheHitCount=0, cacheMissCount=1. Missed  in cache (limit 10) : [io.github.firstagentdev.byezapret]
+12-01 18:18:58.691 29415 29444 I Finsky  : [194] AIM: Got app ownership map. App counts: . Unique apps: 0
+12-01 18:18:58.691 29415 29444 E Finsky  : [194] [Counters] attempted to use a non-positive increment for: 4752
+12-01 18:18:58.691 29415 29444 E Finsky  : [194] [Counters] attempted to use a non-positive increment for: 4753
+12-01 18:18:58.694  2684  5410 D HealthConnectTrackerManagerImpl: No tracking types active. Aborting initialization.
+12-01 18:18:58.696 27436  3159 I Finsky:background: [274] Wrote row to frosting DB: 23453
+12-01 18:18:58.698 29415  3076 I Finsky  : [279] SCH: Received scheduling request: Id: 12-1, Constraints: [{ L: 15000, D: 86400000, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-01 18:18:58.699  3555  3555 D SatelliteController: packageStateChanged: package:io.github.firstagentdev.byezapret defaultSmsPackageName: com.google.android.apps.messaging satelliteGatewayServicePackageName: com.google.android.apps.stargate
+12-01 18:18:58.700 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > ItemModel > CacheSize=114, cacheHitCount=0, cacheMissCount=0, total appsWithNoServerDataCount=4. Missed  in cache (limit 10) : []
+12-01 18:18:58.705  3555  4014 D SatelliteAccessController: Current default SMS app:ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.receiver.SmsDeliverReceiver}
+12-01 18:18:58.705  3555  4014 D SatelliteController: getSelectedSatelliteSubId: subId=-1
+12-01 18:18:58.706 27436  3159 I Finsky:background: [274] Wrote row to frosting DB: 23454
+12-01 18:18:58.706  3322  3643 D ControlsListingControllerImpl: Unsubscribing callback
+12-01 18:18:58.706  1688  1688 I adbd    : adbd service requested 'shell,v2,raw:getprop ro.build.version.release'
+12-01 18:18:58.708  2684  2726 D ActivityManager: sync unfroze 29881 com.google.android.apps.nbu.files for 3
+12-01 18:18:58.707 27436  3159 I Finsky:background: [274] Wrote row to frosting DB: 23455
+12-01 18:18:58.709  3555  4014 D SatelliteAccessController: supportedMsgApps:com.google.android.apps.messaging
+12-01 18:18:58.709  3007  3007 I kloadclassifier: Duplicate interns in the .data.img.rel.ro section of /data/dalvik-cache/arm64/system_ext@app@workloadclassifier@workloadclassifier.apk@classes.dex mapped to immutable spaces.
+12-01 18:18:58.709  3007  3007 D nativeloader: Configuring clns-shared-9 for other apk /system_ext/app/workloadclassifier/workloadclassifier.apk. target_sdk_version=36, uses_libraries=, library_path=/system_ext/app/workloadclassifier/lib/arm64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.qualcomm.qti.workloadclassifier:/system_ext/app/workloadclassifier:/system/lib64:/system_ext/lib64
+12-01 18:18:58.710 27436  3159 I Finsky:background: [274] Wrote row to frosting DB: 23456
+12-01 18:18:58.712 29415 29415 I Finsky  : [2] Do not start WearSupportService due to Wear service optimization
+12-01 18:18:58.712  2684  2726 D OomAdjuster: process : com.google.android.apps.nbu.files, pid = 29881, isTop = false, uid = 10135, hasActivity = false
+12-01 18:18:58.712  2684  2726 D OomAdjuster: process : com.google.android.apps.nbu.files is not top!
+12-01 18:18:58.714  3007  3007 I Perf    : Connecting to perf service.
+12-01 18:18:58.725 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > ItemModel > CacheSize=113, cacheHitCount=0, cacheMissCount=0, total appsWithNoServerDataCount=4. Missed  in cache (limit 10) : []
+12-01 18:18:58.725 29415 29415 I Finsky  : [2] aohz - Received: android.intent.action.PACKAGE_CHANGED, [k8340u3rjiXUi82VjLdsGLSOWnD_JSqtKpXyG2orHs0]
+12-01 18:18:58.732  1926  3231 W TileUtils: Found com.nothing.user.center.ui.AccountActivity for intent Intent { act=com.android.settings.action.EXTRA_SETTINGS } missing metadata com.android.settings.category
+12-01 18:18:58.733  3007  3007 V GraphicsEnvironment: Currently set values for:
+12-01 18:18:58.733  3007  3007 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[com.android.angle, com.linecorp.b612.android, com.campmobile.snow, com.google.android.apps.tachyon]
+12-01 18:18:58.733  3007  3007 V GraphicsEnvironment:   angle_gl_driver_selection_values=[angle, native, native, native]
+12-01 18:18:58.733  3007  3007 V GraphicsEnvironment: com.qualcomm.qti.workloadclassifier is not listed in per-application setting
+12-01 18:18:58.733  3007  3007 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-01 18:18:58.733  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.chimera.PersistentDirectBootAwareApiService and for client com.google.android.apps.nbu.files
+12-01 18:18:58.733  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.chimera.PersistentDirectBootAwareApiServiceare :26
+12-01 18:18:58.733  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.apps.nbu.filesare :2
+12-01 18:18:58.734  3729 29471 D HWUI    : --- Failed to create image decoder with message 'unimplemented'
+12-01 18:18:58.734  3729 29471 W BitmapDrawable: BitmapDrawable created with null Bitmap
+12-01 18:18:58.734  3729 29471 I QAWalletSvc: QAW tile tap fix enabled, using home intent for placeholder. [CONTEXT service_id=79 ]
+12-01 18:18:58.735  2684  2704 I PackageManager: getInstalledPackages: callingUid=10148 flags=0 updatedFlags=786432 userId=0
+12-01 18:18:58.737  1926  3231 W TileUtils: Found com.google.android.apps.carrier.carrierwifi.appinfo.AppInfoSettingsActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata com.android.settings.category
+12-01 18:18:58.737  1926  3231 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-01 18:18:58.739  3729  3174 I Fitness : (REDACTED) OnPackageChangedOperation got intent: %s
+12-01 18:18:58.740  3007  3007 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-01 18:18:58.742 27436 27473 I Finsky:background: [197] RECEIVER_PACKAGE_MONITOR_BACKGROUND#logWorkEndAndFinishGoAsync: SUCCESS
+12-01 18:18:58.749  1688  1688 I adbd    : adbd service requested 'shell,v2,raw:getprop ro.build.version.sdk'
+12-01 18:18:58.751 27436 27477 I Finsky:background: [201] RECEIVER_ENGAGE_PACKAGE_CHANGED#logWorkEndAndFinishGoAsync: SKIPPED_PRECONDITIONS_UNMET
+12-01 18:18:58.751  3007  3007 E ANDR-PERF-CLIENT-SYS: death recipent object is fine
+12-01 18:18:58.752  3007  3007 W kloadclassifier: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-01 18:18:58.493   867   867 I servicemanager: Caller(pid=3007,uid=10228,sid=u:r:vendor_wlc_app:s0:c228,c256,c512,c768) Found vendor.qti.hardware.perf2.IPerf/default in device VINTF manifest.
+12-01 18:18:58.756  3729  3140 E knrq    : *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-01 18:18:58.756  3729  3140 E knrq    :     Make sure to call shutdown()/shutdownNow()
+12-01 18:18:58.756  3729  3140 E knrq    : java.lang.RuntimeException: ManagedChannel allocation site
+12-01 18:18:58.756  3729  3140 E knrq    : 	at knrp.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):21)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at knrq.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at knro.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):294)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at kmze.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at knfd.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):19)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcpf.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):65)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcpf.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcpv.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at ihwu.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):14)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcpw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcnr.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcno.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):74)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at ihwu.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):14)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcnb.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at com.google.android.gms.backup.transport.snapshot.DeviceStateSnapshotLoggingTask.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1156)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at dthg.call(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 18:18:58.756  3729  3140 E knrq    : *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-01 18:18:58.756  3729  3140 E knrq    :     Make sure to call shutdown()/shutdownNow()
+12-01 18:18:58.756  3729  3140 E knrq    : java.lang.RuntimeException: ManagedChannel allocation site
+12-01 18:18:58.756  3729  3140 E knrq    : 	at knrp.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):21)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at knrq.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at knro.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):294)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at kmze.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at knfd.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):19)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcpf.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):65)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcpf.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcnr.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):188)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bcnb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at bhka.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at com.google.android.gms.backup.transport.snapshot.DeviceStateSnapshotLoggingTask.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):24)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at dthg.call(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 18:18:58.756  3729  3140 E knrq    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 18:18:58.757  3729  3140 E knrq    : *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-01 18:18:58.757  3729  3140 E knrq    :     Make sure to call shutdown()/shutdownNow()
+12-01 18:18:58.757  3729  3140 E knrq    : java.lang.RuntimeException: ManagedChannel allocation site
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knrp.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):21)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knrq.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knro.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):294)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at kmze.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knfd.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):19)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpf.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):65)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpf.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):60)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpv.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at ihwu.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):14)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcnr.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcno.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):74)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at ihwu.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):14)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcnb.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at com.google.android.gms.backup.transport.snapshot.DeviceStateSnapshotLoggingTask.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1156)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at dthg.call(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 18:18:58.757  3729  3140 E knrq    : *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-01 18:18:58.757  3729  3140 E knrq    :     Make sure to call shutdown()/shutdownNow()
+12-01 18:18:58.757  3729  3140 E knrq    : java.lang.RuntimeException: ManagedChannel allocation site
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knrp.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):21)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knrq.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knro.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):294)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at kmze.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knfd.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):19)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpf.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):65)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpf.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):41)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcnr.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):188)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcnb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bhka.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at com.google.android.gms.backup.transport.snapshot.DeviceStateSnapshotLoggingTask.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):24)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at dthg.call(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 18:18:58.757  3729  3140 E knrq    : *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-01 18:18:58.757  3729  3140 E knrq    :     Make sure to call shutdown()/shutdownNow()
+12-01 18:18:58.757  3729  3140 E knrq    : java.lang.RuntimeException: ManagedChannel allocation site
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knrp.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):21)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knrq.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knro.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):294)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at kmze.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knfd.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):19)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpf.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):65)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpf.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):60)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcnr.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):188)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcnb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bhka.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at com.google.android.gms.backup.transport.snapshot.DeviceStateSnapshotLoggingTask.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):24)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at dthg.call(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 18:18:58.757  3729  3140 E knrq    : *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-01 18:18:58.757  3729  3140 E knrq    :     Make sure to call shutdown()/shutdownNow()
+12-01 18:18:58.757  3729  3140 E knrq    : java.lang.RuntimeException: ManagedChannel allocation site
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knrp.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):21)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knrq.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knro.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):294)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at kmze.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at knfd.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):19)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpf.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):65)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpf.<init>(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):41)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpv.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at ihwu.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):14)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcpw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcnr.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcno.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):74)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at ihwu.lG(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):14)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at bcnb.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at com.google.android.gms.backup.transport.snapshot.DeviceStateSnapshotLoggingTask.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1156)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at dthg.call(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 18:18:58.757  3729  3140 E knrq    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 18:18:58.758 29415 29415 I Finsky  : [2] AIM: AppInfoCacheUpdater -> invalidating apps: [io.github.firstagentdev.byezapret]
+12-01 18:18:58.758 29415 29415 I Finsky  : [2] AIM: AppInfoManager-Perf > getApps > called for 1 apps
+12-01 18:18:58.759 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > OnDeviceAppInfo > cacheHitCount=0, cacheMissCount=1. Missed  in cache (limit 10) : [io.github.firstagentdev.byezapret]
+12-01 18:18:58.768  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.chimera.PersistentDirectBootAwareApiService and for client com.google.android.gms
+12-01 18:18:58.768  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.chimera.PersistentDirectBootAwareApiServiceare :26
+12-01 18:18:58.768  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.gmsare :12
+12-01 18:18:58.772 29415 29415 I Finsky  : [2] NCR: notification count changed for account [[bGK_Zc1-bTm0Ml41ZPClxFBkVPhsJjDjNldJcUuEogU]]: old=[0], new=[0], notifications=[]
+12-01 18:18:58.774 29415 29434 I Finsky  : [185] RECEIVER_PACKAGE_MONITOR#logWorkEndAndFinishGoAsync: SUCCESS
+12-01 18:18:58.778 29415 29447 I Finsky  : [197] AIM: Got app ownership map. App counts: . Unique apps: 0
+12-01 18:18:58.778 29415 29447 E Finsky  : [197] [Counters] attempted to use a non-positive increment for: 4752
+12-01 18:18:58.778 29415 29447 E Finsky  : [197] [Counters] attempted to use a non-positive increment for: 4753
+12-01 18:18:58.778 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > OnDeviceAppInfo > cacheHitCount=1, cacheMissCount=0. Missed  in cache (limit 10) : []
+12-01 18:18:58.779 29415 29447 I Finsky  : [197] AIM: Got app ownership map. App counts: . Unique apps: 0
+12-01 18:18:58.779 29415 29447 E Finsky  : [197] [Counters] attempted to use a non-positive increment for: 4752
+12-01 18:18:58.779 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > getApps > data collection finished
+12-01 18:18:58.779 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > maybeDestroyAppInfoManager is called. actives = 1
+12-01 18:18:58.780 29415 29447 E Finsky  : [197] [Counters] attempted to use a non-positive increment for: 4753
+12-01 18:18:58.784  1449  1449 D Zygote  : Forked child process 3276
+12-01 18:18:58.790  3276  3276 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10085/pid_3276
+12-01 18:18:58.792 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > ItemModel > CacheSize=113, cacheHitCount=0, cacheMissCount=0, total appsWithNoServerDataCount=4. Missed  in cache (limit 10) : []
+12-01 18:18:58.792 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > ItemModel > CacheSize=113, cacheHitCount=0, cacheMissCount=0, total appsWithNoServerDataCount=4. Missed  in cache (limit 10) : []
+12-01 18:18:58.795 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > getApps > data collection finished
+12-01 18:18:58.795 29415 29447 I Finsky  : [197] AIM: AppInfoManager-Perf > maybeDestroyAppInfoManager is called. actives = 0
+12-01 18:18:58.797  3007  3007 D nativeloader: Load /system_ext/lib64/libqti_workloadclassifiermodel.so using ns default for caller /system_ext/app/workloadclassifier/workloadclassifier.apk in same partition (is_bridged=0): ok
+12-01 18:18:58.799  3276  3276 I Zygote  : Process 3276 created for com.google.android.packageinstaller
+12-01 18:18:58.803  3276  3276 I ackageinstaller: Using generational CollectorTypeCMC GC.
+12-01 18:18:58.804  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3E0868F5 ts=88858017720009 ns; value = [0.180658, 0.210568, 9.831511], status=3
+12-01 18:18:58.805  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3E43C4C7 ts=88858220330947 ns; value = [0.185444, 0.210568, 9.821939], status=3
+12-01 18:18:58.805  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3E7F20AD ts=88858422942926 ns; value = [0.185444, 0.215354, 9.812367], status=3
+12-01 18:18:58.805  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3EBA7C38 ts=88858625550166 ns; value = [0.171087, 0.220140, 9.812367], status=3
+12-01 18:18:58.805  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3EF5D7C1 ts=88858828157301 ns; value = [0.180658, 0.220140, 9.841082], status=3
+12-01 18:18:58.805  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3F313396 ts=88859030768395 ns; value = [0.180658, 0.205783, 9.817153], status=3
+12-01 18:18:58.806  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3F6C8F49 ts=88859233377718 ns; value = [0.175873, 0.215354, 9.817153], status=3
+12-01 18:18:58.806  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3FA7EB24 ts=88859435989124 ns; value = [0.180658, 0.215354, 9.807581], status=3
+12-01 18:18:58.806  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D3FE3471D ts=88859638602093 ns; value = [0.171087, 0.215354, 9.821939], status=3
+12-01 18:18:58.806  1591 29640 I sensors-hal: handle_sns_client_event:285, accel_sample(cal_available:0): ssc_ts=0x18D401EA335 ts=88859841216676 ns; value = [0.185444, 0.205783, 9.821939], status=3
+12-01 18:18:58.806  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: destroyService is called for service : com.google.android.gms/.fitness.service.recording.FitRecordingBroker
+12-01 18:18:58.810  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: destroyService is called for service : com.google.android.gms/.wearable.service.WearableControlService
+12-01 18:18:58.810  3276  3276 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 18:18:58.811  2684  2727 I ActivityManager: Start proc 3276:com.google.android.packageinstaller/u0a85 for broadcast {com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver}
+12-01 18:18:58.814  2684  3992 V SafetySourceDataValidat: Package: com.android.vending has expected signature
+12-01 18:18:58.814  2684  3992 V SafetySourceDataValidat: Package: com.android.vending has expected signature
+12-01 18:18:58.814  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.gms/.icing.service.AppIndexingService and for client com.google.android.gms
+12-01 18:18:58.814  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.gms/.icing.service.AppIndexingServiceare :1
+12-01 18:18:58.814  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : com.google.android.gmsare :13
+12-01 18:18:58.818  3729  3173 I Auth    : (REDACTED) [SupervisedAccountIntentOperation] onHandleIntent: %s
+12-01 18:18:58.819  2684  2704 D CompatibilityInfo: mCompatibilityFlags - 0
+12-01 18:18:58.819  2684  2704 D CompatibilityInfo: applicationDensity - 420
+12-01 18:18:58.819  2684  2704 D CompatibilityInfo: applicationScale - 1.0
+12-01 18:18:58.819  2684  2725 D LauncherAppsService: onPackageAdded: user=UserHandle{0}, packageName=io.github.firstagentdev.byezapret
+12-01 18:18:58.819  2684  2725 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=io.github.firstagentdev.byezapret
+12-01 18:18:58.819  2684  2725 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=io.github.firstagentdev.byezapret
+12-01 18:18:58.819  3939  6906 D LauncherApps: onPackageAdded 0,io.github.firstagentdev.byezapret
+12-01 18:18:58.819  2684  2725 D LauncherAppsService: onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=io.github.firstagentdev.byezapret
+12-01 18:18:58.820  5325  5360 D LauncherApps: onPackageAdded 0,io.github.firstagentdev.byezapret
+12-01 18:18:58.820  3322  4083 D LauncherApps: onPackageAdded 0,io.github.firstagentdev.byezapret
+12-01 18:18:58.821  2684  2725 W PackageManager: Failed registering loading progress callback. Package is fully loaded.
+12-01 18:18:58.821  3007  3007 I WLC-InterpreterWrapper: Loaded scaler params: version=1.0, date=2026-02-25 15:46:59, features=37
+12-01 18:18:58.821  3729  3218 I Dck     : (REDACTED) disableDckSupport: %s
+12-01 18:18:58.822  3729  3218 E Dck     : Could not get ProviderInfo when resolving the content provider authority. [CONTEXT service_id=289 ]
+12-01 18:18:58.822  3729  3218 I Dck     : Samsung Content Provider failed app verification [CONTEXT service_id=289 ]
+12-01 18:18:58.822  3729  3218 I Dck     : [WirelessCapabilitiesFeatures] wccSysProp: 0 [CONTEXT service_id=289 ]
+12-01 18:18:58.822  3729  3218 I Dck     : [WirelessCapabilitiesFeatures] wccOverride: not set [CONTEXT service_id=289 ]
+12-01 18:18:58.822  3729  3218 I Dck     : (REDACTED) [WirelessCapabilitiesFeatures] returned wcc: %s
+12-01 18:18:58.822  3729  3218 I Dck     : Dck module condition - hasWccSupport: false [CONTEXT service_id=289 ]
+12-01 18:18:58.822  3729  3218 I Dck     : Dck module condition - downloadAllowed: false [CONTEXT service_id=289 ]
+12-01 18:18:58.822  3729  3218 I Dck     : Dck module not eligible for asynchronous downloading [CONTEXT service_id=289 ]
+12-01 18:18:58.822  2684  2704 D OomAdjuster: process : com.google.android.packageinstaller, pid = 3276, isTop = false, uid = 10085, hasActivity = false
+12-01 18:18:58.822  2684  2704 D OomAdjuster: process : com.google.android.packageinstaller is not top!
+12-01 18:18:58.822  3729  3218 W AppInstallOperation: FDL Migration::InstallIntentOperation by FDL Module [CONTEXT service_id=77 ]
+12-01 18:18:58.824  3729  3173 I Blockstore: (REDACTED) [DataStoreImpl] Clearing Blockstore Data for package %s
+12-01 18:18:58.825  3729  3218 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
+12-01 18:18:58.825  3729  3218 I FraudProtectUtils: (REDACTED) Latest bank app list size: %d, %s isBankApp: false
+12-01 18:18:58.826  3729  3218 I PackageInstallIntentOp: (REDACTED) Package %s is not a bank app. Skipping updates.
+12-01 18:18:58.825  4987  5003 V OsAgent : broadcastSystemEvent - 7
+12-01 18:18:58.826  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: bindService is called for service : com.google.android.odad/com.google.android.apps.miphone.odad.contentprotection.ContentProtectionService and for client system
+12-01 18:18:58.826  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for service : com.google.android.odad/com.google.android.apps.miphone.odad.contentprotection.ContentProtectionServiceare :1
+12-01 18:18:58.826  1724  1724 I vendor.qti.hardware.servicetrackeraidl-service: total connections for client : systemare :38
+12-01 18:18:58.826  2684  2684 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@f00eeb80 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 18:18:58.827  3729  3173 I Blockstore: [DataStoreImpl] Keyless data not found or its IsLastInstallationData = false. [CONTEXT service_id=258 ]
+12-01 18:18:58.828  2684  5827 W ApplicationInfo: Large ApplicationInfo parcel: size=21160 package=com.google.android.googlequicksearchbox splits=4 sharedLibs=5 resDirs=1 overlayPaths=1
+12-01 18:18:58.831  2684  2725 I AppBindingService: [Supervision app] feature disabled
+12-01 18:18:58.831  1688  1688 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-t' '500''
+12-01 18:18:58.834  3007  3007 I tflite  : Initialized TensorFlow Lite runtime.
+12-01 18:18:58.835  2684  2728 D ActivityManager: uid = 10085, pid = 3276, processName = com.google.android.packageinstaller is not top app, set nt foreground
+12-01 18:18:58.839  2684  3053 D AccessibilityManagerService: notifyQuickSettingsTilesChanged userId: 0, tileComponentNames: [ComponentInfo{com.android.server.accessibility/ReduceBrightColorsTile}, ComponentInfo{com.android.server.accessibility/ColorInversionTile}, ComponentInfo{com.android.server.accessibility/FontSizeTile}], userInitializationCompleted? true
+12-01 18:18:58.846  3007  3331 D WLC-Service: perf mpctl Init Completed
+12-01 18:18:58.849  3276  3276 D NtScrollerManagerImpl: init NtScrollerManagerImpl
+12-01 18:18:58.852  3729  3256 I NearbyDiscovery: (REDACTED) processGrantSlicePermission: %s
+12-01 18:18:58.854  3276  3276 W Typeface: The initialized pending Typeface (sans-serif) is replaced with another Typeface.
+12-01 18:18:58.854  3276  3276 W Typeface: The initialized pending Typeface (serif) is replaced with another Typeface.
+12-01 18:18:58.854  3276  3276 W Typeface: The initialized pending Typeface (monospace) is replaced with another Typeface.
+12-01 18:18:58.854  3276  3276 W Typeface: The initialized pending Typeface (null) is replaced with another Typeface.
+12-01 18:18:58.854  3334  3334 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10141/pid_3334
+12-01 18:18:58.856  3007  3331 D DesktopExperienceFlags: Toggle override initialized to: false
+12-01 18:18:58.858  3276  3276 D CompatChangeReporter: Compat change id reported: 333566037; UID 10085; state: ENABLED
+12-01 18:18:58.859  3939  3983 I NT-AllAppDataModel: Receive app install, fill status info. size = 1
+12-01 18:18:58.860  3939  5793 I NT-CategoryNetDataSource: batchRequestNetCategory request size = 1}
+12-01 18:18:58.860  5444 26245 I NTWidget-CardWidgetService: getInstalledCardWithLevel, pkgName = io.github.firstagentdev.byezapret, apiLevel = 13
+12-01 18:18:58.861  5444 26245 I NTWidget-Service: Start to scan aiWidgets!!
+12-01 18:18:58.861  3334  3334 I Zygote  : Process 3334 created for com.google.android.odad
+12-01 18:18:58.861  3334  3334 I le.android.odad: Using generational CollectorTypeCMC GC.
+12-01 18:18:58.862  3939  3939 D AllAppsStore: setApps: apps.length=91
+12-01 18:18:58.862  3939  3939 D AllAppsStore: notifyUpdate: notifying listeners
+12-01 18:18:58.862  3939  3939 D ActivityAllAppsContainerView: onAppsUpdated; number of apps: 91
+12-01 18:18:58.862  3939  3939 D ActivityAllAppsContainerView: rebindAdapters: force: false
+12-01 18:18:58.862  3939  3939 D ActivityAllAppsContainerView: rebindAdapters: Not needed.
+12-01 18:18:58.862  3939  3939 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-01 18:18:58.863  1449  1449 D Zygote  : Forked child process 3334
+12-01 18:18:58.864  3939  3939 I NT-NTLauncherAllAppsContainerView: collectAllAppInfo 91 1
+12-01 18:18:58.864  2684  2727 I ActivityManager: Start proc 3334:com.google.android.odad/u0a141 for bound-service {com.google.android.odad/com.google.android.apps.miphone.odad.contentprotection.ContentProtectionService}
+12-01 18:18:58.867  2684  4831 D OomAdjuster: process : com.nothing.aiwidget, pid = 31394, isTop = false, uid = 10293, hasActivity = false
+12-01 18:18:58.867  2684  4831 D OomAdjuster: system app not need limit!
+12-01 18:18:58.868  2684  4831 D ActivityManager: sync unfroze 31394 com.nothing.aiwidget for 7
