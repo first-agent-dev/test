@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T20:34:54.107Z" hostname="WIN-EK1NSKCFTD7" time="0.086">
+  <properties/>
+  <testcase name="domainBalancerRotatesAppliesCooldownAndRecoversAfterExpiry" classname="dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest" time="0.033"/>
+  <testcase name="h2MediaFailureDoesNotPoisonCfBalancerForCfWsFallback" classname="dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest" time="0.012"/>
+  <testcase name="mainDcFallsBackFromDirectWsToCfBalancerThenToDirectTcp" classname="dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest" time="0.002"/>
+  <testcase name="rejectsUnsupportedTelegramDcIndices" classname="dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest" time="0.011"/>
+  <testcase name="fullFailureFallsBackToTcpOrReturnsCensoredErrorWithoutLeakingSecretsOrDomains" classname="dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest" time="0.014"/>
+  <testcase name="buildsUpstreamCompatibleKwsEndpointUrlsForDirectAndCfProxy" classname="dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest" time="0.004"/>
+  <testcase name="mediaDcAttemptsH2FirstAndFallsBackExplicitlyToWsOnFailure" classname="dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
