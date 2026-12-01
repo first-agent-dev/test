@@ -61,7 +61,11 @@ class TgTransportChain(
     private val cfBalancer: TgDomainBalancer,
     private val secretsToCensor: Collection<String> = emptyList(),
     private val sensitiveDomains: Collection<String> = emptyList(),
+    private val directWsCooldownMs: Long = DEFAULT_DIRECT_WS_COOLDOWN_MS,
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
 ) {
+    private val directWsBlockedUntil = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+
     fun connect(
         dcIdx: Int,
         isMediaDc: Boolean,
@@ -81,11 +85,17 @@ class TgTransportChain(
             // an edge that lacks H2 can still serve CF_WS cleanly.
         }
 
-        if (directWsConnector != null) {
+        val now = clockMs()
+        val directWsAllowed = now >= (directWsBlockedUntil[dcIdx] ?: 0L)
+        if (directWsConnector != null && directWsAllowed) {
             tryAttempt(TgTransportKind.DIRECT_WS, attempts) {
                 directWsConnector.connect(dcIdx, null)
             }?.let { conn ->
+                directWsBlockedUntil.remove(dcIdx)
                 return TgConnectResult.Connected(conn, attempts)
+            }
+            if (directWsCooldownMs > 0L) {
+                directWsBlockedUntil[dcIdx] = clockMs() + directWsCooldownMs
             }
         }
 
@@ -139,5 +149,9 @@ class TgTransportChain(
             attempts += TgTransportAttempt(kind = kind, succeeded = false, error = safeError)
             null
         }
+    }
+
+    companion object {
+        const val DEFAULT_DIRECT_WS_COOLDOWN_MS: Long = 60_000L
     }
 }

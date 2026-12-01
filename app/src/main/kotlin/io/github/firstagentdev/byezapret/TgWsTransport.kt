@@ -77,9 +77,10 @@ internal class TelegramWsDns(
 
 class TgWsTransport(
     private val client: OkHttpClient,
-    private val connectTimeoutMs: Long = 4_000L,
+    private val connectTimeoutMs: Long = 2_500L,
     private val maxQueueFrames: Int = DEFAULT_MAX_QUEUE_FRAMES,
 ) : TgUpstreamConnector {
+    private val cfPrefersTls = AtomicBoolean(true)
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
         val absDc = validateTelegramDc(dcIdx)
@@ -87,17 +88,21 @@ class TgWsTransport(
         val kind = if (domain.isNullOrBlank()) TgTransportKind.DIRECT_WS else TgTransportKind.CF_WS
         val label = if (domain.isNullOrBlank()) "ws:dc$dcIdx" else "cf-ws:dc$dcIdx"
 
-        val tlsUrl = buildEndpointUrl(absDc, isMedia, domain, secure = true)
+        if (domain.isNullOrBlank()) {
+            return connectSingle(buildEndpointUrl(absDc, isMedia, null, secure = true), kind, label)
+        }
+
+        // Remember whether TLS or plain ws:// worked on the current network (like Flowseal cf_prefers_tls).
+        val firstSecure = cfPrefersTls.get()
+        val firstLabel = if (firstSecure) label else "$label:plain"
         return try {
-            connectSingle(tlsUrl, kind, label)
-        } catch (tlsFailure: IOException) {
-            // Upstream Flowseal/tg-ws-proxy cf_websocket.py falls back to non-TLS ws:// on CF timeout.
-            if (!domain.isNullOrBlank()) {
-                val plainUrl = buildEndpointUrl(absDc, isMedia, domain, secure = false)
-                connectSingle(plainUrl, kind, "$label:plain")
-            } else {
-                throw tlsFailure
-            }
+            connectSingle(buildEndpointUrl(absDc, isMedia, domain, secure = firstSecure), kind, firstLabel)
+        } catch (_: IOException) {
+            val secondSecure = !firstSecure
+            val secondLabel = if (secondSecure) label else "$label:plain"
+            val conn = connectSingle(buildEndpointUrl(absDc, isMedia, domain, secure = secondSecure), kind, secondLabel)
+            cfPrefersTls.set(secondSecure)
+            conn
         }
     }
 
