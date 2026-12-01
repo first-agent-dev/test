@@ -1,12 +1,12 @@
 ---
 Plan-Format: AI-NATIVE-PLAN-V2
-Increment-ID: RM-android-bypass-I04
+Increment-ID: RM-android-bypass-I05
 Roadmap-ID: RM-android-bypass
 status: OUTLINED
-dependencies: [RM-android-bypass-I02, RM-android-bypass-I03]
+dependencies: [RM-android-bypass-I03, RM-android-bypass-I04]
 ---
 
-# I04 — Capability-aware strategy search and auto-switch (rolling-wave outline)
+# I05 — Capability-aware strategy search and auto-switch (rolling-wave outline)
 
 ## Goal
 

@@ -1,12 +1,12 @@
 ---
 Plan-Format: AI-NATIVE-PLAN-V2
-Increment-ID: RM-android-bypass-I03
+Increment-ID: RM-android-bypass-I04
 Roadmap-ID: RM-android-bypass
 status: OUTLINED
-dependencies: [RM-android-bypass-I02]
+dependencies: [RM-android-bypass-I02, RM-android-bypass-I03]
 ---
 
-# I03 — Telegram contour (rolling-wave outline)
+# I04 — Telegram contour (rolling-wave outline)
 
 ## Goal
 

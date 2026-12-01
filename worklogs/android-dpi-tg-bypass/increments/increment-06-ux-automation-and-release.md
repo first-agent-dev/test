@@ -1,12 +1,12 @@
 ---
 Plan-Format: AI-NATIVE-PLAN-V2
-Increment-ID: RM-android-bypass-I05
+Increment-ID: RM-android-bypass-I06
 Roadmap-ID: RM-android-bypass
 status: OUTLINED
-dependencies: [RM-android-bypass-I02, RM-android-bypass-I03, RM-android-bypass-I04]
+dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I05]
 ---
 
-# I05 — UX, lifecycle, settings, updates and release (rolling-wave outline)
+# I06 — UX, lifecycle, settings, updates and release (rolling-wave outline)
 
 ## Goal
 
