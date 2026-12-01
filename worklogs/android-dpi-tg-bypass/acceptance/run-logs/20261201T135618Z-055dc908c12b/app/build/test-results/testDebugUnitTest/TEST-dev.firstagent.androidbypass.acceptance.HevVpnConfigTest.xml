@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.HevVpnConfigTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T13:55:59.188Z" hostname="SAR-16-4-403-1" time="0.002">
+  <properties/>
+  <testcase name="doesNotAcceptOrReferenceUserControlledCommandsOrFilesystemPaths" classname="dev.firstagent.androidbypass.acceptance.HevVpnConfigTest" time="0.001"/>
+  <testcase name="usesFixedVpnAddressesAndExistingLocalByeDpiSocksEndpoint" classname="dev.firstagent.androidbypass.acceptance.HevVpnConfigTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
