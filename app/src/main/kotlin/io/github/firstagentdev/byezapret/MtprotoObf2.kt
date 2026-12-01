@@ -7,8 +7,8 @@ import javax.crypto.spec.SecretKeySpec
 
 enum class MtprotoProtocolTag(val bytes: ByteArray) {
     ABRIDGED(byteArrayOf(0xef.toByte(), 0xef.toByte(), 0xef.toByte(), 0xef.toByte())),
-    INTERMEDIATE(byteArrayOf(0xdd.toByte(), 0xdd.toByte(), 0xdd.toByte(), 0xdd.toByte())),
-    PADDED_INTERMEDIATE(byteArrayOf(0xee.toByte(), 0xee.toByte(), 0xee.toByte(), 0xee.toByte()));
+    INTERMEDIATE(byteArrayOf(0xee.toByte(), 0xee.toByte(), 0xee.toByte(), 0xee.toByte())),
+    PADDED_INTERMEDIATE(byteArrayOf(0xdd.toByte(), 0xdd.toByte(), 0xdd.toByte(), 0xdd.toByte()));
 
     companion object {
         fun fromSlice(buffer: ByteArray, offset: Int): MtprotoProtocolTag? {
