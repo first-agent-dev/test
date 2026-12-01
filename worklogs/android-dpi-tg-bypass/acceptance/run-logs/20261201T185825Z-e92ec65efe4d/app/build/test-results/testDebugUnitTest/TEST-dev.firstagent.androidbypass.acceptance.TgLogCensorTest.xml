@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgLogCensorTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-01T18:58:08.988Z" hostname="WIN-EK1NSKCFTD7" time="0.078">
+  <properties/>
+  <testcase name="redactsConfiguredSensitiveDomainsCaseInsensitively" classname="dev.firstagent.androidbypass.acceptance.TgLogCensorTest" time="0.005"/>
+  <testcase name="redactsRawDdAndEeSecrets" classname="dev.firstagent.androidbypass.acceptance.TgLogCensorTest" time="0.066"/>
+  <testcase name="redactsBareSecretWhenPrefixedDdSecretWasConfigured" classname="dev.firstagent.androidbypass.acceptance.TgLogCensorTest" time="0.002"/>
+  <testcase name="redactsUrlAndDeepLinkQueryStrings" classname="dev.firstagent.androidbypass.acceptance.TgLogCensorTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

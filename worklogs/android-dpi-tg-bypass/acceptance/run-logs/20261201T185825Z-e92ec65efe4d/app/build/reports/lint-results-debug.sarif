@@ -1,0 +1,2277 @@
+{
+    "$schema" : "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+    "version" : "2.1.0",
+    "runs" : [
+        {
+            "tool": {
+                "driver": {
+                    "name": "Android Lint",
+                    "fullName": "Android Lint (in gradle)",
+                    "version": "9.5.1",
+                    "semanticVersion": "9.5.1",
+                    "organization": "Google",
+                    "informationUri": "https://developer.android.com/studio/write/lint",
+                    "fullDescription": {
+                        "text": "Static analysis originally for Android source code but now performing general analysis"
+                    },
+                    "language": "en-US",
+                    "rules": [
+                        {
+                            "id": "ApplySharedPref",
+                            "shortDescription": {
+                                "text": "Use apply() on SharedPreferences",
+                                "markdown": "Use `apply()` on `SharedPreferences`"
+                            },
+                            "fullDescription": {
+                                "text": "Consider using apply() instead of commit on shared preferences. Whereas commit blocks and writes its data to persistent storage immediately, apply will handle it in the background.",
+                                "markdown": "Consider using `apply()` instead of `commit` on shared preferences. Whereas `commit` blocks and writes its data to persistent storage immediately, `apply` will handle it in the background."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "Autofill",
+                            "shortDescription": {
+                                "text": "Use Autofill"
+                            },
+                            "fullDescription": {
+                                "text": "Specify an autofillHints attribute when targeting SDK version 26 or higher or explicitly specify that the view is not important for autofill. Your app can help an autofill service classify the data correctly by providing the meaning of each view that could be autofillable, such as views representing usernames, passwords, credit card fields, email addresses, etc.\n\nThe hints can have any value, but it is recommended to use predefined values like 'username' for a username or 'creditCardNumber' for a credit card number. For a list of all predefined autofill hint constants, see the AUTOFILL_HINT_ constants in the View reference at https://developer.android.com/reference/android/view/View.html.\n\nYou can mark a view unimportant for autofill by specifying an importantForAutofill attribute on that view or a parent view. See https://developer.android.com/reference/android/view/View.html#setImportantForAutofill(int).",
+                                "markdown": "Specify an `autofillHints` attribute when targeting SDK version 26 or higher or explicitly specify that the view is not important for autofill. Your app can help an autofill service classify the data correctly by providing the meaning of each view that could be autofillable, such as views representing usernames, passwords, credit card fields, email addresses, etc.\n\nThe hints can have any value, but it is recommended to use predefined values like 'username' for a username or 'creditCardNumber' for a credit card number. For a list of all predefined autofill hint constants, see the `AUTOFILL_HINT_` constants in the `View` reference at https://developer.android.com/reference/android/view/View.html.\n\nYou can mark a view unimportant for autofill by specifying an `importantForAutofill` attribute on that view or a parent view. See https://developer.android.com/reference/android/view/View.html#setImportantForAutofill(int)."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Usability"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "DataExtractionRules",
+                            "shortDescription": {
+                                "text": "Missing data extraction rules"
+                            },
+                            "fullDescription": {
+                                "text": "Before Android 12, the attributes android:allowBackup and android:fullBackupContent were used to configure all forms of backup, including cloud backups, device-to-device transfers and adb backup.\n\nIn Android 12 and higher, these attributes have been deprecated and will only apply to cloud backups. You should instead use the attribute android:dataExtractionRules, specifying an @xml resource that configures which files to back up, for cloud backups and for device-to-device transfers, separately. If your minSdkVersion supports older versions, you'll still want to specify an android:fullBackupContent resource if the default behavior is not right for your app.",
+                                "markdown": "Before Android 12, the attributes `android:allowBackup` and `android:fullBackupContent` were used to configure all forms of backup, including cloud backups, device-to-device transfers and adb backup.\n\nIn Android 12 and higher, these attributes have been deprecated and will only apply to cloud backups. You should instead use the attribute `android:dataExtractionRules`, specifying an `@xml` resource that configures which files to back up, for cloud backups and for device-to-device transfers, separately. If your `minSdkVersion` supports older versions, you'll still want to specify an `android:fullBackupContent` resource if the default behavior is not right for your app."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Security"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "GradleDependency",
+                            "shortDescription": {
+                                "text": "Obsolete Gradle Dependency"
+                            },
+                            "fullDescription": {
+                                "text": "This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 70
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "HardcodedText",
+                            "shortDescription": {
+                                "text": "Hardcoded text"
+                            },
+                            "fullDescription": {
+                                "text": "Hardcoding text attributes directly in layout files is bad for several reasons:\n\n* When creating configuration variations (for example for landscape or portrait) you have to repeat the actual text (and keep it up to date when making changes)\n\n* The application cannot be translated to other languages by just adding new translations for existing string resources.\n\nThere are quickfixes to automatically extract this hardcoded string into a resource lookup."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 60
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Internationalization"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "LabelFor",
+                            "shortDescription": {
+                                "text": "Missing accessibility label"
+                            },
+                            "fullDescription": {
+                                "text": "Editable text fields should provide an android:hint or, provided your minSdkVersion is at least 17, they may be referenced by a view with a android:labelFor attribute.\n\nWhen using android:labelFor, be sure to provide an android:text or an android:contentDescription.\n\nIf your view is labeled but by a label in a different layout which includes this one, just suppress this warning from lint.",
+                                "markdown": "Editable text fields should provide an `android:hint` or, provided your `minSdkVersion` is at least 17, they may be referenced by a view with a `android:labelFor` attribute.\n\nWhen using `android:labelFor`, be sure to provide an `android:text` or an `android:contentDescription`.\n\nIf your view is labeled but by a label in a different layout which includes this one, just suppress this warning from lint."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 90
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Accessibility"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "MissingApplicationIcon",
+                            "shortDescription": {
+                                "text": "Missing application icon"
+                            },
+                            "fullDescription": {
+                                "text": "You should set an icon for the application as whole because there is no default. This attribute must be set as a reference to a drawable resource containing the image (for example @drawable/icon).",
+                                "markdown": "You should set an icon for the application as whole because there is no default. This attribute must be set as a reference to a drawable resource containing the image (for example `@drawable/icon`)."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 60
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Icons",
+                                    "Usability"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "NewerVersionAvailable",
+                            "shortDescription": {
+                                "text": "Newer Library Versions Available"
+                            },
+                            "fullDescription": {
+                                "text": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the GradleDependency check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also much slower.",
+                                "markdown": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 70
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "ObsoleteSdkInt",
+                            "shortDescription": {
+                                "text": "Obsolete SDK_INT Version Check"
+                            },
+                            "fullDescription": {
+                                "text": "This check flags version checks that are not necessary, because the minSdkVersion (or surrounding known API level) is already at least as high as the version checked for.\n\nSimilarly, it also looks for resources in -vNN folders, such as values-v14 where the version qualifier is less than or equal to the minSdkVersion, where the contents should be merged into the best folder.",
+                                "markdown": "This check flags version checks that are not necessary, because the `minSdkVersion` (or surrounding known API level) is already at least as high as the version checked for.\n\nSimilarly, it also looks for resources in `-vNN` folders, such as `values-v14` where the version qualifier is less than or equal to the `minSdkVersion`, where the contents should be merged into the best folder."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "OldTargetApi",
+                            "shortDescription": {
+                                "text": "Target SDK attribute is not targeting latest version"
+                            },
+                            "fullDescription": {
+                                "text": "When your application or sdk runs on a version of Android that is more recent than your targetSdk specifies that it has been tested with, various compatibility modes kick in. This ensures that your application continues to work, but it may look out of place. For example, if the targetSdk is less than 14, your app may get an option button in the UI.\n\nTo fix this issue, set the targetSdk to the highest available value. Then test your app to make sure everything works correctly. You may want to consult the compatibility notes to see what changes apply to each version you are adding support for: https://developer.android.com/reference/android/os/Build.VERSION_CODES.html as well as follow this guide:\nhttps://developer.android.com/distribute/best-practices/develop/target-sdk.html",
+                                "markdown": "When your application or sdk runs on a version of Android that is more recent than your `targetSdk` specifies that it has been tested with, various compatibility modes kick in. This ensures that your application continues to work, but it may look out of place. For example, if the `targetSdk` is less than 14, your app may get an option button in the UI.\n\nTo fix this issue, set the `targetSdk` to the highest available value. Then test your app to make sure everything works correctly. You may want to consult the compatibility notes to see what changes apply to each version you are adding support for: https://developer.android.com/reference/android/os/Build.VERSION_CODES.html as well as follow this guide:\nhttps://developer.android.com/distribute/best-practices/develop/target-sdk.html"
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "SetTextI18n",
+                            "shortDescription": {
+                                "text": "TextView Internationalization"
+                            },
+                            "fullDescription": {
+                                "text": "When calling TextView#setText\n* Never call Number#toString() to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using String#format with proper format specifications (%d or %f) instead.\n* Do not pass a string literal (e.g. \"Hello\") to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.\n* Do not build messages by concatenating text chunks. Such messages can not be properly translated.",
+                                "markdown": "When calling `TextView#setText`\n* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.\n* Do not pass a string literal (e.g. \"Hello\") to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.\n* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Internationalization"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "UnspecifiedRegisterReceiverFlag",
+                            "shortDescription": {
+                                "text": "Missing registerReceiver() exported flag",
+                                "markdown": "Missing `registerReceiver()` exported flag"
+                            },
+                            "fullDescription": {
+                                "text": "In Android U, all receivers registering for non-system broadcasts are required to include a flag indicating the receiver's exported state. Apps registering for non-system broadcasts should use the ContextCompat#registerReceiver APIs with flags set to either RECEIVER_EXPORTED or RECEIVER_NOT_EXPORTED.\n\nIf you are not expecting broadcasts from other apps on the device, register your receiver with RECEIVER_NOT_EXPORTED to protect your receiver on all platform releases.",
+                                "markdown": "In Android U, all receivers registering for non-system broadcasts are required to include a flag indicating the receiver's exported state. Apps registering for non-system broadcasts should use the `ContextCompat#registerReceiver` APIs with flags set to either `RECEIVER_EXPORTED` or `RECEIVER_NOT_EXPORTED`.\n\nIf you are not expecting broadcasts from other apps on the device, register your receiver with `RECEIVER_NOT_EXPORTED` to protect your receiver on all platform releases."
+                            },
+                            "defaultConfiguration": {
+                                "level": "error",
+                                "rank": 60
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "UnusedResources",
+                            "shortDescription": {
+                                "text": "Unused resources"
+                            },
+                            "fullDescription": {
+                                "text": "Unused resources make applications larger and slow down builds.\n\n\nThe unused resource check can ignore tests. If you want to include resources that are only referenced from tests, consider packaging them in a test source set instead.\n\nYou can include test sources in the unused resource check by setting the system property lint.unused-resources.include-tests=true, and to exclude them (usually for performance reasons), use lint.unused-resources.exclude-tests=true.\n",
+                                "markdown": "Unused resources make applications larger and slow down builds.\n\n\nThe unused resource check can ignore tests. If you want to include resources that are only referenced from tests, consider packaging them in a test source set instead.\n\nYou can include test sources in the unused resource check by setting the system property `lint.unused-resources.include-tests=true`, and to exclude them (usually for performance reasons), use `lint.unused-resources.exclude-tests=true`.\n"
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            "originalUriBaseIds": {
+                "%SRCROOT%": {
+                    "uri": "file:///D:/Github/test/"
+                }
+            },
+            "results": [
+                {
+                    "ruleId": "ApplySharedPref",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Consider using apply() instead; commit writes its data to persistent storage immediately, whereas apply will handle it in the background",
+                        "markdown": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 861,
+                                    "startColumn": 14,
+                                    "endLine": 861,
+                                    "endColumn": 22,
+                                    "charOffset": 40179,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "commit()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 859,
+                                    "endLine": 864,
+                                    "snippet": {
+                                        "text": "        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()\n            .putLong(KEY_CANDIDATE_TARGET_MS, configured)\n            .commit()\n        return testWindow?.coerceIn(100L, 300_000L) ?: configured\n    }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace commit() with apply()"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 861,
+                                                "startColumn": 14,
+                                                "charOffset": 40179,
+                                                "endLine": 861,
+                                                "endColumn": 20,
+                                                "charLength": 6
+                                            },
+                                            "insertedContent": {
+                                                "text": "apply"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "3c3d135a508257c1"
+                    }
+                },
+                {
+                    "ruleId": "ApplySharedPref",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Consider using apply() instead; commit writes its data to persistent storage immediately, whereas apply will handle it in the background",
+                        "markdown": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 872,
+                                    "startColumn": 14,
+                                    "endLine": 872,
+                                    "endColumn": 22,
+                                    "charOffset": 40677,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "commit()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 870,
+                                    "endLine": 875,
+                                    "snippet": {
+                                        "text": "        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()\n            .putLong(KEY_RECOVERY_TARGET_MS, millis)\n            .commit()\n        return millis\n    }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace commit() with apply()"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 872,
+                                                "startColumn": 14,
+                                                "charOffset": 40677,
+                                                "endLine": 872,
+                                                "endColumn": 20,
+                                                "charLength": 6
+                                            },
+                                            "insertedContent": {
+                                                "text": "apply"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "3aa5efe4f941bc06"
+                    }
+                },
+                {
+                    "ruleId": "ApplySharedPref",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Consider using apply() instead; commit writes its data to persistent storage immediately, whereas apply will handle it in the background",
+                        "markdown": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 883,
+                                    "startColumn": 14,
+                                    "endLine": 883,
+                                    "endColumn": 22,
+                                    "charOffset": 41152,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "commit()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 881,
+                                    "endLine": 886,
+                                    "snippet": {
+                                        "text": "        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()\n            .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, false)\n            .commit()\n        if (hasActiveVpnNetwork()) {\n            AlertDialog.Builder(this)\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace commit() with apply()"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 883,
+                                                "startColumn": 14,
+                                                "charOffset": 41152,
+                                                "endLine": 883,
+                                                "endColumn": 20,
+                                                "charLength": 6
+                                            },
+                                            "insertedContent": {
+                                                "text": "apply"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ba3fa82936bc7061"
+                    }
+                },
+                {
+                    "ruleId": "ApplySharedPref",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Consider using apply() instead; commit writes its data to persistent storage immediately, whereas apply will handle it in the background",
+                        "markdown": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 964,
+                                    "startColumn": 14,
+                                    "endLine": 964,
+                                    "endColumn": 22,
+                                    "charOffset": 44603,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "commit()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 962,
+                                    "endLine": 967,
+                                    "snippet": {
+                                        "text": "        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()\n            .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, true)\n            .commit()\n        vpnStartRequested = true\n        runCatching { VpnModeService.stop(this, vpnCallback) }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace commit() with apply()"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 964,
+                                                "startColumn": 14,
+                                                "charOffset": 44603,
+                                                "endLine": 964,
+                                                "endColumn": 20,
+                                                "charLength": 6
+                                            },
+                                            "insertedContent": {
+                                                "text": "apply"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "d56a07f812d73256"
+                    }
+                },
+                {
+                    "ruleId": "ApplySharedPref",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Consider using apply() instead; commit writes its data to persistent storage immediately, whereas apply will handle it in the background",
+                        "markdown": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 1092,
+                                    "startColumn": 14,
+                                    "endLine": 1092,
+                                    "endColumn": 22,
+                                    "charOffset": 50560,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "commit()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 1090,
+                                    "endLine": 1095,
+                                    "snippet": {
+                                        "text": "            .remove(KEY_PROXY_STOP_CASCADE_PENDING)\n            .remove(KEY_PROXY_STOP_ENGINE_PHASE)\n            .commit()\n    }\n\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace commit() with apply()"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 1092,
+                                                "startColumn": 14,
+                                                "charOffset": 50560,
+                                                "endLine": 1092,
+                                                "endColumn": 20,
+                                                "charLength": 6
+                                            },
+                                            "insertedContent": {
+                                                "text": "apply"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "3b8deffb42886341"
+                    }
+                },
+                {
+                    "ruleId": "OldTargetApi",
+                    "ruleIndex": 9,
+                    "message": {
+                        "text": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details.",
+                        "markdown": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/build.gradle.kts"
+                                },
+                                "region": {
+                                    "startLine": 15,
+                                    "startColumn": 9,
+                                    "endLine": 15,
+                                    "endColumn": 23,
+                                    "charOffset": 313,
+                                    "charLength": 14,
+                                    "snippet": {
+                                        "text": "targetSdk = 35"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 13,
+                                    "endLine": 18,
+                                    "snippet": {
+                                        "text": "        applicationId = \"io.github.firstagentdev.byezapret\"\n        minSdk = 29\n        targetSdk = 35\n        versionCode = 1\n        versionName = \"0.1.0\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Update targetSdkVersion to 37"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/build.gradle.kts"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 15,
+                                                "startColumn": 21,
+                                                "charOffset": 325,
+                                                "endLine": 15,
+                                                "endColumn": 23,
+                                                "charLength": 2
+                                            },
+                                            "insertedContent": {
+                                                "text": "37"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "568a04b58ffcca3d"
+                    }
+                },
+                {
+                    "ruleId": "UnspecifiedRegisterReceiverFlag",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "cancelReceiver is missing RECEIVER_EXPORTED or RECEIVER_NOT_EXPORTED flag for unprotected broadcasts registered for an IntentFilter that cannot be inspected by lint",
+                        "markdown": "`cancelReceiver` is missing `RECEIVER_EXPORTED` or `RECEIVER_NOT_EXPORTED` flag for unprotected broadcasts registered for an IntentFilter that cannot be inspected by lint"
+                    },
+                    "level": "warning",
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/VpnTrafficProbeActivity.java"
+                                },
+                                "region": {
+                                    "startLine": 114,
+                                    "startColumn": 13,
+                                    "endLine": 114,
+                                    "endColumn": 53,
+                                    "charOffset": 5258,
+                                    "charLength": 40,
+                                    "snippet": {
+                                        "text": "registerReceiver(cancelReceiver, filter)"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 112,
+                                    "endLine": 117,
+                                    "snippet": {
+                                        "text": "            registerReceiver(cancelReceiver, filter, Context.RECEIVER_EXPORTED);\n        } else {\n            registerReceiver(cancelReceiver, filter);\n        }\n        cancelReceiverRegistered = true;\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ac64c796df0a593f"
+                    }
+                },
+                {
+                    "ruleId": "GradleDependency",
+                    "ruleIndex": 3,
+                    "message": {
+                        "text": "A newer version of compileSdk than 35 is available: 37",
+                        "markdown": "A newer version of `compileSdk` than 35 is available: 37"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/build.gradle.kts"
+                                },
+                                "region": {
+                                    "startLine": 9,
+                                    "startColumn": 5,
+                                    "endLine": 9,
+                                    "endColumn": 20,
+                                    "charOffset": 155,
+                                    "charLength": 15,
+                                    "snippet": {
+                                        "text": "compileSdk = 35"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 7,
+                                    "endLine": 12,
+                                    "snippet": {
+                                        "text": "android {\n    namespace = \"io.github.firstagentdev.byezapret\"\n    compileSdk = 35\n    ndkVersion = \"27.2.12479018\"\n\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set compileSdk to 37"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/build.gradle.kts"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 9,
+                                                "startColumn": 18,
+                                                "charOffset": 168,
+                                                "endLine": 9,
+                                                "endColumn": 20,
+                                                "charLength": 2
+                                            },
+                                            "insertedContent": {
+                                                "text": "37"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "0cd3753dcf38a204"
+                    }
+                },
+                {
+                    "ruleId": "GradleDependency",
+                    "ruleIndex": 3,
+                    "message": {
+                        "text": "A newer version of androidx.test.uiautomator:uiautomator than 2.3.0 is available: 2.4.1"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/build.gradle.kts"
+                                },
+                                "region": {
+                                    "startLine": 84,
+                                    "startColumn": 31,
+                                    "endLine": 84,
+                                    "endColumn": 76,
+                                    "charOffset": 2254,
+                                    "charLength": 45,
+                                    "snippet": {
+                                        "text": "\"androidx.test.uiautomator:uiautomator:2.3.0\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 82,
+                                    "endLine": 86,
+                                    "snippet": {
+                                        "text": "    androidTestImplementation(\"androidx.test.ext:junit:1.3.0\")\n    androidTestImplementation(\"androidx.test.espresso:espresso-core:3.7.0\")\n    androidTestImplementation(\"androidx.test.uiautomator:uiautomator:2.3.0\")\n}\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Change to 2.4.1"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/build.gradle.kts"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 84,
+                                                "startColumn": 70,
+                                                "charOffset": 2293,
+                                                "endLine": 84,
+                                                "endColumn": 75,
+                                                "charLength": 5
+                                            },
+                                            "insertedContent": {
+                                                "text": "2.4.1"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "80bfd3f87111b39e"
+                    }
+                },
+                {
+                    "ruleId": "NewerVersionAvailable",
+                    "ruleIndex": 7,
+                    "message": {
+                        "text": "A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/build.gradle.kts"
+                                },
+                                "region": {
+                                    "startLine": 75,
+                                    "startColumn": 20,
+                                    "endLine": 75,
+                                    "endColumn": 56,
+                                    "charOffset": 1833,
+                                    "charLength": 36,
+                                    "snippet": {
+                                        "text": "\"com.squareup.okhttp3:okhttp:4.12.0\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 73,
+                                    "endLine": 78,
+                                    "snippet": {
+                                        "text": "\ndependencies {\n    implementation(\"com.squareup.okhttp3:okhttp:4.12.0\")\n\n    testImplementation(\"junit:junit:4.13.2\")\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Change to 5.5.1"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/build.gradle.kts"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 75,
+                                                "startColumn": 49,
+                                                "charOffset": 1862,
+                                                "endLine": 75,
+                                                "endColumn": 55,
+                                                "charLength": 6
+                                            },
+                                            "insertedContent": {
+                                                "text": "5.5.1"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "b73c26a216da4960"
+                    }
+                },
+                {
+                    "ruleId": "NewerVersionAvailable",
+                    "ruleIndex": 7,
+                    "message": {
+                        "text": "A newer version of org.json:json than 20240303 is available: 20260814"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/build.gradle.kts"
+                                },
+                                "region": {
+                                    "startLine": 78,
+                                    "startColumn": 24,
+                                    "endLine": 78,
+                                    "endColumn": 48,
+                                    "charOffset": 1940,
+                                    "charLength": 24,
+                                    "snippet": {
+                                        "text": "\"org.json:json:20240303\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 76,
+                                    "endLine": 81,
+                                    "snippet": {
+                                        "text": "\n    testImplementation(\"junit:junit:4.13.2\")\n    testImplementation(\"org.json:json:20240303\")\n\n    androidTestImplementation(\"androidx.test:runner:1.7.0\")\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Change to 20260814"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/build.gradle.kts"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 78,
+                                                "startColumn": 39,
+                                                "charOffset": 1955,
+                                                "endLine": 78,
+                                                "endColumn": 47,
+                                                "charLength": 8
+                                            },
+                                            "insertedContent": {
+                                                "text": "20260814"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "86b9d7206183dab1"
+                    }
+                },
+                {
+                    "ruleId": "DataExtractionRules",
+                    "ruleIndex": 2,
+                    "message": {
+                        "text": "The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher.",
+                        "markdown": "The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/AndroidManifest.xml"
+                                },
+                                "region": {
+                                    "startLine": 23,
+                                    "startColumn": 30,
+                                    "endLine": 23,
+                                    "endColumn": 35,
+                                    "charOffset": 1186,
+                                    "charLength": 5,
+                                    "snippet": {
+                                        "text": "false"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 21,
+                                    "endLine": 26,
+                                    "snippet": {
+                                        "text": "\r\n    <application\r\n        android:allowBackup=\"false\"\r\n        android:label=\"@string/app_name\"\r\n        android:supportsRtl=\"true\"\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Create data_extraction_rules.xml"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/xml/data_extraction_rules.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 1,
+                                                "startColumn": 1,
+                                                "charOffset": 0
+                                            },
+                                            "insertedContent": {
+                                                "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!--\n   Sample data extraction rules file; uncomment and customize as necessary.\n   See https://developer.android.com/about/versions/12/backup-restore#xml-changes\n   for details.\n-->\n<data-extraction-rules>\n    <cloud-backup>\n        <!--\n        TODO: Use <include> and <exclude> to control what is backed up.\n        The domain can be file, database, sharedpref, external or root.\n        Examples:\n\n        <include domain=\"file\" path=\"file_to_include\"/>\n        <exclude domain=\"file\" path=\"file_to_exclude\"/>\n        <include domain=\"file\" path=\"include_folder\"/>\n        <exclude domain=\"file\" path=\"include_folder/file_to_exclude\"/>\n        <exclude domain=\"file\" path=\"exclude_folder\"/>\n        <include domain=\"file\" path=\"exclude_folder/file_to_include\"/>\n\n        <include domain=\"sharedpref\" path=\"include_shared_pref1.xml\"/>\n        <include domain=\"database\" path=\"db_name/file_to_include\"/>\n        <exclude domain=\"database\" path=\"db_name/include_folder/file_to_exclude\"/>\n        <include domain=\"external\" path=\"file_to_include\"/>\n        <exclude domain=\"external\" path=\"file_to_exclude\"/>\n        <include domain=\"root\" path=\"file_to_include\"/>\n        <exclude domain=\"root\" path=\"file_to_exclude\"/>\n        -->\n    </cloud-backup>\n    <!--\n    <device-transfer>\n        <include .../>\n        <exclude .../>\n    </device-transfer>\n    -->\n</data-extraction-rules>"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/AndroidManifest.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 24,
+                                                "startColumn": 9,
+                                                "charOffset": 1202
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:dataExtractionRules=\"@xml/data_extraction_rules\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9f4fb3c5f716ee80"
+                    }
+                },
+                {
+                    "ruleId": "ObsoleteSdkInt",
+                    "ruleIndex": 8,
+                    "message": {
+                        "text": "Unnecessary; SDK_INT is always >= 29",
+                        "markdown": "Unnecessary; `SDK_INT` is always >= 29"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineClient.kt"
+                                },
+                                "region": {
+                                    "startLine": 26,
+                                    "startColumn": 13,
+                                    "endLine": 26,
+                                    "endColumn": 59,
+                                    "charOffset": 1060,
+                                    "charLength": 46,
+                                    "snippet": {
+                                        "text": "Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 24,
+                                    "endLine": 29,
+                                    "snippet": {
+                                        "text": "            .putExtra(ByedpiEngineService.EXTRA_ARGUMENTS, arguments.toTypedArray())\n            .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback)\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            context.startForegroundService(intent)\n        } else {\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "297b2e4bbb6605c1"
+                    }
+                },
+                {
+                    "ruleId": "ObsoleteSdkInt",
+                    "ruleIndex": 8,
+                    "message": {
+                        "text": "Unnecessary; SDK_INT is always >= 29",
+                        "markdown": "Unnecessary; `SDK_INT` is always >= 29"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineService.kt"
+                                },
+                                "region": {
+                                    "startLine": 353,
+                                    "startColumn": 17,
+                                    "endLine": 353,
+                                    "endColumn": 63,
+                                    "charOffset": 16226,
+                                    "charLength": 46,
+                                    "snippet": {
+                                        "text": "Build.VERSION.SDK_INT >= Build.VERSION_CODES.N"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 351,
+                                    "endLine": 356,
+                                    "snippet": {
+                                        "text": "    private fun stopForegroundAndExit() {\n        mainHandler.post {\n            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {\n                stopForeground(STOP_FOREGROUND_REMOVE)\n            } else {\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "20839a958bf8a5a5"
+                    }
+                },
+                {
+                    "ruleId": "ObsoleteSdkInt",
+                    "ruleIndex": 8,
+                    "message": {
+                        "text": "Unnecessary; SDK_INT is always >= 29",
+                        "markdown": "Unnecessary; `SDK_INT` is always >= 29"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineService.kt"
+                                },
+                                "region": {
+                                    "startLine": 365,
+                                    "startColumn": 13,
+                                    "endLine": 365,
+                                    "endColumn": 59,
+                                    "charOffset": 16657,
+                                    "charLength": 46,
+                                    "snippet": {
+                                        "text": "Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 363,
+                                    "endLine": 368,
+                                    "snippet": {
+                                        "text": "\n    private fun createNotificationChannel() {\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            val channel = NotificationChannel(CHANNEL_ID, getString(R.string.engine_notification_channel), NotificationManager.IMPORTANCE_LOW)\n            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "2d6e4a4fbcfd693a"
+                    }
+                },
+                {
+                    "ruleId": "ObsoleteSdkInt",
+                    "ruleIndex": 8,
+                    "message": {
+                        "text": "Unnecessary; SDK_INT is always >= 29",
+                        "markdown": "Unnecessary; `SDK_INT` is always >= 29"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineService.kt"
+                                },
+                                "region": {
+                                    "startLine": 373,
+                                    "startColumn": 27,
+                                    "endLine": 373,
+                                    "endColumn": 73,
+                                    "charOffset": 17078,
+                                    "charLength": 46,
+                                    "snippet": {
+                                        "text": "Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 371,
+                                    "endLine": 376,
+                                    "snippet": {
+                                        "text": "    @Suppress(\"DEPRECATION\")\n    private fun notification(text: String): Notification {\n        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            Notification.Builder(this, CHANNEL_ID)\n        } else {\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "697acd38ef59258d"
+                    }
+                },
+                {
+                    "ruleId": "ObsoleteSdkInt",
+                    "ruleIndex": 8,
+                    "message": {
+                        "text": "Unnecessary; SDK_INT is always >= 29",
+                        "markdown": "Unnecessary; `SDK_INT` is always >= 29"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt"
+                                },
+                                "region": {
+                                    "startLine": 550,
+                                    "startColumn": 13,
+                                    "endLine": 550,
+                                    "endColumn": 59,
+                                    "charOffset": 23262,
+                                    "charLength": 46,
+                                    "snippet": {
+                                        "text": "Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 548,
+                                    "endLine": 553,
+                                    "snippet": {
+                                        "text": "\n    private fun ensureNotificationChannel() {\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            val manager = getSystemService(NotificationManager::class.java)\n            if (manager.getNotificationChannel(NOTIFICATION_CHANNEL) == null) {\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "a19b71e2eafda1e6"
+                    }
+                },
+                {
+                    "ruleId": "ObsoleteSdkInt",
+                    "ruleIndex": 8,
+                    "message": {
+                        "text": "Unnecessary; SDK_INT is always >= 29",
+                        "markdown": "Unnecessary; `SDK_INT` is always >= 29"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt"
+                                },
+                                "region": {
+                                    "startLine": 605,
+                                    "startColumn": 17,
+                                    "endLine": 605,
+                                    "endColumn": 63,
+                                    "charOffset": 25703,
+                                    "charLength": 46,
+                                    "snippet": {
+                                        "text": "Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 603,
+                                    "endLine": 608,
+                                    "snippet": {
+                                        "text": "                .putExtra(EXTRA_RECEIVER, resultReceiver)\n                .putExtra(EXTRA_REPLACE_EXISTING, replaceExistingVpn)\n            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n                serviceContext.startForegroundService(intent)\n            } else {\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "3dcc6fa268a3b550"
+                    }
+                },
+                {
+                    "ruleId": "UnusedResources",
+                    "ruleIndex": 12,
+                    "message": {
+                        "text": "The resource R.string.invalid_strategy_format appears to be unused",
+                        "markdown": "The resource `R.string.invalid_strategy_format` appears to be unused"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 57,
+                                    "startColumn": 13,
+                                    "endLine": 57,
+                                    "endColumn": 43,
+                                    "charOffset": 4382,
+                                    "charLength": 30,
+                                    "snippet": {
+                                        "text": "name=\"invalid_strategy_format\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 55,
+                                    "endLine": 60,
+                                    "snippet": {
+                                        "text": "    <string name=\"native_validation_accepted\">Конфигурация принята нативным парсером ByeDPI; listener не запускался.</string>\r\n    <string name=\"last_good_persist_failed\">Не удалось сохранить активную конфигурацию; прежняя last-good оставлена без изменений.</string>\r\n    <string name=\"invalid_strategy_format\">Стратегия отклонена: неверный формат</string>\r\n    <string name=\"validation_error_empty\" />\r\n    <string name=\"tg_contour_title\">Telegram-прокси (MTProto)</string>\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "e08649f2975d86d3"
+                    }
+                },
+                {
+                    "ruleId": "MissingApplicationIcon",
+                    "ruleIndex": 6,
+                    "message": {
+                        "text": "Should explicitly set android:icon, there is no default",
+                        "markdown": "Should explicitly set `android:icon`, there is no default"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/AndroidManifest.xml"
+                                },
+                                "region": {
+                                    "startLine": 22,
+                                    "startColumn": 6,
+                                    "endLine": 22,
+                                    "endColumn": 17,
+                                    "charOffset": 1144,
+                                    "charLength": 11,
+                                    "snippet": {
+                                        "text": "application"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 20,
+                                    "endLine": 25,
+                                    "snippet": {
+                                        "text": "    </queries>\r\n\r\n    <application\r\n        android:allowBackup=\"false\"\r\n        android:label=\"@string/app_name\"\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set icon"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/AndroidManifest.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 24,
+                                                "startColumn": 9,
+                                                "charOffset": 1202
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:icon=\"@mipmap/\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ac777d4d1a631ee6"
+                    }
+                },
+                {
+                    "ruleId": "Autofill",
+                    "ruleIndex": 1,
+                    "message": {
+                        "text": "Missing autofillHints attribute",
+                        "markdown": "Missing `autofillHints` attribute"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 143,
+                                    "startColumn": 14,
+                                    "endLine": 143,
+                                    "endColumn": 22,
+                                    "charOffset": 5579,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "EditText"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 141,
+                                    "endLine": 146,
+                                    "snippet": {
+                                        "text": "                android:text=\"@string/candidate_target_label\" />\r\n\r\n            <EditText\r\n                android:id=\"@+id/candidate_window_seconds\"\r\n                android:layout_width=\"match_parent\"\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set autofillHints"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/activity_main.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 147,
+                                                "startColumn": 17,
+                                                "charOffset": 5772
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:autofillHints=\"\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "description": {
+                                "text": "Set importantForAutofill=\"no\""
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/activity_main.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 147,
+                                                "startColumn": 17,
+                                                "charOffset": 5772
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:importantForAutofill=\"no\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "2dd5104dc3ffa5ac"
+                    }
+                },
+                {
+                    "ruleId": "Autofill",
+                    "ruleIndex": 1,
+                    "message": {
+                        "text": "Missing autofillHints attribute",
+                        "markdown": "Missing `autofillHints` attribute"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 155,
+                                    "startColumn": 14,
+                                    "endLine": 155,
+                                    "endColumn": 22,
+                                    "charOffset": 6050,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "EditText"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 153,
+                                    "endLine": 158,
+                                    "snippet": {
+                                        "text": "                android:text=\"@string/recovery_target_label\" />\r\n\r\n            <EditText\r\n                android:id=\"@+id/recovery_target_seconds\"\r\n                android:layout_width=\"match_parent\"\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set autofillHints"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/activity_main.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 159,
+                                                "startColumn": 17,
+                                                "charOffset": 6242
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:autofillHints=\"\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "description": {
+                                "text": "Set importantForAutofill=\"no\""
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/activity_main.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 159,
+                                                "startColumn": 17,
+                                                "charOffset": 6242
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:importantForAutofill=\"no\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "a6507a3549451a93"
+                    }
+                },
+                {
+                    "ruleId": "Autofill",
+                    "ruleIndex": 1,
+                    "message": {
+                        "text": "Missing autofillHints attribute",
+                        "markdown": "Missing `autofillHints` attribute"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 162,
+                                    "startColumn": 14,
+                                    "endLine": 162,
+                                    "endColumn": 22,
+                                    "charOffset": 6323,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "EditText"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 160,
+                                    "endLine": 165,
+                                    "snippet": {
+                                        "text": "                android:text=\"20\" />\r\n\r\n            <EditText\r\n                android:id=\"@+id/strategy_json_input\"\r\n                android:layout_width=\"match_parent\"\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set autofillHints"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/activity_main.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 166,
+                                                "startColumn": 17,
+                                                "charOffset": 6511
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:autofillHints=\"\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "description": {
+                                "text": "Set importantForAutofill=\"no\""
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/activity_main.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 168,
+                                                "startColumn": 17,
+                                                "charOffset": 6614
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:importantForAutofill=\"no\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "8778721bb67d34d0"
+                    }
+                },
+                {
+                    "ruleId": "Autofill",
+                    "ruleIndex": 1,
+                    "message": {
+                        "text": "Missing autofillHints attribute",
+                        "markdown": "Missing `autofillHints` attribute"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 171,
+                                    "startColumn": 14,
+                                    "endLine": 171,
+                                    "endColumn": 22,
+                                    "charOffset": 6723,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "EditText"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 169,
+                                    "endLine": 174,
+                                    "snippet": {
+                                        "text": "                android:minLines=\"3\" />\r\n\r\n            <EditText\r\n                android:id=\"@+id/hostlist_input\"\r\n                android:layout_width=\"match_parent\"\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set autofillHints"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/activity_main.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 175,
+                                                "startColumn": 17,
+                                                "charOffset": 6906
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:autofillHints=\"\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "description": {
+                                "text": "Set importantForAutofill=\"no\""
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/activity_main.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 177,
+                                                "startColumn": 17,
+                                                "charOffset": 7005
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:importantForAutofill=\"no\" "
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "8759bebd6c58f833"
+                    }
+                },
+                {
+                    "ruleId": "LabelFor",
+                    "ruleIndex": 5,
+                    "message": {
+                        "text": "Missing accessibility label: provide either a view with an android:labelFor that references this view or provide an android:hint",
+                        "markdown": "Missing accessibility label: provide either a view with an `android:labelFor` that references this view or provide an `android:hint`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 143,
+                                    "startColumn": 14,
+                                    "endLine": 143,
+                                    "endColumn": 22,
+                                    "charOffset": 5579,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "EditText"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 141,
+                                    "endLine": 146,
+                                    "snippet": {
+                                        "text": "                android:text=\"@string/candidate_target_label\" />\r\n\r\n            <EditText\r\n                android:id=\"@+id/candidate_window_seconds\"\r\n                android:layout_width=\"match_parent\"\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "2dd5104dc3ffa5ac"
+                    }
+                },
+                {
+                    "ruleId": "LabelFor",
+                    "ruleIndex": 5,
+                    "message": {
+                        "text": "Missing accessibility label: provide either a view with an android:labelFor that references this view or provide an android:hint",
+                        "markdown": "Missing accessibility label: provide either a view with an `android:labelFor` that references this view or provide an `android:hint`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 155,
+                                    "startColumn": 14,
+                                    "endLine": 155,
+                                    "endColumn": 22,
+                                    "charOffset": 6050,
+                                    "charLength": 8,
+                                    "snippet": {
+                                        "text": "EditText"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 153,
+                                    "endLine": 158,
+                                    "snippet": {
+                                        "text": "                android:text=\"@string/recovery_target_label\" />\r\n\r\n            <EditText\r\n                android:id=\"@+id/recovery_target_seconds\"\r\n                android:layout_width=\"match_parent\"\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "a6507a3549451a93"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Number formatting does not take into account locale settings. Consider using String.format instead.",
+                        "markdown": "Number formatting does not take into account locale settings. Consider using `String.format` instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 399,
+                                    "startColumn": 13,
+                                    "endLine": 399,
+                                    "endColumn": 108,
+                                    "charOffset": 19215,
+                                    "charLength": 95,
+                                    "snippet": {
+                                        "text": "(preferences.getLong(KEY_CANDIDATE_TARGET_MS, DEFAULT_CANDIDATE_TARGET_MS) / 1_000L).toString()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 397,
+                                    "endLine": 402,
+                                    "snippet": {
+                                        "text": "        val preferences = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)\n        findViewById<EditText>(R.id.candidate_window_seconds).setText(\n            (preferences.getLong(KEY_CANDIDATE_TARGET_MS, DEFAULT_CANDIDATE_TARGET_MS) / 1_000L).toString(),\n        )\n        findViewById<EditText>(R.id.recovery_target_seconds).setText(\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9234d70558fc41fc"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Number formatting does not take into account locale settings. Consider using String.format instead.",
+                        "markdown": "Number formatting does not take into account locale settings. Consider using `String.format` instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 402,
+                                    "startColumn": 13,
+                                    "endLine": 402,
+                                    "endColumn": 106,
+                                    "charOffset": 19404,
+                                    "charLength": 93,
+                                    "snippet": {
+                                        "text": "(preferences.getLong(KEY_RECOVERY_TARGET_MS, DEFAULT_RECOVERY_TARGET_MS) / 1_000L).toString()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 400,
+                                    "endLine": 405,
+                                    "snippet": {
+                                        "text": "        )\n        findViewById<EditText>(R.id.recovery_target_seconds).setText(\n            (preferences.getLong(KEY_RECOVERY_TARGET_MS, DEFAULT_RECOVERY_TARGET_MS) / 1_000L).toString(),\n        )\n    }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "b41f52c76a0abfca"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Number formatting does not take into account locale settings. Consider using String.format instead.",
+                        "markdown": "Number formatting does not take into account locale settings. Consider using `String.format` instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 857,
+                                    "startColumn": 23,
+                                    "endLine": 857,
+                                    "endColumn": 51,
+                                    "charOffset": 39962,
+                                    "charLength": 28,
+                                    "snippet": {
+                                        "text": "configuredSeconds.toString()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 855,
+                                    "endLine": 860,
+                                    "snippet": {
+                                        "text": "        val input = findViewById<EditText>(R.id.candidate_window_seconds)\n        val configuredSeconds = input.text.toString().toLongOrNull()?.coerceIn(1L, 300L) ?: 20L\n        input.setText(configuredSeconds.toString())\n        val configured = configuredSeconds * 1_000L\n        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9af3048fcf890788"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Number formatting does not take into account locale settings. Consider using String.format instead.",
+                        "markdown": "Number formatting does not take into account locale settings. Consider using `String.format` instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 868,
+                                    "startColumn": 23,
+                                    "endLine": 868,
+                                    "endColumn": 41,
+                                    "charOffset": 40489,
+                                    "charLength": 18,
+                                    "snippet": {
+                                        "text": "seconds.toString()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 866,
+                                    "endLine": 871,
+                                    "snippet": {
+                                        "text": "        val input = findViewById<EditText>(R.id.recovery_target_seconds)\n        val seconds = input.text.toString().toLongOrNull()?.coerceIn(1L, 300L) ?: 20L\n        input.setText(seconds.toString())\n        val millis = seconds * 1_000L\n        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "0629e9a4c549741a"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "String literal in setText can not be translated. Use Android resources instead.",
+                        "markdown": "String literal in `setText` can not be translated. Use Android resources instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 1065,
+                                    "startColumn": 71,
+                                    "endLine": 1065,
+                                    "endColumn": 115,
+                                    "charOffset": 49253,
+                                    "charLength": 44,
+                                    "snippet": {
+                                        "text": "Не удалось сохранить ожидающую остановку VPN"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 1063,
+                                    "endLine": 1068,
+                                    "snippet": {
+                                        "text": "            if (!saved) {\n                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)\n                findViewById<TextView>(R.id.validation_error).text = \"Не удалось сохранить ожидающую остановку VPN\"\n                return\n            }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "72d26c71e2f71724"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "String literal in setText can not be translated. Use Android resources instead.",
+                        "markdown": "String literal in `setText` can not be translated. Use Android resources instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 1126,
+                                    "startColumn": 67,
+                                    "endLine": 1126,
+                                    "endColumn": 143,
+                                    "charOffset": 52038,
+                                    "charLength": 76,
+                                    "snippet": {
+                                        "text": "VPN остановлен, но состояние каскада не сохранено; повторите остановку Proxy"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 1124,
+                                    "endLine": 1129,
+                                    "snippet": {
+                                        "text": "        if (!saved) {\n            findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)\n            findViewById<TextView>(R.id.validation_error).text = \"VPN остановлен, но состояние каскада не сохранено; повторите остановку Proxy\"\n            return\n        }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "0532f4639d9ee5ba"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Do not concatenate text displayed with setText. Use resource string with placeholders.",
+                        "markdown": "Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 1169,
+                                    "startColumn": 42,
+                                    "endLine": 1169,
+                                    "endColumn": 79,
+                                    "charOffset": 54071,
+                                    "charLength": 37,
+                                    "snippet": {
+                                        "text": "\"Hostlist отклонён: ${parsed.reason}\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 1167,
+                                    "endLine": 1172,
+                                    "snippet": {
+                                        "text": "                    is HostlistResult.Accepted -> parsed.hostlist\n                    is HostlistResult.Rejected -> {\n                        errorView.text = \"Hostlist отклонён: ${parsed.reason}\"\n                        return\n                    }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "7a062a913d76639c"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "String literal in setText can not be translated. Use Android resources instead.",
+                        "markdown": "String literal in `setText` can not be translated. Use Android resources instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 1169,
+                                    "startColumn": 43,
+                                    "endLine": 1169,
+                                    "endColumn": 62,
+                                    "charOffset": 54072,
+                                    "charLength": 19,
+                                    "snippet": {
+                                        "text": "Hostlist отклонён: "
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 1167,
+                                    "endLine": 1172,
+                                    "snippet": {
+                                        "text": "                    is HostlistResult.Accepted -> parsed.hostlist\n                    is HostlistResult.Rejected -> {\n                        errorView.text = \"Hostlist отклонён: ${parsed.reason}\"\n                        return\n                    }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "7a062a913d76639c"
+                    }
+                },
+                {
+                    "ruleId": "HardcodedText",
+                    "ruleIndex": 4,
+                    "message": {
+                        "text": "Hardcoded string \"20\", should use @string resource",
+                        "markdown": "Hardcoded string \"20\", should use `@string` resource"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 148,
+                                    "startColumn": 17,
+                                    "endLine": 148,
+                                    "endColumn": 34,
+                                    "charOffset": 5816,
+                                    "charLength": 17,
+                                    "snippet": {
+                                        "text": "android:text=\"20\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 146,
+                                    "endLine": 151,
+                                    "snippet": {
+                                        "text": "                android:layout_height=\"wrap_content\"\r\n                android:inputType=\"number\"\r\n                android:text=\"20\" />\r\n\r\n            <TextView\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "2e120a9a27b3d7e2"
+                    }
+                },
+                {
+                    "ruleId": "HardcodedText",
+                    "ruleIndex": 4,
+                    "message": {
+                        "text": "Hardcoded string \"20\", should use @string resource",
+                        "markdown": "Hardcoded string \"20\", should use `@string` resource"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 160,
+                                    "startColumn": 17,
+                                    "endLine": 160,
+                                    "endColumn": 34,
+                                    "charOffset": 6286,
+                                    "charLength": 17,
+                                    "snippet": {
+                                        "text": "android:text=\"20\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 158,
+                                    "endLine": 163,
+                                    "snippet": {
+                                        "text": "                android:layout_height=\"wrap_content\"\r\n                android:inputType=\"number\"\r\n                android:text=\"20\" />\r\n\r\n            <EditText\r\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "375a5471fa5a8f48"
+                    }
+                }
+            ]
+        }
+    ]
+}
