@@ -33,8 +33,12 @@ class TgRelayService : Service() {
     private val acceptExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "tg-relay-accept").apply { isDaemon = true }
     }
+    private val sessionExecutor = Executors.newCachedThreadPool { runnable ->
+        Thread(runnable, "tg-relay-session").apply { isDaemon = true }
+    }
     private val startingOrRunning = AtomicBoolean(false)
     @Volatile private var serverSocket: ServerSocket? = null
+    @Volatile private var transportResources: TgTransportResources? = null
     @Volatile private var activeConfig: TgRelayConfig? = null
     @Volatile private var receiver: ResultReceiver? = null
     @Volatile private var activeGeneration: Int = 0
@@ -121,6 +125,28 @@ class TgRelayService : Service() {
             }
 
             serverSocket = socket
+            val resources = TgTransportResources()
+            transportResources = resources
+            val balancer = TgDomainBalancer(config.cfDomains)
+            val wsTransport = TgWsTransport(resources.httpClient)
+            val h2Transport = TgH2MediaTransport(resources.httpClient, wsTransport)
+            val tcpTransport = TgDirectTcpTransport()
+            val chain = TgTransportChain(
+                h2MediaConnector = h2Transport,
+                directWsConnector = wsTransport,
+                cfWsConnector = wsTransport,
+                directTcpConnector = tcpTransport,
+                cfBalancer = balancer,
+                secretsToCensor = listOf(config.secretHex),
+                sensitiveDomains = config.cfDomains,
+            )
+            val relaySession = TgRelaySession(
+                secretHex = config.secretHex,
+                h2MediaEnabled = config.h2MediaEnabled,
+                transportChain = chain,
+                relayExecutor = sessionExecutor,
+                sensitiveDomains = config.cfDomains,
+            )
             isActive = true
             Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}")
             mainHandler.post {
@@ -133,10 +159,16 @@ class TgRelayService : Service() {
             try {
                 while (!stopRequested && startingOrRunning.get() && !socket.isClosed) {
                     val client = socket.accept()
-                    // SLICE-I04-2.3 will attach MtprotoObf2 + WS/CF-H2 session relay here.
-                    try {
-                        client.close()
-                    } catch (_: IOException) {
+                    sessionExecutor.execute {
+                        val summary = relaySession.handle(client)
+                        if (summary.error != null) {
+                            val safe = TgLogCensor.censor(
+                                summary.error,
+                                secrets = listOf(config.secretHex),
+                                sensitiveDomains = config.cfDomains,
+                            )
+                            Log.w(TAG, "TG session ended (dc=${summary.dcIdx}): $safe")
+                        }
                     }
                 }
             } catch (_: SocketException) {
@@ -155,6 +187,8 @@ class TgRelayService : Service() {
                     socket.close()
                 } catch (_: IOException) {
                 }
+                transportResources?.close()
+                transportResources = null
             }
         }
     }
@@ -189,7 +223,10 @@ class TgRelayService : Service() {
         } catch (_: IOException) {
         }
         serverSocket = null
+        transportResources?.close()
+        transportResources = null
         acceptExecutor.shutdownNow()
+        sessionExecutor.shutdownNow()
         super.onDestroy()
     }
 
