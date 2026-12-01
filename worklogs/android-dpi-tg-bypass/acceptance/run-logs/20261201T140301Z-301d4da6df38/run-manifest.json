@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T14:02:55.323544+00:00",
+  "finished_at_utc": "2026-12-01T14:03:01.724608+00:00",
+  "source_commit": "301d4da6df38",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T14:02:55.901912+00:00",
+    "source_commit": "301d4da6df38c18c1efb1aa787f8cc7f9c2a3b9e",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "27d57dd942e4fb166b37ba5958627767d059e3501c9ea9603a6433979ce2eac2"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "C:\\Users\\r.kolomeichuk.ao\\Documents\\GitHub\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.DpiControllerTest"
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.DpiControllerTest/index.html",
+      "size_bytes": 3638,
+      "sha256": "f1ba1363bc0c415c4d9754ccd76a1a7efd865440689711841faaadd3b84a164a"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/index.html",
+      "size_bytes": 2572,
+      "sha256": "f687094e9071d998a48bcb623d8225beb5233e76e3e035ab958a06c1cbdc9978"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/output-events.bin",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/results-generic.bin",
+      "size_bytes": 781,
+      "sha256": "ac8fd60189a210bc47ca2515afd960510e39d75a2343fb3e107d1ed1e2b67695"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.DpiControllerTest.xml",
+      "size_bytes": 983,
+      "sha256": "79377ff1d62205963c6417b5bbb10fc43c2d4c45026f21ecac7a45aadf1a8743"
+    },
+    {
+      "path": "artifacts/gradle-console/20261201T140255-5680.log",
+      "size_bytes": 1874,
+      "sha256": "c7f8382cd6c2cf5f04747b80fd4f06c04e9b029c5cb31abe92bfa4ccd6518ef9"
+    }
+  ],
+  "omitted": []
+}
