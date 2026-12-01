@@ -267,13 +267,26 @@ class MainActivity : Activity() {
     private fun loadLastGoodConfiguration() {
         val preferences = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
         runtimeArguments = decodeArguments(preferences.getString(KEY_RUNTIME_ARGUMENTS_JSON, null))
-        val saved = preferences.getString(KEY_LAST_GOOD_ARGV_JSON, null)?.let(::decodeArguments)
-            ?: preferences.getStringSet(KEY_LAST_GOOD_ARGUMENTS, null)?.toList().orEmpty()
-        if (saved.isNotEmpty()) {
-            activeArguments = saved
-            activeArgumentsValidated = true
-            findViewById<TextView>(R.id.active_strategy_label).text =
-                preferences.getString(KEY_LAST_GOOD_LABEL, getString(R.string.active_strategy_default))
+        val hasLegacy = preferences.contains(KEY_LAST_GOOD_ARGV_JSON) || preferences.contains(KEY_LAST_GOOD_ARGUMENTS)
+        when (
+            val loaded = PresetStore.decode(
+                rawJson = preferences.getString(KEY_LAST_GOOD_PRESET_JSON, null),
+                expectedEngineRevision = ByedpiEngineClient.REVISION,
+                hasLegacyUnversionedData = hasLegacy,
+            )
+        ) {
+            is PresetLoadResult.Valid -> {
+                activeArguments = loaded.preset.canonicalArgv
+                activeArgumentsValidated = true
+                findViewById<TextView>(R.id.active_strategy_label).text = loaded.preset.label
+            }
+            is PresetLoadResult.Invalidated -> {
+                activeArguments = ByedpiEngineClient.neutralDefaultArguments()
+                activeArgumentsValidated = false
+                findViewById<TextView>(R.id.active_strategy_label).setText(R.string.active_strategy_default)
+                findViewById<TextView>(R.id.validation_error).text = loaded.reason
+            }
+            PresetLoadResult.Empty -> Unit
         }
     }
 
@@ -675,12 +688,26 @@ class MainActivity : Activity() {
         persistRuntimeArguments(emptyList())
     }
 
-    private fun persistLastGoodConfiguration(arguments: List<String>, label: String): Boolean {
+    private fun persistLastGoodConfiguration(
+        arguments: List<String>,
+        label: String,
+        sourceProvenance: String = "",
+    ): Boolean {
         if (isTestFault(FAULT_LAST_GOOD_PERSIST)) return false
+        val encoded = PresetStore.encode(
+            StoredPreset(
+                schemaVersion = PresetStore.SCHEMA_VERSION,
+                engineRevision = ByedpiEngineClient.REVISION,
+                label = label,
+                canonicalArgv = arguments,
+                sourceProvenance = sourceProvenance,
+            ),
+        )
         return getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-            .putStringSet(KEY_LAST_GOOD_ARGUMENTS, arguments.toSet())
-            .putString(KEY_LAST_GOOD_ARGV_JSON, encodeArguments(arguments))
-            .putString(KEY_LAST_GOOD_LABEL, label)
+            .putString(KEY_LAST_GOOD_PRESET_JSON, encoded)
+            .remove(KEY_LAST_GOOD_ARGUMENTS)
+            .remove(KEY_LAST_GOOD_ARGV_JSON)
+            .remove(KEY_LAST_GOOD_LABEL)
             .commit()
     }
 
@@ -1081,7 +1108,7 @@ class MainActivity : Activity() {
                         when (validation) {
                             is ByedpiValidatorClient.ValidationResult.Accepted -> {
                                 val activeLabel = configuration.summary()
-                                val persisted = persistLastGoodConfiguration(arguments, activeLabel)
+                                val persisted = persistLastGoodConfiguration(arguments, activeLabel, input)
                                 logPresetImport(
                                     "last-good-commit generation=$generation committed=$persisted argvCount=${arguments.size}",
                                 )
@@ -1187,6 +1214,7 @@ class MainActivity : Activity() {
     private companion object {
         const val VPN_CONSENT_REQUEST = 4102
         const val CONFIG_PREFS = "byedpi.configuration"
+        const val KEY_LAST_GOOD_PRESET_JSON = "last_good_preset_json"
         const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
         const val KEY_LAST_GOOD_ARGV_JSON = "last_good_argv_json"
         const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
