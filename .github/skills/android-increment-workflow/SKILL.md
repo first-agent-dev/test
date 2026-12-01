@@ -122,11 +122,12 @@ The user's local machine runs **Windows VS Code PowerShell**. Always provide cop
 & {
     $ErrorActionPreference = 'Stop'
     .\gradlew.bat :app:assembleDebug
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if ($LASTEXITCODE -ne 0) { throw "assembleDebug failed with exit code $LASTEXITCODE" }
     & "D:\Android\Sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if ($LASTEXITCODE -ne 0) { throw "adb install failed with exit code $LASTEXITCODE" }
 }
 ```
+*(Never use `exit $LASTEXITCODE` inside interactive `& { ... }` blocks — in PowerShell `exit` terminates the entire VS Code `pwsh.exe` terminal. Always use `throw` instead.)*
 *(Once `.github/scripts/run_usb_dogfood.ps1` is added in I03-R1, prefer invoking that script for automated install + logcat capture + `[skip ci]` log commit.)*
 
 ---
