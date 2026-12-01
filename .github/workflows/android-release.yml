@@ -80,11 +80,11 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
-      - name: Cache API 37 Google APIs emulator image
+      - name: Cache API 35 Google APIs emulator image
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ${{ env.ANDROID_HOME }}/system-images/android-37.0/google_apis/x86_64
-          key: android-api37-google-apis-x86_64-${{ runner.os }}-v1
+          path: ${{ env.ANDROID_HOME }}/system-images/android-35/google_apis/x86_64
+          key: android-api35-google-apis-x86_64-${{ runner.os }}-v1
 
       - name: Ensure compile and native SDK packages
         run: bash .github/scripts/ensure_android_sdk_packages.sh
@@ -120,7 +120,7 @@ jobs:
       - name: Run I02 mutation and exact Android acceptance gates
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: "37.0"
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -149,7 +149,7 @@ jobs:
       - name: Verify signature and record checksum
         run: |
           mkdir -p artifacts
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk 2>&1 | tee artifacts/release-signature-check.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk 2>&1 | tee artifacts/release-signature-check.txt
           sha256sum app/build/outputs/apk/release/app-release.apk > SHA256SUMS
           cat SHA256SUMS | tee artifacts/release-checksum.txt
 

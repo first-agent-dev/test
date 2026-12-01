@@ -6,15 +6,14 @@ plugins {
 
 android {
     namespace = "io.github.firstagentdev.byezapret"
-    compileSdk = 37
-    compileSdkMinor = 0
-    buildToolsVersion = "37.0.0"
+    compileSdk = 35
+    buildToolsVersion = "35.0.0"
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "io.github.firstagentdev.byezapret"
         minSdk = 29
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

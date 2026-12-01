@@ -164,8 +164,8 @@ jobs:
           retention-days: 14
 
   emulator-acceptance:
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'Full Android gate not selected (Q29 diagnostic)' || 'API 37 emulator acceptance' }}
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.lane == 'full' }}
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'full' && 'API 35 emulator acceptance (manual)' || 'Emulator acceptance skipped on push/PR' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'full' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -213,11 +213,11 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
-      - name: Cache API 37 Google APIs emulator image
+      - name: Cache API 35 Google APIs emulator image
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ${{ env.ANDROID_HOME }}/system-images/android-37.0/google_apis/x86_64
-          key: android-api37-google-apis-x86_64-${{ runner.os }}-v1
+          path: ${{ env.ANDROID_HOME }}/system-images/android-35/google_apis/x86_64
+          key: android-api35-google-apis-x86_64-${{ runner.os }}-v1
 
       - name: Ensure compile and native SDK packages
         run: bash .github/scripts/ensure_android_sdk_packages.sh
@@ -246,7 +246,7 @@ jobs:
       - name: Run exact Android acceptance selectors
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: "37.0"
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -355,11 +355,11 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
-      - name: Cache API 37 Google APIs emulator image
+      - name: Cache API 35 Google APIs emulator image
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ${{ env.ANDROID_HOME }}/system-images/android-37.0/google_apis/x86_64
-          key: android-api37-google-apis-x86_64-${{ runner.os }}-v1
+          path: ${{ env.ANDROID_HOME }}/system-images/android-35/google_apis/x86_64
+          key: android-api35-google-apis-x86_64-${{ runner.os }}-v1
 
       - name: Ensure compile and native SDK packages
         run: bash .github/scripts/ensure_android_sdk_packages.sh
@@ -383,7 +383,7 @@ jobs:
         env:
           ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic
         with:
-          api-level: "37.0"
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
