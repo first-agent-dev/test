@@ -399,13 +399,9 @@ class ByedpiEngineService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        when (retryEngineStopTransition(state::get, state::compareAndSet) { stopRequested.set(true) }) {
-            EngineStopTransition.REQUESTED -> {
-                requestNativeStop()
-                scheduleKillFallback()
-            }
-            EngineStopTransition.ALREADY_STOPPING, EngineStopTransition.IDLE, EngineStopTransition.TERMINAL -> Unit
-        }
+        // Keep the foreground :engine service alive when the user swipes the app
+        // from Recents (INV7 / ARCH-3); explicit Stop or system destroy owns teardown.
+        Log.i(TAG, "Task removed; keeping foreground ByeDPI engine alive")
         super.onTaskRemoved(rootIntent)
     }
 

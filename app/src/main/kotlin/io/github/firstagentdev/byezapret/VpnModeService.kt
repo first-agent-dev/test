@@ -20,6 +20,8 @@ import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Owns the Android TUN fd and the single native HEV runner for VPN mode. */
@@ -28,6 +30,11 @@ class VpnModeService : VpnService() {
     private val readinessExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "hev-vpn-readiness").apply { isDaemon = true }
     }
+    private val upstreamMonitorExecutor = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "hev-vpn-upstream-monitor").apply { isDaemon = true }
+    }
+    private val upstreamHealthTracker = VpnUpstreamHealthTracker()
+    private var upstreamMonitorTask: ScheduledFuture<*>? = null
     private val stopRequested = AtomicBoolean(false)
     private var tunDescriptor: ParcelFileDescriptor? = null
     private var nativeThread: Thread? = null
@@ -282,6 +289,7 @@ class VpnModeService : VpnService() {
             }
             sendResult(RESULT_READY)
             updateNotification("VPN активен; HEV инициализирован")
+            startUpstreamMonitor(generation)
         } else {
             // nativeRun() owns cleanup and returns only after it has released its
             // workers; report failure from onNativeReturned(), not mid-cleanup.
@@ -309,6 +317,7 @@ class VpnModeService : VpnService() {
     }
 
     private fun stopTunnel(resultCode: Int, message: String?, startId: Int = 0) {
+        stopUpstreamMonitor()
         val decision = vpnStopDecision(lifecyclePhase)
         when (decision) {
             VpnStopDecision.REQUEST_NATIVE_STOP -> {
@@ -370,9 +379,44 @@ class VpnModeService : VpnService() {
         }
     }
 
+    private fun startUpstreamMonitor(generation: Int) {
+        stopUpstreamMonitor()
+        upstreamHealthTracker.reset()
+        upstreamMonitorTask = upstreamMonitorExecutor.scheduleWithFixedDelay(
+            {
+                val reachable = try {
+                    hasReadySocksListener()
+                } catch (_: Exception) {
+                    false
+                }
+                mainHandler.post {
+                    if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return@post
+                    if (lifecyclePhase != VpnLifecyclePhase.READY) return@post
+                    if (upstreamHealthTracker.recordProbe(reachable) == VpnUpstreamHealthAction.UPSTREAM_LOST) {
+                        val reason = "Локальный ByeDPI SOCKS5 upstream недоступен"
+                        Log.w(TAG, reason)
+                        terminalFailure = reason
+                        stopTunnel(RESULT_FAILED, reason)
+                    }
+                }
+            },
+            UPSTREAM_MONITOR_INTERVAL_MS,
+            UPSTREAM_MONITOR_INTERVAL_MS,
+            TimeUnit.MILLISECONDS,
+        )
+    }
+
+    private fun stopUpstreamMonitor() {
+        upstreamMonitorTask?.cancel(false)
+        upstreamMonitorTask = null
+        upstreamHealthTracker.reset()
+    }
+
     override fun onDestroy() {
         startupInProgress = false
         startupGeneration++
+        stopUpstreamMonitor()
+        upstreamMonitorExecutor.shutdownNow()
         readinessExecutor.shutdownNow()
         if (nativeThread?.isAlive == true && !stopRequested.get()) {
             stopRequested.set(true)
@@ -526,6 +570,7 @@ class VpnModeService : VpnService() {
         const val EXTRA_ERROR = "vpn.error"
         const val EXTRA_REPLACE_EXISTING = "vpn.replace.existing"
         const val RESULT_READY = 20
+        private const val UPSTREAM_MONITOR_INTERVAL_MS = 5_000L
         const val RESULT_STOPPED = 21
         const val RESULT_FAILED = 22
         const val RESULT_STARTING = 23

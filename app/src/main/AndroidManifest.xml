@@ -32,7 +32,7 @@
             android:exported="false"
             android:foregroundServiceType="specialUse"
             android:process=":engine"
-            android:stopWithTask="true">
+            android:stopWithTask="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started local ByeDPI proxy engine" />
