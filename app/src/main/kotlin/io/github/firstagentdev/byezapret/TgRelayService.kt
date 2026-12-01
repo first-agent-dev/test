@@ -18,7 +18,7 @@ import android.os.Looper
 import android.os.ResultReceiver
 import android.util.Log
 import java.io.IOException
-import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.SocketException
 import java.util.concurrent.Executors
@@ -33,12 +33,12 @@ class TgRelayService : Service() {
     private val acceptExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "tg-relay-accept").apply { isDaemon = true }
     }
-    private val running = AtomicBoolean(false)
+    private val startingOrRunning = AtomicBoolean(false)
     @Volatile private var serverSocket: ServerSocket? = null
-    @Volatile private var activePort: Int = TgRelayConfig.DEFAULT_PORT
-    @Volatile private var activeSecret: String = ""
+    @Volatile private var activeConfig: TgRelayConfig? = null
     @Volatile private var receiver: ResultReceiver? = null
     @Volatile private var activeGeneration: Int = 0
+    @Volatile private var stopRequested: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -47,66 +47,93 @@ class TgRelayService : Service() {
         val gen = intent?.getIntExtra(EXTRA_GENERATION, 0) ?: 0
         when (intent?.action) {
             ACTION_START -> {
-                val port = intent.getIntExtra(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
-                val secret = intent.getStringExtra(EXTRA_SECRET).orEmpty()
-                startRelay(port, secret, gen)
+                // Always enter foreground immediately on ACTION_START to satisfy Android 12+ FGS contract.
+                createNotificationChannel()
+                startForegroundCompat(buildNotification("TG-прокси запускается..."))
+                val decoded = TgRelayConfigCodec.decode(intent.getStringExtra(EXTRA_CONFIG_JSON))
+                if (decoded is TgConfigValidation.Rejected) {
+                    sendResult(RESULT_FAILED, TgRelayConfig.DEFAULT_PORT, decoded.reason, gen)
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId)
+                } else {
+                    startRelay((decoded as TgConfigValidation.Accepted).config, gen)
+                }
             }
-            ACTION_STOP -> stopRelay(startId)
+            ACTION_STOP -> stopRelay(startId, gen)
             else -> {
-                sendResult(RESULT_FAILED, activePort, "Неизвестная команда TG-релея", gen)
+                createNotificationChannel()
+                startForegroundCompat(buildNotification("TG-прокси остановлен"))
+                sendResult(RESULT_FAILED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, "Неизвестная команда TG-релея", gen)
+                stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf(startId)
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun startRelay(port: Int, secret: String, generation: Int) {
-        if (running.get()) {
-            sendResult(RESULT_READY, activePort, null, generation)
+    private fun startRelay(config: TgRelayConfig, generation: Int) {
+        if (!startingOrRunning.compareAndSet(false, true)) {
+            if (isActive && activeConfig?.port == config.port) {
+                activeGeneration = generation
+                updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
+                sendResult(RESULT_READY, config.port, null, generation)
+            }
             return
         }
-        val validation = TgRelayConfigCodec.validate(port = port, secretHex = secret)
-        if (validation is TgConfigValidation.Rejected) {
-            sendResult(RESULT_FAILED, port, validation.reason, generation)
-            stopSelf()
-            return
-        }
-        activePort = port
-        activeSecret = secret
+        stopRequested = false
+        activeConfig = config
         activeGeneration = generation
-        createNotificationChannel()
-        startForegroundCompat(buildNotification("TG-прокси запускается (127.0.0.1:$port)"))
+        updateNotification("TG-прокси запускается (127.0.0.1:${config.port})")
 
         acceptExecutor.execute {
+            if (stopRequested || activeGeneration != generation) {
+                startingOrRunning.set(false)
+                return@execute
+            }
             val socket = try {
-                ServerSocket(port, 64, InetAddress.getByName(TgRelayConfig.DEFAULT_HOST))
+                ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(TgRelayConfig.DEFAULT_HOST, config.port), 64)
+                }
             } catch (failure: IOException) {
                 val safeMsg = TgLogCensor.censor(
-                    failure.message ?: "Не удалось открыть порт 127.0.0.1:$port",
-                    secrets = listOf(activeSecret),
+                    failure.message ?: "Не удалось открыть порт 127.0.0.1:${config.port}",
+                    secrets = listOf(config.secretHex),
+                    sensitiveDomains = config.cfDomains,
                 )
                 Log.e(TAG, "Failed to bind TG listener: $safeMsg")
+                startingOrRunning.set(false)
                 mainHandler.post {
-                    sendResult(RESULT_FAILED, port, safeMsg, generation)
+                    sendResult(RESULT_FAILED, config.port, safeMsg, generation)
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
                 return@execute
             }
 
+            if (stopRequested || activeGeneration != generation) {
+                try {
+                    socket.close()
+                } catch (_: IOException) {
+                }
+                startingOrRunning.set(false)
+                return@execute
+            }
+
             serverSocket = socket
-            running.set(true)
             isActive = true
-            Log.i(TAG, "TG local listener bound on 127.0.0.1:$port")
+            Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}")
             mainHandler.post {
-                updateNotification("TG-прокси активен: 127.0.0.1:$port")
-                sendResult(RESULT_READY, port, null, generation)
+                if (!stopRequested && activeGeneration == generation) {
+                    updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
+                    sendResult(RESULT_READY, config.port, null, generation)
+                }
             }
 
             try {
-                while (running.get() && !socket.isClosed) {
+                while (!stopRequested && startingOrRunning.get() && !socket.isClosed) {
                     val client = socket.accept()
-                    // SLICE-I04-2 will attach MtprotoObf2 + WS/CF-H2 session relay here.
+                    // SLICE-I04-2.3 will attach MtprotoObf2 + WS/CF-H2 session relay here.
                     try {
                         client.close()
                     } catch (_: IOException) {
@@ -115,11 +142,15 @@ class TgRelayService : Service() {
             } catch (_: SocketException) {
                 // Expected when stopRelay() closes serverSocket.
             } catch (failure: IOException) {
-                val safeMsg = TgLogCensor.censor(failure.message ?: "Ошибка TG listener", secrets = listOf(activeSecret))
+                val safeMsg = TgLogCensor.censor(
+                    failure.message ?: "Ошибка TG listener",
+                    secrets = listOf(config.secretHex),
+                    sensitiveDomains = config.cfDomains,
+                )
                 Log.e(TAG, "TG accept loop error: $safeMsg")
             } finally {
-                running.set(false)
                 isActive = false
+                startingOrRunning.set(false)
                 try {
                     socket.close()
                 } catch (_: IOException) {
@@ -128,15 +159,17 @@ class TgRelayService : Service() {
         }
     }
 
-    private fun stopRelay(startId: Int) {
-        running.set(false)
+    private fun stopRelay(startId: Int, generation: Int) {
+        stopRequested = true
+        activeGeneration = generation
         isActive = false
+        startingOrRunning.set(false)
         try {
             serverSocket?.close()
         } catch (_: IOException) {
         }
         serverSocket = null
-        sendResult(RESULT_STOPPED, activePort, null, activeGeneration)
+        sendResult(RESULT_STOPPED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, null, generation)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
     }
@@ -148,8 +181,9 @@ class TgRelayService : Service() {
     }
 
     override fun onDestroy() {
-        running.set(false)
+        stopRequested = true
         isActive = false
+        startingOrRunning.set(false)
         try {
             serverSocket?.close()
         } catch (_: IOException) {
@@ -217,8 +251,8 @@ class TgRelayService : Service() {
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_TG_RELAY"
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_TG_RELAY"
         const val EXTRA_RECEIVER = "receiver"
+        const val EXTRA_CONFIG_JSON = "config_json"
         const val EXTRA_PORT = "port"
-        const val EXTRA_SECRET = "secret"
         const val EXTRA_GENERATION = "generation"
         const val EXTRA_ERROR = "error"
 
@@ -232,18 +266,18 @@ class TgRelayService : Service() {
         fun start(context: Context, config: TgRelayConfig, receiver: ResultReceiver, generation: Int) {
             val intent = Intent(context, TgRelayService::class.java).apply {
                 action = ACTION_START
-                putExtra(EXTRA_PORT, config.port)
-                putExtra(EXTRA_SECRET, config.secretHex)
+                putExtra(EXTRA_CONFIG_JSON, TgRelayConfigCodec.encode(config))
                 putExtra(EXTRA_RECEIVER, receiver)
                 putExtra(EXTRA_GENERATION, generation)
             }
             context.startForegroundService(intent)
         }
 
-        fun stop(context: Context, receiver: ResultReceiver) {
+        fun stop(context: Context, receiver: ResultReceiver, generation: Int) {
             val intent = Intent(context, TgRelayService::class.java).apply {
                 action = ACTION_STOP
                 putExtra(EXTRA_RECEIVER, receiver)
+                putExtra(EXTRA_GENERATION, generation)
             }
             context.startService(intent)
         }

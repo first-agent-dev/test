@@ -85,4 +85,13 @@ class TgConfigAndLinkTest {
 
         assertFalse(TgRelayConfigCodec.decode("{broken") is TgConfigValidation.Accepted)
     }
+
+    @Test
+    fun decodesBase64AndPlainUpstreamDomainsFilteringInvalidEntries() {
+        val rawFeed = "edge1.example.com, bad domain, https://evil.example/path\nEDGE2.EXAMPLE.ORG;edge1.example.com"
+        val b64Feed = java.util.Base64.getEncoder().encodeToString(rawFeed.toByteArray(Charsets.UTF_8))
+
+        assertEquals(listOf("edge1.example.com", "edge2.example.org"), TgRelayConfigCodec.decodeUpstreamDomains(b64Feed))
+        assertEquals(listOf("edge1.example.com", "edge2.example.org"), TgRelayConfigCodec.decodeUpstreamDomains(rawFeed))
+    }
 }

@@ -27,6 +27,9 @@ class Obf2StreamCipher internal constructor(
     private val cipher: Cipher,
 ) {
     fun update(input: ByteArray, offset: Int = 0, length: Int = input.size - offset): ByteArray {
+        require(offset >= 0 && length >= 0 && offset + length <= input.size) {
+            "Invalid slice: offset=$offset length=$length size=${input.size}"
+        }
         if (length == 0) return ByteArray(0)
         return cipher.update(input, offset, length) ?: ByteArray(0)
     }
@@ -135,6 +138,36 @@ object MtprotoObf2 {
 
         val clientDecryptCipher = createAesCtrCipher(decryptKey, decryptIv)
         return wireInit to (Obf2StreamCipher(clientEncryptCipher) to Obf2StreamCipher(clientDecryptCipher))
+    }
+
+    fun isForbiddenSeedPrefix(seed56: ByteArray): Boolean {
+        if (seed56.size < 8) return true
+        if (seed56[0] == 0xef.toByte()) return true
+        val first4 = ((seed56[0].toInt() and 0xFF) shl 24) or
+            ((seed56[1].toInt() and 0xFF) shl 16) or
+            ((seed56[2].toInt() and 0xFF) shl 8) or
+            (seed56[3].toInt() and 0xFF)
+        if (first4 == 0x48454144 || // HEAD
+            first4 == 0x504f5354 || // POST
+            first4 == 0x47455420 || // GET+space
+            first4 == 0xeeeeeeee.toInt() ||
+            first4 == 0xdddddddd.toInt()
+        ) {
+            return true
+        }
+        val second4 = ((seed56[4].toInt() and 0xFF) shl 24) or
+            ((seed56[5].toInt() and 0xFF) shl 16) or
+            ((seed56[6].toInt() and 0xFF) shl 8) or
+            (seed56[7].toInt() and 0xFF)
+        return second4 == 0
+    }
+
+    fun generateSafeSeed56(random: java.util.Random = java.security.SecureRandom()): ByteArray {
+        val seed = ByteArray(PROTO_TAG_OFFSET)
+        do {
+            random.nextBytes(seed)
+        } while (isForbiddenSeedPrefix(seed))
+        return seed
     }
 
     private fun createAesCtrCipher(key: ByteArray, iv: ByteArray): Cipher {

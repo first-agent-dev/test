@@ -46,9 +46,21 @@ class TgController(
         return gen
     }
 
-    fun beginStop() {
-        generation++
+    fun beginStop(): Int {
+        val gen = ++generation
         updateState(state.copy(phase = TgUiPhase.STOPPING, error = null))
+        return gen
+    }
+
+    /**
+     * Reconciles UI state with actual in-process service liveness on Activity resume/create (INV7).
+     */
+    fun syncWithServiceActive(isServiceActive: Boolean, port: Int = state.port) {
+        if (isServiceActive && state.phase != TgUiPhase.RUNNING && state.phase != TgUiPhase.STOPPING) {
+            updateState(state.copy(phase = TgUiPhase.RUNNING, port = port, error = null))
+        } else if (!isServiceActive && state.phase == TgUiPhase.RUNNING) {
+            updateState(state.copy(phase = TgUiPhase.STOPPED, port = port, error = null))
+        }
     }
 
     fun onServiceState(

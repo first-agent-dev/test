@@ -236,9 +236,7 @@ class MainActivity : Activity() {
         refreshCandidateActionEnabled()
         controller.attachListener(controllerListener)
         tgController.attachListener(tgControllerListener)
-        if (TgRelayService.isActive) {
-            tgController.onServiceState(TgUiPhase.RUNNING, loadOrCreateTgConfig().port)
-        }
+        tgController.syncWithServiceActive(TgRelayService.isActive, loadOrCreateTgConfig().port)
         if (VpnModeService.isActive) {
             vpnStartRequested = true
             controller.onVpnStatusUpdate(VpnUiPhase.RUNNING)
@@ -260,11 +258,12 @@ class MainActivity : Activity() {
             val gen = resultData?.getInt(TgRelayService.EXTRA_GENERATION, 0) ?: 0
             when (resultCode) {
                 TgRelayService.RESULT_READY -> tgController.onServiceState(TgUiPhase.RUNNING, port, callbackGeneration = gen)
-                TgRelayService.RESULT_STOPPED -> tgController.onServiceState(TgUiPhase.STOPPED, port)
+                TgRelayService.RESULT_STOPPED -> tgController.onServiceState(TgUiPhase.STOPPED, port, callbackGeneration = gen)
                 TgRelayService.RESULT_FAILED -> tgController.onServiceState(
                     TgUiPhase.FAILED,
                     port,
                     error = resultData?.getString(TgRelayService.EXTRA_ERROR) ?: "Неизвестная ошибка",
+                    callbackGeneration = gen,
                 )
             }
         }
@@ -301,12 +300,16 @@ class MainActivity : Activity() {
     }
 
     private fun stopTgRelay() {
-        tgController.beginStop()
-        TgRelayService.stop(this, tgCallback)
+        val gen = tgController.beginStop()
+        TgRelayService.stop(this, tgCallback, gen)
     }
 
     private fun connectTelegram() {
         val config = loadOrCreateTgConfig()
+        if (!TgRelayService.isActive && tgController.state.phase != TgUiPhase.STARTING) {
+            val gen = tgController.beginStart(config.port)
+            TgRelayService.start(this, config, tgCallback, gen)
+        }
         val uri = Uri.parse(config.toTelegramProxyUri())
         val viewIntent = Intent(Intent.ACTION_VIEW, uri)
         if (viewIntent.resolveActivity(packageManager) != null) {

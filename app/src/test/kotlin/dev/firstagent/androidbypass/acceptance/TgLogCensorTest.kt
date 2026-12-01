@@ -35,4 +35,14 @@ class TgLogCensorTest {
         assertFalse("Sensitive domain leaked: $censored", censored.contains("secret-cf.example.net", ignoreCase = true))
         assertTrue(censored.contains(TgLogCensor.REDACTED_DOMAIN))
     }
+
+    @Test
+    fun redactsBareSecretWhenPrefixedDdSecretWasConfigured() {
+        val bare = "0123456789abcdef0123456789abcdef"
+        val censored = TgLogCensor.censor(
+            message = "Leak bare=$bare and prefixed=dd$bare",
+            secrets = listOf("dd$bare"),
+        )
+        assertFalse(censored.contains(bare))
+    }
 }

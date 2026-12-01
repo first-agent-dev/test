@@ -72,4 +72,21 @@ class TgControllerTest {
         assertTrue(vpnSource.contains("org.telegram.messenger"))
         assertTrue(vpnSource.contains("org.telegram.messenger.web"))
     }
+
+    @Test
+    fun syncWithServiceActiveReconcilesDeadBackgroundServiceAndRejectsStaleFailure() {
+        val tg = TgController()
+        val gen1 = tg.beginStart(1443)
+        assertTrue(tg.onServiceState(TgUiPhase.RUNNING, 1443, callbackGeneration = gen1))
+
+        val gen2 = tg.beginStart(1444)
+        // Stale FAILED from gen1 must be rejected
+        assertFalse(tg.onServiceState(TgUiPhase.FAILED, 1443, error = "old", callbackGeneration = gen1))
+        assertEquals(TgUiPhase.STARTING, tg.state.phase)
+
+        assertTrue(tg.onServiceState(TgUiPhase.RUNNING, 1444, callbackGeneration = gen2))
+        // If service died in background, syncWithServiceActive(false) must reconcile to STOPPED
+        tg.syncWithServiceActive(isServiceActive = false, port = 1444)
+        assertEquals(TgUiPhase.STOPPED, tg.state.phase)
+    }
 }

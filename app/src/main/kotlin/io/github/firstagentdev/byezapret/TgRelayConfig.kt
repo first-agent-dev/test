@@ -60,6 +60,36 @@ object TgRelayConfigCodec {
     fun isValidDomain(domain: String): Boolean =
         DOMAIN_REGEX.matches(domain.trim().lowercase())
 
+    /**
+     * Compatibility decoder for upstream domain feeds (e.g. Base64 or newline/comma-separated lists):
+     * returns only strictly validated plain domain names (CT-I04-1.1).
+     */
+    fun decodeUpstreamDomains(rawFeed: String): List<String> {
+        val trimmed = rawFeed.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val decodedText = try {
+            val base64Clean = trimmed.replace("\n", "").replace("\r", "").replace(" ", "")
+            if (base64Clean.length >= 4 && base64Clean.length % 4 == 0 &&
+                base64Clean.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '+' || it == '/' || it == '=' } &&
+                !base64Clean.contains('.')
+            ) {
+                String(java.util.Base64.getDecoder().decode(base64Clean), Charsets.UTF_8)
+            } else {
+                trimmed
+            }
+        } catch (_: IllegalArgumentException) {
+            trimmed
+        }
+        val result = LinkedHashSet<String>()
+        for (token in decodedText.split(',', ';', '\n', '\r', ' ', '\t')) {
+            val candidate = token.trim().lowercase()
+            if (isValidDomain(candidate)) {
+                result.add(candidate)
+            }
+        }
+        return result.toList()
+    }
+
     fun validate(
         port: Int,
         secretHex: String,

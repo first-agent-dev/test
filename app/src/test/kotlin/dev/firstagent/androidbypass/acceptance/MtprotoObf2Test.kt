@@ -79,4 +79,32 @@ class MtprotoObf2Test {
         val badTagResult = MtprotoObf2.parseClientInit(corruptedTag, secret)
         assertTrue(badTagResult is Obf2HandshakeResult.Rejected)
     }
+
+    @Test
+    fun rejectsForbiddenSeedPrefixesAndGeneratesSafeSeed56() {
+        val headSeed = ByteArray(56).apply {
+            this[0] = 'H'.code.toByte()
+            this[1] = 'E'.code.toByte()
+            this[2] = 'A'.code.toByte()
+            this[3] = 'D'.code.toByte()
+            this[4] = 1
+        }
+        assertTrue(MtprotoObf2.isForbiddenSeedPrefix(headSeed))
+
+        val efSeed = ByteArray(56).apply {
+            this[0] = 0xef.toByte()
+            this[4] = 1
+        }
+        assertTrue(MtprotoObf2.isForbiddenSeedPrefix(efSeed))
+
+        val zeroSecond4 = ByteArray(56).apply {
+            this[0] = 0x11
+            // bytes 4..7 remain 0
+        }
+        assertTrue(MtprotoObf2.isForbiddenSeedPrefix(zeroSecond4))
+
+        val safe = MtprotoObf2.generateSafeSeed56(java.util.Random(42))
+        assertEquals(56, safe.size)
+        assertFalse(MtprotoObf2.isForbiddenSeedPrefix(safe))
+    }
 }

@@ -34,10 +34,19 @@ object TgLogCensor {
             "${match.groupValues[1]}=$REDACTED_SECRET"
         }
 
-        // 3. Redact raw, dd-, and ee-prefixed configured secrets (case-insensitive)
+        // 3. Redact raw, dd-, and ee-prefixed configured secrets (case-insensitive).
+        // If a caller passes "dd<32hex>" or "ee<32hex><domainHex>", also extract and redact the raw 32-hex core.
+        val expandedSecrets = LinkedHashSet<String>()
         for (rawSecret in secrets) {
             val s = rawSecret.trim()
             if (s.length < 8) continue
+            expandedSecrets.add(s)
+            val lower = s.lowercase()
+            if ((lower.startsWith("dd") || lower.startsWith("ee")) && lower.length >= 34) {
+                expandedSecrets.add(lower.substring(2, 34))
+            }
+        }
+        for (s in expandedSecrets) {
             val pattern = Regex("(?i)(?:dd|ee)?${Regex.escape(s)}[0-9a-f]*")
             out = pattern.replace(out, REDACTED_SECRET)
         }
