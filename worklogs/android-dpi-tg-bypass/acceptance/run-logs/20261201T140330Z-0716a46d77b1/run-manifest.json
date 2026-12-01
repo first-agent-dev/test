@@ -1,0 +1,252 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T14:03:09.159437+00:00",
+  "finished_at_utc": "2026-12-01T14:03:30.780699+00:00",
+  "source_commit": "0716a46d77b1",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T14:03:09.704707+00:00",
+    "source_commit": "0716a46d77b1bbae6247a72ad5cf3585eb5a8b2c",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "ed2c8b335ffcdf7e7e4dd6336de498c2a69ccbe216f0f35e252beff2b89ea913"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "C:\\Users\\r.kolomeichuk.ao\\Documents\\GitHub\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:lintDebug",
+    ":app:assembleDebug",
+    ":app:testDebugUnitTest"
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_command_targets.bat",
+      "size_bytes": 237,
+      "sha256": "92df2fae9442c880c33e5f58c348734ebc5e994b8cddd19bb67b6dd2a975d6ca"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_model.json",
+      "size_bytes": 9408,
+      "sha256": "c12e7e5763d9da3ce24f12125d974d248213fd89e3d5373a9fc322bd8c36ef1f"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_stderr_targets.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_stdout_targets.txt",
+      "size_bytes": 176,
+      "sha256": "ce28751b39a4b99e7464d70c83d98bce9539faa15f2e6851d7b3c0f5ffc99dba"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/generate_cxx_metadata_658_timing.txt",
+      "size_bytes": 57,
+      "sha256": "c9f80adc8bb2c67b6d90d5fe901188905e16473fd5abcf44e4e2730a9ab3e0e1"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/metadata_generation_record.json",
+      "size_bytes": 720,
+      "sha256": "18c22c901deacd0e968e2607d46d859c6469b7323a790d20f25517c9e1129ef6"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_command_targets.bat",
+      "size_bytes": 234,
+      "sha256": "c9bc7b06cbdf86948adb445c4cdd7eb6b2bc5ec284d874b56f83300bd4343e31"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_model.json",
+      "size_bytes": 9377,
+      "sha256": "600c07e3582d9a028cb358de5335514c7566bc18a54f259c7f3e05450954d083"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_stderr_targets.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_stdout_targets.txt",
+      "size_bytes": 173,
+      "sha256": "3b8b7e1c6e065e35fb7ea01d9c62ba5698a0901c91d79febb90ce53235b9dada"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/generate_cxx_metadata_658_timing.txt",
+      "size_bytes": 57,
+      "sha256": "c9f80adc8bb2c67b6d90d5fe901188905e16473fd5abcf44e4e2730a9ab3e0e1"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/metadata_generation_record.json",
+      "size_bytes": 705,
+      "sha256": "0f59bc5ecb20ef3ee5317ae1d34a1c088eb4ef14ddce21f948bca281252e80f0"
+    },
+    {
+      "path": "app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt",
+      "size_bytes": 20252,
+      "sha256": "af863842065e67fde201d5fa06862519318ae556950cdb4137f8843084bc1eb9"
+    },
+    {
+      "path": "app/build/reports/lint-results-debug.html",
+      "size_bytes": 134453,
+      "sha256": "5901a28fac6aedc004bfee4850d3a64f6d3dde1d65f6690982438753ac342590"
+    },
+    {
+      "path": "app/build/reports/lint-results-debug.sarif",
+      "size_bytes": 127930,
+      "sha256": "a9aaf096d5649a1634128d988113cc268c0d8cb0da1607bc0f91f6871e8728ef"
+    },
+    {
+      "path": "app/build/reports/lint-results-debug.txt",
+      "size_bytes": 20252,
+      "sha256": "af863842065e67fde201d5fa06862519318ae556950cdb4137f8843084bc1eb9"
+    },
+    {
+      "path": "app/build/reports/lint-results-debug.xml",
+      "size_bytes": 43127,
+      "sha256": "059600da33a608f9d9e62763395d8dd510ba59dad453b90ede650501d3981cdc"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest/index.html",
+      "size_bytes": 2716,
+      "sha256": "be326d3f34e7c391971b61bbc69c5ad0e26829dcfeab2f7814c8e1c537d6f3e4"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest/index.html",
+      "size_bytes": 4542,
+      "sha256": "2cdbc27ae0587808851902bce2ff592029f1f2640384bd99a0dbb111ccdd4b1c"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ByedpiConfigurationTest/index.html",
+      "size_bytes": 3371,
+      "sha256": "24ded296c8f95e5367036cb29f5d33bb585096b51854ec735c583513b490a9d4"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest/index.html",
+      "size_bytes": 3692,
+      "sha256": "c656ead5bba20ebdb8eeb94f01e284b8121e193fe5d7fc07f46710df69c1aaa9"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.DpiControllerTest/index.html",
+      "size_bytes": 3638,
+      "sha256": "36fc1d55fb00e70351fac83a515c8a3b556bd8c3e163c868194527214aa592c7"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest/index.html",
+      "size_bytes": 4007,
+      "sha256": "0120e120a4a20695be197eeb77765e8035b3b1633a927deb642edbaab361a378"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest/index.html",
+      "size_bytes": 3615,
+      "sha256": "9120b45b88a7c5d414474ea0df2ca354f5d65fa59cd7a636b763c589f2d9abf9"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.HevVpnConfigTest/index.html",
+      "size_bytes": 3057,
+      "sha256": "c54310115f29fdbd3b8df58d932fdd9adf824bae1324fd24462237828fa0b85c"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest/index.html",
+      "size_bytes": 4006,
+      "sha256": "8aa05b1c6688298094db45ecd712533214a85e60fda64b4c2c0cd9f3e893d7fd"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.PresetStoreTest/index.html",
+      "size_bytes": 4111,
+      "sha256": "31ef1d663a9ccff304d336ea845d40c8a166411fce8e228b43ee72b9de409820"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest/index.html",
+      "size_bytes": 4853,
+      "sha256": "c319305689777599f8670e6cfae326d4724f5f72c034f9f0d04c1ec1fbd66bfd"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/index.html",
+      "size_bytes": 6216,
+      "sha256": "25d15379b7136a455cf6eae374e54c67dfd9d0de8c0fe51c8d148a9d1a347f28"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/output-events.bin",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/results-generic.bin",
+      "size_bytes": 8924,
+      "sha256": "a98c428108835af8f5a5d3a84ecd1147f6ada5f46105ed7ae6e715702420590b"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.xml",
+      "size_bytes": 507,
+      "sha256": "c072144e3f170021186fc69bfe850411cd289084d63688a2178d6802e58e03b1"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.xml",
+      "size_bytes": 1477,
+      "sha256": "29da7e871f8f9490419c22c6a69f83d75cf9f093cfd5e13567b1678cbef19492"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ByedpiConfigurationTest.xml",
+      "size_bytes": 857,
+      "sha256": "16d77b47b151cd7fa2484494abf9fff49a75a88d395120f383bd2fbc35399358"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.xml",
+      "size_bytes": 1013,
+      "sha256": "029a0c33425df299c01482b63ee8cc9b5be1afd8ebca36c78c09c1a50ce3774c"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.DpiControllerTest.xml",
+      "size_bytes": 983,
+      "sha256": "295abff7fc8f236ce98c57d81b5fefe28ac9b897376a329a3e13e68a91de74a0"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest.xml",
+      "size_bytes": 1205,
+      "sha256": "7903aac7efa8820028d018d9b37b6511ede74c8e87287a469ea323d00add76fe"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest.xml",
+      "size_bytes": 985,
+      "sha256": "bc53c313bbfb694d2fab1975a05b4348327b4f5325881fa5cc3900f4c0043515"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.HevVpnConfigTest.xml",
+      "size_bytes": 679,
+      "sha256": "1e4c7624e9a726b393ca0b9ecd5c432a2a95a5de44be4c19c9418dff9c3e9fde"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest.xml",
+      "size_bytes": 1209,
+      "sha256": "7877684d941f3ffda8bb50b7e7a002387936e420f4301953c1a0edef1e56ac9e"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.PresetStoreTest.xml",
+      "size_bytes": 1219,
+      "sha256": "cfe54567266b552f111255def860af8a2f202e5f0e87af74023df33730be2647"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.xml",
+      "size_bytes": 1682,
+      "sha256": "b68d74797ef36d0197ea9e1625fbace3bb4bee779bd3187ed0b7d446fcaab82f"
+    },
+    {
+      "path": "artifacts/gradle-console/20261201T140309-7484.log",
+      "size_bytes": 3426,
+      "sha256": "620be39dbdcfb4d50a2d6ddc7d648fee7649d30d4910fe1990fa0c65e592dfb2"
+    }
+  ],
+  "omitted": []
+}
