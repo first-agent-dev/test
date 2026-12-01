@@ -1,0 +1,159 @@
+-- Merging decision tree log ---
+manifest
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:2:1-72:12
+INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml:2:1-72:12
+INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml:2:1-72:12
+INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml:2:1-72:12
+	package
+		INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml
+	android:versionName
+		INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml
+	xmlns:tools
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:3:5-51
+	android:versionCode
+		INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:2:11-69
+uses-permission#android.permission.INTERNET
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:4:5-67
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:4:22-64
+uses-permission#android.permission.ACCESS_LOCAL_NETWORK
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:6:5-79
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:6:22-76
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:7:5-79
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:7:22-76
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:8:5-77
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:8:22-74
+uses-permission#android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:9:5-89
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:9:22-86
+uses-permission#android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:10:5-93
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:10:22-90
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:11:5-77
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:11:22-74
+queries
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:13:5-20:15
+package#org.telegram.messenger
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:14:9-58
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:14:18-55
+package#org.telegram.messenger.web
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:15:9-62
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:15:18-59
+intent#action:name:android.intent.action.VIEW+data:scheme:tg
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:16:9-19:18
+action#android.intent.action.VIEW
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:17:13-65
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:17:21-62
+data
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:18:13-41
+	android:scheme
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:18:19-38
+application
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:22:5-71:19
+INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml:22:5-71:19
+	android:extractNativeLibs
+		INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml
+	android:supportsRtl
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:25:9-35
+	android:label
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:24:9-41
+	android:allowBackup
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:23:9-36
+	android:theme
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:26:9-72
+activity#io.github.firstagentdev.byezapret.MainActivity
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:27:9-34:20
+	android:exported
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:29:13-36
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:28:13-41
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:30:13-33:29
+action#android.intent.action.MAIN
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:31:17-69
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:31:25-66
+category#android.intent.category.LAUNCHER
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:32:17-77
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:32:27-74
+service#io.github.firstagentdev.byezapret.ByedpiEngineService
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:35:9-44:19
+	android:process
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:39:13-38
+	android:exported
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:37:13-37
+	android:stopWithTask
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:40:13-41
+	android:foregroundServiceType
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:38:13-55
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:36:13-48
+property#android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:41:13-43:74
+	android:value
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:43:17-71
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:42:17-76
+service#io.github.firstagentdev.byezapret.VpnModeService
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:46:9-55:19
+	android:exported
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:48:13-36
+	tools:ignore
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:51:13-55
+	android:permission
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:49:13-69
+	android:foregroundServiceType
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:50:13-59
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:47:13-43
+intent-filter#action:name:android.net.VpnService
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:52:13-54:29
+action#android.net.VpnService
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:53:17-65
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:53:25-62
+service#io.github.firstagentdev.byezapret.TgRelayService
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:56:9-64:19
+	android:exported
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:58:13-37
+	android:stopWithTask
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:60:13-41
+	android:foregroundServiceType
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:59:13-55
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:57:13-43
+service#io.github.firstagentdev.byezapret.ByedpiValidatorService
+ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:65:9-70:43
+	android:process
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:69:13-41
+	android:exported
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:67:13-37
+	android:isolatedProcess
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:68:13-43
+	android:stopWithTask
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:70:13-40
+	android:name
+		ADDED from D:\Github\test\app\src\main\AndroidManifest.xml:66:13-51
+uses-sdk
+INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml
+INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from D:\Github\test\app\src\main\AndroidManifest.xml
