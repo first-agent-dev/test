@@ -75,10 +75,31 @@ echo location of your Java installation. 1>&2
 @rem The Windows bootstrap passes an execution-probed absolute Python in GATE_PYTHON.
 @rem Log publishing is optional; a Store alias must never replace the Gradle invocation.
 if /I "%GRADLE_AUTO_LOG_PUBLISH%"=="0" goto runGradle
-if not defined GATE_PYTHON goto runGradle
+if /I "%ANDROID_LOG_BUNDLE_MANAGED%"=="1" goto runGradle
+if defined GATE_PYTHON goto probeGatePython
+where py.exe >NUL 2>&1
+if not errorlevel 1 goto probePythonLauncher
+where python.exe >NUL 2>&1
+if errorlevel 1 goto runGradle
+python -c "import sys" >NUL 2>&1
+if errorlevel 1 goto runGradle
+goto executeWithPathPython
+
+:probePythonLauncher
+py -3 -c "import sys" >NUL 2>&1
+if errorlevel 1 goto probePathPython
+goto executeWithPythonLauncher
+
+:probePathPython
+where python.exe >NUL 2>&1
+if errorlevel 1 goto runGradle
+python -c "import sys" >NUL 2>&1
+if errorlevel 1 goto runGradle
+goto executeWithPathPython
+
+:probeGatePython
 "%GATE_PYTHON%" -c "import sys" >NUL 2>&1
 if errorlevel 1 goto runGradle
-
 goto executeWithLogPublisher
 
 :runGradle
@@ -88,6 +109,12 @@ goto :eof
 
 :executeWithLogPublisher
 endlocal & "%GATE_PYTHON%" "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
+
+:executeWithPythonLauncher
+endlocal & py -3 "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
+
+:executeWithPathPython
+endlocal & python "%APP_HOME%\.github\scripts\run_gradle_with_logs.py" -- "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
 
 :exitWithErrorLevel
 @rem Use "%COMSPEC%" /c exit to allow operators to work properly in scripts

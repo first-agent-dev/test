@@ -228,7 +228,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, _raise_on_termination)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gradle", default="gradle", help="Gradle executable (default: gradle)")
-    args = parser.parse_args(argv)
+    invocation_args = list(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(invocation_args)
+    import publish_android_test_logs
+
+    logged_status = publish_android_test_logs.run_under_local_log_bundle(
+        [sys.executable, str(Path(__file__).resolve()), *invocation_args],
+        root=ROOT,
+    )
+    if logged_status is not None:
+        return logged_status
     try:
         run_mutation_suite(ROOT, [args.gradle])
     except KeyboardInterrupt as exc:

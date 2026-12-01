@@ -649,6 +649,75 @@ class PlanConsistency(unittest.TestCase):
             class_name, method_name = method.split(".", 1)
             self.assertIn(f'("dev.firstagent.androidbypass.acceptance.{class_name}", "{method_name}")', summarizer)
 
+    def test_service_owner_cleanup_is_unconditional_and_vpn_stop_uses_port_closure(self):
+        android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
+        cleanup = (android_test_root / "AcceptanceServiceCleanup.kt").read_text(encoding="utf-8")
+        self.assertIn("base.evaluate()", cleanup)
+        self.assertIn("afterTest(description)", cleanup)
+        self.assertIn("testFailure?.addSuppressed(cleanupFailure)", cleanup)
+        self.assertIn("ByedpiEngineClient.stop(context, callback)", cleanup)
+        self.assertIn("VpnModeService.stop(context, callback)", cleanup)
+        self.assertIn("RESOURCE_QUIET_MS", cleanup)
+        self.assertIn("catch (_: ConnectException)", cleanup)
+        self.assertIn("catch (_: java.io.IOException)", cleanup)
+        self.assertIn("connectOutcome != false", cleanup)
+
+        registrations = {
+            "DpiProxyAcceptanceTest.kt": (
+                "startProxyAndCompleteRealSocksRequest",
+                "startProxyWithImportedPresetAndCompleteRealSocksRequest",
+            ),
+            "DpiNativeLifecycleAcceptanceTest.kt": (
+                "engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+                "immediateRestartAfterStopWaitsForOneShotProcessExit",
+                "occupiedPortAndStartupCancellationDoNotReportRunning",
+                "statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation",
+                "repeatedStopAfterTerminalGetsFreshAcknowledgement",
+            ),
+            "DpiVpnAcceptanceTest.kt": ("startHevVpnExcludeTelegramAndRelayAndRevoke",),
+        }
+        for filename, methods in registrations.items():
+            source = (android_test_root / filename).read_text(encoding="utf-8")
+            self.assertIn("AcceptanceServiceCleanupRule", source, filename)
+            for method in methods:
+                self.assertIn(f'"{method}"', source, f"cleanup missing for {filename}#{method}")
+
+        vpn_source = (android_test_root / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
+        self.assertIn("AcceptanceServiceCleanup.awaitPortClosed()", vpn_source)
+        self.assertNotIn("!awaitSocks5Greeting()", vpn_source)
+
+    def test_local_and_hosted_test_runs_use_the_shared_log_collector(self):
+        workflows = (
+            ROOT / ".github" / "workflows" / "android-ci.yml",
+            ROOT / ".github" / "workflows" / "android-release.yml",
+        )
+        for workflow_path in workflows:
+            workflow = workflow_path.read_text(encoding="utf-8")
+            self.assertIn("publish_android_test_logs.py --test-exit-code", workflow)
+            self.assertIn("--no-push --github-output", workflow)
+            self.assertIn("actions/upload-artifact@", workflow)
+            self.assertIn("steps.collect-", workflow)
+
+        shell_entries = (
+            ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh",
+            ROOT / ".github" / "scripts" / "run_android_acceptance.sh",
+        )
+        for shell_entry in shell_entries:
+            self.assertIn("run_test_with_logs.py", shell_entry.read_text(encoding="utf-8"))
+
+        for name in (
+            "run_candidate_data_mutations.py",
+            "run_candidate_recovery_mutations.py",
+            "run_hev_smoke_mutations.py",
+        ):
+            source = (ROOT / ".github" / "scripts" / name).read_text(encoding="utf-8")
+            self.assertIn("run_under_local_log_bundle", source, name)
+
+        full_gate = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.py").read_text(encoding="utf-8")
+        self.assertIn('result["ANDROID_LOG_BUNDLE_MANAGED"] = "1"', full_gate)
+        publisher = (ROOT / ".github" / "scripts" / "publish_android_test_logs.py").read_text(encoding="utf-8")
+        self.assertIn("source_tree_fingerprint_sha256", publisher)
+
     def test_api37_build_load_is_removed_from_emulator_runtime_path(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         api_job = workflow.split("  emulator-acceptance:", 1)[1].split("  q29-diagnostic:", 1)[0]
@@ -828,7 +897,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn('Path("/usr/share/dotnet")', cleanup_script)
         self.assertIn('Path("/opt/ghc")', cleanup_script)
         self.assertIn("MIN_FREE_KB = 9_000_000", cleanup_script)
-        self.assertIn("artifacts/emulator-process.log", workflow)
+        self.assertIn("emulator-process.log", (ROOT / ".github" / "scripts" / "install_emulator_log_wrapper.py").read_text(encoding="utf-8"))
         self.assertIn("artifacts/emulator-boot-failure.txt", workflow)
         failure_collector = (ROOT / ".github" / "scripts" / "capture_emulator_boot_failure.py").read_text(encoding="utf-8")
         self.assertIn('"logcat"', failure_collector)
@@ -844,9 +913,9 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("Cache API 37 Google APIs emulator image", workflow)
         self.assertIn("actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830", workflow)
         self.assertIn("system-images/android-37.0/google_apis/x86_64", workflow)
-        self.assertIn("artifacts/instrumentation-logcat.txt", workflow)
-        self.assertIn("artifacts/android-acceptance-gradle.log", workflow)
-        self.assertIn("artifacts/emulator-resource-pressure.txt", workflow)
+        self.assertIn("artifacts/instrumentation-logcat.txt", acceptance_runner)
+        self.assertIn("artifacts/android-acceptance-gradle.log", acceptance_runner)
+        self.assertIn("artifacts/emulator-resource-pressure.txt", acceptance_runner)
         self.assertIn("org.gradle.caching=true", (ROOT / "gradle.properties").read_text(encoding="utf-8"))
         validator_service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiValidatorService.kt").read_text(encoding="utf-8")
         for stage in ("Starting parse-only validation", "Calling native parser", "Native validation returned", "ResultReceiver send returned"):
@@ -868,7 +937,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic'", diagnostic_job)
         self.assertIn("cores: 2", diagnostic_job)
         self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
-        self.assertIn("artifacts/emulator-resource-pressure.txt", diagnostic_job)
+        self.assertIn("artifacts/emulator-resource-pressure.txt", acceptance_runner)
         self.assertIn("FULL acceptance gate", acceptance_runner)
         self.assertIn("NON-GATING", acceptance_runner)
 

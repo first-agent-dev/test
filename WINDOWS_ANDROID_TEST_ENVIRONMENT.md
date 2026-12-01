@@ -78,41 +78,7 @@ if ($LASTEXITCODE -ne 0) { throw "sdkmanager --licenses failed: $LASTEXITCODE" }
 if ($LASTEXITCODE -ne 0) { throw "SDK package installation failed: $LASTEXITCODE" }
 ```
 
-The SDK pins match the repository: Android platform `37.0`, Build Tools `37.0.0`, NDK `27.2.12479018`, and CMake `3.22.1`. Install licenses interactively and accept each prompt. Setting both variables in the terminal is intentional: child Python, Git Bash, and Gradle processes must inherit the same SDK path. The full-gate command below accepts `--sdk` and explicitly forwards both variables; do not depend on a `local.properties` file.
-
-### Persist SDK environment variables for this Windows account
-
-Only `ANDROID_HOME` and `ANDROID_SDK_ROOT` are required. The gate receives the exact `adb.exe` path through `--adb`, so adding ADB to `Path` is optional and not needed for this workflow. These commands write values to the current PowerShell user's `HKCU\Environment` registry key; no administrator elevation is required. If PowerShell was launched as a different Windows user, `HKCU` refers to that other user's profile.
-
-On each PC, replace `$SdkRoot` with that PC's SDK root. First check that ADB exists:
-
-```powershell
-$SdkRoot='D:\Android\Sdk'; $Adb=Join-Path $SdkRoot 'platform-tools\adb.exe'; if(-not(Test-Path -LiteralPath $Adb)){throw "ADB not found: $Adb"}; Write-Host "ADB file found: $Adb"
-```
-
-Persist the two variables separately. Each `reg.exe` command should promptly print `The operation completed successfully.`; stop at the first error rather than continuing:
-
-```powershell
-reg.exe add 'HKCU\Environment' /v ANDROID_HOME /t REG_SZ /d "$SdkRoot" /f
-```
-
-```powershell
-reg.exe add 'HKCU\Environment' /v ANDROID_SDK_ROOT /t REG_SZ /d "$SdkRoot" /f
-```
-
-Make them available to child processes in this PowerShell window and verify the stored values:
-
-```powershell
-$env:ANDROID_HOME=$SdkRoot; $env:ANDROID_SDK_ROOT=$SdkRoot; Write-Host "Current session: $env:ANDROID_HOME"; reg.exe query 'HKCU\Environment' /v ANDROID_HOME; reg.exe query 'HKCU\Environment' /v ANDROID_SDK_ROOT
-```
-
-Then run the local gate from the repository root, passing the exact ADB path:
-
-```powershell
-.\.github\scripts\run_i02_hev_acceptance.ps1 --adb "$Adb"
-```
-
-The persistent values apply to future processes. Restart VS Code so newly opened terminals inherit them from Windows; the explicit `$env:` assignments above update the current shell immediately. `Get-Command adb.exe` only searches `Path`, and is not needed here. Use the absolute `--adb` path to avoid selecting ADB from another SDK. On another PC, change `$SdkRoot` and repeat the commands; machine-specific paths do not belong in the repository.
+The SDK pins match the repository: Android platform `37.0`, Build Tools `37.0.0`, NDK `27.2.12479018`, and CMake `3.22.1`. Install licenses interactively and accept each prompt. Setting both variables in the terminal is intentional: child Python, Git Bash, and Gradle processes must inherit the same SDK path. The full-gate command below also accepts `--sdk` and explicitly forwards both variables; do not depend on a `local.properties` file.
 
 ## 4. Enable Windows hypervisor acceleration and create the AVD
 

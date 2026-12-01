@@ -43,12 +43,14 @@ def run(command: list[str], root: Path = ROOT) -> int:
         return 2
     if (
         os.environ.get("GRADLE_AUTO_LOG_PUBLISH", "1").lower() in {"0", "false", "no"}
+        or os.environ.get("ANDROID_LOG_BUNDLE_MANAGED", "").lower() in {"1", "true", "yes"}
         or publisher._is_ci()
     ):
         return subprocess.call(command, cwd=root)
 
     started_at = datetime.now(timezone.utc)
     before = publisher.snapshot_log_inputs(root)
+    source_provenance = publisher.snapshot_source_provenance(root)
     try:
         with tempfile.TemporaryFile() as console:
             process = subprocess.Popen(command, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -87,6 +89,7 @@ def run(command: list[str], root: Path = ROOT) -> int:
                 started_at=started_at,
                 test_exit_code=exit_code,
                 command=command,
+                source_provenance=source_provenance,
             )
             print(f"Gradle test logs published: {bundle.as_posix()}")
         except (publisher.LogPublicationError, OSError, ValueError) as failure:

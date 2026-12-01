@@ -788,7 +788,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--no-publish-logs",
         action="store_true",
-        help="Do not create and push a sanitized run-log commit on local Windows runs",
+        help="Do not create and push a sanitized run-log commit on local non-CI runs",
     )
     invocation_args = list(sys.argv[1:] if argv is None else argv)
     args = parser.parse_args(invocation_args)
@@ -796,6 +796,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     started_at = datetime.now(timezone.utc)
     should_publish = publish_android_test_logs.should_publish_local_logs(disabled=args.no_publish_logs)
     before = publish_android_test_logs.snapshot_log_inputs(ROOT) if should_publish else {}
+    source_provenance = publish_android_test_logs.snapshot_source_provenance(ROOT) if should_publish else None
     test_exit_code = 0
     try:
         if args.preflight_only:
@@ -819,6 +820,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     started_at=started_at,
                     test_exit_code=test_exit_code,
                     command=[sys.executable, Path(__file__).name, *invocation_args],
+                    source_provenance=source_provenance,
                 )
             except (publish_android_test_logs.LogPublicationError, OSError, ValueError) as exc:
                 print(f"::error title=VPN test log publication::{exc}", file=sys.stderr)

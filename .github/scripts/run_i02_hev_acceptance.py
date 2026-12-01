@@ -28,7 +28,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--adb", default="adb", help="Android Debug Bridge executable")
     parser.add_argument("--sdk", default=None, help="Android SDK root (inferred from --adb or SDK environment variables when omitted)")
     parser.add_argument("--bash", default=None, help="Bash executable (auto-discovered when omitted)")
-    parser.add_argument("--no-publish-logs", action="store_true", help="Disable local Windows log bundle commit/push")
+    parser.add_argument("--no-publish-logs", action="store_true", help="Disable local log bundle commit/push")
     return parser.parse_args(argv)
 
 
@@ -205,6 +205,7 @@ def _gate_environment(
     # This orchestrator publishes one immutable bundle after the entire gate;
     # suppress per-Gradle wrapper publication from its nested commands.
     result["GRADLE_AUTO_LOG_PUBLISH"] = "0"
+    result["ANDROID_LOG_BUNDLE_MANAGED"] = "1"
     return result
 
 
@@ -292,6 +293,7 @@ def run_full_gate(args: argparse.Namespace) -> int:
                 shutil.copytree(artifacts, backup, symlinks=True)
             should_publish = publish_android_test_logs.should_publish_local_logs(disabled=args.no_publish_logs)
             before = publish_android_test_logs.snapshot_log_inputs(ROOT) if should_publish else {}
+            source_provenance = publish_android_test_logs.snapshot_source_provenance(ROOT) if should_publish else None
             started_at = datetime.now(timezone.utc)
             env = _gate_environment(
                 args,
@@ -322,6 +324,7 @@ def run_full_gate(args: argparse.Namespace) -> int:
                             *( ["--bash", args.bash] if args.bash else [] ),
                             *( ["--no-publish-logs"] if args.no_publish_logs else [] ),
                         ],
+                        source_provenance=source_provenance,
                     )
                     manifest = json.loads((ROOT / bundle / "run-manifest.json").read_text(encoding="utf-8"))
                     omitted = manifest.get("omitted", [])

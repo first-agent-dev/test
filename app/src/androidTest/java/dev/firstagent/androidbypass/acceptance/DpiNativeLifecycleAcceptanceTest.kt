@@ -35,11 +35,30 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DpiNativeLifecycleAcceptanceTest {
+    @get:Rule
+    val serviceCleanup = AcceptanceServiceCleanupRule { description ->
+        if (description.methodName in setOf(
+                "engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+                "immediateRestartAfterStopWaitsForOneShotProcessExit",
+                "occupiedPortAndStartupCancellationDoNotReportRunning",
+                "statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation",
+                "repeatedStopAfterTerminalGetsFreshAcknowledgement",
+            )
+        ) {
+            AcceptanceServiceCleanup.stopOwners(
+                ApplicationProvider.getApplicationContext<Context>(),
+                stopVpnOwner = false,
+                stopProxyOwner = true,
+            )
+        }
+    }
+
     @Test
     fun validateInFreshProcessWithoutBindingListener() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -438,19 +457,6 @@ class DpiNativeLifecycleAcceptanceTest {
         return false
     }
 
-    private fun awaitPortClosed(host: String, port: Int): Boolean {
-        val deadline = System.nanoTime() + 3_000_000_000L
-        while (System.nanoTime() < deadline) {
-            val socket = Socket()
-            try {
-                socket.connect(InetSocketAddress(host, port), 150)
-                Thread.sleep(50)
-            } catch (_: IOException) {
-                return true
-            } finally {
-                runCatching { socket.close() }
-            }
-        }
-        return false
-    }
+    private fun awaitPortClosed(host: String, port: Int): Boolean =
+        AcceptanceServiceCleanup.awaitPortClosed(host, port, timeoutMs = 3_000L)
 }

@@ -59,6 +59,9 @@ if [[ -z "$gate_python" ]]; then
   exit 2
 fi
 readonly GATE_PYTHON="$gate_python"
+if [[ "${ANDROID_LOG_BUNDLE_MANAGED:-}" != "1" ]]; then
+  exec "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/run_test_with_logs.py" -- bash "$0" "$@"
+fi
 if [[ ! -x "$REPOSITORY_ROOT/gradlew" ]]; then
   echo "SETUP_ERROR[gradle]: repository Gradle wrapper is missing or not executable"
   exit 2

@@ -52,8 +52,8 @@ _HEADER_SECRET = re.compile(
     r"(?im)^(\s*(?:authorization|proxy-authorization|cookie|set-cookie)\s*:\s*).+$"
 )
 _KEY_VALUE_SECRET = re.compile(
-    r"(?i)\b(bearer|api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret)"
-    r"(\s*[:=]\s*)[^\s,;\"']+"
+    r"(?i)(\b[\w.-]*(?:bearer|api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|passwd|secret|credential)[\w.-]*\b)"
+    r"([\"']?\s*[:=]\s*)([\"']?)([^\s,;\"']+)(\3)"
 )
 
 
@@ -178,9 +178,29 @@ def _sanitize_bytes(path: Path, payload: bytes) -> bytes:
     else:
         text = payload.decode("utf-8", errors="replace")
     text = _HEADER_SECRET.sub(r"\1[REDACTED]", text)
-    text = _KEY_VALUE_SECRET.sub(r"\1\2[REDACTED]", text)
+    text = _KEY_VALUE_SECRET.sub(r"\1\2\3[REDACTED]\5", text)
     text = _URL_QUERY.sub(r"\g<url>?[REDACTED]", text)
     return text.encode("utf-8")
+
+
+def _sanitize_command(command: list[str] | None) -> list[str]:
+    """Redact inline and separate secret-valued CLI arguments in run metadata."""
+    arguments = list(command if command is not None else sys.argv)
+    safe: list[str] = []
+    redact_next = False
+    secret_option = re.compile(
+        r"(?i)^--?[\w.-]*(?:token|password|passwd|secret|credential|api[_-]?key)$"
+    )
+    for argument in arguments:
+        if redact_next:
+            safe.append("[REDACTED]")
+            redact_next = False
+            continue
+        text = _sanitize_bytes(Path("command.txt"), argument.encode("utf-8", errors="replace")).decode("utf-8")
+        safe.append(text)
+        if secret_option.fullmatch(argument):
+            redact_next = True
+    return safe
 
 
 def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -199,6 +219,96 @@ def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
         detail = result.stderr.strip() or result.stdout.strip() or f"exit {result.returncode}"
         raise LogPublicationError(f"git {' '.join(args)} failed: {detail}")
     return result
+
+
+def snapshot_source_provenance(root: Path = ROOT) -> dict[str, object]:
+    """Fingerprint the source tree at run start, including tracked edits and untracked inputs."""
+    root = root.resolve()
+    commit_result = _git(root, "rev-parse", "HEAD", check=False)
+    branch_result = _git(root, "rev-parse", "--abbrev-ref", "HEAD", check=False)
+    if commit_result.returncode != 0 or branch_result.returncode != 0:
+        # Lightweight harnesses and source archives may not carry .git metadata.
+        # Preserve the run instead of failing before execution; production Git
+        # checkouts still record the full commit/diff/untracked-input provenance.
+        unavailable = {
+            "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+            "source_commit": "unknown",
+            "source_branch": os.environ.get("GITHUB_REF_NAME", "unknown"),
+            "source_tree_clean": None,
+            "tracked_diff_sha256": None,
+            "untracked_inputs": [],
+            "source_provenance_status": "git metadata unavailable",
+        }
+        unavailable["source_tree_fingerprint_sha256"] = hashlib.sha256(
+            json.dumps(unavailable, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        return unavailable
+    commit = commit_result.stdout.strip()
+    branch = branch_result.stdout.strip()
+    try:
+        tracked = subprocess.run(
+            ["git", "diff", "--binary", "HEAD", "--"],
+            cwd=root,
+            capture_output=True,
+            check=False,
+        )
+        untracked = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard", "-z"],
+            cwd=root,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise LogPublicationError(f"Could not fingerprint source worktree: {exc}") from exc
+    if tracked.returncode != 0 or untracked.returncode != 0:
+        detail = (tracked.stderr + untracked.stderr).decode("utf-8", errors="replace").strip()
+        raise LogPublicationError(f"Could not fingerprint source worktree: {detail or 'git query failed'}")
+
+    untracked_inputs: list[dict[str, object]] = []
+    for raw_path in untracked.stdout.split(b"\0"):
+        if not raw_path:
+            continue
+        relative = os.fsdecode(raw_path)
+        path = root / relative
+        if _is_test_output_file(path, root):
+            continue
+        if path.is_symlink():
+            untracked_inputs.append({
+                "path": Path(relative).as_posix(),
+                "kind": "symlink",
+                "target_sha256": hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest(),
+            })
+            continue
+        if not path.is_file():
+            continue
+        untracked_inputs.append({
+            "path": Path(relative).as_posix(),
+            "kind": "file",
+            "size_bytes": path.stat().st_size,
+            "sha256": _sha256(path),
+        })
+    untracked_inputs.sort(key=lambda item: str(item["path"]))
+    tracked_digest = hashlib.sha256(tracked.stdout).hexdigest()
+    source_tree_clean = not tracked.stdout and not untracked_inputs
+    fingerprint_payload = json.dumps(
+        {
+            "source_commit": commit,
+            "tracked_diff_sha256": tracked_digest,
+            "untracked_inputs": untracked_inputs,
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return {
+        "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+        "source_commit": commit,
+        "source_branch": branch,
+        "source_tree_clean": source_tree_clean,
+        "tracked_diff_sha256": tracked_digest,
+        "untracked_inputs": untracked_inputs,
+        "source_tree_fingerprint_sha256": hashlib.sha256(fingerprint_payload).hexdigest(),
+    }
 
 
 def _git_blob(root: Path, path: str, revision: str = "HEAD") -> bytes:
@@ -223,9 +333,21 @@ def _is_ci() -> bool:
 
 
 def should_publish_local_logs(*, platform_name: str | None = None, disabled: bool = False) -> bool:
-    """Only local Windows runner invocations auto-push; CI keeps its artifact backend."""
-    current_platform = os.name if platform_name is None else platform_name
-    return current_platform == "nt" and not _is_ci() and not disabled
+    """Top-level local runs on any host publish; CI and nested gates use their owning bundle."""
+    managed = os.environ.get("ANDROID_LOG_BUNDLE_MANAGED", "").lower() in {"1", "true", "yes"}
+    opted_out = os.environ.get("GRADLE_AUTO_LOG_PUBLISH", "1").lower() in {"0", "false", "no"}
+    return not _is_ci() and not disabled and not managed and not opted_out
+
+
+def run_under_local_log_bundle(command: list[str], *, root: Path = ROOT) -> int | None:
+    """Re-exec a standalone gate under the shared publisher on local non-CI hosts."""
+    if not should_publish_local_logs():
+        return None
+    wrapper = root / ".github" / "scripts" / "run_test_with_logs.py"
+    return subprocess.call(
+        [sys.executable, str(wrapper), "--", *command],
+        cwd=root,
+    )
 
 
 def _verify_bundle_inventory(root: Path, bundle_relative: Path) -> set[str]:
@@ -535,14 +657,16 @@ def publish_run_logs(
     test_exit_code: int,
     command: list[str] | None = None,
     push: bool = True,
+    source_provenance: Mapping[str, object] | None = None,
 ) -> Path:
     """Write one immutable, sanitized run directory and optionally push a log-only commit."""
     root = root.resolve()
     if started_at.tzinfo is None:
         started_at = started_at.replace(tzinfo=timezone.utc)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    sha_result = _git(root, "rev-parse", "--short=12", "HEAD")
-    source_sha = sha_result.stdout.strip()
+    source_state = dict(source_provenance or snapshot_source_provenance(root))
+    source_commit = str(source_state.get("source_commit", "unknown"))
+    source_sha = source_commit[:12]
     bundle_relative = BUNDLE_ROOT / f"{stamp}-{source_sha}"
     bundle = root / bundle_relative
     # Ensure timestamp collisions never overwrite a previous run.
@@ -582,16 +706,17 @@ def publish_run_logs(
             "sha256": hashlib.sha256(payload).hexdigest(),
         })
 
-    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    branch = str(source_state.get("source_branch") or _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip())
     manifest = {
         "format": 1,
         "started_at_utc": started_at.astimezone(timezone.utc).isoformat(),
         "finished_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_commit": source_sha,
+        "source_provenance": source_state,
         "branch": branch,
         "result": "PASS" if test_exit_code == 0 else "FAIL_OR_INTERRUPTED",
         "test_exit_code": test_exit_code,
-        "command": command if command is not None else sys.argv,
+        "command": _sanitize_command(command),
         "platform": platform.platform(),
         "python": platform.python_version(),
         "android_serial": os.environ.get("ANDROID_SERIAL", "emulator-5554"),
@@ -599,25 +724,26 @@ def publish_run_logs(
         "files": copied,
         "omitted": omitted,
     }
-    (bundle / "run-manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    manifest_path = bundle / "run-manifest.json"
+    manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    manifest_path.write_bytes(_sanitize_bytes(manifest_path, manifest_bytes))
     _verify_bundle_inventory(root, bundle_relative)
 
     print(f"Saved Android test run bundle: {bundle_relative.as_posix()} ({len(copied)} files, {total} bytes)")
+    if omitted:
+        paths = ", ".join(item.get("path", "?") for item in omitted)
+        if push and not _is_ci():
+            raise LogPublicationError(
+                f"Refusing to publish incomplete run bundle at {bundle_relative.as_posix()}; "
+                f"{len(omitted)} output file(s) were omitted: {paths}. "
+                "The complete local manifest is retained; recover outputs or adjust safe limits before publishing."
+            )
+        print(f"WARNING: run bundle records {len(omitted)} omitted output(s): {paths}", file=sys.stderr)
     if not push:
         return bundle_relative
     if _is_ci():
-        print("Skipping remote log push in CI; the workflow owns its artifact upload")
+        print("Skipping branch push in CI; the workflow uploads the shared sanitized bundle")
         return bundle_relative
-    if omitted:
-        paths = ", ".join(item.get("path", "?") for item in omitted)
-        raise LogPublicationError(
-            f"Refusing to push incomplete run bundle at {bundle_relative.as_posix()}; "
-            f"{len(omitted)} output file(s) were omitted: {paths}. "
-            "The complete local manifest is retained; recover outputs or adjust safe limits before publishing."
-        )
 
     # Build atop fetched origin/branch through a private index. Source changes in
     # the checkout remain untouched and are never part of this log-only push.
@@ -638,6 +764,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--test-exit-code", type=int)
     parser.add_argument("--started-at", type=str, help="UTC ISO timestamp captured before the run")
     parser.add_argument("--no-push", action="store_true", help="Create only a local bundle")
+    parser.add_argument("--github-output", type=Path, help="Append the resulting bundle path as a GitHub step output")
     args = parser.parse_args(argv)
     try:
         if args.publish_existing is not None:
@@ -653,6 +780,9 @@ def main(argv: list[str] | None = None) -> int:
                 test_exit_code=args.test_exit_code,
                 push=not args.no_push,
             )
+        if args.github_output is not None:
+            with args.github_output.open("a", encoding="utf-8") as output:
+                output.write(f"bundle={bundle.as_posix()}\n")
         print(f"Bundle: {bundle.as_posix()}")
         return 0
     except (LogPublicationError, OSError, ValueError) as exc:

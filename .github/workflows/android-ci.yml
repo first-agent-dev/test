@@ -59,6 +59,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
+      - name: Record run start time
+        id: run-start
+        run: echo "started_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
+
       - name: Test Android acceptance runner harness
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner
 
@@ -121,6 +125,8 @@ jobs:
         run: bash .github/scripts/ensure_android_sdk_packages.sh
 
       - name: Lint, build, and run exact JVM unit selectors
+        env:
+          GRADLE_DIAGNOSTICS_LOG: artifacts/jvm-gradle.log
         run: >-
           bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon
           :app:lintDebug :app:assembleDebug :app:testDebugUnitTest
@@ -137,16 +143,24 @@ jobs:
         if: always()
         run: python3 .github/scripts/summarize_jvm_test_results.py
 
-      - name: Upload JVM reports and debug APK
+      - name: Collect JVM run logs with the shared publisher
+        if: always()
+        id: collect-jvm-logs
+        env:
+          GITHUB_JOB_STATUS: ${{ job.status }}
+        run: |
+          if [[ "$GITHUB_JOB_STATUS" == "success" ]]; then exit_code=0; else exit_code=1; fi
+          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
+
+      - name: Upload JVM log bundle and debug APK
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-jvm-and-debug-${{ github.run_id }}
           path: |
-            app/build/reports/**
-            app/build/test-results/**
+            ${{ steps.collect-jvm-logs.outputs.bundle }}
             app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
 
   emulator-acceptance:
@@ -157,6 +171,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Record run start time
+        id: run-start
+        run: echo "started_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -219,6 +237,8 @@ jobs:
           ls -l /dev/kvm
 
       - name: Prebuild app and instrumentation APKs before emulator startup
+        env:
+          GRADLE_DIAGNOSTICS_LOG: artifacts/android-prebuild-gradle.log
         run: >-
           bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon
           :app:clean :app:assembleDebug :app:assembleDebugAndroidTest
@@ -267,29 +287,22 @@ jobs:
         if: always()
         run: python3 .github/scripts/summarize_android_test_results.py
 
-      - name: Upload emulator reports
+      - name: Collect Android acceptance logs with the shared publisher
+        if: always()
+        id: collect-android-logs
+        env:
+          GITHUB_JOB_STATUS: ${{ job.status }}
+        run: |
+          if [[ "$GITHUB_JOB_STATUS" == "success" ]]; then exit_code=0; else exit_code=1; fi
+          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
+
+      - name: Upload sanitized Android acceptance bundle
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-emulator-reports-${{ github.run_id }}
-          path: |
-            app/build/reports/**
-            app/build/outputs/androidTest-results/**
-            app/build/outputs/connected_android_test_additional_output/**
-            artifacts/emulator-runtime-diagnostics.txt
-            artifacts/avd-disk-normalization.txt
-            artifacts/runner-disk-diagnostics.txt
-            artifacts/emulator-startup-diagnostics.txt
-            artifacts/emulator-process.log
-            artifacts/instrumentation-logcat.txt
-            artifacts/window-focus-diagnostics.txt
-            artifacts/emulator-resource-pressure.txt
-            artifacts/vpn-http-fixture.log
-            artifacts/hev-smoke-mutations/**
-            artifacts/vpn-acceptance-mutations/**
-            artifacts/android-acceptance-gradle.log
-            artifacts/emulator-boot-failure.txt
-          if-no-files-found: warn
+          path: ${{ steps.collect-android-logs.outputs.bundle }}
+          if-no-files-found: error
           retention-days: 14
 
   q29-diagnostic:
@@ -300,6 +313,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Record run start time
+        id: run-start
+        run: echo "started_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -393,25 +410,20 @@ jobs:
           ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic
         run: python3 .github/scripts/summarize_android_test_results.py
 
-      - name: Upload diagnostic reports and pressure snapshot
+      - name: Collect Q29 diagnostic logs with the shared publisher
+        if: always()
+        id: collect-q29-logs
+        env:
+          GITHUB_JOB_STATUS: ${{ job.status }}
+        run: |
+          if [[ "$GITHUB_JOB_STATUS" == "success" ]]; then exit_code=0; else exit_code=1; fi
+          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
+
+      - name: Upload sanitized Q29 diagnostic bundle
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-q29-diagnostic-${{ github.run_id }}
-          path: |
-            app/build/reports/**
-            app/build/outputs/androidTest-results/**
-            app/build/outputs/connected_android_test_additional_output/**
-            artifacts/emulator-runtime-diagnostics.txt
-            artifacts/avd-disk-normalization.txt
-            artifacts/runner-disk-diagnostics.txt
-            artifacts/emulator-startup-diagnostics.txt
-            artifacts/emulator-process.log
-            artifacts/instrumentation-logcat.txt
-            artifacts/window-focus-diagnostics.txt
-            artifacts/emulator-resource-pressure.txt
-            artifacts/vpn-http-fixture.log
-            artifacts/android-acceptance-gradle.log
-            artifacts/emulator-boot-failure.txt
-          if-no-files-found: warn
+          path: ${{ steps.collect-q29-logs.outputs.bundle }}
+          if-no-files-found: error
           retention-days: 14

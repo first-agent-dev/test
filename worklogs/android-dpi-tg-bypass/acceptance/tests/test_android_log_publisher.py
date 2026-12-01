@@ -30,14 +30,22 @@ def git(cwd: Path, *args: str) -> str:
 
 
 class AndroidLogPublisherTest(unittest.TestCase):
-    def test_auto_publish_is_windows_local_only(self):
+    def test_auto_publish_is_local_platform_agnostic_and_nested_or_ci_is_suppressed(self):
         original_ci = os.environ.pop("CI", None)
         original_actions = os.environ.pop("GITHUB_ACTIONS", None)
+        original_managed = os.environ.pop("ANDROID_LOG_BUNDLE_MANAGED", None)
+        original_auto_publish = os.environ.pop("GRADLE_AUTO_LOG_PUBLISH", None)
         try:
             self.assertTrue(publisher.should_publish_local_logs(platform_name="nt"))
-            self.assertFalse(publisher.should_publish_local_logs(platform_name="posix"))
+            self.assertTrue(publisher.should_publish_local_logs(platform_name="posix"))
             self.assertFalse(publisher.should_publish_local_logs(platform_name="nt", disabled=True))
             os.environ["CI"] = "true"
+            self.assertFalse(publisher.should_publish_local_logs(platform_name="nt"))
+            os.environ.pop("CI", None)
+            os.environ["ANDROID_LOG_BUNDLE_MANAGED"] = "1"
+            self.assertFalse(publisher.should_publish_local_logs(platform_name="nt"))
+            os.environ.pop("ANDROID_LOG_BUNDLE_MANAGED", None)
+            os.environ["GRADLE_AUTO_LOG_PUBLISH"] = "0"
             self.assertFalse(publisher.should_publish_local_logs(platform_name="nt"))
         finally:
             if original_ci is not None:
@@ -48,6 +56,14 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 os.environ["GITHUB_ACTIONS"] = original_actions
             else:
                 os.environ.pop("GITHUB_ACTIONS", None)
+            if original_managed is not None:
+                os.environ["ANDROID_LOG_BUNDLE_MANAGED"] = original_managed
+            else:
+                os.environ.pop("ANDROID_LOG_BUNDLE_MANAGED", None)
+            if original_auto_publish is not None:
+                os.environ["GRADLE_AUTO_LOG_PUBLISH"] = original_auto_publish
+            else:
+                os.environ.pop("GRADLE_AUTO_LOG_PUBLISH", None)
 
     def test_fixture_marks_test_uid_probe_without_logging_probe_id(self):
         fixture_script = SCRIPT_DIR / "vpn_http_fixture.py"
@@ -123,7 +139,11 @@ class AndroidLogPublisherTest(unittest.TestCase):
             fixture.write_text(
                 'GET https://fixture.invalid/vpn-check?token=private HTTP/1.1\n'
                 'Authorization: Bearer very-secret\n'
-                'api_key=top-secret\n',
+                'api_key=top-secret\n'
+                'GITHUB_TOKEN=ghp-private-token\n'
+                'ANDROID_RELEASE_KEY_PASSWORD="signing-password"\n'
+                'refresh_token: refresh-private\n'
+                'json credentials: {"github_token": "json-private", "password":"json-password"}\n',
                 encoding="utf-8",
             )
             staged = checkout / "unrelated-source.txt"
@@ -135,7 +155,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 before=before,
                 started_at=datetime.now(timezone.utc),
                 test_exit_code=1,
-                command=["python", "run_vpn_acceptance_mutations.py"],
+                command=["python", "run_vpn_acceptance_mutations.py", "--password", "manifest-private"],
             )
 
             self.assertEqual(git(checkout, "rev-parse", "--abbrev-ref", "HEAD"), branch)
@@ -156,9 +176,19 @@ class AndroidLogPublisherTest(unittest.TestCase):
             self.assertNotIn("private", text)
             self.assertNotIn("very-secret", text)
             self.assertNotIn("top-secret", text)
+            self.assertNotIn("ghp-private-token", text)
+            self.assertNotIn("signing-password", text)
+            self.assertNotIn("refresh-private", text)
+            self.assertNotIn("json-private", text)
+            self.assertNotIn("json-password", text)
+            self.assertIn('"github_token": "[REDACTED]"', text)
+            self.assertIn('"password":"[REDACTED]"', text)
+            self.assertGreaterEqual(text.count("[REDACTED]"), 7)
             manifest = (checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8")
             self.assertIn('"result": "FAIL_OR_INTERRUPTED"', manifest)
             self.assertIn('"test_exit_code": 1', manifest)
+            self.assertNotIn("manifest-private", manifest)
+            self.assertIn('"--password",\n    "[REDACTED]"', manifest)
 
     def _advance_remote_source(self, temporary: Path, remote: Path, branch: str) -> str:
         writer = temporary / "remote-writer"
@@ -255,6 +285,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
             (checkout / "docs.md").write_text("staged documentation edit\n", encoding="utf-8")
             git(checkout, "add", "docs.md")
             before = publisher.snapshot_log_inputs(checkout)
+            source_provenance = publisher.snapshot_source_provenance(checkout)
             output = checkout / "artifacts" / "suite" / "result.xml"
             output.parent.mkdir(parents=True)
             output.write_text("<testsuite tests=\"1\" failures=\"0\"/>\n", encoding="utf-8")
@@ -265,7 +296,16 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 started_at=datetime.now(timezone.utc),
                 test_exit_code=0,
                 command=["gradlew", ":app:testDebugUnitTest"],
+                source_provenance=source_provenance,
             )
+
+            manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
+            provenance = manifest["source_provenance"]
+            self.assertEqual(provenance["source_commit"], original_head)
+            self.assertEqual(provenance["source_branch"], branch)
+            self.assertFalse(provenance["source_tree_clean"])
+            self.assertRegex(provenance["tracked_diff_sha256"], r"^[0-9a-f]{64}$")
+            self.assertRegex(provenance["source_tree_fingerprint_sha256"], r"^[0-9a-f]{64}$")
 
             self.assertEqual(git(checkout, "rev-parse", "HEAD"), original_head)
             self.assertEqual((checkout / "README.md").read_text(encoding="utf-8"), "local uncommitted documentation edit\n")
@@ -591,7 +631,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
             remote_head_before = git(remote, "rev-parse", f"refs/heads/{branch}")
 
             with patch.object(publisher, "MAX_FILE_BYTES", 4):
-                with self.assertRaisesRegex(publisher.LogPublicationError, "Refusing to push incomplete"):
+                with self.assertRaisesRegex(publisher.LogPublicationError, "Refusing to publish incomplete"):
                     publisher.publish_run_logs(
                         root=checkout,
                         before=before,

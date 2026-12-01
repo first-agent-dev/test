@@ -1,6 +1,8 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.content.Context
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
@@ -30,11 +32,27 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DpiProxyAcceptanceTest {
+    @get:Rule
+    val serviceCleanup = AcceptanceServiceCleanupRule { description ->
+        if (description.methodName in setOf(
+                "startProxyAndCompleteRealSocksRequest",
+                "startProxyWithImportedPresetAndCompleteRealSocksRequest",
+            )
+        ) {
+            AcceptanceServiceCleanup.stopOwners(
+                ApplicationProvider.getApplicationContext<Context>(),
+                stopVpnOwner = false,
+                stopProxyOwner = true,
+            )
+        }
+    }
+
     @Test
     fun startProxyAndCompleteRealSocksRequest() {
         HttpFixture().use { fixture ->
@@ -121,21 +139,8 @@ class DpiProxyAcceptanceTest {
         return false
     }
 
-    private fun awaitPortClosed(host: String, port: Int): Boolean {
-        val deadline = System.nanoTime() + 3_000_000_000L
-        while (System.nanoTime() < deadline) {
-            val socket = Socket()
-            try {
-                socket.connect(InetSocketAddress(host, port), 150)
-                Thread.sleep(50)
-            } catch (_: IOException) {
-                return true
-            } finally {
-                runCatching { socket.close() }
-            }
-        }
-        return false
-    }
+    private fun awaitPortClosed(host: String, port: Int): Boolean =
+        AcceptanceServiceCleanup.awaitPortClosed(host, port, timeoutMs = 3_000L)
 }
 
 private class HttpFixture : Closeable {

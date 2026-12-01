@@ -263,7 +263,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gradle", nargs="+", help="Optional explicit Gradle command; defaults to the repository wrapper")
     parser.add_argument("--adb", default=os.environ.get("ANDROID_ADB", "adb"))
-    args = parser.parse_args(argv)
+    invocation_args = list(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(invocation_args)
+    import publish_android_test_logs
+
+    logged_status = publish_android_test_logs.run_under_local_log_bundle(
+        [sys.executable, str(Path(__file__).resolve()), *invocation_args],
+        root=ROOT,
+    )
+    if logged_status is not None:
+        return logged_status
     try:
         run_mutations(ROOT, args.gradle or _gradle_command(ROOT), args.adb)
     except (MutationError, OSError, subprocess.SubprocessError) as exc:

@@ -196,6 +196,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                                 "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}",
                                 "JAVA_HOME": str(fake_java_home),
                                 "GRADLE_AUTO_LOG_PUBLISH": "0",
+                                "ANDROID_LOG_BUNDLE_MANAGED": "1",
                                 "ANDROID_SERIAL": "emulator-5554",
                                 "ANDROID_ACCEPTANCE_PROFILE": profile,
                                 "FAKE_ADB_PID_FILE": str(local_pid_file),

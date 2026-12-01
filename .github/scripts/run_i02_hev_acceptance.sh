@@ -19,6 +19,9 @@ if [[ -z "$gate_python" ]]; then
     exit 2
 fi
 readonly gate_python
+if [[ "${ANDROID_LOG_BUNDLE_MANAGED:-}" != "1" ]]; then
+    exec "$gate_python" .github/scripts/run_test_with_logs.py -- bash "$0" "$@"
+fi
 readonly adb_executable="${ANDROID_ADB:-adb}"
 readonly sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [[ -z "$sdk_root" || ! -d "$sdk_root" ]]; then

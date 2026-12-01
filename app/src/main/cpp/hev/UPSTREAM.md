@@ -20,9 +20,12 @@ vendored source tree.
 with upstream `src/hev-jni.c` deliberately excluded. That JNI wrapper binds to
 `hev.htproxy.TProxyService` and its running flag only means that a worker thread
 was created; it is not an app-owned API or a truthful tunnel-readiness signal.
-The app-owned JNI shim in `../hev_jni.c` currently exposes only the immutable
-revision marker and upstream statistics API. It does not start the adapter or
-claim readiness. No upstream source logic was edited for this build integration.
+The app-owned JNI shim in `../hev_jni.c` exposes the immutable revision marker,
+upstream statistics API, and a blocking run/stop seam over the Android-owned TUN
+file descriptor. Its initialization callback is sent only after configuration,
+task-system, lwIP, and tunnel initialization succeed; service-level `READY`
+additionally waits for that callback and lifecycle persistence. No upstream source
+logic was edited for this build integration.
 
 The pin documents source provenance; the API 37 CI build and instrumentation
 smoke test are the verification gates for the app's compiled/packaged library.
