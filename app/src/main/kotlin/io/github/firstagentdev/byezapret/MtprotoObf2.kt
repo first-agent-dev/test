@@ -43,6 +43,12 @@ data class Obf2Session(
     val serverToClientEncryptor: Obf2StreamCipher,
 )
 
+data class Obf2OutboundInit(
+    val wireInit: ByteArray,
+    val upstreamEncryptor: Obf2StreamCipher,
+    val upstreamDecryptor: Obf2StreamCipher,
+)
+
 sealed interface Obf2HandshakeResult {
     data class Accepted(val session: Obf2Session) : Obf2HandshakeResult
     data class Rejected(val reason: String) : Obf2HandshakeResult
@@ -138,6 +144,85 @@ object MtprotoObf2 {
 
         val clientDecryptCipher = createAesCtrCipher(decryptKey, decryptIv)
         return wireInit to (Obf2StreamCipher(clientEncryptCipher) to Obf2StreamCipher(clientDecryptCipher))
+    }
+
+    /**
+     * Builds a 64-byte plain MTProto obf2 init frame (no proxy secret; key = init[8..40])
+     * required by official Telegram DC endpoints (wss://kws*.web.telegram.org/apiws and DC:443).
+     */
+    fun buildPlainUpstreamInit(
+        protocolTag: MtprotoProtocolTag,
+        dcIdx: Int,
+        seed56: ByteArray = generateSafeSeed56(),
+    ): Obf2OutboundInit {
+        require(seed56.size == PROTO_TAG_OFFSET) { "seed56 must be $PROTO_TAG_OFFSET bytes" }
+        require(dcIdx != 0) { "dcIdx must be non-zero" }
+
+        val plainInit = ByteArray(INIT_SIZE)
+        System.arraycopy(seed56, 0, plainInit, 0, PROTO_TAG_OFFSET)
+        System.arraycopy(protocolTag.bytes, 0, plainInit, PROTO_TAG_OFFSET, 4)
+        plainInit[DC_IDX_OFFSET] = (dcIdx and 0xFF).toByte()
+        plainInit[DC_IDX_OFFSET + 1] = ((dcIdx shr 8) and 0xFF).toByte()
+
+        val encryptKey = plainInit.copyOfRange(KEY_OFFSET, KEY_OFFSET + KEY_LENGTH)
+        val encryptIv = plainInit.copyOfRange(IV_OFFSET, IV_OFFSET + IV_LENGTH)
+
+        val reversed = plainInit.copyOfRange(KEY_OFFSET, KEY_OFFSET + REV_LENGTH).reversedArray()
+        val decryptKey = reversed.copyOfRange(0, KEY_LENGTH)
+        val decryptIv = reversed.copyOfRange(KEY_LENGTH, KEY_LENGTH + IV_LENGTH)
+
+        val upstreamEncryptCipher = createAesCtrCipher(encryptKey, encryptIv)
+        val encryptedFull = upstreamEncryptCipher.update(plainInit) ?: ByteArray(INIT_SIZE)
+
+        val wireInit = ByteArray(INIT_SIZE)
+        System.arraycopy(plainInit, 0, wireInit, 0, PROTO_TAG_OFFSET)
+        System.arraycopy(encryptedFull, PROTO_TAG_OFFSET, wireInit, PROTO_TAG_OFFSET, INIT_SIZE - PROTO_TAG_OFFSET)
+
+        val upstreamDecryptCipher = createAesCtrCipher(decryptKey, decryptIv)
+        return Obf2OutboundInit(
+            wireInit = wireInit,
+            upstreamEncryptor = Obf2StreamCipher(upstreamEncryptCipher),
+            upstreamDecryptor = Obf2StreamCipher(upstreamDecryptCipher),
+        )
+    }
+
+    /**
+     * Parses a 64-byte plain MTProto obf2 init frame (no proxy secret) — mirrors Telegram DC server side.
+     */
+    fun parsePlainUpstreamInit(init: ByteArray): Obf2HandshakeResult {
+        if (init.size != INIT_SIZE) {
+            return Obf2HandshakeResult.Rejected("Handshake must be exactly $INIT_SIZE bytes")
+        }
+        val decryptKey = init.copyOfRange(KEY_OFFSET, KEY_OFFSET + KEY_LENGTH)
+        val decryptIv = init.copyOfRange(IV_OFFSET, IV_OFFSET + IV_LENGTH)
+
+        val reversed = init.copyOfRange(KEY_OFFSET, KEY_OFFSET + REV_LENGTH).reversedArray()
+        val encryptKey = reversed.copyOfRange(0, KEY_LENGTH)
+        val encryptIv = reversed.copyOfRange(KEY_LENGTH, KEY_LENGTH + IV_LENGTH)
+
+        val decryptCipher = createAesCtrCipher(decryptKey, decryptIv)
+        val decryptedInit = decryptCipher.update(init) ?: ByteArray(0)
+        if (decryptedInit.size != INIT_SIZE) {
+            return Obf2HandshakeResult.Rejected("Unexpected AES-CTR output length")
+        }
+        val protocolTag = MtprotoProtocolTag.fromSlice(decryptedInit, PROTO_TAG_OFFSET)
+            ?: return Obf2HandshakeResult.Rejected("Unsupported MTProto protocol tag")
+        val low = decryptedInit[DC_IDX_OFFSET].toInt() and 0xFF
+        val high = decryptedInit[DC_IDX_OFFSET + 1].toInt()
+        val dcIdx = (high shl 8) or low
+        if (dcIdx == 0) {
+            return Obf2HandshakeResult.Rejected("Invalid DC index 0")
+        }
+        val encryptCipher = createAesCtrCipher(encryptKey, encryptIv)
+        return Obf2HandshakeResult.Accepted(
+            Obf2Session(
+                protocolTag = protocolTag,
+                dcIdx = dcIdx,
+                isMediaDc = dcIdx < 0,
+                clientToServerDecryptor = Obf2StreamCipher(decryptCipher),
+                serverToClientEncryptor = Obf2StreamCipher(encryptCipher),
+            ),
+        )
     }
 
     fun isForbiddenSeedPrefix(seed56: ByteArray): Boolean {

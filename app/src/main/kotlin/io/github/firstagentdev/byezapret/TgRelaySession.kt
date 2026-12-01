@@ -121,6 +121,13 @@ class TgRelaySession(
             val upstream = (connectResult as TgConnectResult.Connected).connection
             transportKind = upstream.kind
 
+            // Re-encrypt outbound stream with plain MTProto obf2 (no proxy secret) for Telegram DC (P1).
+            val outboundObf2 = MtprotoObf2.buildPlainUpstreamInit(
+                protocolTag = obf2.protocolTag,
+                dcIdx = obf2.dcIdx,
+            )
+            upstream.send(outboundObf2.wireInit)
+
             val tornDown = AtomicBoolean(false)
             fun tearDownBoth() {
                 if (tornDown.compareAndSet(false, true)) {
@@ -140,10 +147,11 @@ class TgRelaySession(
                 var total = 0L
                 try {
                     while (!tornDown.get()) {
-                        val plainChunk = upstream.receive() ?: break
-                        if (plainChunk.isEmpty()) continue
-                        val encrypted = obf2.serverToClientEncryptor.update(plainChunk)
-                        clientOut.write(encrypted)
+                        val upstreamWireChunk = upstream.receive() ?: break
+                        if (upstreamWireChunk.isEmpty()) continue
+                        val plainChunk = outboundObf2.upstreamDecryptor.update(upstreamWireChunk)
+                        val clientWireChunk = obf2.serverToClientEncryptor.update(plainChunk)
+                        clientOut.write(clientWireChunk)
                         clientOut.flush()
                         total += plainChunk.size
                     }
@@ -161,10 +169,11 @@ class TgRelaySession(
                 while (!tornDown.get()) {
                     val read = clientIn.read(buf)
                     if (read <= 0) break
-                    val decrypted = obf2.clientToServerDecryptor.update(buf, 0, read)
-                    if (decrypted.isNotEmpty()) {
-                        upstream.send(decrypted)
-                        c2uBytes += decrypted.size
+                    val plainChunk = obf2.clientToServerDecryptor.update(buf, 0, read)
+                    if (plainChunk.isNotEmpty()) {
+                        val upstreamWireChunk = outboundObf2.upstreamEncryptor.update(plainChunk)
+                        upstream.send(upstreamWireChunk)
+                        c2uBytes += plainChunk.size
                     }
                 }
             } catch (_: IOException) {
@@ -174,7 +183,10 @@ class TgRelaySession(
             }
 
             u2cBytes = try {
-                u2cFuture.get()
+                u2cFuture.get(2, java.util.concurrent.TimeUnit.SECONDS)
+            } catch (_: java.util.concurrent.TimeoutException) {
+                u2cFuture.cancel(true)
+                0L
             } catch (_: Exception) {
                 0L
             }

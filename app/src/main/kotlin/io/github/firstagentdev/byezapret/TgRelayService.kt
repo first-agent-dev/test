@@ -37,6 +37,7 @@ class TgRelayService : Service() {
         Thread(runnable, "tg-relay-session").apply { isDaemon = true }
     }
     private val startingOrRunning = AtomicBoolean(false)
+    private val activeClientSockets = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var transportResources: TgTransportResources? = null
     @Volatile private var activeConfig: TgRelayConfig? = null
@@ -159,15 +160,20 @@ class TgRelayService : Service() {
             try {
                 while (!stopRequested && startingOrRunning.get() && !socket.isClosed) {
                     val client = socket.accept()
+                    activeClientSockets.add(client)
                     sessionExecutor.execute {
-                        val summary = relaySession.handle(client)
-                        if (summary.error != null) {
-                            val safe = TgLogCensor.censor(
-                                summary.error,
-                                secrets = listOf(config.secretHex),
-                                sensitiveDomains = config.cfDomains,
-                            )
-                            Log.w(TAG, "TG session ended (dc=${summary.dcIdx}): $safe")
+                        try {
+                            val summary = relaySession.handle(client)
+                            if (summary.error != null) {
+                                val safe = TgLogCensor.censor(
+                                    summary.error,
+                                    secrets = listOf(config.secretHex),
+                                    sensitiveDomains = config.cfDomains,
+                                )
+                                Log.w(TAG, "TG session ended (dc=${summary.dcIdx}): $safe")
+                            }
+                        } finally {
+                            activeClientSockets.remove(client)
                         }
                     }
                 }
@@ -193,6 +199,16 @@ class TgRelayService : Service() {
         }
     }
 
+    private fun closeActiveClients() {
+        for (client in activeClientSockets.toList()) {
+            try {
+                client.close()
+            } catch (_: IOException) {
+            }
+        }
+        activeClientSockets.clear()
+    }
+
     private fun stopRelay(startId: Int, generation: Int) {
         stopRequested = true
         activeGeneration = generation
@@ -203,6 +219,9 @@ class TgRelayService : Service() {
         } catch (_: IOException) {
         }
         serverSocket = null
+        closeActiveClients()
+        transportResources?.close()
+        transportResources = null
         sendResult(RESULT_STOPPED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, null, generation)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
@@ -223,6 +242,7 @@ class TgRelayService : Service() {
         } catch (_: IOException) {
         }
         serverSocket = null
+        closeActiveClients()
         transportResources?.close()
         transportResources = null
         acceptExecutor.shutdownNow()
@@ -311,12 +331,28 @@ class TgRelayService : Service() {
         }
 
         fun stop(context: Context, receiver: ResultReceiver, generation: Int) {
+            if (!isActive) {
+                val bundle = Bundle().apply {
+                    putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
+                    putInt(EXTRA_GENERATION, generation)
+                }
+                receiver.send(RESULT_STOPPED, bundle)
+                return
+            }
             val intent = Intent(context, TgRelayService::class.java).apply {
                 action = ACTION_STOP
                 putExtra(EXTRA_RECEIVER, receiver)
                 putExtra(EXTRA_GENERATION, generation)
             }
-            context.startService(intent)
+            try {
+                context.startService(intent)
+            } catch (_: IllegalStateException) {
+                val bundle = Bundle().apply {
+                    putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
+                    putInt(EXTRA_GENERATION, generation)
+                }
+                receiver.send(RESULT_STOPPED, bundle)
+            }
         }
     }
 }

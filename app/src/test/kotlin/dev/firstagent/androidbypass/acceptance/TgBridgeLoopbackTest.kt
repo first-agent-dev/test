@@ -34,7 +34,7 @@ class TgBridgeLoopbackTest {
             bind(InetSocketAddress("127.0.0.1", 0))
         }
 
-        // Fake upstream echo connection (simulates WS/CF-H2/TCP backend)
+        // Fake Telegram DC upstream: parses plain 64-byte obf2 init, decrypts payload, and re-encrypts echo.
         val upstreamClosed = AtomicBoolean(false)
         val echoQueue = LinkedBlockingQueue<ByteArray>()
         val eof = ByteArray(0)
@@ -42,11 +42,24 @@ class TgBridgeLoopbackTest {
             assertEquals(2, dcIdx)
             object : TgUpstreamConnection {
                 override val kind: TgTransportKind = TgTransportKind.DIRECT_WS
-                override val label: String = "fake-ws:dc$dcIdx"
+                override val label: String = "fake-tg-dc:dc$dcIdx"
+                private var dcSession: io.github.firstagentdev.byezapret.Obf2Session? = null
 
                 override fun send(data: ByteArray) {
                     if (upstreamClosed.get()) throw IOException("closed")
-                    echoQueue.offer(data)
+                    val current = dcSession
+                    if (current == null) {
+                        val parsed = MtprotoObf2.parsePlainUpstreamInit(data)
+                        assertTrue("Relay must send valid plain obf2 init to Telegram DC", parsed is io.github.firstagentdev.byezapret.Obf2HandshakeResult.Accepted)
+                        val session = (parsed as io.github.firstagentdev.byezapret.Obf2HandshakeResult.Accepted).session
+                        assertEquals(2, session.dcIdx)
+                        assertEquals(MtprotoProtocolTag.PADDED_INTERMEDIATE, session.protocolTag)
+                        dcSession = session
+                    } else {
+                        val plain = current.clientToServerDecryptor.update(data)
+                        val reEncrypted = current.serverToClientEncryptor.update(plain)
+                        echoQueue.offer(reEncrypted)
+                    }
                 }
 
                 override fun receive(): ByteArray? {
