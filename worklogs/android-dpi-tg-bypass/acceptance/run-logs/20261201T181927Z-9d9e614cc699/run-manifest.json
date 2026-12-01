@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T18:15:24.045464+00:00",
+  "finished_at_utc": "2026-12-01T18:19:28.505910+00:00",
+  "source_commit": "9d9e614cc699",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T18:15:25.208801+00:00",
+    "source_commit": "9d9e614cc699d77bd1bfc09d876a7b6c32c97756",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "70508c22ec3478d5569362c42fe8b0d6a8b3d55e9a7b6a0723daec5b08d14c8e"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    "testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest",
+    "lintDebug",
+    "assembleDebug"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261201T181524-3048.log",
+      "size_bytes": 1459,
+      "sha256": "57dc8b98d8295f7d6de85d4e7123bfaeea5feeed1548e76f94e5c238b3a0738c"
+    }
+  ],
+  "omitted": []
+}
