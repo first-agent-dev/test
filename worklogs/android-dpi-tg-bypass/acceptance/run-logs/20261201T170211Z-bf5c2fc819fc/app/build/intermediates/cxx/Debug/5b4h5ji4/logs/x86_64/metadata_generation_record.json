@@ -1,0 +1,57 @@
+[
+{
+  "message": "Start JSON generation. Platform version: 29 min SDK version: x86_64",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "rebuilding JSON D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\x86_64\\android_gradle_build.json due to:",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "- a file changed",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "  - D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt (LAST_MODIFIED_CHANGED)",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "keeping json folder \u0027D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\x86_64\u0027 but regenerating project",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "executing cmake @echo off\n\"D:\\\\Android\\\\Sdk\\\\cmake\\\\3.22.1\\\\bin\\\\cmake.exe\" ^\n  \"-HD:\\\\Github\\\\test\\\\app\\\\src\\\\main\\\\cpp\" ^\n  \"-DCMAKE_SYSTEM_NAME\u003dAndroid\" ^\n  \"-DCMAKE_EXPORT_COMPILE_COMMANDS\u003dON\" ^\n  \"-DCMAKE_SYSTEM_VERSION\u003d29\" ^\n  \"-DANDROID_PLATFORM\u003dandroid-29\" ^\n  \"-DANDROID_ABI\u003dx86_64\" ^\n  \"-DCMAKE_ANDROID_ARCH_ABI\u003dx86_64\" ^\n  \"-DANDROID_NDK\u003dD:\\\\Android\\\\Sdk\\\\ndk\\\\27.2.12479018\" ^\n  \"-DCMAKE_ANDROID_NDK\u003dD:\\\\Android\\\\Sdk\\\\ndk\\\\27.2.12479018\" ^\n  \"-DCMAKE_TOOLCHAIN_FILE\u003dD:\\\\Android\\\\Sdk\\\\ndk\\\\27.2.12479018\\\\build\\\\cmake\\\\android.toolchain.cmake\" ^\n  \"-DCMAKE_MAKE_PROGRAM\u003dD:\\\\Android\\\\Sdk\\\\cmake\\\\3.22.1\\\\bin\\\\ninja.exe\" ^\n  \"-DCMAKE_LIBRARY_OUTPUT_DIRECTORY\u003dD:\\\\Github\\\\test\\\\app\\\\build\\\\intermediates\\\\cxx\\\\Debug\\\\5b4h5ji4\\\\obj\\\\x86_64\" ^\n  \"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY\u003dD:\\\\Github\\\\test\\\\app\\\\build\\\\intermediates\\\\cxx\\\\Debug\\\\5b4h5ji4\\\\obj\\\\x86_64\" ^\n  \"-DCMAKE_BUILD_TYPE\u003dDebug\" ^\n  \"-BD:\\\\Github\\\\test\\\\app\\\\.cxx\\\\Debug\\\\5b4h5ji4\\\\x86_64\" ^\n  -GNinja\n",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "@echo off\n\"D:\\\\Android\\\\Sdk\\\\cmake\\\\3.22.1\\\\bin\\\\cmake.exe\" ^\n  \"-HD:\\\\Github\\\\test\\\\app\\\\src\\\\main\\\\cpp\" ^\n  \"-DCMAKE_SYSTEM_NAME\u003dAndroid\" ^\n  \"-DCMAKE_EXPORT_COMPILE_COMMANDS\u003dON\" ^\n  \"-DCMAKE_SYSTEM_VERSION\u003d29\" ^\n  \"-DANDROID_PLATFORM\u003dandroid-29\" ^\n  \"-DANDROID_ABI\u003dx86_64\" ^\n  \"-DCMAKE_ANDROID_ARCH_ABI\u003dx86_64\" ^\n  \"-DANDROID_NDK\u003dD:\\\\Android\\\\Sdk\\\\ndk\\\\27.2.12479018\" ^\n  \"-DCMAKE_ANDROID_NDK\u003dD:\\\\Android\\\\Sdk\\\\ndk\\\\27.2.12479018\" ^\n  \"-DCMAKE_TOOLCHAIN_FILE\u003dD:\\\\Android\\\\Sdk\\\\ndk\\\\27.2.12479018\\\\build\\\\cmake\\\\android.toolchain.cmake\" ^\n  \"-DCMAKE_MAKE_PROGRAM\u003dD:\\\\Android\\\\Sdk\\\\cmake\\\\3.22.1\\\\bin\\\\ninja.exe\" ^\n  \"-DCMAKE_LIBRARY_OUTPUT_DIRECTORY\u003dD:\\\\Github\\\\test\\\\app\\\\build\\\\intermediates\\\\cxx\\\\Debug\\\\5b4h5ji4\\\\obj\\\\x86_64\" ^\n  \"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY\u003dD:\\\\Github\\\\test\\\\app\\\\build\\\\intermediates\\\\cxx\\\\Debug\\\\5b4h5ji4\\\\obj\\\\x86_64\" ^\n  \"-DCMAKE_BUILD_TYPE\u003dDebug\" ^\n  \"-BD:\\\\Github\\\\test\\\\app\\\\.cxx\\\\Debug\\\\5b4h5ji4\\\\x86_64\" ^\n  -GNinja\n",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "Received process result: 0",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "Exiting generation of D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\x86_64\\compile_commands.json.bin normally",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "done executing cmake",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "JSON generation completed without problems",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+}
+]
