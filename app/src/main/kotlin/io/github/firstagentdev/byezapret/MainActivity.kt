@@ -23,6 +23,8 @@ import org.json.JSONArray
 
 /** Main screen; every Proxy start is validated and owned by the isolated ByeDPI service. */
 class MainActivity : Activity() {
+    private val controller: DpiController = DpiControllerHolder.controller
+    private val controllerListener: (DpiUiState) -> Unit = { state -> renderControllerState(state) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private val validationExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "byedpi-start-validation").apply { isDaemon = true }
@@ -223,11 +225,19 @@ class MainActivity : Activity() {
         loadLastGoodConfiguration()
         loadTimingSettings()
         refreshCandidateActionEnabled()
+        controller.attachListener(controllerListener)
         if (VpnModeService.isActive) {
             vpnStartRequested = true
+            controller.onVpnStatusUpdate(VpnUiPhase.RUNNING)
             findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_running)
         }
         recoverInterruptedCandidateIfNeeded()
+    }
+
+    private fun renderControllerState(state: DpiUiState) {
+        if (state.activeStrategyLabel.isNotBlank()) {
+            findViewById<TextView>(R.id.active_strategy_label).text = state.activeStrategyLabel
+        }
     }
 
     private fun showSettings() {
@@ -278,11 +288,22 @@ class MainActivity : Activity() {
             is PresetLoadResult.Valid -> {
                 activeArguments = loaded.preset.canonicalArgv
                 activeArgumentsValidated = true
+                controller.onPresetLoaded(
+                    label = loaded.preset.label,
+                    arguments = loaded.preset.canonicalArgv,
+                    validated = true,
+                )
                 findViewById<TextView>(R.id.active_strategy_label).text = loaded.preset.label
             }
             is PresetLoadResult.Invalidated -> {
                 activeArguments = ByedpiEngineClient.neutralDefaultArguments()
                 activeArgumentsValidated = false
+                controller.onPresetLoaded(
+                    label = getString(R.string.active_strategy_default),
+                    arguments = activeArguments,
+                    validated = false,
+                    warning = loaded.reason,
+                )
                 findViewById<TextView>(R.id.active_strategy_label).setText(R.string.active_strategy_default)
                 findViewById<TextView>(R.id.validation_error).text = loaded.reason
             }
@@ -1161,6 +1182,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        controller.detachListener(controllerListener)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             (backInvokedCallback as? OnBackInvokedCallback)?.let { callback ->
                 onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
