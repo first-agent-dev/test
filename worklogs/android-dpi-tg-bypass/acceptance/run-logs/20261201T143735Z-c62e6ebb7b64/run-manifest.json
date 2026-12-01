@@ -1,0 +1,135 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T14:37:30.514980+00:00",
+  "finished_at_utc": "2026-12-01T14:37:36.013693+00:00",
+  "source_commit": "c62e6ebb7b64",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T14:37:31.110331+00:00",
+    "source_commit": "c62e6ebb7b6494f23b7d2e6eed8a667d13e4937c",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "771a30d472392533294991bdd713103c6711a8ebbf5b67157eb7b376e6054bf3"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "C:\\Users\\r.kolomeichuk.ao\\Documents\\GitHub\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:assembleDebug"
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.5",
+  "android_serial": "00151157P001599",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_command_targets.bat",
+      "size_bytes": 237,
+      "sha256": "92df2fae9442c880c33e5f58c348734ebc5e994b8cddd19bb67b6dd2a975d6ca"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_model.json",
+      "size_bytes": 9408,
+      "sha256": "c12e7e5763d9da3ce24f12125d974d248213fd89e3d5373a9fc322bd8c36ef1f"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_stderr_targets.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_stdout_targets.txt",
+      "size_bytes": 303,
+      "sha256": "6faf606bb4283750b67f15059a7effbe2190bf2184e47033e45227d1e8de8c47"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/configure_command.bat",
+      "size_bytes": 1308,
+      "sha256": "88817d4b95c877c90b7de2c0e4cc321e4d70be12ea6fa1dec051fb5857af4312"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/configure_stderr.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/configure_stdout.txt",
+      "size_bytes": 158,
+      "sha256": "4c99d2389d4f6b593fdc4f2ff3e598b51eeb83239b1f16c312718be7158e5aab"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/generate_cxx_metadata_786_timing.txt",
+      "size_bytes": 259,
+      "sha256": "14bb8a107278a9534e0fd69e35fc15be7fa403a58402b970496e4dbc28b80140"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/metadata_generation_record.json",
+      "size_bytes": 5614,
+      "sha256": "7a5040c400d4c6424754f4100f489487d80b6a5b8b2a2a39f607e5015c856bb5"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_command_targets.bat",
+      "size_bytes": 234,
+      "sha256": "c9bc7b06cbdf86948adb445c4cdd7eb6b2bc5ec284d874b56f83300bd4343e31"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_model.json",
+      "size_bytes": 9377,
+      "sha256": "600c07e3582d9a028cb358de5335514c7566bc18a54f259c7f3e05450954d083"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_stderr_targets.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_stdout_targets.txt",
+      "size_bytes": 297,
+      "sha256": "f4009e6824347f78599d80738f98905231dc808bef6c4b5098858891f488dce6"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/configure_command.bat",
+      "size_bytes": 1293,
+      "sha256": "9a0d6f267d665941007e6588d4815140cbe4a3a0708e1dccbc6c4e9b85dcd004"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/configure_stderr.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/configure_stdout.txt",
+      "size_bytes": 155,
+      "sha256": "bd6fb27b368cefe8016e975d94ec031ec924ae588994f9ece8620607fddb87e2"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/generate_cxx_metadata_786_timing.txt",
+      "size_bytes": 225,
+      "sha256": "65d1a0650461be111af0a0f15377f182791233bb2f349579b0cbad05909c6721"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/metadata_generation_record.json",
+      "size_bytes": 5539,
+      "sha256": "2a50beee5ca28b9f2ce57c6f3788882b07d05708988977adcaa570e55fdd5576"
+    },
+    {
+      "path": "app/build/intermediates/merged_native_libs_blame/debug/mergeDebugNativeLibs/native-libs-blame-debug-report.txt",
+      "size_bytes": 160,
+      "sha256": "2f0712e240b3d2e816aa2e0b7fe729780d81f8cb5a62864e8a30962f5ef94c3b"
+    },
+    {
+      "path": "artifacts/gradle-console/20261201T143730-8696.log",
+      "size_bytes": 2341,
+      "sha256": "89c8666d6dd939357e449227dfae3f55a42cf78d5d8dd75ebc9b8d8f4600f5d8"
+    }
+  ],
+  "omitted": []
+}
