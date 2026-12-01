@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T09:34:25.584199+00:00",
+  "finished_at_utc": "2026-12-01T09:35:26.204214+00:00",
+  "source_commit": "4ffa1d50ef21",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T09:34:29.065886+00:00",
+    "source_commit": "4ffa1d50ef216d0b5a54c44b6cf82e1e6a19b006",
+    "source_branch": "arena/9e712e7e-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "fb3f6cf204bc054c6b06d23668bfff7bff88db2cf64b1141db2ffdc693f3a05e"
+  },
+  "branch": "arena/9e712e7e-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "C:\\Users\\r.kolomeichuk.ao\\Documents\\GitHub\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:compileDebugKotlin",
+    ":app:compileDebugAndroidTestKotlin"
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261201T093425-10824.log",
+      "size_bytes": 3280,
+      "sha256": "3c324cdb03d5dfbc2ecb4aa4f653eb89b47dfe139d932e31fc547d3b27b6b92c"
+    }
+  ],
+  "omitted": []
+}

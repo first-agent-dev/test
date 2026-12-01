@@ -1,0 +1,56 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:mergeDebugAndroidTestManifest UP-TO-DATE
+> Task :app:processDebugAndroidTestManifest UP-TO-DATE
+> Task :app:generateDebugAndroidTestBuildConfig UP-TO-DATE
+> Task :app:generateDebugAndroidTestResources UP-TO-DATE
+> Task :app:packageDebugAndroidTestResources UP-TO-DATE
+> Task :app:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :app:parseDebugAndroidTestLocalResources UP-TO-DATE
+> Task :app:generateDebugAndroidTestRFile UP-TO-DATE
+
+> Task :app:compileDebugKotlin
+w: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:774:29 'val allNetworks: Array<(out) Network!>' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+
+> Task :app:compileDebugAndroidTestKotlin FAILED
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiNativeLifecycleAcceptanceTest.kt:45:9 'public' property exposes its 'internal' type 'AcceptanceServiceCleanupRule'.
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiProxyAcceptanceTest.kt:42:9 'public' property exposes its 'internal' type 'AcceptanceServiceCleanupRule'.
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiVpnAcceptanceTest.kt:66:9 'public' property exposes its 'internal' type 'AcceptanceServiceCleanupRule'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugAndroidTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 55s
+29 actionable tasks: 3 executed, 26 up-to-date
