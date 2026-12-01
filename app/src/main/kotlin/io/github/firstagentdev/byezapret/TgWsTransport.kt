@@ -50,13 +50,16 @@ class TgWsTransport(
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
         val absDc = validateTelegramDc(dcIdx)
+        val isMedia = dcIdx < 0
         val url = if (domain.isNullOrBlank()) {
-            "wss://kws$absDc.web.telegram.org/apiws"
+            val hostPrefix = if (isMedia) "kws$absDc-1" else "kws$absDc"
+            "wss://$hostPrefix.web.telegram.org/apiws"
         } else {
-            "wss://$domain/apiws?dc=$absDc"
+            val mediaParam = if (isMedia) "&media=1" else ""
+            "wss://$domain/apiws?dc=$absDc$mediaParam"
         }
         val kind = if (domain.isNullOrBlank()) TgTransportKind.DIRECT_WS else TgTransportKind.CF_WS
-        val label = if (domain.isNullOrBlank()) "ws:dc$absDc" else "cf-ws:dc$absDc"
+        val label = if (domain.isNullOrBlank()) "ws:dc$dcIdx" else "cf-ws:dc$dcIdx"
 
         val openLatch = CountDownLatch(1)
         val openError = AtomicReference<Throwable?>(null)
@@ -66,7 +69,9 @@ class TgWsTransport(
 
         val request = Request.Builder()
             .url(url)
+            .header("Origin", "https://web.telegram.org")
             .header("Sec-WebSocket-Protocol", "binary")
+            .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36")
             .build()
 
         val ws = client.newWebSocket(

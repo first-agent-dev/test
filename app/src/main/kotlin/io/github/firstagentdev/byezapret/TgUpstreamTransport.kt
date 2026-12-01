@@ -113,8 +113,12 @@ class TgTransportChain(
             }
         }
 
-        val lastError = attempts.lastOrNull()?.error ?: "Нет доступных TG-транспортов"
-        return TgConnectResult.Failed(reason = lastError, attempts = attempts)
+        val summary = if (attempts.isEmpty()) {
+            "Нет доступных TG-транспортов"
+        } else {
+            attempts.joinToString(" | ") { "${it.kind}: ${it.error ?: "failed"}" }
+        }
+        return TgConnectResult.Failed(reason = summary, attempts = attempts)
     }
 
     private fun tryAttempt(
