@@ -137,6 +137,7 @@ class TgRelaySession(
 
             if (upstream.kind == TgTransportKind.H2_MEDIA) {
                 // HTTP/2 POST /api transport exchanges unframed MTProto packets (no outbound obf2).
+                val h2Error = java.util.concurrent.atomic.AtomicReference<String?>(null)
                 val u2cFuture = relayExecutor.submit<Long> {
                     var total = 0L
                     try {
@@ -149,7 +150,10 @@ class TgRelaySession(
                             clientOut.flush()
                             total += replyBody.size
                         }
-                    } catch (_: IOException) {
+                    } catch (failure: Exception) {
+                        if (!tornDown.get()) {
+                            h2Error.compareAndSet(null, "u2c: ${failure.message ?: failure.javaClass.simpleName}")
+                        }
                     } finally {
                         tearDownBoth()
                     }
@@ -166,7 +170,10 @@ class TgRelaySession(
                         upstream.send(packet)
                         c2uBytes += packet.size
                     }
-                } catch (_: IOException) {
+                } catch (failure: Exception) {
+                    if (!tornDown.get()) {
+                        h2Error.compareAndSet(null, "c2u: ${failure.message ?: failure.javaClass.simpleName}")
+                    }
                 } finally {
                     tearDownBoth()
                 }
@@ -179,7 +186,10 @@ class TgRelaySession(
                 } catch (_: Exception) {
                     0L
                 }
-                return TgSessionSummary(dcIdx, transportKind, c2uBytes, u2cBytes, null)
+                val safeH2Err = h2Error.get()?.let {
+                    TgLogCensor.censor(it, secrets = listOf(secretHex), sensitiveDomains = sensitiveDomains)
+                }
+                return TgSessionSummary(dcIdx, transportKind, c2uBytes, u2cBytes, safeH2Err)
             }
 
             // Stream transports (WS / CF-WS / TCP): re-encrypt outbound with plain MTProto obf2.

@@ -73,6 +73,20 @@ class TgTransportChain(
     ): TgConnectResult {
         val attempts = mutableListOf<TgTransportAttempt>()
 
+        val now = clockMs()
+        val directWsAllowed = now >= (directWsBlockedUntil[dcIdx] ?: 0L)
+        if (directWsConnector != null && directWsAllowed) {
+            tryAttempt(TgTransportKind.DIRECT_WS, attempts) {
+                directWsConnector.connect(dcIdx, null)
+            }?.let { conn ->
+                directWsBlockedUntil.remove(dcIdx)
+                return TgConnectResult.Connected(conn, attempts)
+            }
+            if (directWsCooldownMs > 0L) {
+                directWsBlockedUntil[dcIdx] = clockMs() + directWsCooldownMs
+            }
+        }
+
         if (isMediaDc && h2MediaEnabled && h2MediaConnector != null && !cfBalancer.isEmpty()) {
             val maxH2Tries = cfBalancer.snapshotAvailableCount().coerceIn(1, MAX_H2_ATTEMPTS)
             repeat(maxH2Tries) {
@@ -86,20 +100,6 @@ class TgTransportChain(
                 }
                 // Do NOT put h2Domain into CF_WS cooldown on H2_MEDIA failure:
                 // an edge that lacks H2 can still serve CF_WS cleanly.
-            }
-        }
-
-        val now = clockMs()
-        val directWsAllowed = now >= (directWsBlockedUntil[dcIdx] ?: 0L)
-        if (directWsConnector != null && directWsAllowed) {
-            tryAttempt(TgTransportKind.DIRECT_WS, attempts) {
-                directWsConnector.connect(dcIdx, null)
-            }?.let { conn ->
-                directWsBlockedUntil.remove(dcIdx)
-                return TgConnectResult.Connected(conn, attempts)
-            }
-            if (directWsCooldownMs > 0L) {
-                directWsBlockedUntil[dcIdx] = clockMs() + directWsCooldownMs
             }
         }
 

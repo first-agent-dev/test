@@ -81,12 +81,12 @@ class TgTransportFallbackTest {
     }
 
     @Test
-    fun mediaDcAttemptsH2FirstAndFallsBackExplicitlyToWsOnFailure() {
+    fun mediaDcAttemptsDirectWsThenH2ThenCfWsOnFailure() {
         val balancer = TgDomainBalancer(domains = listOf("media-cf.example.org"))
         val chain = TgTransportChain(
             h2MediaConnector = TgUpstreamConnector { _, _ -> throw IOException("HTTP/2 not supported") },
-            directWsConnector = TgUpstreamConnector { dc, _ -> fakeConn(TgTransportKind.DIRECT_WS, "ws:$dc") },
-            cfWsConnector = null,
+            directWsConnector = TgUpstreamConnector { _, _ -> throw IOException("Direct WS blocked") },
+            cfWsConnector = TgUpstreamConnector { dc, domain -> fakeConn(TgTransportKind.CF_WS, "cf-ws:$dc:$domain") },
             directTcpConnector = null,
             cfBalancer = balancer,
         )
@@ -94,10 +94,14 @@ class TgTransportFallbackTest {
         val result = chain.connect(dcIdx = -4, isMediaDc = true, h2MediaEnabled = true)
         assertTrue(result is TgConnectResult.Connected)
         val connected = result as TgConnectResult.Connected
-        assertEquals(TgTransportKind.DIRECT_WS, connected.connection.kind)
-        assertEquals(listOf(TgTransportKind.H2_MEDIA, TgTransportKind.DIRECT_WS), connected.attempts.map { it.kind })
+        assertEquals(TgTransportKind.CF_WS, connected.connection.kind)
+        assertEquals(
+            listOf(TgTransportKind.DIRECT_WS, TgTransportKind.H2_MEDIA, TgTransportKind.CF_WS),
+            connected.attempts.map { it.kind },
+        )
         assertFalse(connected.attempts[0].succeeded)
-        assertTrue(connected.attempts[1].succeeded)
+        assertFalse(connected.attempts[1].succeeded)
+        assertTrue(connected.attempts[2].succeeded)
     }
 
     @Test
