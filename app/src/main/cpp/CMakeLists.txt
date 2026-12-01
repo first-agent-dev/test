@@ -5,6 +5,9 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
+# Align ELF LOAD segments to 16 KB for Android 15+ 16 KB page-size devices (Nothing Phone 3a).
+add_link_options("-Wl,-z,max-page-size=16384")
+
 add_library(byedpi SHARED
     byedpi_jni.c
     byedpi/main.c
