@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="3"><testcase classname="dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest" name="mainActivityLaunchesAndShowsProductName" /><testcase classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" name="engineReportsReadyAfterSocksGreetingAndStopReleasesPort" /><testcase classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" name="hevNativeBridgeLoadsPinnedRevisionAndExposesStats" /></testsuite>
