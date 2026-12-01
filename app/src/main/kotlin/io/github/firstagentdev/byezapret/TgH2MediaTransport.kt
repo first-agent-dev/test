@@ -39,7 +39,7 @@ class TgH2MediaTransport(
 
     private fun probeHttp2(domain: String, absDc: Int): Boolean {
         val probeRequest = Request.Builder()
-            .url("https://$domain/apiws?dc=$absDc")
+            .url("https://kws$absDc-1.$domain/apiws")
             .head()
             .build()
         return try {

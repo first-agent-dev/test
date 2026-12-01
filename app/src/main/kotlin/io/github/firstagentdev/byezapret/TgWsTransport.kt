@@ -77,23 +77,35 @@ internal class TelegramWsDns(
 
 class TgWsTransport(
     private val client: OkHttpClient,
-    private val connectTimeoutMs: Long = 8_000L,
+    private val connectTimeoutMs: Long = 4_000L,
     private val maxQueueFrames: Int = DEFAULT_MAX_QUEUE_FRAMES,
 ) : TgUpstreamConnector {
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
         val absDc = validateTelegramDc(dcIdx)
         val isMedia = dcIdx < 0
-        val url = if (domain.isNullOrBlank()) {
-            val hostPrefix = if (isMedia) "kws$absDc-1" else "kws$absDc"
-            "wss://$hostPrefix.web.telegram.org/apiws"
-        } else {
-            val mediaParam = if (isMedia) "&media=1" else ""
-            "wss://$domain/apiws?dc=$absDc$mediaParam"
-        }
         val kind = if (domain.isNullOrBlank()) TgTransportKind.DIRECT_WS else TgTransportKind.CF_WS
         val label = if (domain.isNullOrBlank()) "ws:dc$dcIdx" else "cf-ws:dc$dcIdx"
 
+        val tlsUrl = buildEndpointUrl(absDc, isMedia, domain, secure = true)
+        return try {
+            connectSingle(tlsUrl, kind, label)
+        } catch (tlsFailure: IOException) {
+            // Upstream Flowseal/tg-ws-proxy cf_websocket.py falls back to non-TLS ws:// on CF timeout.
+            if (!domain.isNullOrBlank()) {
+                val plainUrl = buildEndpointUrl(absDc, isMedia, domain, secure = false)
+                connectSingle(plainUrl, kind, "$label:plain")
+            } else {
+                throw tlsFailure
+            }
+        }
+    }
+
+    private fun connectSingle(
+        url: String,
+        kind: TgTransportKind,
+        label: String,
+    ): TgUpstreamConnection {
         val openLatch = CountDownLatch(1)
         val openError = AtomicReference<Throwable?>(null)
         val streamError = AtomicReference<Throwable?>(null)
@@ -206,6 +218,18 @@ class TgWsTransport(
                 throw IOException("Unsupported Telegram DC index: $dcIdx")
             }
             return absDc
+        }
+
+        fun buildEndpointUrl(
+            absDc: Int,
+            isMedia: Boolean,
+            cfDomain: String?,
+            secure: Boolean = true,
+        ): String {
+            val scheme = if (secure) "wss" else "ws"
+            val hostPrefix = if (isMedia) "kws$absDc-1" else "kws$absDc"
+            val baseDomain = if (cfDomain.isNullOrBlank()) "web.telegram.org" else cfDomain.trim().lowercase()
+            return "$scheme://$hostPrefix.$baseDomain/apiws"
         }
     }
 }

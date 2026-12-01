@@ -169,4 +169,24 @@ class TgTransportFallbackTest {
         }
         assertTrue(rejectedOutOfRange)
     }
+
+    @Test
+    fun buildsUpstreamCompatibleKwsEndpointUrlsForDirectAndCfProxy() {
+        assertEquals(
+            "wss://kws2.web.telegram.org/apiws",
+            io.github.firstagentdev.byezapret.TgWsTransport.buildEndpointUrl(2, isMedia = false, cfDomain = null, secure = true),
+        )
+        assertEquals(
+            "wss://kws4-1.web.telegram.org/apiws",
+            io.github.firstagentdev.byezapret.TgWsTransport.buildEndpointUrl(4, isMedia = true, cfDomain = null, secure = true),
+        )
+        assertEquals(
+            "wss://kws2.edge.example.co.uk/apiws",
+            io.github.firstagentdev.byezapret.TgWsTransport.buildEndpointUrl(2, isMedia = false, cfDomain = "edge.example.co.uk", secure = true),
+        )
+        assertEquals(
+            "ws://kws2-1.edge.example.co.uk/apiws",
+            io.github.firstagentdev.byezapret.TgWsTransport.buildEndpointUrl(2, isMedia = true, cfDomain = "edge.example.co.uk", secure = false),
+        )
+    }
 }

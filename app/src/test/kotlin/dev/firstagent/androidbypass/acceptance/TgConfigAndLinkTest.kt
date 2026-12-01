@@ -94,4 +94,12 @@ class TgConfigAndLinkTest {
         assertEquals(listOf("edge1.example.com", "edge2.example.org"), TgRelayConfigCodec.decodeUpstreamDomains(b64Feed))
         assertEquals(listOf("edge1.example.com", "edge2.example.org"), TgRelayConfigCodec.decodeUpstreamDomains(rawFeed))
     }
+
+    @Test
+    fun decodesUpstreamCfProxyDefaultDomainsWithDdDecoder() {
+        val defaults = TgRelayConfigCodec.defaultCfProxyDomains()
+        assertTrue("Expected at least 15 default CF proxy domains, got ${defaults.size}", defaults.size >= 15)
+        assertTrue(defaults.all { it.endsWith(".co.uk") && TgRelayConfigCodec.isValidDomain(it) })
+        assertEquals("noncom.org", TgRelayConfigCodec.decodeCfEncodedDomain("noncom.org"))
+    }
 }

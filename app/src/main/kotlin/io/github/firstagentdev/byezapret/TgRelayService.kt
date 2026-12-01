@@ -128,7 +128,8 @@ class TgRelayService : Service() {
             serverSocket = socket
             val resources = TgTransportResources()
             transportResources = resources
-            val balancer = TgDomainBalancer(config.cfDomains)
+            val effectiveDomains = config.effectiveCfDomains()
+            val balancer = TgDomainBalancer(effectiveDomains)
             val wsTransport = TgWsTransport(resources.httpClient)
             val h2Transport = TgH2MediaTransport(resources.httpClient, wsTransport)
             val tcpTransport = TgDirectTcpTransport()
@@ -139,14 +140,14 @@ class TgRelayService : Service() {
                 directTcpConnector = tcpTransport,
                 cfBalancer = balancer,
                 secretsToCensor = listOf(config.secretHex),
-                sensitiveDomains = config.cfDomains,
+                sensitiveDomains = effectiveDomains,
             )
             val relaySession = TgRelaySession(
                 secretHex = config.secretHex,
                 h2MediaEnabled = config.h2MediaEnabled,
                 transportChain = chain,
                 relayExecutor = sessionExecutor,
-                sensitiveDomains = config.cfDomains,
+                sensitiveDomains = effectiveDomains,
             )
             isActive = true
             Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}")

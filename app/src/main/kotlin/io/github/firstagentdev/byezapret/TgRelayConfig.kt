@@ -27,6 +27,9 @@ data class TgRelayConfig(
     fun toTelegramProxyUri(): String =
         "tg://proxy?server=$host&port=$port&secret=${linkSecret()}"
 
+    fun effectiveCfDomains(): List<String> =
+        if (cfDomains.isNotEmpty()) cfDomains else TgRelayConfigCodec.defaultCfProxyDomains()
+
     companion object {
         const val DEFAULT_HOST: String = "127.0.0.1"
         const val DEFAULT_PORT: Int = 1443
@@ -59,6 +62,61 @@ object TgRelayConfigCodec {
 
     fun isValidDomain(domain: String): Boolean =
         DOMAIN_REGEX.matches(domain.trim().lowercase())
+
+    /**
+     * Exact port of upstream Flowseal/tg-ws-proxy `_dd(s)` decoder for obfuscated CF proxy domains.
+     * Decodes Caesar-shifted `.com` entries into `.co.uk` domains and validates the output.
+     */
+    fun decodeCfEncodedDomain(encoded: String): String {
+        val s = encoded.trim()
+        if (!s.endsWith(".com")) return s
+        val prefix = s.dropLast(4)
+        val shift = prefix.count { it.isLetter() }
+        val decodedPrefix = buildString(prefix.length) {
+            for (ch in prefix) {
+                if (ch.isLetter()) {
+                    val base = if (ch > '`') 'a'.code else 'A'.code
+                    val shifted = ((ch.code - base - shift) % 26 + 26) % 26 + base
+                    append(shifted.toChar())
+                } else {
+                    append(ch)
+                }
+            }
+        }
+        return "$decodedPrefix.co.uk"
+    }
+
+    private val UPSTREAM_CFPROXY_ENC: List<String> = listOf(
+        "virkgj.com",
+        "vmmzovy.com",
+        "mkuosckvso.com",
+        "zaewayzmplad.com",
+        "twdmbzcm.com",
+        "awzwsldi.com",
+        "clngqrflngqin.com",
+        "tjacxbqtj.com",
+        "bxaxtxmrw.com",
+        "dmohrsgmohcrwb.com",
+        "vwbmtmoi.com",
+        "khgrre.com",
+        "ulihssf.com",
+        "tmhqsdqmfpmk.com",
+        "xwuwoqbm.com",
+        "orgcnunpj.com",
+        "zhkuldz.com",
+        "zypoljnslxa.com",
+        "efabnxaowuzs.com",
+        "zaftuzsftqdq.com",
+    )
+
+    private val DECODED_DEFAULT_CF_DOMAINS: List<String> by lazy {
+        UPSTREAM_CFPROXY_ENC
+            .map { decodeCfEncodedDomain(it).lowercase() }
+            .filter { isValidDomain(it) }
+            .distinct()
+    }
+
+    fun defaultCfProxyDomains(): List<String> = DECODED_DEFAULT_CF_DOMAINS
 
     /**
      * Compatibility decoder for upstream domain feeds (e.g. Base64 or newline/comma-separated lists):
