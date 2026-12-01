@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="2" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-01T19:12:05" hostname="localhost">
+  <testsuite name="io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest" tests="2" failures="0" errors="0" skipped="0" time="0.101" timestamp="2026-12-01T19:12:05" hostname="localhost">
+    <properties>
+      <property name="device" value="00151157P001599" />
+    </properties>
+    <testcase name="startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash" classname="io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest" time="0.085" />
+    <testcase name="rejectsMalformedConfigJsonWithoutFgsCrash" classname="io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest" time="0.016" />
+  </testsuite>
+</testsuites>

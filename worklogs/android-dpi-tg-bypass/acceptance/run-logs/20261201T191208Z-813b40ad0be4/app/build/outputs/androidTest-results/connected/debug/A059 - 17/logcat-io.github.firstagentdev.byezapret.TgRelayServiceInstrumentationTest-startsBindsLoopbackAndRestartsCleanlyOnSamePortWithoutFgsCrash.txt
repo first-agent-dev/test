@@ -1,0 +1,8 @@
+12-01 23:17:02.701 26109 26123 I TestRunner: started: startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash(io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest)
+12-01 23:17:02.763 26109 26125 I TgRelayService: TG local listener bound on 127.0.0.1:11443
+12-01 23:17:02.766  2678  3308 D TcpMetricsLogger: connect: uid=10083 netId=117 dst=[127.0.0.1]:11443 latencyMs=0 err=0
+12-01 23:17:02.774  1754  1754 I vendor.qti.hardware.servicetrackeraidl-service: destroyService is called for service : io.github.firstagentdev.byezapret/.TgRelayService
+12-01 23:17:02.775 26109 26126 W TgRelayService: TG session ended (dc=null): Client closed before 64-byte obf2 init
+12-01 23:17:02.788 26109 26127 I TgRelayService: TG local listener bound on 127.0.0.1:11443
+12-01 23:17:02.795  1754  1754 I vendor.qti.hardware.servicetrackeraidl-service: destroyService is called for service : io.github.firstagentdev.byezapret/.TgRelayService
+12-01 23:17:02.796 26109 26123 I TestRunner: finished: startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash(io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest)

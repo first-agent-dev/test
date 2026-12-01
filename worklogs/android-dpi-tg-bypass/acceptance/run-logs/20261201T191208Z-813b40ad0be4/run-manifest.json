@@ -1,0 +1,171 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T19:11:44.420151+00:00",
+  "finished_at_utc": "2026-12-01T19:12:09.424793+00:00",
+  "source_commit": "813b40ad0be4",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T19:11:45.530118+00:00",
+    "source_commit": "813b40ad0be44fa39c46d282a32ce91ad85b5e1c",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "208be8b9fdceb435e8e478c1a3e3eb8d2a5ffd7edd630d07f19de77aaec4985f"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    "connectedDebugAndroidTest",
+    "-Pandroid.testInstrumentationRunnerArguments.class=io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "00151157P001599",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_command_targets.bat",
+      "size_bytes": 162,
+      "sha256": "783bcfa4fd0c07ab9d862b63a455993052dcf41ce2c0f203ff23f56019a90275"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_model.json",
+      "size_bytes": 8247,
+      "sha256": "3df2ecb4cf95846f9f63d7b8eea937a9a52c062580385df3c3eaa2de70c054a5"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_stderr_targets.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_stdout_targets.txt",
+      "size_bytes": 143,
+      "sha256": "bd5e5da9337f2f6ac7b6d3bfac16df3c6c2466b554cc344c53d95d7dda50f530"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/generate_cxx_metadata_572_timing.txt",
+      "size_bytes": 30,
+      "sha256": "6e7d4177514156ac27adbeb9612c3992bbdc49a80b279a1185ff2c02204dd0e6"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/metadata_generation_record.json",
+      "size_bytes": 576,
+      "sha256": "e736e1c5c90c4349a3b779ef0f09045427fb933e6352002890c9a9373ad16fe0"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_command_targets.bat",
+      "size_bytes": 159,
+      "sha256": "dd3c0f5dbdba06d016f2fa84eef6f2c7d673c142e009d42078ca687c371e7989"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_model.json",
+      "size_bytes": 8216,
+      "sha256": "c3714b80e637d3cd188e29f0848191ceb1f991db8379f6e21e79f5f97ae66348"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_stderr_targets.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_stdout_targets.txt",
+      "size_bytes": 140,
+      "sha256": "3d8e362b07f7f38dd9656be9d4db969b8758e19d18ec1f7d4458dfc4c819c911"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/generate_cxx_metadata_572_timing.txt",
+      "size_bytes": 30,
+      "sha256": "6e7d4177514156ac27adbeb9612c3992bbdc49a80b279a1185ff2c02204dd0e6"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/metadata_generation_record.json",
+      "size_bytes": 561,
+      "sha256": "b739623890c1c70433f4ecf0f44aca9650adf02563d597e0353008043c8a8390"
+    },
+    {
+      "path": "app/build/intermediates/manifest_merge_blame_file/debugAndroidTest/mergeDebugAndroidTestManifest/manifest-merger-blame-debug-androidTest-report.txt",
+      "size_bytes": 11376,
+      "sha256": "a99ede7b8a3de88e67983cd94195f6f635af9a968c454deff3e8a0a775555521"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/A059 - 17/device-info.pb",
+      "size_bytes": 70,
+      "sha256": "98fea85dbc0e99c2b7ba6001e676d1742ae97053874fa38e4f06d6bdc0e425cd"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/A059 - 17/logcat-io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest-rejectsMalformedConfigJsonWithoutFgsCrash.txt",
+      "size_bytes": 504,
+      "sha256": "b3713897aa8ebdf6ee1eee8d26beb30549a3f32c632ced9a1f75b94d3914a110"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/A059 - 17/logcat-io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest-startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash.txt",
+      "size_bytes": 1141,
+      "sha256": "c53adc199d0ebc108219b889cd3be37c1b7b5718f3c304a6174e6ff52e69aeee"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/A059 - 17/test-result.pb",
+      "size_bytes": 862,
+      "sha256": "b3dfe99686e4fd444818abeab564977a061d94c22cda6bf449dbf9852d0ed0ed"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/TEST-A059 - 17.xml",
+      "size_bytes": 826,
+      "sha256": "f99f398e94922dd46d110677e59e49f44d9a80dedeef04889c63d974edf5ab8d"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/test-result-exit-code.txt",
+      "size_bytes": 1,
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/debug/test-result.pb",
+      "size_bytes": 864,
+      "sha256": "9eb60355182c1cc7585bc0d3f98cbc6de48a260908a329caf4ef31de9a35f9f1"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/css/base-style.css",
+      "size_bytes": 2428,
+      "sha256": "2851d0b2f14f4ff1b75f0d01438887911eb474e235be93e561709227cefb18db"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/css/style.css",
+      "size_bytes": 1798,
+      "sha256": "f1b366319836f8726d0939654d0eeddfc5b20f67d9e5954b9a1632c60f2f31bf"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/index.html",
+      "size_bytes": 2404,
+      "sha256": "289af8ccf398f6f16ad41e1530cc0d2387a27e909ec77b15c66af3cb9331f0d3"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/io.github.firstagentdev.byezapret.html",
+      "size_bytes": 2023,
+      "sha256": "5c42b62ccb6a979b2093184100c6ee90edfb16944776713a3ccdd61901ff1b92"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest.html",
+      "size_bytes": 2092,
+      "sha256": "4e92fee4aaef38a91d09017271c6e38d89510b95c3fd091f7be65470aa3dce53"
+    },
+    {
+      "path": "app/build/reports/androidTests/connected/debug/js/report.js",
+      "size_bytes": 2933,
+      "sha256": "0aa306f94805890682c639b2d5c06108801d64b859a171a3c6eea66c8bab4c6a"
+    },
+    {
+      "path": "artifacts/gradle-console/20261201T191144-13192.log",
+      "size_bytes": 4365,
+      "sha256": "9e4834ce956ad4393fb8d223641359d402884b400e29cd8f6d4595e67bda8482"
+    }
+  ],
+  "omitted": []
+}
