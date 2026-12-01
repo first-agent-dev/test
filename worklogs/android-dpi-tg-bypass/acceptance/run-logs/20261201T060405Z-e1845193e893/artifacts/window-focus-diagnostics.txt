@@ -1,0 +1,8 @@
+Android activity/window focus snapshot before emulator teardown
+
+--- dumpsys window (focus/window state) ---
+mCurrentFocus=Window{synthetic}
+
+--- dumpsys activity activities (resumed/top activity) ---
+
+--- dumpsys input (focused input window) ---
