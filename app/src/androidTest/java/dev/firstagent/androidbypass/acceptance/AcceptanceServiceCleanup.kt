@@ -22,7 +22,7 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
 /** Always tears down the long-lived owners after selected instrumentation tests. */
-internal class AcceptanceServiceCleanupRule(
+class AcceptanceServiceCleanupRule(
     private val afterTest: (Description) -> Unit,
 ) : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {

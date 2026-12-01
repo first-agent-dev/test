@@ -210,6 +210,8 @@ gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin
 ./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin
 ```
 
+**Важно:** в PowerShell не запускайте Unix launcher `./gradlew`; используйте именно `.\gradlew.bat`. Ошибка `python: can't open file 'C:\.github\scripts\run_gradle_with_logs.py'` после прогона — это отдельная ошибка разрешения пути wrapper/publisher, а не причина Kotlin compilation failure. Для `cmd.exe` используйте `gradlew.bat`, для Git Bash — `./gradlew`.
+
 ### JVM unit tests (без эмулятора)
 
 PowerShell:
