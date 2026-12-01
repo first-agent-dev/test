@@ -73,16 +73,20 @@ class TgTransportChain(
     ): TgConnectResult {
         val attempts = mutableListOf<TgTransportAttempt>()
 
-        if (isMediaDc && h2MediaEnabled && h2MediaConnector != null) {
-            val h2Domain = cfBalancer.nextAvailable()
-            tryAttempt(TgTransportKind.H2_MEDIA, attempts) {
-                h2MediaConnector.connect(dcIdx, h2Domain)
-            }?.let { conn ->
-                if (h2Domain != null) cfBalancer.markSuccess(h2Domain)
-                return TgConnectResult.Connected(conn, attempts)
+        if (isMediaDc && h2MediaEnabled && h2MediaConnector != null && !cfBalancer.isEmpty()) {
+            val maxH2Tries = cfBalancer.snapshotAvailableCount().coerceIn(1, MAX_H2_ATTEMPTS)
+            repeat(maxH2Tries) {
+                val h2Domain = cfBalancer.nextAvailable() ?: return@repeat
+                val conn = tryAttempt(TgTransportKind.H2_MEDIA, attempts) {
+                    h2MediaConnector.connect(dcIdx, h2Domain)
+                }
+                if (conn != null) {
+                    cfBalancer.markSuccess(h2Domain)
+                    return TgConnectResult.Connected(conn, attempts)
+                }
+                // Do NOT put h2Domain into CF_WS cooldown on H2_MEDIA failure:
+                // an edge that lacks H2 can still serve CF_WS cleanly.
             }
-            // Do NOT put h2Domain into CF_WS cooldown on H2_MEDIA failure:
-            // an edge that lacks H2 can still serve CF_WS cleanly.
         }
 
         val now = clockMs()
@@ -153,5 +157,6 @@ class TgTransportChain(
 
     companion object {
         const val DEFAULT_DIRECT_WS_COOLDOWN_MS: Long = 60_000L
+        private const val MAX_H2_ATTEMPTS: Int = 3
     }
 }
