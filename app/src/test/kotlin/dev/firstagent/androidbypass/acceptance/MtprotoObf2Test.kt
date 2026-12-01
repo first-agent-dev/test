@@ -107,4 +107,28 @@ class MtprotoObf2Test {
         assertEquals(56, safe.size)
         assertFalse(MtprotoObf2.isForbiddenSeedPrefix(safe))
     }
+
+    @Test
+    fun packetFramerRoundTripsAbridgedIntermediateAndPaddedIntermediate() {
+        val sampleBody = ByteArray(40) { index -> (index + 1).toByte() } // 24 + 16 = 40 bytes (valid MTProto alignment)
+        for (tag in MtprotoProtocolTag.entries) {
+            val (wireInit, clientCiphers) = MtprotoObf2.buildClientInit(
+                secretHex = secret,
+                protocolTag = tag,
+                dcIdx = -2,
+                seed56 = deterministicSeed,
+            )
+            val (clientEncryptor, _) = clientCiphers
+            val serverSession = (MtprotoObf2.parseClientInit(wireInit, secret) as Obf2HandshakeResult.Accepted).session
+
+            val framedPlain = io.github.firstagentdev.byezapret.MtprotoPacketFramer.encodeReply(sampleBody, tag)
+            val wireBytes = clientEncryptor.update(framedPlain)
+            val decoded = io.github.firstagentdev.byezapret.MtprotoPacketFramer.readPacket(
+                java.io.ByteArrayInputStream(wireBytes),
+                serverSession.clientToServerDecryptor,
+                tag,
+            )
+            assertArrayEquals("Roundtrip failed for $tag", sampleBody, decoded)
+        }
+    }
 }

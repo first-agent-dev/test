@@ -63,7 +63,7 @@ internal class TelegramWsDns(
                 return listOf(InetAddress.getByName(overrideIp))
             }
         }
-        return fallback.lookup(hostname)
+        return prioritizeIpv4(fallback.lookup(hostname))
     }
 
     companion object {
@@ -72,6 +72,17 @@ internal class TelegramWsDns(
             2 to "149.154.167.220",
             4 to "149.154.167.220",
         )
+
+        /**
+         * Sorts DNS results IPv4-first to avoid hanging IPv6 routes on Android Wi-Fi/cellular
+         * (Flowseal/tg-ws-proxy#1695).
+         */
+        fun prioritizeIpv4(addresses: List<InetAddress>): List<InetAddress> {
+            val ipv4 = addresses.filterIsInstance<java.net.Inet4Address>()
+            if (ipv4.isEmpty() || ipv4.size == addresses.size) return addresses
+            val others = addresses.filterNot { it is java.net.Inet4Address }
+            return ipv4 + others
+        }
     }
 }
 

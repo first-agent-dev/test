@@ -131,7 +131,7 @@ class TgRelayService : Service() {
             val effectiveDomains = config.effectiveCfDomains()
             val balancer = TgDomainBalancer(effectiveDomains)
             val wsTransport = TgWsTransport(resources.httpClient)
-            val h2Transport = TgH2MediaTransport(resources.httpClient, wsTransport)
+            val h2Transport = TgH2MediaTransport(resources.httpClient)
             val tcpTransport = TgDirectTcpTransport()
             val chain = TgTransportChain(
                 h2MediaConnector = h2Transport,

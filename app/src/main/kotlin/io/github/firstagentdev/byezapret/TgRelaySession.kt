@@ -121,13 +121,6 @@ class TgRelaySession(
             val upstream = (connectResult as TgConnectResult.Connected).connection
             transportKind = upstream.kind
 
-            // Re-encrypt outbound stream with plain MTProto obf2 (no proxy secret) for Telegram DC (P1).
-            val outboundObf2 = MtprotoObf2.buildPlainUpstreamInit(
-                protocolTag = obf2.protocolTag,
-                dcIdx = obf2.dcIdx,
-            )
-            upstream.send(outboundObf2.wireInit)
-
             val tornDown = AtomicBoolean(false)
             fun tearDownBoth() {
                 if (tornDown.compareAndSet(false, true)) {
@@ -141,6 +134,60 @@ class TgRelaySession(
                     }
                 }
             }
+
+            if (upstream.kind == TgTransportKind.H2_MEDIA) {
+                // HTTP/2 POST /api transport exchanges unframed MTProto packets (no outbound obf2).
+                val u2cFuture = relayExecutor.submit<Long> {
+                    var total = 0L
+                    try {
+                        while (!tornDown.get()) {
+                            val replyBody = upstream.receive() ?: break
+                            if (replyBody.isEmpty()) continue
+                            val framed = MtprotoPacketFramer.encodeReply(replyBody, obf2.protocolTag)
+                            val clientWire = obf2.serverToClientEncryptor.update(framed)
+                            clientOut.write(clientWire)
+                            clientOut.flush()
+                            total += replyBody.size
+                        }
+                    } catch (_: IOException) {
+                    } finally {
+                        tearDownBoth()
+                    }
+                    total
+                }
+
+                try {
+                    while (!tornDown.get()) {
+                        val packet = MtprotoPacketFramer.readPacket(
+                            clientIn,
+                            obf2.clientToServerDecryptor,
+                            obf2.protocolTag,
+                        ) ?: break
+                        upstream.send(packet)
+                        c2uBytes += packet.size
+                    }
+                } catch (_: IOException) {
+                } finally {
+                    tearDownBoth()
+                }
+
+                u2cBytes = try {
+                    u2cFuture.get(2, java.util.concurrent.TimeUnit.SECONDS)
+                } catch (_: java.util.concurrent.TimeoutException) {
+                    u2cFuture.cancel(true)
+                    0L
+                } catch (_: Exception) {
+                    0L
+                }
+                return TgSessionSummary(dcIdx, transportKind, c2uBytes, u2cBytes, null)
+            }
+
+            // Stream transports (WS / CF-WS / TCP): re-encrypt outbound with plain MTProto obf2.
+            val outboundObf2 = MtprotoObf2.buildPlainUpstreamInit(
+                protocolTag = obf2.protocolTag,
+                dcIdx = obf2.dcIdx,
+            )
+            upstream.send(outboundObf2.wireInit)
 
             // Pump upstream -> client on a worker thread.
             val u2cFuture = relayExecutor.submit<Long> {

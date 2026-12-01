@@ -188,5 +188,18 @@ class TgTransportFallbackTest {
             "ws://kws2.edge.example.co.uk/apiws",
             io.github.firstagentdev.byezapret.TgWsTransport.buildEndpointUrl(2, isMedia = true, cfDomain = "edge.example.co.uk", secure = false),
         )
+        assertEquals(
+            "https://kws4.edge.example.co.uk/api",
+            io.github.firstagentdev.byezapret.TgH2MediaTransport.buildApiUrl(4, "edge.example.co.uk", secure = true),
+        )
+        assertEquals(
+            "http://kws2.edge.example.co.uk/api",
+            io.github.firstagentdev.byezapret.TgH2MediaTransport.buildApiUrl(2, "edge.example.co.uk", secure = false),
+        )
+
+        val v6 = java.net.InetAddress.getByName("2606:4700::1")
+        val v4 = java.net.InetAddress.getByName("104.16.0.1")
+        val sorted = io.github.firstagentdev.byezapret.TelegramWsDns.prioritizeIpv4(listOf(v6, v4))
+        assertEquals(listOf(v4, v6), sorted)
     }
 }
