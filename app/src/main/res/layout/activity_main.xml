@@ -113,6 +113,28 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/connect_telegram" />
+
+            <EditText
+                android:id="@+id/tg_cf_domains_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="@string/tg_cf_domains_hint"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:minLines="2" />
+
+            <CheckBox
+                android:id="@+id/tg_h2_media_checkbox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/tg_h2_media_label" />
+
+            <Button
+                android:id="@+id/save_tg_settings_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/tg_save_settings" />
         </LinearLayout>
 
         <LinearLayout

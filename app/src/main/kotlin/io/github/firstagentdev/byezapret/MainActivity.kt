@@ -219,6 +219,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.start_tg_button).setOnClickListener { startTgRelay() }
         findViewById<Button>(R.id.stop_tg_button).setOnClickListener { stopTgRelay() }
         findViewById<Button>(R.id.connect_telegram_button).setOnClickListener { connectTelegram() }
+        findViewById<Button>(R.id.save_tg_settings_button).setOnClickListener { saveTgSettings() }
         findViewById<Button>(R.id.import_strategy_button).setOnClickListener { previewStrategy() }
         findViewById<Button>(R.id.open_bye_dpi_settings_button).setOnClickListener { showSettings() }
         findViewById<Button>(R.id.back_from_settings_button).setOnClickListener { showHome() }
@@ -236,7 +237,10 @@ class MainActivity : Activity() {
         refreshCandidateActionEnabled()
         controller.attachListener(controllerListener)
         tgController.attachListener(tgControllerListener)
-        tgController.syncWithServiceActive(TgRelayService.isActive, loadOrCreateTgConfig().port)
+        val initialTgConfig = loadOrCreateTgConfig()
+        bindTgSettingsInputs(initialTgConfig)
+        tgController.syncWithServiceActive(TgRelayService.isActive, initialTgConfig.port)
+        ensureNotificationPermission()
         if (VpnModeService.isActive) {
             vpnStartRequested = true
             controller.onVpnStatusUpdate(VpnUiPhase.RUNNING)
@@ -319,6 +323,54 @@ class MainActivity : Activity() {
             val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Telegram Proxy", config.toTelegramProxyUri()))
             tgController.onHandoffNotice(getString(R.string.tg_handoff_copied))
+        }
+    }
+
+    private fun bindTgSettingsInputs(config: TgRelayConfig) {
+        findViewById<EditText>(R.id.tg_cf_domains_input).setText(config.cfDomains.joinToString("\n"))
+        findViewById<android.widget.CheckBox>(R.id.tg_h2_media_checkbox).isChecked = config.h2MediaEnabled
+    }
+
+    private fun saveTgSettings() {
+        val current = loadOrCreateTgConfig()
+        val rawDomains = findViewById<EditText>(R.id.tg_cf_domains_input).text?.toString().orEmpty()
+        val decodedDomains = TgRelayConfigCodec.decodeUpstreamDomains(rawDomains)
+        val h2Enabled = findViewById<android.widget.CheckBox>(R.id.tg_h2_media_checkbox).isChecked
+        val validated = TgRelayConfigCodec.validate(
+            port = current.port,
+            secretHex = current.secretHex,
+            fakeTlsDomain = current.fakeTlsDomain,
+            h2MediaEnabled = h2Enabled,
+            cfDomains = decodedDomains,
+        )
+        when (validated) {
+            is TgConfigValidation.Rejected -> {
+                tgController.onHandoffNotice(validated.reason)
+            }
+            is TgConfigValidation.Accepted -> {
+                val updated = validated.config
+                getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_TG_CONFIG_JSON, TgRelayConfigCodec.encode(updated))
+                    .apply()
+                bindTgSettingsInputs(updated)
+                tgController.onHandoffNotice(getString(R.string.tg_settings_saved, updated.cfDomains.size))
+                if (TgRelayService.isActive) {
+                    val stopGen = tgController.beginStop()
+                    TgRelayService.stop(this, tgCallback, stopGen)
+                    val startGen = tgController.beginStart(updated.port)
+                    TgRelayService.start(this, updated, tgCallback, startGen)
+                }
+            }
+        }
+    }
+
+    private fun ensureNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1443)
         }
     }
 

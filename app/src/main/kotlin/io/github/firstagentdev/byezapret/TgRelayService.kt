@@ -171,6 +171,11 @@ class TgRelayService : Service() {
                                     sensitiveDomains = config.cfDomains,
                                 )
                                 Log.w(TAG, "TG session ended (dc=${summary.dcIdx}): $safe")
+                            } else {
+                                Log.i(
+                                    TAG,
+                                    "TG session completed (dc=${summary.dcIdx}, via=${summary.transportKind}, up=${summary.bytesClientToUpstream}B, down=${summary.bytesUpstreamToClient}B)",
+                                )
                             }
                         } finally {
                             activeClientSockets.remove(client)

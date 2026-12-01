@@ -67,4 +67,8 @@
     <string name="connect_telegram">Подключить Telegram</string>
     <string name="tg_handoff_copied">Telegram не найден; ссылка прокси скопирована в буфер обмена</string>
     <string name="tg_handoff_opened">Открыто подтверждение прокси в Telegram</string>
+    <string name="tg_cf_domains_hint">CF-домены (через запятую или Base64)</string>
+    <string name="tg_h2_media_label">Использовать H2 Media</string>
+    <string name="tg_save_settings">Сохранить настройки TG</string>
+    <string name="tg_settings_saved">Настройки TG сохранены (доменов: %1$d)</string>
 </resources>
