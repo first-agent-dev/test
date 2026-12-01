@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.MtprotoObf2Test" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:53:37.038Z" hostname="WIN-EK1NSKCFTD7" time="0.164">
+  <properties/>
+  <testcase name="rejectsForbiddenSeedPrefixesAndGeneratesSafeSeed56" classname="dev.firstagent.androidbypass.acceptance.MtprotoObf2Test" time="0.006"/>
+  <testcase name="detectsNegativeMediaDcAndSupportsAllProtocolTags" classname="dev.firstagent.androidbypass.acceptance.MtprotoObf2Test" time="0.089"/>
+  <testcase name="rejectsWrongSecretCorruptedTagAndWrongLength" classname="dev.firstagent.androidbypass.acceptance.MtprotoObf2Test" time="0.002"/>
+  <testcase name="parsesValidMainDcHandshakeAndStreamsBidirectionally" classname="dev.firstagent.androidbypass.acceptance.MtprotoObf2Test" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
