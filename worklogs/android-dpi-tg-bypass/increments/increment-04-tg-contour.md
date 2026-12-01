@@ -45,6 +45,8 @@ I04 is complete when all binary exit criteria pass:
 - **INV7 (Honest Android Lifecycle):** `TgRelayService` uses `android:stopWithTask="false"` and does not stop on `onTaskRemoved()`, reports truthful `STOPPED`/`STARTING`/`RUNNING`/`FAILED` state, and releases the listener port cleanly on explicit Stop.
 - **ARCH-TG-1 (Pure-Kotlin JVM-Testable Core):** All crypto (`MtprotoObf2`), secret/link/config logic (`TgRelayConfig`, `TgLinkBuilder`), censoring (`TgLogCensor`), balancer/cooldown, and transport fallback decisions live in pure Kotlin classes with zero Android framework imports so they are 100% testable via fast JVM TDD.
 - **ARCH-TG-2 (Thin UI):** `MainActivity` only renders TG state from a headless controller and forwards Start/Stop/Connect-Telegram clicks. No sockets, crypto, or relay loops in `Activity`.
+- **ARCH-TG-3 (Standard Transport Dependency — No DIY HTTP/2):** Pin `com.squareup.okhttp3:okhttp:4.12.0` in `app/build.gradle.kts` (`minSdk 29` compatible) for RFC 6455 WebSocket + HTTP/2 ALPN multiplexing instead of hand-rolling HTTP/2 framing.
+- **ARCH-TG-4 (Android 15 FGS & Package Visibility):** `TgRelayService` declares `android:foregroundServiceType="specialUse"` + `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`, `android:stopWithTask="false"`, `android:exported="false"`. `AndroidManifest.xml` `<queries>` declares `<intent><action android:name="android.intent.action.VIEW" /><data android:scheme="tg" /></intent>` so `tg://proxy` resolution works on Android 11+. `VpnModeService` excludes both `org.telegram.messenger` and `org.telegram.messenger.web` (direct APK).
 
 ## Traceability and TDD contracts
 
@@ -73,7 +75,7 @@ CONTRACTS:
 
 STEPS:
 - [ ] **STEP-I04-1.1:** Write RED JVM tests (`TgConfigAndLinkTest`, `TgLogCensorTest`), implement `TgRelayConfig.kt` and `TgLogCensor.kt`, verify GREEN + JVM mutation kill.
-- [ ] **STEP-I04-1.2:** Write RED JVM tests (`TgControllerTest`: independent state, stale callback rejection, manifest `stopWithTask="false"`), implement `TgController.kt`, `TgRelayService.kt` (TCP listener scaffold + truthful READY/STOPPED/FAILED), and wire TG Start/Stop/Connect buttons into `MainActivity.kt`. Verify `:app:lintDebug :app:assembleDebug :app:testDebugUnitTest`.
+- [ ] **STEP-I04-1.2:** Write RED JVM tests (`TgControllerTest`: independent state, stale callback rejection, manifest `stopWithTask="false"` + `specialUse` FGS + `tg` `<queries>` intent), implement `TgController.kt`, `TgRelayService.kt` (TCP listener scaffold + truthful READY/STOPPED/FAILED), update `AndroidManifest.xml` and `VpnModeService.kt` (also exclude `org.telegram.messenger.web`), and wire TG Start/Stop/Connect buttons into `MainActivity.kt` + `activity_main.xml`. Verify `:app:lintDebug :app:assembleDebug :app:testDebugUnitTest`.
 
 ### SLICE-I04-2: MTProto `obf2` Crypto, WS/CF/TCP Fallback & CF-H2 Media Multiplex
 
@@ -82,8 +84,8 @@ PRODUCTION PRODUCER: `MtprotoObf2.kt`, `TgDomainBalancer.kt`, `TgWsTransport.kt`
 REAL CALLER / EDGE: Real MTProto client connections on `127.0.0.1:1443`; upstream WS/CF/H2 failures trigger deterministic fallback without hanging or leaking sockets.
 
 CONTRACTS:
-- **CT-I04-2.1 [FUNCTIONAL] INV: INV1** — `MtprotoObf2` parses the 64-byte obfuscated MTProto handshake using `SHA-256(prekey + secret)` + `AES-256-CTR`, validates `proto_tag`, extracts signed `dc_idx` (`< 0` = media DC, `> 0` = main DC), and produces paired encrypt/decrypt stream ciphers matching upstream `tg-ws-proxy` test vectors. Invalid handshakes close cleanly without crashing the listener.
-- **CT-I04-2.2 [FUNCTIONAL] INV: INV6** — Per-connection transport chain attempts WS → CF-proxy (with domain balancer + failure cooldown) → TCP fallback; for media DCs (`dc_idx < 0`) with H2 enabled, attempts CF-H2 multiplex and explicitly falls back to WS on H2 error/unsupported without stranding the transfer.
+- **CT-I04-2.1 [FUNCTIONAL] INV: INV1** — `MtprotoObf2` parses the 64-byte obfuscated MTProto header (`init[0..63]`): derives `decryptKey = SHA-256(init[8..40] + secret)`, `decryptIv = init[40..56]`, `rev = init[8..56].reversedArray()`, `encryptKey = SHA-256(rev[0..32] + secret)`, `encryptIv = rev[32..48]`, decrypts `init` with `AES-256-CTR`, validates `proto_tag` at `decrypted[56..60]` (`0xeeeeeeee` / `0xdddddddd` / `0xefefefef`), extracts signed little-endian `dc_idx` at `decrypted[60..62]` (`< 0` = media DC, `> 0` = main DC), and returns paired stream ciphers. Invalid handshakes close cleanly without crashing the listener.
+- **CT-I04-2.2 [FUNCTIONAL] INV: INV6** — Add `com.squareup.okhttp3:okhttp:4.12.0` to `app/build.gradle.kts`. Per-connection transport chain attempts WS → CF-proxy (with domain balancer + failure cooldown) → TCP fallback; for media DCs (`dc_idx < 0`) with H2 enabled, attempts CF-H2 multiplex and explicitly falls back to WS on H2 error/unsupported without stranding the transfer.
 - **CT-I04-2.3 [FUNCTIONAL] INV: INV1** — End-to-end JVM loopback bridge test (`TgBridgeLoopbackTest`) connects a fake MTProto client to `127.0.0.1:<ephemeral>` through `TgRelaySession` to a local fake WS/TCP backend, verifying bidirectional byte-exact relay and clean teardown.
 
 STEPS:
