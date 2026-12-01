@@ -1,0 +1,47 @@
+12-01 16:05:12.786 11784 11802 I TestRunner: started: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
+12-01 16:05:12.791   530   573 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x775bfec3bfa0) with descriptor: '(not cached)'
+12-01 16:05:12.792 11819 11819 I VpnTrafficProbe: onPause requestId=d769bba3-158e-4237-a3d9-668ede62e906 path=/vpn-check
+12-01 16:05:12.811  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:05:12.823  1235  1235 W PartnerConfigHelper: Method isSuwUseModalDialogEnabled is unknown
+12-01 16:05:12.837   468   504 I netd    : tetherGetStats() -> {[]} <0.93ms>
+12-01 16:05:12.837 11819 11819 I VpnTrafficProbe: windowFocusChanged requestId=d769bba3-158e-4237-a3d9-668ede62e906 path=/vpn-check focused=false resumed=false
+12-01 16:05:12.843  1235  1235 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+12-01 16:05:12.852   686   878 D ConnectivityService: NetReassign [no changes] [c 0] [a 2] [i 1]
+12-01 16:05:12.856  1235  1235 I Surface : Creating surface for consumer unnamed-1235-35 with slotExpansion=1 for 64 slots
+12-01 16:05:12.858  1235  1235 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#35(BLAST Consumer)35 with slotExpansion=1 for 64 slots
+12-01 16:05:12.863  1235  4686 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-01 16:05:12.864  1235  4686 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-01 16:05:12.868  1235  4686 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-01 16:05:12.871  1235 12158 D SettingsActivity: No enabled state changed, skipping updateCategory call
+12-01 16:05:12.881  1235  4686 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-01 16:05:12.881  1235  4686 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-01 16:05:12.904   686  1882 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+12-01 16:05:12.904   686  1882 W ParceledListSlice: Element #40 is 18408 bytes.
+12-01 16:05:12.904   686  1882 W ParceledListSlice: Overly large reply size: 82680
+12-01 16:05:12.910  1235 12380 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-01 16:05:12.911  1235 12380 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-01 16:05:12.916  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:05:12.922  1136  1188 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=70 windowingMode=1 user=0 lastActiveTime=9109593] null, [id=73 windowingMode=1 user=0 lastActiveTime=9117220] null, [id=12 windowingMode=1 user=0 lastActiveTime=9117246] null]
+12-01 16:05:13.020   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:13.042   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:13.064 11819 11819 D VRI[VpnTrafficProbeActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-01 16:05:13.077   686   833 W InputChannel-JNI: Channel already disposed.
+12-01 16:05:13.079  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-01 16:05:13.096  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-01 16:05:13.096   686   959 I Surface : Creating surface for consumer unnamed-686-101 with slotExpansion=1 for 64 slots
+12-01 16:05:13.096   686   959 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-686-101 with slotExpansion=1 for 64 slots
+12-01 16:05:13.097   686   959 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-01 16:05:13.104  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-01 16:05:13.106  1403  1403 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-01 16:05:13.107  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-01 16:05:13.117   686   959 E ConsumerBase: [ImageReader-864x1536f1m1-686-101] abandonLocked: ConsumerBase is abandoned!
+12-01 16:05:13.157   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:13.160 11819 11819 I VpnTrafficProbe: onDestroy requestId=d769bba3-158e-4237-a3d9-668ede62e906 path=/vpn-check probeStarted=true
+12-01 16:05:13.179 11819 11819 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-01 16:05:13.189 11819 11819 D ViewRootImpl: Skipping stats log for color mode
+12-01 16:05:13.224  1136  1136 D RecentsView: onTaskRemoved: 73, not handling task stack changes
+12-01 16:05:13.224  1136  1136 D RecentsView: onTaskRemoved: 73, not handling task stack changes
+12-01 16:05:13.255   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:13.255  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:05:13.356   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:13.460 11784 11802 I TestRunner: finished: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)

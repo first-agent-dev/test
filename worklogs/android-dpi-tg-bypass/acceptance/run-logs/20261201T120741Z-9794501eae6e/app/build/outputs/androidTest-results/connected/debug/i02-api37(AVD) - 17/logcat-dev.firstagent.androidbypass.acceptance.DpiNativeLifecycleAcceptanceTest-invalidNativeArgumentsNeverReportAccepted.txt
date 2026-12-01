@@ -1,0 +1,54 @@
+12-01 16:04:57.725 11784 11802 I TestRunner: started: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-01 16:04:57.733   686  1605 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99062, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:04:57.741   470   470 D Zygote  : Forked child process 12176
+12-01 16:04:57.743 12176 12176 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99062
+12-01 16:04:57.744 12176 12176 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99062/pid_12176
+12-01 16:04:57.749   468   504 I netd    : tetherGetStats() -> {[]} <0.82ms>
+12-01 16:04:57.756 12176 12176 I Zygote  : Process 12176 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 16:04:57.757 12176 12176 I alidatorService: Late-enabling -Xcheck:jni
+12-01 16:04:57.772 12176 12176 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 16:04:57.773 12176 12176 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 16:04:57.773 12176 12176 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:04:57.780   540   571 I adbd    : jdwp connection from 12176
+12-01 16:04:57.792 12176 12176 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:04:57.839 12176 12176 D CompatChangeReporter: Compat change id reported: 333566037; UID 99062; state: ENABLED
+12-01 16:04:57.861 12176 12176 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:04:57.883 12176 12176 D CompatChangeReporter: Compat change id reported: 407952621; UID 99062; state: ENABLED
+12-01 16:04:57.884 12176 12176 D CompatChangeReporter: Compat change id reported: 419020719; UID 99062; state: ENABLED
+12-01 16:04:57.891  1118  1258 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-01 16:04:57.891  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-01 16:04:57.896  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:04:57.896  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:04:57.896  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:04:57.896 12176 12176 D CompatChangeReporter: Compat change id reported: 458413887; UID 99062; state: ENABLED
+12-01 16:04:57.897  1118  1258 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-01 16:04:57.897  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-01 16:04:57.897  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:04:57.897  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:04:57.897  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-01 16:04:57.904  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-01 16:04:57.905  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:04:57.905  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:04:57.905  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:04:57.908  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-01 16:04:57.908  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:04:57.908  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:04:57.908  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:04:57.909  1118  1258 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-01 16:04:57.910  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-01 16:04:57.910  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:04:57.910  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:04:57.910  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-01 16:04:57.915  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-01 16:04:57.915  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:04:57.915  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:04:57.915  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:04:57.936   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:04:57.953 12176 12176 I ByedpiValidator: Starting parse-only validation with 2 arguments
+12-01 16:04:57.954 12176 12176 D CompatChangeReporter: Compat change id reported: 418924588; UID 99062; state: ENABLED
+12-01 16:04:57.955 12176 12189 I ByedpiValidator: Calling native parser
+12-01 16:04:58.008 12176 12189 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:04:58.009 12176 12189 I ByedpiValidator: Native validation returned status=-1 failure=false; response=2
+12-01 16:04:58.013 12176 12176 I ByedpiValidator: ResultReceiver send returned for response=2
+12-01 16:04:58.004 12176 12176 W byedpi-validato: type=1400 audit(0.0:347): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 16:04:58.022 11784 11802 I TestRunner: finished: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)

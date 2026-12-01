@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="i02-phased-instrumentation" tests="25" failures="1" errors="0" skipped="0" time="186.538"><testcase name="mainActivityLaunchesAndShowsProductName" classname="dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest" time="3.068" />
+  <testcase name="startProxyWithImportedPresetAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="6.688" />
+    <testcase name="startProxyAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="3.673" />
+  <testcase name="rejectMalformedCliLineAndKeepLastGood" classname="dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest" time="2.824" />
+  <testcase name="importPresetAndNativeDryValidateWithoutStartingListener" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="2.592" />
+    <testcase name="rejectIpSetAndUnknownFlagsWithoutChangingActivePreset" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="3.751" />
+    <testcase name="importBoundedCommunityLineAndShowTypedGroups" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="1.995" />
+  <testcase name="readyCallbackCannotOverwriteNewerStopState" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="1.827" />
+    <testcase name="occupiedPortAndStartupCancellationDoNotReportRunning" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="5.698" />
+    <testcase name="immediateRestartAfterStopWaitsForOneShotProcessExit" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.892" />
+    <testcase name="engineReportsReadyAfterSocksGreetingAndStopReleasesPort" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.771" />
+    <testcase name="invalidNativeArgumentsNeverReportAccepted" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="0.291" />
+    <testcase name="repeatedStopAfterTerminalGetsFreshAcknowledgement" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="4.753" />
+    <testcase name="statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="4.311" />
+    <testcase name="validateInFreshProcessWithoutBindingListener" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.406" />
+  <testcase name="hevNativeBridgeLoadsPinnedRevisionAndExposesStats" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.010" />
+    <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="2.253" />
+    <testcase name="repeatedStopAfterTerminalGetsFreshAcknowledgement" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.669" />
+    <testcase name="startHevVpnExcludeTelegramAndRelayAndRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="29.126" />
+  <testcase name="manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="15.969" />
+    <testcase name="composeDomainsAndRejectUnsupportedEntries" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="5.664" />
+  <testcase name="blockNextCandidateUntilRecoveryCompletes" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="13.851" />
+    <testcase name="restorePriorStateOnEveryTerminalPath" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="44.404" />
+  <testcase classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" name="prepareInterruptedCandidateForProcessDeath" time="15.447" /><testcase classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" name="restoreInterruptedCandidateAfterProcessDeath" time="6.605"><failure message="AndroidJUnitRunner test assertion failed">Direct instrumentation did not produce exactly one passing result for dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath; process_ok=True, runner_end_codes=['-1'], runner_failure_marker=False, collected_results=1, status_code=-2.
+
+INSTRUMENTATION_STATUS: class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest:
+INSTRUMENTATION_STATUS: test=restoreInterruptedCandidateAfterProcessDeath
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: Every terminal path must retain the persisted last-good label expected:&lt;[]split(offset=4) · ho...&gt; but was:&lt;[ByeDPI 17.3 · e2684772fbda45f2ff4fc220922a010370534216 · group 0: ]split(offset=4) · ho...&gt;
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.assertRestored(DpiRecoveryAcceptanceTest.kt:364)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restoreInterruptedCandidateAfterProcessDeath(DpiRecoveryAcceptanceTest.kt:201)
+
+INSTRUMENTATION_STATUS: stream=
+Error in restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest):
+org.junit.ComparisonFailure: Every terminal path must retain the persisted last-good label expected:&lt;[]split(offset=4) · ho...&gt; but was:&lt;[ByeDPI 17.3 · e2684772fbda45f2ff4fc220922a010370534216 · group 0: ]split(offset=4) · ho...&gt;
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.assertRestored(DpiRecoveryAcceptanceTest.kt:364)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restoreInterruptedCandidateAfterProcessDeath(DpiRecoveryAcceptanceTest.kt:201)
+
+INSTRUMENTATION_STATUS: test=restoreInterruptedCandidateAfterProcessDeath
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 5.525
+There was 1 failure:
+1) restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest)
+org.junit.ComparisonFailure: Every terminal path must retain the persisted last-good label expected:&lt;[]split(offset=4) · ho...&gt; but was:&lt;[ByeDPI 17.3 · e2684772fbda45f2ff4fc220922a010370534216 · group 0: ]split(offset=4) · ho...&gt;
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.assertRestored(DpiRecoveryAcceptanceTest.kt:364)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restoreInterruptedCandidateAfterProcessDeath(DpiRecoveryAcceptanceTest.kt:201)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
+</failure></testcase></testsuite>

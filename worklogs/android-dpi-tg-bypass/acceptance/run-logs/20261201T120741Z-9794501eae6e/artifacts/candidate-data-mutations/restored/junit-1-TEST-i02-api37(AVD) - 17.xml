@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="2" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-01T11:56:27" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" tests="2" failures="0" errors="0" skipped="0" time="19.909" timestamp="2026-12-01T11:56:27" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="14.893" />
+    <testcase name="composeDomainsAndRejectUnsupportedEntries" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="5.016" />
+  </testsuite>
+</testsuites>

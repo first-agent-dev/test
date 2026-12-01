@@ -1,0 +1,108 @@
+12-01 16:05:07.104 11784 11802 I TestRunner: started: validateInFreshProcessWithoutBindingListener(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-01 16:05:07.112   686  1898 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99063, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:05:07.120   470   470 D Zygote  : Forked child process 12289
+12-01 16:05:07.124 12289 12289 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99063
+12-01 16:05:07.126 12289 12289 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99063/pid_12289
+12-01 16:05:07.139 12289 12289 I Zygote  : Process 12289 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 16:05:07.139 12289 12289 I alidatorService: Late-enabling -Xcheck:jni
+12-01 16:05:07.152 12289 12289 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 16:05:07.153 12289 12289 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 16:05:07.153 12289 12289 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:05:07.157   540   571 I adbd    : jdwp connection from 12289
+12-01 16:05:07.168 12289 12289 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:05:07.204 12289 12289 D CompatChangeReporter: Compat change id reported: 333566037; UID 99063; state: ENABLED
+12-01 16:05:07.224 12289 12289 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:05:07.242 12289 12289 D CompatChangeReporter: Compat change id reported: 407952621; UID 99063; state: ENABLED
+12-01 16:05:07.243 12289 12289 D CompatChangeReporter: Compat change id reported: 419020719; UID 99063; state: ENABLED
+12-01 16:05:07.251 12289 12289 D CompatChangeReporter: Compat change id reported: 458413887; UID 99063; state: ENABLED
+12-01 16:05:07.258   468   504 I netd    : tetherGetStats() -> {[]} <0.52ms>
+12-01 16:05:07.270 12289 12289 I ByedpiValidator: Starting parse-only validation with 6 arguments
+12-01 16:05:07.271 12289 12289 D CompatChangeReporter: Compat change id reported: 418924588; UID 99063; state: ENABLED
+12-01 16:05:07.275 12289 12301 I ByedpiValidator: Calling native parser
+12-01 16:05:07.306 12289 12301 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:05:07.307 12289 12301 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-01 16:05:07.308 12289 12289 I ByedpiValidator: ResultReceiver send returned for response=1
+12-01 16:05:07.304 12289 12289 W byedpi-validato: type=1400 audit(0.0:349): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 16:05:07.321   540   540 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 16:05:07.321   470   470 I Zygote  : Process 12289 exited due to signal 9 (Killed)
+12-01 16:05:07.321   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99063/pid_12289
+12-01 16:05:07.326   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99063
+12-01 16:05:07.341   481  4479 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 14414912
+12-01 16:05:07.341   481  4479 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: joining consumeThread
+12-01 16:05:07.341   481 12241 D android.hardware.audio@7.1-impl.ranchu: consumeThread: exiting
+12-01 16:05:07.468   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:07.570   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:07.671   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:07.773   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:05:07.887  1118  1258 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-01 16:05:07.887  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-01 16:05:07.887  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:05:07.887  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:05:07.887  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:05:07.891  1118  1258 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-01 16:05:07.891  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-01 16:05:07.891  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:05:07.892  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:05:07.892  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-01 16:05:07.892  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-01 16:05:07.892  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:05:07.892  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:05:07.892  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:05:07.892  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-01 16:05:07.892  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:05:07.892  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:05:07.892  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:05:07.893  1118  1258 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-01 16:05:07.893  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-01 16:05:07.893  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:05:07.893  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:05:07.893  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-01 16:05:07.894  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-01 16:05:07.894  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:05:07.895  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:05:07.895  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:05:08.290   686   872 D WifiClientModeImpl[16835:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=1 freq=2437 RxLinkSpeed=2
+12-01 16:05:08.290   686   872 D WifiDataStall: tx tput in kbps: 37000
+12-01 16:05:08.290   686   872 D WifiDataStall: rx tput in kbps: 37000
+12-01 16:05:08.290   686   872 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-01 16:05:08.291   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:05:08.291   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:05:08.291   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:05:08.291   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:05:08.291   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:05:08.291   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:05:08.291   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:05:08.291   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:05:08.296   686   872 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-01 16:05:08.296   686   872 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 1Mbps, Tx Link speed: 1Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-01 16:05:08.296   686   872 D WifiScoreCard: txRate: 1 txSpeed: 1
+12-01 16:05:08.296   686   872 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-01 16:05:08.296   686   872 D WifiClientModeImpl[16835:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=1 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3001] from screen [on:0 period:830378568] score=100
+12-01 16:05:08.819   686   956 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99064, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:05:08.826   470   470 D Zygote  : Forked child process 12302
+12-01 16:05:08.830 12302 12302 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99064
+12-01 16:05:08.832 12302 12302 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99064/pid_12302
+12-01 16:05:08.843 12302 12302 I Zygote  : Process 12302 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 16:05:08.844 12302 12302 I alidatorService: Late-enabling -Xcheck:jni
+12-01 16:05:08.858 12302 12302 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 16:05:08.858 12302 12302 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 16:05:08.858 12302 12302 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:05:08.862   540   571 I adbd    : jdwp connection from 12302
+12-01 16:05:08.871 12302 12302 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:05:08.903 12302 12302 D CompatChangeReporter: Compat change id reported: 333566037; UID 99064; state: ENABLED
+12-01 16:05:08.920 12302 12302 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:05:08.937 12302 12302 D CompatChangeReporter: Compat change id reported: 407952621; UID 99064; state: ENABLED
+12-01 16:05:08.938 12302 12302 D CompatChangeReporter: Compat change id reported: 419020719; UID 99064; state: ENABLED
+12-01 16:05:08.946 12302 12302 D CompatChangeReporter: Compat change id reported: 458413887; UID 99064; state: ENABLED
+12-01 16:05:08.958 12302 12302 I ByedpiValidator: Starting parse-only validation with 6 arguments
+12-01 16:05:08.958 12302 12302 D CompatChangeReporter: Compat change id reported: 418924588; UID 99064; state: ENABLED
+12-01 16:05:08.960 12302 12316 I ByedpiValidator: Calling native parser
+12-01 16:05:08.986 12302 12316 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:05:08.987 12302 12316 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-01 16:05:08.984 12302 12302 W byedpi-validato: type=1400 audit(0.0:350): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 16:05:08.993 12302 12302 I ByedpiValidator: ResultReceiver send returned for response=1
+12-01 16:05:09.002   540   540 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 16:05:09.003   470   470 I Zygote  : Process 12302 exited due to signal 9 (Killed)
+12-01 16:05:09.003   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99064/pid_12302
+12-01 16:05:09.003   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99064
+12-01 16:05:10.511 11784 11802 I TestRunner: finished: validateInFreshProcessWithoutBindingListener(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)

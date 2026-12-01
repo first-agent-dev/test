@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-01T11:53:25" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" tests="1" failures="0" errors="0" skipped="0" time="6.522" timestamp="2026-12-01T11:53:25" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="composeDomainsAndRejectUnsupportedEntries" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="6.522" />
+  </testsuite>
+</testsuites>

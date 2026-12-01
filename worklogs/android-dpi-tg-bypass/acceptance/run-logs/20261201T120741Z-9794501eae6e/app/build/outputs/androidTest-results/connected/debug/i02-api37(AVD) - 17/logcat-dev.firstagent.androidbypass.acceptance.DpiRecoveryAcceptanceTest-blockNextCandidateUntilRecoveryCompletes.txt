@@ -1,0 +1,721 @@
+12-01 16:06:04.572 11784 11802 I TestRunner: started: blockNextCandidateUntilRecoveryCompletes(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest)
+12-01 16:06:04.575 11784 11784 D ViewRootImpl: Skipping stats log for color mode
+12-01 16:06:04.587  1235  1235 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+12-01 16:06:04.602   686   878 D ConnectivityService: NetReassign [no changes] [c 1] [a 1] [i 4]
+12-01 16:06:04.603  1235  1235 I Surface : Creating surface for consumer unnamed-1235-40 with slotExpansion=1 for 64 slots
+12-01 16:06:04.608  1235  1235 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#40(BLAST Consumer)40 with slotExpansion=1 for 64 slots
+12-01 16:06:04.614 11784 11802 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-01 16:06:04.616  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:04.624  1235  4686 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-01 16:06:04.624  1235  4686 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-01 16:06:04.624  1235  4686 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-01 16:06:04.630  1136  1136 D RecentsView: onTaskRemoved: 80, not handling task stack changes
+12-01 16:06:04.642  1136  1136 D RecentsView: onTaskRemoved: 80, not handling task stack changes
+12-01 16:06:04.642  1235  4686 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-01 16:06:04.642  1235  4686 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-01 16:06:04.653  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:04.672   686   782 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10268, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:06:04.692  1235 12754 D SettingsActivity: No enabled state changed, skipping updateCategory call
+12-01 16:06:04.693  1136  1136 D RecentsView: onTaskDisplayChanged: 82, new displayId = 0
+12-01 16:06:04.717  1136  1188 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=81 windowingMode=1 user=0 lastActiveTime=9168902] null, [id=12 windowingMode=1 user=0 lastActiveTime=9169123] null, [id=82 windowingMode=1 user=0 lastActiveTime=9169126] null]
+12-01 16:06:04.720   979  1083 D SplashScreenView: Build android.window.SplashScreenView{37c7375 V.E...... ......ID 0,0-0,0}
+12-01 16:06:04.720   979  1083 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-01 16:06:04.720   979  1083 D SplashScreenView: Branding: view: android.view.View{8a8ff0a G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-01 16:06:04.726  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:04.733   686   956 W InputChannel-JNI: Channel already disposed.
+12-01 16:06:04.743  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:04.766   686  3163 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+12-01 16:06:04.767   686  3163 W ParceledListSlice: Element #40 is 18408 bytes.
+12-01 16:06:04.768   686  3163 W ParceledListSlice: Overly large reply size: 82680
+12-01 16:06:04.772   979  1082 I Surface : Creating surface for consumer unnamed-979-78 with slotExpansion=1 for 64 slots
+12-01 16:06:04.775  1235 12778 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-01 16:06:04.778  1235 12778 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-01 16:06:04.779   979  1082 I Surface : Creating surface for consumer VRI[byezapret]#78(BLAST Consumer)78 with slotExpansion=1 for 64 slots
+12-01 16:06:04.902   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:04.902   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:04.932 11784 11784 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@7b4d097 in: PRE_ON_CREATE
+12-01 16:06:04.933 11784 11784 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+12-01 16:06:04.951 11784 11784 D AutofillManager: Fill dialog is enabled:false, hints=[]
+12-01 16:06:04.971  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:04.978 11784 11784 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@7b4d097 in: CREATED
+12-01 16:06:04.979 11784 11784 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@7b4d097
+12-01 16:06:04.982 11784 11784 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@7b4d097 in: STARTED
+12-01 16:06:04.982 11784 11784 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@7b4d097
+12-01 16:06:04.992   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:05.001 11819 11819 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-01 16:06:05.023 11784 11784 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@7b4d097 in: RESUMED
+12-01 16:06:05.024 11784 11784 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@7b4d097
+12-01 16:06:05.058   686  2001 W InputChannel-JNI: Channel already disposed.
+12-01 16:06:05.059  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:05.085  1136  1188 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=81 windowingMode=1 user=0 lastActiveTime=9168902] null, [id=12 windowingMode=1 user=0 lastActiveTime=9169123] null, [id=82 windowingMode=1 user=0 lastActiveTime=9169323] null]
+12-01 16:06:05.100 11784 11784 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@7c6fda5
+12-01 16:06:05.101 11784 11784 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): io.github.firstagentdev.byezapret.MainActivity$$ExternalSyntheticLambda31@579612b
+12-01 16:06:05.106   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:05.108 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:05.108 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:05.109 11784 11784 D VRI[MainActivity]: WindowInsets changed: 1080x1920 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-01 16:06:05.131   686   959 I Surface : Creating surface for consumer unnamed-686-115 with slotExpansion=1 for 64 slots
+12-01 16:06:05.131   686   959 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-686-115 with slotExpansion=1 for 64 slots
+12-01 16:06:05.131   686   959 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-01 16:06:05.151   686   959 E ConsumerBase: [ImageReader-864x1536f1m1-686-115] abandonLocked: ConsumerBase is abandoned!
+12-01 16:06:05.152 11784 11784 I Surface : Creating surface for consumer unnamed-11784-22 with slotExpansion=1 for 64 slots
+12-01 16:06:05.154 11784 11784 I Surface : Creating surface for consumer VRI[MainActivity]#22(BLAST Consumer)22 with slotExpansion=1 for 64 slots
+12-01 16:06:05.205   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:05.224   686   733 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret/.MainActivity for user 0: +564ms
+12-01 16:06:05.256 11819 11819 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-01 16:06:05.296  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-01 16:06:05.299   686   833 W InputChannel-JNI: Channel already disposed.
+12-01 16:06:05.303  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-01 16:06:05.323   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:05.326 11819 11819 D ViewRootImpl: Skipping stats log for color mode
+12-01 16:06:05.330  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-01 16:06:05.340  1403  1403 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-01 16:06:05.347  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-01 16:06:05.392  1136  1136 D RecentsView: onTaskRemoved: 81, not handling task stack changes
+12-01 16:06:05.392  1136  1136 D RecentsView: onTaskRemoved: 81, not handling task stack changes
+12-01 16:06:05.408 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getContentDescription() is "Открыть настройки ByeDPI"
+12-01 16:06:05.425   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:05.429  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:05.500 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:05.500 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:05.506   686  2001 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:05.506   686  1688 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:05.536   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:05.638   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:05.735   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:05.765 11784 11784 I ViewInteraction: Performing 'replace text(-s 3)' action on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:05.792 11784 11784 I AssistStructure: Flattened final assist data: 10116 bytes, containing 1 windows, 33 views
+12-01 16:06:05.803 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:05.805   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:05.807 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@cf02f90]
+12-01 16:06:05.887   686   872 D WifiClientModeImpl[16835:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=54 freq=2437 RxLinkSpeed=2
+12-01 16:06:05.887   686   872 D WifiDataStall: tx tput in kbps: 37000
+12-01 16:06:05.887   686   872 D WifiDataStall: rx tput in kbps: 37000
+12-01 16:06:05.887   686   872 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-01 16:06:05.887   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:05.887   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:05.887   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:05.887   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:05.888   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:05.888   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:05.888   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:05.888   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:05.900   686   872 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-01 16:06:05.901   686   872 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 54Mbps, Tx Link speed: 54Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-01 16:06:05.901   686   872 D WifiScoreCard: txRate: 1 txSpeed: 54
+12-01 16:06:05.902   686   872 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-01 16:06:05.904   686   872 D WifiClientModeImpl[16835:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=54 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3020] from screen [on:0 period:830436175] score=100
+12-01 16:06:06.115 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@cf02f90]
+12-01 16:06:06.121 11784 11784 I ViewInteraction: Performing 'replace text(example.com)' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:06.131 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:06.134 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@750b4bc]
+12-01 16:06:06.151   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:06.441 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@750b4bc]
+12-01 16:06:06.445 11784 11784 I ViewInteraction: Performing 'replace text(-s 2)' action on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:06.464 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:06.466 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@79a00cb]
+12-01 16:06:06.484   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:06.734   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:06.839   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:06.939   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:06.980 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@79a00cb]
+12-01 16:06:06.986 11784 11784 I ViewInteraction: Performing 'replace text(baseline.example)' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:06.999 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:07.002 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@29acb66]
+12-01 16:06:07.041   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:07.310 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@29acb66]
+12-01 16:06:07.315 11784 11784 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/import_strategy_button>
+12-01 16:06:07.316 11784 11784 I ScrollToAction: View is already displayed. Returning.
+12-01 16:06:07.320 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/import_strategy_button>
+12-01 16:06:07.388   686  1688 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:07.391   686  3163 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:07.400   686  2001 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99070, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:06:07.405   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:07.415   468   504 I netd    : tetherGetStats() -> {[]} <2.25ms>
+12-01 16:06:07.430   470   470 D Zygote  : Forked child process 12783
+12-01 16:06:07.437 12783 12783 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99070
+12-01 16:06:07.440 12783 12783 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99070/pid_12783
+12-01 16:06:07.456 12783 12783 I Zygote  : Process 12783 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 16:06:07.456 12783 12783 I alidatorService: Late-enabling -Xcheck:jni
+12-01 16:06:07.486 12783 12783 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 16:06:07.486 12783 12783 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 16:06:07.486 12783 12783 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:06:07.499   540   571 I adbd    : jdwp connection from 12783
+12-01 16:06:07.507   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:07.517 12783 12783 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:06:07.591 12783 12783 D CompatChangeReporter: Compat change id reported: 333566037; UID 99070; state: ENABLED
+12-01 16:06:07.623   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:07.637 12783 12783 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:06:07.673 12783 12783 D CompatChangeReporter: Compat change id reported: 407952621; UID 99070; state: ENABLED
+12-01 16:06:07.675 12783 12783 D CompatChangeReporter: Compat change id reported: 419020719; UID 99070; state: ENABLED
+12-01 16:06:07.692 12783 12783 D CompatChangeReporter: Compat change id reported: 458413887; UID 99070; state: ENABLED
+12-01 16:06:07.732 12783 12783 I ByedpiValidator: Starting parse-only validation with 8 arguments
+12-01 16:06:07.735 12783 12783 D CompatChangeReporter: Compat change id reported: 418924588; UID 99070; state: ENABLED
+12-01 16:06:07.743 12783 12795 I ByedpiValidator: Calling native parser
+12-01 16:06:07.828 12783 12795 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:06:07.831 12783 12795 D proxy   : hosts count: 1
+12-01 16:06:07.832 12783 12795 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-01 16:06:07.835 12783 12783 I ByedpiValidator: ResultReceiver send returned for response=1
+12-01 16:06:07.828 12783 12783 W byedpi-validato: type=1400 audit(0.0:359): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 16:06:07.844 11784 11784 I PresetImport: validation-complete generation=1 result=Accepted
+12-01 16:06:07.862 11784 11784 I PresetImport: last-good-commit generation=1 committed=true argvCount=8
+12-01 16:06:07.870   540   540 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 16:06:07.876   470   470 I Zygote  : Process 12783 exited due to signal 9 (Killed)
+12-01 16:06:07.878   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99070/pid_12783
+12-01 16:06:07.879   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99070
+12-01 16:06:07.891 11784 11784 I ViewInteraction: Performing 'send keyCode: 4, metaState: 0 key event' action on view view.getRootView() to equal view
+12-01 16:06:07.904  1118  1258 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-01 16:06:07.904  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-01 16:06:07.904  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:07.904  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:07.904  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:06:07.907   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:07.912  1118  1258 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-01 16:06:07.913  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-01 16:06:07.913  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:07.913  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:07.913  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-01 16:06:07.924  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-01 16:06:07.924  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:07.924  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:07.928  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:06:07.932  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-01 16:06:07.935  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:07.935  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:07.935  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:06:07.936  1118  1258 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-01 16:06:07.936  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-01 16:06:07.936  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:07.936 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:07.936  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:07.936  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-01 16:06:07.936 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:07.943  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-01 16:06:07.943  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:07.943  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:07.944  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:06:08.006   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:08.107   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:08.143 11784 11784 I KeyEventActionBase: Back was pressed but there was no Activity stage transition in 150ms. Pressing back may trigger an activity stage transition if the activity is finished as a result. However, the activity may handle the back behavior in any number of other ways internally as well, such as popping the fragment back stack, dismissing a dialog, otherwise manually transacting fragments, etc.
+12-01 16:06:08.163 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130771986/io.github.firstagentdev.byezapret:id/start_proxy_button>
+12-01 16:06:08.264   686  1060 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:08.267   686  2001 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:08.277   686  1060 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10268, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:06:08.295   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:08.300   470   470 D Zygote  : Forked child process 12796
+12-01 16:06:08.304   526   589 D AF::Track: interceptBuffer: took 1023us to intercept 0 tracks
+12-01 16:06:08.311 12796 12796 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10268/pid_12796
+12-01 16:06:08.333 12796 12796 I Zygote  : Process 12796 created for io.github.firstagentdev.byezapret:engine
+12-01 16:06:08.337 12796 12796 I yezapret:engine: Late-enabling -Xcheck:jni
+12-01 16:06:08.344 12796 12796 W yezapret:engine: Suspending all threads took: 5.743ms
+12-01 16:06:08.392 12796 12796 I yezapret:engine: Using generational CollectorTypeCMC GC.
+12-01 16:06:08.393   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:08.396 12796 12796 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+12-01 16:06:08.396 12796 12796 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:06:08.411   540   571 I adbd    : jdwp connection from 12796
+12-01 16:06:08.443 12796 12796 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:06:08.480   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:08.546 12796 12796 D CompatChangeReporter: Compat change id reported: 333566037; UID 10268; state: ENABLED
+12-01 16:06:08.580 12796 12796 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:06:08.614 12796 12796 V GraphicsEnvironment: Currently set values for:
+12-01 16:06:08.614 12796 12796 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-01 16:06:08.614 12796 12796 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-01 16:06:08.614 12796 12796 V GraphicsEnvironment: io.github.firstagentdev.byezapret is not listed in per-application setting
+12-01 16:06:08.614 12796 12796 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-01 16:06:08.620 12796 12796 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-01 16:06:08.636 12796 12796 D CompatChangeReporter: Compat change id reported: 407952621; UID 10268; state: ENABLED
+12-01 16:06:08.637 12796 12796 D CompatChangeReporter: Compat change id reported: 419020719; UID 10268; state: ENABLED
+12-01 16:06:08.655 12796 12796 D CompatChangeReporter: Compat change id reported: 458413887; UID 10268; state: ENABLED
+12-01 16:06:08.808 12796 12796 I ByedpiEngine: Starting isolated engine run=19 with 8 native arguments
+12-01 16:06:08.828 12796 12796 D CompatChangeReporter: Compat change id reported: 418924588; UID 10268; state: ENABLED
+12-01 16:06:08.845 12796 12810 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:06:08.849 12796 12809 D proxy   : hosts count: 1
+12-01 16:06:08.849 12796 12809 D proxy   : listen address: 127.0.0.1:1080
+12-01 16:06:08.869 12796 12809 V proxy   : new event: fd: 96, type: 1
+12-01 16:06:08.870 12796 12809 D proxy   : accept: fd=98, from=127.0.0.1
+12-01 16:06:08.871 12796 12809 V proxy   : new event: fd: 98, type: 1
+12-01 16:06:08.873 12796 12809 D proxy   : alloc new buffer
+12-01 16:06:08.876 12796 12809 V proxy   : new event: fd: 98, type: 1
+12-01 16:06:08.876 12796 12809 D proxy   : close: fd=98 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:08.876 11784 11802 D UiDevice: Retrieving nodes with selector: BySelector [PKG='\Qio.github.firstagentdev.byezapret\E'].
+12-01 16:06:08.903 12796 12809 V proxy   : new event: fd: 96, type: 1
+12-01 16:06:08.905 12796 12809 D proxy   : accept: fd=100, from=127.0.0.1
+12-01 16:06:08.914 12796 12809 V proxy   : new event: fd: 100, type: 1
+12-01 16:06:08.914   686   872 D WifiClientModeImpl[16835:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=54 freq=2437 RxLinkSpeed=2
+12-01 16:06:08.915   686   872 D WifiDataStall: tx tput in kbps: 37000
+12-01 16:06:08.915   686   872 D WifiDataStall: rx tput in kbps: 37000
+12-01 16:06:08.915   686   872 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-01 16:06:08.916 12796 12809 V proxy   : new event: fd: 100, type: 1
+12-01 16:06:08.916 12796 12809 D proxy   : close: fd=100 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:08.916   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:08.916   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:08.916   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:08.917   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:08.920   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:08.920   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:08.920   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:08.920   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:08.934 12796 12810 I ByedpiEngine: SOCKS5 readiness greeting accepted
+12-01 16:06:08.944   686   872 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-01 16:06:08.946   686   872 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 54Mbps, Tx Link speed: 54Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-01 16:06:08.946   686   872 D WifiScoreCard: txRate: 1 txSpeed: 54
+12-01 16:06:08.946   686   872 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-01 16:06:08.948   686   872 D WifiClientModeImpl[16835:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=54 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3044] from screen [on:0 period:830439220] score=100
+12-01 16:06:08.985   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:09.567 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getContentDescription() is "Открыть настройки ByeDPI"
+12-01 16:06:09.614  1312  2970 I libbinder.IPCThreadState: oneway function results for code 1 on binder at 0x7f63c9c43520 will be dropped but finished with status UNKNOWN_TRANSACTION and reply parcel size 80
+12-01 16:06:09.639 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:09.639 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:09.639   686  3163 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:09.650   686  1237 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:09.673   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:09.719   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 16:06:09.720   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 16:06:09.720   686   878 D InetDiagMessage: Destroyed live tcp sockets for uids={10269} in 2ms
+12-01 16:06:09.724   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 16:06:09.725   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 16:06:09.726   686   878 D InetDiagMessage: Destroyed live tcp sockets for uids={20269} in 6ms
+12-01 16:06:09.775   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:09.861   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:09.924 11784 11784 I ViewInteraction: Performing 'replace text(-s 4)' action on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:09.939 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:09.949 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@5137125]
+12-01 16:06:09.961   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:10.263 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@5137125]
+12-01 16:06:10.269 11784 11784 I ViewInteraction: Performing 'replace text(next-start.example)' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:10.282 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:10.283 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@3eb5308]
+12-01 16:06:10.301   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:10.310   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 16:06:10.311   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 16:06:10.311   686   878 D InetDiagMessage: Destroyed live tcp sockets for uids={10155} in 2ms
+12-01 16:06:10.311   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 16:06:10.314   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 16:06:10.315   686   878 D InetDiagMessage: Destroyed live tcp sockets for uids={20155} in 3ms
+12-01 16:06:10.588 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@3eb5308]
+12-01 16:06:10.591 11784 11784 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/import_strategy_button>
+12-01 16:06:10.595 11784 11784 I ScrollToAction: View is already displayed. Returning.
+12-01 16:06:10.596 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/import_strategy_button>
+12-01 16:06:10.654   686  3717 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:10.655   686  1060 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:10.658   686  1237 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99071, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:06:10.668   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:10.670   468   504 I netd    : tetherGetStats() -> {[]} <1.19ms>
+12-01 16:06:10.683   470   470 D Zygote  : Forked child process 12811
+12-01 16:06:10.686 12811 12811 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99071
+12-01 16:06:10.689 12811 12811 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99071/pid_12811
+12-01 16:06:10.703 12811 12811 I Zygote  : Process 12811 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 16:06:10.704 12811 12811 I alidatorService: Late-enabling -Xcheck:jni
+12-01 16:06:10.723 12811 12811 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 16:06:10.723 12811 12811 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 16:06:10.723 12811 12811 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:06:10.734   540   571 I adbd    : jdwp connection from 12811
+12-01 16:06:10.746 12811 12811 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:06:10.770   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:10.793 12811 12811 D CompatChangeReporter: Compat change id reported: 333566037; UID 99071; state: ENABLED
+12-01 16:06:10.814 12811 12811 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:06:10.838 12811 12811 D CompatChangeReporter: Compat change id reported: 407952621; UID 99071; state: ENABLED
+12-01 16:06:10.838 12811 12811 D CompatChangeReporter: Compat change id reported: 419020719; UID 99071; state: ENABLED
+12-01 16:06:10.844 12811 12811 D CompatChangeReporter: Compat change id reported: 458413887; UID 99071; state: ENABLED
+12-01 16:06:10.862 12811 12811 I ByedpiValidator: Starting parse-only validation with 8 arguments
+12-01 16:06:10.862 12811 12811 D CompatChangeReporter: Compat change id reported: 418924588; UID 99071; state: ENABLED
+12-01 16:06:10.863 12811 12823 I ByedpiValidator: Calling native parser
+12-01 16:06:10.883   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:10.904 12811 12823 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:06:10.908 12811 12823 D proxy   : hosts count: 1
+12-01 16:06:10.908 12811 12823 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-01 16:06:10.916 12811 12811 I ByedpiValidator: ResultReceiver send returned for response=1
+12-01 16:06:10.904 12811 12811 W byedpi-validato: type=1400 audit(0.0:360): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 16:06:10.917 11784 11784 I PresetImport: validation-complete generation=2 result=Accepted
+12-01 16:06:10.925 11784 11784 I PresetImport: last-good-commit generation=2 committed=true argvCount=8
+12-01 16:06:10.934   540   540 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 16:06:10.935   470   470 I Zygote  : Process 12811 exited due to signal 9 (Killed)
+12-01 16:06:10.935   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99071/pid_12811
+12-01 16:06:10.938   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99071
+12-01 16:06:10.955 11784 11784 I ViewInteraction: Performing 'send keyCode: 4, metaState: 0 key event' action on view view.getRootView() to equal view
+12-01 16:06:10.968   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:10.971 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:10.971 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:11.071   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:11.079   686   752 I WifiService: isFeatureSupported uid=1000 returns [WIFI_FEATURE_INFRA, WIFI_FEATURE_P2P, WIFI_FEATURE_MOBILE_HOTSPOT, WIFI_FEATURE_WPA3_SAE, WIFI_FEATURE_WPA3_SUITE_B, WIFI_FEATURE_OWE, WIFI_FEATURE_DPP, WIFI_FEATURE_AP_RAND_MAC, WIFI_FEATURE_MBO, WIFI_FEATURE_FILS_SHA256, WIFI_FEATURE_FILS_SHA384, WIFI_FEATURE_SAE_PK, WIFI_FEATURE_DPP_ENROLLEE_RESPONDER, WIFI_FEATURE_PASSPOINT_TERMS_AND_CONDITIONS, WIFI_FEATURE_WFD_R2, WIFI_FEATURE_DECORATED_IDENTITY, WIFI_FEATURE_TRUST_ON_FIRST_USE, WIFI_FEATURE_SET_TLS_MINIMUM_VERSION, WIFI_FEATURE_TLS_V1_3, WIFI_FEATURE_WEP, WIFI_FEATURE_WPA_PERSONAL]
+12-01 16:06:11.151 11784 11784 I KeyEventActionBase: Back was pressed but there was no Activity stage transition in 150ms. Pressing back may trigger an activity stage transition if the activity is finished as a result. However, the activity may handle the back behavior in any number of other ways internally as well, such as popping the fragment back stack, dismissing a dialog, otherwise manually transacting fragments, etc.
+12-01 16:06:11.154 12796 12809 V proxy   : new event: fd: 96, type: 1
+12-01 16:06:11.155 12796 12809 D proxy   : accept: fd=98, from=127.0.0.1
+12-01 16:06:11.156 12796 12809 V proxy   : new event: fd: 98, type: 1
+12-01 16:06:11.158 12796 12809 V proxy   : new event: fd: 98, type: 1
+12-01 16:06:11.158 12796 12809 D proxy   : close: fd=98 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:11.162 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getContentDescription() is "Открыть настройки ByeDPI"
+12-01 16:06:11.214 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:11.214 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:11.219   686  1237 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:11.220   686  1688 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:11.232   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:11.333   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:11.446   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:11.460 11784 11784 I ViewInteraction: Performing 'replace text(-s 3)' action on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:11.481 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:11.484 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@9fb5cd9]
+12-01 16:06:11.498   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:11.791 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@9fb5cd9]
+12-01 16:06:11.794 11784 11784 I ViewInteraction: Performing 'replace text(example.com)' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:11.814 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:11.815 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@3e1294c]
+12-01 16:06:11.832   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:11.950   686   872 D WifiClientModeImpl[16835:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=54 freq=2437 RxLinkSpeed=2
+12-01 16:06:11.952   686   872 D WifiDataStall: tx tput in kbps: 37000
+12-01 16:06:11.952   686   872 D WifiDataStall: rx tput in kbps: 37000
+12-01 16:06:11.952   686   872 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-01 16:06:11.953   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:11.953   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:11.953   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:11.953   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:11.953   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:11.953   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:11.953   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:11.953   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:11.964   686   872 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-01 16:06:11.964   686   872 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 54Mbps, Tx Link speed: 54Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-01 16:06:11.964   686   872 D WifiScoreCard: txRate: 1 txSpeed: 54
+12-01 16:06:11.964   686   872 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-01 16:06:11.964   686   872 D WifiClientModeImpl[16835:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=54 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3013] from screen [on:0 period:830442236] score=100
+12-01 16:06:11.965   686   752 I WifiService: isFeatureSupported uid=1000 returns [WIFI_FEATURE_INFRA, WIFI_FEATURE_P2P, WIFI_FEATURE_MOBILE_HOTSPOT, WIFI_FEATURE_WPA3_SAE, WIFI_FEATURE_WPA3_SUITE_B, WIFI_FEATURE_OWE, WIFI_FEATURE_DPP, WIFI_FEATURE_AP_RAND_MAC, WIFI_FEATURE_MBO, WIFI_FEATURE_FILS_SHA256, WIFI_FEATURE_FILS_SHA384, WIFI_FEATURE_SAE_PK, WIFI_FEATURE_DPP_ENROLLEE_RESPONDER, WIFI_FEATURE_PASSPOINT_TERMS_AND_CONDITIONS, WIFI_FEATURE_WFD_R2, WIFI_FEATURE_DECORATED_IDENTITY, WIFI_FEATURE_TRUST_ON_FIRST_USE, WIFI_FEATURE_SET_TLS_MINIMUM_VERSION, WIFI_FEATURE_TLS_V1_3, WIFI_FEATURE_WEP, WIFI_FEATURE_WPA_PERSONAL]
+12-01 16:06:12.122 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@3e1294c]
+12-01 16:06:12.124 11784 11784 I ViewInteraction: Performing 'replace text(1)' action on view view.getId() is <2130771982/io.github.firstagentdev.byezapret:id/recovery_target_seconds>
+12-01 16:06:12.131 11784 11784 I ViewInteraction: Performing 'close keyboard' action on view view.getId() is <2130771982/io.github.firstagentdev.byezapret:id/recovery_target_seconds>
+12-01 16:06:12.132 11784 11784 D IdlingRegistry: Registering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@b9d8e38]
+12-01 16:06:12.149   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:12.439 11784 11784 D IdlingRegistry: Unregistering idling resources: [androidx.test.espresso.action.CloseKeyboardAction$CloseKeyboardIdlingResult@b9d8e38]
+12-01 16:06:12.446 11784 11784 I ViewInteraction: Performing 'scroll to' action on view view.getContentDescription() is "Проверить кандидата"
+12-01 16:06:12.447 11784 11784 I ScrollToAction: View is already displayed. Returning.
+12-01 16:06:12.450 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getContentDescription() is "Проверить кандидата"
+12-01 16:06:12.518   686  3717 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:12.519   686  2001 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:12.522   686  3163 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99072, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:06:12.530   470   470 D Zygote  : Forked child process 12824
+12-01 16:06:12.533   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:12.536 12824 12824 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99072
+12-01 16:06:12.538 12824 12824 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99072/pid_12824
+12-01 16:06:12.555 12824 12824 I Zygote  : Process 12824 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-01 16:06:12.556 12824 12824 I alidatorService: Late-enabling -Xcheck:jni
+12-01 16:06:12.572 12824 12824 I alidatorService: Using generational CollectorTypeCMC GC.
+12-01 16:06:12.573 12824 12824 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-01 16:06:12.573 12824 12824 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:06:12.579   540   571 I adbd    : jdwp connection from 12824
+12-01 16:06:12.588 12824 12824 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:06:12.625 12824 12824 D CompatChangeReporter: Compat change id reported: 333566037; UID 99072; state: ENABLED
+12-01 16:06:12.634   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:12.647 12824 12824 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:06:12.667 12824 12824 D CompatChangeReporter: Compat change id reported: 407952621; UID 99072; state: ENABLED
+12-01 16:06:12.667 12824 12824 D CompatChangeReporter: Compat change id reported: 419020719; UID 99072; state: ENABLED
+12-01 16:06:12.675 12824 12824 D CompatChangeReporter: Compat change id reported: 458413887; UID 99072; state: ENABLED
+12-01 16:06:12.684   468   504 I netd    : tetherGetStats() -> {[]} <0.36ms>
+12-01 16:06:12.692 12824 12824 I ByedpiValidator: Starting parse-only validation with 8 arguments
+12-01 16:06:12.692 12824 12824 D CompatChangeReporter: Compat change id reported: 418924588; UID 99072; state: ENABLED
+12-01 16:06:12.696 12824 12836 I ByedpiValidator: Calling native parser
+12-01 16:06:12.725 12824 12836 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:06:12.725 12824 12836 D proxy   : hosts count: 1
+12-01 16:06:12.726 12824 12836 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-01 16:06:12.727 12824 12824 I ByedpiValidator: ResultReceiver send returned for response=1
+12-01 16:06:12.720 12824 12824 W byedpi-validato: type=1400 audit(0.0:361): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-01 16:06:12.745   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:12.749   540   540 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 16:06:12.751   470   470 I Zygote  : Process 12824 exited due to signal 9 (Killed)
+12-01 16:06:12.756   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99072/pid_12824
+12-01 16:06:12.757   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99072
+12-01 16:06:12.763 12796 12796 I ByedpiEngine: Stop command received in state READY
+12-01 16:06:12.775 12796 12809 V proxy   : new event: fd: 96, type: 16
+12-01 16:06:12.776 12796 12809 E proxy   : accept: Invalid argument
+12-01 16:06:12.776 12796 12809 D proxy   : close: fd=96 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:12.776 12796 12809 D proxy   : exit
+12-01 16:06:12.776 12796 12809 D proxy   : buffers count: 1
+12-01 16:06:12.776 12796 12809 D proxy   : group: 0 (), triggered: 0, pri: 0, calls: 0
+12-01 16:06:12.776 12796 12809 D proxy   : group: 1 (), triggered: 0, pri: 0, calls: 0
+12-01 16:06:12.786   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:12.830 11784 11802 D UiDevice: Retrieving nodes with selector: BySelector [PKG='\Qio.github.firstagentdev.byezapret\E'].
+12-01 16:06:13.053 12796 12796 I Process : Sending signal. PID: 12796 SIG: 9
+12-01 16:06:13.060   540   540 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 16:06:13.062   470   470 I Zygote  : Process 12796 exited due to signal 9 (Killed)
+12-01 16:06:13.063   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10268/pid_12796
+12-01 16:06:13.071   686  1060 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10268, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:06:13.079   470   470 D Zygote  : Forked child process 12837
+12-01 16:06:13.084 12837 12837 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10268/pid_12837
+12-01 16:06:13.098   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:13.101 12837 12837 I Zygote  : Process 12837 created for io.github.firstagentdev.byezapret:engine
+12-01 16:06:13.103 12837 12837 I yezapret:engine: Late-enabling -Xcheck:jni
+12-01 16:06:13.118 12837 12837 I yezapret:engine: Using generational CollectorTypeCMC GC.
+12-01 16:06:13.118 12837 12837 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+12-01 16:06:13.118 12837 12837 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:06:13.124   540   571 I adbd    : jdwp connection from 12837
+12-01 16:06:13.134 12837 12837 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:06:13.174 12837 12837 D CompatChangeReporter: Compat change id reported: 333566037; UID 10268; state: ENABLED
+12-01 16:06:13.192 12837 12837 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:06:13.210 12837 12837 V GraphicsEnvironment: Currently set values for:
+12-01 16:06:13.210 12837 12837 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-01 16:06:13.210 12837 12837 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-01 16:06:13.211 12837 12837 V GraphicsEnvironment: io.github.firstagentdev.byezapret is not listed in per-application setting
+12-01 16:06:13.212 12837 12837 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-01 16:06:13.216 12837 12837 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-01 16:06:13.224 12837 12837 D CompatChangeReporter: Compat change id reported: 407952621; UID 10268; state: ENABLED
+12-01 16:06:13.226 12837 12837 D CompatChangeReporter: Compat change id reported: 419020719; UID 10268; state: ENABLED
+12-01 16:06:13.236 12837 12837 D CompatChangeReporter: Compat change id reported: 458413887; UID 10268; state: ENABLED
+12-01 16:06:13.304 12837 12837 I ByedpiEngine: Starting isolated engine run=20 with 8 native arguments
+12-01 16:06:13.315 12837 12837 D CompatChangeReporter: Compat change id reported: 418924588; UID 10268; state: ENABLED
+12-01 16:06:13.327 12837 12852 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:06:13.329 12837 12851 D proxy   : hosts count: 1
+12-01 16:06:13.329 12837 12851 D proxy   : listen address: 127.0.0.1:1080
+12-01 16:06:13.379 12837 12851 V proxy   : new event: fd: 96, type: 1
+12-01 16:06:13.380 12837 12851 D proxy   : accept: fd=100, from=127.0.0.1
+12-01 16:06:13.383 12837 12851 V proxy   : new event: fd: 100, type: 1
+12-01 16:06:13.384 12837 12851 D proxy   : alloc new buffer
+12-01 16:06:13.385 12837 12851 V proxy   : new event: fd: 100, type: 1
+12-01 16:06:13.386 12837 12851 D proxy   : close: fd=100 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:13.395 12837 12852 I ByedpiEngine: SOCKS5 readiness greeting accepted
+12-01 16:06:13.433   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:13.538   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:14.059 11784 11784 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=not view.isEnabled() is <true>}' assertion on view view.getContentDescription() is "Проверить кандидата"
+12-01 16:06:14.062 11784 11784 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=not view.isEnabled() is <true>}' assertion on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:14.066 11784 11784 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=not view.isEnabled() is <true>}' assertion on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:14.071 11784 11784 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=not view.isEnabled() is <true>}' assertion on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/import_strategy_button>
+12-01 16:06:14.074 11784 11784 I ViewInteraction: Performing 'scroll to' action on view view.getContentDescription() is "Я проверил: сработало"
+12-01 16:06:14.075 11784 11784 I ScrollToAction: View is already displayed. Returning.
+12-01 16:06:14.080 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getContentDescription() is "Я проверил: сработало"
+12-01 16:06:14.155   686  1237 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:14.156   686   782 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:14.162 12837 12837 I ByedpiEngine: Stop command received in state READY
+12-01 16:06:14.168   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:14.180 12837 12851 V proxy   : new event: fd: 96, type: 16
+12-01 16:06:14.180 12837 12851 E proxy   : accept: Invalid argument
+12-01 16:06:14.180 12837 12851 D proxy   : close: fd=96 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:14.180 12837 12851 D proxy   : exit
+12-01 16:06:14.180 12837 12851 D proxy   : buffers count: 1
+12-01 16:06:14.180 12837 12851 D proxy   : group: 0 (), triggered: 0, pri: 0, calls: 0
+12-01 16:06:14.180 12837 12851 D proxy   : group: 1 (), triggered: 0, pri: 0, calls: 0
+12-01 16:06:14.271   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:14.372   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:14.388 11784 11802 D UiDevice: Retrieving nodes with selector: BySelector [PKG='\Qio.github.firstagentdev.byezapret\E'].
+12-01 16:06:14.449 12837 12837 I Process : Sending signal. PID: 12837 SIG: 9
+12-01 16:06:14.455   540   540 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 16:06:14.455   470   470 I Zygote  : Process 12837 exited due to signal 9 (Killed)
+12-01 16:06:14.455   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10268/pid_12837
+12-01 16:06:14.484   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:14.584   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:14.967   686   872 D WifiClientModeImpl[16835:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=54 freq=2437 RxLinkSpeed=2
+12-01 16:06:14.967   686   872 D WifiDataStall: tx tput in kbps: 37000
+12-01 16:06:14.967   686   872 D WifiDataStall: rx tput in kbps: 37000
+12-01 16:06:14.967   686   872 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-01 16:06:14.967   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:14.967   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:14.967   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:14.967   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:14.967   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:14.967   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:14.967   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:14.967   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:14.975   686   872 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-01 16:06:14.975   686   872 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 54Mbps, Tx Link speed: 54Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-01 16:06:14.975   686   872 D WifiScoreCard: txRate: 1 txSpeed: 54
+12-01 16:06:14.975   686   872 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-01 16:06:14.976   686   872 D WifiClientModeImpl[16835:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=54 tx=0.2, 0.0, 0.0 rx=0.2 bcn=0 [on:0 tx:0 rx:0 period:3012] from screen [on:0 period:830445248] score=100
+12-01 16:06:15.100 11784 11802 D UiDevice: Retrieving nodes with selector: BySelector [PKG='\Qio.github.firstagentdev.byezapret\E'].
+12-01 16:06:15.117 11784 11784 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=not view.isEnabled() is <true>}' assertion on view view.getContentDescription() is "Проверить кандидата"
+12-01 16:06:15.121 11784 11784 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=not view.isEnabled() is <true>}' assertion on view view.getId() is <2130771990/io.github.firstagentdev.byezapret:id/strategy_json_input>
+12-01 16:06:15.123 11784 11784 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=not view.isEnabled() is <true>}' assertion on view view.getId() is <2130771978/io.github.firstagentdev.byezapret:id/hostlist_input>
+12-01 16:06:15.126 11784 11784 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=not view.isEnabled() is <true>}' assertion on view view.getId() is <2130771979/io.github.firstagentdev.byezapret:id/import_strategy_button>
+12-01 16:06:15.127 11784 11802 D UiDevice: Retrieving nodes with selector: BySelector [PKG='\Qio.github.firstagentdev.byezapret\E'].
+12-01 16:06:15.182   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:15.279   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 16:06:15.280   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 16:06:15.280   686   878 D InetDiagMessage: Destroyed live tcp sockets for uids={10269} in 0ms
+12-01 16:06:15.409   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 16:06:15.410   686   878 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 16:06:15.410   686   878 D InetDiagMessage: Destroyed live tcp sockets for uids={10155} in 1ms
+12-01 16:06:15.849 11784 11784 I ViewInteraction: Performing 'scroll to' action on view view.getContentDescription() is "Повторить восстановление"
+12-01 16:06:15.850 11784 11784 I ScrollToAction: View is already displayed. Returning.
+12-01 16:06:15.852 11784 11784 I ViewInteraction: Performing 'single click' action on view view.getContentDescription() is "Повторить восстановление"
+12-01 16:06:15.919   686  2001 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:15.919   686  1237 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-01 16:06:15.929   686  1237 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10268, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:06:15.936   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:15.938   470   470 D Zygote  : Forked child process 12853
+12-01 16:06:15.941 12853 12853 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10268/pid_12853
+12-01 16:06:15.951 12853 12853 I Zygote  : Process 12853 created for io.github.firstagentdev.byezapret:engine
+12-01 16:06:15.952 12853 12853 I yezapret:engine: Late-enabling -Xcheck:jni
+12-01 16:06:15.967 12853 12853 I yezapret:engine: Using generational CollectorTypeCMC GC.
+12-01 16:06:15.967 12853 12853 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+12-01 16:06:15.967 12853 12853 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-01 16:06:15.972   540   571 I adbd    : jdwp connection from 12853
+12-01 16:06:15.981 12853 12853 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-01 16:06:16.016 12853 12853 D CompatChangeReporter: Compat change id reported: 333566037; UID 10268; state: ENABLED
+12-01 16:06:16.031 12853 12853 D nativeloader: Configuring clns-9 for other apk /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/lib/x86_64:/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-01 16:06:16.036   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:16.049 12853 12853 V GraphicsEnvironment: Currently set values for:
+12-01 16:06:16.049 12853 12853 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-01 16:06:16.049 12853 12853 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-01 16:06:16.049 12853 12853 V GraphicsEnvironment: io.github.firstagentdev.byezapret is not listed in per-application setting
+12-01 16:06:16.049 12853 12853 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-01 16:06:16.052 12853 12853 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-01 16:06:16.063 12853 12853 D CompatChangeReporter: Compat change id reported: 407952621; UID 10268; state: ENABLED
+12-01 16:06:16.063 12853 12853 D CompatChangeReporter: Compat change id reported: 419020719; UID 10268; state: ENABLED
+12-01 16:06:16.070 12853 12853 D CompatChangeReporter: Compat change id reported: 458413887; UID 10268; state: ENABLED
+12-01 16:06:16.131 12853 12853 I ByedpiEngine: Starting isolated engine run=21 with 8 native arguments
+12-01 16:06:16.141   526   555 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-01 16:06:16.143 12853 12853 D CompatChangeReporter: Compat change id reported: 418924588; UID 10268; state: ENABLED
+12-01 16:06:16.156 12853 12867 D nativeloader: Load /data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~kHbYb5gaxkdtV9zcpAgUBA==/io.github.firstagentdev.byezapret-7sEMa4PMGwTQZg5aVza3GA==/base.apk!classes3.dex): ok
+12-01 16:06:16.157 12853 12866 D proxy   : hosts count: 1
+12-01 16:06:16.157 12853 12866 D proxy   : listen address: 127.0.0.1:1080
+12-01 16:06:16.165 11784 11802 D UiDevice: Retrieving nodes with selector: BySelector [PKG='\Qio.github.firstagentdev.byezapret\E'].
+12-01 16:06:16.211 12853 12866 V proxy   : new event: fd: 96, type: 1
+12-01 16:06:16.212 12853 12866 D proxy   : accept: fd=100, from=127.0.0.1
+12-01 16:06:16.212 12853 12866 V proxy   : new event: fd: 100, type: 1
+12-01 16:06:16.212 12853 12866 D proxy   : alloc new buffer
+12-01 16:06:16.214 12853 12866 V proxy   : new event: fd: 100, type: 1
+12-01 16:06:16.214 12853 12866 D proxy   : close: fd=100 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:16.221 12853 12867 I ByedpiEngine: SOCKS5 readiness greeting accepted
+12-01 16:06:16.267   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:16.368   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:16.874 11784 11784 I ViewInteraction: Performing 'send keyCode: 4, metaState: 0 key event' action on view view.getRootView() to equal view
+12-01 16:06:16.883 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:16.883 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:16.916   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:17.017   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:17.067 11784 11784 I KeyEventActionBase: Back was pressed but there was no Activity stage transition in 150ms. Pressing back may trigger an activity stage transition if the activity is finished as a result. However, the activity may handle the back behavior in any number of other ways internally as well, such as popping the fragment back stack, dismissing a dialog, otherwise manually transacting fragments, etc.
+12-01 16:06:17.072 12853 12866 V proxy   : new event: fd: 96, type: 1
+12-01 16:06:17.073 12853 12866 D proxy   : accept: fd=98, from=127.0.0.1
+12-01 16:06:17.074 12853 12866 V proxy   : new event: fd: 98, type: 1
+12-01 16:06:17.076 12853 12866 V proxy   : new event: fd: 98, type: 1
+12-01 16:06:17.076 11784 11802 D UiDevice: Retrieving nodes with selector: BySelector [PKG='\Qio.github.firstagentdev.byezapret\E'].
+12-01 16:06:17.076 12853 12866 D proxy   : close: fd=98 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:17.508 12853 12853 I ByedpiEngine: Stop command received in state READY
+12-01 16:06:17.512   686  1060 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10269, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-01 16:06:17.518 12853 12866 V proxy   : new event: fd: 96, type: 16
+12-01 16:06:17.518 12853 12866 E proxy   : accept: Invalid argument
+12-01 16:06:17.518 12853 12866 D proxy   : close: fd=96 (pair=-1), recv: 0, rounds: 0
+12-01 16:06:17.519 12853 12866 D proxy   : exit
+12-01 16:06:17.519 12853 12866 D proxy   : buffers count: 1
+12-01 16:06:17.521 12853 12866 D proxy   : group: 0 (), triggered: 0, pri: 0, calls: 0
+12-01 16:06:17.521 12853 12866 D proxy   : group: 1 (), triggered: 0, pri: 0, calls: 0
+12-01 16:06:17.521  1136  1136 D RecentsView: onTaskDisplayChanged: 83, new displayId = 0
+12-01 16:06:17.534   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:17.536   979  1083 D SplashScreenView: Build android.window.SplashScreenView{da3728 V.E...... ......ID 0,0-0,0}
+12-01 16:06:17.536   979  1083 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-01 16:06:17.536   979  1083 D SplashScreenView: Branding: view: android.view.View{aa7dc41 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-01 16:06:17.538 11784 11784 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@7b4d097 in: PAUSED
+12-01 16:06:17.539 11784 11784 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@7b4d097
+12-01 16:06:17.540   530   573 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x775bfec3ee60) with descriptor: '(not cached)'
+12-01 16:06:17.547   979  1036 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-01 16:06:17.548   686  1237 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-01 16:06:17.552  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:17.554  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:17.569   686  2001 W InputChannel-JNI: Channel already disposed.
+12-01 16:06:17.574   468   504 I netd    : tetherGetStats() -> {[]} <2.29ms>
+12-01 16:06:17.595   979  1082 I Surface : Creating surface for consumer unnamed-979-79 with slotExpansion=1 for 64 slots
+12-01 16:06:17.596 11819 11833 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-01 16:06:17.600   979  1082 I Surface : Creating surface for consumer VRI[test]#79(BLAST Consumer)79 with slotExpansion=1 for 64 slots
+12-01 16:06:17.607 11819 11833 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-01 16:06:17.615 11819 11833 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-01 16:06:17.625 11819 11833 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-01 16:06:17.626 11819 11833 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-01 16:06:17.661   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:17.670 11819 11819 D AutofillManager: Fill dialog is enabled:false, hints=[]
+12-01 16:06:17.700   686  1060 W InputChannel-JNI: Channel already disposed.
+12-01 16:06:17.706  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:17.712  1136  1188 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=12 windowingMode=1 user=0 lastActiveTime=9169123] null, [id=82 windowingMode=1 user=0 lastActiveTime=9181967] null, [id=83 windowingMode=1 user=0 lastActiveTime=9181991] null]
+12-01 16:06:17.720  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:17.731 11819 11819 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@b1d4cad
+12-01 16:06:17.732 11819 11819 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 1080x1920 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-01 16:06:17.745 11784 11784 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-01 16:06:17.756   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:17.768 11819 11819 I Surface : Creating surface for consumer unnamed-11819-21 with slotExpansion=1 for 64 slots
+12-01 16:06:17.769 11819 11819 I Surface : Creating surface for consumer VRI[InstrumentationActivityInvoker$EmptyActivity]#21(BLAST Consumer)21 with slotExpansion=1 for 64 slots
+12-01 16:06:17.780   686   959 I Surface : Creating surface for consumer unnamed-686-116 with slotExpansion=1 for 64 slots
+12-01 16:06:17.782   686   959 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-686-116 with slotExpansion=1 for 64 slots
+12-01 16:06:17.783   686   959 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-01 16:06:17.814   979  1036 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-01 16:06:17.831 12853 12853 I Process : Sending signal. PID: 12853 SIG: 9
+12-01 16:06:17.839   686   733 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity for user 0: +322ms
+12-01 16:06:17.842   540   540 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-01 16:06:17.843   470   470 I Zygote  : Process 12853 exited due to signal 9 (Killed)
+12-01 16:06:17.847 11784 11784 I AutofillManager: onInvisibleForAutofill(): expiringResponse
+12-01 16:06:17.847 11784 11784 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@7b4d097 in: STOPPED
+12-01 16:06:17.847 11784 11784 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@7b4d097
+12-01 16:06:17.855 11784 11784 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@7c6fda5
+12-01 16:06:17.860 11784 11784 D AutofillManager: onActivityFinishing(): calling cancelLocked()
+12-01 16:06:17.864 11784 11784 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-01 16:06:17.867 11784 11784 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@7b4d097 in: DESTROYED
+12-01 16:06:17.871   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:17.871   530   585 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-01 16:06:17.875   686   959 E ConsumerBase: [ImageReader-864x1536f1m1-686-116] abandonLocked: ConsumerBase is abandoned!
+12-01 16:06:17.876   686   744 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10268/pid_12853
+12-01 16:06:17.878  1152  1152 V InlineSuggestionRenderService: handleDestroySuggestionViews called for 0:1616332110
+12-01 16:06:17.886 11784 11784 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-01 16:06:17.895 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:17.895 11784 11784 D AutofillManager: view not autofillable - has multiline input type
+12-01 16:06:17.909  1118  1258 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-01 16:06:17.910  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-01 16:06:17.912  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:17.912  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:17.912  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:06:17.920  1118  1258 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-01 16:06:17.920  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-01 16:06:17.920  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:17.920  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:17.920  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-01 16:06:17.921  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-01 16:06:17.921  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:17.921  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:17.921  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:06:17.921   530   573 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x775bfec5c760) with descriptor: '(not cached)'
+12-01 16:06:17.924  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-01 16:06:17.924  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:17.924  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:17.924  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:06:17.924  1118  1258 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-01 16:06:17.924  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-01 16:06:17.924  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:17.924  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:17.924  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-01 16:06:17.931  1118  1258 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-01 16:06:17.931  1118  1258 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-01 16:06:17.931  1118  1258 V SatelliteController: satelliteConfigParser is not ready
+12-01 16:06:17.931  1118  1258 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-01 16:06:17.982   686   872 D WifiClientModeImpl[16835:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=54 freq=2437 RxLinkSpeed=2
+12-01 16:06:17.983   686   872 D WifiDataStall: tx tput in kbps: 37000
+12-01 16:06:17.983   686   872 D WifiDataStall: rx tput in kbps: 37000
+12-01 16:06:17.983   686   872 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-01 16:06:17.983   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:17.983 11784 11784 D ViewRootImpl: Skipping stats log for color mode
+12-01 16:06:17.983   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:17.983   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:17.983   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:17.983   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:17.983   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:17.983   686   872 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-01 16:06:17.984   686   872 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-01 16:06:18.025   686   872 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-01 16:06:18.026   686   872 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 54Mbps, Tx Link speed: 54Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-01 16:06:18.026   686   872 D WifiScoreCard: txRate: 1 txSpeed: 54
+12-01 16:06:18.026   686   872 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-01 16:06:18.027   686   872 D WifiClientModeImpl[16835:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=54 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3051] from screen [on:0 period:830448299] score=100
+12-01 16:06:18.035  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:18.040  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:18.059  1136  1136 D RecentsView: onTaskRemoved: 82, not handling task stack changes
+12-01 16:06:18.059  1136  1136 D RecentsView: onTaskRemoved: 82, not handling task stack changes
+12-01 16:06:18.068  1136  1188 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=82 windowingMode=1 user=0 lastActiveTime=9181967] null, [id=83 windowingMode=1 user=0 lastActiveTime=9182256] null, [id=12 windowingMode=1 user=0 lastActiveTime=9182287] null]
+12-01 16:06:18.079  1136  1136 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-01 16:06:18.130  1235  1235 W PartnerConfigHelper: Method isSuwUseModalDialogEnabled is unknown
+12-01 16:06:18.174  1235 12778 D SettingsActivity: No enabled state changed, skipping updateCategory call
+12-01 16:06:18.196  1235  1235 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+12-01 16:06:18.205   686   878 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 0]
+12-01 16:06:18.223  1235  1235 I Surface : Creating surface for consumer unnamed-1235-41 with slotExpansion=1 for 64 slots
+12-01 16:06:18.224  1235  1235 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#41(BLAST Consumer)41 with slotExpansion=1 for 64 slots
+12-01 16:06:18.234  1235  4686 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-01 16:06:18.242  1235  4686 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-01 16:06:18.243  1235  4686 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-01 16:06:18.252   686  3717 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+12-01 16:06:18.252   686  3717 W ParceledListSlice: Element #40 is 18408 bytes.
+12-01 16:06:18.252   686  3717 W ParceledListSlice: Overly large reply size: 82680
+12-01 16:06:18.253  1235  4686 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-01 16:06:18.256  1235  4686 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-01 16:06:18.273  1235 12778 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-01 16:06:18.273  1235 12778 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-01 16:06:18.429 11784 11802 I TestRunner: finished: blockNextCandidateUntilRecoveryCompletes(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest)

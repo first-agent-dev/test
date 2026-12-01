@@ -1,0 +1,157 @@
+Bounded emulator ANR and CPU/memory/I/O pressure snapshot after instrumentation
+
+--- dumpsys activity lastanr ---
+ACTIVITY MANAGER LAST ANR (dumpsys activity lastanr)
+  <no ANR has occurred since boot>
+
+--- /proc/pressure/cpu ---
+cat: /proc/pressure/cpu: Permission denied
+
+--- /proc/pressure/memory ---
+cat: /proc/pressure/memory: Permission denied
+
+--- /proc/pressure/io ---
+some avg10=0.35 avg60=0.68 avg300=0.64 total=21286859
+full avg10=0.05 avg60=0.07 avg300=0.13 total=6671947
+
+--- dumpsys cpuinfo ---
+Load: 5.55 / 3.9 / 2.39
+CPU usage from 244914ms to 237964ms ago (2026-12-01 16:03:33.556 to 2026-12-01 16:03:40.506):
+  51% 686/system_server: 8.1% user + 43% kernel / faults: 13634 minor
+  12% 530/surfaceflinger: 0.4% user + 12% kernel / faults: 100 minor
+  8.6% 497/android.hardware.graphics.composer3-service.ranchu: 0% user + 8.6% kernel
+  8.5% 979/com.android.systemui: 3.7% user + 4.8% kernel / faults: 1391 minor
+  8.4% 540/adbd: 0.1% user + 8.3% kernel / faults: 10892 minor
+  5.5% 310/logd: 0.1% user + 5.4% kernel / faults: 91 minor
+  1.4% 1235/com.android.settings: 0.2% user + 1.2% kernel / faults: 1260 minor
+  4% 592/logcat: 0% user + 4% kernel
+  3.4% 1136/com.google.android.apps.nexuslauncher: 1% user + 2.4% kernel / faults: 288 minor
+  2.8% 493/android.hardware.sensors-service.multihal: 0% user + 2.8% kernel
+  0.6% 1312/com.google.android.gms.persistent: 0.3% user + 0.3% kernel / faults: 364 minor
+  2.2% 481/android.hardware.audio.service: 0% user + 2.2% kernel
+  0.5% 1495/com.google.android.as: 0.2% user + 0.2% kernel / faults: 160 minor
+  0.5% 4196/com.google.android.documentsui: 0% user + 0.4% kernel / faults: 152 minor 735 major
+  1.7% 526/audioserver: 0% user + 1.7% kernel
+  1.5% 1118/com.android.phone: 0% user + 1.5% kernel / faults: 217 minor
+  1.4% 8289/kworker/1:3-virtio_vsock: 0% user + 1.4% kernel
+  1.1% 469/statsd: 0.1% user + 1% kernel
+  0.2% 543/android.hardware.graphics.allocator-service.ranchu: 0% user + 0.2% kernel
+  0.2% 1459/com.google.android.providers.media.module: 0% user + 0.2% kernel / faults: 54 minor
+  0.2% 1403/com.google.android.inputmethod.latin: 0% user + 0.2% kernel / faults: 15 minor
+  0.2% 2544/com.android.dynsystem: 0% user + 0.2% kernel / faults: 131 minor 206 major
+  0.5% 312/servicemanager: 0% user + 0.5% kernel
+  0.5% 372/jbd2/dm-6-8: 0% user + 0.5% kernel
+  0.5% 10286/kworker/3:3-events: 0% user + 0.5% kernel
+  0.4% 90/khvcd: 0% user + 0.4% kernel
+  0.1% 337/keystore2: 0% user + 0.1% kernel / faults: 12 minor
+  0.4% 10058/kworker/1:5-events: 0% user + 0.4% kernel
+  0.1% 18/rcu_preempt: 0% user + 0.1% kernel
+  0.1% 40/rcuog/2: 0% user + 0.1% kernel
+  0.1% 468/netd: 0% user + 0.1% kernel
+  0.2% 470/zygote64: 0% user + 0.2% kernel / faults: 126 minor
+  0.2% 1092/com.google.android.bluetooth: 0% user + 0.2% kernel / faults: 4 minor
+  0% 1689/com.android.keychain: 0% user + 0% kernel / faults: 27 minor
+  0% 3800/kworker/1:0-virtio_vsock: 0% user + 0% kernel
+  0% 6559/com.google.android.gms: 0% user + 0% kernel / faults: 7 minor 155 major
+  0.2% 7101/kworker/0:2-events: 0% user + 0.2% kernel
+  0.1% 1/init: 0% user + 0.1% kernel / faults: 6 minor
+  0% 20/rcuop/0: 0% user + 0% kernel
+  0% 41/rcuop/2: 0% user + 0% kernel
+  0% 48/rcuop/3: 0% user + 0% kernel
+  0% 71/kworker/1:1H-kverityd: 0% user + 0% kernel
+  0% 311/lmkd: 0% user + 0% kernel
+  0% 336/android.system.suspend-service: 0% user + 0% kernel
+  0% 471/iptables-restore: 0% user + 0% kernel
+  0.1% 495/android.hardware.wifi-service: 0% user + 0.1% kernel
+  0% 520/android.hardware.threadnetwork-service: 0% user + 0% kernel
+  0% 590/traced: 0% user + 0% kernel / faults: 1 minor
+  0% 1062/com.android.networkstack.process: 0% user + 0% kernel / faults: 82 minor
+  0% 1152/com.google.android.ext.services: 0% user + 0% kernel / faults: 2 minor
+  0% 1695/com.android.localtransport: 0% user + 0% kernel / faults: 2 minor
+  0% 3450/kworker/u19:3-writeback: 0% user + 0% kernel
+  0% 3622/kworker/u20:0-events_unbound: 0% user + 0% kernel
+  0% 3938/artd: 0% user + 0% kernel
+  0% 4131/kworker/2:0-sock_diag_events: 0% user + 0% kernel
+55% TOTAL: 8.1% user + 47% kernel + 0% iowait + 0.2% softirq
+
+--- top snapshot ---
+Tasks: 332 total,   1 running, 331 sleeping,   0 stopped,   0 zombie
+  Mem:  4006188K total,  3049128K used,   957060K free,    71376K buffers
+ Swap:  3004636K total,   301520K used,  2703116K free,  1504204K cached
+400%cpu   0%user   0%nice   7%sys 393%idle   0%iow   0%irq   0%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+13624 shell        20   0  10G 5.3M 4.5M R  3.3   0.1   0:00.06 top -b -n 1
+  530 system       -3  -8  11G  43M  24M S  3.3   1.1   4:19.64 surfaceflinger
+  497 system       -3  -8  10G  16M  11M S  3.3   0.4   5:15.82 android.hardware.graphics.composer3-service.ranchu
+13580 u0_a271      20   0  16G 148M  93M S  0.0   3.7   0:02.78 io.github.firstagentdev.byezapret.test
+13401 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u23:0-blk_crypto_wq]
+12772 root         20   0    0    0    0 I  0.0   0.0   0:00.03 [kworker/3:1-events]
+12690 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/0:3]
+12585 root         20   0    0    0    0 I  0.0   0.0   0:01.40 [kworker/1:2-virtio_vsock]
+12378 root         20   0    0    0    0 I  0.0   0.0   0:00.13 [kworker/0:1-events]
+12376 root         20   0    0    0    0 I  0.0   0.0   0:00.06 [kworker/2:2-events]
+11655 shell        20   0  10G 4.4M 3.9M S  0.0   0.1   0:03.02 logcat -b main -b system -b crash -v brief
+11145 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u25:0-fscrypt_read_queue]
+10421 root         20   0    0    0    0 I  0.0   0.0   0:00.14 [kworker/u18:3-ext4-rsv-conversion]
+10286 root         20   0    0    0    0 I  0.0   0.0   0:01.63 [kworker/3:3-events_power_efficient]
+10058 root         20   0    0    0    0 I  0.0   0.0   0:02.79 [kworker/1:5-virtio_vsock]
+ 9750 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u24:1-fscrypt_read_queue]
+ 9699 root         20   0    0    0    0 I  0.0   0.0   0:00.09 [kworker/2:1-mm_percpu_wq]
+ 9365 u0_a157      20   0  16G 113M  66M S  0.0   2.9   0:00.65 com.google.android.verifier
+ 9087 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u22:1-fscrypt_read_queue]
+ 8713 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/u17:2]
+ 8289 root         20   0    0    0    0 I  0.0   0.0   0:02.86 [kworker/1:3-virtio_vsock]
+ 7849 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u25:2-fscrypt_read_queue]
+ 7579 root         20   0    0    0    0 I  0.0   0.0   0:00.39 [kworker/u20:1-kvfree_rcu_reclaim]
+ 7531 root         20   0    0    0    0 I  0.0   0.0   0:00.37 [kworker/3:0-cgroup_free]
+ 7101 root         20   0    0    0    0 I  0.0   0.0   0:00.60 [kworker/0:2-events]
+ 6668 u0_a111      20   0  16G 116M  73M S  0.0   2.9   0:00.39 android.process.acore
+ 6559 u0_a212      20   0  16G 186M 143M S  0.0   4.7   0:16.87 com.google.android.gms
+ 5792 root         20   0    0    0    0 I  0.0   0.0   0:00.34 [kworker/u17:1-ext4-rsv-conversion]
+ 4692 u0_a155      20   0  33G 119M  73M S  0.0   3.0   0:00.62 com.google.android.settings.intelligence
+ 4505 u0_a107      20   0  16G 130M  87M S  0.0   3.3   0:01.56 com.android.vpndialogs
+ 4196 u0_a124      20   0  16G 119M  76M S  0.0   3.0   0:01.78 com.google.android.documentsui
+ 4186 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/u23:2-fscrypt_read_queue]
+ 4131 root         20   0    0    0    0 I  0.0   0.0   0:00.10 [kworker/2:0-virtio_vsock]
+ 4007 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u25:1-fscrypt_read_queue]
+ 3989 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/u22:0-fscrypt_read_queue]
+ 3938 artd         20   0  10G  17M  16M S  0.0   0.4   0:00.16 artd
+ 3903 shell        20   0  10G 5.1M 4.4M S  0.0   0.1   0:00.15 abb
+ 3800 root         20   0    0    0    0 I  0.0   0.0   0:06.44 [kworker/1:0-virtio_vsock]
+ 3798 root         20   0    0    0    0 I  0.0   0.0   0:00.23 [kworker/u18:2-ext4-rsv-conversion]
+ 3778 root         20   0    0    0    0 I  0.0   0.0   0:04.05 [kworker/1:1-virtio_vsock]
+ 3728 root         20   0    0    0    0 I  0.0   0.0   0:00.37 [kworker/u17:0-events_unbound]
+ 3637 root         20   0    0    0    0 I  0.0   0.0   0:00.45 [kworker/u19:1-writeback]
+ 3626 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/u24:0-fscrypt_read_queue]
+ 3625 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u22:2-fscrypt_read_queue]
+ 3622 root         20   0    0    0    0 I  0.0   0.0   0:00.93 [kworker/u20:0-kvfree_rcu_reclaim]
+ 3570 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u23:1-fscrypt_read_queue]
+ 3450 root         20   0    0    0    0 I  0.0   0.0   0:00.39 [kworker/u19:3-kvfree_rcu_reclaim]
+ 3204 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u24:3-fscrypt_read_queue]
+ 3032 u0_a184      20   0  40G 120M  73M S  0.0   3.0   0:00.68 com.android.chrome
+ 2996 u0_a113      20   0  16G 104M  59M S  0.0   2.6   0:00.14 com.android.externalstorage
+ 2977 u0_a215      20   0  16G 102M  56M S  0.0   2.6   0:00.12 com.google.android.photopicker
+ 2889 u0_a224      20   0  16G 110M  67M S  0.0   2.8   0:01.40 com.google.android.rkpdapp
+ 2865 u0_a152      20   0  16G 105M  61M S  0.0   2.6   0:00.15 com.google.android.projection.gearhead:car
+ 2842 u0_a150      20   0  16G 114M  69M S  0.0   2.9   0:00.58 com.google.android.partnersetup
+ 2819 u0_a120      20   0  16G 102M  56M S  0.0   2.6   0:00.49 com.google.android.packageinstaller
+ 2788 u0_a232      20   0  16G  99M  55M S  0.0   2.5   0:00.10 com.google.android.ondevicepersonalization.services
+ 2752 u0_a213      20   0  16G 103M  59M S  0.0   2.6   0:00.13 com.google.android.healthconnect.controller
+ 2735 u0_a233      20   0  16G  99M  55M S  0.0   2.5   0:00.10 com.google.android.federatedcompute
+ 2693 u0_a147      20   0  16G 109M  65M S  0.0   2.7   0:01.25 com.google.android.configupdater
+ 2657 u0_a158      20   0  16G 109M  66M S  0.0   2.7   0:00.35 com.google.android.apps.pulse
+ 2641 u0_a181      20   0  16G 161M 118M S  0.0   4.1   0:10.08 com.google.android.tts
+ 2624 shell        20   0  16G  99M  56M S  0.0   2.5   0:00.08 com.android.shell
+ 2605 u0_a110      20   0  16G 107M  64M S  0.0   2.7   0:00.16 com.android.providers.calendar
+ 2567 u0_a104      20   0  16G 101M  57M S  0.0   2.5   0:00.12 com.android.managedprovisioning
+ 2566 system       20   0  16G 103M  57M S  0.0   2.6   0:00.21 com.android.dynsystem:dynsystem
+ 2544 system       20   0  16G 101M  56M S  0.0   2.5   0:00.22 com.android.dynsystem
+ 2527 u0_a122      20   0  16G 100M  56M S  0.0   2.5   0:00.09 com.android.devicediagnostics
+ 2497 u0_a186      20   0  17G 101M  57M S  0.0   2.5   0:00.12 com.android.camera2
+ 2470 u0_a143      20   0  16G 101M  57M S  0.0   2.5   0:00.09 com.android.traceur
+ 2419 u0_a144      20   0  16G 101M  57M S  0.0   2.5   0:00.11 com.android.carrierdefaultapp
+ 2323 u0_a228      20   0  16G 107M  64M S  0.0   2.7   0:00.22 com.google.android.cellbroadcastreceiver
+ 2291 u0_a148      20   0  16G 103M  59M S  0.0   2.6   0:00.13 com.android.imsserviceentitlement
+ 2272 u0_a182      20   0  17G 146M 103M S  0.0   3.7   0:02.77 com.google.android.apps.photos
+ 2201 u0_a160      20   0  16G 169M 110M S  0.0   4.3   0:57.71 com.google.android.apps.wellbeing
+ 2184 u0_a201      20   0  16G 124M  81M S  0.0   3.1   0:01.50 com.google.android.apps.wallpaper
