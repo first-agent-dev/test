@@ -185,7 +185,7 @@ class TgTransportFallbackTest {
             io.github.firstagentdev.byezapret.TgWsTransport.buildEndpointUrl(2, isMedia = false, cfDomain = "edge.example.co.uk", secure = true),
         )
         assertEquals(
-            "ws://kws2-1.edge.example.co.uk/apiws",
+            "ws://kws2.edge.example.co.uk/apiws",
             io.github.firstagentdev.byezapret.TgWsTransport.buildEndpointUrl(2, isMedia = true, cfDomain = "edge.example.co.uk", secure = false),
         )
     }

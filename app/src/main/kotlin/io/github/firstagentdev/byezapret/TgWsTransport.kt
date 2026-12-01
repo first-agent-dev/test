@@ -227,8 +227,9 @@ class TgWsTransport(
             secure: Boolean = true,
         ): String {
             val scheme = if (secure) "wss" else "ws"
-            val hostPrefix = if (isMedia) "kws$absDc-1" else "kws$absDc"
-            val baseDomain = if (cfDomain.isNullOrBlank()) "web.telegram.org" else cfDomain.trim().lowercase()
+            val isDirectTelegram = cfDomain.isNullOrBlank()
+            val hostPrefix = if (isDirectTelegram && isMedia) "kws$absDc-1" else "kws$absDc"
+            val baseDomain = if (isDirectTelegram) "web.telegram.org" else cfDomain!!.trim().lowercase()
             return "$scheme://$hostPrefix.$baseDomain/apiws"
         }
     }
