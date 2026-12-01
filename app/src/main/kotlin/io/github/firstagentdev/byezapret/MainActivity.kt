@@ -3,8 +3,12 @@ package io.github.firstagentdev.byezapret
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -25,6 +29,8 @@ import org.json.JSONArray
 class MainActivity : Activity() {
     private val controller: DpiController = DpiControllerHolder.controller
     private val controllerListener: (DpiUiState) -> Unit = { state -> renderControllerState(state) }
+    private val tgController: TgController = TgControllerHolder.controller
+    private val tgControllerListener: (TgUiState) -> Unit = { state -> renderTgState(state) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private val validationExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "byedpi-start-validation").apply { isDaemon = true }
@@ -210,6 +216,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.stop_proxy_button).setOnClickListener { stopProxy() }
         findViewById<Button>(R.id.start_vpn_button).setOnClickListener { requestVpnStart() }
         findViewById<Button>(R.id.stop_vpn_button).setOnClickListener { stopVpn() }
+        findViewById<Button>(R.id.start_tg_button).setOnClickListener { startTgRelay() }
+        findViewById<Button>(R.id.stop_tg_button).setOnClickListener { stopTgRelay() }
+        findViewById<Button>(R.id.connect_telegram_button).setOnClickListener { connectTelegram() }
         findViewById<Button>(R.id.import_strategy_button).setOnClickListener { previewStrategy() }
         findViewById<Button>(R.id.open_bye_dpi_settings_button).setOnClickListener { showSettings() }
         findViewById<Button>(R.id.back_from_settings_button).setOnClickListener { showHome() }
@@ -226,6 +235,10 @@ class MainActivity : Activity() {
         loadTimingSettings()
         refreshCandidateActionEnabled()
         controller.attachListener(controllerListener)
+        tgController.attachListener(tgControllerListener)
+        if (TgRelayService.isActive) {
+            tgController.onServiceState(TgUiPhase.RUNNING, loadOrCreateTgConfig().port)
+        }
         if (VpnModeService.isActive) {
             vpnStartRequested = true
             controller.onVpnStatusUpdate(VpnUiPhase.RUNNING)
@@ -237,6 +250,72 @@ class MainActivity : Activity() {
     private fun renderControllerState(state: DpiUiState) {
         if (state.activeStrategyLabel.isNotBlank()) {
             findViewById<TextView>(R.id.active_strategy_label).text = state.activeStrategyLabel
+        }
+    }
+
+    private val tgCallback = object : ResultReceiver(mainHandler) {
+        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+            val port = resultData?.getInt(TgRelayService.EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
+                ?: TgRelayConfig.DEFAULT_PORT
+            val gen = resultData?.getInt(TgRelayService.EXTRA_GENERATION, 0) ?: 0
+            when (resultCode) {
+                TgRelayService.RESULT_READY -> tgController.onServiceState(TgUiPhase.RUNNING, port, callbackGeneration = gen)
+                TgRelayService.RESULT_STOPPED -> tgController.onServiceState(TgUiPhase.STOPPED, port)
+                TgRelayService.RESULT_FAILED -> tgController.onServiceState(
+                    TgUiPhase.FAILED,
+                    port,
+                    error = resultData?.getString(TgRelayService.EXTRA_ERROR) ?: "Неизвестная ошибка",
+                )
+            }
+        }
+    }
+
+    private fun renderTgState(state: TgUiState) {
+        val statusView = findViewById<TextView>(R.id.tg_status)
+        val base = when (state.phase) {
+            TgUiPhase.STOPPED -> getString(R.string.tg_stopped)
+            TgUiPhase.STARTING -> getString(R.string.tg_starting)
+            TgUiPhase.RUNNING -> getString(R.string.tg_running, state.port)
+            TgUiPhase.STOPPING -> getString(R.string.tg_stopping)
+            TgUiPhase.FAILED -> getString(R.string.tg_failed, state.error ?: "Неизвестная ошибка")
+        }
+        statusView.text = if (state.handoffNotice.isBlank()) base else "$base\n${state.handoffNotice}"
+    }
+
+    private fun loadOrCreateTgConfig(): TgRelayConfig {
+        val prefs = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
+        val decoded = TgRelayConfigCodec.decode(prefs.getString(KEY_TG_CONFIG_JSON, null))
+        if (decoded is TgConfigValidation.Accepted) return decoded.config
+        val fresh = (TgRelayConfigCodec.validate(
+            port = TgRelayConfig.DEFAULT_PORT,
+            secretHex = TgRelayConfigCodec.generateSecretHex(),
+        ) as TgConfigValidation.Accepted).config
+        prefs.edit().putString(KEY_TG_CONFIG_JSON, TgRelayConfigCodec.encode(fresh)).apply()
+        return fresh
+    }
+
+    private fun startTgRelay() {
+        val config = loadOrCreateTgConfig()
+        val gen = tgController.beginStart(config.port)
+        TgRelayService.start(this, config, tgCallback, gen)
+    }
+
+    private fun stopTgRelay() {
+        tgController.beginStop()
+        TgRelayService.stop(this, tgCallback)
+    }
+
+    private fun connectTelegram() {
+        val config = loadOrCreateTgConfig()
+        val uri = Uri.parse(config.toTelegramProxyUri())
+        val viewIntent = Intent(Intent.ACTION_VIEW, uri)
+        if (viewIntent.resolveActivity(packageManager) != null) {
+            startActivity(viewIntent)
+            tgController.onHandoffNotice(getString(R.string.tg_handoff_opened))
+        } else {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Telegram Proxy", config.toTelegramProxyUri()))
+            tgController.onHandoffNotice(getString(R.string.tg_handoff_copied))
         }
     }
 
@@ -1183,6 +1262,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         controller.detachListener(controllerListener)
+        tgController.detachListener(tgControllerListener)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             (backInvokedCallback as? OnBackInvokedCallback)?.let { callback ->
                 onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
@@ -1237,6 +1317,7 @@ class MainActivity : Activity() {
         const val VPN_CONSENT_REQUEST = 4102
         const val CONFIG_PREFS = "byedpi.configuration"
         const val KEY_LAST_GOOD_PRESET_JSON = "last_good_preset_json"
+        const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
         const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
         const val KEY_LAST_GOOD_ARGV_JSON = "last_good_argv_json"
         const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"

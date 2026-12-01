@@ -56,4 +56,15 @@
     <string name="last_good_persist_failed">Не удалось сохранить активную конфигурацию; прежняя last-good оставлена без изменений.</string>
     <string name="invalid_strategy_format">Стратегия отклонена: неверный формат</string>
     <string name="validation_error_empty" />
+    <string name="tg_contour_title">Telegram-прокси (MTProto)</string>
+    <string name="tg_stopped">TG-прокси остановлен</string>
+    <string name="tg_starting">TG-прокси запускается…</string>
+    <string name="tg_stopping">TG-прокси останавливается…</string>
+    <string name="tg_running">TG-прокси активен: 127.0.0.1:%1$d</string>
+    <string name="tg_failed">TG-прокси ошибка: %1$s</string>
+    <string name="start_tg">Запустить TG-прокси</string>
+    <string name="stop_tg">Остановить TG-прокси</string>
+    <string name="connect_telegram">Подключить Telegram</string>
+    <string name="tg_handoff_copied">Telegram не найден; ссылка прокси скопирована в буфер обмена</string>
+    <string name="tg_handoff_opened">Открыто подтверждение прокси в Telegram</string>
 </resources>

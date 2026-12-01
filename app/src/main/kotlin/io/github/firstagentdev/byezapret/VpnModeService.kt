@@ -261,10 +261,12 @@ class VpnModeService : VpnService() {
         // The official Telegram client must keep its direct relay egress. The
         // separate relay component is not present in this app yet, so its UID
         // is deliberately not guessed or synthesized here.
-        try {
-            builder.addDisallowedApplication(TELEGRAM_PACKAGE)
-        } catch (_: PackageManager.NameNotFoundException) {
-            // No installed official Telegram package means there is no UID to route.
+        for (tgPackage in listOf(TELEGRAM_PACKAGE, TELEGRAM_WEB_PACKAGE)) {
+            try {
+                builder.addDisallowedApplication(tgPackage)
+            } catch (_: PackageManager.NameNotFoundException) {
+                // Package not installed on this device; nothing to exclude.
+            }
         }
         return builder.establish()
     }
@@ -585,6 +587,7 @@ class VpnModeService : VpnService() {
         const val RESULT_STARTING = 23
         const val RESULT_STOPPING = 24
         private const val TELEGRAM_PACKAGE = "org.telegram.messenger"
+        private const val TELEGRAM_WEB_PACKAGE = "org.telegram.messenger.web"
         private const val NOTIFICATION_ID = 1081
         private const val NOTIFICATION_CHANNEL = "vpn_mode"
         private const val STOP_TIMEOUT_MS = 5_000L
