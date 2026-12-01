@@ -1,0 +1,130 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.TgConnectResult
+import io.github.firstagentdev.byezapret.TgDomainBalancer
+import io.github.firstagentdev.byezapret.TgLogCensor
+import io.github.firstagentdev.byezapret.TgTransportChain
+import io.github.firstagentdev.byezapret.TgTransportKind
+import io.github.firstagentdev.byezapret.TgUpstreamConnection
+import io.github.firstagentdev.byezapret.TgUpstreamConnector
+import java.io.IOException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TgTransportFallbackTest {
+
+    private fun fakeConn(kind: TgTransportKind, label: String): TgUpstreamConnection =
+        object : TgUpstreamConnection {
+            override val kind: TgTransportKind = kind
+            override val label: String = label
+            override fun send(data: ByteArray) {}
+            override fun receive(): ByteArray? = null
+            override fun close() {}
+        }
+
+    @Test
+    fun domainBalancerRotatesAppliesCooldownAndRecoversAfterExpiry() {
+        var nowMs = 1_000L
+        val balancer = TgDomainBalancer(
+            domains = listOf("cf1.example.com", "cf2.example.com"),
+            cooldownMs = 30_000L,
+            clockMs = { nowMs },
+        )
+
+        assertEquals("cf1.example.com", balancer.nextAvailable())
+        assertEquals("cf2.example.com", balancer.nextAvailable())
+
+        balancer.markFailure("cf1.example.com")
+        assertEquals("cf2.example.com", balancer.nextAvailable())
+        assertEquals("cf2.example.com", balancer.nextAvailable())
+
+        balancer.markFailure("cf2.example.com")
+        assertNull(balancer.nextAvailable())
+
+        nowMs += 30_000L
+        assertEquals(2, balancer.snapshotAvailableCount())
+        assertEquals("cf1.example.com", balancer.nextAvailable())
+    }
+
+    @Test
+    fun mainDcFallsBackFromDirectWsToCfBalancerThenToDirectTcp() {
+        var nowMs = 10_000L
+        val balancer = TgDomainBalancer(
+            domains = listOf("edge-a.example.net", "edge-b.example.net"),
+            cooldownMs = 30_000L,
+            clockMs = { nowMs },
+        )
+        val triedCfDomains = mutableListOf<String?>()
+
+        val chain = TgTransportChain(
+            h2MediaConnector = TgUpstreamConnector { _, _ -> error("H2 must not be called for main DC") },
+            directWsConnector = TgUpstreamConnector { _, _ -> throw IOException("WS blocked") },
+            cfWsConnector = TgUpstreamConnector { _, domain ->
+                triedCfDomains += domain
+                if (domain == "edge-a.example.net") throw IOException("edge-a reset")
+                fakeConn(TgTransportKind.CF_WS, "cf:$domain")
+            },
+            directTcpConnector = TgUpstreamConnector { _, _ -> fakeConn(TgTransportKind.DIRECT_TCP, "tcp") },
+            cfBalancer = balancer,
+        )
+
+        val result = chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = true)
+        assertTrue(result is TgConnectResult.Connected)
+        val connected = result as TgConnectResult.Connected
+        assertEquals(TgTransportKind.CF_WS, connected.connection.kind)
+        assertEquals("cf:edge-b.example.net", connected.connection.label)
+        assertEquals(listOf("edge-a.example.net", "edge-b.example.net"), triedCfDomains)
+        assertEquals(1, balancer.snapshotAvailableCount()) // edge-a is in cooldown
+    }
+
+    @Test
+    fun mediaDcAttemptsH2FirstAndFallsBackExplicitlyToWsOnFailure() {
+        val balancer = TgDomainBalancer(domains = listOf("media-cf.example.org"))
+        val chain = TgTransportChain(
+            h2MediaConnector = TgUpstreamConnector { _, _ -> throw IOException("HTTP/2 not supported") },
+            directWsConnector = TgUpstreamConnector { dc, _ -> fakeConn(TgTransportKind.DIRECT_WS, "ws:$dc") },
+            cfWsConnector = null,
+            directTcpConnector = null,
+            cfBalancer = balancer,
+        )
+
+        val result = chain.connect(dcIdx = -4, isMediaDc = true, h2MediaEnabled = true)
+        assertTrue(result is TgConnectResult.Connected)
+        val connected = result as TgConnectResult.Connected
+        assertEquals(TgTransportKind.DIRECT_WS, connected.connection.kind)
+        assertEquals(listOf(TgTransportKind.H2_MEDIA, TgTransportKind.DIRECT_WS), connected.attempts.map { it.kind })
+        assertFalse(connected.attempts[0].succeeded)
+        assertTrue(connected.attempts[1].succeeded)
+    }
+
+    @Test
+    fun fullFailureFallsBackToTcpOrReturnsCensoredErrorWithoutLeakingSecretsOrDomains() {
+        val secret = "0123456789abcdef0123456789abcdef"
+        val sensitiveDomain = "secret-cf.example.net"
+        val balancer = TgDomainBalancer(domains = listOf(sensitiveDomain))
+
+        val chain = TgTransportChain(
+            h2MediaConnector = null,
+            directWsConnector = TgUpstreamConnector { _, _ -> throw IOException("WS failed secret=$secret") },
+            cfWsConnector = TgUpstreamConnector { _, _ -> throw IOException("CF $sensitiveDomain timeout") },
+            directTcpConnector = TgUpstreamConnector { _, _ -> throw IOException("TCP $sensitiveDomain secret=dd$secret") },
+            cfBalancer = balancer,
+            secretsToCensor = listOf(secret),
+            sensitiveDomains = listOf(sensitiveDomain),
+        )
+
+        val result = chain.connect(dcIdx = 1, isMediaDc = false, h2MediaEnabled = false)
+        assertTrue(result is TgConnectResult.Failed)
+        val failed = result as TgConnectResult.Failed
+        assertEquals(
+            listOf(TgTransportKind.DIRECT_WS, TgTransportKind.CF_WS, TgTransportKind.DIRECT_TCP),
+            failed.attempts.map { it.kind },
+        )
+        assertFalse("Secret leaked: ${failed.reason}", failed.reason.contains(secret))
+        assertFalse("Domain leaked: ${failed.reason}", failed.reason.contains(sensitiveDomain))
+        assertTrue(failed.reason.contains(TgLogCensor.REDACTED_DOMAIN))
+    }
+}
