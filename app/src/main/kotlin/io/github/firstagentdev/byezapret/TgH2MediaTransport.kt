@@ -2,7 +2,6 @@ package io.github.firstagentdev.byezapret
 
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -13,7 +12,7 @@ import okhttp3.Request
  * If H2 is unavailable or unsupported, throws IOException so TgTransportChain falls back to WS.
  */
 class TgH2MediaTransport(
-    private val client: OkHttpClient = defaultClient(),
+    private val client: OkHttpClient,
     private val wsFallback: TgWsTransport = TgWsTransport(client),
 ) : TgUpstreamConnector {
     private val h2CapabilityCache = ConcurrentHashMap<String, Boolean>()
@@ -51,13 +50,5 @@ class TgH2MediaTransport(
         } catch (_: IOException) {
             false
         }
-    }
-
-    companion object {
-        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
-            .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(0, TimeUnit.MILLISECONDS)
-            .build()
     }
 }

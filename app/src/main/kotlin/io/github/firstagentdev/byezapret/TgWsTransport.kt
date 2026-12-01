@@ -23,8 +23,27 @@ import okio.ByteString.Companion.toByteString
  * - Bounded incoming frame queue (prevents OOM during large media downloads).
  * - Propagates post-open stream failures as IOException from receive() instead of silent EOF.
  */
+/**
+ * Owns a single shared OkHttpClient (Dispatcher + ConnectionPool) for the lifetime of a
+ * TgRelayService run and releases all pools/threads deterministically on close() (C6).
+ */
+class TgTransportResources(
+    val httpClient: OkHttpClient = OkHttpClient.Builder()
+        .protocols(listOf(okhttp3.Protocol.HTTP_2, okhttp3.Protocol.HTTP_1_1))
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .pingInterval(25, TimeUnit.SECONDS)
+        .build(),
+) : java.io.Closeable {
+    override fun close() {
+        httpClient.dispatcher.cancelAll()
+        httpClient.connectionPool.evictAll()
+        httpClient.dispatcher.executorService.shutdown()
+    }
+}
+
 class TgWsTransport(
-    private val client: OkHttpClient = defaultClient(),
+    private val client: OkHttpClient,
     private val connectTimeoutMs: Long = 8_000L,
     private val maxQueueFrames: Int = DEFAULT_MAX_QUEUE_FRAMES,
 ) : TgUpstreamConnector {
@@ -150,11 +169,5 @@ class TgWsTransport(
             }
             return absDc
         }
-
-        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(0, TimeUnit.MILLISECONDS)
-            .pingInterval(25, TimeUnit.SECONDS)
-            .build()
     }
 }
