@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T13:50:56.786301+00:00",
+  "finished_at_utc": "2026-12-01T13:51:02.724759+00:00",
+  "source_commit": "47cb769b0851",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T13:50:57.313852+00:00",
+    "source_commit": "47cb769b08515db9efb0651858b9fe7b4b0145c1",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "3eed8847f1acdfbcc8eb9d0925956de54724fa6d3007e88f284f96093cd40b4c"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "C:\\Users\\r.kolomeichuk.ao\\Documents\\GitHub\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest"
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/intermediates/manifest_merge_blame_file/debug/processDebugMainManifest/manifest-merger-blame-debug-report.txt",
+      "size_bytes": 8212,
+      "sha256": "ac75586373e744e03c28b3ea884cd96242a47d6e9e4072c7dd5238192eb30a73"
+    },
+    {
+      "path": "app/build/outputs/logs/manifest-merger-debug-report.txt",
+      "size_bytes": 8938,
+      "sha256": "7e38c40cd63203c0c13000ba39765295da02758b65988b5166da140c56bfb3d8"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest/index.html",
+      "size_bytes": 3615,
+      "sha256": "b4bd1cf4afd95a9d30f5a4ec38548e26e4137031b0354a35f8532f21d4ae46f4"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/index.html",
+      "size_bytes": 2584,
+      "sha256": "ff8891958ba9716877f5f9685d85de43d33349b8e451ed39606e4e12076773d5"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/output-events.bin",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/results-generic.bin",
+      "size_bytes": 791,
+      "sha256": "b5349dc5b6f404386d56450e682db0ddd19b3e8fc60c2e8f684755b001738679"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest.xml",
+      "size_bytes": 984,
+      "sha256": "4651fb93f3e916826e4df7792e0e9771fb1594fa8dd2538616b32435dd36eb11"
+    },
+    {
+      "path": "artifacts/gradle-console/20261201T135056-11972.log",
+      "size_bytes": 2065,
+      "sha256": "66af732073ef94af795bf0c8093b15ca40f6453bc6498ae839649670f39b8c25"
+    }
+  ],
+  "omitted": []
+}

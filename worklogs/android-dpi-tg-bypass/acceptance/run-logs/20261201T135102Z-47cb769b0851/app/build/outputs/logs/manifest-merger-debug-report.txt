@@ -1,0 +1,135 @@
+-- Merging decision tree log ---
+manifest
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:2:1-58:12
+INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:2:1-58:12
+INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:2:1-58:12
+INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:2:1-58:12
+	package
+		INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml
+	android:versionName
+		INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml
+	xmlns:tools
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:3:5-51
+	android:versionCode
+		INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:2:11-69
+uses-permission#android.permission.INTERNET
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:4:5-67
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:4:22-64
+uses-permission#android.permission.ACCESS_LOCAL_NETWORK
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:6:5-79
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:6:22-76
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:7:5-79
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:7:22-76
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:8:5-77
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:8:22-74
+uses-permission#android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:9:5-89
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:9:22-86
+uses-permission#android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:10:5-93
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:10:22-90
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:11:5-77
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:11:22-74
+queries
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:13:5-15:15
+package#org.telegram.messenger
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:14:9-58
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:14:18-55
+application
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:17:5-57:19
+INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:17:5-57:19
+	android:extractNativeLibs
+		INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml
+	android:supportsRtl
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:20:9-35
+	android:label
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:19:9-41
+	android:allowBackup
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:18:9-36
+	android:theme
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:21:9-72
+activity#io.github.firstagentdev.byezapret.MainActivity
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:22:9-29:20
+	android:exported
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:24:13-36
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:23:13-41
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:25:13-28:29
+action#android.intent.action.MAIN
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:26:17-69
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:26:25-66
+category#android.intent.category.LAUNCHER
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:27:17-77
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:27:27-74
+service#io.github.firstagentdev.byezapret.ByedpiEngineService
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:30:9-39:19
+	android:process
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:34:13-38
+	android:exported
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:32:13-37
+	android:stopWithTask
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:35:13-41
+	android:foregroundServiceType
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:33:13-55
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:31:13-48
+property#android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:36:13-38:74
+	android:value
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:38:17-71
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:37:17-76
+service#io.github.firstagentdev.byezapret.VpnModeService
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:41:9-50:19
+	android:exported
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:43:13-36
+	tools:ignore
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:46:13-55
+	android:permission
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:44:13-69
+	android:foregroundServiceType
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:45:13-59
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:42:13-43
+intent-filter#action:name:android.net.VpnService
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:47:13-49:29
+action#android.net.VpnService
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:48:17-65
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:48:25-62
+service#io.github.firstagentdev.byezapret.ByedpiValidatorService
+ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:51:9-56:43
+	android:process
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:55:13-41
+	android:exported
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:53:13-37
+	android:isolatedProcess
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:54:13-43
+	android:stopWithTask
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:56:13-40
+	android:name
+		ADDED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:52:13-51
+uses-sdk
+INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml
+INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml
