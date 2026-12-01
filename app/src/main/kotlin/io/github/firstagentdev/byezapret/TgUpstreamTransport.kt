@@ -77,7 +77,8 @@ class TgTransportChain(
                 if (h2Domain != null) cfBalancer.markSuccess(h2Domain)
                 return TgConnectResult.Connected(conn, attempts)
             }
-            if (h2Domain != null) cfBalancer.markFailure(h2Domain)
+            // Do NOT put h2Domain into CF_WS cooldown on H2_MEDIA failure:
+            // an edge that lacks H2 can still serve CF_WS cleanly.
         }
 
         if (directWsConnector != null) {

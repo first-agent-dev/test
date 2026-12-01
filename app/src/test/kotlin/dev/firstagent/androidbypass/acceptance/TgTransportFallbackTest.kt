@@ -127,4 +127,46 @@ class TgTransportFallbackTest {
         assertFalse("Domain leaked: ${failed.reason}", failed.reason.contains(sensitiveDomain))
         assertTrue(failed.reason.contains(TgLogCensor.REDACTED_DOMAIN))
     }
+
+    @Test
+    fun h2MediaFailureDoesNotPoisonCfBalancerForCfWsFallback() {
+        val balancer = TgDomainBalancer(domains = listOf("cf-only-ws.example.org"))
+        val chain = TgTransportChain(
+            h2MediaConnector = TgUpstreamConnector { _, _ -> throw IOException("H2 unsupported") },
+            directWsConnector = TgUpstreamConnector { _, _ -> throw IOException("Direct WS blocked") },
+            cfWsConnector = TgUpstreamConnector { _, domain ->
+                fakeConn(TgTransportKind.CF_WS, "cf:$domain")
+            },
+            directTcpConnector = null,
+            cfBalancer = balancer,
+        )
+
+        val result = chain.connect(dcIdx = -2, isMediaDc = true, h2MediaEnabled = true)
+        assertTrue(result is TgConnectResult.Connected)
+        val connected = result as TgConnectResult.Connected
+        assertEquals(TgTransportKind.CF_WS, connected.connection.kind)
+        assertEquals("cf:cf-only-ws.example.org", connected.connection.label)
+        assertEquals(1, balancer.snapshotAvailableCount())
+    }
+
+    @Test
+    fun rejectsUnsupportedTelegramDcIndices() {
+        assertEquals(2, io.github.firstagentdev.byezapret.TgWsTransport.validateTelegramDc(-2))
+        assertEquals(5, io.github.firstagentdev.byezapret.TgWsTransport.validateTelegramDc(5))
+        var rejectedZero = false
+        try {
+            io.github.firstagentdev.byezapret.TgWsTransport.validateTelegramDc(0)
+        } catch (_: IOException) {
+            rejectedZero = true
+        }
+        assertTrue(rejectedZero)
+
+        var rejectedOutOfRange = false
+        try {
+            io.github.firstagentdev.byezapret.TgWsTransport.validateTelegramDc(99)
+        } catch (_: IOException) {
+            rejectedOutOfRange = true
+        }
+        assertTrue(rejectedOutOfRange)
+    }
 }

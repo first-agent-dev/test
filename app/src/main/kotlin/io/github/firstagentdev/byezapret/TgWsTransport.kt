@@ -17,14 +17,20 @@ import okio.ByteString.Companion.toByteString
 /**
  * OkHttp 4.12.0 RFC 6455 WebSocket upstream transport for Telegram DCs and CF-proxy domains
  * (ARCH-TG-3 / CT-I04-2.2).
+ *
+ * Safeguards:
+ * - Strict Telegram DC validation (abs(dcIdx) in 1..5).
+ * - Bounded incoming frame queue (prevents OOM during large media downloads).
+ * - Propagates post-open stream failures as IOException from receive() instead of silent EOF.
  */
 class TgWsTransport(
     private val client: OkHttpClient = defaultClient(),
     private val connectTimeoutMs: Long = 8_000L,
+    private val maxQueueFrames: Int = DEFAULT_MAX_QUEUE_FRAMES,
 ) : TgUpstreamConnector {
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
-        val absDc = kotlin.math.abs(dcIdx).coerceIn(1, 5)
+        val absDc = validateTelegramDc(dcIdx)
         val url = if (domain.isNullOrBlank()) {
             "wss://kws$absDc.web.telegram.org/apiws"
         } else {
@@ -35,7 +41,8 @@ class TgWsTransport(
 
         val openLatch = CountDownLatch(1)
         val openError = AtomicReference<Throwable?>(null)
-        val incoming = LinkedBlockingQueue<ByteArray>()
+        val streamError = AtomicReference<Throwable?>(null)
+        val incoming = LinkedBlockingQueue<ByteArray>(maxQueueFrames)
         val closed = AtomicBoolean(false)
 
         val request = Request.Builder()
@@ -51,26 +58,36 @@ class TgWsTransport(
                 }
 
                 override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-                    if (!closed.get()) {
-                        incoming.offer(bytes.toByteArray())
+                    if (closed.get()) return
+                    if (!incoming.offer(bytes.toByteArray())) {
+                        streamError.compareAndSet(null, IOException("WebSocket incoming queue overflow for $label"))
+                        if (closed.compareAndSet(false, true)) {
+                            incoming.clear()
+                            incoming.offer(EOF_MARKER)
+                            webSocket.cancel()
+                        }
                     }
                 }
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                    closed.set(true)
-                    incoming.offer(EOF_MARKER)
+                    if (closed.compareAndSet(false, true)) {
+                        incoming.offer(EOF_MARKER)
+                    }
                     webSocket.close(1000, null)
                 }
 
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                    closed.set(true)
-                    incoming.offer(EOF_MARKER)
+                    if (closed.compareAndSet(false, true)) {
+                        incoming.offer(EOF_MARKER)
+                    }
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                     openError.compareAndSet(null, t)
-                    closed.set(true)
-                    incoming.offer(EOF_MARKER)
+                    streamError.compareAndSet(null, t)
+                    if (closed.compareAndSet(false, true)) {
+                        incoming.offer(EOF_MARKER)
+                    }
                     openLatch.countDown()
                 }
             },
@@ -103,7 +120,13 @@ class TgWsTransport(
                     Thread.currentThread().interrupt()
                     return null
                 }
-                return if (chunk === EOF_MARKER) null else chunk
+                if (chunk === EOF_MARKER) {
+                    streamError.get()?.let { failure ->
+                        throw IOException("WebSocket stream failed for $label: ${failure.message}", failure)
+                    }
+                    return null
+                }
+                return chunk
             }
 
             override fun close() {
@@ -116,7 +139,17 @@ class TgWsTransport(
     }
 
     companion object {
+        const val DEFAULT_MAX_QUEUE_FRAMES: Int = 256
         private val EOF_MARKER = ByteArray(0)
+
+        @Throws(IOException::class)
+        fun validateTelegramDc(dcIdx: Int): Int {
+            val absDc = kotlin.math.abs(dcIdx)
+            if (absDc !in 1..5) {
+                throw IOException("Unsupported Telegram DC index: $dcIdx")
+            }
+            return absDc
+        }
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)
