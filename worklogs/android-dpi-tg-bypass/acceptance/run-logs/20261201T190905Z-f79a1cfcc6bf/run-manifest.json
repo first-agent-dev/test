@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T19:09:02.096322+00:00",
+  "finished_at_utc": "2026-12-01T19:09:06.825682+00:00",
+  "source_commit": "f79a1cfcc6bf",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T19:09:03.213701+00:00",
+    "source_commit": "f79a1cfcc6bf4142d09e0a21af09c65dfeaf2c50",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "342e345c702903f7a0a8dcd8f0aeaa76f492bc4813a197cb49b05c81f4b20745"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    "connectedDebugAndroidTest",
+    "-Pandroid",
+    ".testInstrumentationRunnerArguments.class=io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "00151157P001599",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261201T190902-2748.log",
+      "size_bytes": 877,
+      "sha256": "27a9964315fdff9b07d1a45eaa1c1fbdab32abe345f8fe4b6885bc1318e4175b"
+    },
+    {
+      "path": "build/reports/problems/problems-report.html",
+      "size_bytes": 145924,
+      "sha256": "2bc440e11d9e64035a8fe553c11cae8cda0a16bda88408fc94b89528bc82919f"
+    }
+  ],
+  "omitted": []
+}
