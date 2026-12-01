@@ -1,11 +1,13 @@
 package io.github.firstagentdev.byezapret
 
 import java.io.IOException
+import java.net.InetAddress
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -30,6 +32,7 @@ import okio.ByteString.Companion.toByteString
 class TgTransportResources(
     val httpClient: OkHttpClient = OkHttpClient.Builder()
         .protocols(listOf(okhttp3.Protocol.HTTP_2, okhttp3.Protocol.HTTP_1_1))
+        .dns(TelegramWsDns())
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .pingInterval(25, TimeUnit.SECONDS)
@@ -39,6 +42,36 @@ class TgTransportResources(
         httpClient.dispatcher.cancelAll()
         httpClient.connectionPool.evictAll()
         httpClient.dispatcher.executorService.shutdown()
+    }
+}
+
+/**
+ * Mirrors default tg-ws-proxy DC->IP overrides (2:149.154.167.220, 4:149.154.167.220)
+ * while preserving TLS SNI and Host header for kws*.web.telegram.org.
+ */
+internal class TelegramWsDns(
+    private val dcIpOverrides: Map<Int, String> = DEFAULT_DC_IP_OVERRIDES,
+    private val fallback: Dns = Dns.SYSTEM,
+) : Dns {
+    override fun lookup(hostname: String): List<InetAddress> {
+        val lower = hostname.lowercase()
+        val match = KWS_HOST_REGEX.matchEntire(lower)
+        if (match != null) {
+            val dc = match.groupValues[1].toIntOrNull()
+            val overrideIp = dc?.let { dcIpOverrides[it] }
+            if (overrideIp != null) {
+                return listOf(InetAddress.getByName(overrideIp))
+            }
+        }
+        return fallback.lookup(hostname)
+    }
+
+    companion object {
+        private val KWS_HOST_REGEX = Regex("^kws([1-5])(?:-1)?\\.web\\.telegram\\.org$")
+        val DEFAULT_DC_IP_OVERRIDES: Map<Int, String> = mapOf(
+            2 to "149.154.167.220",
+            4 to "149.154.167.220",
+        )
     }
 }
 
