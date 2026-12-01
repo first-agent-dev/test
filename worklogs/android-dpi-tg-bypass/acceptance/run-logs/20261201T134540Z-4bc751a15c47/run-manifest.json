@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-01T13:45:31.815809+00:00",
+  "finished_at_utc": "2026-12-01T13:45:41.168189+00:00",
+  "source_commit": "4bc751a15c47",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-01T13:45:32.394640+00:00",
+    "source_commit": "4bc751a15c476dd779ba48d37caf09b499021586",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "efb605316df2f415a2e1aa626a735c430ccdc1f44904cede3c71f0761c46eeca"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "C:\\Users\\r.kolomeichuk.ao\\Documents\\GitHub\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.PresetStoreTest"
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.PresetStoreTest/index.html",
+      "size_bytes": 4103,
+      "sha256": "ec4bf156e164f1cb3470e8be7542e20cf7d2d3881fb28319810f29d62d1d9739"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/index.html",
+      "size_bytes": 2566,
+      "sha256": "a58b3ecf2af9c12453ee55ad8fdbb62711d93ea14f328a0186da7273427b3eed"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/output-events.bin",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/results-generic.bin",
+      "size_bytes": 972,
+      "sha256": "605fadf893da8fbe47d6e4eed73f8d23216e4237bb3c00c08c4a0f2cebb1c211"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.PresetStoreTest.xml",
+      "size_bytes": 1215,
+      "sha256": "ee25f16a1006a50051ad0635218beb18241271524a321357446fc9838e7f6213"
+    },
+    {
+      "path": "artifacts/gradle-console/20261201T134531-15528.log",
+      "size_bytes": 1874,
+      "sha256": "8ae21227fec4290bd2e494580299424ee3d841050ece83e1ea3a776ee8d60034"
+    }
+  ],
+  "omitted": []
+}
