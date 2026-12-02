@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-02T18:32:51.739Z" hostname="WIN-EK1NSKCFTD7" time="0.009">
+  <properties/>
+  <testcase name="deadOwnerNeverReplaysRuntimeReadyAndCorruptionNeverDefaultsToStopped" classname="dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest" time="0.004"/>
+  <testcase name="codecRejectsTruncatedCorruptUnknownVersionAndTrailingBytes" classname="dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest" time="0.002"/>
+  <testcase name="nextRunIdIsMonotonicAndFailsClosedAtOverflow" classname="dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest" time="0.001"/>
+  <testcase name="codecRoundTripsEveryPhaseAndPreservesBoundedFailureDetail" classname="dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest" time="0.0"/>
+  <testcase name="codecBoundsFailureTextAndRejectsInconsistentPhaseDetail" classname="dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

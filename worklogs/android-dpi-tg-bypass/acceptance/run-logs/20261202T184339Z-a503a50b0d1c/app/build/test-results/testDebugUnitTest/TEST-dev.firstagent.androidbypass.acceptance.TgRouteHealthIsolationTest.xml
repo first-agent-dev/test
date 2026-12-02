@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-02T18:32:55.038Z" hostname="WIN-EK1NSKCFTD7" time="0.044">
+  <properties/>
+  <testcase name="dnsFailureClassifierIsPureBoundedAndRejectsTlsErrors" classname="dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest" time="0.0"/>
+  <testcase name="dnsResolutionFailureIsNotTlsClassAndDoesNotFlipSchemePreference" classname="dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest" time="0.032"/>
+  <testcase name="h2FailureCoolsOnlyH2HealthAndLeavesCfWsBalancerUntouched" classname="dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest" time="0.003"/>
+  <testcase name="sharedSchemePreferenceFlipsOnlyOnTlsClassFailure" classname="dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest" time="0.0"/>
+  <testcase name="establishedH2ChannelFailureMidTransferReportsErrorWithoutThrowawayCfWsProbe" classname="dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest" time="0.007"/>
+  <testcase name="wsFailureDescriptionNamesExceptionClassWhenMessageIsNull" classname="dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest" time="0.0"/>
+  <testcase name="h2SuccessDoesNotEraseCfWsCooldownOnSameDomain" classname="dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
