@@ -225,9 +225,37 @@ Run on the same office Wi-Fi, same photo/video chat, with a build containing thi
 3. The three questions this settles: (a) do `DIRECT_WS` media sessions still cluster at a fixed `dur=` (≈25 s) after the ping removal — if yes, the ping theory is refuted and a time-based middlebox cut is confirmed; (b) is the class `EOFException`, `SocketException` or `SSLHandshakeException`; (c) do sessions that previously ended `CLIENT_EOF, error=null` now end with a class-named upstream error, which would show that stalls are being misattributed to the client.
 4. Repeat once with `H2_MEDIA` reachable (i.e. after `Q42` is implemented, or by temporarily blocking `DIRECT_WS`) to prove the CF path carries a media download on this network: expect `via=H2_MEDIA` with `down>0`, which is also STEP-I04-4.6 DoD item (4).
 
+### I.6 Source provenance of device builds — which code was actually on the phone
+
+Prompted by the user's question after a build/install cycle on Windows: "I have a feeling I built the other agent's branch, not yours."
+
+**The manual snippet handles the source not at all.** `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug` compiles whatever the working tree contains at that moment; nothing records the branch, the commit or whether the tree was dirty, and the APK carries no identity, so after the fact the question "which code produced this log?" is unanswerable from the build itself. Two further practical notes: the tasks are unqualified, so they run in every subproject that defines them (the harness uses `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`), and `adb uninstall` wipes app data, so saved settings (secret, CF-domain list, `h2MediaEnabled`) revert to defaults on every cycle — worth controlling explicitly when comparing runs.
+
+**The repository already has a provenance standard, and the USB script was below it.** `publish_android_test_logs.py:224-311` (`snapshot_source_provenance`) captures `source_commit`, `source_branch`, `source_tree_clean`, `tracked_diff_sha256`, `untracked_inputs` and a tree fingerprint **at run start**. `run_usb_dogfood.ps1` instead recorded only `git rev-parse --short=12 HEAD`, **after** the build and the install, with no branch and no dirty flag; with `-SkipBuild` it attributed a possibly stale APK to the current HEAD.
+
+**The consequence is already visible in the repo's only device artifact.** `run-logs/usb-20261201T141405Z/run-manifest.json` names `source_commit: 7617b7cf237e`; `git cat-file -t 7617b7cf237e` answers `fatal: Not a valid object name`, the SHA appears in no local ref and is no remote tip. So the device evidence behind STEP-I04-3.1 (ticked `[x]` at `increments/increment-04-tg-contour.md:115`) cannot be tied to any source — it is unverifiable, not merely thin.
+
+**For the 2026-12-02 device log, provenance does exist and settles the question.** The parallel branch's own run-log `58dd8dc` (`run-logs/20261202T104407Z-fb5a5dfff760`) records `result = PASS`, `test_exit_code = 0`, `branch = arena/7f2363ac-test`, `source_commit = fb5a5dfff760`, `source_tree_clean = true`, `platform = Windows-11`, JDK 17, at 10:44 UTC — about eight minutes before the first device log line at 13:52 local (UTC+3). The APK that produced the analysed log was therefore the **parallel branch at `fb5a5df`**, not this review branch: it had no `dur=` field, no exception class in the error text, and still contained the throwaway CF_WS probe. The user's suspicion was correct, and it is now backed by an artifact rather than inference. That same manifest is also the first *executed* evidence for `fb5a5df` (Gradle trio green there); this review branch's Kotlin changes remain compile-unverified.
+
+**Fixes applied to `run_usb_dogfood.ps1`** (UNVERIFIED — no PowerShell in this sandbox; statically checked for brace/paren/quote balance and absence of escape subtleties): provenance captured **before** the build (`source_branch`, short and full SHA, `source_tree_clean`, up to 20 `dirty_paths`); APK identity recorded (`apk_sha256`, `apk_modified_utc`) plus `apk_built_by_this_run` so a `-SkipBuild` run cannot claim a build; loud warnings for a dirty tree and for `-SkipBuild`; and a new `-ExpectBranch <name>` guard that fails before wasting a build, printing the explicit fetch command for single-branch clones.
+
+**The single-branch clone trap (this hit the review sandbox too, in mirror image).** If `git config --get-all remote.origin.fetch` returns a single pinned ref such as `+refs/heads/arena/7f2363ac-test*`, then `git fetch origin` and therefore `git pull` never update `origin/arena/30be8868-test`: switching to that branch and pulling reports "Already up to date" while the tip stays stale, and the build silently uses old code. Explicit form that always works:
+
+```text
+git fetch origin refs/heads/arena/30be8868-test:refs/remotes/origin/arena/30be8868-test
+git switch arena/30be8868-test
+git merge --ff-only origin/arena/30be8868-test
+git rev-parse --abbrev-ref HEAD ; git rev-parse --short=12 HEAD ; git status --porcelain
+```
+
+Permanent form: `git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"` then `git fetch origin`.
+
+**Runtime discriminators, when the repo is not at hand** — from `adb logcat -d -s TgRelayService:V`: this review branch emits `dur=<N>ms` in the session line and names the exception class in `error=` (for example `WebSocket stream failed for ws:dc2: EOFException`), and its shutdown `TG stats summary:` can contain `h2_media_failed_recovery_deferred_to_next_session`; the parallel branch has no `dur=`, prints `error=…: null`, and can emit `h2_cfws_fallthrough_attempts`. Source-level markers: `describeWsFailure` in `TgWsTransport.kt` and `TgSessionTermination` in `TgRelaySession.kt` exist only here; `connectCfWsFallthrough` in `TgUpstreamTransport.kt` exists only there.
+
 ## J. Index
 
 - Plan: `increments/increment-04-tg-contour.md:121-152` (contracts, steps, ordering, out-of-scope).
 - Escalations: `notes/open-questions.md` — `Q39` (blocking row 18), `Q40` (blocking row 19), `Q42` (blocking row 20, mid-stream `DIRECT_WS` feedback), `Q43` (blocking row 21, keep-alive after `fb5a5df`), each with a full section at the end; `Q41` (non-blocking row 44, 3xx on POST).
 - Prior adversarial idea review (P0.1…P2.12 and the nine user ideas): `notes/adversary-review-tg-transport-ideas-2026-12-01.md`.
+- Build/source provenance: `§I.6`, `.github/scripts/run_usb_dogfood.ps1` (hardened here), `.github/scripts/publish_android_test_logs.py:224-311` (the repository standard).
 - Upstream parity references: `Flowseal/tg-ws-proxy` v1.12.0 `proxy/cf_h2.py:26-42`, `:352-361`, `:484-490`, `:734-772`, `:794-801`; `proxy/utils.py:25-27`, `:64-69`; `proxy/default_config.py:17`; `proxy/pool.py` (`PER_DC_LIMIT=1`, `FAILURE_COOLDOWN=60`).
