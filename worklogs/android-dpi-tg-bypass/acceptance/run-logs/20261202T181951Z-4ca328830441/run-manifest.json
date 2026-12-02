@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-02T18:19:37.687752+00:00",
+  "finished_at_utc": "2026-12-02T18:19:52.801255+00:00",
+  "source_commit": "4ca328830441",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-02T18:19:39.150913+00:00",
+    "source_commit": "4ca328830441b08e01493216bea49c27ec17bef5",
+    "source_branch": "arena/19a8d30c-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "0d292da5a52c6013a46759500cf9828c45bff2057ee5b93a5750fd6487a436e2"
+  },
+  "branch": "arena/19a8d30c-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.*"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest/cloudflareWebSocketKeepsFailedTlsDialAndReportsPlainRouteOnSuccess.html",
+      "size_bytes": 11858,
+      "sha256": "e6dfa4f2609481dbc27c010f5e6c45604680dba03a34bc4e4973aee4207b1170"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest/directMediaWebSocketRecordsOneAttemptPerMediaHost.html",
+      "size_bytes": 7051,
+      "sha256": "7c238a80c09dfbcf895c415e14b89ff9749ed5ba819d08ff94c624f67405bc1c"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest/h2PreflightRecordsAnsweredStageAndSkipsDialWhenEndpointIsCached.html",
+      "size_bytes": 7256,
+      "sha256": "753b9bed8dae21b56c348ba7af0a755661e45ee6beab7d90ee591452fc4b68aa"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest/index.html",
+      "size_bytes": 8818,
+      "sha256": "d7b47168d70ab55813f0a21f43284684371248c79a8e817f392b373843b572e5"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/index.html",
+      "size_bytes": 3526,
+      "sha256": "c1050ae00576aa0bb7b24b8c8b84239273086bda4d1ed2495d9e5daa7b314bf4"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/output-events.bin",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/results-generic.bin",
+      "size_bytes": 21014,
+      "sha256": "433de5b10f0abcf682a57b98bd894d247cd8156e1786a116b28cd428566dfecd"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.xml",
+      "size_bytes": 19300,
+      "sha256": "c22298e40dba6a86bb85647a8c287fe889224e981b0c8b6c70e91d6410737aae"
+    },
+    {
+      "path": "artifacts/gradle-console/20261202T181937-12180.log",
+      "size_bytes": 2523,
+      "sha256": "67b4738754ffe3a91848bc7ebd89efbfe4f887a7d5267f0807af654af81346be"
+    }
+  ],
+  "omitted": []
+}
