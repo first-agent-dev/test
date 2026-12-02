@@ -1,5 +1,6 @@
-package dev.firstagent.androidbypass.acceptance
+package dev.firstagentdev.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.H2MediaSlotTimeoutException
 import io.github.firstagentdev.byezapret.MtprotoObf2
 import io.github.firstagentdev.byezapret.MtprotoProtocolTag
 import io.github.firstagentdev.byezapret.TgDomainBalancer
@@ -322,5 +323,84 @@ class TgSessionOutcomeTest {
 
         // Nothing recorded still yields a defined cause.
         assertEquals(TgSessionCloseCause.CLIENT_EOF, TgSessionTermination().cause())
+    }
+
+    @Test
+    fun h2SlotTimeoutReportsLocalCapacityWithoutCoolingRoute() {
+        val secret = "0123456789abcdef0123456789abcdef"
+        val stats = TgStats()
+        val receiveLatch = CountDownLatch(1)
+
+        val h2Connector = TgUpstreamConnector { _, _ ->
+            object : TgUpstreamConnection {
+                override val kind: TgTransportKind = TgTransportKind.H2_MEDIA
+                override val label: String = "cf-h2-media:dc2"
+                override fun send(data: ByteArray) {
+                    stats.increment("h2_slot_timeouts")
+                    throw H2MediaSlotTimeoutException("H2 media slot timeout")
+                }
+                override fun receive(): ByteArray? {
+                    receiveLatch.await(2, TimeUnit.SECONDS)
+                    return null
+                }
+                override fun close() {
+                    receiveLatch.countDown()
+                }
+            }
+        }
+
+        val balancer = TgDomainBalancer(listOf("edge.example.test"))
+        val chain = TgTransportChain(
+            cfBalancer = balancer,
+            h2MediaEnabled = true,
+            directWsConnector = TgUpstreamConnector { _, _ -> throw IOException("direct blocked") },
+            h2MediaConnector = h2Connector,
+            cfWsConnector = TgUpstreamConnector { _, _ -> throw IOException("cf-ws unused") },
+            directTcpConnector = TgUpstreamConnector { _, _ -> throw IOException("tcp unused") },
+        )
+
+        val server = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
+        val exec = Executors.newCachedThreadPool()
+        try {
+            val summaryRef = AtomicReference<TgSessionSummary?>(null)
+            val doneLatch = CountDownLatch(1)
+            val session = TgRelaySession(secretHex = secret, transportChain = chain, stats = stats)
+
+            exec.submit {
+                server.accept().use { accepted ->
+                    summaryRef.set(session.handle(accepted))
+                    doneLatch.countDown()
+                }
+            }
+
+            Socket("127.0.0.1", server.localPort).use { client ->
+                val (initFrame, encryptor, _) = MtprotoObf2.buildClientInit(
+                    secretHex = secret,
+                    dcIdx = -2,
+                    protocolTag = MtprotoProtocolTag.INTERMEDIATE,
+                )
+                val out = client.getOutputStream()
+                out.write(initFrame)
+                // Send one Intermediate-framed MTProto packet (length=8, 8 payload bytes)
+                val packet = byteArrayOf(8, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8)
+                out.write(encryptor.process(packet))
+                out.flush()
+                assertTrue("Session must finish after slot timeout", doneLatch.await(3, TimeUnit.SECONDS))
+            }
+
+            val summary = summaryRef.get()
+            assertNotNull(summary)
+            assertEquals(TgSessionCloseCause.LOCAL_CAPACITY, summary!!.closedBy)
+            assertNotNull(summary.error)
+            assertTrue(summary.error!!.contains("H2 media slot timeout"))
+            val snap = stats.snapshot()
+            assertEquals(1L, snap["close_local_capacity"])
+            assertEquals(null, snap["close_upstream_error"])
+            assertEquals(1L, snap["h2_slot_timeouts"])
+            assertEquals(1, balancer.snapshotAvailableCount())
+        } finally {
+            server.close()
+            exec.shutdownNow()
+        }
     }
 }

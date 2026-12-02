@@ -406,4 +406,108 @@ class TgH2ValidationTest {
             exec.shutdownNow()
         }
     }
+
+    @Test
+    fun productionH2ClientHasNoCallTimeoutAndHas65sReadWriteTimeouts() {
+        val resources = TgTransportResources()
+        try {
+            val h2 = resources.h2HttpClient
+            assertEquals("h2HttpClient must not set a whole-call timeout (CT-I04-5.1 / Q47)", 0, h2.callTimeoutMillis)
+            assertEquals("h2HttpClient readTimeout must match upstream 65s", 65_000, h2.readTimeoutMillis)
+            assertEquals("h2HttpClient writeTimeout must match upstream 65s", 65_000, h2.writeTimeoutMillis)
+            assertEquals("h2HttpClient connectTimeout must match upstream 8s", 8_000, h2.connectTimeoutMillis)
+            assertEquals(
+                "DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS must match upstream 65s",
+                65_000L,
+                TgH2MediaTransport.DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS,
+            )
+        } finally {
+            resources.close()
+        }
+    }
+
+    @Test
+    fun slowChunkedStreamOutlives400msReadTimeoutWithoutCallTimeoutButFailsWithCallTimeout() {
+        val server = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
+        val exec = Executors.newCachedThreadPool()
+        val resources = TgTransportResources()
+        try {
+            exec.submit {
+                while (!server.isClosed) {
+                    val sock = try {
+                        server.accept()
+                    } catch (_: IOException) {
+                        break
+                    }
+                    exec.submit {
+                        sock.use { client ->
+                            val input = client.getInputStream()
+                            val buf = ByteArray(4096)
+                            val acc = StringBuilder()
+                            while (true) {
+                                val r = input.read(buf)
+                                if (r <= 0) break
+                                acc.append(String(buf, 0, r, Charsets.ISO_8859_1))
+                                if (acc.contains("\r\n\r\n")) break
+                            }
+                            val out = client.getOutputStream()
+                            val header = "HTTP/1.1 200 OK\r\n" +
+                                "Content-Type: application/octet-stream\r\n" +
+                                "Transfer-Encoding: chunked\r\n" +
+                                "Connection: close\r\n\r\n"
+                            out.write(header.toByteArray(Charsets.ISO_8859_1))
+                            out.flush()
+                            // Stream 6 chunks of 8 bytes spaced by 150ms (~900ms total > 400ms),
+                            // so each individual read completes within 400ms while total call > 400ms.
+                            val chunk = "8\r\n12345678\r\n".toByteArray(Charsets.ISO_8859_1)
+                            repeat(6) {
+                                Thread.sleep(150)
+                                out.write(chunk)
+                                out.flush()
+                            }
+                            out.write("0\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
+                            out.flush()
+                        }
+                    }
+                }
+            }
+
+            val url = "http://127.0.0.1:${server.localPort}/api"
+
+            // Case 1: readTimeout=400ms, NO callTimeout => succeeds (~900ms total).
+            val noCallTimeoutClient = resources.httpClient.newBuilder()
+                .readTimeout(400, TimeUnit.MILLISECONDS)
+                .writeTimeout(400, TimeUnit.MILLISECONDS)
+                .callTimeout(0, TimeUnit.MILLISECONDS)
+                .build()
+            val okTransport = TgH2MediaTransport(client = noCallTimeoutClient)
+            okTransport.openChannel(2, -2, "example.test", "2:example.test", url).use { conn ->
+                conn.send(ByteArray(16))
+                val reply = conn.receive()
+                assertNotNull("Slow continuous stream must succeed without callTimeout", reply)
+                assertEquals(48, reply!!.size)
+            }
+
+            // Case 2: same server with callTimeout=400ms => fails (mutation kill for R1).
+            val cappedClient = resources.httpClient.newBuilder()
+                .readTimeout(400, TimeUnit.MILLISECONDS)
+                .writeTimeout(400, TimeUnit.MILLISECONDS)
+                .callTimeout(400, TimeUnit.MILLISECONDS)
+                .build()
+            val cappedTransport = TgH2MediaTransport(client = cappedClient)
+            cappedTransport.openChannel(2, -2, "example.test", "2:example.test", url).use { conn ->
+                conn.send(ByteArray(16))
+                try {
+                    conn.receive()
+                    fail("Expected whole-call callTimeout(400ms) to abort ~900ms continuous stream")
+                } catch (_: IOException) {
+                    // Expected
+                }
+            }
+        } finally {
+            resources.close()
+            server.close()
+            exec.shutdownNow()
+        }
+    }
 }

@@ -81,6 +81,7 @@ enum class TgSessionCloseCause {
     CLIENT_EOF,
     UPSTREAM_EOF,
     UPSTREAM_ERROR,
+    LOCAL_CAPACITY,
     LOCAL_ERROR,
     HANDSHAKE_REJECTED,
     CANCELLED;
@@ -321,8 +322,13 @@ class TgRelaySession(
                             upstream.send(packet)
                         } catch (failure: Exception) {
                             if (!tornDown.get()) {
+                                val cause = if (failure is H2MediaSlotTimeoutException) {
+                                    TgSessionCloseCause.LOCAL_CAPACITY
+                                } else {
+                                    TgSessionCloseCause.UPSTREAM_ERROR
+                                }
                                 recordTermination(
-                                    TgSessionCloseCause.UPSTREAM_ERROR,
+                                    cause,
                                     "c2u: ${failure.message ?: failure.javaClass.simpleName}",
                                 )
                             }
