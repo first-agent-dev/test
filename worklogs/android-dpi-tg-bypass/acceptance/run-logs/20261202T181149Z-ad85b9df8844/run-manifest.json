@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-02T18:11:28.387652+00:00",
+  "finished_at_utc": "2026-12-02T18:11:51.491393+00:00",
+  "source_commit": "ad85b9df8844",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-02T18:11:29.841014+00:00",
+    "source_commit": "ad85b9df88444290458f4fcdd2e1a8a86ee12d0b",
+    "source_branch": "arena/19a8d30c-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "5a67a79bf36504e91150057f364519d7f59ca2cbbef9ee14600b945d2215c7d3"
+  },
+  "branch": "arena/19a8d30c-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.*"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261202T181128-12248.log",
+      "size_bytes": 2555,
+      "sha256": "27dd7ec1ea6942670aed46ea44999f52d4bb8e79ee8d16c626378287192ff050"
+    }
+  ],
+  "omitted": []
+}
