@@ -16,6 +16,7 @@ Read `../roadmap.md`, then the active increment, `../acceptance/tests/README.md`
 
 | File | Role |
 |---|---|
+| `handoff-tg-contour-state-2026-12-02.md` | **Current-state handoff for the TG contour (SLICE-I04-4).** Self-contained consolidation at `cddf5ed`: what is done and owed, the five device runs across two networks, a defect register R1-R8 whose every recommendation is cited three ways (device log, upstream v1.12.0 source, this repo's source and contract clause), a code-verified logcat error taxonomy, a re-verified upstream/okhttp reference sheet with a re-download recipe, the claims this review **withdrew** (notably Q39's in-session-recovery premise), a line-number-verified code map, executable instructions for the owed mutation check / DoD (2)-(5) / `e2e` result rows, the sandbox and git traps, and the immediate next actions. Read this before the long review. |
 | `research-three-projects.md` | Source-based feature inventory of ByeByeDPI, tg-ws-proxy and zapret-discord-youtube. |
 | `research-android-forks-and-community.md` | Android fork/community evidence and architecture trade-offs. |
 | `research-strategy-engines-and-technology.md` | Runtime/technology research and upstream integration choices. |
@@ -29,6 +30,7 @@ Read `../roadmap.md`, then the active increment, `../acceptance/tests/README.md`
 
 ## Where to look
 
+- **Current TG-contour state and next actions: `handoff-tg-contour-state-2026-12-02.md`** (newest consolidation; supersedes nothing but is the entry point).
 - Project objective/dependencies/status: `../roadmap.md`.
 - Slice contracts and test mapping: `../increments/increment-*.md` (active increment is detailed).
 - Open product choices or pending measurements: `open-questions.md`.

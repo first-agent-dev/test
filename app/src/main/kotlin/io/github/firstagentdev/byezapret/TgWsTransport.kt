@@ -47,12 +47,13 @@ class TgTransportResources(
         .readTimeout(0, TimeUnit.MILLISECONDS)
         // No pingInterval: upstream tg-ws-proxy never sends an unsolicited PING to Telegram -
         // proxy/raw_websocket.py builds only OP_BINARY (:204/:213), OP_CLOSE (:227) and OP_PONG
-        // as a reply to a server PING (:234-241), so parity says stay silent. A device session on
-        // office Wi-Fi (2026-12-02, Nothing Phone 3a) suggested Telegram's kws endpoint cuts the
-        // TCP flow at ~+25 s, but that causal claim is UNPROVEN: the log had no session start
-        // time and no exception class, so the interval was inferred from thread reuse. Tracked as
-        // Q43 together with the detection this removes - with readTimeout(0) and no ping a silently
-        // dropped socket is no longer noticed in ~2 ping intervals (RealWebSocket.kt:551-573).
+        // as a reply to a server PING (:234-241), so parity says stay silent. An earlier device log
+        // was read as "the kws endpoint cuts the flow at ~+25 s"; two later runs carrying the dur=
+        // field contradict that periodicity (cuts at 0.56-6.4 s, healthy sessions 1.2-39 s, no
+        // clustering), and every cut names EOFException, i.e. the peer's TCP ended without a Close
+        // frame. Still true and still unmeasured: with readTimeout(0) and no ping, a silently
+        // dropped socket is no longer noticed in ~2 ping intervals (RealWebSocket.kt:551-573) -
+        // Q43; the route-policy half of the same evidence is Q42/Q45.
         .followRedirects(false)
         .followSslRedirects(false)
         .build(),
