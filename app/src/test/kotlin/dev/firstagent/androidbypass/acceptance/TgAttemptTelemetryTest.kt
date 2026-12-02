@@ -609,11 +609,11 @@ class TgAttemptTelemetryTest {
         }
     }
 
-    /** Resolves every host to loopback and redirects every TCP connect to [port]. */
-    private class LoopbackRedirectSocketFactory(private val port: Int) : SocketFactory() {
+    /** Resolves every host to loopback and redirects every TCP connect to [targetPort]. */
+    private class LoopbackRedirectSocketFactory(private val targetPort: Int) : SocketFactory() {
         override fun createSocket(): Socket = object : Socket() {
             override fun connect(endpoint: SocketAddress, timeout: Int) {
-                super.connect(InetSocketAddress("127.0.0.1", port), timeout)
+                super.connect(InetSocketAddress("127.0.0.1", targetPort), timeout)
             }
         }
 
