@@ -115,3 +115,21 @@ class TgSchemePreference(
         prefersTlsFlag.set(true)
     }
 }
+
+/**
+ * A DNS-resolution failure cannot be repaired by switching between `https://`/`wss://` and
+ * `http://`/`ws://`, so it must never flip the shared scheme preference (CT-I04-4.3c).
+ * UnknownHostException is the dominant transient during a Wi-Fi <-> cellular switch, and
+ * flipping on it silently downgraded every later request in that generation to cleartext.
+ * Walks a bounded cause chain because OkHttp may wrap the original failure.
+ */
+internal fun Throwable?.isDnsResolutionFailure(): Boolean {
+    var current: Throwable? = this
+    var depth = 0
+    while (current != null && depth < 4) {
+        if (current is java.net.UnknownHostException) return true
+        current = current.cause
+        depth += 1
+    }
+    return false
+}

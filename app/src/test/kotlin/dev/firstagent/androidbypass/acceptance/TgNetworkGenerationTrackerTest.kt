@@ -144,4 +144,33 @@ class TgNetworkGenerationTrackerTest {
         val switchDecision = tracker.onNetworkEvent(hasVpnTransport = false, isValidated = true, nowMs = 8_000L, networkHandle = 202L)
         assertTrue(switchDecision is GenerationDecision.NewGeneration)
     }
+
+
+    @Test
+    fun debouncedSwitchStillRecordsHandleSoLaterJitterIsIgnored() {
+        val tracker = TgNetworkGenerationTracker()
+        assertEquals(
+            GenerationDecision.Ignore,
+            tracker.onNetworkEvent(
+                hasVpnTransport = false, isValidated = true, nowMs = 1_000L, networkHandle = 11L,
+            ),
+        )
+        val first = tracker.onNetworkEvent(
+            hasVpnTransport = false, isValidated = true, nowMs = 5_000L, networkHandle = 22L,
+        )
+        assertTrue("First real switch must start a generation", first is GenerationDecision.NewGeneration)
+        assertEquals(
+            GenerationDecision.Debounce,
+            tracker.onNetworkEvent(
+                hasVpnTransport = false, isValidated = true, nowMs = 5_400L, networkHandle = 33L,
+            ),
+        )
+        assertEquals(
+            "Jitter on the debounced network must not look like a fresh switch",
+            GenerationDecision.Ignore,
+            tracker.onNetworkEvent(
+                hasVpnTransport = false, isValidated = true, nowMs = 9_000L, networkHandle = 33L,
+            ),
+        )
+    }
 }

@@ -324,4 +324,86 @@ class TgH2ValidationTest {
             exec.shutdownNow()
         }
     }
+
+    @Test
+    fun protocolViolationsCoolRouteWhileNativeMtprotoErrorDoesNot() {
+        // Upstream boundary (proxy/cf_h2.py:794-801): a native MTProto transport error is
+        // re-raised without cooling the domain, while ValueError/BufferError/OSError cool it.
+        // Removing onRouteFailure from the oversize, misaligned or streamed-oversize paths must
+        // fail this test.
+        val mode = AtomicInteger(0)
+        val (server, exec) = runLoopbackServer { _, _, out ->
+            when (mode.get()) {
+                0 -> {
+                    val oversize = TgH2MediaTransport.MAX_PACKET_BYTES + 1
+                    out.write("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: $oversize\r\n\r\n".toByteArray())
+                }
+                1 -> out.write("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 5\r\n\r\n12345".toByteArray())
+                2 -> {
+                    val err = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(-404).array()
+                    out.write("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 4\r\n\r\n".toByteArray())
+                    out.write(err)
+                }
+                else -> {
+                    // Chunked stream that blows the 4 MiB bound while it is being read. There is
+                    // no Content-Length, so the declared-length check cannot fire and the failure
+                    // must come from readBoundedBody - i.e. through the mid-transfer catch that
+                    // has to cool the route (upstream cf_h2.py:751-752 BufferError -> :799-801).
+                    out.write("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nTransfer-Encoding: chunked\r\n\r\n".toByteArray())
+                    val chunk = ByteArray(64 * 1024) { 0x41 }
+                    val chunkHeader = "${chunk.size.toString(16)}\r\n".toByteArray()
+                    val target = TgH2MediaTransport.MAX_PACKET_BYTES + chunk.size
+                    var written = 0
+                    while (written < target) {
+                        out.write(chunkHeader)
+                        out.write(chunk)
+                        out.write("\r\n".toByteArray())
+                        written += chunk.size
+                    }
+                    out.write("0\r\n\r\n".toByteArray())
+                }
+            }
+            out.flush()
+        }
+        val resources = TgTransportResources()
+        val routeFailures = AtomicInteger(0)
+        try {
+            val transport = TgH2MediaTransport(
+                client = resources.h2HttpClient,
+                onRouteFailure = { _, _ -> routeFailures.incrementAndGet() },
+            )
+            val url = "http://127.0.0.1:${server.localPort}/api"
+
+            fun expectFailure(label: String) {
+                transport.openChannel(2, -2, "example.test", "2:example.test", url).use { conn ->
+                    conn.send(ByteArray(16))
+                    try {
+                        conn.receive()
+                        fail("Expected $label to fail the channel")
+                    } catch (_: IOException) {
+                    }
+                }
+            }
+
+            mode.set(0)
+            expectFailure("oversize declaration")
+            assertEquals("Oversize body must cool the route", 1, routeFailures.get())
+
+            mode.set(1)
+            expectFailure("misaligned body")
+            assertEquals("Misaligned body must cool the route", 2, routeFailures.get())
+
+            mode.set(2)
+            expectFailure("native 4-byte MTProto error")
+            assertEquals("A native MTProto error must not cool the route", 2, routeFailures.get())
+
+            mode.set(3)
+            expectFailure("streamed oversize body")
+            assertEquals("A mid-transfer read failure must cool the route", 3, routeFailures.get())
+        } finally {
+            resources.close()
+            server.close()
+            exec.shutdownNow()
+        }
+    }
 }

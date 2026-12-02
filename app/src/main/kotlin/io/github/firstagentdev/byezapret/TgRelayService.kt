@@ -183,6 +183,10 @@ class TgRelayService : Service() {
                     val client = socket.accept()
                     activeClientSockets.add(client)
                     sessionExecutor.execute {
+                        // Wall-clock lifetime of the session, including teardown. setupMs alone
+                        // cannot answer "did every media session die at ~25 s?" - the question the
+                        // 2026-12-02 office Wi-Fi log left open (Q43).
+                        val sessionStartNs = System.nanoTime()
                         try {
                             val summary = relaySession.handle(client)
                             val safeError = summary.error?.let {
@@ -192,7 +196,7 @@ class TgRelayService : Service() {
                                     sensitiveDomains = effectiveDomains,
                                 )
                             }
-                            val line = "TG session (dc=${summary.dcIdx}, via=${summary.transportKind}, close=${summary.closedBy}, up=${summary.bytesClientToUpstream}B, down=${summary.bytesUpstreamToClient}B, setupMs=${summary.setupMs}, error=$safeError)"
+                            val line = "TG session (dc=${summary.dcIdx}, via=${summary.transportKind}, close=${summary.closedBy}, up=${summary.bytesClientToUpstream}B, down=${summary.bytesUpstreamToClient}B, setupMs=${summary.setupMs}, dur=${(System.nanoTime() - sessionStartNs) / 1_000_000}ms, error=$safeError)"
                             if (safeError != null) {
                                 Log.w(TAG, line)
                             } else {
@@ -214,7 +218,16 @@ class TgRelayService : Service() {
                 Log.e(TAG, "TG accept loop error: $safeMsg")
             } finally {
                 unregisterNetworkResetCallback()
-                Log.i(TAG, "TG stats summary: ${stats.formatSummary()}")
+                // Defence in depth for INV3: TgStats keys are enum/metric identifiers only, but
+                // increment(name) is public, so the summary is censored like every other emission.
+                Log.i(
+                    TAG,
+                    "TG stats summary: " + TgLogCensor.censor(
+                        stats.formatSummary(),
+                        secrets = listOf(config.secretHex),
+                        sensitiveDomains = effectiveDomains,
+                    ),
+                )
                 isActive = false
                 startingOrRunning.set(false)
                 try {

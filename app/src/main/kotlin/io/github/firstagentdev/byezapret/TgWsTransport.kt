@@ -45,8 +45,14 @@ class TgTransportResources(
         )
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
-        // Do NOT set pingInterval: Telegram kws*.web.telegram.org/apiws drops connections
-        // with EOFException on unsolicited WebSocket PING frames (observed at exact +25s intervals).
+        // No pingInterval: upstream tg-ws-proxy never sends an unsolicited PING to Telegram -
+        // proxy/raw_websocket.py builds only OP_BINARY (:204/:213), OP_CLOSE (:227) and OP_PONG
+        // as a reply to a server PING (:234-241), so parity says stay silent. A device session on
+        // office Wi-Fi (2026-12-02, Nothing Phone 3a) suggested Telegram's kws endpoint cuts the
+        // TCP flow at ~+25 s, but that causal claim is UNPROVEN: the log had no session start
+        // time and no exception class, so the interval was inferred from thread reuse. Tracked as
+        // Q43 together with the detection this removes - with readTimeout(0) and no ping a silently
+        // dropped socket is no longer noticed in ~2 ping intervals (RealWebSocket.kt:551-573).
         .followRedirects(false)
         .followSslRedirects(false)
         .build(),
@@ -224,8 +230,9 @@ class TgWsTransport(
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                     if (openError.compareAndSet(null, t)) {
-                        // response == null means edge never answered (TLS/route-class failure).
-                        openErrorTlsClass.set(response == null)
+                        // response == null means the edge never answered (TLS/route-class failure).
+                        // A DNS failure is excluded: switching scheme cannot repair name resolution.
+                        openErrorTlsClass.set(response == null && !t.isDnsResolutionFailure())
                         openErrorCode.set(response?.code)
                     }
                     streamError.compareAndSet(null, t)
@@ -246,7 +253,7 @@ class TgWsTransport(
         openError.get()?.let { failure ->
             ws.cancel()
             throw WsConnectFailure(
-                "WebSocket connect failed for $label: ${failure.message}",
+                "WebSocket connect failed for $label: ${describeWsFailure(failure)}",
                 tlsClass = openErrorTlsClass.get(),
                 responseCode = openErrorCode.get(),
                 cause = failure,
@@ -279,7 +286,7 @@ class TgWsTransport(
                 }
                 if (chunk === EOF_MARKER) {
                     streamError.get()?.let { failure ->
-                        throw IOException("WebSocket stream failed for $label: ${failure.message}", failure)
+                        throw IOException("WebSocket stream failed for $label: ${describeWsFailure(failure)}", failure)
                     }
                     return null
                 }
@@ -328,4 +335,21 @@ class TgWsTransport(
             return "$scheme://$hostPrefix.$baseDomain/apiws"
         }
     }
+}
+
+/**
+ * Names the exception class alongside its message.
+ *
+ * The failures that matter most here carry `message == null`: OkHttp surfaces a bare
+ * `EOFException` when the peer or a middlebox cuts the TCP flow without a WebSocket Close
+ * frame, so the device log read "WebSocket stream failed for ws:dc2: null" and could not
+ * distinguish a mid-flow cut (EOFException) from a reset (SocketException) or a TLS failure
+ * (SSLException) - which is exactly the distinction that decides whether the route or the
+ * scheme is at fault. Class names carry no domain or secret, so INV3 is unaffected.
+ */
+internal fun describeWsFailure(failure: Throwable?): String {
+    if (failure == null) return "no-error"
+    val name = failure.javaClass.simpleName
+    val message = failure.message
+    return if (message.isNullOrBlank()) name else "$name: $message"
 }

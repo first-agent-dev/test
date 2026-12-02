@@ -42,6 +42,11 @@ class TgNetworkGenerationTracker(
             }
         }
         if (lastAcceptedMs != Long.MIN_VALUE && (nowMs - lastAcceptedMs) < debounceMs) {
+            // Record the handle even while debouncing. Otherwise later capability jitter on this
+            // same network no longer matches lastNetworkHandle and triggers a spurious reset.
+            if (networkHandle != NO_HANDLE) {
+                lastNetworkHandle = networkHandle
+            }
             return GenerationDecision.Debounce
         }
         lastAcceptedMs = nowMs
