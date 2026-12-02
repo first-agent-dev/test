@@ -51,6 +51,7 @@
 | Q48 | Should an abrupt client hangup (`Broken pipe`) be reported as `LOCAL_ERROR`? | Every IOException on the client-facing socket becomes `LOCAL_ERROR` (`TgRelaySession.kt:286/:310/:426/:448`) while a clean EOF becomes `CLIENT_EOF`. In the guest Wi-Fi run all 7 `LOCAL_ERROR` sessions (16% of 44) were `u2c-local: Broken pipe` on `dc=-2` H2_MEDIA - Telegram hanging up mid-download, two of them really the Q47 timeout - so `close_local_error` mixes benign client behaviour with real defects. | (a) keep and read the `u2c-local:` prefix; (b) map client-socket IOExceptions to `CLIENT_EOF`; (c) add a `CLIENT_GONE` cause and reserve `LOCAL_ERROR` for internal failures; (d) keep the enum and add a separate counter. Recommendation (c), else (d). | OPEN (non-blocking) |
 | Q49 | What scope and trigger should the cleartext (`ws://` / `http://`) scheme preference have? | The guest Wi-Fi run worked because the shared generation-scoped preference flipped to cleartext (all three CF_WS errors are labelled `:plain`). One preference serves both CF_WS and H2, and the retry path defaults any non-`WsConnectFailure` first-attempt failure to TLS-class (`TgWsTransport.kt:165`), so the trigger is broader than "TLS failed". Upstream diverges five ways (`cf_websocket.py:19-98`): it tallies **successes** with ties to TLS, alternates the scheme per attempt inside one dial sequence, cools per `(domain, scheme)` for 30 s, escalates connect timeouts (3,3,5,5,10 s), and gates the H2 rung on `cf_prefers_tls()` - a gate this port lacks, which is why H2 ran 16 times and moved 19.94 MB here. `DIRECT_WS` never tries cleartext, and on a TSPU network cleartext port-80 traffic is the easiest to block. | (a) keep as contracted; (b) per-route preferences; (c) require two consecutive TLS-class failures and make the default not-TLS-class; (d) cleartext only for the H2 media contour. Recommendation (c) plus (b); decide upstream's H2 gate separately. | OPEN (non-blocking) |
 | Q50 | Should the WS leg align frames to MTProto packet boundaries (upstream `MsgSplitter`)? | Upstream splits the client TCP stream into individual MTProto transport packets so each is sent as a separate WS frame (`bridge.py:46-76`, docstring: "Splits TCP stream data into individual MTProto transport packets so each can be sent as a separate WS frame"). Our port forwards whatever chunk was read from the client socket (`TgWsTransport.kt:388-389`, callers `TgRelaySession.kt:374`, `:532`), so a frame can hold a partial packet or several packets. Device runs show it working (183 KB - 5.03 MB transferred), so this is a **divergence, not a proven defect**. | (a) leave as is and record the divergence; (b) port `MsgSplitter` for the WS legs only; (c) test first: compare mid-transfer cut rates with and without splitting on the office network that cuts flows. Recommendation (c) then (b) only if the cut rate moves. | OPEN (non-blocking) - hypothesis, unproven |
+| Q51 | Should the Android port adopt upstream's SNI fronting on the direct WS rung? | Upstream alternates two TLS presentations on `DIRECT_WS`: normal (`sni=None`, `check_hostname=True`, 8 s timeout) and fronted (`sni="sprinthost.ru"`, a hardcoded third-party hosting domain, `check_hostname=False`, 7 s), remembers which mode succeeded in `try_fronting_first`, tries it first next time and counts `stats.connections_fronting` (`pool.py:175-189`, `raw_websocket.py:27-28,:114,:120`). The TCP target is the DC IP either way and the HTTP `Host` stays `kws{dc}.web.telegram.org`, so a classifier reading only the plaintext SNI sees an unrelated domain. We do not do this: `TelegramWsDns` is documented as «preserving TLS SNI and Host header» (`TgWsTransport.kt:84-86`). Default: **do not adopt** — the domain is somebody else's and `check_hostname=False` weakens certificate validation; the source proves the mechanism exists, not that RF blocking classifies by SNI or that it helps our networks. | Keep fronting off; revisit only as an explicit A/B experiment if the office-network `DIRECT_WS` cuts (Q42) are still unattributed after the Q50 framing measurement. | OPEN (non-blocking) |
 | Q23 | Which runtime test/search parameters must be configurable without APK rebuild? | User wants to test/tune parameters in-app; hardcoded limits would force code releases and impede measurement. | Expose all safe operational search/probe values from V1: timeout/repeats/concurrency, provider and cellular caps, K/cooldown, capability confidence/recency thresholds, DPI outage/rollback budgets and transport toggles. Persist/version, validate, apply next run; keep hard safety ceilings and reject arbitrary shell/native command strings. | DECIDED — all safe operational tuning parameters editable from V1 |
 
 ## V2 decision and evidence records
@@ -593,8 +594,8 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
   (`notes/research-telegram-transport-and-blocking-2026-12-02.md` §6.2).
 - **Evidence:** upstream `bridge.py:46-76` defines `MsgSplitter` — *"Splits TCP stream data into individual MTProto transport packets so each can be sent as a
   separate WS frame"* — and keeps both an encrypted and a plain buffer to compute packet lengths for each of the three obfuscation protocols (`_next_packet_len`,
-  `_next_intermediate_len`). It is instantiated per session (`tg_ws_proxy.py` around `:329-352`, `do_fallback` passes `splitter=` into the bridges). Our port has no
-  equivalent: `TgWsTransport`'s `send(data)` (`:388-389`) forwards the exact bytes it is handed, and `TgRelaySession` hands it socket-read chunks (`:374`, `:532`),
+  `_next_intermediate_len`). It is instantiated per session (`tg_ws_proxy.py` around `:329-352`, `do_fallback` passes `splitter=` into the bridges). Our port **does** have an equivalent, but applies it to the H2 leg only (see the correction below):
+  `TgWsTransport`'s `send(data)` (`:388-389`) forwards the exact bytes it is handed, and the WS branch of `TgRelaySession` hands it socket-read chunks (`:532`),
   so a single WS frame may contain a partial MTProto packet or several packets. Five device runs show the WS legs working regardless (183 KB–5.03 MB transferred,
   including `CLIENT_EOF` sessions of 107 s and 128 s), so the peer evidently tolerates it.
 - **Why it still matters:** the office network's mid-transfer cuts (`UPSTREAM_ERROR … EOFException` after 170 KB–1.06 MB, `dur` 0.56–6.4 s) are unattributed — Q42's
@@ -606,5 +607,54 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
   hypothesis that five runs do not support.
 - **Verification when decided:** a JVM test that feeds one socket-read chunk containing 1.5 MTProto packets and asserts two frames (or one, under (a)); plus the
   device A/B above.
+- **Correction 2026-12-02 (research iteration 2, `research-telegram-transport-and-blocking-2026-12-02.md` §4.10 and §6.4).** Three statements above were imprecise:
+  (1) *«instantiated per session around `:329-352`»* — the exact sites are `tg_ws_proxy.py:331` (`splitter_fb` for `do_fallback`) and `:349` (`splitter` for the pooled
+  direct leg). (2) The scope is wider than stated, and that **narrows** the divergence: the splitter is passed into every WS rung — `_cfproxy_worker_fallback`
+  (`bridge.py:216`), `_cfproxy_fallback` (`:247`) and `bridge_ws_reencrypt` (`:297`) — and only `_tcp_fallback` (`:251`) takes none, so the upstream rule is
+  «one MTProto packet per WS frame on every WS rung; chunks only on raw TCP». In the pump, `parts = splitter.split(chunk, plain)`, then `ws.send_batch(parts)` when
+  there is more than one and `ws.send(parts[0])` otherwise (`bridge.py:313-345`), with `splitter.flush()` for the tail on EOF. The splitter also **degrades gracefully**:
+  if a packet length cannot be parsed it sets `_disabled = True` and forwards whole chunks (`bridge.py:46-76`). (3) *«Our port has no equivalent»* was wrong and `:374`
+  was a bad citation: `MtprotoPacketFramer.kt` exists, is documented as *«matching Flowseal/tg-ws-proxy `cf_h2.py` `_read_packet` / `_encode_reply`»*, and is used at
+  `TgRelaySession.kt:350` (read from the client) and `:321` (encode the reply); `:374` is `upstream.send(packet)` — a **whole parsed packet**, not a chunk. The only
+  chunk-forwarding site is `:532` (the stream branch: WS / CF-WS / TCP). Consequence for the options: (b) is cheaper than written, because the parser already exists and
+  needs to be applied to the WS branch rather than written; a port would additionally need `send_batch`-style batching and the `_disabled` degradation. Status, options
+  and recommendation are unchanged — (c) measure first.
 - **Date:** 2026-12-02.
 - **Boundary:** no change to the obf2 cipher, the re-encryption init, or the H2 path (H2 posts one MTProto packet per request already, bounded by `MAX_PACKET`).
+
+### Q51 — Should the Android port adopt upstream's SNI fronting on the direct WS rung?
+
+- **Affected:** CT-I04-4.4 (upstream parity), `TgWsTransport.kt`, `TelegramWsDns`, the `DIRECT_WS` rung.
+- **Status:** OPEN (non-blocking) — **an unported mechanism, not a defect**. Raised 2026-12-02 by research iteration 2
+  (`notes/research-telegram-transport-and-blocking-2026-12-02.md` §4.7, §6.4).
+- **Evidence (upstream v1.12.0, re-read this session):** two TLS contexts are built once — `_ssl_ctx = create_ssl_context()`
+  and `_ssl_ctx_fronting = create_ssl_context(check_hostname=False)` (`raw_websocket.py:27-28`); `connect(host, domain, timeout,
+  path, *, sni=None, secure=True)` selects `_ssl_ctx_fronting if sni else _ssl_ctx` (`:114`) and defaults `sni = sni or domain`
+  (`:120`). The caller alternates modes adaptively: `modes = (True, False) if self.try_fronting_first else (False, True)`,
+  `timeout=7 if fronted else 8`, `sni="sprinthost.ru" if fronted else None`; on success it stores `self.try_fronting_first = fronted`
+  and increments `stats.connections_fronting` (`pool.py:175-189`, `stats.py:14`, printed `:41`); the flag is reset at `pool.py:30`
+  and `:226`. TCP still targets the DC IP from `dc_redirects` and the HTTP `Host` header stays `kws{dc}.web.telegram.org`.
+- **Evidence (our port):** none — `TelegramWsDns` is documented as «Mirrors default tg-ws-proxy DC->IP overrides … while
+  preserving TLS SNI and Host header for kws*.web.telegram.org» (`TgWsTransport.kt:84-86`). No fronting, no second SSL context,
+  no `connections_fronting` equivalent in `TgStats`.
+- **What is proven and what is not:** the source proves the mechanism exists, is on the normal path (not a debug flag), and is
+  tried first-or-second adaptively with its own counter. It does **not** prove that RF blocking classifies TLS by SNI, that
+  `sprinthost.ru` fronts the same IP space, or that fronting would have prevented any of our recorded failures. Treat the
+  benefit as a hypothesis in the same class as Q50's.
+- **Costs if adopted:** (1) a hardcoded third-party domain we do not control — it can disappear or be blocked, and routing our
+  TLS handshake through somebody else's name is a supply-chain decision; (2) `check_hostname=False` on that context weakens
+  certificate validation for the fronted mode; (3) on Android/OkHttp this is not a one-line change: SNI and hostname
+  verification are driven by the `Host`/URL, so fronting needs a custom `Dns` + connection spec or a raw socket path, plus a
+  counter and an A/B flag.
+- **Options:** (a) do not adopt, keep documented as a deliberate non-parity item; (b) adopt behind an explicit opt-in flag with
+  its own telemetry (`connections_fronting` equivalent) and never as the default; (c) **measure first** — attribute the
+  office-network `DIRECT_WS` cuts (Q42: `UPSTREAM_ERROR … EOFException` after 170 KB–1.06 MB) before adding a mechanism.
+- **Recommendation:** (a) now, (c) as the trigger, (b) only if (c) leaves SNI-classification as the surviving explanation and
+  the user accepts both costs explicitly. Do not enable fronting by default: the failure mode is silent weakening of TLS
+  validation on a path users cannot see.
+- **Verification when decided:** for (b), a JVM test asserting that the fronted client uses `check_hostname=false` while the
+  normal one does not, that the mode preference flips after a success, and that the counter increments; plus a device A/B on
+  the office network comparing cut rates (same shape as Q50's verification).
+- **Boundary:** no change to the CF_WS/H2 rungs (they go to Cloudflare, where SNI is already a CF domain), to obf2, or to the
+  DPI contour. INV1 still applies: our own upstream traffic is excluded from the TUN.
+- **Date:** 2026-12-02.
