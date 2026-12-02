@@ -119,6 +119,7 @@ class TgRouteHealthIsolationTest {
         val cfWsAttempts = AtomicInteger(0)
         val stats = TgStats()
         try {
+            val closeLatch = java.util.concurrent.CountDownLatch(1)
             val failingH2 = TgUpstreamConnector { _, _ ->
                 object : TgUpstreamConnection {
                     override val kind: TgTransportKind = TgTransportKind.H2_MEDIA
@@ -126,8 +127,13 @@ class TgRouteHealthIsolationTest {
                     override fun send(data: ByteArray) {
                         throw IOException("CF /api HTTP 520")
                     }
-                    override fun receive(): ByteArray? = null
-                    override fun close() = Unit
+                    override fun receive(): ByteArray? {
+                        closeLatch.await(5, TimeUnit.SECONDS)
+                        return null
+                    }
+                    override fun close() {
+                        closeLatch.countDown()
+                    }
                 }
             }
             val countingCfWs = TgUpstreamConnector { _, _ ->
