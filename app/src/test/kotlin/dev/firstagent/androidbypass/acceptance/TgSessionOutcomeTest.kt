@@ -5,6 +5,7 @@ import io.github.firstagentdev.byezapret.MtprotoProtocolTag
 import io.github.firstagentdev.byezapret.TgDomainBalancer
 import io.github.firstagentdev.byezapret.TgLogCensor
 import io.github.firstagentdev.byezapret.TgRelayConfig
+import io.github.firstagentdev.byezapret.TgRelayConfigCodec
 import io.github.firstagentdev.byezapret.TgRelaySession
 import io.github.firstagentdev.byezapret.TgSessionCloseCause
 import io.github.firstagentdev.byezapret.TgSessionSummary
@@ -82,12 +83,13 @@ class TgSessionOutcomeTest {
 
             val clientFuture = executor.submit {
                 Socket("127.0.0.1", server.localPort).use { client ->
-                    val init = MtprotoObf2.buildClientInit(
+                    val (wireInit, _) = MtprotoObf2.buildClientInit(
+                        seed56 = MtprotoObf2.generateSafeSeed56(),
                         secretHex = testSecret,
                         protocolTag = MtprotoProtocolTag.PADDED_INTERMEDIATE,
                         dcIdx = 2,
                     )
-                    client.getOutputStream().write(init.wireInit)
+                    client.getOutputStream().write(wireInit)
                     client.getOutputStream().flush()
                     // Wait for relay teardown.
                     client.getInputStream().read()
@@ -155,12 +157,13 @@ class TgSessionOutcomeTest {
 
             val clientFuture = executor.submit {
                 Socket("127.0.0.1", server.localPort).use { client ->
-                    val init = MtprotoObf2.buildClientInit(
+                    val (wireInit, _) = MtprotoObf2.buildClientInit(
+                        seed56 = MtprotoObf2.generateSafeSeed56(),
                         secretHex = testSecret,
                         protocolTag = MtprotoProtocolTag.PADDED_INTERMEDIATE,
                         dcIdx = 2,
                     )
-                    client.getOutputStream().write(init.wireInit)
+                    client.getOutputStream().write(wireInit)
                     client.getOutputStream().flush()
                     val buf = ByteArray(64)
                     var readTotal = 0
@@ -189,7 +192,6 @@ class TgSessionOutcomeTest {
     @Test
     fun builtInDefaultCfDomainsAreRedactedWhenUserDomainListIsEmpty() {
         val config = TgRelayConfig(
-            enabled = true,
             port = TgRelayConfig.DEFAULT_PORT,
             secretHex = testSecret,
             cfDomains = emptyList(),
@@ -208,7 +210,7 @@ class TgSessionOutcomeTest {
     @Test
     fun tgStatsKeysNeverContainDomainsOrUrls() {
         val stats = TgStats()
-        val builtInDomains = TgRelayConfig.defaultCfProxyDomains()
+        val builtInDomains = TgRelayConfigCodec.defaultCfProxyDomains()
         stats.recordOutcome(
             TgSessionSummary(
                 dcIdx = -2,
