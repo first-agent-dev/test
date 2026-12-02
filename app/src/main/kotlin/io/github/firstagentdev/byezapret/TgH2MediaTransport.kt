@@ -20,6 +20,12 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 /**
+ * Typed local-capacity exception thrown when H2 in-flight slot admission times out (CT-I04-5.1 / A-1).
+ * Classified by TgRelaySession as LOCAL_CAPACITY (never UPSTREAM_ERROR) and never cools route health.
+ */
+class H2MediaSlotTimeoutException(message: String) : IOException(message)
+
+/**
  * Typed HTTP/H2 `/api` outcome (CT-I04-4.2d / P1.8 / P2.6):
  * separates answered HTTP statuses from TLS/route transport failures.
  */
@@ -112,7 +118,7 @@ class TgH2MediaTransport(
                 }
                 if (!acquired) {
                     stats?.increment("h2_slot_timeouts")
-                    throw IOException("H2 media slot timeout")
+                    throw H2MediaSlotTimeoutException("H2 media slot timeout")
                 }
                 if (closed.get()) {
                     inFlightSlots.release()
@@ -399,7 +405,7 @@ class TgH2MediaTransport(
         const val MAX_IN_FLIGHT_PER_CHANNEL = 8
         const val MAX_QUEUE_REPLIES = 64
         const val MAX_PACKET_BYTES = 4 * 1024 * 1024
-        const val DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS = 8_000L
+        const val DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS = 65_000L
         const val PREFLIGHT_TIMEOUT_MS = 8_000L
         private val EOF_MARKER = ByteArray(0)
 

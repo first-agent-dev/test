@@ -79,8 +79,10 @@ class TgDirectTcpTransport(
 
 enum class TgSessionCloseCause {
     CLIENT_EOF,
+    CLIENT_GONE,
     UPSTREAM_EOF,
     UPSTREAM_ERROR,
+    LOCAL_CAPACITY,
     LOCAL_ERROR,
     HANDSHAKE_REJECTED,
     CANCELLED;
@@ -90,6 +92,20 @@ enum class TgSessionCloseCause {
      * (CT-I04-4.1a). Used to let a late error outrank an EOF already recorded by the other pump.
      */
     fun isEofClass(): Boolean = this == CLIENT_EOF || this == UPSTREAM_EOF
+}
+
+/**
+ * Distinguishes benign abrupt client disconnects on the local loopback socket (Telegram closing
+ * its socket mid-transfer: Broken pipe / Connection reset / SocketException) from genuine local
+ * relay faults (CT-I04-5.2 / R6 / Q48).
+ */
+internal fun Throwable.isClientDisconnect(): Boolean {
+    if (this is java.net.SocketException) return true
+    val msg = message?.lowercase() ?: return false
+    return msg.contains("broken pipe") ||
+        msg.contains("connection reset") ||
+        msg.contains("socket closed") ||
+        msg.contains("connection aborted")
 }
 
 data class TgSessionSummary(
@@ -282,8 +298,13 @@ class TgRelaySession(
                                 clientOut.flush()
                             } catch (failure: IOException) {
                                 if (!tornDown.get()) {
+                                    val cause = if (failure.isClientDisconnect()) {
+                                        TgSessionCloseCause.CLIENT_GONE
+                                    } else {
+                                        TgSessionCloseCause.LOCAL_ERROR
+                                    }
                                     recordTermination(
-                                        TgSessionCloseCause.LOCAL_ERROR,
+                                        cause,
                                         "u2c-local: ${failure.message ?: failure.javaClass.simpleName}",
                                     )
                                 }
@@ -306,8 +327,13 @@ class TgRelaySession(
                             )
                         } catch (failure: Exception) {
                             if (!tornDown.get()) {
+                                val cause = if (failure.isClientDisconnect()) {
+                                    TgSessionCloseCause.CLIENT_GONE
+                                } else {
+                                    TgSessionCloseCause.LOCAL_ERROR
+                                }
                                 recordTermination(
-                                    TgSessionCloseCause.LOCAL_ERROR,
+                                    cause,
                                     "c2u-local: ${failure.message ?: failure.javaClass.simpleName}",
                                 )
                             }
@@ -321,8 +347,13 @@ class TgRelaySession(
                             upstream.send(packet)
                         } catch (failure: Exception) {
                             if (!tornDown.get()) {
+                                val cause = if (failure is H2MediaSlotTimeoutException) {
+                                    TgSessionCloseCause.LOCAL_CAPACITY
+                                } else {
+                                    TgSessionCloseCause.UPSTREAM_ERROR
+                                }
                                 recordTermination(
-                                    TgSessionCloseCause.UPSTREAM_ERROR,
+                                    cause,
                                     "c2u: ${failure.message ?: failure.javaClass.simpleName}",
                                 )
                             }
@@ -422,8 +453,13 @@ class TgRelaySession(
                             clientOut.flush()
                         } catch (failure: IOException) {
                             if (!tornDown.get()) {
+                                val cause = if (failure.isClientDisconnect()) {
+                                    TgSessionCloseCause.CLIENT_GONE
+                                } else {
+                                    TgSessionCloseCause.LOCAL_ERROR
+                                }
                                 recordTermination(
-                                    TgSessionCloseCause.LOCAL_ERROR,
+                                    cause,
                                     "u2c-local: ${failure.message ?: failure.javaClass.simpleName}",
                                 )
                             }
@@ -444,8 +480,13 @@ class TgRelaySession(
                         clientIn.read(buf)
                     } catch (failure: IOException) {
                         if (!tornDown.get()) {
+                            val cause = if (failure.isClientDisconnect()) {
+                                TgSessionCloseCause.CLIENT_GONE
+                            } else {
+                                TgSessionCloseCause.LOCAL_ERROR
+                            }
                             recordTermination(
-                                TgSessionCloseCause.LOCAL_ERROR,
+                                cause,
                                 "c2u-local: ${failure.message ?: failure.javaClass.simpleName}",
                             )
                         }

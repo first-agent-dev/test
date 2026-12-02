@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-02T16:52:18.201543+00:00",
+  "finished_at_utc": "2026-12-02T16:53:12.352789+00:00",
+  "source_commit": "c70f7c1f8fcc",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-02T16:52:19.918551+00:00",
+    "source_commit": "c70f7c1f8fcccbf2d7d0eb0f76cab502ae445190",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "190a9807dd867ad85984dc2bc01b34e9a3a64582101ff6a352b2d971f846ae5e"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.*",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.*"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261202T165218-11504.log",
+      "size_bytes": 3458,
+      "sha256": "92a1aa652d5527eb97faad688f08c167a6dcef00edb736ce6850592463701a22"
+    }
+  ],
+  "omitted": []
+}

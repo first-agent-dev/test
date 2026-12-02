@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-02T16:58:20.902Z" hostname="WIN-EK1NSKCFTD7" time="0.039">
+  <properties/>
+  <testcase name="parsedDomainsAreImmutableAndCannotBeRebuiltThroughGeneratedCopy" classname="dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest" time="0.004"/>
+  <testcase name="canonicalizesIdnAndDeduplicatesWithoutChangingDomainOrder" classname="dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest" time="0.001"/>
+  <testcase name="rejectsUrlIpCidrWildcardAndMalformedLabelsAtomically" classname="dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest" time="0.003"/>
+  <testcase name="emptyHostlistDoesNotAddNativeOptionsAndOversizedDataRejects" classname="dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest" time="0.03"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

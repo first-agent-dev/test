@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-02T16:53:19.681816+00:00",
+  "finished_at_utc": "2026-12-02T16:54:56.785376+00:00",
+  "source_commit": "e5427e545c49",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-02T16:53:21.873583+00:00",
+    "source_commit": "e5427e545c4901f09892eca2620c932317d903db",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "112cd19fa9627542d39a0abb633bd65aef50b68e7515fca457f5d7b90ff59c36"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    ":app:lintDebug",
+    ":app:assembleDebug"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261202T165319-11876.log",
+      "size_bytes": 3533,
+      "sha256": "94f1ab085e9b3a5261c01d8f15ba6df112b719750b6013f4f8e080ed76de57ef"
+    }
+  ],
+  "omitted": []
+}
