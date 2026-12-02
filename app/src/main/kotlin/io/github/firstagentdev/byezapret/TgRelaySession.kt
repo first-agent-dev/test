@@ -294,6 +294,18 @@ class TgRelaySession(
                 }
 
                 val finalCause = closeCause.get() ?: TgSessionCloseCause.CLIENT_EOF
+                if (finalCause == TgSessionCloseCause.UPSTREAM_ERROR) {
+                    // CT-I04-4.3d / P0.7: attempt CF_WS once for the same dcIdx before failing the session.
+                    stats?.increment("h2_cfws_fallthrough_attempts")
+                    val fallthrough = transportChain.connectCfWsFallthrough(obf2.dcIdx)
+                    if (fallthrough is TgConnectResult.Connected) {
+                        stats?.increment("h2_cfws_fallthrough_connected")
+                        try {
+                            fallthrough.connection.close()
+                        } catch (_: IOException) {
+                        }
+                    }
+                }
                 val finalErr = sessionError.get()?.let { censorError(it) }
                     ?: if (finalCause != TgSessionCloseCause.CLIENT_EOF && finalCause != TgSessionCloseCause.UPSTREAM_EOF) {
                         finalCause.name

@@ -55,7 +55,63 @@ class TgDomainBalancer(
         return normalizedDomains.count { domain -> now >= (cooldownUntilMs[domain] ?: 0L) }
     }
 
+    @Synchronized
+    fun allDomains(): List<String> = normalizedDomains
+
     companion object {
         const val DEFAULT_COOLDOWN_MS: Long = 30_000L
+    }
+}
+
+/**
+ * Isolated per-(dc, domain) 30s cooldown store for H2_MEDIA (CT-I04-4.3a / P0.8).
+ * Never shares state with CF_WS TgDomainBalancer so H2 preflight/520 cannot erase or poison CF_WS.
+ */
+class TgRouteHealthStore(
+    private val cooldownMs: Long = TgDomainBalancer.DEFAULT_COOLDOWN_MS,
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
+) {
+    private val blockedUntilMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun key(dcIdx: Int, domain: String): String = "${kotlin.math.abs(dcIdx)}:${domain.trim().lowercase()}"
+
+    fun isAvailable(dcIdx: Int, domain: String): Boolean {
+        val until = blockedUntilMs[key(dcIdx, domain)] ?: return true
+        return clockMs() >= until
+    }
+
+    fun markFailure(dcIdx: Int, domain: String) {
+        blockedUntilMs[key(dcIdx, domain)] = clockMs() + cooldownMs
+    }
+
+    fun markSuccess(dcIdx: Int, domain: String) {
+        blockedUntilMs.remove(key(dcIdx, domain))
+    }
+
+    fun isCooled(dcIdx: Int, domain: String): Boolean = !isAvailable(dcIdx, domain)
+}
+
+/**
+ * Single generation-scoped TLS scheme preference shared by WS and H2 (CT-I04-4.3c / P2.2).
+ * Flips ONLY on TLS/route-class failures (e.g. response == null), never on answered HTTP 5xx.
+ */
+class TgSchemePreference(
+    initialPrefersTls: Boolean = true,
+) {
+    private val prefersTlsFlag = java.util.concurrent.atomic.AtomicBoolean(initialPrefersTls)
+    private val generation = java.util.concurrent.atomic.AtomicLong(0L)
+
+    fun prefersTls(): Boolean = prefersTlsFlag.get()
+
+    fun currentGeneration(): Long = generation.get()
+
+    fun onTransportFailure(failedSecure: Boolean, tlsClass: Boolean) {
+        if (!tlsClass) return
+        prefersTlsFlag.compareAndSet(failedSecure, !failedSecure)
+    }
+
+    fun resetForGeneration(generationId: Long) {
+        generation.set(generationId)
+        prefersTlsFlag.set(true)
     }
 }

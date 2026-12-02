@@ -130,9 +130,16 @@ class TgRelayService : Service() {
             val resources = TgTransportResources()
             transportResources = resources
             val stats = TgStats()
+            val schemePreference = TgSchemePreference()
+            val h2Health = TgRouteHealthStore()
             val balancer = TgDomainBalancer(effectiveDomains)
-            val wsTransport = TgWsTransport(resources.httpClient)
-            val h2Transport = TgH2MediaTransport(resources.h2HttpClient, stats = stats)
+            val wsTransport = TgWsTransport(resources.httpClient, schemePreference = schemePreference)
+            val h2Transport = TgH2MediaTransport(
+                client = resources.h2HttpClient,
+                stats = stats,
+                onRouteFailure = { dc, dom -> h2Health.markFailure(dc, dom) },
+                schemePreference = schemePreference,
+            )
             val tcpTransport = TgDirectTcpTransport()
             val chain = TgTransportChain(
                 h2MediaConnector = h2Transport,
@@ -142,6 +149,7 @@ class TgRelayService : Service() {
                 cfBalancer = balancer,
                 secretsToCensor = listOf(config.secretHex),
                 sensitiveDomains = effectiveDomains,
+                h2Health = h2Health,
             )
             val relaySession = TgRelaySession(
                 secretHex = config.secretHex,

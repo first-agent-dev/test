@@ -115,8 +115,13 @@ class TgWsTransport(
     private val client: OkHttpClient,
     private val connectTimeoutMs: Long = 2_500L,
     private val maxQueueFrames: Int = DEFAULT_MAX_QUEUE_FRAMES,
+    private val schemePreference: TgSchemePreference = TgSchemePreference(),
 ) : TgUpstreamConnector {
-    private val cfPrefersTls = AtomicBoolean(true)
+    private class WsConnectFailure(
+        message: String,
+        val tlsClass: Boolean,
+        cause: Throwable? = null,
+    ) : IOException(message, cause)
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
         val absDc = validateTelegramDc(dcIdx)
@@ -128,16 +133,17 @@ class TgWsTransport(
             return connectSingle(buildEndpointUrl(absDc, isMedia, null, secure = true), kind, label)
         }
 
-        // Remember whether TLS or plain ws:// worked on the current network (like Flowseal cf_prefers_tls).
-        val firstSecure = cfPrefersTls.get()
+        // Single generation-scoped scheme preference shared with H2 (CT-I04-4.3c / P2.2).
+        val firstSecure = schemePreference.prefersTls()
         val firstLabel = if (firstSecure) label else "$label:plain"
         return try {
             connectSingle(buildEndpointUrl(absDc, isMedia, domain, secure = firstSecure), kind, firstLabel)
-        } catch (_: IOException) {
+        } catch (firstErr: IOException) {
+            val isTlsClass = (firstErr as? WsConnectFailure)?.tlsClass ?: true
             val secondSecure = !firstSecure
             val secondLabel = if (secondSecure) label else "$label:plain"
             val conn = connectSingle(buildEndpointUrl(absDc, isMedia, domain, secure = secondSecure), kind, secondLabel)
-            cfPrefersTls.set(secondSecure)
+            schemePreference.onTransportFailure(failedSecure = firstSecure, tlsClass = isTlsClass)
             conn
         }
     }
@@ -149,6 +155,7 @@ class TgWsTransport(
     ): TgUpstreamConnection {
         val openLatch = CountDownLatch(1)
         val openError = AtomicReference<Throwable?>(null)
+        val openErrorTlsClass = AtomicBoolean(true)
         val streamError = AtomicReference<Throwable?>(null)
         val incoming = LinkedBlockingQueue<ByteArray>(maxQueueFrames)
         val closed = AtomicBoolean(false)
@@ -195,7 +202,10 @@ class TgWsTransport(
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    openError.compareAndSet(null, t)
+                    if (openError.compareAndSet(null, t)) {
+                        // response == null means edge never answered (TLS/route-class failure).
+                        openErrorTlsClass.set(response == null)
+                    }
                     streamError.compareAndSet(null, t)
                     if (closed.compareAndSet(false, true)) {
                         incoming.clear()
@@ -209,11 +219,15 @@ class TgWsTransport(
         val opened = openLatch.await(connectTimeoutMs, TimeUnit.MILLISECONDS)
         if (!opened) {
             ws.cancel()
-            throw IOException("WebSocket connect timeout for $label")
+            throw WsConnectFailure("WebSocket connect timeout for $label", tlsClass = true)
         }
         openError.get()?.let { failure ->
             ws.cancel()
-            throw IOException("WebSocket connect failed for $label: ${failure.message}", failure)
+            throw WsConnectFailure(
+                "WebSocket connect failed for $label: ${failure.message}",
+                tlsClass = openErrorTlsClass.get(),
+                cause = failure,
+            )
         }
 
         return object : TgUpstreamConnection {

@@ -50,11 +50,15 @@ class TgH2MediaTransport(
     private val stats: TgStats? = null,
     private val slotAcquireTimeoutMs: Long = DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS,
     private val onRouteFailure: ((dcIdx: Int, domain: String) -> Unit)? = null,
+    private val schemePreference: TgSchemePreference = TgSchemePreference(),
 ) : TgUpstreamConnector {
     private data class VerifiedEndpoint(val url: String, val secure: Boolean)
 
-    private val prefersTls = AtomicBoolean(true)
     private val verifiedApiUrls = ConcurrentHashMap<String, VerifiedEndpoint>()
+
+    fun clearVerifiedUrls() {
+        verifiedApiUrls.clear()
+    }
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
         if (domain.isNullOrBlank()) {
@@ -319,7 +323,7 @@ class TgH2MediaTransport(
 
     @Throws(IOException::class)
     private fun resolveAndPreflight(absDc: Int, normalizedDomain: String): VerifiedEndpoint {
-        val firstSecure = prefersTls.get()
+        val firstSecure = schemePreference.prefersTls()
         val firstUrl = buildApiUrl(absDc, normalizedDomain, firstSecure)
         val firstReply = preflightReply(firstUrl)
         if (isPreflightAccepted(firstReply)) {
@@ -339,8 +343,8 @@ class TgH2MediaTransport(
         val secondUrl = buildApiUrl(absDc, normalizedDomain, secondSecure)
         val secondReply = preflightReply(secondUrl)
         if (isPreflightAccepted(secondReply)) {
-            if (firstReply is TgApiReply.TransportFailure && firstReply.tlsClass) {
-                prefersTls.set(secondSecure)
+            if (firstReply is TgApiReply.TransportFailure) {
+                schemePreference.onTransportFailure(failedSecure = firstSecure, tlsClass = firstReply.tlsClass)
             }
             return VerifiedEndpoint(secondUrl, secondSecure)
         }
