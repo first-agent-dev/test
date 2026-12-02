@@ -16,6 +16,7 @@ import io.github.firstagentdev.byezapret.TgTransportChain
 import io.github.firstagentdev.byezapret.TgTransportKind
 import io.github.firstagentdev.byezapret.TgUpstreamConnection
 import io.github.firstagentdev.byezapret.TgUpstreamConnector
+import io.github.firstagentdev.byezapret.isClientDisconnect
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -408,5 +409,49 @@ class TgSessionOutcomeTest {
             server.close()
             exec.shutdownNow()
         }
+    }
+
+    @Test
+    fun abruptClientDisconnectReportsClientGoneInsteadOfLocalErrorOrClientEof() {
+        // 1. Classifier distinguishes abrupt client socket disconnects from genuine local errors.
+        assertTrue(java.net.SocketException("Broken pipe").isClientDisconnect())
+        assertTrue(java.net.SocketException("Connection reset by peer").isClientDisconnect())
+        assertTrue(IOException("Broken pipe").isClientDisconnect())
+        assertFalse(IOException("Invalid MTProto frame length").isClientDisconnect())
+
+        // 2. Termination precedence: UPSTREAM_ERROR recorded first is preserved over CLIENT_GONE;
+        //    CLIENT_GONE outranks EOF-class and is never downgraded to CLIENT_EOF.
+        val upstreamFirst = TgSessionTermination()
+        upstreamFirst.record(TgSessionCloseCause.UPSTREAM_ERROR, "u2c: upstream timeout")
+        upstreamFirst.record(TgSessionCloseCause.CLIENT_GONE, "u2c-local: Broken pipe")
+        assertEquals(TgSessionCloseCause.UPSTREAM_ERROR, upstreamFirst.cause())
+
+        val eofThenGone = TgSessionTermination()
+        eofThenGone.record(TgSessionCloseCause.CLIENT_EOF)
+        eofThenGone.record(TgSessionCloseCause.CLIENT_GONE, "u2c-local: Broken pipe")
+        assertEquals(TgSessionCloseCause.CLIENT_GONE, eofThenGone.cause())
+        assertEquals("u2c-local: Broken pipe", eofThenGone.error())
+
+        val goneThenEof = TgSessionTermination()
+        goneThenEof.record(TgSessionCloseCause.CLIENT_GONE, "c2u-local: Connection reset")
+        goneThenEof.record(TgSessionCloseCause.CLIENT_EOF)
+        assertEquals(TgSessionCloseCause.CLIENT_GONE, goneThenEof.cause())
+
+        // 3. TgStats records close_client_gone (not close_local_error and not close_client_eof).
+        val stats = TgStats()
+        stats.recordOutcome(
+            TgSessionSummary(
+                dcIdx = -2,
+                transportKind = TgTransportKind.H2_MEDIA,
+                bytesClientToUpstream = 1024L,
+                bytesUpstreamToClient = 1_048_576L,
+                error = "u2c-local: Broken pipe",
+                closedBy = TgSessionCloseCause.CLIENT_GONE,
+            ),
+        )
+        val snap = stats.snapshot()
+        assertEquals(1L, snap["close_client_gone"])
+        assertEquals(null, snap["close_local_error"])
+        assertEquals(null, snap["close_client_eof"])
     }
 }
