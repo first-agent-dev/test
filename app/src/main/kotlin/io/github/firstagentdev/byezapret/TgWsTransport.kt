@@ -45,7 +45,8 @@ class TgTransportResources(
         )
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
-        .pingInterval(25, TimeUnit.SECONDS)
+        // Do NOT set pingInterval: Telegram kws*.web.telegram.org/apiws drops connections
+        // with EOFException on unsolicited WebSocket PING frames (observed at exact +25s intervals).
         .followRedirects(false)
         .followSslRedirects(false)
         .build(),
