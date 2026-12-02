@@ -3,7 +3,7 @@
 - **Reviewed tree:** branch `arena/7f2363ac-test`, commits `569d117`…`868620b` (10 implementation commits plus 6 test-log commits), built directly on the reviewer's plan commit `1011a2b`.
 - **Reviewed against:** `increments/increment-04-tg-contour.md` (CT-I04-4.1…4.5, STEP-I04-4.1…4.6), `invariants-and-contracts.md` (INV1/INV3/INV6/INV7), `ledger.md` (`E293`), `roadmap.md` deferred table, `notes/adversary-review-tg-transport-ideas-2026-12-01.md` (P0.1…P2.12), upstream `Flowseal/tg-ws-proxy` v1.12.0 (`proxy/cf_h2.py`, `proxy/utils.py`, `proxy/pool.py`, `proxy/default_config.py`) and OkHttp `parent-4.12.0`.
 - **Date:** 2026-12-01. **Reviewer role:** senior engineer accountable for this code in production.
-- **Verification limitation (read first):** this sandbox has **no JVM, no Kotlin compiler and no PowerShell**, so every source edit below was checked statically only. **Update (2026-12-02, §I.7):** the user's Windows host ran `:app:assembleDebug` at this branch's tip `4cb06c8fb382` and `compileDebugKotlin` **executed and succeeded** (one pre-existing deprecation warning at `TgRelayService.kt:55`), so all `app/src/main` edits in §F and §G are now **compiled**. `testDebugUnitTest` and `lintDebug` did *not* run, so the behaviour of those changes and all five acceptance test files remain **UNVERIFIED**. **Second update (§I.8):** the full trio was then run on the host at `8a4ed4d` and **failed**: `:app:compileDebugUnitTestKotlin` reported five `Unresolved reference 'isDnsResolutionFailure'` errors — a missing import in a test this review added. Fixed (one import), together with a second defect found while fixing it: the deterministic classifier assertions sat after an `assumeTrue`, so a wildcard-DNS host would silently skip them. Test count is now 33. **No test has executed on any commit of this branch yet.**
+- **Verification limitation (read first):** this sandbox has **no JVM, no Kotlin compiler and no PowerShell**, so every source edit below was checked statically only. **Update (2026-12-02, §I.7):** the user's Windows host ran `:app:assembleDebug` at this branch's tip `4cb06c8fb382` and `compileDebugKotlin` **executed and succeeded** (one pre-existing deprecation warning at `TgRelayService.kt:55`), so all `app/src/main` edits in §F and §G are now **compiled**. `testDebugUnitTest` and `lintDebug` did *not* run, so the behaviour of those changes and all five acceptance test files remain **UNVERIFIED**. **Second update (§I.8):** the full trio was then run on the host at `8a4ed4d` and **failed**: `:app:compileDebugUnitTestKotlin` reported five `Unresolved reference 'isDnsResolutionFailure'` errors — a missing import in a test this review added. Fixed (one import), together with a second defect found while fixing it: the deterministic classifier assertions sat after an `assumeTrue`, so a wildcard-DNS host would silently skip them. Test count is now 33. **Third update (§I.9): the trio was re-run at `9bc2c06` and PASSED** — 111 tests, 0 failures, 0 errors, **0 skipped**, 33/33 in the five SLICE-I04-4 files, lint 35 warnings / 0 errors, host suite at its recorded baseline. STEP-I04-4.6 DoD (1) is discharged; DoD (2)–(5) (device runs) remain open, and the mutation check against `868620b` is still owed.
 
 ## Verdict
 
@@ -154,7 +154,7 @@ Their five new test classes contain 27 test methods. Each was assessed by asking
 - **Layering respected:** all new logic is headless JVM-testable Kotlin; `MainActivity` untouched; no `VpnService`, `requestNetwork` or `bindProcessToNetwork` anywhere in the slice (CT-I04-4.5c).
 - **Generation/run-ID discipline respected:** scheme preference and verified-URL cache are generation-scoped, stale callbacks are rejected by handle comparison, and no READY/STOPPED-style state is reported after a failed cleanup in the paths reviewed.
 
-## G. Changes made by this review — COMPILED on the user host (§I.7), behaviour still UNVERIFIED (no JVM in sandbox)
+## G. Changes made by this review — COMPILED (§I.7) and TESTED GREEN on the user host (§I.9); mutation check still owed
 
 | File | Change | Defect |
 |------|--------|--------|
@@ -353,6 +353,82 @@ this fix; only then does any behaviour of §F/§G have evidence. The mutation ch
 defined: `dnsFailureClassifierIsPureBoundedAndRejectsTlsErrors` must fail if the cause-chain bound is removed, and
 `wsFailureDescriptionNamesExceptionClassWhenMessageIsNull` must fail if `describeWsFailure` reverts to printing `failure.message`.
 
+**Outcome:** the trio was re-run at `9bc2c06` and passed — see §I.9. The mutation check is still outstanding.
+
+### I.9 The gate is green on the host, and what the second office Wi-Fi log proves (build `9bc2c06`, 2026-12-02 15:56 local)
+
+**STEP-I04-4.6 DoD (1) is discharged.** Bundle `ac9afb5`, `run-logs/20261202T114632Z-9bc2c06d903c`: `source_branch = arena/30be8868-test`,
+`source_commit = 9bc2c06d903c64dfdd02077e90b309225288bcb5`, `source_tree_clean = true`, Windows-11, `result = PASS`, `test_exit_code = 0`, command
+`gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`. The 22 JUnit XMLs total **111 tests, 0 failures, 0 errors, 0 skipped**. The five
+SLICE-I04-4 files are all present and all executed: `TgSessionOutcomeTest` 6, `TgRouteHealthIsolationTest` 7, `TgH2ValidationTest` 7,
+`TgNetworkGenerationTrackerTest` 7, `TgDialBudgetTest` 6 = **33, none skipped**. The zero skip count matters: it means the `assumeTrue` inside
+`dnsResolutionFailureIsNotTlsClassAndDoesNotFlipSchemePreference` passed, so this host's resolver refused `.invalid` and the network-dependent DNS case
+really ran — the hole §I.8 closed by splitting the classifier out is not load-bearing here, but it would have been on a wildcard-DNS host.
+`lint-results-debug.xml` holds **35 warnings and 0 errors** (`ApplySharedPref` ×5 in `MainActivity`, `OldTargetApi`, `GradleDependency` for
+compileSdk 35 → 37, `UnspecifiedRegisterReceiverFlag` in androidTest, and similar), so `lintDebug` passes. The host acceptance suite re-run by this
+review at the same tip gave 3 failed / 164 passed / 20 subtests — the recorded pre-existing baseline (2 failures + 1 error at `0a3d1cc`) — so there are
+no new failures. **DoD (2)–(5) remain open**; all four need device runs. This retires "all Kotlin UNVERIFIED" and §I.8's "no test has executed on any
+commit of this branch". What a green suite at one commit does **not** prove is test sensitivity: the mutation check (new tests RED against `868620b`) is
+still owed.
+
+**The 14 `HANDSHAKE_REJECTED` lines are a wiped secret, not a network fault.** The reinstall used `adb -s 00151157P001599 uninstall
+io.github.firstagentdev.byezapret` followed by `install -r`. `uninstall` deletes app data, and the MTProto proxy secret is generated randomly
+(`MainActivity.kt:294` → `TgRelayConfigCodec.generateSecretHex()`) and persisted in app settings, so the fresh process came up with a **new** secret
+while Telegram still held the **old** one. The local handshake path is `TgRelaySession.kt:190` → `MtprotoObf2.parseClientInit(initFrame, secretHex)`:
+it decrypts the 64-byte obf2 init with `sha256(init[KEY_OFFSET…], secretBytes)` and requires the four bytes at `PROTO_TAG_OFFSET` to be `0xefefefef`,
+`0xeeeeeeee` or `0xdddddddd` (`MtprotoObf2.kt:8-11`, byte-identical to upstream `utils.py:25-27`). With the wrong secret, AES-CTR yields garbage, the
+tag check fails, and the session is rejected with exactly the logged reason — `Unsupported MTProto protocol tag` (`MtprotoObf2.kt:88`) — with
+`dc=null, via=null, up=0B, down=0B, setupMs=0, dur=1..20ms`. Telegram retried 14 times in 1.2 s across two alternating threads and then began using the
+new secret: the first accepted session appears at 15:56:04.3, about 1.1 s after the last rejection. This is the hazard already recorded for
+`-CleanInstall` in §I.6 and E296, reached through the manual command instead of the script. It is not evidence about the transport contour and must not
+be counted as a product failure. It is falsifiable in one step: compare the secret shown in the app UI with the one in Telegram's proxy entry — a
+mismatch reproduces the burst on demand.
+
+**What `close=UPSTREAM_ERROR, error=u2c: … EOFException` proves.** Both diagnostics added by §F are earning their keep: the first office log read
+`error=u2c: WebSocket stream failed for ws:dc2: null`, this one names the class. The path is OkHttp's WS reader hitting end-of-stream with no Close
+frame → Okio throws a message-less `EOFException` → `onFailure` (`TgWsTransport.kt:231-244`) records `streamError` and offers the EOF marker →
+`receive()` (`:288-292`) rethrows it as `IOException("WebSocket stream failed for <label>: EOFException")` through `describeWsFailure` → the u2c pump
+records `UPSTREAM_ERROR` (`TgRelaySession.kt:265-271`). The meaning is therefore precise: **the peer's TCP connection ended without a WebSocket Close
+frame.** Attribution is guarded — the pump records only when `!tornDown.get()`, `tearDownBoth()` sets `tornDown` *before* closing anything, and a local
+`close()` offers the EOF marker *without* setting `streamError` — so a teardown we initiated cannot be logged as an upstream error. One residual race is
+worth stating rather than hiding: the c2u pump records `CLIENT_EOF` and only then runs `finally { tearDownBoth() }`, so in the window between those two
+steps an upstream failure can still be recorded, and `TgSessionTermination`'s "a later error outranks an EOF-class cause" rule (D3) upgrades the final
+cause. `close=UPSTREAM_ERROR` thus means "an upstream failure was observed before teardown completed", not "the upstream moved first". A `first=` field
+would remove the ambiguity, but it needs a new field on `TgSessionSummary` plus another device cycle, and no open decision depends on it — so it is
+noted, not built.
+
+**The burst is correlated and self-healed, which changes Q42's remedy.** Seven `UPSTREAM_ERROR` sessions, all short. Five ended within **16 ms of each
+other** (15:56:04.348 / .351 / .361 / .361 / .364) with near-identical `dur=810..822ms` and `setupMs=558..562`: all five were established in the same
+instant (~03.53, right after Telegram picked up the new secret) and cut in the same instant, having moved `up=251..759B` and `down=0..16B`. Two more at
+04.92 (`dur=563ms`, `1381ms`) and one at 11.37 (`dur=6443ms`, `up=4276B`, `down=3790B`) — the only genuinely mid-transfer cut. Five independent TCP
+connections spanning dc1, dc2 and dc4 dying inside 16 ms is **one event, not five**: a middlebox or the peer edge dropping a burst of simultaneous new
+flows. And the route healed itself: ~1.5 s later the same `DIRECT_WS` path carried `down=302502B` in 6.3 s, and later `down=572253B` over 39 s on
+`dc=-2`, with `close=CLIENT_EOF` throughout. Consequence for Q42 (blocking, escalated, deliberately not implemented): the proposed trigger — three
+consecutive proven `UPSTREAM_ERROR` ⇒ `directWsBlockedUntil = now + 60 s` — **would have fired at 15:56:04 and blocked a route that was healthy 1.5 s
+later**, forcing every later session including the 572 KB download onto CF_WS. A remedy must treat failures inside a short window (≈1 s) as one
+correlated event and require persistence across a window rather than a raw consecutive count.
+
+**The CF contour still never engages, and that is the difference from the PC.** As in the first office log, every session is `via=DIRECT_WS`;
+`H2_MEDIA` and `CF_WS` appear **zero** times although both are enabled. `DIRECT_WS` targets Telegram's own hosts
+(`wss://kws{dc}[-1].web.telegram.org/apiws`, locked by `TgTransportFallbackTest.buildsUpstreamCompatibleKwsEndpointUrlsForDirectAndCfProxy`), whereas the
+PC setup that "just works" runs upstream `tg-ws-proxy`, whose client-facing endpoint is a **Cloudflare** deployment — a different path with a different
+blocking profile. Because the WS handshake always succeeds, the chain never falls through (Q42), so the phone is never offered the CF-fronted path the PC
+has. That is a chain-policy difference, not a radio difference, and it is the most likely reason the same network behaves differently on the two
+machines. Honest limit: this log cannot prove that office DPI cut those five flows — nothing in it identifies the cutter. The discriminating experiment
+is cheap: set `cfDomains` to the user's own working Worker and re-run; if the early burst disappears under `via=CF_WS`, the Telegram-domain path is what
+gets cut.
+
+**The "+25 s" theory is now contradicted, not merely unproven.** Failures land at `dur=563ms..6443ms`; healthy sessions run 1.2–39 s with no clustering
+at any fixed period; nothing in this log repeats at ~25 s. Together with §I.5 (upstream sends no unsolicited PING), the claim that cuts happened
+"exactly every 25 s because of our `pingInterval(25s)`" now has no support in either device log, and `dur=` — added precisely to make it falsifiable —
+has falsified the fixed-period part. Q43's substance is unchanged: dropping `pingInterval` on the base client removed OkHttp's only dead-peer detection
+(~50 s via a missing pong), so a silently black-holed flow is now found by TCP timeout instead; and for `CF_WS`, whose peer is a Cloudflare Worker where
+pings are normal, their absence is a real if still unmeasured regression.
+
+**What to run next.** (i) the mutation check at `868620b`; (ii) DoD (2) — Wi-Fi CT-I04-3.1 items 1-4 with a ≥5 MB download and the DPI stop/start
+continuity check — without `adb uninstall` between runs, so the secret stays stable; (iii) the `cfDomains` experiment above, which is also the first
+real exercise of the CF_WS contour; (iv) DoD (4) on a 443-blocking Wi-Fi, for the first `via=H2_MEDIA, down>0` evidence.
+
 ## J. Index
 
 - Plan: `increments/increment-04-tg-contour.md:121-152` (contracts, steps, ordering, out-of-scope).
@@ -361,4 +437,5 @@ defined: `dnsFailureClassifierIsPureBoundedAndRejectsTlsErrors` must fail if the
 - Build/source provenance: `§I.6`, `.github/scripts/run_usb_dogfood.ps1` (hardened here), `.github/scripts/publish_android_test_logs.py:224-311` (the repository standard).
 - Device selection, the `emulator-5554` failure and the first compile evidence: `§I.7`.
 - First execution of the full gate on the host, its compile failure and both fixes: `§I.8`, `run-logs/20261202T113647Z-8a4ed4d8e764` (`91124c7`).
+- Green gate on the host (111 tests, 0 failures, 0 skipped; lint 0 errors) and the second office Wi-Fi device log: `§I.9`, `run-logs/20261202T114632Z-9bc2c06d903c` (`ac9afb5`).
 - Upstream parity references: `Flowseal/tg-ws-proxy` v1.12.0 `proxy/cf_h2.py:26-42`, `:352-361`, `:484-490`, `:734-772`, `:794-801`; `proxy/utils.py:25-27`, `:64-69`; `proxy/default_config.py:17`; `proxy/pool.py` (`PER_DC_LIMIT=1`, `FAILURE_COOLDOWN=60`).
