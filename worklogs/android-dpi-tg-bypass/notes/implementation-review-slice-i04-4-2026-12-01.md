@@ -429,6 +429,91 @@ pings are normal, their absence is a real if still unmeasured regression.
 continuity check — without `adb uninstall` between runs, so the secret stays stable; (iii) the `cfDomains` experiment above, which is also the first
 real exercise of the CF_WS contour; (iv) DoD (4) on a 443-blocking Wi-Fi, for the first `via=H2_MEDIA, down>0` evidence.
 
+### I.10 Parity verdict: why the phone is behind the PC, what is actually broken, and how to prove it (2026-12-02, logs 17:13 and 17:17)
+
+**First, the `HANDSHAKE_REJECTED` question is settled by the user's own logs, and the user's objection is right in substance.** The workflow is: install,
+then press "Подключить Telegram", which fires `config.toTelegramProxyUri()` = `tg://proxy?server=127.0.0.1&port=1443&secret=dd<hex>` (`MainActivity.kt:317`,
+with the same string copied to the clipboard at `:324`). So the current secret *is* delivered every time. The 14 rejections are therefore not a forgotten
+step but the **window between a fresh install (new random secret) and Telegram applying the deep link**. Three facts from the pasted logs pin this down:
+
+- the 15:56 log (with 14 rejections) and the 17:13 log (with **zero** rejections) share **PID 5834** — the same process, so no reinstall happened between
+  them; the listener merely re-bound at 17:13:50;
+- the 17:17 log is a new process (**PID 14102**) after "restarted everything except the phone", and again has **zero** rejections — the persisted secret
+  survived, so Telegram's configuration stayed valid;
+- rejections therefore appear only in the ~1.5 s after a fresh install, exactly as a stale-secret window predicts, and the first accepted session follows
+  the last rejection by ~1.1 s (the time a deep-link handover takes).
+
+The mechanism claimed in §I.9 stands; the framing "your `adb uninstall`" was incomplete — the user's normal workflow closes the window in about a second.
+What remains is a **product defect, not a user error**: during that window Telegram retries 14 times in 1.2 s and the user sees nothing at all. The app
+knows (it counts `close_handshake_rejected`) and stays silent. Escalated as `Q46`.
+
+**The parity verdict.** The user's goal — TG bypass on Android at least as good as upstream `tg-ws-proxy` on the PC — is currently unreachable **by
+policy, not by transport quality**, and the logs prove which policy is missing:
+
+1. Every session in all three logs is `via=DIRECT_WS`. `H2_MEDIA` and `CF_WS` are never *attempted* (no `via=` value other than `DIRECT_WS` ever appears),
+   although `h2MediaEnabled = true` and 20 default CF domains decode from `UPSTREAM_CFPROXY_ENC` (`TgRelayConfig.kt:112-119`).
+2. The reason is the ladder in `TgUpstreamTransport.kt:95-175`: `DIRECT_WS` is tried first; `H2_MEDIA` only when `isMediaDc && h2MediaEnabled &&
+   !cfBalancer.isEmpty()`; `CF_WS` only after `DIRECT_WS` **fails to connect**; `DIRECT_TCP` last. A successful WS *handshake* returns immediately and even
+   clears any cooldown (`directWsBlockedUntil.remove(dcIdx)`, `:113`).
+3. Consequence in a blocking network: when the TLS+WS handshake to `kws{dc}[-1].web.telegram.org` completes but the flow is cut mid-transfer, the ladder
+   has no signal at all (Q42), so it picks the same route forever. The PC never has this problem because the user's Telegram talks to a **Cloudflare**
+   endpoint (upstream `tg-ws-proxy` is CF-fronted) and never touches `kws` directly.
+4. The device data shows exactly that shape: the 15:56 run had seven mid-stream cuts (`EOFException`), the 17:13 run had one cut **after 184 KB
+   downstream** (`dc=2, up=37590B, down=184303B, setupMs=451, dur=5271ms`), and the 17:17 run had none. Failure rate varies run to run on the same
+   network — which is why any remedy based on a raw consecutive-failure count is wrong (already recorded in Q42).
+
+**What is missing or wrong in the code, concretely.**
+
+- **M1 — no mid-stream feedback into route selection (policy, Q42, blocking).** `directWsBlockedUntil` is set only when `connect()` throws
+  (`:116-118`) and cleared on any success (`:113`). Upstream parity is the opposite shape: `pool.py` `FAILURE_COOLDOWN = 60` and `cf_h2.py`
+  `DOMAIN_COOLDOWN = 30.0` cool a lane after failures, not only after connect errors.
+- **M2 — no stall or dead-peer detection on `DIRECT_WS` (Q43, blocking).** The base client has `connectTimeout(8s)`, `readTimeout(0)` and **no**
+  `callTimeout`/`pingInterval` (`TgWsTransport.kt:46-57`), and the session sets `clientSocket.soTimeout = 0` after the handshake
+  (`TgRelaySession.kt:207`). A silently black-holed flow therefore never terminates: no session line, no timeout, and — because a live WebSocket holds a
+  dispatcher slot for its whole lifetime — each one permanently consumes a slot of `maxRequests = 128`. Upstream bounds its lanes with
+  `REQUEST_TIMEOUT = 65.0` and `SETUP_TIMEOUT = 8.0` (`cf_h2.py:26-42`). This is the single most likely source of "works on PC, hangs on phone" UX
+  reports, and it is still unmeasured.
+- **M3 — a configuration the transport cannot serve (dormant, escalated as `Q44`).** `validate()` accepts any well-formed `fakeTlsDomain`
+  (`TgRelayConfig.kt:169-172`) and `linkSecret()` then emits an `ee<secret><domainHex>` secret (`:20-24`). Telegram answers an `ee` secret by speaking
+  **fake-TLS** — a real TLS ClientHello — while the relay's only handshake parser is obf2 (`TgRelaySession.kt:190` → `MtprotoObf2.parseClientInit`, tag
+  must be `0xefefefef`/`0xeeeeeeee`/`0xdddddddd`). No fake-TLS termination exists anywhere in `app/src/main` (the only other `fakeTls` hit is an unrelated
+  ByeDPI CLI JSON key). So that configuration would reject **every** connection with `Unsupported MTProto protocol tag` — the same log signature as a stale
+  secret, and equally silent. It is not reachable from the UI today (no layout field; `MainActivity.kt:342` only preserves the value), which is why nobody
+  has hit it yet.
+- **M4 — telemetry too thin to decide anything (diagnostics, cheap).** `TgStats.recordOutcome` yields `sessions_total`, `close_<cause>`,
+  `via_<kind>`, `via_<kind>_<cause>`, `bytes_up`, `bytes_down` (`TgStats.kt:21-34`) — enough to prove the ladder never escapes — but there is **no**
+  counter for mid-stream failures per route, none for handshake-rejection reasons, and the summary is emitted **only when the accept loop ends**
+  (`TgRelayService.kt`, `finally` of the listener block). Field evidence is therefore one line per session and one aggregate at shutdown.
+- **M5 — a stale comment that now contradicts evidence.** `TgWsTransport.kt:48-56` still says a device session "suggested Telegram's kws endpoint cuts the
+  TCP flow at ~+25 s" and calls the claim UNPROVEN. Two device logs with `dur=` now contradict the periodicity (cuts at 0.56–6.4 s, healthy sessions
+  1.2–39 s, no clustering), so the comment misleads the next reader. Fixed in this commit (comment only).
+
+**How to check it efficiently — five steps, cheapest first, each with a falsifiable prediction.**
+
+1. **Aggregate telemetry, zero code, 30 s.** Turn the TG proxy off in the app; the shutdown path logs one `TG stats summary:` line. Prediction if M1 is the
+   real gap: `via_direct_ws ≈ sessions_total`, `via_cf_ws` and `via_h2_media` absent, `close_upstream_error > 0`, `close_client_eof` dominant. If instead
+   `via_cf_ws` is non-zero, the ladder *is* escaping and this whole analysis is wrong — that is what makes the step worth doing first.
+2. **Point `cfDomains` at the Worker the PC already uses, zero code.** This does not by itself change the route (the handshake still succeeds), but it makes
+   step 3 meaningful and tests that the 20 default domains are not the reason CF_WS is unreachable. Prediction: no visible change in `via=` until step 3.
+3. **One debug seam to pin the route (small, test-only, no policy change).** Add an optional `preferredRouteOverride: TgTransportKind?` to `TgTransportChain`
+   that skips the rungs above the pinned kind, plumb it from settings, and run three 5-minute sessions on the same Wi-Fi: pinned `DIRECT_WS`, pinned
+   `CF_WS`, pinned `H2_MEDIA` (media DC only). Compare `close_*` and `bytes_down` distributions. This is the only experiment that separates "route quality"
+   from "everything else", and it is what Q42/Q45 need to be decided on data instead of argument. It must be a test seam: it changes no default behaviour.
+4. **Simulate the policy before building it, zero device.** Extend `notes/tg-transport-model.py` with the observed cut distribution (five cuts inside 16 ms,
+   one cut after 184 KB, runs with zero cuts) and compare candidate remedies: raw consecutive count, windowed count with a ~1 s correlation guard, and
+   bytes-transferred-weighted evidence. Prediction: the raw count blocks a healthy route in the 15:56 trace within one burst, the windowed variant does not.
+   This is the cheapest way to choose Q42's remedy and it needs no hardware.
+5. **Measure M2's cost directly, one device, ~10 min.** Start a large download over `DIRECT_WS`, then black-hole the flow without closing it (router/AP
+   client isolation, or drop the uplink while keeping the association). Prediction with today's code: **no session line ever appears** and the slot stays
+   occupied; the session only ends when Telegram gives up. That number — how long a dead flow is held — is exactly what Q43 says nobody has measured, and it
+   is what a stall watchdog's timeout would have to beat.
+
+**What this review will not do without a decision.** M1 and M2 are the two changes that would actually close the parity gap, and both are blocked questions
+(Q42, Q43) whose remedies change contracts (`CT-I04-4.4` fixes the ladder order; `CT-I04-4.2a` fixes the shared base client). The user's stated goal — RF
+bypass at least as good as the PC — additionally implies a policy the current contracts do not express at all: whether the ladder order should depend on
+persisted per-network route memory or on an explicit "bypass blocking" intent rather than always trying `DIRECT_WS` first. That is escalated as `Q45`
+(blocking) instead of being guessed, because choosing it wrongly would make the app slower on every unblocked network in order to survive blocked ones.
+
 ## J. Index
 
 - Plan: `increments/increment-04-tg-contour.md:121-152` (contracts, steps, ordering, out-of-scope).
@@ -438,4 +523,5 @@ real exercise of the CF_WS contour; (iv) DoD (4) on a 443-blocking Wi-Fi, for th
 - Device selection, the `emulator-5554` failure and the first compile evidence: `§I.7`.
 - First execution of the full gate on the host, its compile failure and both fixes: `§I.8`, `run-logs/20261202T113647Z-8a4ed4d8e764` (`91124c7`).
 - Green gate on the host (111 tests, 0 failures, 0 skipped; lint 0 errors) and the second office Wi-Fi device log: `§I.9`, `run-logs/20261202T114632Z-9bc2c06d903c` (`ac9afb5`).
+- Parity verdict, the settled `HANDSHAKE_REJECTED` question, five code gaps (M1-M5) and a five-step verification plan: `§I.10`, `Q44`, `Q45`, `Q46`.
 - Upstream parity references: `Flowseal/tg-ws-proxy` v1.12.0 `proxy/cf_h2.py:26-42`, `:352-361`, `:484-490`, `:734-772`, `:794-801`; `proxy/utils.py:25-27`, `:64-69`; `proxy/default_config.py:17`; `proxy/pool.py` (`PER_DC_LIMIT=1`, `FAILURE_COOLDOWN=60`).
