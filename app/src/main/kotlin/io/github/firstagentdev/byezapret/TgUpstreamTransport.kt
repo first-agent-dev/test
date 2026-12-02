@@ -67,6 +67,8 @@ class TgTransportChain(
 ) {
     private val directWsBlockedUntil = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     private val h2DomainCursor = java.util.concurrent.atomic.AtomicInteger(0)
+    private val tcpBackoffUntilMs = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    private val tcpFailureStreak = java.util.concurrent.ConcurrentHashMap<Int, Int>()
 
     fun resetDirectWsCooldowns() {
         directWsBlockedUntil.clear()
@@ -117,8 +119,13 @@ class TgTransportChain(
         dcIdx: Int,
         isMediaDc: Boolean,
         h2MediaEnabled: Boolean,
+        isCancelled: () -> Boolean = { false },
     ): TgConnectResult {
         val attempts = mutableListOf<TgTransportAttempt>()
+
+        if (isCancelled()) {
+            return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts)
+        }
 
         val now = clockMs()
         val directWsAllowed = now >= (directWsBlockedUntil[dcIdx] ?: 0L)
@@ -138,6 +145,9 @@ class TgTransportChain(
             val allCount = cfBalancer.allDomains().size
             val maxH2Tries = allCount.coerceIn(1, MAX_H2_ATTEMPTS)
             repeat(maxH2Tries) {
+                if (isCancelled()) {
+                    return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts)
+                }
                 val h2Domain = nextH2Domain(dcIdx) ?: return@repeat
                 val conn = tryAttempt(TgTransportKind.H2_MEDIA, attempts) {
                     h2MediaConnector.connect(dcIdx, h2Domain)
@@ -154,8 +164,12 @@ class TgTransportChain(
         }
 
         if (cfWsConnector != null && !cfBalancer.isEmpty()) {
-            val maxCfTries = cfBalancer.snapshotAvailableCount().coerceAtLeast(1)
+            // CT-I04-4.4b / P0.4: hard cap <= 5 CF_WS attempts per session.
+            val maxCfTries = cfBalancer.snapshotAvailableCount().coerceIn(1, MAX_CF_WS_ATTEMPTS)
             repeat(maxCfTries) {
+                if (isCancelled()) {
+                    return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts)
+                }
                 val cfDomain = cfBalancer.nextAvailable() ?: return@repeat
                 val conn = tryAttempt(TgTransportKind.CF_WS, attempts) {
                     cfWsConnector.connect(dcIdx, cfDomain)
@@ -170,10 +184,27 @@ class TgTransportChain(
         }
 
         if (directTcpConnector != null) {
-            tryAttempt(TgTransportKind.DIRECT_TCP, attempts) {
-                directTcpConnector.connect(dcIdx, null)
-            }?.let { conn ->
-                return TgConnectResult.Connected(conn, attempts)
+            if (isCancelled()) {
+                return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts)
+            }
+            val tcpKey = kotlin.math.abs(dcIdx)
+            val tcpNow = clockMs()
+            if (tcpNow >= (tcpBackoffUntilMs[tcpKey] ?: 0L)) {
+                val conn = tryAttempt(TgTransportKind.DIRECT_TCP, attempts) {
+                    directTcpConnector.connect(dcIdx, null)
+                }
+                if (conn != null) {
+                    tcpFailureStreak.remove(tcpKey)
+                    tcpBackoffUntilMs.remove(tcpKey)
+                    return TgConnectResult.Connected(conn, attempts)
+                } else {
+                    // CT-I04-4.4c / P0.6: exponential backoff 1s -> 2s -> 4s capped at 30s.
+                    val streak = (tcpFailureStreak[tcpKey] ?: 0) + 1
+                    tcpFailureStreak[tcpKey] = streak
+                    val shift = (streak - 1).coerceAtMost(5)
+                    val delayMs = (TCP_BACKOFF_INITIAL_MS shl shift).coerceAtMost(TCP_BACKOFF_MAX_MS)
+                    tcpBackoffUntilMs[tcpKey] = clockMs() + delayMs
+                }
             }
         }
 
@@ -207,6 +238,10 @@ class TgTransportChain(
 
     companion object {
         const val DEFAULT_DIRECT_WS_COOLDOWN_MS: Long = 60_000L
-        private const val MAX_H2_ATTEMPTS: Int = 3
+        const val MAX_H2_ATTEMPTS: Int = 3
+        const val MAX_CF_WS_ATTEMPTS: Int = 5
+        const val TCP_BACKOFF_INITIAL_MS: Long = 1_000L
+        const val TCP_BACKOFF_MAX_MS: Long = 30_000L
+        const val CANCELLED_REASON: String = "cancelled: client gone"
     }
 }

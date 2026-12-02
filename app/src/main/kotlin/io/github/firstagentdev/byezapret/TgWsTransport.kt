@@ -130,7 +130,20 @@ class TgWsTransport(
         val label = if (domain.isNullOrBlank()) "ws:dc$dcIdx" else "cf-ws:dc$dcIdx"
 
         if (domain.isNullOrBlank()) {
-            return connectSingle(buildEndpointUrl(absDc, isMedia, null, secure = true), kind, label)
+            if (!isMedia) {
+                return connectSingle(buildEndpointUrl(absDc, false, null, secure = true), kind, label)
+            }
+            // CT-I04-4.4f / P2.1: try kws{dc}-1 then kws{dc} on direct Telegram media route.
+            val hosts = directWsMediaHosts(absDc)
+            var lastErr: IOException? = null
+            for (host in hosts) {
+                try {
+                    return connectSingle("wss://$host/apiws", kind, label)
+                } catch (ioe: IOException) {
+                    lastErr = ioe
+                }
+            }
+            throw lastErr ?: IOException("Direct media WS connect failed for $label")
         }
 
         // Single generation-scoped scheme preference shared with H2 (CT-I04-4.3c / P2.2).
@@ -280,11 +293,17 @@ class TgWsTransport(
         @Throws(IOException::class)
         fun validateTelegramDc(dcIdx: Int): Int {
             val absDc = kotlin.math.abs(dcIdx)
+            if (absDc == 203) return 2
             if (absDc !in 1..5) {
                 throw IOException("Unsupported Telegram DC index: $dcIdx")
             }
             return absDc
         }
+
+        fun directWsMediaHosts(absDc: Int): List<String> = listOf(
+            "kws$absDc-1.web.telegram.org",
+            "kws$absDc.web.telegram.org",
+        )
 
         fun buildEndpointUrl(
             absDc: Int,

@@ -17,7 +17,7 @@ class TgDirectTcpTransport(
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
         val absDc = TgWsTransport.validateTelegramDc(dcIdx)
-        val host = DC_IPV4_HOSTS[absDc] ?: throw IOException("No TCP host for Telegram DC $absDc")
+        val host = resolveTcpHost(dcIdx)
         val socket = Socket()
         socket.tcpNoDelay = true
         socket.connect(InetSocketAddress(host, 443), connectTimeoutMs)
@@ -50,14 +50,30 @@ class TgDirectTcpTransport(
     }
 
     companion object {
-        // Official Telegram production DC IPv4 addresses (DC 1..5).
+        // Upstream DC_DEFAULT_IPS parity (Flowseal/tg-ws-proxy proxy/utils.py:45-52, CT-I04-4.4e).
         private val DC_IPV4_HOSTS: Map<Int, String> = mapOf(
-            1 to "149.154.175.53",
+            1 to "149.154.175.50",
             2 to "149.154.167.51",
             3 to "149.154.175.100",
             4 to "149.154.167.91",
-            5 to "91.108.56.130",
+            5 to "149.154.171.5",
+            203 to "91.105.192.100",
         )
+
+        /**
+         * Resolves TCP host honouring TelegramWsDns.DEFAULT_DC_IP_OVERRIDES (CT-I04-4.4d / E293)
+         * before falling back to upstream DC_DEFAULT_IPS.
+         */
+        @Throws(IOException::class)
+        fun resolveTcpHost(dcIdx: Int): String {
+            val rawAbs = kotlin.math.abs(dcIdx)
+            val normalizedDc = TgWsTransport.validateTelegramDc(dcIdx)
+            TelegramWsDns.DEFAULT_DC_IP_OVERRIDES[rawAbs]?.let { return it }
+            DC_IPV4_HOSTS[rawAbs]?.let { return it }
+            TelegramWsDns.DEFAULT_DC_IP_OVERRIDES[normalizedDc]?.let { return it }
+            return DC_IPV4_HOSTS[normalizedDc]
+                ?: throw IOException("No TCP host for Telegram DC $dcIdx")
+        }
     }
 }
 
@@ -160,6 +176,7 @@ class TgRelaySession(
                 dcIdx = obf2.dcIdx,
                 isMediaDc = obf2.isMediaDc,
                 h2MediaEnabled = h2MediaEnabled,
+                isCancelled = { clientSocket.isClosed || clientSocket.isInputShutdown },
             )
             setupMs = (System.nanoTime() - setupStartNs) / 1_000_000L
             if (connectResult is TgConnectResult.Failed) {
