@@ -18,10 +18,13 @@ import io.github.firstagentdev.byezapret.TgTransportResources
 import io.github.firstagentdev.byezapret.TgUpstreamConnection
 import io.github.firstagentdev.byezapret.TgUpstreamConnector
 import io.github.firstagentdev.byezapret.TgWsTransport
+import io.github.firstagentdev.byezapret.describeWsFailure
+import java.io.EOFException
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketException
 import java.net.UnknownHostException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -232,5 +235,16 @@ class TgRouteHealthIsolationTest {
         } finally {
             resources.close()
         }
+    }
+
+    @Test
+    fun wsFailureDescriptionNamesExceptionClassWhenMessageIsNull() {
+        // The office Wi-Fi log read "WebSocket stream failed for ws:dc2: null". A null message is
+        // the signature of a bare EOFException - a TCP flow cut without a Close frame - and naming
+        // the class is what separates that from a reset or a TLS failure (Q43 evidence).
+        assertEquals("EOFException", describeWsFailure(EOFException()))
+        assertEquals("SocketException", describeWsFailure(SocketException()))
+        assertEquals("IOException: boom", describeWsFailure(IOException("boom")))
+        assertEquals("no-error", describeWsFailure(null))
     }
 }
