@@ -37,3 +37,5 @@ Read `../roadmap.md`, then the active increment, `../acceptance/tests/README.md`
 - Open product choices or pending measurements: `open-questions.md`.
 - Invariants: `invariants-and-contracts.md`.
 - Session rules: `agent-planning-v2.md`.
+
+- Updated Category 2/3 recommendations and LTE media-host protocol: `category-2-3-tg-plan-2026-12-02.md` (telemetry host gate pending).

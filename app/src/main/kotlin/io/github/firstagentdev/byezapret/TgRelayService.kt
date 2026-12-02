@@ -189,15 +189,23 @@ class TgRelayService : Service() {
                         val sessionStartNs = System.nanoTime()
                         try {
                             val summary = relaySession.handle(client)
-                            val safeError = summary.error?.let {
-                                TgLogCensor.censor(
-                                    it,
-                                    secrets = listOf(config.secretHex),
-                                    sensitiveDomains = effectiveDomains,
-                                )
+                            // INV3: every emitted string (session error and each attempt error) goes
+                            // through the same censor, including the new CT-I04-6.1 attempt list.
+                            val censor: (String?) -> String? = { raw ->
+                                raw?.let {
+                                    TgLogCensor.censor(
+                                        it,
+                                        secrets = listOf(config.secretHex),
+                                        sensitiveDomains = effectiveDomains,
+                                    )
+                                }
                             }
-                            val line = "TG session (dc=${summary.dcIdx}, via=${summary.transportKind}, close=${summary.closedBy}, up=${summary.bytesClientToUpstream}B, down=${summary.bytesUpstreamToClient}B, setupMs=${summary.setupMs}, dur=${(System.nanoTime() - sessionStartNs) / 1_000_000}ms, error=$safeError)"
-                            if (safeError != null) {
+                            val line = TgSessionLog.formatLine(
+                                summary = summary,
+                                durationMs = (System.nanoTime() - sessionStartNs) / 1_000_000,
+                                censor = censor,
+                            )
+                            if (summary.error != null) {
                                 Log.w(TAG, line)
                             } else {
                                 Log.i(TAG, line)

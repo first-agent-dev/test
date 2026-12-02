@@ -131,57 +131,130 @@ class TgWsTransport(
         message: String,
         val tlsClass: Boolean,
         val responseCode: Int? = null,
+        val elapsedMs: Long = 0L,
+        override val attemptStage: TgAttemptStage = TgAttemptStage.UNKNOWN,
+        override val attemptRoute: TgRouteClass? = null,
+        override val subAttempts: List<TgTransportAttempt> = emptyList(),
         cause: Throwable? = null,
-    ) : IOException(message, cause)
+    ) : IOException(message, cause), TgAttemptDetail {
+
+        fun toAttempt(kind: TgTransportKind): TgTransportAttempt = TgTransportAttempt(
+            kind = kind,
+            succeeded = false,
+            error = message ?: "WebSocket connect failed",
+            elapsedMs = elapsedMs,
+            stage = attemptStage,
+            route = attemptRoute,
+        )
+
+        fun withAttempts(attempts: List<TgTransportAttempt>): WsConnectFailure = WsConnectFailure(
+            message = message ?: "WebSocket connect failed",
+            tlsClass = tlsClass,
+            responseCode = responseCode,
+            elapsedMs = elapsedMs,
+            attemptStage = attemptStage,
+            attemptRoute = attemptRoute,
+            subAttempts = attempts,
+            cause = cause,
+        )
+    }
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
         val absDc = validateTelegramDc(dcIdx)
         val isMedia = dcIdx < 0
         val kind = if (domain.isNullOrBlank()) TgTransportKind.DIRECT_WS else TgTransportKind.CF_WS
         val label = if (domain.isNullOrBlank()) "ws:dc$dcIdx" else "cf-ws:dc$dcIdx"
+        // CT-I04-6.1: every dial inside this connector call is recorded, so the session log can
+        // show "kws{dc}-1 timed out for 2501 ms, kws{dc} opened in 310 ms" instead of one opaque
+        // attempt. Errors are censored by the chain before they reach any log.
+        val recorded = mutableListOf<TgTransportAttempt>()
 
         if (domain.isNullOrBlank()) {
             if (!isMedia) {
-                return connectSingle(buildEndpointUrl(absDc, false, null, secure = true), kind, label)
+                return connectSingle(
+                    url = buildEndpointUrl(absDc, false, null, secure = true),
+                    kind = kind,
+                    label = label,
+                    routeClass = TgRouteClass.KWS_MAIN,
+                    prior = recorded.toList(),
+                )
             }
             // CT-I04-4.4f / P2.1: try kws{dc}-1 then kws{dc} on direct Telegram media route.
             val hosts = directWsMediaHosts(absDc)
-            var lastErr: IOException? = null
-            for (host in hosts) {
+            var lastErr: WsConnectFailure? = null
+            for ((index, host) in hosts.withIndex()) {
+                val routeClass = if (index == 0) TgRouteClass.KWS_MEDIA_1 else TgRouteClass.KWS_MEDIA
                 try {
-                    return connectSingle("wss://$host/apiws", kind, label)
+                    return connectSingle("wss://$host/apiws", kind, label, routeClass, recorded.toList())
                 } catch (ioe: IOException) {
-                    lastErr = ioe
+                    lastErr = recordFailure(recorded, kind, ioe)
                 }
             }
-            throw lastErr ?: IOException("Direct media WS connect failed for $label")
+            throw lastErr?.withAttempts(recorded) ?: IOException("Direct media WS connect failed for $label")
         }
 
         // Single generation-scoped scheme preference shared with H2 (CT-I04-4.3c / P2.2).
         val firstSecure = schemePreference.prefersTls()
         val firstLabel = if (firstSecure) label else "$label:plain"
+        val firstRoute = if (firstSecure) TgRouteClass.CF_TLS else TgRouteClass.CF_PLAIN
         return try {
-            connectSingle(buildEndpointUrl(absDc, isMedia, domain, secure = firstSecure), kind, firstLabel)
+            connectSingle(
+                url = buildEndpointUrl(absDc, isMedia, domain, secure = firstSecure),
+                kind = kind,
+                label = firstLabel,
+                routeClass = firstRoute,
+                prior = recorded.toList(),
+            )
         } catch (firstErr: IOException) {
-            val wsFail = firstErr as? WsConnectFailure
-            val isTlsClass = wsFail?.tlsClass ?: true
-            val isRedirect = wsFail?.responseCode in 300..399
-            if (!isTlsClass && !isRedirect) {
-                throw firstErr
+            val failedFirst = recordFailure(recorded, kind, firstErr)
+            val isRedirect = failedFirst.responseCode in 300..399
+            if (!failedFirst.tlsClass && !isRedirect) {
+                throw failedFirst.withAttempts(recorded)
             }
             val secondSecure = !firstSecure
             val secondLabel = if (secondSecure) label else "$label:plain"
-            val conn = connectSingle(buildEndpointUrl(absDc, isMedia, domain, secure = secondSecure), kind, secondLabel)
-            schemePreference.onTransportFailure(failedSecure = firstSecure, tlsClass = isTlsClass)
+            val secondRoute = if (secondSecure) TgRouteClass.CF_TLS else TgRouteClass.CF_PLAIN
+            val conn = try {
+                connectSingle(
+                    url = buildEndpointUrl(absDc, isMedia, domain, secure = secondSecure),
+                    kind = kind,
+                    label = secondLabel,
+                    routeClass = secondRoute,
+                    prior = recorded.toList(),
+                )
+            } catch (secondErr: IOException) {
+                throw recordFailure(recorded, kind, secondErr).withAttempts(recorded)
+            }
+            schemePreference.onTransportFailure(failedSecure = firstSecure, tlsClass = failedFirst.tlsClass)
             conn
         }
+    }
+
+    private fun recordFailure(
+        recorded: MutableList<TgTransportAttempt>,
+        kind: TgTransportKind,
+        failure: IOException,
+    ): WsConnectFailure {
+        val wsFailure = failure as? WsConnectFailure ?: WsConnectFailure(
+            message = failure.message ?: failure.javaClass.simpleName,
+            // Same default as the pre-CT-I04-6.1 behaviour: an untyped IOException is treated as
+            // TLS/route-class so the scheme alternation is still allowed to run.
+            tlsClass = true,
+            attemptStage = classifyFailureStage(failure),
+            cause = failure,
+        )
+        recorded += wsFailure.toAttempt(kind)
+        return wsFailure
     }
 
     private fun connectSingle(
         url: String,
         kind: TgTransportKind,
         label: String,
+        routeClass: TgRouteClass,
+        prior: List<TgTransportAttempt>,
     ): TgUpstreamConnection {
+        val startedNs = System.nanoTime()
         val openLatch = CountDownLatch(1)
         val openError = AtomicReference<Throwable?>(null)
         val openErrorTlsClass = AtomicBoolean(true)
@@ -249,9 +322,18 @@ class TgWsTransport(
         )
 
         val opened = openLatch.await(connectTimeoutMs, TimeUnit.MILLISECONDS)
+        val elapsedMs = (System.nanoTime() - startedNs) / 1_000_000L
         if (!opened) {
             ws.cancel()
-            throw WsConnectFailure("WebSocket connect timeout for $label", tlsClass = true)
+            // Nothing was observed inside the budget, so the stage stays UNKNOWN on purpose
+            // (CT-I04-6.1): a timeout is not evidence that TCP, TLS or the upgrade was the culprit.
+            throw WsConnectFailure(
+                "WebSocket connect timeout for $label",
+                tlsClass = true,
+                elapsedMs = elapsedMs,
+                attemptStage = TgAttemptStage.UNKNOWN,
+                attemptRoute = routeClass,
+            )
         }
         openError.get()?.let { failure ->
             ws.cancel()
@@ -259,6 +341,9 @@ class TgWsTransport(
                 "WebSocket connect failed for $label: ${describeWsFailure(failure)}",
                 tlsClass = openErrorTlsClass.get(),
                 responseCode = openErrorCode.get(),
+                elapsedMs = elapsedMs,
+                attemptStage = classifyWsStage(failure, openErrorCode.get()),
+                attemptRoute = routeClass,
                 cause = failure,
             )
         }
@@ -266,6 +351,9 @@ class TgWsTransport(
         return object : TgUpstreamConnection {
             override val kind: TgTransportKind = kind
             override val label: String = label
+            override val route: TgRouteClass = routeClass
+            override val priorAttempts: List<TgTransportAttempt> = prior
+            override val dialElapsedMs: Long = elapsedMs
 
             override fun send(data: ByteArray) {
                 if (closed.get() || !ws.send(data.toByteString())) {

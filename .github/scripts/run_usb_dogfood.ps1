@@ -198,7 +198,8 @@ Write-Host "==> Capturing bounded logcat (last 500 lines) to $logDir\logcat.txt.
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # The TG contour log is the evidence that matters for I04 (session outcome lines carry
-# via=, close=, up=, down=, setupMs=, dur= and the exception class in error=).
+# via=, close=, up=, down=, setupMs=, dur=, the exception class in error= and, since
+# CT-I04-6.1, attempts=[KIND/route/stage/elapsedMs/ok|fail: ...] per upstream dial).
 Write-Host "==> Capturing TG-contour logcat to $logDir\logcat-tgrelay.txt..."
 & $Adb -s $Serial logcat -d -t 500 -s TgRelayService:V VpnModeService:V AndroidRuntime:E | Set-Content -Encoding UTF8 (Join-Path $logDir "logcat-tgrelay.txt")
 

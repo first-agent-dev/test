@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -60,6 +61,10 @@ class TgH2MediaTransport(
 ) : TgUpstreamConnector {
     private data class VerifiedEndpoint(val url: String, val secure: Boolean)
 
+    private data class PreflightAttempt(val reply: TgApiReply, val attempt: TgTransportAttempt)
+
+    private data class PreflightOutcome(val endpoint: VerifiedEndpoint, val attempts: List<TgTransportAttempt>)
+
     private val verifiedApiUrls = ConcurrentHashMap<String, VerifiedEndpoint>()
 
     fun clearVerifiedUrls() {
@@ -74,8 +79,19 @@ class TgH2MediaTransport(
         val normalizedDomain = domain.trim().lowercase()
         val cacheKey = "$absDc:$normalizedDomain"
 
-        val endpoint = verifiedApiUrls[cacheKey] ?: resolveAndPreflight(absDc, normalizedDomain).also {
-            verifiedApiUrls[cacheKey] = it
+        // CT-I04-6.1: a cached endpoint costs no I/O, so the attempt list stays empty and the chain
+        // records a ~0 ms READY attempt; a fresh endpoint records one attempt per preflight dial.
+        val cached = verifiedApiUrls[cacheKey]
+        val endpoint: VerifiedEndpoint
+        val priorAttempts: List<TgTransportAttempt>
+        if (cached != null) {
+            endpoint = cached
+            priorAttempts = emptyList()
+        } else {
+            val resolved = resolveAndPreflight(absDc, normalizedDomain)
+            endpoint = resolved.endpoint
+            priorAttempts = resolved.attempts
+            verifiedApiUrls[cacheKey] = endpoint
         }
         return openChannel(
             absDc = absDc,
@@ -83,6 +99,8 @@ class TgH2MediaTransport(
             normalizedDomain = normalizedDomain,
             cacheKey = cacheKey,
             activeUrl = endpoint.url,
+            routeClass = if (endpoint.secure) TgRouteClass.CF_TLS else TgRouteClass.CF_PLAIN,
+            prior = priorAttempts,
         )
     }
 
@@ -96,6 +114,8 @@ class TgH2MediaTransport(
         normalizedDomain: String,
         cacheKey: String,
         activeUrl: String,
+        routeClass: TgRouteClass? = null,
+        prior: List<TgTransportAttempt> = emptyList(),
     ): TgUpstreamConnection {
         val incoming = LinkedBlockingQueue<ByteArray>(MAX_QUEUE_REPLIES)
         val inFlightSlots = Semaphore(MAX_IN_FLIGHT_PER_CHANNEL)
@@ -107,6 +127,8 @@ class TgH2MediaTransport(
         return object : TgUpstreamConnection {
             override val kind: TgTransportKind = TgTransportKind.H2_MEDIA
             override val label: String = label
+            override val route: TgRouteClass? = routeClass
+            override val priorAttempts: List<TgTransportAttempt> = prior
 
             override fun send(data: ByteArray) {
                 if (closed.get()) throw IOException("H2 media channel closed")
@@ -340,12 +362,15 @@ class TgH2MediaTransport(
     }
 
     @Throws(IOException::class)
-    private fun resolveAndPreflight(absDc: Int, normalizedDomain: String): VerifiedEndpoint {
+    private fun resolveAndPreflight(absDc: Int, normalizedDomain: String): PreflightOutcome {
+        val attempts = mutableListOf<TgTransportAttempt>()
         val firstSecure = schemePreference.prefersTls()
         val firstUrl = buildApiUrl(absDc, normalizedDomain, firstSecure)
-        val firstReply = preflightReply(firstUrl)
+        val first = preflightAttempt(firstUrl, firstSecure)
+        val firstReply = first.reply
+        attempts += first.attempt
         if (isPreflightAccepted(firstReply)) {
-            return VerifiedEndpoint(firstUrl, firstSecure)
+            return PreflightOutcome(VerifiedEndpoint(firstUrl, firstSecure), attempts)
         }
 
         // Only try the opposite scheme on TLS/route failure or 3xx scheme mismatch;
@@ -354,36 +379,78 @@ class TgH2MediaTransport(
             (firstReply is TgApiReply.HttpStatus && firstReply.code in 300..399)
         if (!shouldTryOpposite) {
             val statusCode = (firstReply as? TgApiReply.HttpStatus)?.code
-            throw IOException("CF /api preflight HTTP $statusCode")
+            throw TgDialFailure(
+                message = "CF /api preflight HTTP $statusCode",
+                attemptStage = first.attempt.stage,
+                attemptRoute = first.attempt.route,
+                subAttempts = attempts,
+            )
         }
 
         val secondSecure = !firstSecure
         val secondUrl = buildApiUrl(absDc, normalizedDomain, secondSecure)
-        val secondReply = preflightReply(secondUrl)
+        val second = preflightAttempt(secondUrl, secondSecure)
+        val secondReply = second.reply
+        attempts += second.attempt
         if (isPreflightAccepted(secondReply)) {
             if (firstReply is TgApiReply.TransportFailure) {
                 schemePreference.onTransportFailure(failedSecure = firstSecure, tlsClass = firstReply.tlsClass)
             }
-            return VerifiedEndpoint(secondUrl, secondSecure)
+            return PreflightOutcome(VerifiedEndpoint(secondUrl, secondSecure), attempts)
         }
         val err = when (secondReply) {
             is TgApiReply.HttpStatus -> "CF /api preflight HTTP ${secondReply.code}"
             is TgApiReply.TransportFailure -> secondReply.cause.message ?: "CF /api preflight failed"
             is TgApiReply.Ok -> "CF /api preflight unexpected"
         }
-        throw IOException(err)
+        throw TgDialFailure(
+            message = err,
+            attemptStage = second.attempt.stage,
+            attemptRoute = second.attempt.route,
+            subAttempts = attempts,
+        )
     }
 
-    internal fun preflightReply(url: String): TgApiReply {
+    /**
+     * One preflight dial with its stage/elapsed/route recorded (CT-I04-6.1).
+     *
+     * The stage comes from a real OkHttp `EventListener`: unlike WebSocket calls, `newCall` keeps
+     * the listener installed on the derived client, so DNS / TCP / TLS / response-header stages
+     * are observed instead of guessed.
+     */
+    private fun preflightAttempt(url: String, secure: Boolean): PreflightAttempt {
+        val tracker = TgHttpStageTracker()
+        val startedNs = System.nanoTime()
+        val reply = preflightReply(url, tracker)
+        val elapsedMs = (System.nanoTime() - startedNs) / 1_000_000L
+        val failure = (reply as? TgApiReply.TransportFailure)?.cause
+        val stage = tracker.stage().takeIf { it != TgAttemptStage.UNKNOWN }
+            ?: if (failure != null && failure.isDnsResolutionFailure()) TgAttemptStage.DNS else TgAttemptStage.UNKNOWN
+        val attempt = TgTransportAttempt(
+            kind = TgTransportKind.H2_MEDIA,
+            succeeded = isPreflightAccepted(reply),
+            error = failure?.let { it.message ?: it.javaClass.simpleName }
+                ?: (reply as? TgApiReply.HttpStatus)?.takeUnless { isPreflightAccepted(it) }?.let { "CF /api preflight HTTP ${it.code}" },
+            elapsedMs = elapsedMs,
+            stage = stage,
+            route = if (secure) TgRouteClass.CF_TLS else TgRouteClass.CF_PLAIN,
+        )
+        return PreflightAttempt(reply, attempt)
+    }
+
+    internal fun preflightReply(url: String, stageTracker: EventListener? = null): TgApiReply {
         val probe = Request.Builder()
             .url(url)
             .head()
             .build()
+        val builder = client.newBuilder()
+            .callTimeout(PREFLIGHT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .readTimeout(PREFLIGHT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        if (stageTracker != null) {
+            builder.eventListener(stageTracker)
+        }
         return try {
-            client.newBuilder()
-                .callTimeout(PREFLIGHT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .readTimeout(PREFLIGHT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .build()
+            builder.build()
                 .newCall(probe)
                 .execute()
                 .use { response ->

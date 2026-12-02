@@ -19,14 +19,29 @@ class TgDirectTcpTransport(
         val absDc = TgWsTransport.validateTelegramDc(dcIdx)
         val host = resolveTcpHost(dcIdx)
         val socket = Socket()
-        socket.tcpNoDelay = true
-        socket.connect(InetSocketAddress(host, 443), connectTimeoutMs)
-        val input = socket.getInputStream()
-        val output = socket.getOutputStream()
+        val (input, output) = try {
+            socket.tcpNoDelay = true
+            socket.connect(InetSocketAddress(host, 443), connectTimeoutMs)
+            socket.getInputStream() to socket.getOutputStream()
+        } catch (failure: IOException) {
+            try {
+                socket.close()
+            } catch (_: IOException) {
+            }
+            // CT-I04-6.1: carry the stage so the chain does not have to guess it from the message.
+            // Only the DC index is named - never the resolved IP or any domain (INV3).
+            throw TgDialFailure(
+                message = "Direct TCP connect failed for dc$absDc: ${failure.message ?: failure.javaClass.simpleName}",
+                attemptStage = classifyFailureStage(failure),
+                attemptRoute = TgRouteClass.DC_TCP,
+                cause = failure,
+            )
+        }
 
         return object : TgUpstreamConnection {
             override val kind: TgTransportKind = TgTransportKind.DIRECT_TCP
             override val label: String = "tcp:dc$absDc"
+            override val route: TgRouteClass = TgRouteClass.DC_TCP
 
             override fun send(data: ByteArray) {
                 output.write(data)
@@ -116,6 +131,11 @@ data class TgSessionSummary(
     val error: String? = null,
     val closedBy: TgSessionCloseCause = if (error == null) TgSessionCloseCause.CLIENT_EOF else TgSessionCloseCause.UPSTREAM_ERROR,
     val setupMs: Long = 0L,
+    /**
+     * Every upstream dial made for this session, in order, with stage/elapsed/route (CT-I04-6.1).
+     * Empty when the session never reached the transport chain (handshake rejected).
+     */
+    val attempts: List<TgTransportAttempt> = emptyList(),
 )
 
 /**
@@ -184,6 +204,8 @@ class TgRelaySession(
         val c2uBytes = java.util.concurrent.atomic.AtomicLong(0L)
         val u2cBytes = java.util.concurrent.atomic.AtomicLong(0L)
         var setupMs = 0L
+        // CT-I04-6.1: dials of this session, filled once the transport chain has run.
+        var attempts: List<TgTransportAttempt> = emptyList()
 
         try {
             clientSocket.tcpNoDelay = true
@@ -230,6 +252,10 @@ class TgRelaySession(
                 isCancelled = { clientSocket.isClosed || clientSocket.isInputShutdown },
             )
             setupMs = (System.nanoTime() - setupStartNs) / 1_000_000L
+            attempts = when (connectResult) {
+                is TgConnectResult.Connected -> connectResult.attempts
+                is TgConnectResult.Failed -> connectResult.attempts
+            }
             if (connectResult is TgConnectResult.Failed) {
                 val cause = if (connectResult.cancelled) {
                     TgSessionCloseCause.CANCELLED
@@ -245,6 +271,7 @@ class TgRelaySession(
                         error = censorError(connectResult.reason),
                         closedBy = cause,
                         setupMs = setupMs,
+                        attempts = attempts,
                     ),
                 )
             }
@@ -400,6 +427,7 @@ class TgRelaySession(
                         error = finalErr,
                         closedBy = finalCause,
                         setupMs = setupMs,
+                        attempts = attempts,
                     ),
                 )
             }
@@ -422,6 +450,7 @@ class TgRelaySession(
                         error = censorError("init: ${failure.message ?: failure.javaClass.simpleName}"),
                         closedBy = TgSessionCloseCause.UPSTREAM_ERROR,
                         setupMs = setupMs,
+                        attempts = attempts,
                     ),
                 )
             }
@@ -540,6 +569,7 @@ class TgRelaySession(
                     error = finalErr,
                     closedBy = finalCause,
                     setupMs = setupMs,
+                    attempts = attempts,
                 ),
             )
         } catch (failure: Exception) {
@@ -553,6 +583,7 @@ class TgRelaySession(
                     error = safeError,
                     closedBy = TgSessionCloseCause.LOCAL_ERROR,
                     setupMs = setupMs,
+                    attempts = attempts,
                 ),
             )
         } finally {

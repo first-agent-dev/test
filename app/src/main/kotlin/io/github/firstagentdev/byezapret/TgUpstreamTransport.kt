@@ -14,6 +14,18 @@ interface TgUpstreamConnection : Closeable {
     val kind: TgTransportKind
     val label: String
 
+    /** Shape-only route class of the established dial (CT-I04-6.1 / INV3: never a domain). */
+    val route: TgRouteClass? get() = null
+
+    /**
+     * Dials already recorded inside this connector call: preceding failures, and for H2 the
+     * successful preflight as well. If the final entry succeeded, the chain adds no synthetic dial.
+     */
+    val priorAttempts: List<TgTransportAttempt> get() = emptyList()
+
+    /** Duration of the winning dial, excluding earlier dials, when measured by the connector. */
+    val dialElapsedMs: Long? get() = null
+
     @Throws(IOException::class)
     fun send(data: ByteArray)
 
@@ -33,6 +45,12 @@ data class TgTransportAttempt(
     val kind: TgTransportKind,
     val succeeded: Boolean,
     val error: String? = null,
+    /** Wall-clock time spent in this dial (CT-I04-6.1). */
+    val elapsedMs: Long = 0L,
+    /** Stage that was in progress when the dial ended (CT-I04-6.1). */
+    val stage: TgAttemptStage = TgAttemptStage.UNKNOWN,
+    /** Shape-only route class of the dial (CT-I04-6.1 / INV3: never a domain). */
+    val route: TgRouteClass? = null,
 )
 
 sealed interface TgConnectResult {
@@ -188,27 +206,55 @@ class TgTransportChain(
         val summary = if (attempts.isEmpty()) {
             "Нет доступных TG-транспортов"
         } else {
-            attempts.joinToString(" | ") { "${it.kind}: ${it.error ?: "failed"}" }
+            attempts.joinToString(" | ") {
+                "${it.kind}/${it.route?.name ?: "-"}/${it.stage.name}/${it.elapsedMs}ms: ${it.error ?: "failed"}"
+            }
         }
         return TgConnectResult.Failed(reason = summary, attempts = attempts)
     }
+
+    private fun censorError(raw: String): String = TgLogCensor.censor(
+        raw,
+        secrets = secretsToCensor,
+        sensitiveDomains = sensitiveDomains,
+    )
 
     private fun tryAttempt(
         kind: TgTransportKind,
         attempts: MutableList<TgTransportAttempt>,
         block: () -> TgUpstreamConnection,
     ): TgUpstreamConnection? {
+        val startedNs = System.nanoTime()
         return try {
             val conn = block()
-            attempts += TgTransportAttempt(kind = kind, succeeded = true)
+            val elapsedMs = (System.nanoTime() - startedNs) / 1_000_000L
+            // CT-I04-6.1: dials that failed inside the same connector call (media host A, scheme A)
+            // are kept so the log shows where the setup time went, not just the winning dial.
+            attempts += conn.priorAttempts.map { it.copy(error = it.error?.let(::censorError)) }
+            if (conn.priorAttempts.lastOrNull()?.succeeded != true) attempts += TgTransportAttempt(
+                kind = kind,
+                succeeded = true,
+                elapsedMs = conn.dialElapsedMs ?: (elapsedMs - conn.priorAttempts.sumOf { it.elapsedMs }).coerceAtLeast(0L),
+                stage = TgAttemptStage.READY,
+                route = conn.route,
+            )
             conn
         } catch (failure: Exception) {
-            val safeError = TgLogCensor.censor(
-                failure.message ?: failure.javaClass.simpleName,
-                secrets = secretsToCensor,
-                sensitiveDomains = sensitiveDomains,
-            )
-            attempts += TgTransportAttempt(kind = kind, succeeded = false, error = safeError)
+            val elapsedMs = (System.nanoTime() - startedNs) / 1_000_000L
+            val detail = failure as? TgAttemptDetail
+            val subAttempts = detail?.subAttempts.orEmpty()
+            if (subAttempts.isNotEmpty()) {
+                attempts += subAttempts.map { it.copy(error = it.error?.let(::censorError)) }
+            } else {
+                attempts += TgTransportAttempt(
+                    kind = kind,
+                    succeeded = false,
+                    error = censorError(failure.message ?: failure.javaClass.simpleName),
+                    elapsedMs = elapsedMs,
+                    stage = detail?.attemptStage ?: classifyFailureStage(failure),
+                    route = detail?.attemptRoute,
+                )
+            }
             null
         }
     }
