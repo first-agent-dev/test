@@ -3,7 +3,7 @@
 - **Reviewed tree:** branch `arena/7f2363ac-test`, commits `569d117`…`868620b` (10 implementation commits plus 6 test-log commits), built directly on the reviewer's plan commit `1011a2b`.
 - **Reviewed against:** `increments/increment-04-tg-contour.md` (CT-I04-4.1…4.5, STEP-I04-4.1…4.6), `invariants-and-contracts.md` (INV1/INV3/INV6/INV7), `ledger.md` (`E293`), `roadmap.md` deferred table, `notes/adversary-review-tg-transport-ideas-2026-12-01.md` (P0.1…P2.12), upstream `Flowseal/tg-ws-proxy` v1.12.0 (`proxy/cf_h2.py`, `proxy/utils.py`, `proxy/pool.py`, `proxy/default_config.py`) and OkHttp `parent-4.12.0`.
 - **Date:** 2026-12-01. **Reviewer role:** senior engineer accountable for this code in production.
-- **Verification limitation (read first):** this sandbox has **no JVM, no Kotlin compiler and no Gradle** (`which java javac kotlinc gradle mvn` → all absent). Every fix in §G is therefore **UNVERIFIED by execution**: it was reasoned line by line, checked for brace/paren balance, symbol resolution against existing call sites, and import ordering, but not compiled or run. The only executed test evidence in this review is theirs (§E). Nothing here may be reported as "tests green".
+- **Verification limitation (read first):** this sandbox has **no JVM, no Kotlin compiler and no PowerShell**, so every source edit below was checked statically only. **Update (2026-12-02, §I.7):** the user's Windows host ran `:app:assembleDebug` at this branch's tip `4cb06c8fb382` and `compileDebugKotlin` **executed and succeeded** (one pre-existing deprecation warning at `TgRelayService.kt:55`), so all `app/src/main` edits in §F and §G are now **compiled**. `testDebugUnitTest` and `lintDebug` did *not* run, so the behaviour of those changes and all five acceptance test files remain **UNVERIFIED**.
 
 ## Verdict
 
@@ -154,7 +154,7 @@ Their five new test classes contain 27 test methods. Each was assessed by asking
 - **Layering respected:** all new logic is headless JVM-testable Kotlin; `MainActivity` untouched; no `VpnService`, `requestNetwork` or `bindProcessToNetwork` anywhere in the slice (CT-I04-4.5c).
 - **Generation/run-ID discipline respected:** scheme preference and verified-URL cache are generation-scoped, stale callbacks are rejected by handle comparison, and no READY/STOPPED-style state is reported after a failed cleanup in the paths reviewed.
 
-## G. Changes made by this review — all UNVERIFIED (no JVM in sandbox)
+## G. Changes made by this review — COMPILED on the user host (§I.7), behaviour still UNVERIFIED (no JVM in sandbox)
 
 | File | Change | Defect |
 |------|--------|--------|
@@ -252,10 +252,60 @@ Permanent form: `git config remote.origin.fetch "+refs/heads/*:refs/remotes/orig
 
 **Runtime discriminators, when the repo is not at hand** — from `adb logcat -d -s TgRelayService:V`: this review branch emits `dur=<N>ms` in the session line and names the exception class in `error=` (for example `WebSocket stream failed for ws:dc2: EOFException`), and its shutdown `TG stats summary:` can contain `h2_media_failed_recovery_deferred_to_next_session`; the parallel branch has no `dur=`, prints `error=…: null`, and can emit `h2_cfws_fallthrough_attempts`. Source-level markers: `describeWsFailure` in `TgWsTransport.kt` and `TgSessionTermination` in `TgRelaySession.kt` exist only here; `connectCfWsFallthrough` in `TgUpstreamTransport.kt` exists only there.
 
+### I.7 The `emulator-5554` install failure, and the first compile evidence for this branch (2026-12-02)
+
+**Symptom.** The user ran `run_usb_dogfood.ps1` on Windows. It printed the attached devices — exactly one, the physical phone
+`00151157P001599  device  product:Asteroids  model:A059  device:Asteroids` — and then failed at the install step with
+`adb.exe: device 'emulator-5554' not found` / `Write-Error: adb install -r failed with exit code 1`.
+
+**Root cause.** `adb` resolves its target from `-s <serial>`, and when `-s` is absent, from the `ANDROID_SERIAL` environment variable. The script passed
+no `-s` at all, so the environment decided. Every harness script in this repository defaults that variable to the emulator —
+`publish_android_test_logs.py:722`, `run_android_acceptance.sh:101`, `run_vpn_acceptance_mutations.py:173`, `run_candidate_data_mutations.py:118`,
+`run_candidate_recovery_mutations.py:184`, `run_i02_hev_acceptance.sh:33`, `android_target_state.py:127` — so `ANDROID_SERIAL=emulator-5554` is almost
+certainly pinned in the user's Windows profile from earlier emulator work. That is the only possible source of the name: with no `-s` and no
+`ANDROID_SERIAL`, adb would have used the single attached phone. The variable is inherited by child processes as well, including Gradle/AGP and the
+Python harnesses, so it silently retargets anything the script spawns.
+
+**Corroborating detail.** The Gradle bundle published the same morning (`df3862e`, `run-logs/20261202T110723Z-4cb06c8fb382`) records
+`android_serial = emulator-5554` although no device was involved. That field is `os.environ.get("ANDROID_SERIAL", "emulator-5554")`, so it cannot
+distinguish "the emulator was the target" from "the variable was unset": in manifests of build-only runs it must be read as a default, not an observation.
+
+**Fixes applied to `run_usb_dogfood.ps1`** (123 → 215 lines; UNVERIFIED — no PowerShell in this sandbox; statically checked: braces 38/38, parens 79/79,
+zero backtick escapes, every line quote-balanced, 23 blocks open and close, and **zero adb invocations without `-s $Serial`** apart from the discovery
+call `adb devices`):
+
+- a `-Serial` parameter; the resolved serial is written to `$env:ANDROID_SERIAL` so every child process (adb, Gradle, AGP, Python harnesses) targets the
+  same device, and it is passed as `-s` on *every* adb call — `devices -l`, `install -r`, `uninstall`, `logcat -c`, `monkey`, `getprop`, `logcat -d`;
+- explicit device-state diagnostics instead of a bare "not found": if nothing is in the `device` state the script prints `adb devices -l` and names the
+  attached-but-unusable serials (`unauthorized`, `offline`), which is what "the phone is plugged in but the RSA prompt was never accepted" looks like;
+- device resolution moved **before** the build, so a missing phone no longer costs a build. With `-Serial`, the device must be attached and in `device`
+  state, otherwise the script prints `adb devices -l` and fails listing the ready serials. Without `-Serial` it prefers the single ready
+  **non-`emulator-`** device, then a single ready device of any kind, and otherwise fails rather than guessing;
+- `android_serial` (the serial actually used) is recorded in the manifest next to the source fields;
+- `-CleanInstall` now warns that `adb uninstall` wipes app data, so the secret, the CF-domain list and `h2MediaEnabled` revert to defaults and the run is
+  not comparable with previous ones unless reconfigured;
+- a second, targeted capture `logcat-tgrelay.txt` (`-s TgRelayService:V VpnModeService:V AndroidRuntime:E`) alongside the unfiltered 500-line dump,
+  because the TG session lines are the evidence I04 needs and they were being diluted by unrelated traffic.
+
+**The first compile evidence for this branch.** The same bundle carries the Gradle console log, and its provenance is complete and matches the code under
+review: `source_branch = arena/30be8868-test`, `source_commit = 4cb06c8fb382c9a33fe7b483bdbebff0404fc89b`, `source_tree_clean = true`,
+`untracked_inputs = []`, platform Windows-11, JDK 17.0.21, `result = PASS`, `test_exit_code = 0`. The command was `gradlew :app:assembleDebug` **only**.
+In the log, `> Task :app:compileDebugKotlin` is *executed* (not `UP-TO-DATE`), followed by `BUILD SUCCESSFUL in 5s` and `42 actionable tasks: 9 executed,
+33 up-to-date`. The single warning is `TgRelayService.kt:55:28`, the deprecated `getParcelableExtra` overload; that line is byte-identical at `868620b`,
+so the warning is pre-existing and unrelated to this review's edits.
+
+**What this proves, and what it does not.** It proves that every `app/src/main` change from §F and §G — the deleted CF_WS fallthrough probe, the cooldown
+on oversize and misaligned bodies, `TgSessionTermination`, `isDnsResolutionFailure`, `describeWsFailure`, the `dur=` field, the cancellation flag —
+compiles with kotlinc on a JDK-17 host at this branch's tip. It does **not** prove any behaviour: `:app:testDebugUnitTest` and `:app:lintDebug` do not
+appear in the task list, so the 32 acceptance tests, including the two added by this review, have never been executed anywhere, and `test_exit_code = 0`
+describes `assembleDebug` alone. The standing requirement is unchanged: run
+`gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` on the host, then the mutation check that the new tests are RED against `868620b`.
+
 ## J. Index
 
 - Plan: `increments/increment-04-tg-contour.md:121-152` (contracts, steps, ordering, out-of-scope).
 - Escalations: `notes/open-questions.md` — `Q39` (blocking row 18), `Q40` (blocking row 19), `Q42` (blocking row 20, mid-stream `DIRECT_WS` feedback), `Q43` (blocking row 21, keep-alive after `fb5a5df`), each with a full section at the end; `Q41` (non-blocking row 44, 3xx on POST).
 - Prior adversarial idea review (P0.1…P2.12 and the nine user ideas): `notes/adversary-review-tg-transport-ideas-2026-12-01.md`.
 - Build/source provenance: `§I.6`, `.github/scripts/run_usb_dogfood.ps1` (hardened here), `.github/scripts/publish_android_test_logs.py:224-311` (the repository standard).
+- Device selection, the `emulator-5554` failure and the first compile evidence: `§I.7`.
 - Upstream parity references: `Flowseal/tg-ws-proxy` v1.12.0 `proxy/cf_h2.py:26-42`, `:352-361`, `:484-490`, `:734-772`, `:794-801`; `proxy/utils.py:25-27`, `:64-69`; `proxy/default_config.py:17`; `proxy/pool.py` (`PER_DC_LIMIT=1`, `FAILURE_COOLDOWN=60`).
