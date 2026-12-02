@@ -352,7 +352,6 @@ class TgSessionOutcomeTest {
         val balancer = TgDomainBalancer(listOf("edge.example.test"))
         val chain = TgTransportChain(
             cfBalancer = balancer,
-            h2MediaEnabled = true,
             directWsConnector = TgUpstreamConnector { _, _ -> throw IOException("direct blocked") },
             h2MediaConnector = h2Connector,
             cfWsConnector = TgUpstreamConnector { _, _ -> throw IOException("cf-ws unused") },
@@ -364,7 +363,13 @@ class TgSessionOutcomeTest {
         try {
             val summaryRef = AtomicReference<TgSessionSummary?>(null)
             val doneLatch = CountDownLatch(1)
-            val session = TgRelaySession(secretHex = secret, transportChain = chain, stats = stats)
+            val session = TgRelaySession(
+                secretHex = secret,
+                h2MediaEnabled = true,
+                transportChain = chain,
+                relayExecutor = exec,
+                stats = stats,
+            )
 
             exec.submit {
                 server.accept().use { accepted ->
@@ -374,7 +379,8 @@ class TgSessionOutcomeTest {
             }
 
             Socket("127.0.0.1", server.localPort).use { client ->
-                val (initFrame, encryptor, _) = MtprotoObf2.buildClientInit(
+                val (initFrame, ciphers) = MtprotoObf2.buildClientInit(
+                    seed56 = MtprotoObf2.generateSafeSeed56(),
                     secretHex = secret,
                     dcIdx = -2,
                     protocolTag = MtprotoProtocolTag.INTERMEDIATE,
@@ -383,7 +389,7 @@ class TgSessionOutcomeTest {
                 out.write(initFrame)
                 // Send one Intermediate-framed MTProto packet (length=8, 8 payload bytes)
                 val packet = byteArrayOf(8, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8)
-                out.write(encryptor.process(packet))
+                out.write(ciphers.first.update(packet))
                 out.flush()
                 assertTrue("Session must finish after slot timeout", doneLatch.await(3, TimeUnit.SECONDS))
             }
