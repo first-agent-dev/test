@@ -1,0 +1,97 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:generateDebugRFile
+> Task :app:processDebugMainManifest
+> Task :app:mergeDebugResources
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses
+> Task :app:configureCMakeDebug[arm64-v8a]
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:buildCMakeDebug[arm64-v8a]
+> Task :app:configureCMakeDebug[x86_64]
+> Task :app:buildCMakeDebug[x86_64]
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeExtDexDebug
+> Task :app:processDebugResources
+
+> Task :app:compileDebugKotlin
+w: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:956:29 'val allNetworks: Array<(out) Network!>' is deprecated. Deprecated in Java.
+w: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt:51:28 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+w: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:84:28 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+w: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:242:29 'val allNetworks: Array<(out) Network!>' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:compressDebugJavaRes UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:mergeDebugJavaResource
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+
+> Task :app:compileDebugUnitTestKotlin FAILED
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/TgSessionOutcomeTest.kt:88:25 No value passed for parameter 'seed56'.
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/TgSessionOutcomeTest.kt:90:57 Unresolved reference 'wireInit'.
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/TgSessionOutcomeTest.kt:161:25 No value passed for parameter 'seed56'.
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/TgSessionOutcomeTest.kt:163:57 Unresolved reference 'wireInit'.
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/TgSessionOutcomeTest.kt:192:13 No parameter with name 'enabled' found.
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/TgSessionOutcomeTest.kt:211:44 Unresolved reference 'defaultCfProxyDomains'.
+e: file:///C:/Users/r.kolomeichuk.ao/Documents/GitHub/test/app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/TgSessionOutcomeTest.kt:231:28 Method 'iterator()' is ambiguous for this expression. Applicable candidates:
+fun <T> Enumeration<T>.iterator(): Iterator<T>
+fun <T> Iterator<T>.iterator(): Iterator<T>
+fun <K, V> Map<out K, V>.iterator(): Iterator<Map.Entry<K, V>>
+fun <K, V> MutableMap<K, V>.iterator(): MutableIterator<MutableMap.MutableEntry<K, V>>
+fun CharSequence.iterator(): CharIterator
+fun BufferedInputStream.iterator(): ByteIterator
+
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :app:lintAnalyzeDebug
+> Task :app:lintAnalyzeDebugAndroidTest
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1m 42s
+53 actionable tasks: 32 executed, 21 up-to-date

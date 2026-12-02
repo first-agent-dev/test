@@ -1,0 +1,159 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="io.github.firstagentdev.byezapret"
+4    android:versionCode="1"
+5    android:versionName="0.1.0" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="29"
+8-->INJECTED
+9        android:targetSdkVersion="35" />
+9-->INJECTED
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:4:5-67
+11-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:4:22-64
+12    <!-- Android 17 targetSdk 37 blocks app-owned SOCKS egress to local IPs without this permission. -->
+13    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+13-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:6:5-79
+13-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:6:22-76
+14    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+14-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:7:5-79
+14-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:7:22-76
+15    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+15-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:8:5-77
+15-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:8:22-74
+16    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+16-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:9:5-89
+16-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:9:22-86
+17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+17-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:10:5-93
+17-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:10:22-90
+18    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+18-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:11:5-77
+18-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:11:22-74
+19
+20    <queries>
+20-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:13:5-20:15
+21        <package android:name="org.telegram.messenger" />
+21-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:14:9-58
+21-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:14:18-55
+22        <package android:name="org.telegram.messenger.web" />
+22-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:15:9-62
+22-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:15:18-59
+23
+24        <intent>
+24-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:16:9-19:18
+25            <action android:name="android.intent.action.VIEW" />
+25-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:17:13-65
+25-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:17:21-62
+26
+27            <data android:scheme="tg" />
+27-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:18:13-41
+27-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:18:19-38
+28        </intent>
+29    </queries>
+30
+31    <application
+31-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:22:5-72:19
+32        android:allowBackup="false"
+32-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:23:9-36
+33        android:debuggable="true"
+34        android:extractNativeLibs="false"
+34-->INJECTED
+35        android:label="@string/app_name"
+35-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:24:9-41
+36        android:supportsRtl="true"
+36-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:25:9-35
+37        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+37-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:26:9-72
+38        android:usesCleartextTraffic="true" >
+38-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:27:9-44
+39        <activity
+39-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:28:9-35:20
+40            android:name="io.github.firstagentdev.byezapret.MainActivity"
+40-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:29:13-41
+41            android:exported="true" >
+41-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:30:13-36
+42            <intent-filter>
+42-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:31:13-34:29
+43                <action android:name="android.intent.action.MAIN" />
+43-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:32:17-69
+43-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:32:25-66
+44
+45                <category android:name="android.intent.category.LAUNCHER" />
+45-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:33:17-77
+45-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:33:27-74
+46            </intent-filter>
+47        </activity>
+48
+49        <service
+49-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:36:9-45:19
+50            android:name="io.github.firstagentdev.byezapret.ByedpiEngineService"
+50-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:37:13-48
+51            android:exported="false"
+51-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:38:13-37
+52            android:foregroundServiceType="specialUse"
+52-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:39:13-55
+53            android:process=":engine"
+53-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:40:13-38
+54            android:stopWithTask="false" >
+54-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:41:13-41
+55            <property
+55-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:42:13-44:74
+56                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+56-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:43:17-76
+57                android:value="User-started local ByeDPI proxy engine" />
+57-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:44:17-71
+58        </service>
+59        <!-- Android's active-VPN systemExempted eligibility is checked at runtime; the lint rule only models exact-alarm exemptions. -->
+60        <service
+60-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:47:9-56:19
+61            android:name="io.github.firstagentdev.byezapret.VpnModeService"
+61-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:48:13-43
+62            android:exported="true"
+62-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:49:13-36
+63            android:foregroundServiceType="systemExempted"
+63-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:51:13-59
+64            android:permission="android.permission.BIND_VPN_SERVICE" >
+64-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:50:13-69
+65            <intent-filter>
+65-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:53:13-55:29
+66                <action android:name="android.net.VpnService" />
+66-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:54:17-65
+66-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:54:25-62
+67            </intent-filter>
+68        </service>
+69        <service
+69-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:57:9-65:19
+70            android:name="io.github.firstagentdev.byezapret.TgRelayService"
+70-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:58:13-43
+71            android:exported="false"
+71-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:59:13-37
+72            android:foregroundServiceType="specialUse"
+72-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:60:13-55
+73            android:stopWithTask="false" >
+73-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:61:13-41
+74            <property
+74-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:42:13-44:74
+75                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+75-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:43:17-76
+76                android:value="User-started local Telegram MTProto-to-WebSocket relay" />
+76-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:44:17-71
+77        </service>
+78        <service
+78-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:66:9-71:43
+79            android:name="io.github.firstagentdev.byezapret.ByedpiValidatorService"
+79-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:67:13-51
+80            android:exported="false"
+80-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:68:13-37
+81            android:isolatedProcess="true"
+81-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:69:13-43
+82            android:process=":validator"
+82-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:70:13-41
+83            android:stopWithTask="true" />
+83-->C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\src\main\AndroidManifest.xml:71:13-40
+84    </application>
+85
+86</manifest>
