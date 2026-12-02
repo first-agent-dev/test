@@ -653,7 +653,7 @@ class TgAttemptTelemetryTest {
                 else -> 0
             }
         }
-        return buffer.toString(Charsets.US_ASCII.name)
+        return buffer.toString(Charsets.US_ASCII.name())
             .lines()
             .drop(1)
             .filter { it.contains(":") }
