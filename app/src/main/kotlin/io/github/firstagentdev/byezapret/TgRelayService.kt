@@ -292,7 +292,8 @@ class TgRelayService : Service() {
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
                 val hasVpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                 val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                when (val decision = tracker.onNetworkEvent(hasVpn, validated, System.currentTimeMillis())) {
+                val handle = network.networkHandle
+                when (val decision = tracker.onNetworkEvent(hasVpn, validated, System.currentTimeMillis(), handle)) {
                     is GenerationDecision.NewGeneration -> {
                         // CT-I04-4.5b: reset ONLY scheme preference, verifiedApiUrls, and directWsBlockedUntil.
                         // Never clear per-domain cooldowns and never cancel active sockets (INV6).

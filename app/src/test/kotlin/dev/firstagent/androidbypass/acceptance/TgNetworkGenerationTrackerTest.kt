@@ -126,4 +126,22 @@ class TgNetworkGenerationTrackerTest {
             resources.close()
         }
     }
+
+    @Test
+    fun sameNetworkHandleCapabilitiesJitterIsIgnoredWhileSwitchTriggersNewGeneration() {
+        val tracker = TgNetworkGenerationTracker(debounceMs = 1_500L)
+        // Baseline registration on Wi-Fi (handle 101) -> Ignore.
+        assertEquals(
+            GenerationDecision.Ignore,
+            tracker.onNetworkEvent(hasVpnTransport = false, isValidated = true, nowMs = 1_000L, networkHandle = 101L),
+        )
+        // Signal/bandwidth jitter on the SAME Wi-Fi (handle 101) 5 seconds later -> Ignore.
+        assertEquals(
+            GenerationDecision.Ignore,
+            tracker.onNetworkEvent(hasVpnTransport = false, isValidated = true, nowMs = 6_000L, networkHandle = 101L),
+        )
+        // Real switch to cellular (handle 202) -> NewGeneration.
+        val switchDecision = tracker.onNetworkEvent(hasVpnTransport = false, isValidated = true, nowMs = 8_000L, networkHandle = 202L)
+        assertTrue(switchDecision is GenerationDecision.NewGeneration)
+    }
 }

@@ -120,6 +120,7 @@ class TgWsTransport(
     private class WsConnectFailure(
         message: String,
         val tlsClass: Boolean,
+        val responseCode: Int? = null,
         cause: Throwable? = null,
     ) : IOException(message, cause)
 
@@ -152,7 +153,12 @@ class TgWsTransport(
         return try {
             connectSingle(buildEndpointUrl(absDc, isMedia, domain, secure = firstSecure), kind, firstLabel)
         } catch (firstErr: IOException) {
-            val isTlsClass = (firstErr as? WsConnectFailure)?.tlsClass ?: true
+            val wsFail = firstErr as? WsConnectFailure
+            val isTlsClass = wsFail?.tlsClass ?: true
+            val isRedirect = wsFail?.responseCode in 300..399
+            if (!isTlsClass && !isRedirect) {
+                throw firstErr
+            }
             val secondSecure = !firstSecure
             val secondLabel = if (secondSecure) label else "$label:plain"
             val conn = connectSingle(buildEndpointUrl(absDc, isMedia, domain, secure = secondSecure), kind, secondLabel)
@@ -169,6 +175,7 @@ class TgWsTransport(
         val openLatch = CountDownLatch(1)
         val openError = AtomicReference<Throwable?>(null)
         val openErrorTlsClass = AtomicBoolean(true)
+        val openErrorCode = AtomicReference<Int?>(null)
         val streamError = AtomicReference<Throwable?>(null)
         val incoming = LinkedBlockingQueue<ByteArray>(maxQueueFrames)
         val closed = AtomicBoolean(false)
@@ -218,6 +225,7 @@ class TgWsTransport(
                     if (openError.compareAndSet(null, t)) {
                         // response == null means edge never answered (TLS/route-class failure).
                         openErrorTlsClass.set(response == null)
+                        openErrorCode.set(response?.code)
                     }
                     streamError.compareAndSet(null, t)
                     if (closed.compareAndSet(false, true)) {
@@ -239,6 +247,7 @@ class TgWsTransport(
             throw WsConnectFailure(
                 "WebSocket connect failed for $label: ${failure.message}",
                 tlsClass = openErrorTlsClass.get(),
+                responseCode = openErrorCode.get(),
                 cause = failure,
             )
         }
