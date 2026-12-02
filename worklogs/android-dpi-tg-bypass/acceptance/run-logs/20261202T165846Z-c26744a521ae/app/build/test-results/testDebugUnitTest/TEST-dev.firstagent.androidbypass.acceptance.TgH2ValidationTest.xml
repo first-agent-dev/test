@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-02T16:58:21.254Z" hostname="WIN-EK1NSKCFTD7" time="2.241">
+  <properties/>
+  <testcase name="slowChunkedStreamOutlives400msReadTimeoutWithoutCallTimeoutButFailsWithCallTimeout" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="1.742"/>
+  <testcase name="html200BodyIsRejectedAndCounted" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.009"/>
+  <testcase name="preflight405IsAcceptedWhilePost405FailsAndHttp11PlainReplyIsAcceptedAndCounted" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.013"/>
+  <testcase name="hungPostCompletesWithinCallTimeout" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.412"/>
+  <testcase name="protocolViolationsCoolRouteWhileNativeMtprotoErrorDoesNot" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.038"/>
+  <testcase name="oversizeMisalignedAndNegative4ByteMtprotoRepliesAreRejected" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.009"/>
+  <testcase name="productionH2ClientHasNoCallTimeoutAndHas65sReadWriteTimeouts" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.001"/>
+  <testcase name="redirect301OnPostIsNotFollowed" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.007"/>
+  <testcase name="http429SurfacesNativeErrorWithoutCoolingWhile520CoolsRoute" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
