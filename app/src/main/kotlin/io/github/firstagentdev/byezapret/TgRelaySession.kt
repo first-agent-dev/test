@@ -211,7 +211,17 @@ class TgRelaySession(
                 val u2cFuture = relayExecutor.submit {
                     try {
                         while (!tornDown.get()) {
-                            val replyBody = upstream.receive()
+                            val replyBody = try {
+                                upstream.receive()
+                            } catch (failure: Exception) {
+                                if (!tornDown.get()) {
+                                    recordTermination(
+                                        TgSessionCloseCause.UPSTREAM_ERROR,
+                                        "u2c: ${failure.message ?: failure.javaClass.simpleName}",
+                                    )
+                                }
+                                break
+                            }
                             if (replyBody == null) {
                                 recordTermination(TgSessionCloseCause.UPSTREAM_EOF)
                                 break
@@ -219,16 +229,19 @@ class TgRelaySession(
                             if (replyBody.isEmpty()) continue
                             val framed = MtprotoPacketFramer.encodeReply(replyBody, obf2.protocolTag)
                             val clientWire = obf2.serverToClientEncryptor.update(framed)
-                            clientOut.write(clientWire)
-                            clientOut.flush()
+                            try {
+                                clientOut.write(clientWire)
+                                clientOut.flush()
+                            } catch (failure: IOException) {
+                                if (!tornDown.get()) {
+                                    recordTermination(
+                                        TgSessionCloseCause.LOCAL_ERROR,
+                                        "u2c-local: ${failure.message ?: failure.javaClass.simpleName}",
+                                    )
+                                }
+                                break
+                            }
                             u2cBytes.addAndGet(replyBody.size.toLong())
-                        }
-                    } catch (failure: Exception) {
-                        if (!tornDown.get()) {
-                            recordTermination(
-                                TgSessionCloseCause.UPSTREAM_ERROR,
-                                "u2c: ${failure.message ?: failure.javaClass.simpleName}",
-                            )
                         }
                     } finally {
                         tearDownBoth()
@@ -237,24 +250,37 @@ class TgRelaySession(
 
                 try {
                     while (!tornDown.get()) {
-                        val packet = MtprotoPacketFramer.readPacket(
-                            clientIn,
-                            obf2.clientToServerDecryptor,
-                            obf2.protocolTag,
-                        )
+                        val packet = try {
+                            MtprotoPacketFramer.readPacket(
+                                clientIn,
+                                obf2.clientToServerDecryptor,
+                                obf2.protocolTag,
+                            )
+                        } catch (failure: Exception) {
+                            if (!tornDown.get()) {
+                                recordTermination(
+                                    TgSessionCloseCause.LOCAL_ERROR,
+                                    "c2u-local: ${failure.message ?: failure.javaClass.simpleName}",
+                                )
+                            }
+                            break
+                        }
                         if (packet == null) {
                             recordTermination(TgSessionCloseCause.CLIENT_EOF)
                             break
                         }
-                        upstream.send(packet)
+                        try {
+                            upstream.send(packet)
+                        } catch (failure: Exception) {
+                            if (!tornDown.get()) {
+                                recordTermination(
+                                    TgSessionCloseCause.UPSTREAM_ERROR,
+                                    "c2u: ${failure.message ?: failure.javaClass.simpleName}",
+                                )
+                            }
+                            break
+                        }
                         c2uBytes.addAndGet(packet.size.toLong())
-                    }
-                } catch (failure: Exception) {
-                    if (!tornDown.get()) {
-                        recordTermination(
-                            TgSessionCloseCause.UPSTREAM_ERROR,
-                            "c2u: ${failure.message ?: failure.javaClass.simpleName}",
-                        )
                     }
                 } finally {
                     tearDownBoth()
@@ -292,13 +318,38 @@ class TgRelaySession(
                 protocolTag = obf2.protocolTag,
                 dcIdx = obf2.dcIdx,
             )
-            upstream.send(outboundObf2.wireInit)
+            try {
+                upstream.send(outboundObf2.wireInit)
+            } catch (failure: IOException) {
+                tearDownBoth()
+                return emit(
+                    TgSessionSummary(
+                        dcIdx = dcIdx,
+                        transportKind = transportKind,
+                        bytesClientToUpstream = 0L,
+                        bytesUpstreamToClient = 0L,
+                        error = censorError("init: ${failure.message ?: failure.javaClass.simpleName}"),
+                        closedBy = TgSessionCloseCause.UPSTREAM_ERROR,
+                        setupMs = setupMs,
+                    ),
+                )
+            }
 
             // Pump upstream -> client on a worker thread.
             val u2cFuture = relayExecutor.submit {
                 try {
                     while (!tornDown.get()) {
-                        val upstreamWireChunk = upstream.receive()
+                        val upstreamWireChunk = try {
+                            upstream.receive()
+                        } catch (failure: IOException) {
+                            if (!tornDown.get()) {
+                                recordTermination(
+                                    TgSessionCloseCause.UPSTREAM_ERROR,
+                                    "u2c: ${failure.message ?: failure.javaClass.simpleName}",
+                                )
+                            }
+                            break
+                        }
                         if (upstreamWireChunk == null) {
                             recordTermination(TgSessionCloseCause.UPSTREAM_EOF)
                             break
@@ -306,16 +357,19 @@ class TgRelaySession(
                         if (upstreamWireChunk.isEmpty()) continue
                         val plainChunk = outboundObf2.upstreamDecryptor.update(upstreamWireChunk)
                         val clientWireChunk = obf2.serverToClientEncryptor.update(plainChunk)
-                        clientOut.write(clientWireChunk)
-                        clientOut.flush()
+                        try {
+                            clientOut.write(clientWireChunk)
+                            clientOut.flush()
+                        } catch (failure: IOException) {
+                            if (!tornDown.get()) {
+                                recordTermination(
+                                    TgSessionCloseCause.LOCAL_ERROR,
+                                    "u2c-local: ${failure.message ?: failure.javaClass.simpleName}",
+                                )
+                            }
+                            break
+                        }
                         u2cBytes.addAndGet(plainChunk.size.toLong())
-                    }
-                } catch (failure: IOException) {
-                    if (!tornDown.get()) {
-                        recordTermination(
-                            TgSessionCloseCause.UPSTREAM_ERROR,
-                            "u2c: ${failure.message ?: failure.javaClass.simpleName}",
-                        )
                     }
                 } finally {
                     tearDownBoth()
@@ -326,7 +380,17 @@ class TgRelaySession(
             try {
                 val buf = ByteArray(16 * 1024)
                 while (!tornDown.get()) {
-                    val read = clientIn.read(buf)
+                    val read = try {
+                        clientIn.read(buf)
+                    } catch (failure: IOException) {
+                        if (!tornDown.get()) {
+                            recordTermination(
+                                TgSessionCloseCause.LOCAL_ERROR,
+                                "c2u-local: ${failure.message ?: failure.javaClass.simpleName}",
+                            )
+                        }
+                        break
+                    }
                     if (read <= 0) {
                         recordTermination(TgSessionCloseCause.CLIENT_EOF)
                         break
@@ -334,16 +398,19 @@ class TgRelaySession(
                     val plainChunk = obf2.clientToServerDecryptor.update(buf, 0, read)
                     if (plainChunk.isNotEmpty()) {
                         val upstreamWireChunk = outboundObf2.upstreamEncryptor.update(plainChunk)
-                        upstream.send(upstreamWireChunk)
+                        try {
+                            upstream.send(upstreamWireChunk)
+                        } catch (failure: IOException) {
+                            if (!tornDown.get()) {
+                                recordTermination(
+                                    TgSessionCloseCause.UPSTREAM_ERROR,
+                                    "c2u: ${failure.message ?: failure.javaClass.simpleName}",
+                                )
+                            }
+                            break
+                        }
                         c2uBytes.addAndGet(plainChunk.size.toLong())
                     }
-                }
-            } catch (failure: IOException) {
-                if (!tornDown.get()) {
-                    recordTermination(
-                        TgSessionCloseCause.UPSTREAM_ERROR,
-                        "c2u: ${failure.message ?: failure.javaClass.simpleName}",
-                    )
                 }
             } finally {
                 tearDownBoth()

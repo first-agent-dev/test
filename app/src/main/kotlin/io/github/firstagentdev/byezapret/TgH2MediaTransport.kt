@@ -326,7 +326,15 @@ class TgH2MediaTransport(
             return VerifiedEndpoint(firstUrl, firstSecure)
         }
 
-        // Try opposite scheme once on TLS/route failure or 3xx scheme mismatch.
+        // Only try the opposite scheme on TLS/route failure or 3xx scheme mismatch;
+        // answered 4xx/5xx (e.g. 520) already proved the edge was reached on this scheme.
+        val shouldTryOpposite = firstReply is TgApiReply.TransportFailure ||
+            (firstReply is TgApiReply.HttpStatus && firstReply.code in 300..399)
+        if (!shouldTryOpposite) {
+            val statusCode = (firstReply as? TgApiReply.HttpStatus)?.code
+            throw IOException("CF /api preflight HTTP $statusCode")
+        }
+
         val secondSecure = !firstSecure
         val secondUrl = buildApiUrl(absDc, normalizedDomain, secondSecure)
         val secondReply = preflightReply(secondUrl)

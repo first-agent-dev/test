@@ -235,4 +235,62 @@ class TgSessionOutcomeTest {
             }
         }
     }
+
+    @Test
+    fun closingFullH2ReplyQueueDeliversEofWithoutStrandingReceive() {
+        val server = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
+        val exec = Executors.newCachedThreadPool()
+        val resources = io.github.firstagentdev.byezapret.TgTransportResources()
+        try {
+            exec.submit {
+                while (!server.isClosed) {
+                    val s = try {
+                        server.accept()
+                    } catch (_: IOException) {
+                        break
+                    }
+                    exec.submit {
+                        s.use { sock ->
+                            try {
+                                val reader = java.io.BufferedReader(java.io.InputStreamReader(sock.getInputStream()))
+                                var len = 0
+                                while (true) {
+                                    val line = reader.readLine() ?: break
+                                    if (line.isEmpty()) break
+                                    if (line.lowercase().startsWith("content-length:")) {
+                                        len = line.substringAfter(":").trim().toIntOrNull() ?: 0
+                                    }
+                                }
+                                if (len > 0) reader.read(CharArray(len), 0, len)
+                                val body = ByteArray(8) { 0x11 }
+                                sock.getOutputStream().write(
+                                    "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: ${body.size}\r\n\r\n".toByteArray(),
+                                )
+                                sock.getOutputStream().write(body)
+                                sock.getOutputStream().flush()
+                            } catch (_: IOException) {
+                            }
+                        }
+                    }
+                }
+            }
+
+            val transport = io.github.firstagentdev.byezapret.TgH2MediaTransport(resources.h2HttpClient)
+            val conn = transport.openChannel(2, -2, "example.test", "2:example.test", "http://127.0.0.1:${server.localPort}/api")
+            // Fill the reply queue to capacity (MAX_QUEUE_REPLIES = 64) without calling receive().
+            repeat(io.github.firstagentdev.byezapret.TgH2MediaTransport.MAX_QUEUE_REPLIES) {
+                conn.send(ByteArray(16) { 0x22 })
+            }
+            // Wait briefly for replies to populate the queue, then close and assert receive() terminates promptly.
+            Thread.sleep(300L)
+            conn.close()
+            val future = exec.submit<ByteArray?> { conn.receive() }
+            val result = future.get(2, TimeUnit.SECONDS)
+            assertEquals(null, result)
+        } finally {
+            resources.close()
+            server.close()
+            exec.shutdownNow()
+        }
+    }
 }
