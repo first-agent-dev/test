@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-02T18:43:16.741142+00:00",
+  "finished_at_utc": "2026-12-02T18:43:24.893376+00:00",
+  "source_commit": "a879923335e6",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-02T18:43:18.656818+00:00",
+    "source_commit": "a879923335e62ba5caa6ef6d7e1c8a9456345a27",
+    "source_branch": "arena/7f2363ac-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "93f99b76f3efaadf92415396ba6ee3c53858ca0e8077d59dce634756751a87f0"
+  },
+  "branch": "arena/7f2363ac-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.*"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/css/base-style.css",
+      "size_bytes": 2819,
+      "sha256": "57e77adec7c2caa9fea27fe15eb69f426edb930cc59ec48158457d7d07dbe4b5"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/css/style.css",
+      "size_bytes": 2166,
+      "sha256": "caee7b8535e0ae835c5fa62c7d97d3d79621792a7e626ecf7cab6077db85f9d7"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest/index.html",
+      "size_bytes": 6794,
+      "sha256": "2c63943d0ecc63cd2880b073d465e94fb35161f0a04598d94233e07577499cf9"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/index.html",
+      "size_bytes": 2591,
+      "sha256": "1fbd08fed0b47516fd173bcab51587d520455f58f7be04a44693d71b1aebf6fe"
+    },
+    {
+      "path": "app/build/reports/tests/testDebugUnitTest/js/report.js",
+      "size_bytes": 9362,
+      "sha256": "1bbaf1762dcdd4f5b1f8f7ad9b398d24e53fdf12f9ddcd4c4c785458ecf4badd"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/output-events.bin",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/binary/results-generic.bin",
+      "size_bytes": 2295,
+      "sha256": "75debc439cde0490b0282738121c80fb5feca2c78dea016253c22cc5765faf44"
+    },
+    {
+      "path": "app/build/test-results/testDebugUnitTest/TEST-dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.xml",
+      "size_bytes": 2684,
+      "sha256": "70aa05d2ca76b282ecc6cacdf84ca1b6cac0732264095e81ae38aa28fdb8753c"
+    },
+    {
+      "path": "artifacts/gradle-console/20261202T184316-11508.log",
+      "size_bytes": 1714,
+      "sha256": "b6af7d6ff69f43ef149616c91a0e123d88413d3c8c1dd011c7bbaeb530910948"
+    }
+  ],
+  "omitted": []
+}
