@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-02T11:46:29.652Z" hostname="SAR-16-4-403-1" time="0.01">
+  <properties/>
+  <testcase name="staleReadyCannotSupersedeStopOrTerminalButFreshRunCanBecomeReady" classname="dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest" time="0.001"/>
+  <testcase name="delayedStoppingCannotOverwriteTerminalEngineState" classname="dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest" time="0.0"/>
+  <testcase name="retriesStopWhenReadinessWinsTheInitialCompareAndSet" classname="dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest" time="0.005"/>
+  <testcase name="readinessTimeoutRemainsFailureButOnlyAsTerminalOutcome" classname="dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest" time="0.001"/>
+  <testcase name="stopAgainstAlreadyStoppingStateDoesNotAttemptAnotherTransition" classname="dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
