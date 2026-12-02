@@ -20,6 +20,8 @@ Read `../roadmap.md`, then the active increment, `../acceptance/tests/README.md`
 | `research-android-forks-and-community.md` | Android fork/community evidence and architecture trade-offs. |
 | `research-strategy-engines-and-technology.md` | Runtime/technology research and upstream integration choices. |
 | `research-automated-strategy-search.md` | Search methodology, evidence limits, YouTube oracle and on-device experiment context. |
+| `adversary-review-tg-transport-ideas-2026-12-01.md` | Adversarial review of nine proposed I04 TG-transport improvements against repo source, `Flowseal/tg-ws-proxy@3fc8b9e` and `okhttp@parent-4.12.0`; lists the P0/P1/P2 defects found instead. Section 10 cross-checks a second agent's parallel review of the same nine ideas: what it confirmed (integrated), what it got wrong (refuted with citations), what it missed, and the E4 model error it exposed in this report. Analysis only, no production code changed. |
+| `tg-transport-model.py` | Companion analysis model (not product code) for the review above: Python port of `TgDomainBalancer`/`TgTransportChain` control flow plus dispatcher-starvation arithmetic; experiments E1–E7. Run `python3 tg-transport-model.py`. |
 | `../ledger.md` | Append-only decisions, source claims, commands and results. |
 | `../acceptance/tests/README.md` | Test inventory and execution/admission policy; currently no product test runner in this checkout. |
 | `../e2e/parallel-contours.md` | Target-device and provider E2E procedure; planned and not run unless dated evidence says otherwise. |

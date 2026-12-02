@@ -19,8 +19,8 @@
 
 ## Non-blocking (default applies, revisit in increment)
 
-| ID | Question | Default | Status |
-|----|----------|---------|--------|
+| ID | Question | Default | Decision | Status |
+|----|----------|---------|----------|--------|
 | Q5 | One QuickTile or two (DPI/TG)? | Separate controls avoid conflating independent service lifecycles; one tile is simpler. | Two independent QuickTiles, one for DPI and one for TG; retain per-contour status/permission handling. | DECIDED — user selected two tiles |
 | Q6 | Keep CF domain obfuscation (`_dd`)? | Latest tg-ws-proxy v1.12.0 deterministically decodes an encoded domain list. This is not encryption; whether to preserve only for upstream feed compatibility or replace with plain data is a maintainability/evasion tradeoff. | Agent decision by user delegation: retain `_dd` only as a compatibility decoder at the upstream-feed import boundary; canonical storage/UI/config use validated plain domains. Do not claim secrecy/security from it. | DECIDED — compatibility-only decoder |
 | Q7 | H2 media multiplex in I03 or I03b? | Latest tg-ws-proxy release v1.12.0 enables H2 media multiplex by default when CF proxy/TLS are available; omitting it would diverge from user's current behavior. Android port/runtime feasibility remains an implementation spike. | Include H2 media multiplex in I03 parity scope, default enabled when supported, with setting to disable and WS fallback; omit desktop-only tray/installer UI. Implement with Android-compatible transport, not Python dependencies. | DECIDED — user requires current-release behavior parity, including H2 unless Android-specific incompatibility is demonstrated |
