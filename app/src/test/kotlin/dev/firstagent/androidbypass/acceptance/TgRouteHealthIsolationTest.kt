@@ -19,6 +19,7 @@ import io.github.firstagentdev.byezapret.TgUpstreamConnection
 import io.github.firstagentdev.byezapret.TgUpstreamConnector
 import io.github.firstagentdev.byezapret.TgWsTransport
 import io.github.firstagentdev.byezapret.describeWsFailure
+import io.github.firstagentdev.byezapret.isDnsResolutionFailure
 import java.io.EOFException
 import java.io.IOException
 import java.net.InetAddress
@@ -198,7 +199,6 @@ class TgRouteHealthIsolationTest {
         }
     }
 
-
     @Test
     fun dnsResolutionFailureIsNotTlsClassAndDoesNotFlipSchemePreference() {
         val resources = TgTransportResources()
@@ -226,15 +226,32 @@ class TgRouteHealthIsolationTest {
             assertFalse("Switching scheme cannot repair name resolution", dnsFailure.tlsClass)
             preference.onTransportFailure(failedSecure = true, tlsClass = dnsFailure.tlsClass)
             assertTrue("Scheme preference must stay on TLS", preference.prefersTls())
-
-            // The classifier itself: bounded cause-chain walk, no false positives.
-            assertTrue(UnknownHostException("nx").isDnsResolutionFailure())
-            assertTrue(IOException("wrapped", UnknownHostException("nx")).isDnsResolutionFailure())
-            assertFalse(SSLHandshakeException("handshake").isDnsResolutionFailure())
-            assertFalse(IOException("plain").isDnsResolutionFailure())
         } finally {
             resources.close()
         }
+    }
+
+    @Test
+    fun dnsFailureClassifierIsPureBoundedAndRejectsTlsErrors() {
+        // The classifier that CT-I04-4.3c depends on, with no sockets, no resolver and no
+        // TgTransportResources. It is deliberately NOT part of the test above: that one calls
+        // assumeTrue when the host's resolver answers for .invalid, and an aborted test would
+        // silently skip these deterministic assertions on exactly the hosts where they matter.
+        assertTrue(UnknownHostException("nx").isDnsResolutionFailure())
+        assertTrue(IOException("wrapped", UnknownHostException("nx")).isDnsResolutionFailure())
+        assertFalse(SSLHandshakeException("handshake").isDnsResolutionFailure())
+        assertFalse(IOException("plain").isDnsResolutionFailure())
+        val noThrowable: Throwable? = null
+        assertFalse("A missing throwable is not a DNS failure", noThrowable.isDnsResolutionFailure())
+
+        // The walk is bounded (4 nodes), which is what keeps a long or cyclic OkHttp cause chain
+        // from looping forever. Assert both sides of the bound so changing it fails here.
+        var withinBound: Throwable = UnknownHostException("deep")
+        repeat(3) { withinBound = IOException("wrap$it", withinBound) }
+        assertTrue("UnknownHostException inside the bounded walk", withinBound.isDnsResolutionFailure())
+        var beyondBound: Throwable = UnknownHostException("deep")
+        repeat(5) { beyondBound = IOException("wrap$it", beyondBound) }
+        assertFalse("UnknownHostException beyond the bounded walk", beyondBound.isDnsResolutionFailure())
     }
 
     @Test

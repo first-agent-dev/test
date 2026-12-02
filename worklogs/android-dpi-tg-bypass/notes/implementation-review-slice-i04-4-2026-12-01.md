@@ -3,7 +3,7 @@
 - **Reviewed tree:** branch `arena/7f2363ac-test`, commits `569d117`…`868620b` (10 implementation commits plus 6 test-log commits), built directly on the reviewer's plan commit `1011a2b`.
 - **Reviewed against:** `increments/increment-04-tg-contour.md` (CT-I04-4.1…4.5, STEP-I04-4.1…4.6), `invariants-and-contracts.md` (INV1/INV3/INV6/INV7), `ledger.md` (`E293`), `roadmap.md` deferred table, `notes/adversary-review-tg-transport-ideas-2026-12-01.md` (P0.1…P2.12), upstream `Flowseal/tg-ws-proxy` v1.12.0 (`proxy/cf_h2.py`, `proxy/utils.py`, `proxy/pool.py`, `proxy/default_config.py`) and OkHttp `parent-4.12.0`.
 - **Date:** 2026-12-01. **Reviewer role:** senior engineer accountable for this code in production.
-- **Verification limitation (read first):** this sandbox has **no JVM, no Kotlin compiler and no PowerShell**, so every source edit below was checked statically only. **Update (2026-12-02, §I.7):** the user's Windows host ran `:app:assembleDebug` at this branch's tip `4cb06c8fb382` and `compileDebugKotlin` **executed and succeeded** (one pre-existing deprecation warning at `TgRelayService.kt:55`), so all `app/src/main` edits in §F and §G are now **compiled**. `testDebugUnitTest` and `lintDebug` did *not* run, so the behaviour of those changes and all five acceptance test files remain **UNVERIFIED**.
+- **Verification limitation (read first):** this sandbox has **no JVM, no Kotlin compiler and no PowerShell**, so every source edit below was checked statically only. **Update (2026-12-02, §I.7):** the user's Windows host ran `:app:assembleDebug` at this branch's tip `4cb06c8fb382` and `compileDebugKotlin` **executed and succeeded** (one pre-existing deprecation warning at `TgRelayService.kt:55`), so all `app/src/main` edits in §F and §G are now **compiled**. `testDebugUnitTest` and `lintDebug` did *not* run, so the behaviour of those changes and all five acceptance test files remain **UNVERIFIED**. **Second update (§I.8):** the full trio was then run on the host at `8a4ed4d` and **failed**: `:app:compileDebugUnitTestKotlin` reported five `Unresolved reference 'isDnsResolutionFailure'` errors — a missing import in a test this review added. Fixed (one import), together with a second defect found while fixing it: the deterministic classifier assertions sat after an `assumeTrue`, so a wildcard-DNS host would silently skip them. Test count is now 33. **No test has executed on any commit of this branch yet.**
 
 ## Verdict
 
@@ -135,7 +135,7 @@ Their five new test classes contain 27 test methods. Each was assessed by asking
   2. `tgStatsKeysNeverContainDomainsOrUrls` asserts on **keys only**. A censored-by-accident error string carrying a built-in domain would pass. Acceptable given `TgLogCensor` has its own coverage, but the name overstates what is proven; recorded, not rewritten.
   3. Nothing asserted that an error outranks an EOF (D3) or that a DNS failure leaves the scheme preference alone (D4) — the two behaviours with the largest production impact. Both now have dedicated deterministic tests.
 - **Fixture change that blinded the suite:** commit `59d8783` (§B D3). Counted as a test-quality defect, not a code defect.
-- **Added by this review (4 tests, 27 → 31):** `terminationKeepsErrorWhenPumpsRaceAndNeverDowngradesAnErrorCause`, `dnsResolutionFailureIsNotTlsClassAndDoesNotFlipSchemePreference`, `protocolViolationsCoolRouteWhileNativeMtprotoErrorDoesNot`, `debouncedSwitchStillRecordsHandleSoLaterJitterIsIgnored`; plus one strengthened assertion in `TgDialBudgetTest` (typed `cancelled`) and one rewritten test in `TgRouteHealthIsolationTest`.
+- **Added by this review (6 tests, 27 → 33; count corrected here after `§I.8`):** `terminationKeepsErrorWhenPumpsRaceAndNeverDowngradesAnErrorCause`, `dnsResolutionFailureIsNotTlsClassAndDoesNotFlipSchemePreference`, `protocolViolationsCoolRouteWhileNativeMtprotoErrorDoesNot`, `debouncedSwitchStillRecordsHandleSoLaterJitterIsIgnored`, `wsFailureDescriptionNamesExceptionClassWhenMessageIsNull` (§F) and `dnsFailureClassifierIsPureBoundedAndRejectsTlsErrors` (§I.8, split out of the DNS test so a wildcard-DNS host cannot skip it); plus one strengthened assertion in `TgDialBudgetTest` (typed `cancelled`) and one rewritten test in `TgRouteHealthIsolationTest`.
 
 ## E. Evidence audit
 
@@ -297,9 +297,61 @@ so the warning is pre-existing and unrelated to this review's edits.
 **What this proves, and what it does not.** It proves that every `app/src/main` change from §F and §G — the deleted CF_WS fallthrough probe, the cooldown
 on oversize and misaligned bodies, `TgSessionTermination`, `isDnsResolutionFailure`, `describeWsFailure`, the `dur=` field, the cancellation flag —
 compiles with kotlinc on a JDK-17 host at this branch's tip. It does **not** prove any behaviour: `:app:testDebugUnitTest` and `:app:lintDebug` do not
-appear in the task list, so the 32 acceptance tests, including the two added by this review, have never been executed anywhere, and `test_exit_code = 0`
-describes `assembleDebug` alone. The standing requirement is unchanged: run
+appear in the task list, so the 32 acceptance tests of that commit had never been executed anywhere, and `test_exit_code = 0` describes `assembleDebug` alone. The full trio *was* run on the host an hour later, at `8a4ed4d`, and failed at test compilation — see §I.8. The standing requirement is unchanged: run
 `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` on the host, then the mutation check that the new tests are RED against `868620b`.
+
+### I.8 The trio finally ran on the host — and failed to compile the tests (`8a4ed4d`, bundle `91124c7`)
+
+**This is the first execution of the full gate against this branch, and it is a failure of my own code.** `run-logs/20261202T113647Z-8a4ed4d8e764`:
+`source_branch = arena/30be8868-test`, `source_commit = 8a4ed4d8e7643c660d5cabb04fb4996776962467`, `source_tree_clean = true`, `untracked_inputs = []`,
+Windows-11, command `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, `result = FAIL_OR_INTERRUPTED`, `test_exit_code = 1`,
+15 s wall clock. The console log ends with `BUILD FAILED in 12s`, `53 actionable tasks: 13 executed, 40 up-to-date`, and five errors from
+`:app:compileDebugUnitTestKotlin`:
+
+    e: …/TgRouteHealthIsolationTest.kt:223:83 Unresolved reference 'isDnsResolutionFailure'.
+    e: …/TgRouteHealthIsolationTest.kt:231:51 Unresolved reference 'isDnsResolutionFailure'.
+    e: …/TgRouteHealthIsolationTest.kt:232:75 Unresolved reference 'isDnsResolutionFailure'.
+    e: …/TgRouteHealthIsolationTest.kt:233:60 Unresolved reference 'isDnsResolutionFailure'.
+    e: …/TgRouteHealthIsolationTest.kt:234:46 Unresolved reference 'isDnsResolutionFailure'.
+
+**Root cause.** `isDnsResolutionFailure` is a *top-level extension* declared in package `io.github.firstagentdev.byezapret`
+(`TgDomainBalancer.kt:126`, `internal fun Throwable?.isDnsResolutionFailure(): Boolean`). The test lives in a different package
+(`dev.firstagent.androidbypass.acceptance`) and used the extension on five receivers without importing it. Kotlin requires an explicit import for a
+top-level extension; there is no fully-qualified call syntax for one. I had imported the sibling helper `describeWsFailure` (also top-level, also
+`internal`, `TgWsTransport.kt:350`) and missed this one — the defect was introduced with the D4 fix in `c093c17` and survived four commits because this
+sandbox has no kotlinc. Two useful corollaries: the compiler's silence about `describeWsFailure` proves that `internal` declarations of `main` **are**
+visible to the unit-test source set (AGP friend paths), so no visibility change was needed; and `:app:compileDebugKotlin` plus `:app:assembleDebug` were
+`UP-TO-DATE`, so §I.7's conclusion about `app/src/main` still holds. `lintAnalyzeDebug*` ran but `:app:lintDebug` never produced a report — the build
+aborted first — so lint remains unexecuted, and **no test has executed yet on any commit of this branch**.
+
+**Fix.** One line: `import io.github.firstagentdev.byezapret.isDnsResolutionFailure`, placed in ASCII order between `describeWsFailure` and
+`java.io.EOFException`. Statically re-checked afterwards: 37 imports sorted with no duplicates and none left unused, braces and parens balanced, six
+call sites, and a repo-wide re-scan of every `Tg*Test.kt` against all 103 top-level declarations of the main package found **zero** further unresolved
+references (the scan strips comments and string literals and ignores fully-qualified uses, which is what produced two earlier false positives).
+
+**A second, subtler defect found while fixing the first.** The four deterministic classifier assertions sat *inside*
+`dnsResolutionFailureIsNotTlsClassAndDoesNotFlipSchemePreference`, **after** an `assumeTrue` that aborts the test when the host's resolver answers for
+`.invalid` (corporate and ISP resolvers with wildcard DNS do). An aborted JUnit test skips everything below the assumption, so on exactly those hosts the
+classifier behind CT-I04-4.3c — the code that decides whether a failure may flip the shared scheme preference — would never have been asserted, and the
+suite would have reported "skipped", not "failed". That is a silent hole in the evidence, of the same family as the fixture change in §B D3.
+
+The deterministic part is now its own test, `dnsFailureClassifierIsPureBoundedAndRejectsTlsErrors`: no sockets, no resolver, no `TgTransportResources`,
+so it cannot be skipped by an assumption. It also closes two gaps the original four assertions left:
+
+- a `null` receiver must answer `false` (the extension's receiver is `Throwable?`, and main calls it with `.cause`-style values);
+- both sides of the **bounded** walk are asserted — `UnknownHostException` wrapped 3× is detected, wrapped 5× is not — because the bound (`depth < 4`)
+  is what stops a long or cyclic OkHttp cause chain from looping forever. Before this, a mutation removing the bound would have passed every test.
+
+The network-dependent test keeps the deterministic loopback refusal case *before* its `assumeTrue`, so a wildcard-DNS host still verifies that a refused
+connect stays `tlsClass = true`.
+
+**Test count: 32 → 33** in the five SLICE-I04-4 files (`TgSessionOutcomeTest` 6, `TgRouteHealthIsolationTest` 7, `TgH2ValidationTest` 7,
+`TgNetworkGenerationTrackerTest` 7, `TgDialBudgetTest` 6). §D's tally of tests added by this review is corrected to six (27 → 33).
+
+**Still outstanding, unchanged in substance.** `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` must be re-run at the commit carrying
+this fix; only then does any behaviour of §F/§G have evidence. The mutation check (new tests RED against `868620b`) is still owed, and it is now better
+defined: `dnsFailureClassifierIsPureBoundedAndRejectsTlsErrors` must fail if the cause-chain bound is removed, and
+`wsFailureDescriptionNamesExceptionClassWhenMessageIsNull` must fail if `describeWsFailure` reverts to printing `failure.message`.
 
 ## J. Index
 
@@ -308,4 +360,5 @@ describes `assembleDebug` alone. The standing requirement is unchanged: run
 - Prior adversarial idea review (P0.1…P2.12 and the nine user ideas): `notes/adversary-review-tg-transport-ideas-2026-12-01.md`.
 - Build/source provenance: `§I.6`, `.github/scripts/run_usb_dogfood.ps1` (hardened here), `.github/scripts/publish_android_test_logs.py:224-311` (the repository standard).
 - Device selection, the `emulator-5554` failure and the first compile evidence: `§I.7`.
+- First execution of the full gate on the host, its compile failure and both fixes: `§I.8`, `run-logs/20261202T113647Z-8a4ed4d8e764` (`91124c7`).
 - Upstream parity references: `Flowseal/tg-ws-proxy` v1.12.0 `proxy/cf_h2.py:26-42`, `:352-361`, `:484-490`, `:734-772`, `:794-801`; `proxy/utils.py:25-27`, `:64-69`; `proxy/default_config.py:17`; `proxy/pool.py` (`PER_DC_LIMIT=1`, `FAILURE_COOLDOWN=60`).
