@@ -33,11 +33,35 @@ class TgTransportResources(
     val httpClient: OkHttpClient = OkHttpClient.Builder()
         .protocols(listOf(okhttp3.Protocol.HTTP_2, okhttp3.Protocol.HTTP_1_1))
         .dns(TelegramWsDns())
+        .dispatcher(
+            okhttp3.Dispatcher().apply {
+                // Upstream MAX_LANE_REQUESTS=64 (cf_h2.py:28). Per-host gate does not throttle
+                // WebSocket calls (Dispatcher.kt:120-122), whereas global maxRequests counts
+                // every live WebSocket (RealWebSocket.kt:194 loopReader() holds the AsyncCall
+                // slot for its whole lifetime). 64/128 prevents semaphore-vs-dispatcher deadlock.
+                maxRequestsPerHost = 64
+                maxRequests = 128
+            },
+        )
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .pingInterval(25, TimeUnit.SECONDS)
         .build(),
 ) : java.io.Closeable {
+    /**
+     * Derived HTTP/H2 client sharing the same Dispatcher and ConnectionPool (OkHttpClient.kt:502-503),
+     * with bounded timeouts matching upstream REQUEST_TIMEOUT=65s / SETUP_TIMEOUT=8s and redirects
+     * disabled so 301 never rewrites MTProto POST into bodyless GET (CT-I04-4.2a / P0.1 / P0.5).
+     */
+    val h2HttpClient: OkHttpClient = httpClient.newBuilder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(65, TimeUnit.SECONDS)
+        .callTimeout(65, TimeUnit.SECONDS)
+        .pingInterval(0, TimeUnit.MILLISECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
     override fun close() {
         httpClient.dispatcher.cancelAll()
         httpClient.connectionPool.evictAll()

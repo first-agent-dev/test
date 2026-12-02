@@ -132,7 +132,7 @@ class TgRelayService : Service() {
             val stats = TgStats()
             val balancer = TgDomainBalancer(effectiveDomains)
             val wsTransport = TgWsTransport(resources.httpClient)
-            val h2Transport = TgH2MediaTransport(resources.httpClient, stats = stats)
+            val h2Transport = TgH2MediaTransport(resources.h2HttpClient, stats = stats)
             val tcpTransport = TgDirectTcpTransport()
             val chain = TgTransportChain(
                 h2MediaConnector = h2Transport,

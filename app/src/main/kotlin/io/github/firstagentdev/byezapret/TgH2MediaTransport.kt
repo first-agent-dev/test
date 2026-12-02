@@ -1,34 +1,60 @@
 package io.github.firstagentdev.byezapret
 
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 /**
- * OkHttp 4.12.0 multiplexed HTTP/2 (with HTTP/1.1 fallback) POST `/api` media transport
- * matching Flowseal/tg-ws-proxy `cf_h2.py` (ARCH-TG-3 / CT-I04-2.2).
- *
- * Safeguards:
- * - True multiplexed async `enqueue()` with bounded concurrency (MAX_IN_FLIGHT_PER_CHANNEL = 8).
- * - Cached preflight per (dc, domain) to eliminate extra HEAD RTT on every media socket.
- * - Deterministic cancellation of all in-flight OkHttp Calls on close().
+ * Typed HTTP/H2 `/api` outcome (CT-I04-4.2d / P1.8 / P2.6):
+ * separates answered HTTP statuses from TLS/route transport failures.
+ */
+sealed interface TgApiReply {
+    data class Ok(
+        val body: ByteArray,
+        val protocol: Protocol,
+        val contentType: String?,
+    ) : TgApiReply
+
+    data class HttpStatus(
+        val code: Int,
+        val contentType: String?,
+    ) : TgApiReply
+
+    data class TransportFailure(
+        val cause: IOException,
+        val tlsClass: Boolean,
+    ) : TgApiReply
+}
+
+/**
+ * OkHttp 4.12.0 multiplexed HTTP/2 (with HTTP/1.1 plain-HTTP fallback preserved for Wi-Fi networks
+ * blocking outbound 443) POST `/api` media transport (ARCH-TG-3 / CT-I04-2.2 / CT-I04-4.2).
  */
 class TgH2MediaTransport(
     private val client: OkHttpClient,
     private val stats: TgStats? = null,
+    private val slotAcquireTimeoutMs: Long = DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS,
+    private val onRouteFailure: ((dcIdx: Int, domain: String) -> Unit)? = null,
 ) : TgUpstreamConnector {
+    private data class VerifiedEndpoint(val url: String, val secure: Boolean)
+
     private val prefersTls = AtomicBoolean(true)
-    private val verifiedApiUrls = ConcurrentHashMap<String, String>()
+    private val verifiedApiUrls = ConcurrentHashMap<String, VerifiedEndpoint>()
 
     override fun connect(dcIdx: Int, domain: String?): TgUpstreamConnection {
         if (domain.isNullOrBlank()) {
@@ -38,10 +64,29 @@ class TgH2MediaTransport(
         val normalizedDomain = domain.trim().lowercase()
         val cacheKey = "$absDc:$normalizedDomain"
 
-        val activeUrl = verifiedApiUrls[cacheKey] ?: resolveAndPreflight(absDc, normalizedDomain).also {
+        val endpoint = verifiedApiUrls[cacheKey] ?: resolveAndPreflight(absDc, normalizedDomain).also {
             verifiedApiUrls[cacheKey] = it
         }
+        return openChannel(
+            absDc = absDc,
+            dcIdx = dcIdx,
+            normalizedDomain = normalizedDomain,
+            cacheKey = cacheKey,
+            activeUrl = endpoint.url,
+        )
+    }
 
+    /**
+     * Direct-URL channel opener used by JVM loopback validation tests (TEST-I04-4.2) and
+     * internal connect() after preflight resolution.
+     */
+    internal fun openChannel(
+        absDc: Int,
+        dcIdx: Int,
+        normalizedDomain: String,
+        cacheKey: String,
+        activeUrl: String,
+    ): TgUpstreamConnection {
         val incoming = LinkedBlockingQueue<ByteArray>(MAX_QUEUE_REPLIES)
         val inFlightSlots = Semaphore(MAX_IN_FLIGHT_PER_CHANNEL)
         val inFlightCalls = ConcurrentHashMap.newKeySet<Call>()
@@ -55,11 +100,15 @@ class TgH2MediaTransport(
 
             override fun send(data: ByteArray) {
                 if (closed.get()) throw IOException("H2 media channel closed")
-                try {
-                    inFlightSlots.acquire()
+                val acquired = try {
+                    inFlightSlots.tryAcquire(slotAcquireTimeoutMs, TimeUnit.MILLISECONDS)
                 } catch (_: InterruptedException) {
                     Thread.currentThread().interrupt()
                     throw IOException("Interrupted waiting for H2 media slot")
+                }
+                if (!acquired) {
+                    stats?.increment("h2_slot_timeouts")
+                    throw IOException("H2 media slot timeout")
                 }
                 if (closed.get()) {
                     inFlightSlots.release()
@@ -80,6 +129,7 @@ class TgH2MediaTransport(
                             inFlightSlots.release()
                             if (!closed.get()) {
                                 verifiedApiUrls.remove(cacheKey)
+                                onRouteFailure?.invoke(dcIdx, normalizedDomain)
                                 streamError.compareAndSet(null, e)
                                 close()
                             }
@@ -89,25 +139,20 @@ class TgH2MediaTransport(
                             inFlightCalls.remove(call)
                             try {
                                 response.use { res ->
-                                    if (!res.isSuccessful) {
-                                        if (!closed.get()) {
-                                            verifiedApiUrls.remove(cacheKey)
-                                            streamError.compareAndSet(null, IOException("CF /api HTTP ${res.code}"))
-                                            close()
-                                        }
-                                        return
-                                    }
-                                    val bodyBytes = res.body?.bytes() ?: ByteArray(0)
-                                    if (bodyBytes.isNotEmpty() && !closed.get()) {
-                                        if (!incoming.offer(bodyBytes)) {
-                                            stats?.increment("h2_reply_queue_overflows")
-                                            streamError.compareAndSet(null, IOException("H2 media reply queue overflow"))
-                                            close()
-                                        }
-                                    }
+                                    handlePostResponse(
+                                        res = res,
+                                        dcIdx = dcIdx,
+                                        normalizedDomain = normalizedDomain,
+                                        cacheKey = cacheKey,
+                                        incoming = incoming,
+                                        closed = closed,
+                                        streamError = streamError,
+                                        closeChannel = { close() },
+                                    )
                                 }
                             } catch (ioe: IOException) {
                                 if (!closed.get()) {
+                                    verifiedApiUrls.remove(cacheKey)
                                     streamError.compareAndSet(null, ioe)
                                     close()
                                 }
@@ -148,41 +193,198 @@ class TgH2MediaTransport(
         }
     }
 
-    @Throws(IOException::class)
-    private fun resolveAndPreflight(absDc: Int, normalizedDomain: String): String {
-        val firstSecure = prefersTls.get()
-        return try {
-            val url = buildApiUrl(absDc, normalizedDomain, firstSecure)
-            preflight(url)
-            url
-        } catch (_: IOException) {
-            val secondSecure = !firstSecure
-            val url = buildApiUrl(absDc, normalizedDomain, secondSecure)
-            preflight(url)
-            prefersTls.set(secondSecure)
-            url
+    private fun handlePostResponse(
+        res: Response,
+        dcIdx: Int,
+        normalizedDomain: String,
+        cacheKey: String,
+        incoming: LinkedBlockingQueue<ByteArray>,
+        closed: AtomicBoolean,
+        streamError: AtomicReference<Throwable?>,
+        closeChannel: () -> Unit,
+    ) {
+        val code = res.code
+        if (code in NATIVE_ERROR_HTTP_CODES) {
+            // CT-I04-4.2e: surface native negative 4-byte MTProto error to Telegram; no domain cooldown.
+            stats?.increment("h2_native_http_$code")
+            val nativeErr = encodeNegativeMtprotoError(-code)
+            if (!closed.get() && !incoming.offer(nativeErr)) {
+                stats?.increment("h2_reply_queue_overflows")
+                streamError.compareAndSet(null, IOException("H2 media reply queue overflow"))
+                closeChannel()
+            }
+            return
+        }
+
+        if (code in 300..399) {
+            // CT-I04-4.2e: 3xx is terminal with redirects disabled; invalidate cache and fail channel.
+            stats?.increment("h2_redirect_rejected")
+            if (!closed.get()) {
+                verifiedApiUrls.remove(cacheKey)
+                streamError.compareAndSet(null, IOException("CF /api unexpected redirect HTTP $code"))
+                closeChannel()
+            }
+            return
+        }
+
+        if (!res.isSuccessful) {
+            if (!closed.get()) {
+                verifiedApiUrls.remove(cacheKey)
+                onRouteFailure?.invoke(dcIdx, normalizedDomain)
+                streamError.compareAndSet(null, IOException("CF /api HTTP $code"))
+                closeChannel()
+            }
+            return
+        }
+
+        // CT-I04-4.2f: count HTTP/1.1 downgrades without rejecting the device-proven http:// path.
+        if (res.protocol != Protocol.HTTP_2) {
+            stats?.increment("h2_downgraded_replies")
+        }
+
+        val contentType = res.header("Content-Type")?.lowercase()
+        if (contentType != null && contentType.contains("text/html")) {
+            stats?.increment("h2_html_rejected")
+            if (!closed.get()) {
+                verifiedApiUrls.remove(cacheKey)
+                onRouteFailure?.invoke(dcIdx, normalizedDomain)
+                streamError.compareAndSet(null, IOException("CF /api returned HTML instead of MTProto"))
+                closeChannel()
+            }
+            return
+        }
+
+        val declaredLength = res.body?.contentLength() ?: -1L
+        if (declaredLength > MAX_PACKET_BYTES) {
+            stats?.increment("h2_oversize_rejected")
+            if (!closed.get()) {
+                streamError.compareAndSet(null, IOException("CF /api Content-Length exceeds $MAX_PACKET_BYTES: $declaredLength"))
+                closeChannel()
+            }
+            return
+        }
+
+        val bodyBytes = readBoundedBody(res)
+        if (bodyBytes.isEmpty()) return
+
+        if (bodyBytes.size % 4 != 0) {
+            stats?.increment("h2_misaligned_rejected")
+            if (!closed.get()) {
+                streamError.compareAndSet(null, IOException("CF /api misaligned MTProto reply: ${bodyBytes.size}"))
+                closeChannel()
+            }
+            return
+        }
+
+        if (bodyBytes.size == 4) {
+            val mtprotoCode = ByteBuffer.wrap(bodyBytes).order(ByteOrder.LITTLE_ENDIAN).int
+            if (mtprotoCode < 0) {
+                stats?.increment("h2_mtproto_transport_error")
+                if (!closed.get()) {
+                    streamError.compareAndSet(null, IOException("MTProto transport error $mtprotoCode"))
+                    closeChannel()
+                }
+                return
+            }
+        }
+
+        if (!closed.get()) {
+            if (!incoming.offer(bodyBytes)) {
+                stats?.increment("h2_reply_queue_overflows")
+                streamError.compareAndSet(null, IOException("H2 media reply queue overflow"))
+                closeChannel()
+            }
         }
     }
 
     @Throws(IOException::class)
-    private fun preflight(url: String) {
+    private fun readBoundedBody(res: Response): ByteArray {
+        val body = res.body ?: return ByteArray(0)
+        val input = body.byteStream()
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val n = input.read(buf)
+            if (n <= 0) break
+            total += n
+            if (total > MAX_PACKET_BYTES) {
+                stats?.increment("h2_oversize_rejected")
+                throw IOException("CF /api body exceeded $MAX_PACKET_BYTES bytes")
+            }
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
+    @Throws(IOException::class)
+    private fun resolveAndPreflight(absDc: Int, normalizedDomain: String): VerifiedEndpoint {
+        val firstSecure = prefersTls.get()
+        val firstUrl = buildApiUrl(absDc, normalizedDomain, firstSecure)
+        val firstReply = preflightReply(firstUrl)
+        if (isPreflightAccepted(firstReply)) {
+            return VerifiedEndpoint(firstUrl, firstSecure)
+        }
+
+        // Try opposite scheme once on TLS/route failure or 3xx scheme mismatch.
+        val secondSecure = !firstSecure
+        val secondUrl = buildApiUrl(absDc, normalizedDomain, secondSecure)
+        val secondReply = preflightReply(secondUrl)
+        if (isPreflightAccepted(secondReply)) {
+            if (firstReply is TgApiReply.TransportFailure && firstReply.tlsClass) {
+                prefersTls.set(secondSecure)
+            }
+            return VerifiedEndpoint(secondUrl, secondSecure)
+        }
+        val err = when (secondReply) {
+            is TgApiReply.HttpStatus -> "CF /api preflight HTTP ${secondReply.code}"
+            is TgApiReply.TransportFailure -> secondReply.cause.message ?: "CF /api preflight failed"
+            is TgApiReply.Ok -> "CF /api preflight unexpected"
+        }
+        throw IOException(err)
+    }
+
+    internal fun preflightReply(url: String): TgApiReply {
         val probe = Request.Builder()
             .url(url)
             .head()
             .build()
-        client.newCall(probe).execute().use { response ->
-            val ok = response.isSuccessful || response.code == 405 || response.code == 501
-            if (!ok) {
-                throw IOException("CF /api preflight HTTP ${response.code}")
-            }
+        return try {
+            client.newBuilder()
+                .callTimeout(PREFLIGHT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .readTimeout(PREFLIGHT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .build()
+                .newCall(probe)
+                .execute()
+                .use { response ->
+                    TgApiReply.HttpStatus(
+                        code = response.code,
+                        contentType = response.header("Content-Type"),
+                    )
+                }
+        } catch (ioe: IOException) {
+            TgApiReply.TransportFailure(cause = ioe, tlsClass = true)
         }
     }
 
     companion object {
         private val OCTET_STREAM = "application/octet-stream".toMediaType()
-        private const val MAX_IN_FLIGHT_PER_CHANNEL = 8
-        private const val MAX_QUEUE_REPLIES = 64
+        private val NATIVE_ERROR_HTTP_CODES = setOf(403, 404, 429, 444)
+        const val MAX_IN_FLIGHT_PER_CHANNEL = 8
+        const val MAX_QUEUE_REPLIES = 64
+        const val MAX_PACKET_BYTES = 4 * 1024 * 1024
+        const val DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS = 8_000L
+        const val PREFLIGHT_TIMEOUT_MS = 8_000L
         private val EOF_MARKER = ByteArray(0)
+
+        fun isPreflightAccepted(reply: TgApiReply): Boolean = when (reply) {
+            is TgApiReply.Ok -> true
+            is TgApiReply.HttpStatus -> reply.code in 200..299 || reply.code == 405 || reply.code == 501
+            is TgApiReply.TransportFailure -> false
+        }
+
+        fun encodeNegativeMtprotoError(negativeCode: Int): ByteArray =
+            ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(negativeCode).array()
 
         fun buildApiUrl(absDc: Int, domain: String, secure: Boolean = true): String {
             val scheme = if (secure) "https" else "http"
