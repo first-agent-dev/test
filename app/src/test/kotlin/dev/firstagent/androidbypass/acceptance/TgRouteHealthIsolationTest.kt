@@ -3,6 +3,7 @@ package dev.firstagent.androidbypass.acceptance
 import io.github.firstagentdev.byezapret.MtprotoObf2
 import io.github.firstagentdev.byezapret.MtprotoPacketFramer
 import io.github.firstagentdev.byezapret.MtprotoProtocolTag
+import io.github.firstagentdev.byezapret.TgApiReply
 import io.github.firstagentdev.byezapret.TgConnectResult
 import io.github.firstagentdev.byezapret.TgDomainBalancer
 import io.github.firstagentdev.byezapret.TgH2MediaTransport
@@ -13,6 +14,7 @@ import io.github.firstagentdev.byezapret.TgSessionCloseCause
 import io.github.firstagentdev.byezapret.TgStats
 import io.github.firstagentdev.byezapret.TgTransportChain
 import io.github.firstagentdev.byezapret.TgTransportKind
+import io.github.firstagentdev.byezapret.TgTransportResources
 import io.github.firstagentdev.byezapret.TgUpstreamConnection
 import io.github.firstagentdev.byezapret.TgUpstreamConnector
 import io.github.firstagentdev.byezapret.TgWsTransport
@@ -20,12 +22,16 @@ import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.UnknownHostException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.net.ssl.SSLHandshakeException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
@@ -113,7 +119,7 @@ class TgRouteHealthIsolationTest {
     }
 
     @Test
-    fun establishedH2ChannelFailureMidTransferAttemptsCfWsFallthroughOnce() {
+    fun establishedH2ChannelFailureMidTransferReportsErrorWithoutThrowawayCfWsProbe() {
         val executor = Executors.newCachedThreadPool()
         val server = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
         val cfWsAttempts = AtomicInteger(0)
@@ -176,11 +182,55 @@ class TgRouteHealthIsolationTest {
             clientFuture.get(5, TimeUnit.SECONDS)
 
             assertEquals(TgSessionCloseCause.UPSTREAM_ERROR, summary.closedBy)
-            assertEquals("Expected exactly 1 CF_WS fallthrough attempt", 1, cfWsAttempts.get())
-            assertEquals(1L, stats.snapshot()["h2_cfws_fallthrough_attempts"])
+            assertNotNull("Mid-transfer H2 failure must report a cause", summary.error)
+            // CT-I04-4.3d as revised: no throwaway CF_WS probe. Recovery is per session, because
+            // the failed (dc, domain) is cooled in h2Health by the transport's onRouteFailure, so
+            // the next connect() for this dc skips H2 and reaches CF_WS (asserted in
+            // TgH2ValidationTest.http429SurfacesNativeErrorWithoutCoolingWhile520CoolsRoute).
+            assertEquals("No CF_WS dial may be burned on a probe", 0, cfWsAttempts.get())
+            assertEquals(1L, stats.snapshot()["h2_media_failed_recovery_deferred_to_next_session"])
         } finally {
             server.close()
             executor.shutdownNow()
+        }
+    }
+
+
+    @Test
+    fun dnsResolutionFailureIsNotTlsClassAndDoesNotFlipSchemePreference() {
+        val resources = TgTransportResources()
+        val preference = TgSchemePreference()
+        try {
+            val transport = TgH2MediaTransport(
+                client = resources.h2HttpClient,
+                schemePreference = preference,
+            )
+
+            // Deterministic route-class case: a refused TCP connect must stay tlsClass = true,
+            // because switching to the other scheme is exactly how it can be repaired.
+            val closedPort = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+            val refused = transport.preflightReply("http://127.0.0.1:$closedPort/api")
+            assertTrue("Expected a transport failure", refused is TgApiReply.TransportFailure)
+            assertTrue("A refused connect is route-class", (refused as TgApiReply.TransportFailure).tlsClass)
+
+            // DNS case: name resolution cannot be repaired by switching scheme (CT-I04-4.3c).
+            val unresolvable = transport.preflightReply("https://byezapret-unresolvable.invalid/api")
+            assumeTrue(
+                "Resolver answered for .invalid; the DNS case is not testable on this host",
+                unresolvable is TgApiReply.TransportFailure && unresolvable.cause.isDnsResolutionFailure(),
+            )
+            val dnsFailure = unresolvable as TgApiReply.TransportFailure
+            assertFalse("Switching scheme cannot repair name resolution", dnsFailure.tlsClass)
+            preference.onTransportFailure(failedSecure = true, tlsClass = dnsFailure.tlsClass)
+            assertTrue("Scheme preference must stay on TLS", preference.prefersTls())
+
+            // The classifier itself: bounded cause-chain walk, no false positives.
+            assertTrue(UnknownHostException("nx").isDnsResolutionFailure())
+            assertTrue(IOException("wrapped", UnknownHostException("nx")).isDnsResolutionFailure())
+            assertFalse(SSLHandshakeException("handshake").isDnsResolutionFailure())
+            assertFalse(IOException("plain").isDnsResolutionFailure())
+        } finally {
+            resources.close()
         }
     }
 }

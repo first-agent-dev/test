@@ -157,6 +157,11 @@ class TgH2MediaTransport(
                             } catch (ioe: IOException) {
                                 if (!closed.get()) {
                                     verifiedApiUrls.remove(cacheKey)
+                                    // Reading the body is the common mid-transfer failure (reset,
+                                    // stall, partial frame). Upstream cools the domain on OSError
+                                    // (cf_h2.py:799-801); without this the next session would
+                                    // retry the very route that just failed mid-download.
+                                    onRouteFailure?.invoke(dcIdx, normalizedDomain)
                                     streamError.compareAndSet(null, ioe)
                                     close()
                                 }
@@ -262,6 +267,10 @@ class TgH2MediaTransport(
         if (declaredLength > MAX_PACKET_BYTES) {
             stats?.increment("h2_oversize_rejected")
             if (!closed.get()) {
+                verifiedApiUrls.remove(cacheKey)
+                // Upstream cools the domain on BufferError (cf_h2.py:747-748 + :799-801): an edge
+                // that declares an oversized body is not speaking MTProto.
+                onRouteFailure?.invoke(dcIdx, normalizedDomain)
                 streamError.compareAndSet(null, IOException("CF /api Content-Length exceeds $MAX_PACKET_BYTES: $declaredLength"))
                 closeChannel()
             }
@@ -274,6 +283,9 @@ class TgH2MediaTransport(
         if (bodyBytes.size % 4 != 0) {
             stats?.increment("h2_misaligned_rejected")
             if (!closed.get()) {
+                verifiedApiUrls.remove(cacheKey)
+                // Upstream cools the domain on this ValueError (cf_h2.py:767-768 + :799-801).
+                onRouteFailure?.invoke(dcIdx, normalizedDomain)
                 streamError.compareAndSet(null, IOException("CF /api misaligned MTProto reply: ${bodyBytes.size}"))
                 closeChannel()
             }
@@ -375,7 +387,9 @@ class TgH2MediaTransport(
                     )
                 }
         } catch (ioe: IOException) {
-            TgApiReply.TransportFailure(cause = ioe, tlsClass = true)
+            // CT-I04-4.3c: only a TLS/route-class failure may flip the shared scheme preference.
+            // A DNS failure cannot be fixed by switching scheme (see isDnsResolutionFailure).
+            TgApiReply.TransportFailure(cause = ioe, tlsClass = !ioe.isDnsResolutionFailure())
         }
     }
 

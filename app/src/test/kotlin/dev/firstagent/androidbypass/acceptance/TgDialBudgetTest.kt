@@ -70,6 +70,7 @@ class TgDialBudgetTest {
         assertTrue(result is TgConnectResult.Failed)
         assertEquals(2, dials.get())
         assertTrue((result as TgConnectResult.Failed).reason.contains(TgTransportChain.CANCELLED_REASON))
+        assertTrue("Cancellation must be typed, not string-matched", (result as TgConnectResult.Failed).cancelled)
     }
 
     @Test

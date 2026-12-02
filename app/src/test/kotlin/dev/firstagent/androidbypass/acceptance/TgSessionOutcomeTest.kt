@@ -9,6 +9,7 @@ import io.github.firstagentdev.byezapret.TgRelayConfigCodec
 import io.github.firstagentdev.byezapret.TgRelaySession
 import io.github.firstagentdev.byezapret.TgSessionCloseCause
 import io.github.firstagentdev.byezapret.TgSessionSummary
+import io.github.firstagentdev.byezapret.TgSessionTermination
 import io.github.firstagentdev.byezapret.TgStats
 import io.github.firstagentdev.byezapret.TgTransportChain
 import io.github.firstagentdev.byezapret.TgTransportKind
@@ -292,5 +293,34 @@ class TgSessionOutcomeTest {
             server.close()
             exec.shutdownNow()
         }
+    }
+
+
+    @Test
+    fun terminationKeepsErrorWhenPumpsRaceAndNeverDowngradesAnErrorCause() {
+        // The two pumps race. A clean EOF recorded first must not swallow a real failure
+        // recorded moments later: that coupling produced "close=CLIENT_EOF, error=null".
+        val raced = TgSessionTermination()
+        raced.record(TgSessionCloseCause.CLIENT_EOF)
+        raced.record(TgSessionCloseCause.UPSTREAM_ERROR, "u2c: CF /api HTTP 520")
+        assertEquals(TgSessionCloseCause.UPSTREAM_ERROR, raced.cause())
+        assertEquals("u2c: CF /api HTTP 520", raced.error())
+
+        // An EOF-class cause arriving later must not downgrade an error cause.
+        val errorFirst = TgSessionTermination()
+        errorFirst.record(TgSessionCloseCause.LOCAL_ERROR, "c2u: send failed")
+        errorFirst.record(TgSessionCloseCause.UPSTREAM_EOF)
+        assertEquals(TgSessionCloseCause.LOCAL_ERROR, errorFirst.cause())
+        assertEquals("c2u: send failed", errorFirst.error())
+
+        // The first error text wins, so the earliest real cause is what gets reported.
+        val twice = TgSessionTermination()
+        twice.record(TgSessionCloseCause.UPSTREAM_ERROR, "first")
+        twice.record(TgSessionCloseCause.LOCAL_ERROR, "second")
+        assertEquals(TgSessionCloseCause.UPSTREAM_ERROR, twice.cause())
+        assertEquals("first", twice.error())
+
+        // Nothing recorded still yields a defined cause.
+        assertEquals(TgSessionCloseCause.CLIENT_EOF, TgSessionTermination().cause())
     }
 }

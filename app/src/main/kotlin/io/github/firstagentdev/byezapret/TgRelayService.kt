@@ -214,7 +214,16 @@ class TgRelayService : Service() {
                 Log.e(TAG, "TG accept loop error: $safeMsg")
             } finally {
                 unregisterNetworkResetCallback()
-                Log.i(TAG, "TG stats summary: ${stats.formatSummary()}")
+                // Defence in depth for INV3: TgStats keys are enum/metric identifiers only, but
+                // increment(name) is public, so the summary is censored like every other emission.
+                Log.i(
+                    TAG,
+                    "TG stats summary: " + TgLogCensor.censor(
+                        stats.formatSummary(),
+                        secrets = listOf(config.secretHex),
+                        sensitiveDomains = effectiveDomains,
+                    ),
+                )
                 isActive = false
                 startingOrRunning.set(false)
                 try {

@@ -44,6 +44,11 @@ sealed interface TgConnectResult {
     data class Failed(
         val reason: String,
         val attempts: List<TgTransportAttempt>,
+        /**
+         * True when the chain stopped because the local client went away (CT-I04-4.4a / P0.3).
+         * Typed so callers never have to pattern-match the human-readable [reason].
+         */
+        val cancelled: Boolean = false,
     ) : TgConnectResult
 }
 
@@ -74,34 +79,6 @@ class TgTransportChain(
         directWsBlockedUntil.clear()
     }
 
-    /**
-     * Single CF_WS fallthrough attempt used by TgRelaySession when an established H2_MEDIA
-     * channel fails mid-transfer (CT-I04-4.3d / P0.7).
-     */
-    fun connectCfWsFallthrough(dcIdx: Int): TgConnectResult {
-        val attempts = mutableListOf<TgTransportAttempt>()
-        if (cfWsConnector != null && !cfBalancer.isEmpty()) {
-            val cfDomain = cfBalancer.nextAvailable()
-            if (cfDomain != null) {
-                val conn = tryAttempt(TgTransportKind.CF_WS, attempts) {
-                    cfWsConnector.connect(dcIdx, cfDomain)
-                }
-                if (conn != null) {
-                    cfBalancer.markSuccess(cfDomain)
-                    return TgConnectResult.Connected(conn, attempts)
-                } else {
-                    cfBalancer.markFailure(cfDomain)
-                }
-            }
-        }
-        val summary = if (attempts.isEmpty()) {
-            "CF_WS fallthrough unavailable"
-        } else {
-            attempts.joinToString(" | ") { "${it.kind}: ${it.error ?: "failed"}" }
-        }
-        return TgConnectResult.Failed(reason = summary, attempts = attempts)
-    }
-
     private fun nextH2Domain(dcIdx: Int): String? {
         val domains = cfBalancer.allDomains()
         if (domains.isEmpty()) return null
@@ -124,7 +101,7 @@ class TgTransportChain(
         val attempts = mutableListOf<TgTransportAttempt>()
 
         if (isCancelled()) {
-            return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts)
+            return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
         }
 
         val now = clockMs()
@@ -146,7 +123,7 @@ class TgTransportChain(
             val maxH2Tries = allCount.coerceIn(1, MAX_H2_ATTEMPTS)
             repeat(maxH2Tries) {
                 if (isCancelled()) {
-                    return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts)
+                    return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
                 }
                 val h2Domain = nextH2Domain(dcIdx) ?: return@repeat
                 val conn = tryAttempt(TgTransportKind.H2_MEDIA, attempts) {
@@ -168,7 +145,7 @@ class TgTransportChain(
             val maxCfTries = cfBalancer.snapshotAvailableCount().coerceIn(1, MAX_CF_WS_ATTEMPTS)
             repeat(maxCfTries) {
                 if (isCancelled()) {
-                    return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts)
+                    return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
                 }
                 val cfDomain = cfBalancer.nextAvailable() ?: return@repeat
                 val conn = tryAttempt(TgTransportKind.CF_WS, attempts) {
@@ -185,7 +162,7 @@ class TgTransportChain(
 
         if (directTcpConnector != null) {
             if (isCancelled()) {
-                return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts)
+                return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
             }
             val tcpKey = kotlin.math.abs(dcIdx)
             val tcpNow = clockMs()

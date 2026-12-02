@@ -223,8 +223,9 @@ class TgWsTransport(
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                     if (openError.compareAndSet(null, t)) {
-                        // response == null means edge never answered (TLS/route-class failure).
-                        openErrorTlsClass.set(response == null)
+                        // response == null means the edge never answered (TLS/route-class failure).
+                        // A DNS failure is excluded: switching scheme cannot repair name resolution.
+                        openErrorTlsClass.set(response == null && !t.isDnsResolutionFailure())
                         openErrorCode.set(response?.code)
                     }
                     streamError.compareAndSet(null, t)

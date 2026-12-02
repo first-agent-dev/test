@@ -83,7 +83,13 @@ enum class TgSessionCloseCause {
     UPSTREAM_ERROR,
     LOCAL_ERROR,
     HANDSHAKE_REJECTED,
-    CANCELLED,
+    CANCELLED;
+
+    /**
+     * EOF-class causes are clean endings and carry no error; every other cause must report one
+     * (CT-I04-4.1a). Used to let a late error outrank an EOF already recorded by the other pump.
+     */
+    fun isEofClass(): Boolean = this == CLIENT_EOF || this == UPSTREAM_EOF
 }
 
 data class TgSessionSummary(
@@ -95,6 +101,35 @@ data class TgSessionSummary(
     val closedBy: TgSessionCloseCause = if (error == null) TgSessionCloseCause.CLIENT_EOF else TgSessionCloseCause.UPSTREAM_ERROR,
     val setupMs: Long = 0L,
 )
+
+/**
+ * Records how a relay session ended (CT-I04-4.1a).
+ *
+ * The upstream->client and client->upstream pumps race, so cause and error are stored
+ * independently: a genuine failure must not be discarded just because the other pump already
+ * noted a clean EOF. Coupling them into a single compare-and-set reproduced exactly the
+ * P1.1/P1.6 symptom this slice removes - a session logged as `close=CLIENT_EOF, error=null`
+ * after a real upstream error. Rules: the first cause wins unless a later cause carries an
+ * error and the recorded one is EOF-class; the first error text wins.
+ */
+internal class TgSessionTermination {
+    private val cause = java.util.concurrent.atomic.AtomicReference<TgSessionCloseCause?>(null)
+    private val error = java.util.concurrent.atomic.AtomicReference<String?>(null)
+
+    fun record(newCause: TgSessionCloseCause, newError: String? = null) {
+        cause.compareAndSet(null, newCause)
+        if (newError != null) {
+            error.compareAndSet(null, newError)
+            cause.getAndUpdate { current ->
+                if (current != null && current.isEofClass() && !newCause.isEofClass()) newCause else current
+            }
+        }
+    }
+
+    fun cause(): TgSessionCloseCause = cause.get() ?: TgSessionCloseCause.CLIENT_EOF
+
+    fun error(): String? = error.get()
+}
 
 /**
  * Pure-Kotlin per-connection MTProto obf2 <-> upstream bidirectional relay session (CT-I04-2.3).
@@ -180,7 +215,7 @@ class TgRelaySession(
             )
             setupMs = (System.nanoTime() - setupStartNs) / 1_000_000L
             if (connectResult is TgConnectResult.Failed) {
-                val cause = if (connectResult.reason.startsWith("cancelled:")) {
+                val cause = if (connectResult.cancelled) {
                     TgSessionCloseCause.CANCELLED
                 } else {
                     TgSessionCloseCause.UPSTREAM_ERROR
@@ -201,14 +236,10 @@ class TgRelaySession(
             transportKind = upstream.kind
 
             val tornDown = AtomicBoolean(false)
-            val closeCause = java.util.concurrent.atomic.AtomicReference<TgSessionCloseCause?>(null)
-            val sessionError = java.util.concurrent.atomic.AtomicReference<String?>(null)
+            val termination = TgSessionTermination()
 
-            fun recordTermination(cause: TgSessionCloseCause, err: String? = null) {
-                if (closeCause.compareAndSet(null, cause) && err != null) {
-                    sessionError.compareAndSet(null, err)
-                }
-            }
+            fun recordTermination(cause: TgSessionCloseCause, err: String? = null) =
+                termination.record(cause, err)
 
             fun tearDownBoth() {
                 if (tornDown.compareAndSet(false, true)) {
@@ -310,20 +341,20 @@ class TgRelaySession(
                 } catch (_: Exception) {
                 }
 
-                val finalCause = closeCause.get() ?: TgSessionCloseCause.CLIENT_EOF
+                val finalCause = termination.cause()
                 if (finalCause == TgSessionCloseCause.UPSTREAM_ERROR) {
-                    // CT-I04-4.3d / P0.7: attempt CF_WS once for the same dcIdx before failing the session.
-                    stats?.increment("h2_cfws_fallthrough_attempts")
-                    val fallthrough = transportChain.connectCfWsFallthrough(obf2.dcIdx)
-                    if (fallthrough is TgConnectResult.Connected) {
-                        stats?.increment("h2_cfws_fallthrough_connected")
-                        try {
-                            fallthrough.connection.close()
-                        } catch (_: IOException) {
-                        }
-                    }
+                    // CT-I04-4.3d / P0.7 as revised by the code review: a genuine in-session
+                    // H2_MEDIA -> CF_WS switch needs a framing change (unframed POST /api vs raw
+                    // obf2 stream plus a fresh buildPlainUpstreamInit) and replay of un-acked
+                    // requests - upstream's REPLAY_* engine, deferred as P2.10. Recovery is
+                    // therefore per session: the failed (dc, domain) is already cooled in h2Health
+                    // by onRouteFailure, so Telegram's reconnect lands on CF_WS. Dialling CF_WS
+                    // here only to close it burned a real TLS+WS handshake per failed media
+                    // session and let a throwaway probe rewrite cfBalancer health (the P0.8 class
+                    // of pollution). Product decision tracked as Q39 in open-questions.md.
+                    stats?.increment("h2_media_failed_recovery_deferred_to_next_session")
                 }
-                val finalErr = sessionError.get()?.let { censorError(it) }
+                val finalErr = termination.error()?.let { censorError(it) }
                     ?: if (finalCause != TgSessionCloseCause.CLIENT_EOF && finalCause != TgSessionCloseCause.UPSTREAM_EOF) {
                         finalCause.name
                     } else {
@@ -452,8 +483,8 @@ class TgRelaySession(
             } catch (_: Exception) {
             }
 
-            val finalCause = closeCause.get() ?: TgSessionCloseCause.CLIENT_EOF
-            val finalErr = sessionError.get()?.let { censorError(it) }
+            val finalCause = termination.cause()
+            val finalErr = termination.error()?.let { censorError(it) }
                 ?: if (finalCause != TgSessionCloseCause.CLIENT_EOF && finalCause != TgSessionCloseCause.UPSTREAM_EOF) {
                     finalCause.name
                 } else {
