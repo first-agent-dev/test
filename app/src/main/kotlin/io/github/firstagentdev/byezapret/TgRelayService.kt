@@ -95,6 +95,7 @@ class TgRelayService : Service() {
                 startingOrRunning.set(false)
                 return@execute
             }
+            val effectiveDomains = config.effectiveCfDomains()
             val socket = try {
                 ServerSocket().apply {
                     reuseAddress = true
@@ -104,7 +105,7 @@ class TgRelayService : Service() {
                 val safeMsg = TgLogCensor.censor(
                     failure.message ?: "Не удалось открыть порт 127.0.0.1:${config.port}",
                     secrets = listOf(config.secretHex),
-                    sensitiveDomains = config.cfDomains,
+                    sensitiveDomains = effectiveDomains,
                 )
                 Log.e(TAG, "Failed to bind TG listener: $safeMsg")
                 startingOrRunning.set(false)
@@ -128,10 +129,10 @@ class TgRelayService : Service() {
             serverSocket = socket
             val resources = TgTransportResources()
             transportResources = resources
-            val effectiveDomains = config.effectiveCfDomains()
+            val stats = TgStats()
             val balancer = TgDomainBalancer(effectiveDomains)
             val wsTransport = TgWsTransport(resources.httpClient)
-            val h2Transport = TgH2MediaTransport(resources.httpClient)
+            val h2Transport = TgH2MediaTransport(resources.httpClient, stats = stats)
             val tcpTransport = TgDirectTcpTransport()
             val chain = TgTransportChain(
                 h2MediaConnector = h2Transport,
@@ -148,6 +149,7 @@ class TgRelayService : Service() {
                 transportChain = chain,
                 relayExecutor = sessionExecutor,
                 sensitiveDomains = effectiveDomains,
+                stats = stats,
             )
             isActive = true
             Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}")
@@ -165,18 +167,18 @@ class TgRelayService : Service() {
                     sessionExecutor.execute {
                         try {
                             val summary = relaySession.handle(client)
-                            if (summary.error != null) {
-                                val safe = TgLogCensor.censor(
-                                    summary.error,
+                            val safeError = summary.error?.let {
+                                TgLogCensor.censor(
+                                    it,
                                     secrets = listOf(config.secretHex),
-                                    sensitiveDomains = config.cfDomains,
+                                    sensitiveDomains = effectiveDomains,
                                 )
-                                Log.w(TAG, "TG session ended (dc=${summary.dcIdx}): $safe")
+                            }
+                            val line = "TG session (dc=${summary.dcIdx}, via=${summary.transportKind}, close=${summary.closedBy}, up=${summary.bytesClientToUpstream}B, down=${summary.bytesUpstreamToClient}B, setupMs=${summary.setupMs}, error=$safeError)"
+                            if (safeError != null) {
+                                Log.w(TAG, line)
                             } else {
-                                Log.i(
-                                    TAG,
-                                    "TG session completed (dc=${summary.dcIdx}, via=${summary.transportKind}, up=${summary.bytesClientToUpstream}B, down=${summary.bytesUpstreamToClient}B)",
-                                )
+                                Log.i(TAG, line)
                             }
                         } finally {
                             activeClientSockets.remove(client)
@@ -189,10 +191,11 @@ class TgRelayService : Service() {
                 val safeMsg = TgLogCensor.censor(
                     failure.message ?: "Ошибка TG listener",
                     secrets = listOf(config.secretHex),
-                    sensitiveDomains = config.cfDomains,
+                    sensitiveDomains = effectiveDomains,
                 )
                 Log.e(TAG, "TG accept loop error: $safeMsg")
             } finally {
+                Log.i(TAG, "TG stats summary: ${stats.formatSummary()}")
                 isActive = false
                 startingOrRunning.set(false)
                 try {

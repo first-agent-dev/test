@@ -25,6 +25,7 @@ import okhttp3.Response
  */
 class TgH2MediaTransport(
     private val client: OkHttpClient,
+    private val stats: TgStats? = null,
 ) : TgUpstreamConnector {
     private val prefersTls = AtomicBoolean(true)
     private val verifiedApiUrls = ConcurrentHashMap<String, String>()
@@ -99,6 +100,7 @@ class TgH2MediaTransport(
                                     val bodyBytes = res.body?.bytes() ?: ByteArray(0)
                                     if (bodyBytes.isNotEmpty() && !closed.get()) {
                                         if (!incoming.offer(bodyBytes)) {
+                                            stats?.increment("h2_reply_queue_overflows")
                                             streamError.compareAndSet(null, IOException("H2 media reply queue overflow"))
                                             close()
                                         }
@@ -139,6 +141,7 @@ class TgH2MediaTransport(
                         call.cancel()
                     }
                     inFlightCalls.clear()
+                    incoming.clear()
                     incoming.offer(EOF_MARKER)
                 }
             }

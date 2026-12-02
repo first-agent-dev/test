@@ -156,6 +156,7 @@ class TgWsTransport(
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                     if (closed.compareAndSet(false, true)) {
+                        incoming.clear()
                         incoming.offer(EOF_MARKER)
                     }
                     webSocket.close(1000, null)
@@ -163,6 +164,7 @@ class TgWsTransport(
 
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                     if (closed.compareAndSet(false, true)) {
+                        incoming.clear()
                         incoming.offer(EOF_MARKER)
                     }
                 }
@@ -171,6 +173,7 @@ class TgWsTransport(
                     openError.compareAndSet(null, t)
                     streamError.compareAndSet(null, t)
                     if (closed.compareAndSet(false, true)) {
+                        incoming.clear()
                         incoming.offer(EOF_MARKER)
                     }
                     openLatch.countDown()
@@ -194,7 +197,14 @@ class TgWsTransport(
 
             override fun send(data: ByteArray) {
                 if (closed.get() || !ws.send(data.toByteString())) {
-                    throw IOException("WebSocket send failed for $label")
+                    val failure = IOException("WebSocket send failed for $label")
+                    streamError.compareAndSet(null, failure)
+                    if (closed.compareAndSet(false, true)) {
+                        incoming.clear()
+                        incoming.offer(EOF_MARKER)
+                        ws.cancel()
+                    }
+                    throw failure
                 }
             }
 
@@ -216,6 +226,7 @@ class TgWsTransport(
 
             override fun close() {
                 if (closed.compareAndSet(false, true)) {
+                    incoming.clear()
                     incoming.offer(EOF_MARKER)
                     ws.close(1000, "closed")
                 }

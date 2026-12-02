@@ -61,12 +61,23 @@ class TgDirectTcpTransport(
     }
 }
 
+enum class TgSessionCloseCause {
+    CLIENT_EOF,
+    UPSTREAM_EOF,
+    UPSTREAM_ERROR,
+    LOCAL_ERROR,
+    HANDSHAKE_REJECTED,
+    CANCELLED,
+}
+
 data class TgSessionSummary(
     val dcIdx: Int?,
     val transportKind: TgTransportKind?,
     val bytesClientToUpstream: Long,
     val bytesUpstreamToClient: Long,
     val error: String? = null,
+    val closedBy: TgSessionCloseCause = if (error == null) TgSessionCloseCause.CLIENT_EOF else TgSessionCloseCause.UPSTREAM_ERROR,
+    val setupMs: Long = 0L,
 )
 
 /**
@@ -84,12 +95,28 @@ class TgRelaySession(
     private val transportChain: TgTransportChain,
     private val relayExecutor: ExecutorService,
     private val sensitiveDomains: Collection<String> = emptyList(),
+    private val stats: TgStats? = null,
+    private val drainTimeoutMs: Long = 2_000L,
+    private val onOutcome: ((TgSessionSummary) -> Unit)? = null,
 ) {
+    private fun emit(summary: TgSessionSummary): TgSessionSummary {
+        stats?.recordOutcome(summary)
+        onOutcome?.invoke(summary)
+        return summary
+    }
+
+    private fun censorError(raw: String): String = TgLogCensor.censor(
+        raw,
+        secrets = listOf(secretHex),
+        sensitiveDomains = sensitiveDomains,
+    )
+
     fun handle(clientSocket: Socket): TgSessionSummary {
         var dcIdx: Int? = null
         var transportKind: TgTransportKind? = null
-        var c2uBytes = 0L
-        var u2cBytes = 0L
+        val c2uBytes = java.util.concurrent.atomic.AtomicLong(0L)
+        val u2cBytes = java.util.concurrent.atomic.AtomicLong(0L)
+        var setupMs = 0L
 
         try {
             clientSocket.tcpNoDelay = true
@@ -98,11 +125,29 @@ class TgRelaySession(
             val clientOut = clientSocket.getOutputStream()
 
             val initFrame = readExactly(clientIn, MtprotoObf2.INIT_SIZE)
-                ?: return TgSessionSummary(null, null, 0, 0, "Client closed before 64-byte obf2 init")
+                ?: return emit(
+                    TgSessionSummary(
+                        dcIdx = null,
+                        transportKind = null,
+                        bytesClientToUpstream = 0,
+                        bytesUpstreamToClient = 0,
+                        error = "Client closed before 64-byte obf2 init",
+                        closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+                    ),
+                )
 
             val handshake = MtprotoObf2.parseClientInit(initFrame, secretHex)
             if (handshake is Obf2HandshakeResult.Rejected) {
-                return TgSessionSummary(null, null, 0, 0, handshake.reason)
+                return emit(
+                    TgSessionSummary(
+                        dcIdx = null,
+                        transportKind = null,
+                        bytesClientToUpstream = 0,
+                        bytesUpstreamToClient = 0,
+                        error = handshake.reason,
+                        closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+                    ),
+                )
             }
             val obf2 = (handshake as Obf2HandshakeResult.Accepted).session
             dcIdx = obf2.dcIdx
@@ -110,18 +155,44 @@ class TgRelaySession(
             // Remove handshake read timeout for long-lived MTProto streams.
             clientSocket.soTimeout = 0
 
+            val setupStartNs = System.nanoTime()
             val connectResult = transportChain.connect(
                 dcIdx = obf2.dcIdx,
                 isMediaDc = obf2.isMediaDc,
                 h2MediaEnabled = h2MediaEnabled,
             )
+            setupMs = (System.nanoTime() - setupStartNs) / 1_000_000L
             if (connectResult is TgConnectResult.Failed) {
-                return TgSessionSummary(dcIdx, null, 0, 0, connectResult.reason)
+                val cause = if (connectResult.reason.startsWith("cancelled:")) {
+                    TgSessionCloseCause.CANCELLED
+                } else {
+                    TgSessionCloseCause.UPSTREAM_ERROR
+                }
+                return emit(
+                    TgSessionSummary(
+                        dcIdx = dcIdx,
+                        transportKind = null,
+                        bytesClientToUpstream = 0,
+                        bytesUpstreamToClient = 0,
+                        error = censorError(connectResult.reason),
+                        closedBy = cause,
+                        setupMs = setupMs,
+                    ),
+                )
             }
             val upstream = (connectResult as TgConnectResult.Connected).connection
             transportKind = upstream.kind
 
             val tornDown = AtomicBoolean(false)
+            val closeCause = java.util.concurrent.atomic.AtomicReference<TgSessionCloseCause?>(null)
+            val sessionError = java.util.concurrent.atomic.AtomicReference<String?>(null)
+
+            fun recordTermination(cause: TgSessionCloseCause, err: String? = null) {
+                if (closeCause.compareAndSet(null, cause) && err != null) {
+                    sessionError.compareAndSet(null, err)
+                }
+            }
+
             fun tearDownBoth() {
                 if (tornDown.compareAndSet(false, true)) {
                     try {
@@ -137,27 +208,31 @@ class TgRelaySession(
 
             if (upstream.kind == TgTransportKind.H2_MEDIA) {
                 // HTTP/2 POST /api transport exchanges unframed MTProto packets (no outbound obf2).
-                val h2Error = java.util.concurrent.atomic.AtomicReference<String?>(null)
-                val u2cFuture = relayExecutor.submit<Long> {
-                    var total = 0L
+                val u2cFuture = relayExecutor.submit {
                     try {
                         while (!tornDown.get()) {
-                            val replyBody = upstream.receive() ?: break
+                            val replyBody = upstream.receive()
+                            if (replyBody == null) {
+                                recordTermination(TgSessionCloseCause.UPSTREAM_EOF)
+                                break
+                            }
                             if (replyBody.isEmpty()) continue
                             val framed = MtprotoPacketFramer.encodeReply(replyBody, obf2.protocolTag)
                             val clientWire = obf2.serverToClientEncryptor.update(framed)
                             clientOut.write(clientWire)
                             clientOut.flush()
-                            total += replyBody.size
+                            u2cBytes.addAndGet(replyBody.size.toLong())
                         }
                     } catch (failure: Exception) {
                         if (!tornDown.get()) {
-                            h2Error.compareAndSet(null, "u2c: ${failure.message ?: failure.javaClass.simpleName}")
+                            recordTermination(
+                                TgSessionCloseCause.UPSTREAM_ERROR,
+                                "u2c: ${failure.message ?: failure.javaClass.simpleName}",
+                            )
                         }
                     } finally {
                         tearDownBoth()
                     }
-                    total
                 }
 
                 try {
@@ -166,30 +241,50 @@ class TgRelaySession(
                             clientIn,
                             obf2.clientToServerDecryptor,
                             obf2.protocolTag,
-                        ) ?: break
+                        )
+                        if (packet == null) {
+                            recordTermination(TgSessionCloseCause.CLIENT_EOF)
+                            break
+                        }
                         upstream.send(packet)
-                        c2uBytes += packet.size
+                        c2uBytes.addAndGet(packet.size.toLong())
                     }
                 } catch (failure: Exception) {
                     if (!tornDown.get()) {
-                        h2Error.compareAndSet(null, "c2u: ${failure.message ?: failure.javaClass.simpleName}")
+                        recordTermination(
+                            TgSessionCloseCause.UPSTREAM_ERROR,
+                            "c2u: ${failure.message ?: failure.javaClass.simpleName}",
+                        )
                     }
                 } finally {
                     tearDownBoth()
                 }
 
-                u2cBytes = try {
-                    u2cFuture.get(2, java.util.concurrent.TimeUnit.SECONDS)
+                try {
+                    u2cFuture.get(drainTimeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
                 } catch (_: java.util.concurrent.TimeoutException) {
                     u2cFuture.cancel(true)
-                    0L
                 } catch (_: Exception) {
-                    0L
                 }
-                val safeH2Err = h2Error.get()?.let {
-                    TgLogCensor.censor(it, secrets = listOf(secretHex), sensitiveDomains = sensitiveDomains)
-                }
-                return TgSessionSummary(dcIdx, transportKind, c2uBytes, u2cBytes, safeH2Err)
+
+                val finalCause = closeCause.get() ?: TgSessionCloseCause.CLIENT_EOF
+                val finalErr = sessionError.get()?.let { censorError(it) }
+                    ?: if (finalCause != TgSessionCloseCause.CLIENT_EOF && finalCause != TgSessionCloseCause.UPSTREAM_EOF) {
+                        finalCause.name
+                    } else {
+                        null
+                    }
+                return emit(
+                    TgSessionSummary(
+                        dcIdx = dcIdx,
+                        transportKind = transportKind,
+                        bytesClientToUpstream = c2uBytes.get(),
+                        bytesUpstreamToClient = u2cBytes.get(),
+                        error = finalErr,
+                        closedBy = finalCause,
+                        setupMs = setupMs,
+                    ),
+                )
             }
 
             // Stream transports (WS / CF-WS / TCP): re-encrypt outbound with plain MTProto obf2.
@@ -200,24 +295,31 @@ class TgRelaySession(
             upstream.send(outboundObf2.wireInit)
 
             // Pump upstream -> client on a worker thread.
-            val u2cFuture = relayExecutor.submit<Long> {
-                var total = 0L
+            val u2cFuture = relayExecutor.submit {
                 try {
                     while (!tornDown.get()) {
-                        val upstreamWireChunk = upstream.receive() ?: break
+                        val upstreamWireChunk = upstream.receive()
+                        if (upstreamWireChunk == null) {
+                            recordTermination(TgSessionCloseCause.UPSTREAM_EOF)
+                            break
+                        }
                         if (upstreamWireChunk.isEmpty()) continue
                         val plainChunk = outboundObf2.upstreamDecryptor.update(upstreamWireChunk)
                         val clientWireChunk = obf2.serverToClientEncryptor.update(plainChunk)
                         clientOut.write(clientWireChunk)
                         clientOut.flush()
-                        total += plainChunk.size
+                        u2cBytes.addAndGet(plainChunk.size.toLong())
                     }
-                } catch (_: IOException) {
-                    // Expected on teardown or peer reset.
+                } catch (failure: IOException) {
+                    if (!tornDown.get()) {
+                        recordTermination(
+                            TgSessionCloseCause.UPSTREAM_ERROR,
+                            "u2c: ${failure.message ?: failure.javaClass.simpleName}",
+                        )
+                    }
                 } finally {
                     tearDownBoth()
                 }
-                total
             }
 
             // Pump client -> upstream on the current session thread.
@@ -225,36 +327,66 @@ class TgRelaySession(
                 val buf = ByteArray(16 * 1024)
                 while (!tornDown.get()) {
                     val read = clientIn.read(buf)
-                    if (read <= 0) break
+                    if (read <= 0) {
+                        recordTermination(TgSessionCloseCause.CLIENT_EOF)
+                        break
+                    }
                     val plainChunk = obf2.clientToServerDecryptor.update(buf, 0, read)
                     if (plainChunk.isNotEmpty()) {
                         val upstreamWireChunk = outboundObf2.upstreamEncryptor.update(plainChunk)
                         upstream.send(upstreamWireChunk)
-                        c2uBytes += plainChunk.size
+                        c2uBytes.addAndGet(plainChunk.size.toLong())
                     }
                 }
-            } catch (_: IOException) {
-                // Expected on teardown or peer reset.
+            } catch (failure: IOException) {
+                if (!tornDown.get()) {
+                    recordTermination(
+                        TgSessionCloseCause.UPSTREAM_ERROR,
+                        "c2u: ${failure.message ?: failure.javaClass.simpleName}",
+                    )
+                }
             } finally {
                 tearDownBoth()
             }
 
-            u2cBytes = try {
-                u2cFuture.get(2, java.util.concurrent.TimeUnit.SECONDS)
+            try {
+                u2cFuture.get(drainTimeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
             } catch (_: java.util.concurrent.TimeoutException) {
                 u2cFuture.cancel(true)
-                0L
             } catch (_: Exception) {
-                0L
             }
-            return TgSessionSummary(dcIdx, transportKind, c2uBytes, u2cBytes, null)
-        } catch (failure: Exception) {
-            val safeError = TgLogCensor.censor(
-                failure.message ?: failure.javaClass.simpleName,
-                secrets = listOf(secretHex),
-                sensitiveDomains = sensitiveDomains,
+
+            val finalCause = closeCause.get() ?: TgSessionCloseCause.CLIENT_EOF
+            val finalErr = sessionError.get()?.let { censorError(it) }
+                ?: if (finalCause != TgSessionCloseCause.CLIENT_EOF && finalCause != TgSessionCloseCause.UPSTREAM_EOF) {
+                    finalCause.name
+                } else {
+                    null
+                }
+            return emit(
+                TgSessionSummary(
+                    dcIdx = dcIdx,
+                    transportKind = transportKind,
+                    bytesClientToUpstream = c2uBytes.get(),
+                    bytesUpstreamToClient = u2cBytes.get(),
+                    error = finalErr,
+                    closedBy = finalCause,
+                    setupMs = setupMs,
+                ),
             )
-            return TgSessionSummary(dcIdx, transportKind, c2uBytes, u2cBytes, safeError)
+        } catch (failure: Exception) {
+            val safeError = censorError(failure.message ?: failure.javaClass.simpleName)
+            return emit(
+                TgSessionSummary(
+                    dcIdx = dcIdx,
+                    transportKind = transportKind,
+                    bytesClientToUpstream = c2uBytes.get(),
+                    bytesUpstreamToClient = u2cBytes.get(),
+                    error = safeError,
+                    closedBy = TgSessionCloseCause.LOCAL_ERROR,
+                    setupMs = setupMs,
+                ),
+            )
         } finally {
             try {
                 clientSocket.close()
