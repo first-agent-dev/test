@@ -106,5 +106,22 @@ CONTRACTS:
   4. Verify logs contain zero unredacted secrets or sensitive domains (INV3).
 
 STEPS:
-- [ ] **STEP-I04-3.1:** Install `app-debug.apk` via `run_usb_dogfood.ps1` on Nothing Phone (3a) and execute CT-I04-3.1 on Wi-Fi and cellular separately.
-- [ ] **STEP-I04-3.2:** Fix any device/carrier-discovered issues, record full evidence in `ledger.md` and `e2e/parallel-contours.md`, mark I04 COMPLETE, and activate I05.
+- [x] **STEP-I04-3.1:** Install `app-debug.apk` via `run_usb_dogfood.ps1` on Nothing Phone (3a) and execute CT-I04-3.1 on Wi-Fi and cellular separately.
+- [x] **STEP-I04-3.2:** Fix device/carrier-discovered issues (IPv4-first DNS, OkHttp `POST /api` H2 media transport, `0xdd`/`0xee` protocol tag swap — verified multi-MB downloads on Wi-Fi and cellular).
+
+### SLICE-I04-4: Transport Hardening, Observability & Network-Change Resilience (Adversarial Audit Polishing)
+
+INTENT: Close all confirmed P0/P1/high-ROI P2 transport defects from the cross-agent adversarial review (`notes/adversary-review-tg-transport-ideas-2026-12-01.md`) before closing I04, while preserving the proven `http://` fallback required on Wi-Fi networks blocking port 443 to Cloudflare.
+PRODUCTION PRODUCER: `TgWsTransport.kt`, `TgH2MediaTransport.kt`, `TgUpstreamTransport.kt`, `TgDomainBalancer.kt`, `TgRelaySession.kt`, `TgRelayService.kt`, `TgStats.kt`.
+
+CONTRACTS:
+- **CT-I04-4.1 [FUNCTIONAL] INV: INV3 / INV6** — Every TG session (stream and H2) reports accurate `AtomicLong` byte counts, non-null error cause on failure, unified log format, and `TgStats` counters; all log/error emissions censor `effectiveDomains` (INV3).
+- **CT-I04-4.2 [FUNCTIONAL] INV: INV6** — HTTP/H2 media uses a dedicated derived OkHttp client with bounded `readTimeout`/`callTimeout`, `followRedirects(false)` / `followSslRedirects(false)`, `tryAcquire(timeout)` (zero thread/socket leaks), `text/html` + 4-byte error validation (**preserving `http://` fallback**), bounded `CF_WS` fanout (≤ 5 attempts), client-EOF dial cancellation, and TCP-backoff.
+- **CT-I04-4.3 [FUNCTIONAL] INV: INV6** — Route health is isolated by transport/DC (`H2_MEDIA` `(dc, domain)` 30s; `CF_WS` `(domain, tls)` 30s timeout-only; `markSuccess` never erases another transport's cooldown; per-domain TLS preference). Non-VPN `NetworkCallback` (`NET_CAPABILITY_VALIDATED`, `TRANSPORT_VPN` ignored) resets app-level caches on Wi-Fi↔cellular switches without interrupting active transfers during DPI VPN stop/start.
+
+STEPS:
+- [ ] **STEP-I04-4.1 (Observability & Censor Consistency):** Implement `TgStats`, outcome listener, stream `error` propagation (`P1.1`/`P2.12`), `AtomicLong` `down` counter (`P1.2`), unified session log line (`P1.3`/`P1.6`), `effectiveDomains` censoring (`P1.5`), and safe `EOF_MARKER` queue teardown (`P2.5`). Verify via JVM TDD.
+- [ ] **STEP-I04-4.2 (HTTP/H2 Timeouts, Redirects & Response Validation):** Add derived HTTP/H2 client (`readTimeout`/`callTimeout`, `followRedirects(false)`), `tryAcquire(timeout)`, raised `maxRequestsPerHost`/`maxRequests`, `text/html` & 4-byte error validation (keeping `http://` fallback), and `429`/`5xx`/`3xx` status handling (`P0.1`, `P0.2`, `P0.5`, `P1.8`, `P2.6`, `P2.7`). Verify via JVM TDD.
+- [ ] **STEP-I04-4.3 (Dial Budget, Client-EOF Cancel & Parity):** Add client-EOF cancellation during `connect()`, cap `CF_WS` fanout to ≤ 5 attempts, add TCP-backoff with deduplication, add second direct media host `kws{dc}`, and align DC IP table + DC 203 (`P0.3`, `P0.4`, `P0.6`, `P2.1`, `P2.3`). Verify via JVM TDD.
+- [ ] **STEP-I04-4.4 (Isolated Route Health & Per-Domain TLS):** Split H2/WS cooldown stores, prevent `markSuccess` cross-erasure, add per-domain TLS preference and last-known-good DC stickiness (`P0.7`, `P0.8`, `P2.2`). Update CT-I04-2.2 tests (RED→GREEN).
+- [ ] **STEP-I04-4.5 (Safe NetworkCallback, Optional Domain Check & I04 Closeout):** Add non-VPN `NetworkCallback` cache reset (`TRANSPORT_VPN` filtered, `VALIDATED` + debounce), optionally add cancellable "Check domains" action, re-verify CT-I04-3.1 on Nothing Phone (3a) (Wi-Fi + cellular + DPI restart), record final evidence in `ledger.md` and `e2e/parallel-contours.md`, mark I04 COMPLETE, and activate I05.

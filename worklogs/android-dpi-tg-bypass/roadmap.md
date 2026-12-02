@@ -75,3 +75,13 @@ See [increment-03-pipeline-and-architecture-refactor.md](increments/increment-03
 - Per-increment CTs and TEST-ID mappings are authoritative in each increment; test scenarios/run records live under `acceptance/` and `e2e/`.
 - Decisions/questions: `notes/open-questions.md`; append-only decision/activity record: `ledger.md`.
 - Research informs, but does not override, recorded product decisions or device evidence.
+
+## Deferred Items (post-I04 backlog)
+
+Items vetted during the I04 transport adversarial review (`notes/adversary-review-tg-transport-ideas-2026-12-01.md`) that carry genuine future value but are intentionally deferred past I04 to keep scope bounded (explicitly rejected items such as `check_hostname=False` SNI fronting and 24/7 desktop-style WS pools are omitted):
+
+| Item | Target | Estimated ROI | Rationale / Entry Condition |
+|---|---|---|---|
+| **H2 Replay Engine (`P2.10` + `P2.8` quick-bit)** | I05+ | **High** (unstable cellular / packet loss) | Ports upstream `cf_h2.py` `_recover()` / `REPLAY_*` to resend stalled unframed MTProto requests without dropping the channel. Large diff; revisit after I04 timeouts, validation, and `TgStats` prove residual stall rate on device. |
+| **Manual CF-Domain List Refresh (GitHub feed)** | I06 | **Medium–High** (long-term survival without APK rebuilds) | Manual button only (never background hourly polling — avoids IP/battery/rate-limit exposure). Requires resolving supply-chain & INV2/INV4 guardrails in `open-questions.md`. |
+| **Lazy Single-DC Warmup (1 domain × target DC)** | I05+ | **Low–Medium** | Only after `NET_CAPABILITY_VALIDATED`, with per-call timeout and without mutating TLS preference. Revisit only if `TgStats` shows unacceptable first-media latency after I04 hardening. |
