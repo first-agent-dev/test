@@ -10,6 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -40,6 +43,7 @@ class TgRelayService : Service() {
     private val activeClientSockets = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var transportResources: TgTransportResources? = null
+    @Volatile private var networkCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var activeConfig: TgRelayConfig? = null
     @Volatile private var receiver: ResultReceiver? = null
     @Volatile private var activeGeneration: Int = 0
@@ -159,6 +163,12 @@ class TgRelayService : Service() {
                 sensitiveDomains = effectiveDomains,
                 stats = stats,
             )
+            registerNetworkResetCallback(
+                schemePreference = schemePreference,
+                h2Transport = h2Transport,
+                chain = chain,
+                stats = stats,
+            )
             isActive = true
             Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}")
             mainHandler.post {
@@ -203,6 +213,7 @@ class TgRelayService : Service() {
                 )
                 Log.e(TAG, "TG accept loop error: $safeMsg")
             } finally {
+                unregisterNetworkResetCallback()
                 Log.i(TAG, "TG stats summary: ${stats.formatSummary()}")
                 isActive = false
                 startingOrRunning.set(false)
@@ -254,6 +265,7 @@ class TgRelayService : Service() {
         stopRequested = true
         isActive = false
         startingOrRunning.set(false)
+        unregisterNetworkResetCallback()
         try {
             serverSocket?.close()
         } catch (_: IOException) {
@@ -265,6 +277,53 @@ class TgRelayService : Service() {
         acceptExecutor.shutdownNow()
         sessionExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    private fun registerNetworkResetCallback(
+        schemePreference: TgSchemePreference,
+        h2Transport: TgH2MediaTransport,
+        chain: TgTransportChain,
+        stats: TgStats,
+    ) {
+        unregisterNetworkResetCallback()
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val tracker = TgNetworkGenerationTracker()
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val hasVpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                when (val decision = tracker.onNetworkEvent(hasVpn, validated, System.currentTimeMillis())) {
+                    is GenerationDecision.NewGeneration -> {
+                        // CT-I04-4.5b: reset ONLY scheme preference, verifiedApiUrls, and directWsBlockedUntil.
+                        // Never clear per-domain cooldowns and never cancel active sockets (INV6).
+                        schemePreference.resetForGeneration(decision.id)
+                        h2Transport.clearVerifiedUrls()
+                        chain.resetDirectWsCooldowns()
+                        stats.increment("network_generation_resets")
+                        Log.i(TAG, "TG network generation ${decision.id}: reset scheme/preflight/directWs caches")
+                    }
+                    GenerationDecision.Ignore,
+                    GenerationDecision.Debounce,
+                    -> Unit
+                }
+            }
+        }
+        try {
+            cm.registerDefaultNetworkCallback(cb)
+            networkCallback = cb
+        } catch (t: Throwable) {
+            Log.w(TAG, "Could not register TG network callback: ${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun unregisterNetworkResetCallback() {
+        val cb = networkCallback ?: return
+        networkCallback = null
+        try {
+            val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            cm.unregisterNetworkCallback(cb)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun sendResult(code: Int, port: Int, error: String?, generation: Int) {
