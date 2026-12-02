@@ -6,6 +6,7 @@ import io.github.firstagentdev.byezapret.TgAttemptDetail
 import io.github.firstagentdev.byezapret.TgAttemptStage
 import io.github.firstagentdev.byezapret.TgConnectResult
 import io.github.firstagentdev.byezapret.TgDialFailure
+import io.github.firstagentdev.byezapret.TgDirectMediaHostMode
 import io.github.firstagentdev.byezapret.TgDomainBalancer
 import io.github.firstagentdev.byezapret.TgH2MediaTransport
 import io.github.firstagentdev.byezapret.TgHttpStageTracker
@@ -437,6 +438,57 @@ class TgAttemptTelemetryTest {
             assertTrue(detail.subAttempts.all { it.stage == TgAttemptStage.UNKNOWN })
             assertTrue(detail.subAttempts.all { it.elapsedMs >= 250L })
             assertTrue(detail.subAttempts.all { it.error!!.contains("timeout") })
+        } finally {
+            local.close()
+            client.dispatcher.executorService.shutdown()
+            client.connectionPool.evictAll()
+        }
+    }
+
+    @Test
+    fun directMediaHostPinningSelectsOnlyPinnedHostAndLabelsRouteAccurately() {
+        assertEquals(
+            listOf("kws2-1.web.telegram.org", "kws2.web.telegram.org"),
+            TgDirectMediaHostMode.DEFAULT.selectHosts(2),
+        )
+        assertEquals(listOf("kws2-1.web.telegram.org"), TgDirectMediaHostMode.PIN_A_MEDIA_1.selectHosts(2))
+        assertEquals(listOf("kws2.web.telegram.org"), TgDirectMediaHostMode.PIN_B_MEDIA_BASE.selectHosts(2))
+        assertEquals(TgDirectMediaHostMode.PIN_A_MEDIA_1, TgDirectMediaHostMode.parseOrDefault("pin_a\n"))
+        assertEquals(TgDirectMediaHostMode.PIN_B_MEDIA_BASE, TgDirectMediaHostMode.parseOrDefault("PIN_B"))
+        assertEquals(TgDirectMediaHostMode.DEFAULT, TgDirectMediaHostMode.parseOrDefault(null))
+        assertEquals(TgDirectMediaHostMode.DEFAULT, TgDirectMediaHostMode.parseOrDefault("unknown"))
+
+        val local = LocalServer { }
+        local.start()
+        val client = loopbackClient(local.port)
+        try {
+            val pinB = TgWsTransport(
+                client = client,
+                connectTimeoutMs = 200L,
+                directMediaHostMode = TgDirectMediaHostMode.PIN_B_MEDIA_BASE,
+            )
+            try {
+                pinB.connect(-2, null)
+                fail("PIN_B must fail against silent server")
+            } catch (failure: IOException) {
+                val detail = failure as TgAttemptDetail
+                assertEquals(1, detail.subAttempts.size)
+                assertEquals(TgRouteClass.KWS_MEDIA, detail.subAttempts[0].route)
+            }
+
+            val pinA = TgWsTransport(
+                client = client,
+                connectTimeoutMs = 200L,
+                directMediaHostMode = TgDirectMediaHostMode.PIN_A_MEDIA_1,
+            )
+            try {
+                pinA.connect(-2, null)
+                fail("PIN_A must fail against silent server")
+            } catch (failure: IOException) {
+                val detail = failure as TgAttemptDetail
+                assertEquals(1, detail.subAttempts.size)
+                assertEquals(TgRouteClass.KWS_MEDIA_1, detail.subAttempts[0].route)
+            }
         } finally {
             local.close()
             client.dispatcher.executorService.shutdown()

@@ -137,7 +137,12 @@ class TgRelayService : Service() {
             val schemePreference = TgSchemePreference()
             val h2Health = TgRouteHealthStore()
             val balancer = TgDomainBalancer(effectiveDomains)
-            val wsTransport = TgWsTransport(resources.httpClient, schemePreference = schemePreference)
+            val debugMediaHostMode = resolveDebugMediaHostMode()
+            val wsTransport = TgWsTransport(
+                client = resources.httpClient,
+                schemePreference = schemePreference,
+                directMediaHostMode = debugMediaHostMode,
+            )
             val h2Transport = TgH2MediaTransport(
                 client = resources.h2HttpClient,
                 stats = stats,
@@ -170,7 +175,12 @@ class TgRelayService : Service() {
                 stats = stats,
             )
             isActive = true
-            Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}")
+            val modeSuffix = if (debugMediaHostMode == TgDirectMediaHostMode.DEFAULT) {
+                ""
+            } else {
+                " [debugMediaHostMode=$debugMediaHostMode]"
+            }
+            Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}$modeSuffix")
             mainHandler.post {
                 if (!stopRequested && activeGeneration == generation) {
                     updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
@@ -398,7 +408,19 @@ class TgRelayService : Service() {
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification(text))
     }
 
+    private fun resolveDebugMediaHostMode(): TgDirectMediaHostMode {
+        if (!BuildConfig.DEBUG) return TgDirectMediaHostMode.DEFAULT
+        return try {
+            val file = java.io.File(filesDir, DEBUG_MEDIA_HOST_MODE_FILE)
+            if (!file.isFile) return TgDirectMediaHostMode.DEFAULT
+            TgDirectMediaHostMode.parseOrDefault(file.readText())
+        } catch (_: Throwable) {
+            TgDirectMediaHostMode.DEFAULT
+        }
+    }
+
     companion object {
+        private const val DEBUG_MEDIA_HOST_MODE_FILE = "debug_tg_media_host_mode.txt"
         private const val TAG = "TgRelayService"
         private const val NOTIFICATION_ID = 1443
         private const val NOTIFICATION_CHANNEL = "tg_relay"
