@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-02T09:29:22.636Z" hostname="SAR-16-4-403-1" time="0.696">
+  <properties/>
+  <testcase name="html200BodyIsRejectedAndCounted" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.243"/>
+  <testcase name="preflight405IsAcceptedWhilePost405FailsAndHttp11PlainReplyIsAcceptedAndCounted" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.015"/>
+  <testcase name="hungPostCompletesWithinCallTimeout" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.416"/>
+  <testcase name="oversizeMisalignedAndNegative4ByteMtprotoRepliesAreRejected" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.01"/>
+  <testcase name="redirect301OnPostIsNotFollowed" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.004"/>
+  <testcase name="http429SurfacesNativeErrorWithoutCoolingWhile520CoolsRoute" classname="dev.firstagent.androidbypass.acceptance.TgH2ValidationTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
