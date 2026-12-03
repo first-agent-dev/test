@@ -18,6 +18,10 @@ Deliver one Russian-language Android APK that runs two independently controlled 
 
 The required user outcome is reliable Telegram messages and real file upload/download while the app is backgrounded and DPI is active, plus manual playback verification in the official YouTube app. Telegram must remain continuous during serial DPI candidate restarts. The first target is Nothing Phone (3a), tested on **both Wi-Fi and cellular**.
 
+## Deferred Telegram feature decisions (2026-12-02)
+
+- **FakeTLS (Q44/Q52): deferred beyond I04 by explicit user decision.** Keep the working `dd` handoff unchanged; do not add a validator/repair flow or silently rewrite secrets now. Existing `fakeTlsDomain` config plumbing is not an implemented inbound `ee` data plane. Reopening requires a dedicated feature scope and compatibility/security acceptance.
+
 ## Out of scope
 
 - A remote VPN/proxy service, telemetry/account backend, iOS/desktop app, full WinDivert/winws port, ML strategy picker, root backend in V1, CIDR/IPSet host matching in V1, store distribution as a release gate, or an executable remote-config/scripting system.
