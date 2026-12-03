@@ -2,6 +2,19 @@
 
 Дата: 2026-12-02. Активный инкремент: I04. Основание: независимый аудит `adversarial-audit-tg-contour-2026-12-02.md`, категория 1 в SLICE-I04-5, обсуждение Wi-Fi/LTE. Это рекомендации и протокол, **не разрешение автоматически менять policy**: Q42/Q43/Q45/Q49 и соответствующие контракты требуют отдельного решения.
 
+## Ревизия после нового ресёрча (тот же день, после `549c98e` / `76ffdf7`)
+
+**Текущий cross-reference:** `adversarial-cross-reference-research-2026-12-02.md`, CR-01–CR-15. Эта ревизия имеет приоритет над первоначальным порядком таблицы ниже; это рекомендации, а не изменение нормативных CT/Deferred без решения.
+
+- Категория 1 остаётся: код интегрирован, проверка ≥5 MB upload/download на обеих сетях и continuity открыта.
+- Начало категории 2: (1) host gate debug pinning + LTE ABBA; (2) независимые upstream/spec oracle-векторы для затрагиваемых crypto/framing/cancellation seams и bounded progress/gap telemetry; (3) CF last-known-good stickiness как отдельный кандидат по Q45/F-TG5, не смешивать со shuffle или глобальным health; затем deadlines/backoff, настоящий remote-EOF cancellation, feedback/watchdog и scheme policy по измерениям.
+- Для gaps учитывать не только интервалы между полученными чанками, но и terminal silence до закрытия/отмены. Не хранить payload. Idle messaging не равен active stalled transfer.
+- CF stickiness не убирает предшествующий DIRECT_WS dial. Ключ preferred-domain должен учитывать network generation/DC/transport; охлаждённый preferred endpoint не блокирует fallback. HEAD-ready не равен доказанному POST progress. Safety caps сохраняются.
+- Q50 разделён с H2 replay: **lossless WS splitter** — ограниченный category-2 experiment candidate после oracle и отдельного CT/решения по Deferred; **H2 replay/quick-bit** остаётся категорией 3. `MtprotoPacketFramer.readPacket` удаляет transport header/padding для HTTP body и не является готовым WS splitter. Требуются byte-exact сохранение ciphertext, partial tail, bounded buffering и passthrough, как в upstream.
+- FakeTLS guard/hygiene по Q52 ниже срочности: обычный UI выдаёт dd, достижимого ee-сценария пользователь не наблюдал. Полный FakeTLS остаётся отдельным category-3/product решением: он маскирует входящий loopback, не исходящий трафик. nginx/PROXY protocol — optional deployment, не обязательная зависимость алгоритма.
+- В category 3 явно числятся F-TG4 CF Worker (деплой/конфиг/провайдерские ограничения), test-DC и autostart/update product decisions; bounded prober, keepalive и domain refresh сохраняют ранее согласованные gates. Обновление списка — **I06 manual**, не background polling.
+- P2.5/P2.6 и запрет redirect уже отражены в producers/плане; не реализовывать повторно. Cancellation только PARTIAL: polling callback между попытками не обнаруживает remote FIN и не отменяет текущий dial.
+
 ## 1. Что дала сверка с upstream
 
 Это не косметическое выравнивание чисел. Удаление `callTimeout(65s)` устраняет искусственный предел **общей длительности одного H2-запроса**: поток с постоянным прогрессом может идти дольше 65 секунд. `readTimeout(65s)` ограничивает ожидание операции чтения, а не всю загрузку; `writeTimeout(65s)` устраняет незаметно унаследованный 10-секундный предел записи. 65-секундное ожидание H2-слота и `LOCAL_CAPACITY` не дают принять локальную очередь за поломку сети. `CLIENT_GONE` отделяет разрыв со стороны Telegram от ошибки relay.
@@ -39,14 +52,14 @@
 
 H1: при сопоставимых условиях LTE media-stream на `KWS_MEDIA_1` чаще останавливается примерно через 11–17 s, чем на `KWS_MEDIA`. Альтернатива: причина общая для сети/DC/Telegram, а не host. Перестановка host — дешёвый диагностический эксперимент, но успешный dial ещё не доказывает живую передачу.
 
-**Текущий telemetry APK сохраняет прежний порядок A→B. Он не содержит переключателя, pinning или обратного порядка.** Поэтому сначала baseline; для управляемого B-first нужен следующий небольшой debug-only slice с тестом. Не выдавать последовательные A→B fallback-сессии за рандомизированный A/B: B там выбирается только после отказа A. Для сильного причинного вывода предпочтительны debug-only pin A / pin B без скрытого перехода на другой host; существующие CF/TCP fallback записывать отдельно и исключать из host-сравнения, не из общего отчёта.
+**После интеграции `549c98e` pinning реализован:** `DEFAULT`, `PIN_A_MEDIA_1`, `PIN_B_MEDIA_BASE`; release service принудительно использует DEFAULT. Debug service читает app-private `debug_tg_media_host_mode.txt` при старте TG. ABBA пока **NOT RUN**. Для этой версии сначала пройти host gate и проверить выбранный режим в listener log; значения файла: `PIN_A`, `PIN_B`, `DEFAULT` (app-private files directory, доступ через adb run-as в debug). После изменения нужен Stop/Start TG; в release файл игнорируется. Не выдавать последовательные A→B fallback-сессии за рандомизированный A/B: B там выбирается только после отказа A. Для сильного причинного вывода предпочтительны debug-only pin A / pin B без скрытого перехода на другой host; существующие CF/TCP fallback записывать отдельно и исключать из host-сравнения, не из общего отчёта.
 
 ### Порядок
 
 1. Пройти host gate SLICE-I04-6 и установить **новый** debug APK. Обновление `adb install -r`, не uninstall: сохранить secret/config. После установки нажать «Подключить Telegram», если Telegram использует устаревший proxy secret.
 2. LTE only: Wi-Fi выключен, устройство/место/оператор/режим DPI фиксированы. Зафиксировать Telegram version, Android build/API, commit, APK SHA-256 и чистоту дерева. Не переключать DPI внутри A/B; continuity — отдельная проверка.
 3. Baseline A→B: messaging, затем известный файл ≥5 MB download и другой ≥5 MB upload. Исключить cache hit Telegram: проверять фактические relay bytes, не только анимацию UI. Сохранить полную bounded logcat-запись, не только строки ошибок. На остановившейся передаче отметить время вручную; не ждать бесконечно (заранее согласовать предел, например 120 s без прогресса).
-4. Если A доминирует и воспроизводит stall, добавить отдельно тестируемый debug-only B-first/pinning. Не менять одновременно budgets, ping, cooldown, H2 gate или default routing.
+4. Для ABBA использовать уже интегрированный debug-only pinning (`549c98e`); проверить режим по listener log и перезапустить TG relay после каждого изменения файла. Не менять одновременно budgets, ping, cooldown, H2 gate или default routing.
 5. Выполнить блоки **A–B–B–A**, повторить минимум три раза: по шесть возможностей на host для каждого направления. Использовать один media DC в сравниваемых парах; если Telegram выбрал другой DC, пометить пару несопоставимой. Перед блоками закрыть старые Telegram соединения и перезапустить TG relay, одинаково для A/B: иначе живой socket и cooldown загрязняют результат. Не удалять данные Telegram.
 6. Для каждого блока: завершённость, фактические bytes, setup/duration, время первого/последнего видимого прогресса, число stalls/retries, winner route и все attempts. CF/H2/TCP winner — fallback outcome, а не успех исследуемого host.
 7. Повторить короткий контроль на Wi-Fi. Если проблема только LTE и только A, обоснована ограниченная per-host policy с TTL/re-probe, но ещё не глобальный запрет host. Если оба одинаково плохи — не внедрять per-host demotion по этой гипотезе; проверять stall/watchdog и CF путь.
@@ -72,7 +85,7 @@ H1: при сопоставимых условиях LTE media-stream на `KWS_
 
 ## 5. Статус и ближайший gate
 
-Код SLICE-I04-6 и JVM tests написаны; компиляция, GREEN и mutation checks **NOT RUN**. Новый debug APK: **да, нужен**. Старый APK не может вывести новые поля. Ни категория 2 целиком, ни I04 не завершены.
+Для telemetry до pinning опубликованы host PASS bundles `20261202T183237Z-648c2f56f184`, `20261202T183307Z-e08e7620f6ae`, `20261202T184322Z-a879923335e6`, `20261202T184339Z-a503a50b0d1c` (manifest result PASS / exit 0). Они **предшествуют `549c98e` pinning**, поэтому его сборку/тесты не доказывают. В текущей среде JVM и mutation checks не запускались. Новый debug APK: **да, нужен**. Старый APK не может вывести новые поля. Ни категория 2 целиком, ни I04 не завершены.
 
 PowerShell из корня репозитория (не продолжать после FAIL):
 
@@ -91,4 +104,4 @@ PowerShell из корня репозитория (не продолжать п�
 .\.github\scripts\run_usb_dogfood.ps1 -ExpectBranch arena/19a8d30c-test -Launch
 ```
 
-Скрипт устанавливает APK и делает начальный dump; это **не** завершённая проверка Telegram. Выполнить baseline, затем сохранить новые логи после действий. Обратный порядок/pinning в эту сборку не входит. Следующее решение принимаем по baseline, а не по предположению, что telemetry уже решила network defect.
+Скрипт устанавливает APK и делает начальный dump; это **не** завершённая проверка Telegram. Выполнить baseline, затем сохранить новые логи после действий. Pinning теперь входит в исходники (`549c98e`); требуется APK именно с этим коммитом или потомком, host gate и проверка режима на устройстве. Следующее решение принимаем по baseline, а не по предположению, что telemetry уже решила network defect.

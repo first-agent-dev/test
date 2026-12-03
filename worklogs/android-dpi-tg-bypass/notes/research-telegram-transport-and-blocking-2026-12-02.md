@@ -12,6 +12,8 @@
 
 ---
 
+> **Последующая adversarial-проверка:** см. `adversarial-cross-reference-research-2026-12-02.md` (CR-01–CR-15) и ревизию `category-2-3-tg-plan-2026-12-02.md`. Ряд выводов ниже не подтвердился: cancellation лишь PARTIAL; redirects/P2.5/P2.6 уже имеют implementation/plan; H2 body-framer не заменяет lossless WS splitter; pool max-age относится к idle sockets; nginx не обязателен для FakeTLS. Исторический текст сохранён, эти выводы нельзя переносить в код без поправок.
+
 ## 0. Коротко, на пальцах
 
 1. Telegram — это не «сайт». Это свой протокол **MTProto**, который клиент возит поверх TCP, HTTP или **WebSocket** до одного из

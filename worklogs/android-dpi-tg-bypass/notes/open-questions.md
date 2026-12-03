@@ -628,6 +628,8 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 - **Date:** 2026-12-02.
 - **Boundary:** no change to the obf2 cipher, the re-encryption init, or the H2 path (H2 posts one MTProto packet per request already, bounded by `MAX_PACKET`).
 
+**Adversarial clarification (2026-12-02, CR-05/06):** the H2 framer is not a drop-in equivalent of MsgSplitter: it strips length/padding and returns a POST body; WS requires lossless ciphertext slices with headers/padding retained. For 1.5 packets, send the complete first packet and buffer the half until completion (or flush tail on EOF), not immediately two complete messages. Verify byte conservation and CTR continuity with independent upstream vectors. WS splitting and H2 replay are separate decisions; Q50 remains OPEN, no production change approved here.
+
 ### Q51 — Should the Android port adopt upstream's SNI fronting on the direct WS rung?
 
 - **Affected:** CT-I04-4.4 (upstream parity), `TgWsTransport.kt`, `TelegramWsDns`, the `DIRECT_WS` rung.
@@ -720,3 +722,5 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
   FakeTLS mode pairs with PROXY protocol, which the increment already lists as a Non-goal — so (a) implies reopening that
   Non-goal too.
 - **Date:** 2026-12-02.
+
+**Q52 adversarial clarification (2026-12-02, CR-11):** nginx and PROXY protocol are optional deployment features, not mandatory dependencies of upstream FakeTLS (`_read_client_init` tests proxy_protocol independently). Therefore implementing FakeTLS does not inherently require reopening the PROXY-protocol non-goal. The stronger reason for low priority here is scope: localhost inbound masking does not change outgoing WS/CF SNI/IP. Normal UI dd observation confirms that run, not every conceivable restored/internal config state. Product decision remains OPEN; no silent dd substitution or config migration chosen.

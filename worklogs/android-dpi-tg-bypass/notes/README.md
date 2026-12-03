@@ -14,6 +14,8 @@ Read `../roadmap.md`, then the active increment, `../acceptance/tests/README.md`
 
 ## Research and records
 
+Latest cross-reference/revision: **`adversarial-cross-reference-research-2026-12-02.md`**, full reading of the new research plus source checks and Category 1/2/3 mapping.
+
 | File | Role |
 |---|---|
 | `adversarial-audit-tg-contour-2026-12-02.md` | **Independent adversarial audit of the TG contour (SLICE-I04-4), written after the handoff below.** Re-verifies handoff R1-R8 against a fresh download of `Flowseal/tg-ws-proxy` v1.12.0 and `okhttp` `parent-4.12.0`, then adds findings A-0..A-12: the `H2 media slot timeout` misclassification, the inherited 10 s H2 write timeout, the unproven idle-cut diagnosis, the corrected connect worst case (62-86 s / 16-19 dials, not 158 s / 48), the real CF_WS↔H2 scheme coupling, the false "upstream has no fake-TLS" premise, the cancellation predicate that cannot see a remote FIN, and the staleness of `tg-transport-model.py` E5/E6. Ends with 13 ROI-ranked recommendations, 10 JVM tests with their RED-on-parent reason, a field protocol, and 9 falsifiable predictions. Analysis only; no production code changed. |
@@ -41,19 +43,19 @@ seam is where features were lost (`root-cause-upstream-parity-gap-2026-12-02.md`
 
 | Topic (upstream mechanism) | F-TG | P#.# / idea | Q# | §Deferred row | CT / step | Status |
 |---|---|---|---|---|---|---|
-| FakeTLS (`fake_tls.py`, `ee` links) | F-TG8 | - | **Q52** | - | - | **LOST - no record; `ee` links still emitted** |
-| Upstream test suite as oracle | F-TG15 | - | Q52 | - | - | **LOST - no record** |
+| FakeTLS (`fake_tls.py`, `ee` links) | F-TG8 | - | **Q52** | - | - | **OPEN Q52** category 3 feature decision; ee dead surface in normal UI, not outgoing bypass |
+| Upstream test suite as oracle | F-TG15 | - | Q52 | - | CT/TEST-ID required per seam | **OPEN recommendation** category 2 independent vectors for touched mechanisms; no full-port claim |
 | CF-worker rung (`/apiws?dst=&dc=`) | F-TG4 | §2 row | - | - | - | **UNASSIGNED** |
-| CF-domain stickiness + shuffle (`balancer.py`) | F-TG5 | §2.1 | - | - | - | **UNASSIGNED** |
-| OkHttp follows redirects, upstream does not | - | §2 row, idea 9 | - | - | - | **UNASSIGNED** (idea 9 covered `http://`->`https://` only) |
+| CF-domain stickiness + shuffle (`balancer.py`) | F-TG5 | old review §6 step 4.4 | Q45 | - | no implementation CT yet | **OPEN recommendation** category 2 stickiness; shuffle separate, CR-13 |
+| Redirect following disabled on production client | - | idea 9 / P0.5 | - | - | CT-I04-4.2(a), TgTransportResources | **DONE** (both follow flags false; WS-specific 302 regression proof separate) |
 | Test DC (`dc>=10000`, `/apiws_test`) | F-TG13 | - | - | - | - | **UNASSIGNED** |
-| `close()` ignores `offer(EOF_MARKER)` | - | **P2.5** | - | - | - | **NO STATUS** |
-| preflight accepts 405/501, POST treats 405 as fatal | - | **P2.6** | - | - | - | **NO STATUS** (maybe closed by CT-I04-4.2 - verify) |
+| EOF marker delivery on close | - | **P2.5** | - | - | STEP-I04-4.1 | **DONE** clear-then-offer; not a proof against every concurrent queue race |
+| HEAD versus POST 405 semantics | - | **P2.6** | - | - | CT-I04-4.2 / STEP-I04-4.2 | **DONE** explicit TgH2ValidationTest; HEAD acceptance is not POST success |
 | MTProto packet framing on the WS legs (`MsgSplitter`) | - | P2.8/P2.9/P2.10 | **Q50** | «H2 Replay Engine + framer parity» | - | DEFERRED (I05+) + Q50 open |
 | SNI fronting (`sprinthost.ru`) | - | **idea 6** | Q51 (closed dup) | named in preamble | - | **REJECTED «Отклонить в V1»** |
 | 24/7 pre-created WS pool | F-TG6 | **idea 5** | - | preamble + «Background connection prober» | - | **REJECTED**; bounded prober DEFERRED (I05+) |
 | H2 timeouts (callTimeout vs read/write) | - | P0.1 (R1/A-2) | Q47 (resolved) | - | CT-I04-5.1 | DONE |
-| Dial cancellation when the client left (`client_setup`) | - | P0.3 | - | - | CT-I04-4.4(a) | DONE (`isCancelled`) |
+| Dial cancellation when the client left (`client_setup`) | - | P0.3 / A-9 | - | - | CT-I04-4.4(a) | **PARTIAL** callback polling wired; remote FIN detection and active dial cancellation not implemented (CR-02) |
 | DC IP table + dc203 | F-TG11 | P2.3 | - | - | CT-I04-4.4(e) | DONE |
 | Second direct media host (`kws{dc}-1`) | - | P2.1 | - | - | CT-I04-4.4(f) | DONE |
 | `/api` reply validation (HTML, length, alignment) | - | **P2.7** | - | - | CT-I04-4.2 | DONE |
@@ -66,6 +68,8 @@ seam is where features were lost (`root-cause-upstream-parity-gap-2026-12-02.md`
 Legend: **LOST** = a `Take` decision with no record anywhere downstream; **UNASSIGNED** = recorded as a fact/divergence but
 never given a number, owner or entry condition; **NO STATUS** = has a number but no plan/deferred/question entry;
 DONE / DEFERRED / REJECTED / OPEN as named.
+
+**Adversarial corrections to the research/retrospective:** read `adversarial-cross-reference-research-2026-12-02.md` (CR-01–CR-15) before treating their summaries as facts. In particular cancellation is PARTIAL, P2.5/P2.6 and redirects have plan entries, H2 body framer is not a lossless WS splitter, and idle pool rotation is not an active-session timeout. Historical documents below retain claims corrected by this review.
 
 ## Reading list for a new session that ADDS a deferred or lost mechanism
 
@@ -133,4 +137,4 @@ use the registers above, because that document describes mechanisms and only §5
 - Invariants: `invariants-and-contracts.md`.
 - Session rules: `agent-planning-v2.md`.
 
-- Updated Category 2/3 recommendations and LTE media-host protocol: `category-2-3-tg-plan-2026-12-02.md` (telemetry host gate pending).
+- Updated Category 2/3 recommendations and LTE media-host protocol: `category-2-3-tg-plan-2026-12-02.md` (updated after research; pinning-tip host gate and device ABBA pending).
