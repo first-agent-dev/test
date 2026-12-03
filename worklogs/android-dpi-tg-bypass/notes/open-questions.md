@@ -51,7 +51,8 @@
 | Q48 | Should an abrupt client hangup (`Broken pipe`) be reported as `LOCAL_ERROR`? | Every IOException on the client-facing socket becomes `LOCAL_ERROR` (`TgRelaySession.kt:286/:310/:426/:448`) while a clean EOF becomes `CLIENT_EOF`. In the guest Wi-Fi run all 7 `LOCAL_ERROR` sessions (16% of 44) were `u2c-local: Broken pipe` on `dc=-2` H2_MEDIA - Telegram hanging up mid-download, two of them really the Q47 timeout - so `close_local_error` mixes benign client behaviour with real defects. | (a) keep and read the `u2c-local:` prefix; (b) map client-socket IOExceptions to `CLIENT_EOF`; (c) add a `CLIENT_GONE` cause and reserve `LOCAL_ERROR` for internal failures; (d) keep the enum and add a separate counter. Recommendation (c), else (d). | OPEN (non-blocking) |
 | Q49 | What scope and trigger should the cleartext (`ws://` / `http://`) scheme preference have? | The guest Wi-Fi run worked because the shared generation-scoped preference flipped to cleartext (all three CF_WS errors are labelled `:plain`). One preference serves both CF_WS and H2, and the retry path defaults any non-`WsConnectFailure` first-attempt failure to TLS-class (`TgWsTransport.kt:165`), so the trigger is broader than "TLS failed". Upstream diverges five ways (`cf_websocket.py:19-98`): it tallies **successes** with ties to TLS, alternates the scheme per attempt inside one dial sequence, cools per `(domain, scheme)` for 30 s, escalates connect timeouts (3,3,5,5,10 s), and gates the H2 rung on `cf_prefers_tls()` - a gate this port lacks, which is why H2 ran 16 times and moved 19.94 MB here. `DIRECT_WS` never tries cleartext, and on a TSPU network cleartext port-80 traffic is the easiest to block. | (a) keep as contracted; (b) per-route preferences; (c) require two consecutive TLS-class failures and make the default not-TLS-class; (d) cleartext only for the H2 media contour. Recommendation (c) plus (b); decide upstream's H2 gate separately. | OPEN (non-blocking) |
 | Q50 | Should the WS leg align frames to MTProto packet boundaries (upstream `MsgSplitter`)? | Upstream splits the client TCP stream into individual MTProto transport packets so each is sent as a separate WS frame (`bridge.py:46-76`, docstring: "Splits TCP stream data into individual MTProto transport packets so each can be sent as a separate WS frame"). Our port forwards whatever chunk was read from the client socket (`TgWsTransport.kt:388-389`, callers `TgRelaySession.kt:374`, `:532`), so a frame can hold a partial packet or several packets. Device runs show it working (183 KB - 5.03 MB transferred), so this is a **divergence, not a proven defect**. | (a) leave as is and record the divergence; (b) port `MsgSplitter` for the WS legs only; (c) test first: compare mid-transfer cut rates with and without splitting on the office network that cuts flows. Recommendation (c) then (b) only if the cut rate moves. | OPEN (non-blocking) - hypothesis, unproven |
-| Q51 | Should the Android port adopt upstream's SNI fronting on the direct WS rung? | Upstream alternates two TLS presentations on `DIRECT_WS`: normal (`sni=None`, `check_hostname=True`, 8 s timeout) and fronted (`sni="sprinthost.ru"`, a hardcoded third-party hosting domain, `check_hostname=False`, 7 s), remembers which mode succeeded in `try_fronting_first`, tries it first next time and counts `stats.connections_fronting` (`pool.py:175-189`, `raw_websocket.py:27-28,:114,:120`). The TCP target is the DC IP either way and the HTTP `Host` stays `kws{dc}.web.telegram.org`, so a classifier reading only the plaintext SNI sees an unrelated domain. We do not do this: `TelegramWsDns` is documented as «preserving TLS SNI and Host header» (`TgWsTransport.kt:84-86`). Default: **do not adopt** — the domain is somebody else's and `check_hostname=False` weakens certificate validation; the source proves the mechanism exists, not that RF blocking classifies by SNI or that it helps our networks. | Keep fronting off; revisit only as an explicit A/B experiment if the office-network `DIRECT_WS` cuts (Q42) are still unattributed after the Q50 framing measurement. | OPEN (non-blocking) |
+| Q51 | Should the Android port adopt upstream's SNI fronting on the direct WS rung? | Upstream alternates two TLS presentations on `DIRECT_WS`: normal (`sni=None`, `check_hostname=True`, 8 s timeout) and fronted (`sni="sprinthost.ru"`, a hardcoded third-party hosting domain, `check_hostname=False`, 7 s), remembers which mode succeeded in `try_fronting_first`, tries it first next time and counts `stats.connections_fronting` (`pool.py:175-189`, `raw_websocket.py:27-28,:114,:120`). The TCP target is the DC IP either way and the HTTP `Host` stays `kws{dc}.web.telegram.org`, so a classifier reading only the plaintext SNI sees an unrelated domain. We do not do this: `TelegramWsDns` is documented as «preserving TLS SNI and Host header» (`TgWsTransport.kt:84-86`). Default: **do not adopt** — the domain is somebody else's and `check_hostname=False` weakens certificate validation; the source proves the mechanism exists, not that RF blocking classifies by SNI or that it helps our networks. | Keep fronting off; revisit only as an explicit A/B experiment if the office-network `DIRECT_WS` cuts (Q42) are still unattributed after the Q50 framing measurement. | **CLOSED (DUPLICATE)** 2026-12-02 — already decided: `adversary-review-tg-transport-ideas-2026-12-01.md` idea 6 verdict «Отклонить в V1» |
+| Q52 | FakeTLS (F-TG8) was marked «Take as option» in the research inventory but has no decision record anywhere, while the config surface still emits `ee` links the data plane cannot serve. | `TgRelayConfig.linkSecret()` (`:16-25`) returns `ee{secretHex}{domainHex}` when `fakeTlsDomain` is set and `toTelegramProxyUri()` (`:27-28`) puts it in the `tg://proxy` link; an `ee` secret makes official Telegram open a real TLS handshake against `127.0.0.1:1443`, which our obf2 listener cannot answer. No ClientHello/ServerHello/replay-cache code exists (upstream: `fake_tls.py`, 504 lines). No UI field sets `fakeTlsDomain`, so it is reachable only via imported JSON - latent, not live. F-TG15 (port upstream test vectors incl. fake_tls HMAC) is unrecorded and unbuilt too. | Close the inconsistency first: either always emit `dd{secret}` or reject `fakeTlsDomain` in the codec with a clear message; record an explicit rejection of FakeTLS for I04 (it needs an nginx `ssl_preread` front an Android app cannot provide); implement only as a scoped increment with ported HMAC vectors. | OPEN (non-blocking) |
 | Q23 | Which runtime test/search parameters must be configurable without APK rebuild? | User wants to test/tune parameters in-app; hardcoded limits would force code releases and impede measurement. | Expose all safe operational search/probe values from V1: timeout/repeats/concurrency, provider and cellular caps, K/cooldown, capability confidence/recency thresholds, DPI outage/rollback budgets and transport toggles. Persist/version, validate, apply next run; keep hard safety ceilings and reject arbitrary shell/native command strings. | DECIDED — all safe operational tuning parameters editable from V1 |
 
 ## V2 decision and evidence records
@@ -605,6 +606,11 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
   (c) **measure first** — same network, same DC, N sessions with and without splitting, compare mid-transfer cut rates.
 - **Recommendation:** (c), and (b) only if the cut rate moves. Do not port it speculatively: it adds a buffer and a per-protocol parser to the hot path for a
   hypothesis that five runs do not support.
+- **Cross-reference (added 2026-12-02, retrospective):** this question overlaps an existing register entry rather than being new. `roadmap.md` §Deferred Items already
+  carries «**H2 Replay Engine + framer parity (`P2.10`, `P2.8` quick-bit, `P2.9` 24-byte minimum length)**» at target I05+ with ROI **High** and the entry condition
+  «revisit after I04 timeouts, validation and `TgStats` prove residual stall rate on device»; the underlying parity items were catalogued on 2026-12-01 as `P2.8`/`P2.9`/`P2.10`
+  in `adversary-review-tg-transport-ideas-2026-12-01.md` §5. Q50 is narrower than that row (it is about the WS legs, while `P2.8`-`P2.10` are about the H2 framer and replay),
+  so it stays open, but any decision must be taken **together with** that row, and the framing measurement in option (c) should feed the same device counters the row requires.
 - **Verification when decided:** a JVM test that feeds one socket-read chunk containing 1.5 MTProto packets and asserts two frames (or one, under (a)); plus the
   device A/B above.
 - **Correction 2026-12-02 (research iteration 2, `research-telegram-transport-and-blocking-2026-12-02.md` §4.10 and §6.4).** Three statements above were imprecise:
@@ -625,8 +631,14 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 ### Q51 — Should the Android port adopt upstream's SNI fronting on the direct WS rung?
 
 - **Affected:** CT-I04-4.4 (upstream parity), `TgWsTransport.kt`, `TelegramWsDns`, the `DIRECT_WS` rung.
-- **Status:** OPEN (non-blocking) — **an unported mechanism, not a defect**. Raised 2026-12-02 by research iteration 2
-  (`notes/research-telegram-transport-and-blocking-2026-12-02.md` §4.7, §6.4).
+- **Status:** **CLOSED AS DUPLICATE (2026-12-02, same day it was opened).** It was raised by research iteration 2
+  (`notes/research-telegram-transport-and-blocking-2026-12-02.md` §4.7, §6.4) without checking the project's existing registers.
+  The question had already been answered: `notes/adversary-review-tg-transport-ideas-2026-12-01.md` analyses fronting as **idea 6** and
+  returns the verdict **«Отклонить в V1»** (`:35` summary table, `:456-517` detail), and the preamble of `roadmap.md` §Deferred Items names
+  «`check_hostname=False` SNI fronting» among the *explicitly rejected* items. The reasons recorded there are the same ones listed below and
+  additionally include the Android-specific implementation cost (URL host = fronting domain + custom `Dns` + bypassing the stock hostname
+  verifier, `:499-502`). **This entry is kept, not deleted, as the record of a process failure**: opening a question that a register already
+  answered. See `notes/root-cause-upstream-parity-gap-2026-12-02.md` §3.5 and the cross-index rule proposed there (§6.1).
 - **Evidence (upstream v1.12.0, re-read this session):** two TLS contexts are built once — `_ssl_ctx = create_ssl_context()`
   and `_ssl_ctx_fronting = create_ssl_context(check_hostname=False)` (`raw_websocket.py:27-28`); `connect(host, domain, timeout,
   path, *, sni=None, secure=True)` selects `_ssl_ctx_fronting if sni else _ssl_ctx` (`:114`) and defaults `sni = sni or domain`
@@ -657,4 +669,48 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
   the office network comparing cut rates (same shape as Q50's verification).
 - **Boundary:** no change to the CF_WS/H2 rungs (they go to Cloudflare, where SNI is already a CF domain), to obf2, or to the
   DPI contour. INV1 still applies: our own upstream traffic is excluded from the TUN.
+- **Date:** 2026-12-02.
+
+### Q52 — FakeTLS (F-TG8) has no decision record, while the config surface still emits `ee` links the data plane cannot serve
+
+- **Affected:** `TgRelayConfig.kt` (`linkSecret()`, `toTelegramProxyUri()`), `TgRelayConfigCodec`, `MainActivity.kt:342`,
+  CT-I04-1.x (config/link contracts), INV3; upstream `proxy/fake_tls.py` (504 lines) and `docs/RU/FakeTlsNginx.md`.
+- **Status:** OPEN (non-blocking, but it has two halves: a **product decision** with no record, and a **latent
+  config/behaviour inconsistency** that is cheap to close). Raised 2026-12-02 by the retrospective
+  (`notes/root-cause-upstream-parity-gap-2026-12-02.md` §4.1).
+- **How it was found:** the retrospective checked every `Take`/`Adapt` row of the F-TG inventory
+  (`notes/research-three-projects.md` §2.2) against the plan, `roadmap.md` §Deferred Items and the 2026-12-01 adversarial
+  review. **F-TG8 is the only row with no record anywhere**: `grep -rn "fake.tls|FakeTLS|ee-secret" increments/ roadmap.md
+  notes/adversary-review-tg-transport-ideas-2026-12-01.md` returns nothing. The research verdict was «**Take as option** —
+  enables `ee` links, masks proxy as TLS site … port carefully + tests». F-TG15 («port upstream test vectors: handshake,
+  splitter, **fake_tls HMAC**») is likewise unrecorded and unbuilt.
+- **Evidence, part 1 (the feature is absent):** no ClientHello parsing, no ServerHello forging, no replay cache, no
+  masking-domain proxy anywhere in `app/src/main/kotlin/`. Upstream implements all of it in `fake_tls.py`
+  (`verify_client_hello:122`, `parse_client_hello:156`, `build_server_hello:232`, `_ReplayCache:86`,
+  `proxy_to_masking_domain:458`) and documents the nginx front (`stream` + `ssl_preread on` + `--proxy-protocol`).
+- **Evidence, part 2 (the config still promises it):** `TgRelayConfig.linkSecret()` (`:16-25`) returns
+  `ee{secretHex}{domainHex}` whenever `fakeTlsDomain` is non-blank, and `toTelegramProxyUri()` (`:27-28`) puts that into
+  the `tg://proxy` link handed to official Telegram. The codec validates and persists the field (`:169-188`, `:200`,
+  `:227-239`) and `MainActivity.kt:342` carries it. An `ee` secret tells Telegram to open a **real TLS handshake** against
+  `127.0.0.1:1443`; our listener expects an obf2 init packet, so such a session cannot work.
+- **Reachability today:** there is **no UI field** for `fakeTlsDomain` — the only reference outside the config classes
+  merely passes the current value through. So a user cannot turn this on from the app; it is reachable only via an
+  imported/restored JSON config. That makes it latent, not live, and is the reason this is filed as non-blocking.
+- **Why it matters beyond the bug:** the repo also carried a **false claim that upstream has no fake-TLS** (Q44, retracted
+  2026-12-02). A wrong fact about upstream plus a missing decision record is how a `Take as option` feature disappears
+  without anyone rejecting it.
+- **Options:** (a) implement FakeTLS (port `fake_tls.py`, ~504 lines, plus the replay cache and AppData profiling, plus
+  ported HMAC test vectors per F-TG15); (b) **reject it explicitly** and record the rejection where the other rejections
+  live (`roadmap.md` §Deferred Items preamble or a Non-goal line in the increment); (c) close only the inconsistency —
+  either stop emitting `ee` (return `dd{secret}` and ignore `fakeTlsDomain`) or reject `fakeTlsDomain` in
+  `TgRelayConfigCodec` with a clear message, so the config surface stops promising an unservable mode.
+- **Recommendation:** (c) now — it is a few lines plus one RED test and removes a silent failure mode; (b) as the honest
+  default for I04, since the feature needs a TLS-terminating front (nginx `ssl_preread`) that an Android app cannot
+  provide by itself; (a) only as a scoped increment with its own contracts, never as a drive-by port.
+- **Verification when decided:** for (c), a JVM test asserting that a config with `fakeTlsDomain` set either yields a `dd`
+  link or is rejected by the codec (whichever is chosen), plus a mutation kill (revert the guard ⇒ test RED). For (b), a
+  register row and a Non-goal line. For (a), ported upstream HMAC/ClientHello vectors as the oracle.
+- **Boundary:** does not touch obf2, the WS/H2 rungs, the DPI contour, or INV1. If (a) is ever chosen, note that upstream's
+  FakeTLS mode pairs with PROXY protocol, which the increment already lists as a Non-goal — so (a) implies reopening that
+  Non-goal too.
 - **Date:** 2026-12-02.
