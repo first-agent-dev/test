@@ -20,7 +20,7 @@
 Категорию 1 не откатывать. Категории 2/3 нужно уточнить, но не расширять I04 до полного desktop upstream:
 
 1. В категорию 2 поднять **progress/gap telemetry** и **независимые oracle-векторы для затрагиваемых механизмов**.
-2. Добавить раннего кандидата **CF last-known-good stickiness**, отдельно от shuffle и независимо от DIRECT_WS policy.
+2. CF last-known-good stickiness и WS splitting оставить **в категории 3** до discriminating device evidence; ранняя рекомендация отнести их к 2 была слишком уверенной.
 3. Сохранить реальный cancellation как незакрытый дефект; новое утверждение «всё уже эквивалентно client_setup» неверно.
 4. Разделить **WS lossless splitting (Q50)** и **H2 replay/quick-bit/body framing**: это разные преобразования, риски и тесты. Не подключать существующий H2 framer к WS напрямую.
 5. FakeTLS для localhost — низкий приоритет отдельного продукта, а не лекарство от блокировки исходящего WS. CF Worker — новая deploy/config surface, не бесплатная локальная оптимизация.
@@ -57,12 +57,12 @@
 | CT-I04-6.1/6.2 + debug pin `549c98e` | 2 | Сначала host gate именно pinning tip, затем LTE ABBA | Host PASS до pinning не доказывает pinning; ABBA NOT RUN |
 | F-TG15 | Неявно / отсутствовал в category-plan | Поднять в начало 2 как verification work для каждого затрагиваемого механизма | Independent fixed vectors из upstream/spec; не только encode→decode нашего producer. FakeTLS vectors нужны лишь если выбран FakeTLS |
 | Q43/Q45 / WsActivity | Неявно при watchdog | Поднять в 2 **до** watchdog/ping | first_input/reply, last_rx/tx, max gap включая terminal silence, time in send/write. Только метаданные; без payload retention |
-| F-TG5 / R3 / Q45 | Не было явного пункта | Добавить ранний 2-кандидат last-known-good CF | key минимум network generation/DC/transport; cooled winner не блокирует fallback; bounded attempts, fairness; HEAD-ready отдельно от полезного POST |
+| F-TG5 / R3 / Q45 | Не было явного пункта | Категория 3: last-known-good CF до измеренной экономии CF setup | key минимум network generation/DC/transport; cooled winner не блокирует fallback; bounded attempts, fairness; HEAD-ready отдельно от полезного POST |
 | Q45 connect budgets / A-4 | 2 | Сохранить, но совместно с общим deadline и active cancellation; не увеличивать каждый timeout отдельно | Проверить лестницу fake clock и loopback, пользовательский tail на устройстве |
 | CT-I04-4.4(a) / P0.3 / A-9 | 2 | **Не закрывать.** Detection remote EOF + cancel текущего dial | Loopback client FIN while connector pending; гарантировать single reader и byte preservation |
-| Q42/Q45 | 2 | Per-host feedback после ABBA; sticky CF не замена этому | Не штрафовать все main/media DC за один host; TTL/re-probe/network isolation |
-| Q49 / P2.2 / A-8 | 2 | Сохранить reason/scheme-aware health | Не менять global scheme вслепую; current CT требует отдельной ревизии |
-| Q50 / P2.8–10 | Объединены в 3 | **Разделить**: lossless WS splitter — ограниченный 2-кандидат после oracle; H2 replay остаётся 3 | Q50 и Deferred всё ещё gates. Перенос категории — рекомендация, не разрешение кодить до CT/TEST-ID/DoD |
+| Q42/Q45 | 2 | Категория 3 до повторяемого ABBA; per-host feedback после evidence; sticky CF не замена этому | Не штрафовать все main/media DC за один host; TTL/re-probe/network isolation |
+| Q49 / P2.2 / A-8 | 2 | Категория 3 до typed-cause baseline и решения по policy | Не менять global scheme вслепую; current CT требует отдельной ревизии |
+| Q50 / P2.8–10 | Объединены в 3 | **Разделить**: lossless WS splitter — категория 3 до oracle/остаточных WS stalls и controlled A/B; H2 replay остаётся 3 | Q50 и Deferred всё ещё gates. Перенос категории — рекомендация, не разрешение кодить до CT/TEST-ID/DoD |
 | P2.5 / P2.6 / redirects | Возможные незакрытые дефекты | DONE по существующим изменениям/контрактам, детали coverage отдельно | Не тратить новый slice на повторную реализацию. WS 302 negative proof можно добавить к oracle work |
 | F-TG8 / Q52 | 2 guard + 3 feature | Guard/hygiene ниже срочности; feature оставить в 3/open decision | Normal UI даёт dd. Не объявлять ee достижимым у текущего пользователя; не выбрасывать поле без выбора migration semantics |
 | F-TG4 Worker | Не было | Явный 3 candidate / решение по scope | Пользовательский deployment/config, ограничения провайдера, INV2; нужен end-to-end тест, не гарантия обхода CF block |
@@ -82,6 +82,6 @@
 
 ## 5. Изменения документации и остающиеся gates
 
-Этот отчёт — текущий разбор противоречий, а не переписывание истории авторов. В category-plan добавлена ревизия с новым порядком и исправлен статус pinning; в README обновлены ошибочные строки cross-index и добавлена ссылка; к Q50/Q52 добавлены уточнения, которые не закрывают решения за пользователя.
+Исследовательские документы исправлены in place по запросу пользователя; история в ledger не переписывалась. Текущие приоритеты — таблицы C2/C3 category-plan, а не прежняя рекомендация раннего sticky/splitter. В category-plan таблицы заменены согласованными C2/C3 с оценкой уверенности; добавлен source-confirmed C2-3 interrupt cleanup, см. Q53; обновлён порядок и исправлен статус pinning; в README обновлены ошибочные строки cross-index и добавлена ссылка; к Q50/Q52 добавлены уточнения, которые не закрывают решения за пользователя.
 
 Новые CT/production implementation не вводились. Результатов ABBA/новой сборки здесь нет. `git diff --check` используется как документационный static gate, не как JVM proof. Ни один вопрос policy автоматически не объявляется решённым.

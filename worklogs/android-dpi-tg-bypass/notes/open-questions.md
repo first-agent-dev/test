@@ -593,12 +593,7 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 - **Affected:** CT-I04-4.4 (upstream parity), the WS send path; `TgWsTransport.kt`, `TgRelaySession.kt`.
 - **Status:** OPEN (non-blocking) — **a divergence, not a proven defect**. Raised 2026-12-02 by the transport research
   (`notes/research-telegram-transport-and-blocking-2026-12-02.md` §6.2).
-- **Evidence:** upstream `bridge.py:46-76` defines `MsgSplitter` — *"Splits TCP stream data into individual MTProto transport packets so each can be sent as a
-  separate WS frame"* — and keeps both an encrypted and a plain buffer to compute packet lengths for each of the three obfuscation protocols (`_next_packet_len`,
-  `_next_intermediate_len`). It is instantiated per session (`tg_ws_proxy.py` around `:329-352`, `do_fallback` passes `splitter=` into the bridges). Our port **does** have an equivalent, but applies it to the H2 leg only (see the correction below):
-  `TgWsTransport`'s `send(data)` (`:388-389`) forwards the exact bytes it is handed, and the WS branch of `TgRelaySession` hands it socket-read chunks (`:532`),
-  so a single WS frame may contain a partial MTProto packet or several packets. Five device runs show the WS legs working regardless (183 KB–5.03 MB transferred,
-  including `CLIENT_EOF` sessions of 107 s and 128 s), so the peer evidently tolerates it.
+- **Evidence:** upstream MsgSplitter (`bridge.py:46–140`) computes packet boundaries from plaintext and emits the original ciphertext slices including transport headers/padding; incomplete data is buffered, invalid length disables splitting, EOF flush preserves tail. It is used on all WS rungs, not raw TCP. Our WS stream sends socket-read chunks. The H2 `MtprotoPacketFramer.readPacket` strips length/padding and returns a POST body: it is **not** a drop-in WS equivalent. Useful WS bytes do not prove completed files; multi-MB H2 sessions must not be used as evidence for WS framing compatibility.
 - **Why it still matters:** the office network's mid-transfer cuts (`UPSTREAM_ERROR … EOFException` after 170 KB–1.06 MB, `dur` 0.56–6.4 s) are unattributed — Q42's
   evidence says the *policy* is wrong, but nothing proves the cutter is the DPI rather than a peer that dislikes non-aligned frames. Framing is a cheap variable to
   eliminate before spending effort elsewhere.
@@ -611,24 +606,9 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
   «revisit after I04 timeouts, validation and `TgStats` prove residual stall rate on device»; the underlying parity items were catalogued on 2026-12-01 as `P2.8`/`P2.9`/`P2.10`
   in `adversary-review-tg-transport-ideas-2026-12-01.md` §5. Q50 is narrower than that row (it is about the WS legs, while `P2.8`-`P2.10` are about the H2 framer and replay),
   so it stays open, but any decision must be taken **together with** that row, and the framing measurement in option (c) should feed the same device counters the row requires.
-- **Verification when decided:** a JVM test that feeds one socket-read chunk containing 1.5 MTProto packets and asserts two frames (or one, under (a)); plus the
-  device A/B above.
-- **Correction 2026-12-02 (research iteration 2, `research-telegram-transport-and-blocking-2026-12-02.md` §4.10 and §6.4).** Three statements above were imprecise:
-  (1) *«instantiated per session around `:329-352`»* — the exact sites are `tg_ws_proxy.py:331` (`splitter_fb` for `do_fallback`) and `:349` (`splitter` for the pooled
-  direct leg). (2) The scope is wider than stated, and that **narrows** the divergence: the splitter is passed into every WS rung — `_cfproxy_worker_fallback`
-  (`bridge.py:216`), `_cfproxy_fallback` (`:247`) and `bridge_ws_reencrypt` (`:297`) — and only `_tcp_fallback` (`:251`) takes none, so the upstream rule is
-  «one MTProto packet per WS frame on every WS rung; chunks only on raw TCP». In the pump, `parts = splitter.split(chunk, plain)`, then `ws.send_batch(parts)` when
-  there is more than one and `ws.send(parts[0])` otherwise (`bridge.py:313-345`), with `splitter.flush()` for the tail on EOF. The splitter also **degrades gracefully**:
-  if a packet length cannot be parsed it sets `_disabled = True` and forwards whole chunks (`bridge.py:46-76`). (3) *«Our port has no equivalent»* was wrong and `:374`
-  was a bad citation: `MtprotoPacketFramer.kt` exists, is documented as *«matching Flowseal/tg-ws-proxy `cf_h2.py` `_read_packet` / `_encode_reply`»*, and is used at
-  `TgRelaySession.kt:350` (read from the client) and `:321` (encode the reply); `:374` is `upstream.send(packet)` — a **whole parsed packet**, not a chunk. The only
-  chunk-forwarding site is `:532` (the stream branch: WS / CF-WS / TCP). Consequence for the options: (b) is cheaper than written, because the parser already exists and
-  needs to be applied to the WS branch rather than written; a port would additionally need `send_batch`-style batching and the `_disabled` degradation. Status, options
-  and recommendation are unchanged — (c) measure first.
+- **Verification when decided:** independent pinned upstream vectors plus byte-exact encrypted loopback: fragmented header/body, several packets in a read, quick bit, padding retained, bounded buffering, invalid-length passthrough, EOF tail and CTR continuity. For 1.5 packets, emit the complete first and buffer the half until completion (or flush on EOF), not two full messages. Then same-host device A/B with all other policy fixed. Current confidence in a carrier benefit is insufficient: category **C3-2**, not a production fix approved by this Q.
 - **Date:** 2026-12-02.
 - **Boundary:** no change to the obf2 cipher, the re-encryption init, or the H2 path (H2 posts one MTProto packet per request already, bounded by `MAX_PACKET`).
-
-**Adversarial clarification (2026-12-02, CR-05/06):** the H2 framer is not a drop-in equivalent of MsgSplitter: it strips length/padding and returns a POST body; WS requires lossless ciphertext slices with headers/padding retained. For 1.5 packets, send the complete first packet and buffer the half until completion (or flush tail on EOF), not immediately two complete messages. Verify byte conservation and CTR continuity with independent upstream vectors. WS splitting and H2 replay are separate decisions; Q50 remains OPEN, no production change approved here.
 
 ### Q51 — Should the Android port adopt upstream's SNI fronting on the direct WS rung?
 
@@ -693,7 +673,7 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 - **Evidence, part 2 (the config still promises it):** `TgRelayConfig.linkSecret()` (`:16-25`) returns
   `ee{secretHex}{domainHex}` whenever `fakeTlsDomain` is non-blank, and `toTelegramProxyUri()` (`:27-28`) puts that into
   the `tg://proxy` link handed to official Telegram. The codec validates and persists the field (`:169-188`, `:200`,
-  `:227-239`) and `MainActivity.kt:342` carries it. An `ee` secret tells Telegram to open a **real TLS handshake** against
+  `:227-239`) and `MainActivity.kt:342` carries it. An `ee` secret tells Telegram to open a **FakeTLS ClientHello** against
   `127.0.0.1:1443`; our listener expects an obf2 init packet, so such a session cannot work.
 - **Reachability today: NONE — the `ee` branch is dead config surface, not a latent user-facing bug.** Verified in code and
   **confirmed by the user on a device** (2026-12-02): pressing «Подключить Telegram» in the app shows a `dd` secret in Telegram's own
@@ -702,7 +682,7 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
   re-validation path (`:337-354`) merely carries `fakeTlsDomain = current.fakeTlsDomain` (`:342`), i.e. always `null`; there is no UI input
   field; `TgRelayService` decodes the config from an **internal** intent extra (`TgRelayService.kt:62`) and is declared
   `android:exported="false"` (`AndroidManifest.xml:58-59`), so there is no external channel for arbitrary JSON either. Consequently the
-  second half of this question is **code hygiene only**: a field that can never become non-null still branches link generation. The first
+  second half of this question is **code hygiene only**: a field without normal UI input still branches link generation. The first
   half — the missing decision record for F-TG8 — is the part that actually needs a decision.
 - **Why it matters beyond the bug:** the repo also carried a **false claim that upstream has no fake-TLS** (Q44, retracted
   2026-12-02). A wrong fact about upstream plus a missing decision record is how a `Take as option` feature disappears
@@ -712,15 +692,19 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
   live (`roadmap.md` §Deferred Items preamble or a Non-goal line in the increment); (c) close only the inconsistency —
   either stop emitting `ee` (return `dd{secret}` and ignore `fakeTlsDomain`) or reject `fakeTlsDomain` in
   `TgRelayConfigCodec` with a clear message, so the config surface stops promising an unservable mode.
-- **Recommendation:** (c) now — it is a few lines plus one RED test and removes a silent failure mode; (b) as the honest
-  default for I04, since the feature needs a TLS-terminating front (nginx `ssl_preread`) that an Android app cannot
-  provide by itself; (a) only as a scoped increment with its own contracts, never as a drive-by port.
+- **Recommendation:** category C3-10 hygiene/product decision, not an urgent live-user defect: choose (c) only with explicit config semantics and a RED test; (b) is reasonable for I04, because its inbound masking on localhost does not change the outgoing WS/CF SNI/IP and no current user need justifies the cost; (a) only as a scoped increment with its own contracts, never as a drive-by port.
 - **Verification when decided:** for (c), a JVM test asserting that a config with `fakeTlsDomain` set either yields a `dd`
   link or is rejected by the codec (whichever is chosen), plus a mutation kill (revert the guard ⇒ test RED). For (b), a
   register row and a Non-goal line. For (a), ported upstream HMAC/ClientHello vectors as the oracle.
-- **Boundary:** does not touch obf2, the WS/H2 rungs, the DPI contour, or INV1. If (a) is ever chosen, note that upstream's
-  FakeTLS mode pairs with PROXY protocol, which the increment already lists as a Non-goal — so (a) implies reopening that
-  Non-goal too.
+- **Boundary:** does not touch obf2, the WS/H2 rungs, the DPI contour, or INV1. Upstream FakeTLS can operate without PROXY protocol: nginx/PROXY is an optional deployment; implementing FakeTLS alone does not require reopening that Non-goal.
 - **Date:** 2026-12-02.
 
 **Q52 adversarial clarification (2026-12-02, CR-11):** nginx and PROXY protocol are optional deployment features, not mandatory dependencies of upstream FakeTLS (`_read_client_init` tests proxy_protocol independently). Therefore implementing FakeTLS does not inherently require reopening the PROXY-protocol non-goal. The stronger reason for low priority here is scope: localhost inbound masking does not change outgoing WS/CF SNI/IP. Normal UI dd observation confirms that run, not every conceivable restored/internal config state. Product decision remains OPEN; no silent dd substitution or config migration chosen.
+
+### Q53 — WS setup interruption is handled as transport failure instead of local cancellation
+
+- **Status:** OPEN, confirmed source-level cleanup gap; not a measured carrier incident. Category C2-3, related to P0.3/A-9/CT-I04-4.4(a), INV6/INV7. No production change approved/implemented in this documentation pass.
+- **Evidence:** `TgWsTransport.connectSingle` creates a WebSocket then calls `openLatch.await`; InterruptedException exits before the subsequent timeout/error branches that call ws.cancel(). `TgTransportChain.tryAttempt` catches Exception and returns null after recording an ordinary failed attempt; outer chain can continue and mark route failure. `TgRelayService.onDestroy` interrupts session workers via shutdownNow. Service-wide cancelAll is helpful but is not a local cleanup guarantee.
+- **Required decision/contract revision:** distinguish local cancellation/interruption from transport failure; cancel every unadopted WS on all early exits, preserve interrupt semantics, stop later rungs and avoid route health penalties for cancellation. Do not relabel arbitrary IOException as cancellation. Include any concurrently completing onOpen ownership race.
+- **Verification before closing:** loopback pending WS setup interrupted by the caller, assert socket/WS cleanup, typed CANCELLED, no next rung and no health penalty; restore source after mutation (remove cancel cleanup or swallow interrupt => RED). Separately verify normal timeout still falls back. No JVM run in this environment; CT/TEST-ID and binary DoD revision required before implementation.
+- **Date:** 2026-12-02.
