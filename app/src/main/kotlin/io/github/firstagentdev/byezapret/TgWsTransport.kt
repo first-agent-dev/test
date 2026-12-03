@@ -121,11 +121,40 @@ internal class TelegramWsDns(
     }
 }
 
+/**
+ * Debug-only selector for direct Telegram media WS host A/B experiments (`kws{dc}-1` vs `kws{dc}`).
+ * Production always uses [DEFAULT] (`kws{dc}-1` then `kws{dc}`); pinning modes are wired only in
+ * `BuildConfig.DEBUG` builds (see `notes/category-2-3-tg-plan-2026-12-02.md` §3).
+ */
+enum class TgDirectMediaHostMode {
+    /** Production default: try `kws{dc}-1` then `kws{dc}`. */
+    DEFAULT,
+    /** Debug-only A-pin: try only `kws{dc}-1` without falling back to `kws{dc}`. */
+    PIN_A_MEDIA_1,
+    /** Debug-only B-pin: try only `kws{dc}` without falling back to `kws{dc}-1`. */
+    PIN_B_MEDIA_BASE;
+
+    fun selectHosts(absDc: Int): List<String> = when (this) {
+        DEFAULT -> TgWsTransport.directWsMediaHosts(absDc)
+        PIN_A_MEDIA_1 -> listOf("kws$absDc-1.web.telegram.org")
+        PIN_B_MEDIA_BASE -> listOf("kws$absDc.web.telegram.org")
+    }
+
+    companion object {
+        fun parseOrDefault(raw: String?): TgDirectMediaHostMode = when (raw?.trim()?.uppercase()) {
+            "PIN_A", "PIN_A_MEDIA_1", "A" -> PIN_A_MEDIA_1
+            "PIN_B", "PIN_B_MEDIA_BASE", "B" -> PIN_B_MEDIA_BASE
+            else -> DEFAULT
+        }
+    }
+}
+
 class TgWsTransport(
     private val client: OkHttpClient,
     private val connectTimeoutMs: Long = 2_500L,
     private val maxQueueFrames: Int = DEFAULT_MAX_QUEUE_FRAMES,
     private val schemePreference: TgSchemePreference = TgSchemePreference(),
+    private val directMediaHostMode: TgDirectMediaHostMode = TgDirectMediaHostMode.DEFAULT,
 ) : TgUpstreamConnector {
     private class WsConnectFailure(
         message: String,
@@ -179,11 +208,12 @@ class TgWsTransport(
                     prior = recorded.toList(),
                 )
             }
-            // CT-I04-4.4f / P2.1: try kws{dc}-1 then kws{dc} on direct Telegram media route.
-            val hosts = directWsMediaHosts(absDc)
+            // CT-I04-4.4f / P2.1: try kws{dc}-1 then kws{dc} on direct Telegram media route
+            // (or only the pinned host in debug-only A/B experiments).
+            val hosts = directMediaHostMode.selectHosts(absDc)
             var lastErr: WsConnectFailure? = null
-            for ((index, host) in hosts.withIndex()) {
-                val routeClass = if (index == 0) TgRouteClass.KWS_MEDIA_1 else TgRouteClass.KWS_MEDIA
+            for (host in hosts) {
+                val routeClass = if (host.startsWith("kws$absDc-1.")) TgRouteClass.KWS_MEDIA_1 else TgRouteClass.KWS_MEDIA
                 try {
                     return connectSingle("wss://$host/apiws", kind, label, routeClass, recorded.toList())
                 } catch (ioe: IOException) {
