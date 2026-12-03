@@ -67,6 +67,62 @@ Legend: **LOST** = a `Take` decision with no record anywhere downstream; **UNASS
 never given a number, owner or entry condition; **NO STATUS** = has a number but no plan/deferred/question entry;
 DONE / DEFERRED / REJECTED / OPEN as named.
 
+## Reading list for a new session that ADDS a deferred or lost mechanism
+
+Code, `../roadmap.md` and `../increments/increment-*.md` are assumed to be in the list already. Everything below is what
+has to be added for this specific kind of task, in reading order.
+
+**Must read (in this order):**
+
+| # | File | Why it cannot be skipped |
+|---|---|---|
+| 1 | `README.md` (this file) — the cross-index above | The map of the four registers. Without it the agent re-opens decided questions (this already happened: Q51 duplicated idea 6) and re-reports implemented mechanisms as missing (`client_setup` vs CT-I04-4.4(a)). |
+| 2 | `root-cause-upstream-parity-gap-2026-12-02.md` | Why items get lost (the seam: a record without a number has no owner), the LOST/UNASSIGNED/NO-STATUS lists, and the four process rules the new work must obey. §2 has the F-TG tally against code; §5 the P2 tally. |
+| 3 | `adversary-review-tg-transport-ideas-2026-12-01.md` §0, §2, §5 | The mechanism-level source of truth: verdicts for the nine ideas (§0), the row-by-row port-vs-upstream divergence table (§2), and the numbered P0/P1/**P2 "parity и гигиена"** catalogue (§5) with upstream line citations. Most "new" parity ideas are already rows here. |
+| 4 | `research-three-projects.md` §2.1-2.3 | The F-TG1-F-TG15 `Take/Adapt/Reject` inventory of upstream and the Android-portability verdict (why there is no Python runtime, and why raw WS framing was recommended but ARCH-TG-3 chose OkHttp). Needed to know whether the mechanism you want even has a hook point on Android. |
+| 5 | `open-questions.md` | Q39-Q52. Several deferred items are gated on a Q (framer parity on Q50 + the §Deferred row; keep-alive on Q43; scheme preference on Q49; FakeTLS on Q52; re-probe tax on Q45). |
+| 6 | `../roadmap.md` §Deferred Items | The authoritative backlog: target increment, ROI and **entry conditions**. An item whose entry conditions are not met must not be implemented yet - that is a plan violation, not initiative. |
+| 7 | `invariants-and-contracts.md` + the active increment's CT/TEST-ID table | Any new mechanism needs a CT and a TEST-ID with a binary DoD and mutation kills before code (the repo's standing rule: no production code without plan/contract backing). |
+| 8 | `handoff-tg-contour-state-2026-12-02.md` | Device evidence and the R1-R8 defect register: what was measured on which network, and which fixes are already in. **Warning:** its §8 line numbers are as of `cddf5ed` and have drifted. |
+| 9 | `../ledger.md` — the **tail** (E295 onward), not all 1100+ lines | Append-only record of decisions, retractions and corrections, including the two false claims that were published and withdrawn (Q44 fake-TLS; the `client_setup` claim). Reading the tail prevents repeating them. |
+
+**On demand (per mechanism you intend to add):**
+
+| If you are adding | Also read |
+|---|---|
+| MTProto packet framing on the WS legs / replay engine | review §5 `P2.8`/`P2.9`/`P2.10`; §Deferred «H2 Replay Engine + framer parity»; Q50; upstream `bridge.py:46-76`, `:294-345`, `tg_ws_proxy.py:331,:349`, `cf_h2.py:536-575`; our `MtprotoPacketFramer.kt` (already used on the H2 leg at `TgRelaySession.kt:321,:350`) |
+| FakeTLS (`ee` secrets) | Q52; review §5 and the increment's Non-goals (PROXY protocol is a Non-goal, and upstream FakeTLS pairs with nginx `ssl_preread` + `--proxy-protocol`); upstream `fake_tls.py` (504 lines) and `docs/RU/FakeTlsNginx.md`; F-TG15 (port the HMAC vectors as the oracle) |
+| CF-domain stickiness / shuffle | research §4.11; upstream `balancer.py`, `bridge.py:231,:240`, `cf_h2.py:890,:922`; our `TgDomainBalancer.kt`; R3/Q45 (re-probe tax: 88.1 s per 3.5 min) |
+| CF-worker rung | review §2 row «CF Worker»; upstream `docs/RU/CfWorker.md`, `docs/RU/CfProxy.md`, `pool.py:234-240`, `bridge.py:188-219`; note it requires the user to deploy a Worker |
+| Bounded background prober / warm pool | idea 5 in the review (§0 verdict «Отклонить для цели РФ», §3 detail) **and** the §Deferred row with its four entry conditions; research §4.12 for `WS_POOL_MAX_AGE`/`REFILL_BACKOFF_*` |
+| Gap telemetry (`max_rx_gap`) for Q43/Q45 | research §4.12; upstream `network_debug.py:8-25`; our M4 `TgAttemptTelemetry.kt` (attempts and outcomes, not intra-session gaps) |
+| Redirects on the WS handshake | review §2 row «Редиректы» and idea 9; upstream `raw_websocket.py:166-175` (keeps `Location`, never follows); OkHttp follows redirects by default |
+
+**Rules to paste into the agent's task text (they are the fix, not decoration):**
+
+1. Before writing «mechanism X is missing / undecided / newly found», grep all four registers (F-TG#, P#.#/idea#,
+   §Deferred rows, Q#) and cite what you find. A claim of absence without that grep is not acceptable.
+2. Every upstream mechanism you touch must end the session with a status in the cross-index: DONE, DEFERRED (with entry
+   conditions), REJECTED (with reason), or a new Q. No prose-only divergence rows.
+3. No production code without a CT contract + TEST-ID + binary DoD + named mutation kills.
+4. Re-grep line numbers before citing them; they drift after every merge. Never carry an upstream citation from memory.
+5. Do not claim tests are green unless something was actually executed; the planning sandbox has no JVM, kotlinc,
+   PowerShell or device.
+6. Upstream reference: `Flowseal/tg-ws-proxy` **v1.12.0 = commit `3fc8b9ee984fc36f52d59b2323735dc8d681864d`** (verified via
+   the GitHub API; still the latest release). Re-download recipe, because `/tmp` is wiped on every sandbox re-clone:
+   `curl -sL https://codeload.github.com/Flowseal/tg-ws-proxy/tar.gz/refs/tags/v1.12.0` (the org is `Flowseal`, not
+   `ProximaSky`, which 404s).
+
+**Known-stale or corrected content — read with care:** `handoff-…` §8 line numbers (as of `cddf5ed`); Q44 as originally
+stated (retracted: upstream **has** FakeTLS); Q51 (closed as a duplicate of idea 6); `tg-transport-model.py` experiments
+E5/E6 (stale per the adversarial audit); ledger E301 (append-only, contains four `cf_websocket.py` citations corrected by
+E307); the first iteration of `research-telegram-transport-and-blocking-2026-12-02.md` (corrected in place on 2026-12-02 -
+its §6.4 amendment and §9 verdict are the current statements).
+
+**Explanatory, not decisional:** `research-telegram-transport-and-blocking-2026-12-02.md` (1015 lines, 15 diagrams of 15
+types) is the best onboarding text on how Telegram traffic, RF blocking and the upstream bypass work - but for decisions
+use the registers above, because that document describes mechanisms and only §5 states their status.
+
 ## Where to look
 
 - **Current TG-contour state and next actions: `handoff-tg-contour-state-2026-12-02.md`** (newest consolidation; supersedes nothing but is the entry point).
