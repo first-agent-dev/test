@@ -5,6 +5,32 @@ review, but nothing here is load-bearing on its own: follow the citation before 
 
 **Branch/commit:** `arena/30be8868-test`. The state described here is the tree at **`cddf5ed`** (pushed, clean, 2767 tracked files = HEAD 2767); this file
 itself landed in a docs-only commit on top of it, so all line numbers and commit references below are as of `cddf5ed` and no product code changed in between.
+**UPDATE 2026-12-02 (later the same day): the branch moved.** `arena/7f2363ac-test` was fetched and fast-forwarded into this
+branch, so HEAD is now **`549c98e`** (27 commits, 3200 tracked files). What that changes in this file:
+
+- **R1 is DONE and went further than proposed** — `SLICE-I04-5.1` (`c70f7c1`) removed `callTimeout` *and* added
+  `writeTimeout(65, SECONDS)`, because `h2HttpClient` never set a write timeout and therefore inherited OkHttp's **10 s** default
+  (audit finding A-2). Current derived client: `connectTimeout(8s)`, `readTimeout(65s)`, `writeTimeout(65s)`, no `callTimeout`
+  (`TgWsTransport.kt:68-72`).
+- **R7's slot half is DONE** — `DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS` raised to 65 s with a typed `H2MediaSlotTimeoutException`, plus a
+  new close cause **`LOCAL_CAPACITY`** so local queueing is never counted as a route failure (A-1).
+- **R6 is DONE** — close cause **`CLIENT_GONE`** added and wired for abrupt client disconnects (`TgRelaySession.kt:97`, `:100`,
+  `:329`, `:358`, `:378`, `:486`, `:513`). STEP-I04-5.2 is still unticked pending its host gate.
+- **M4 telemetry started** — new `TgAttemptTelemetry.kt` (222 ln) + `TgAttemptTelemetryTest.kt` (717 ln) give per-dial
+  `elapsedMs`/`stage`/`route`/`attempts=` (`ad85b9d`); next slice is SLICE-I04-6.
+- **R2 is DOWNGRADED to an experiment** — audit A-3 shows the idle-cut diagnosis is unproven (a peer FIN after 95–130 s of silence
+  could be an edge timeout, a middlebox, or an unrelated reset) and that a non-zero `pingInterval` adds its own failure mode
+  (OkHttp fails the socket when a PING goes unanswered within one interval). Treat route-scoped pings as **X-3**, not as a fix.
+- **Two of my numbers were corrected by the audit** — the worst case for one `connect()` is **~86 s and 16–19 dials**, not
+  158 s / 48 (A-4); and the 5.1–5.2 s Wi-Fi pause is consistent with **two** local 2.5 s waits, so it does not prove a 5 s TLS
+  handshake. Read `notes/adversarial-audit-tg-contour-2026-12-02.md` (A-1…A-12) and
+  `notes/category-2-3-tg-plan-2026-12-02.md` before acting on any R-item.
+- **New in the tree:** `notes/research-telegram-transport-and-blocking-2026-12-02.md` — the transport/blocking/bypass research with
+  ten diagrams, a verified upstream mechanism inventory, and the ported/adapted/not-taken table; `Q50` (WS frame alignment vs
+  upstream `MsgSplitter`); and a **correction to Q44** (upstream *does* implement fake-TLS, `proxy/fake_tls.py`).
+- Line numbers in §8 below are as of `cddf5ed` and have **drifted** for `TgWsTransport.kt`, `TgH2MediaTransport.kt`,
+  `TgRelaySession.kt`, `TgRelayService.kt` and `TgUpstreamTransport.kt`. Re-grep before citing.
+
 **Governing rule:** no production code without plan/contract backing; every claim traceable to a published bundle, a source line, or a computed log aggregate.
 **Sandbox limits (unchanged):** no JVM, no kotlinc, no Gradle, no PowerShell, no Android device. Kotlin edits here are statically checked only — never claim
 "tests green" before the user's Windows host runs them.
@@ -149,12 +175,12 @@ without the corresponding Q being answered**, because each touches a contract cl
 - **Logs (run v):** the run worked **because** the preference had flipped to cleartext — all three CF_WS failures carry the `:plain` label that
   `TgWsTransport.kt:160`/`:171` append only when `secure = false`. On a TSPU-filtered network cleartext port-80 traffic is the easiest to classify and block, so
   a sticky global flip is a bypass liability even though it rescued this run.
-- **Upstream (`cf_websocket.py:20-98`), five divergences:** (1) learns from **successes** — `_cf_connection_stats.tls`/`no_tls` increment only on a successful
+- **Upstream (`cf_websocket.py:19-98`), five divergences:** (1) learns from **successes** — `_cf_connection_stats.tls`/`no_tls` increment only on a successful
   connect (`:93-98`) and `cf_prefers_tls()` is `tls >= no_tls`, ties to TLS; (2) **alternates the scheme per attempt inside one dial sequence**
   (`use_tls = secure and (tls_first != bool(timeouts % 2))`, `:51`); (3) cools **per `(domain, scheme)`** for `CF_TIMEOUT_COOLDOWN = 30.0`, on timeouts only,
-  clearing on any other outcome (`:22`, `:70-73`, `:91`); (4) **gates the H2 rung on `cf_prefers_tls()`** (`bridge.py:165`) — with cleartext winning, upstream
+  clearing on any other outcome (`:19`, `:21`, `:70-73`, `:91`); (4) **gates the H2 rung on `cf_prefers_tls()`** (`bridge.py:165`) — with cleartext winning, upstream
   would not have attempted H2 at all, while our port tried it 16 times and moved 19.94 MB, so *this divergence is what made run (v) succeed*; (5) escalates
-  connect timeouts `CF_CONNECT_TIMEOUTS = (3.0, 3.0, 5.0, 5.0, 10.0)` capped at `timeout=10.0` (`:21`, `:66`).
+  connect timeouts `CF_CONNECT_TIMEOUTS = (3.0, 3.0, 5.0, 5.0, 10.0)` capped at `timeout=10.0` (`:20`, `:65`).
 - **Our code:** one generation-scoped `TgSchemePreference` shared by CF_WS and H2 (`TgRelayService.kt:137`, `:140`, `:145`); the retry gate is
   `val isTlsClass = wsFail?.tlsClass ?: true` (`TgWsTransport.kt:165`), i.e. **any** unrecognised first-attempt failure counts as TLS-class; the second
   (other-scheme) attempt happens only on `isTlsClass` or `responseCode in 300..399` (`:167-175`); `TgRouteHealthStore` has no scheme dimension; connect timeout
@@ -253,7 +279,7 @@ from PyPI: `httpx 0.28.1` (`pyproject.toml:40`) and the `httpcore` it resolves t
 | client-side socket errors become `_NativeDeliveryError`, logged at **debug** | `cf_h2.py:946-949`, `:993-994` |
 | **no in-session re-bridge**: `do_fallback` returns True after `bridge_h2`; handler logs "fallback closed" and returns | `bridge.py:171-172`, `tg_ws_proxy.py:334-340` |
 | ladder: `ws_pool.get()` first, fallback methods `['cf_worker','cf','tcp']`; H2 only for `is_media` **and** `cf_prefers_tls()` | `tg_ws_proxy.py:325-341`, `bridge.py:150-172`, `:165` |
-| `cf_prefers_tls()` = success tally, ties to TLS; per-attempt scheme alternation; per-`(domain,scheme)` 30 s timeout cooldown; `CF_CONNECT_TIMEOUTS=(3,3,5,5,10)` | `cf_websocket.py:20-98` (`:21`, `:22`, `:31`, `:51`, `:66`, `:70-73`, `:91`, `:93-98`) |
+| `cf_prefers_tls()` = success tally, ties to TLS; per-attempt scheme alternation; per-`(domain,scheme)` 30 s timeout cooldown; `CF_CONNECT_TIMEOUTS=(3,3,5,5,10)` | `cf_websocket.py:19-98` (`:19` cooldown, `:20` connect timeouts, `:31` `cf_prefers_tls`, `:52` per-attempt alternation, `:65` escalating timeout, `:70-73`/`:91` cooldown set/clear, `:95`/`:97` success tally) |
 | `PER_DC_LIMIT=1`, `FAILURE_COOLDOWN=60.0`; 429 ⇒ end of UTC day; ≥500 ⇒ 60 s; other handshake codes ⇒ **no** penalty; `OSError`/`TimeoutError` ⇒ 60 s | `pool.py:237`, `:240`, `:427-450` |
 | `ws_domains`: `dc==203 ⇒ 2`; non-media `[kws{dc}]`; media `[kws{dc}-1, kws{dc}]` | `utils.py:64-69` |
 | never sends an unsolicited PING: only `OP_BINARY`, `OP_CLOSE`, `OP_PONG` in reply to `OP_PING` | `raw_websocket.py:95-98`, `:204`, `:213`, `:227`, `:234-241` |
@@ -281,7 +307,8 @@ sharing when `forWebSocket` is true, `:171` counts every running async call.
    ~1.5 s window between a fresh install generating a new secret (`MainActivity.kt:294`) and Telegram applying the deep link
    (`toTelegramProxyUri()` at `:27`, fired from `:317`, clipboard `:324`). It is a product/UX defect (`Q46`), **not** user error. Do not restate it as fact.
 6. Do not adopt agent-2's invented counter/string names; the real names are in §5 and `TgStats.kt`.
-7. Method lesson that produced (1): an upstream citation copied from memory survived two review rounds and was still wrong. **Re-download and read** before
+7. **"Upstream has no fake-TLS server either"** (asserted in `E300`/Q44 and repeated in this file's R8). **WRONG, withdrawn 2026-12-02.** Upstream v1.12.0 implements fake-TLS termination completely: `proxy/fake_tls.py` (~16 KB) with `verify_client_hello` `:122`, `parse_client_hello` `:156`, `build_server_hello` `:232`, X25519 `:208-224`, `FakeTlsStream` `:371`, `proxy_to_masking_domain` `:458` (forwards non-matching hellos to the real masking site — active-probe resistance), `_ReplayCache` `:86`, `probe_appdata_len` `:300`; wired via `--fake-tls-domain` (`config.py:75`, `tg_ws_proxy.py:284`/`:658`/`:711`) and documented in `docs/RU/FakeTlsNginx.md`. Our tree still cannot serve an `ee…` link, so Q44's substance stands, but its option (c) is a **port**, not an invention. The audit reached the same correction independently (A-6).
+8. Method lesson that produced (1): an upstream citation copied from memory survived two review rounds and was still wrong. **Re-download and read** before
    asserting parity; `/tmp` copies vanish.
 
 ---

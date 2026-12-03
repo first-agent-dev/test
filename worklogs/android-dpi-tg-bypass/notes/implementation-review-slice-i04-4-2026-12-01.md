@@ -587,16 +587,16 @@ builds only OP_BINARY/OP_CLOSE/OP_PONG), but its CF-fronted WS rung is a *client
 **Finding E — the run is on cleartext `ws://`, and our scheme preference diverges from upstream in five specific ways.** All three CF_WS failures carry the
 `:plain` label that `TgWsTransport.kt:160`/`:171` append only when `secure = false`, so the generation-scoped preference had flipped to cleartext and the CF
 contour then worked over `ws://` — the mechanism CT-I04-4.3c/P2.2 describes, and what made this network usable. Reading upstream's actual implementation
-(`cf_websocket.py:20-98`) shows the port is not faithful here: (1) upstream **learns from successes** — `_cf_connection_stats.tls`/`no_tls` are incremented
-only on a successful connect (`:93-98`) and `cf_prefers_tls()` is `tls >= no_tls`, i.e. ties go to TLS — whereas ours **flips on a failure class**, and the
+(`cf_websocket.py:19-98`) shows the port is not faithful here: (1) upstream **learns from successes** — `_cf_connection_stats.tls`/`no_tls` are incremented
+only on a successful connect (`:95`, `:97`) and `cf_prefers_tls()` is `tls >= no_tls`, i.e. ties go to TLS — whereas ours **flips on a failure class**, and the
 retry path defaults any first-attempt failure that is not a `WsConnectFailure` to TLS-class (`val isTlsClass = wsFail?.tlsClass ?: true`,
 `TgWsTransport.kt:165`), so the trigger is broader than "TLS actually failed" (D4's `isDnsResolutionFailure` narrowed one case, not this default);
-(2) upstream **alternates the scheme per attempt inside one dial sequence** (`use_tls = secure and (tls_first != bool(timeouts % 2))`, `:51`), while ours
+(2) upstream **alternates the scheme per attempt inside one dial sequence** (`use_tls = secure and (tls_first != bool(timeouts % 2))`, `:52`), while ours
 commits to one scheme for a whole generation and only tries the other on a TLS-class failure; (3) upstream cools **per `(domain, scheme)`** for
-`CF_TIMEOUT_COOLDOWN = 30.0` on timeouts only and clears it on any other outcome (`:22`, `:70-73`, `:91`), while our `TgRouteHealthStore` has no scheme
+`CF_TIMEOUT_COOLDOWN = 30.0` (`:19`) on timeouts only and clears it on any other outcome (`:70-73`, `:91`), while our `TgRouteHealthStore` has no scheme
 dimension; (4) upstream **gates the H2 media rung on `cf_prefers_tls()`** (`bridge.py:165`) — so with cleartext winning it would not have attempted H2 at
 all, whereas our port tried it 16 times and moved 19.94 MB, meaning this divergence is what made the run succeed; (5) upstream escalates connect timeouts
-`CF_CONNECT_TIMEOUTS = (3.0, 3.0, 5.0, 5.0, 10.0)` capped at 10 s (`:21`, `:66`), while ours is a flat 8 s. `DIRECT_WS` never tries cleartext in our port
+`CF_CONNECT_TIMEOUTS = (3.0, 3.0, 5.0, 5.0, 10.0)` capped at 10 s (`:20`, `:65`), while ours is a flat 8 s. `DIRECT_WS` never tries cleartext in our port
 (`:141-156` hardcodes `wss://`), so the preference only ever affects the CF and H2 contours. On a TSPU-filtered network cleartext port-80 traffic is the
 easiest to classify and block, so a sticky global flip is a bypass liability even though it rescued this run. Escalated as **Q49** (non-blocking), with (1) and
 (3) as the substantive gaps.
