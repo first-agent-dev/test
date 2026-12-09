@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-09T14:16:47.680Z" hostname="SAR-16-4-403-1" time="0.01">
+  <properties/>
+  <testcase name="applicationIdMatchesApprovedIdentity" classname="dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

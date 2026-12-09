@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T14:16:49.562Z" hostname="SAR-16-4-403-1" time="0.026">
+  <properties/>
+  <testcase name="rejectsOutOfRangePortInvalidSecretAndBadDomains" classname="dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest" time="0.006"/>
+  <testcase name="generatesValid32HexSecretAndBuildsDdProxyUri" classname="dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest" time="0.011"/>
+  <testcase name="buildsEeProxyUriWhenFakeTlsDomainIsProvided" classname="dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest" time="0.001"/>
+  <testcase name="decodesBase64AndPlainUpstreamDomainsFilteringInvalidEntries" classname="dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest" time="0.004"/>
+  <testcase name="decodesUpstreamCfProxyDefaultDomainsWithDdDecoder" classname="dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest" time="0.001"/>
+  <testcase name="roundTripsVersionedJsonAndRejectsSchemaOrHostTampering" classname="dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
