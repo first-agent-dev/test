@@ -39,6 +39,17 @@ Status: PLANNED / NOT RUN — an app shell and CI runner configuration exist, bu
 - Emulator is useful for app/process/lifecycle and fake-server tests, but cannot satisfy carrier/DPI or Telegram real-file acceptance by itself.
 - Report failed/untested cells explicitly. Never label only emulator/CI success as “works on mobile networks.”
 
+## Recorded Device Runs (Nothing Phone (3a), `model:A059`, `00151157P001599`)
+
+| Date | Commit | Network | Scenarios Covered | Key Result |
+|------|--------|---------|-------------------|------------|
+| 2026-12-02 | `5b9fed9` | Home Wi-Fi | E2E-02, E2E-03, E2E-04 | PASS: `H2_MEDIA` download `10.1 MB` + `12.4 MB` + `4.4 MB` (2 sessions lived `128.7s` > 65s); `CF_WS` upload `18.1 MB` across 4 parallel streams, `error=null`. |
+| 2026-12-09 | `648c2f5` | LTE (baseline) | E2E-02, E2E-03, E2E-04 | MIXED: Upload `12.68 MB` PASS via `dc=2` `DIRECT_WS/kws_main`; media download (`dc=-2/-4`) FAIL 14/14 stalled on `DIRECT_WS/kws_media_1` (`110–230B`). |
+| 2026-12-09 | `549c98e` | LTE (`PIN_B`) | E2E-04 (experiment) | H1 DISPROVED: `kws{dc}` stalled identically to `kws{dc}-1` (`107–199B`). |
+| 2026-12-09 | `86460c6` | LTE (`SKIP_DIRECT_MEDIA`) | E2E-02, E2E-04 | PASS: `H2_MEDIA/cf_plain` downloaded `2.39 MB` + `1.27 MB` (`dc=-2`), `101 KB` + `23 KB` (`dc=-4`); initial `cf_tls` timed out at `8004–8008ms`. |
+| 2026-12-09 | `e5d641c` | Office Wi-Fi (default) | E2E-02, E2E-04 | PASS: `~15.9 MB` across 14 `H2_MEDIA/cf_plain` sessions (`0` `UPSTREAM_ERROR`, first `cf_tls` timeout `4005ms`, subsequent `setupMs=192..255ms`); `dc=2` `DIRECT_WS` + `MtprotoMsgSplitter` OK. |
+| 2026-12-09 | `e5d641c` | LTE (default) | E2E-02, E2E-04 | PASS: `~7.9 MB` across 5 `H2_MEDIA/cf_plain` sessions (`0` `UPSTREAM_ERROR`, first `cf_tls` timeout `4003–4004ms`, subsequent `setupMs=240..377ms`); `dc=5` `CF_WS/cf_plain` fallback OK; `dc=2`/`dc=4` `DIRECT_WS` + `MtprotoMsgSplitter` OK. |
+
 ## Privacy
 
 Redact MTProto secret, `tg://` query values, Worker domains where configured, user
