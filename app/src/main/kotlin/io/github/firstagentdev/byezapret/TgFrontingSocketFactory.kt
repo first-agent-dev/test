@@ -165,6 +165,6 @@ object TgTelegramHostnameVerifier : HostnameVerifier {
         if (hostname.isNullOrBlank() || session == null) return false
         val lower = hostname.lowercase()
         if (!KWS_HOST_REGEX.matches(lower)) return false
-        return OkHostnameVerifier.INSTANCE.verify(lower, session)
+        return OkHostnameVerifier.verify(lower, session)
     }
 }
