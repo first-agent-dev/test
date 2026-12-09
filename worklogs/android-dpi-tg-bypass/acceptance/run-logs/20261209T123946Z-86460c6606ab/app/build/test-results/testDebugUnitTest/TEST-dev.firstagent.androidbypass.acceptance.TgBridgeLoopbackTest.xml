@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgBridgeLoopbackTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T12:39:24.864Z" hostname="SAR-16-4-403-1" time="0.012">
+  <properties/>
+  <testcase name="relaysBidirectionalMtprotoStreamByteExactOverLoopbackAndTearsDownCleanly" classname="dev.firstagent.androidbypass.acceptance.TgBridgeLoopbackTest" time="0.009"/>
+  <testcase name="rejectsMalformedHandshakeWithoutConnectingUpstream" classname="dev.firstagent.androidbypass.acceptance.TgBridgeLoopbackTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

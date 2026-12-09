@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-09T12:39:23.014Z" hostname="SAR-16-4-403-1" time="0.191">
+  <properties/>
+  <testcase name="parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.098"/>
+  <testcase name="lowersAuditedTypedOperationsInInputOrder" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.005"/>
+  <testcase name="rejectsIpSetUnknownOptionsAndShellSyntax" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.001"/>
+  <testcase name="retainsMd5AsCapabilityRequirementInsteadOfDroppingIt" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.002"/>
+  <testcase name="rejectsOutOfRangeNonClampableSourceOptions" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.01"/>
+  <testcase name="rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.002"/>
+  <testcase name="preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.071"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
