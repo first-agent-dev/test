@@ -203,8 +203,8 @@ class TgWsPool(
 
     companion object {
         const val DEFAULT_POOL_SIZE_PER_DC: Int = 2
-        /** 45s TTL avoids mobile CGNAT silently dropping idle half-open WebSockets. */
-        const val DEFAULT_MAX_AGE_MS: Long = 45_000L
+        /** 90s idle TTL balances mobile pool hit-rate with CGNAT/edge idle drop boundaries. */
+        const val DEFAULT_MAX_AGE_MS: Long = 90_000L
         const val DEFAULT_REFILL_BACKOFF_INITIAL_MS: Long = 1_000L
         const val DEFAULT_REFILL_BACKOFF_MAX_MS: Long = 60_000L
         val DEFAULT_WARMUP_DCS: List<Int> = listOf(2, 4)
