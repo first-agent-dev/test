@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgDialBudgetTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T13:20:56.437Z" hostname="SAR-16-4-403-1" time="0.034">
+  <properties/>
+  <testcase name="clientCancellationStopsFurtherDialsAndReturnsCancelledReason" classname="dev.firstagent.androidbypass.acceptance.TgDialBudgetTest" time="0.011"/>
+  <testcase name="directTcpHonoursDcIpOverridesAndUpstreamDcTable" classname="dev.firstagent.androidbypass.acceptance.TgDialBudgetTest" time="0.006"/>
+  <testcase name="validateTelegramDcMaps203To2AndRejectsInvalidIndices" classname="dev.firstagent.androidbypass.acceptance.TgDialBudgetTest" time="0.002"/>
+  <testcase name="directMediaHostsIncludeBothDash1AndPlainWhileCfMediaHasNoDash1" classname="dev.firstagent.androidbypass.acceptance.TgDialBudgetTest" time="0.002"/>
+  <testcase name="tcpBackoffSkipsSecondDialInsideWindowAndRetriesAfterExpiry" classname="dev.firstagent.androidbypass.acceptance.TgDialBudgetTest" time="0.004"/>
+  <testcase name="cfWsFanoutIsCappedAtFiveAttemptsAcrossTwentyDomains" classname="dev.firstagent.androidbypass.acceptance.TgDialBudgetTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
