@@ -10,9 +10,11 @@ import java.io.ByteArrayOutputStream
  * (ABRIDGED / INTERMEDIATE / PADDED_INTERMEDIATE) so each packet is sent as a separate
  * WebSocket binary frame on `DIRECT_WS` / `CF_WS`.
  *
- * If an unexpected/invalid packet header is encountered (`payloadLen <= 0`), the splitter
- * disables itself and passes all remaining and future chunks through verbatim without
- * dropping bytes.
+ * Safeguards:
+ * - Fast-path avoids `ByteArrayOutputStream` allocation when no partial packet is buffered.
+ * - Rejects `payloadLen <= 0` or `payloadLen > MAX_PACKET_BYTES` (16 MiB), disabling the
+ *   splitter and passing remaining/future bytes through verbatim so a malformed header can
+ *   never cause unbounded memory growth or integer overflow.
  */
 class MtprotoMsgSplitter(
     private val protocolTag: MtprotoProtocolTag,
@@ -31,11 +33,18 @@ class MtprotoMsgSplitter(
         if (cipherChunk.isEmpty()) return emptyList()
         if (disabled) return listOf(cipherChunk)
 
-        cipherBuf.write(cipherChunk)
-        plainBuf.write(plainChunk)
-
-        val cipherBytes = cipherBuf.toByteArray()
-        val plainBytes = plainBuf.toByteArray()
+        val cipherBytes: ByteArray
+        val plainBytes: ByteArray
+        val hadBuffered = cipherBuf.size() > 0
+        if (!hadBuffered) {
+            cipherBytes = cipherChunk
+            plainBytes = plainChunk
+        } else {
+            cipherBuf.write(cipherChunk)
+            plainBuf.write(plainChunk)
+            cipherBytes = cipherBuf.toByteArray()
+            plainBytes = plainBuf.toByteArray()
+        }
         val totalLen = cipherBytes.size
 
         val parts = mutableListOf<ByteArray>()
@@ -56,13 +65,18 @@ class MtprotoMsgSplitter(
             offset += packetLen
         }
 
-        if (offset > 0) {
-            cipherBuf.reset()
-            plainBuf.reset()
-            if (offset < totalLen) {
-                cipherBuf.write(cipherBytes, offset, totalLen - offset)
-                plainBuf.write(plainBytes, offset, totalLen - offset)
+        if (hadBuffered) {
+            if (offset > 0) {
+                cipherBuf.reset()
+                plainBuf.reset()
+                if (offset < totalLen) {
+                    cipherBuf.write(cipherBytes, offset, totalLen - offset)
+                    plainBuf.write(plainBytes, offset, totalLen - offset)
+                }
             }
+        } else if (offset < totalLen) {
+            cipherBuf.write(cipherBytes, offset, totalLen - offset)
+            plainBuf.write(plainBytes, offset, totalLen - offset)
         }
         return parts
     }
@@ -99,7 +113,7 @@ class MtprotoMsgSplitter(
             payloadLen = (first and 0x7F) * 4
             headerLen = 1
         }
-        if (payloadLen <= 0) return 0
+        if (payloadLen <= 0 || payloadLen > MAX_PACKET_BYTES) return 0
         val packetLen = headerLen + payloadLen
         return if (avail < packetLen) null else packetLen
     }
@@ -110,8 +124,12 @@ class MtprotoMsgSplitter(
             ((plain[offset + 1].toInt() and 0xFF) shl 8) or
             ((plain[offset + 2].toInt() and 0xFF) shl 16) or
             ((plain[offset + 3].toInt() and 0xFF) shl 24)) and 0x7FFFFFFF
-        if (payloadLen <= 0) return 0
+        if (payloadLen <= 0 || payloadLen > MAX_PACKET_BYTES) return 0
         val packetLen = 4 + payloadLen
         return if (avail < packetLen) null else packetLen
+    }
+
+    companion object {
+        const val MAX_PACKET_BYTES: Int = 16 * 1024 * 1024
     }
 }

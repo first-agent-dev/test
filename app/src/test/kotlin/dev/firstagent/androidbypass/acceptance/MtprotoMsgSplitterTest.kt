@@ -112,6 +112,19 @@ class MtprotoMsgSplitterTest {
     }
 
     @Test
+    fun oversizedHeaderDisablesSplitterInsteadOfBufferingUnboundedly() {
+        val splitter = MtprotoMsgSplitter(MtprotoProtocolTag.INTERMEDIATE)
+        val hugeLen = MtprotoMsgSplitter.MAX_PACKET_BYTES + 4
+        val badChunk = int32Le(hugeLen) + byteArrayOf(1, 2, 3, 4)
+
+        val parts = splitter.split(badChunk, badChunk)
+        assertTrue(splitter.isDisabled)
+        assertEquals(1, parts.size)
+        assertArrayEquals(badChunk, parts[0])
+        assertTrue(splitter.flush().isEmpty())
+    }
+
+    @Test
     fun flushReturnsIncompleteTailOnEof() {
         val splitter = MtprotoMsgSplitter(MtprotoProtocolTag.INTERMEDIATE)
         val partial = makeIntermediatePacket(16, 0x77).copyOfRange(0, 10)
@@ -169,6 +182,7 @@ class MtprotoMsgSplitterTest {
                         secretHex = secretHex,
                         protocolTag = MtprotoProtocolTag.PADDED_INTERMEDIATE,
                         dcIdx = -2,
+                        seed56 = ByteArray(56) { (it + 1).toByte() },
                     )
                     val (clientEncryptor, _) = ciphers
                     out.write(wireInit)

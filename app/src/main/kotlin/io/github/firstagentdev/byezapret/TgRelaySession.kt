@@ -552,6 +552,7 @@ class TgRelaySession(
                         for (frame in frames) {
                             try {
                                 upstream.send(frame)
+                                c2uBytes.addAndGet(frame.size.toLong())
                             } catch (failure: IOException) {
                                 if (!tornDown.get()) {
                                     recordTermination(
@@ -564,7 +565,6 @@ class TgRelaySession(
                             }
                         }
                         if (sendFailed) break
-                        c2uBytes.addAndGet(plainChunk.size.toLong())
                     }
                 }
             } finally {
