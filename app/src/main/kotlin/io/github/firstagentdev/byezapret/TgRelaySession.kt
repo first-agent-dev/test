@@ -502,6 +502,16 @@ class TgRelaySession(
             }
 
             // Pump client -> upstream on the current session thread.
+            // Mirror upstream Flowseal/tg-ws-proxy MsgSplitter: split TCP chunks into individual
+            // MTProto packets on WebSocket transports (DIRECT_WS / CF_WS) so each packet is sent
+            // as its own WS binary frame.
+            val msgSplitter = if (
+                upstream.kind == TgTransportKind.DIRECT_WS || upstream.kind == TgTransportKind.CF_WS
+            ) {
+                MtprotoMsgSplitter(obf2.protocolTag)
+            } else {
+                null
+            }
             try {
                 val buf = ByteArray(16 * 1024)
                 while (!tornDown.get()) {
@@ -522,23 +532,38 @@ class TgRelaySession(
                         break
                     }
                     if (read <= 0) {
+                        if (msgSplitter != null) {
+                            for (tail in msgSplitter.flush()) {
+                                try {
+                                    upstream.send(tail)
+                                } catch (_: IOException) {
+                                    break
+                                }
+                            }
+                        }
                         recordTermination(TgSessionCloseCause.CLIENT_EOF)
                         break
                     }
                     val plainChunk = obf2.clientToServerDecryptor.update(buf, 0, read)
                     if (plainChunk.isNotEmpty()) {
                         val upstreamWireChunk = outboundObf2.upstreamEncryptor.update(plainChunk)
-                        try {
-                            upstream.send(upstreamWireChunk)
-                        } catch (failure: IOException) {
-                            if (!tornDown.get()) {
-                                recordTermination(
-                                    TgSessionCloseCause.UPSTREAM_ERROR,
-                                    "c2u: ${failure.message ?: failure.javaClass.simpleName}",
-                                )
+                        val frames = msgSplitter?.split(upstreamWireChunk, plainChunk) ?: listOf(upstreamWireChunk)
+                        var sendFailed = false
+                        for (frame in frames) {
+                            try {
+                                upstream.send(frame)
+                            } catch (failure: IOException) {
+                                if (!tornDown.get()) {
+                                    recordTermination(
+                                        TgSessionCloseCause.UPSTREAM_ERROR,
+                                        "c2u: ${failure.message ?: failure.javaClass.simpleName}",
+                                    )
+                                }
+                                sendFailed = true
+                                break
                             }
-                            break
                         }
+                        if (sendFailed) break
                         c2uBytes.addAndGet(plainChunk.size.toLong())
                     }
                 }
