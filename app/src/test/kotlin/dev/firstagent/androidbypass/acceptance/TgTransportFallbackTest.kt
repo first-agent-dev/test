@@ -81,7 +81,7 @@ class TgTransportFallbackTest {
     }
 
     @Test
-    fun mediaDcAttemptsDirectWsThenH2ThenCfWsOnFailure() {
+    fun mediaDcAttemptsH2ThenDirectWsThenCfWsOnFailure() {
         val balancer = TgDomainBalancer(domains = listOf("media-cf.example.org"))
         val chain = TgTransportChain(
             h2MediaConnector = TgUpstreamConnector { _, _ -> throw IOException("HTTP/2 not supported") },
@@ -96,12 +96,35 @@ class TgTransportFallbackTest {
         val connected = result as TgConnectResult.Connected
         assertEquals(TgTransportKind.CF_WS, connected.connection.kind)
         assertEquals(
-            listOf(TgTransportKind.DIRECT_WS, TgTransportKind.H2_MEDIA, TgTransportKind.CF_WS),
+            listOf(TgTransportKind.H2_MEDIA, TgTransportKind.DIRECT_WS, TgTransportKind.CF_WS),
             connected.attempts.map { it.kind },
         )
         assertFalse(connected.attempts[0].succeeded)
         assertFalse(connected.attempts[1].succeeded)
         assertTrue(connected.attempts[2].succeeded)
+    }
+
+    @Test
+    fun mediaDcPrefersH2MediaOverDirectWsWhenH2Succeeds() {
+        val balancer = TgDomainBalancer(domains = listOf("media-cf.example.org"))
+        var directWsCalled = false
+        val chain = TgTransportChain(
+            h2MediaConnector = TgUpstreamConnector { dc, domain -> fakeConn(TgTransportKind.H2_MEDIA, "h2:$dc:$domain") },
+            directWsConnector = TgUpstreamConnector { _, _ ->
+                directWsCalled = true
+                fakeConn(TgTransportKind.DIRECT_WS, "ws:should-not-be-called")
+            },
+            cfWsConnector = null,
+            directTcpConnector = null,
+            cfBalancer = balancer,
+        )
+
+        val result = chain.connect(dcIdx = -2, isMediaDc = true, h2MediaEnabled = true)
+        assertTrue(result is TgConnectResult.Connected)
+        val connected = result as TgConnectResult.Connected
+        assertEquals(TgTransportKind.H2_MEDIA, connected.connection.kind)
+        assertEquals(listOf(TgTransportKind.H2_MEDIA), connected.attempts.map { it.kind })
+        assertFalse("DIRECT_WS should not be dialled when H2_MEDIA succeeds for media DC", directWsCalled)
     }
 
     @Test

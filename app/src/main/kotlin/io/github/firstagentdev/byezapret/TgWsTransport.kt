@@ -60,14 +60,15 @@ class TgTransportResources(
 ) : java.io.Closeable {
     /**
      * Derived HTTP/H2 client sharing the same Dispatcher and ConnectionPool (OkHttpClient.kt:502-503),
-     * with per-operation read/write timeouts matching upstream REQUEST_TIMEOUT=65s / SETUP_TIMEOUT=8s
-     * (cf_h2.py:635 + httpcore per-read/write semantics, CT-I04-5.1 / Q47). Deliberately omits
-     * callTimeout so legitimate slow >=5 MB downloads/uploads are never aborted by a whole-call cap.
+     * with per-operation read/write timeouts matching upstream REQUEST_TIMEOUT=65s (cf_h2.py:635 +
+     * httpcore per-read/write semantics, CT-I04-5.1 / Q47) and a 4s connect/TLS timeout so networks
+     * that filter port 443 to Cloudflare (e.g. LTE) fall back to cf_plain in <=4s instead of 8s.
+     * Deliberately omits callTimeout so legitimate slow >=5 MB downloads/uploads are never aborted.
      * Inherits followRedirects(false)/followSslRedirects(false) from httpClient so 301 never rewrites
      * MTProto POST into bodyless GET or tricks ws:// fallback (CT-I04-4.2a / P0.1 / P0.5).
      */
     val h2HttpClient: OkHttpClient = httpClient.newBuilder()
-        .connectTimeout(8, TimeUnit.SECONDS)
+        .connectTimeout(4, TimeUnit.SECONDS)
         .readTimeout(65, TimeUnit.SECONDS)
         .writeTimeout(65, TimeUnit.SECONDS)
         .pingInterval(0, TimeUnit.MILLISECONDS)

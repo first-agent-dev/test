@@ -416,7 +416,7 @@ class TgH2ValidationTest {
             assertEquals("h2HttpClient must not set a whole-call timeout (CT-I04-5.1 / Q47)", 0, h2.callTimeoutMillis)
             assertEquals("h2HttpClient readTimeout must match upstream 65s", 65_000, h2.readTimeoutMillis)
             assertEquals("h2HttpClient writeTimeout must match upstream 65s", 65_000, h2.writeTimeoutMillis)
-            assertEquals("h2HttpClient connectTimeout must match upstream 8s", 8_000, h2.connectTimeoutMillis)
+            assertEquals("h2HttpClient connectTimeout must be 4s for fast cf_tls->cf_plain fallback", 4_000, h2.connectTimeoutMillis)
             assertEquals(
                 "DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS must match upstream 65s",
                 65_000L,

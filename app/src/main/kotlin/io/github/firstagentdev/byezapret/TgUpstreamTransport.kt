@@ -123,20 +123,6 @@ class TgTransportChain(
             return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
         }
 
-        val now = clockMs()
-        val directWsAllowed = !(isMediaDc && skipDirectWsForMedia) && now >= (directWsBlockedUntil[dcIdx] ?: 0L)
-        if (directWsConnector != null && directWsAllowed) {
-            tryAttempt(TgTransportKind.DIRECT_WS, attempts) {
-                directWsConnector.connect(dcIdx, null)
-            }?.let { conn ->
-                directWsBlockedUntil.remove(dcIdx)
-                return TgConnectResult.Connected(conn, attempts)
-            }
-            if (directWsCooldownMs > 0L) {
-                directWsBlockedUntil[dcIdx] = clockMs() + directWsCooldownMs
-            }
-        }
-
         if (isMediaDc && h2MediaEnabled && h2MediaConnector != null && !cfBalancer.isEmpty()) {
             val allCount = cfBalancer.allDomains().size
             val maxH2Tries = allCount.coerceIn(1, MAX_H2_ATTEMPTS)
@@ -156,6 +142,23 @@ class TgTransportChain(
                     // CT-I04-4.3b / CT-I04-2.2: H2 failure cools ONLY h2Health, never cfBalancer.
                     h2Health.markFailure(dcIdx, h2Domain)
                 }
+            }
+        }
+
+        val now = clockMs()
+        val directWsAllowed = !(isMediaDc && skipDirectWsForMedia) && now >= (directWsBlockedUntil[dcIdx] ?: 0L)
+        if (directWsConnector != null && directWsAllowed) {
+            if (isCancelled()) {
+                return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
+            }
+            tryAttempt(TgTransportKind.DIRECT_WS, attempts) {
+                directWsConnector.connect(dcIdx, null)
+            }?.let { conn ->
+                directWsBlockedUntil.remove(dcIdx)
+                return TgConnectResult.Connected(conn, attempts)
+            }
+            if (directWsCooldownMs > 0L) {
+                directWsBlockedUntil[dcIdx] = clockMs() + directWsCooldownMs
             }
         }
 

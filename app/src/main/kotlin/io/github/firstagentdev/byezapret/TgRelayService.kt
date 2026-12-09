@@ -237,6 +237,18 @@ class TgRelayService : Service() {
                 Log.e(TAG, "TG accept loop error: $safeMsg")
             } finally {
                 unregisterNetworkResetCallback()
+                closeActiveClients()
+                // Wait briefly for closing sessions to finish emitting their TgSessionSummary
+                // into stats so the final "TG stats summary" includes their transferred bytes.
+                val drainDeadlineNs = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(1_500L)
+                while (activeClientSockets.isNotEmpty() && System.nanoTime() < drainDeadlineNs) {
+                    try {
+                        Thread.sleep(25L)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        break
+                    }
+                }
                 // Defence in depth for INV3: TgStats keys are enum/metric identifiers only, but
                 // increment(name) is public, so the summary is censored like every other emission.
                 Log.i(
