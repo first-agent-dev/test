@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgFrontingTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T14:44:26.599Z" hostname="SAR-16-4-403-1" time="0.016">
+  <properties/>
+  <testcase name="frontingSocketFactoryOverridesSniToSprinthost" classname="dev.firstagent.androidbypass.acceptance.TgFrontingTest" time="0.008"/>
+  <testcase name="telegramHostnameVerifierRejectsNonTelegramHostsAndNullSession" classname="dev.firstagent.androidbypass.acceptance.TgFrontingTest" time="0.002"/>
+  <testcase name="transportResourcesProvidesFrontingWsClientWithStrictHostnameVerifier" classname="dev.firstagent.androidbypass.acceptance.TgFrontingTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
