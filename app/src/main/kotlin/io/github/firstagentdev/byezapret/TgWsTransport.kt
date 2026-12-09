@@ -389,6 +389,8 @@ class TgWsTransport(
             override val route: TgRouteClass = routeClass
             override val priorAttempts: List<TgTransportAttempt> = prior
             override val dialElapsedMs: Long = elapsedMs
+            override val isClosed: Boolean
+                get() = closed.get()
 
             override fun send(data: ByteArray) {
                 if (closed.get() || !ws.send(data.toByteString())) {

@@ -26,6 +26,9 @@ interface TgUpstreamConnection : Closeable {
     /** Duration of the winning dial, excluding earlier dials, when measured by the connector. */
     val dialElapsedMs: Long? get() = null
 
+    /** True once the underlying transport is closed or has observed a terminal failure. */
+    val isClosed: Boolean get() = false
+
     @Throws(IOException::class)
     fun send(data: ByteArray)
 

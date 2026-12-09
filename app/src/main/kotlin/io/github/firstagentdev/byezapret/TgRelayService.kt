@@ -143,6 +143,11 @@ class TgRelayService : Service() {
                 schemePreference = schemePreference,
                 directMediaHostMode = debugMediaHostMode,
             )
+            val wsPool = TgWsPool(
+                connector = wsTransport,
+                executor = sessionExecutor,
+                stats = stats,
+            )
             val h2Transport = TgH2MediaTransport(
                 client = resources.h2HttpClient,
                 stats = stats,
@@ -152,7 +157,7 @@ class TgRelayService : Service() {
             val tcpTransport = TgDirectTcpTransport()
             val chain = TgTransportChain(
                 h2MediaConnector = h2Transport,
-                directWsConnector = wsTransport,
+                directWsConnector = wsPool.asConnector(),
                 cfWsConnector = wsTransport,
                 directTcpConnector = tcpTransport,
                 cfBalancer = balancer,
@@ -173,9 +178,11 @@ class TgRelayService : Service() {
                 schemePreference = schemePreference,
                 h2Transport = h2Transport,
                 chain = chain,
+                wsPool = wsPool,
                 stats = stats,
             )
             isActive = true
+            wsPool.warmup()
             val modeSuffix = if (debugMediaHostMode == TgDirectMediaHostMode.DEFAULT) {
                 ""
             } else {
@@ -237,6 +244,7 @@ class TgRelayService : Service() {
                 Log.e(TAG, "TG accept loop error: $safeMsg")
             } finally {
                 unregisterNetworkResetCallback()
+                wsPool.close()
                 closeActiveClients()
                 // Wait briefly for closing sessions to finish emitting their TgSessionSummary
                 // into stats so the final "TG stats summary" includes their transferred bytes.
@@ -327,6 +335,7 @@ class TgRelayService : Service() {
         schemePreference: TgSchemePreference,
         h2Transport: TgH2MediaTransport,
         chain: TgTransportChain,
+        wsPool: TgWsPool,
         stats: TgStats,
     ) {
         unregisterNetworkResetCallback()
@@ -339,13 +348,14 @@ class TgRelayService : Service() {
                 val handle = network.networkHandle
                 when (val decision = tracker.onNetworkEvent(hasVpn, validated, System.currentTimeMillis(), handle)) {
                     is GenerationDecision.NewGeneration -> {
-                        // CT-I04-4.5b: reset ONLY scheme preference, verifiedApiUrls, and directWsBlockedUntil.
-                        // Never clear per-domain cooldowns and never cancel active sockets (INV6).
+                        // CT-I04-4.5b: reset ONLY scheme preference, verifiedApiUrls, directWsBlockedUntil,
+                        // and the idle WS warmup pool. Never clear per-domain cooldowns or cancel active sockets.
                         schemePreference.resetForGeneration(decision.id)
                         h2Transport.clearVerifiedUrls()
                         chain.resetDirectWsCooldowns()
+                        wsPool.resetForNetworkChange()
                         stats.increment("network_generation_resets")
-                        Log.i(TAG, "TG network generation ${decision.id}: reset scheme/preflight/directWs caches")
+                        Log.i(TAG, "TG network generation ${decision.id}: reset scheme/preflight/directWs/wsPool caches")
                     }
                     GenerationDecision.Ignore,
                     GenerationDecision.Debounce,
