@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-09T13:47:37.561Z" hostname="SAR-16-4-403-1" time="0.02">
+  <properties/>
+  <testcase name="manifestKeepsEngineAliveOnTaskRemoval" classname="dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest" time="0.012"/>
+  <testcase name="engineServiceOnTaskRemovedDoesNotStopActiveEngine" classname="dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest" time="0.004"/>
+  <testcase name="upstreamHealthTrackerTriggersLossAfterConsecutiveFailures" classname="dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest" time="0.002"/>
+  <testcase name="upstreamHealthTrackerResetsCounterAfterRecovery" classname="dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

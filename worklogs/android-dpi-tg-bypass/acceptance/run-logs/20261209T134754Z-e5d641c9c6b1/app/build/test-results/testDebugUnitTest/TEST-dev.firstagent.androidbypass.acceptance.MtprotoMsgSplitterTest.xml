@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-09T13:47:37.615Z" hostname="SAR-16-4-403-1" time="0.069">
+  <properties/>
+  <testcase name="relaySessionSplitsCoalescedPacketsOverDirectWsIntoSeparateFrames" classname="dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest" time="0.066"/>
+  <testcase name="buffersFragmentedPacketAcrossReadsUntilComplete" classname="dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest" time="0.002"/>
+  <testcase name="oversizedHeaderDisablesSplitterInsteadOfBufferingUnboundedly" classname="dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest" time="0.001"/>
+  <testcase name="splitsCoalescedPaddedIntermediatePacketsIntoIndividualFrames" classname="dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest" time="0.0"/>
+  <testcase name="invalidZeroLengthDisablesSplitterAndPassesThroughWithoutDroppingData" classname="dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest" time="0.0"/>
+  <testcase name="splitsAbridgedShortAndExtendedLengthPackets" classname="dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest" time="0.0"/>
+  <testcase name="flushReturnsIncompleteTailOnEof" classname="dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
