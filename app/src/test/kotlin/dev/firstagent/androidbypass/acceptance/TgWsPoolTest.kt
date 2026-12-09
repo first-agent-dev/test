@@ -157,6 +157,8 @@ class TgWsPoolTest {
 
             // Network generation changes while dial #1 is still in flight
             pool.resetForNetworkChange()
+            // New generation must refill immediately even while stale dial #1 is still blocked
+            awaitCondition { pool.readyCount(2) == 1 }
             // Release stale dial #1
             releaseInFlight.countDown()
 
@@ -164,6 +166,7 @@ class TgWsPoolTest {
             val staleConn = created.first { it.label == "ws:dc2:1" }
             awaitCondition { staleConn.isClosed }
             assertTrue("Stale in-flight socket from previous generation must be closed", staleConn.isClosed)
+            assertEquals("New generation socket must remain ready in pool", 1, pool.readyCount(2))
         } finally {
             pool.close()
             exec.shutdownNow()

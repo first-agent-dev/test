@@ -17,8 +17,11 @@ import java.util.concurrent.atomic.AtomicLong
  * main-DC sessions hit the pool in < 5 ms instead of paying a 400-700 ms cold TLS+WS dial.
  *
  * Safeguards:
- * - Every async refill is tagged with [generation]; if [resetForNetworkChange] or [close]
- *   runs while a dial is in flight, the stale socket is closed immediately and never pooled.
+ * - Every async refill is tagged with [generation]; [refillingGen] deduplicates refills per
+ *   `(dcIdx, generation)` so a network change starts a fresh refill immediately without being
+ *   blocked by a hanging dial from the previous generation.
+ * - Buckets are drained in-place (never removed from [buckets]), and post-insert generation
+ *   re-check guarantees zero stranded sockets on concurrent [resetForNetworkChange] / [close].
  * - Expired (`>= maxAgeMs`) or server-closed (`conn.isClosed`) sockets are discarded and closed
  *   on acquire.
  * - Failed refills apply exponential backoff ([refillBackoffInitialMs] -> [refillBackoffMaxMs])
@@ -42,7 +45,7 @@ class TgWsPool(
     )
 
     private val buckets = ConcurrentHashMap<Int, ConcurrentLinkedDeque<PooledConn>>()
-    private val refilling = ConcurrentHashMap.newKeySet<Int>()
+    private val refillingGen = ConcurrentHashMap<Int, Long>()
     private val refillFailureStreak = ConcurrentHashMap<Int, Int>()
     private val refillAfterMs = ConcurrentHashMap<Int, Long>()
     private val generation = AtomicLong(0L)
@@ -115,19 +118,23 @@ class TgWsPool(
         if (now < (refillAfterMs[dcIdx] ?: 0L)) return
         val currentSize = buckets[dcIdx]?.size ?: 0
         if (currentSize >= poolSizePerDc) return
-        if (!refilling.add(dcIdx)) return
 
         val ownerGen = generation.get()
+        // Deduplicate within the same generation, but allow a newer generation to start
+        // immediately even if a stale dial from an older generation is still blocked.
+        val prevGen = refillingGen.put(dcIdx, ownerGen)
+        if (prevGen == ownerGen) return
+
         try {
             executor.execute {
                 try {
                     refillLoop(dcIdx, ownerGen)
                 } finally {
-                    refilling.remove(dcIdx)
+                    refillingGen.remove(dcIdx, ownerGen)
                 }
             }
         } catch (_: RejectedExecutionException) {
-            refilling.remove(dcIdx)
+            refillingGen.remove(dcIdx, ownerGen)
         }
     }
 
@@ -139,11 +146,13 @@ class TgWsPool(
             val conn = try {
                 connector.connect(dcIdx, null)
             } catch (_: IOException) {
-                val streak = (refillFailureStreak[dcIdx] ?: 0) + 1
-                refillFailureStreak[dcIdx] = streak
-                val shift = (streak - 1).coerceAtMost(10)
-                val delayMs = (refillBackoffInitialMs shl shift).coerceAtMost(refillBackoffMaxMs)
-                refillAfterMs[dcIdx] = clockMs() + delayMs
+                if (generation.get() == ownerGen && !closed.get()) {
+                    val streak = (refillFailureStreak[dcIdx] ?: 0) + 1
+                    refillFailureStreak[dcIdx] = streak
+                    val shift = (streak - 1).coerceAtMost(10)
+                    val delayMs = (refillBackoffInitialMs shl shift).coerceAtMost(refillBackoffMaxMs)
+                    refillAfterMs[dcIdx] = clockMs() + delayMs
+                }
                 return
             } catch (_: Throwable) {
                 return
@@ -160,6 +169,12 @@ class TgWsPool(
                 return
             }
             bucket.addLast(PooledConn(conn, clockMs()))
+            // Post-insert re-check: if close() or resetForNetworkChange() raced with addLast,
+            // drain immediately so no socket can ever be stranded.
+            if (closed.get() || generation.get() != ownerGen) {
+                evictAll()
+                return
+            }
         }
     }
 
@@ -170,7 +185,6 @@ class TgWsPool(
                 quietClose(entry.connection)
             }
         }
-        buckets.clear()
     }
 
     private fun quietClose(conn: TgUpstreamConnection) {
