@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-09T11:28:07.544Z" hostname="SAR-16-4-403-1" time="0.008">
+  <properties/>
+  <testcase name="unvalidatedNonVpnEventIsIgnored" classname="dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest" time="0.001"/>
+  <testcase name="eventsBeyondDebounceWindowYieldDistinctGenerations" classname="dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest" time="0.001"/>
+  <testcase name="burstWithinDebounceWindowYieldsOneNewGenerationAndOneDebounce" classname="dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest" time="0.001"/>
+  <testcase name="debouncedSwitchStillRecordsHandleSoLaterJitterIsIgnored" classname="dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest" time="0.0"/>
+  <testcase name="vpnTransportEventIsIgnoredEvenWhenValidated" classname="dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest" time="0.0"/>
+  <testcase name="newGenerationResetsSchemePreflightAndDirectWsOnlyWhilePreservingDomainCooldowns" classname="dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest" time="0.005"/>
+  <testcase name="sameNetworkHandleCapabilitiesJitterIsIgnoredWhileSwitchTriggersNewGeneration" classname="dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
