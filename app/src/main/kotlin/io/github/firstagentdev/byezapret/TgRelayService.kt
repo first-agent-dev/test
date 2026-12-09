@@ -293,17 +293,29 @@ class TgRelayService : Service() {
     }
 
     private fun closeSocketsAndResourcesAsync() {
+        // Loopback ServerSocket.close() performs no network I/O and frees port 1443 immediately
+        // so a rapid Stop -> Start never hits BindException (EADDRINUSE).
         val srv = serverSocket
         serverSocket = null
+        try {
+            srv?.close()
+        } catch (_: IOException) {
+        }
+        // Snapshot active clients before handing off to the background thread so an old teardown
+        // can never close sockets belonging to a subsequent startRelay() run.
+        val clientsSnapshot = activeClientSockets.toList()
+        activeClientSockets.clear()
         val res = transportResources
         transportResources = null
+        if (clientsSnapshot.isEmpty() && res == null) return
         Thread(
             {
-                try {
-                    srv?.close()
-                } catch (_: IOException) {
+                for (client in clientsSnapshot) {
+                    try {
+                        client.close()
+                    } catch (_: IOException) {
+                    }
                 }
-                closeActiveClients()
                 try {
                     res?.close()
                 } catch (_: Throwable) {
