@@ -473,7 +473,7 @@ class TgH2MediaTransport(
         const val MAX_QUEUE_REPLIES = 64
         const val MAX_PACKET_BYTES = 4 * 1024 * 1024
         const val DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS = 65_000L
-        const val PREFLIGHT_TIMEOUT_MS = 8_000L
+        const val PREFLIGHT_TIMEOUT_MS = 4_000L
         private val EOF_MARKER = ByteArray(0)
 
         fun isPreflightAccepted(reply: TgApiReply): Boolean = when (reply) {
