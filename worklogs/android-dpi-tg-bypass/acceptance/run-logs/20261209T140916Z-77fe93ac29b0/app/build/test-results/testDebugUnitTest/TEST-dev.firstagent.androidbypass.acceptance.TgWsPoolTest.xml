@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgWsPoolTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T14:09:04.222Z" hostname="SAR-16-4-403-1" time="0.244">
+  <properties/>
+  <testcase name="closeClosesAllPooledSocketsAndPreventsFurtherRefills" classname="dev.firstagent.androidbypass.acceptance.TgWsPoolTest" time="0.029"/>
+  <testcase name="serverClosedPooledConnectionIsDiscardedAndClosed" classname="dev.firstagent.androidbypass.acceptance.TgWsPoolTest" time="0.014"/>
+  <testcase name="expiredPooledConnectionIsDiscardedAndClosed" classname="dev.firstagent.androidbypass.acceptance.TgWsPoolTest" time="0.015"/>
+  <testcase name="warmupAndAcquireReturnsPooledConnectionWithZeroDialElapsedMsAndIncrementsStats" classname="dev.firstagent.androidbypass.acceptance.TgWsPoolTest" time="0.017"/>
+  <testcase name="resetForNetworkChangeClosesPooledSocketsAndRejectsStaleInFlightRefill" classname="dev.firstagent.androidbypass.acceptance.TgWsPoolTest" time="0.03"/>
+  <testcase name="refillFailureAppliesExponentialBackoff" classname="dev.firstagent.androidbypass.acceptance.TgWsPoolTest" time="0.138"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

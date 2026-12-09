@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.DpiControllerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-09T14:09:00.592Z" hostname="SAR-16-4-403-1" time="0.007">
+  <properties/>
+  <testcase name="candidateStateMachineBlocksOverlappingStartsAndTracksRecovery" classname="dev.firstagent.androidbypass.acceptance.DpiControllerTest" time="0.002"/>
+  <testcase name="startingOrRunningNeverOverwritesActiveStoppingTransition" classname="dev.firstagent.androidbypass.acceptance.DpiControllerTest" time="0.0"/>
+  <testcase name="staleGenerationAndQueryCallbacksAreRejected" classname="dev.firstagent.androidbypass.acceptance.DpiControllerTest" time="0.002"/>
+  <testcase name="viewDetachAndReattachImmediatelyReplaysLiveState" classname="dev.firstagent.androidbypass.acceptance.DpiControllerTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

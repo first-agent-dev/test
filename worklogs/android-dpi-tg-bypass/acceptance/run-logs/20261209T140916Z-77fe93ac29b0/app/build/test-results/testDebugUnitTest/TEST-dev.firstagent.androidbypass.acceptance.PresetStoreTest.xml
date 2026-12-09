@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.PresetStoreTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T14:09:00.741Z" hostname="SAR-16-4-403-1" time="0.023">
+  <properties/>
+  <testcase name="roundTripsValidVersionedPresetWithMatchingRevision" classname="dev.firstagent.androidbypass.acceptance.PresetStoreTest" time="0.017"/>
+  <testcase name="rejectsMismatchedEngineRevisionAndFallsBack" classname="dev.firstagent.androidbypass.acceptance.PresetStoreTest" time="0.002"/>
+  <testcase name="rejectsLegacyUnversionedPreferencesAndSurfacesWarning" classname="dev.firstagent.androidbypass.acceptance.PresetStoreTest" time="0.0"/>
+  <testcase name="rejectsUnknownSchemaVersionAndFallsBack" classname="dev.firstagent.androidbypass.acceptance.PresetStoreTest" time="0.001"/>
+  <testcase name="rejectsCorruptJsonAndEmptyArgv" classname="dev.firstagent.androidbypass.acceptance.PresetStoreTest" time="0.0"/>
+  <testcase name="returnsEmptyWhenNoPresetStored" classname="dev.firstagent.androidbypass.acceptance.PresetStoreTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
