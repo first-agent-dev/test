@@ -47,11 +47,17 @@ enum class TgRouteClass {
     /** Direct Telegram WebSocket on `kws{dc}.web.telegram.org` (non-media DC). */
     KWS_MAIN,
 
+    /** Direct Telegram WebSocket on `kws{dc}.web.telegram.org` using TLS SNI fronting. */
+    KWS_MAIN_FRONTED,
+
     /** Direct Telegram media WebSocket on `kws{dc}-1.web.telegram.org` (first media host). */
     KWS_MEDIA_1,
 
     /** Direct Telegram media WebSocket on `kws{dc}.web.telegram.org` (second media host). */
     KWS_MEDIA,
+
+    /** Direct Telegram media WebSocket using TLS SNI fronting. */
+    KWS_MEDIA_FRONTED,
 
     /** Cloudflare-fronted endpoint over TLS (`wss://` / `https://`). */
     CF_TLS,

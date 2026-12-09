@@ -142,6 +142,8 @@ class TgRelayService : Service() {
                 client = resources.httpClient,
                 schemePreference = schemePreference,
                 directMediaHostMode = debugMediaHostMode,
+                frontingClient = resources.frontingWsClient,
+                stats = stats,
             )
             val wsPool = TgWsPool(
                 connector = wsTransport,
@@ -177,6 +179,7 @@ class TgRelayService : Service() {
             registerNetworkResetCallback(
                 schemePreference = schemePreference,
                 h2Transport = h2Transport,
+                wsTransport = wsTransport,
                 chain = chain,
                 wsPool = wsPool,
                 stats = stats,
@@ -341,6 +344,7 @@ class TgRelayService : Service() {
     private fun registerNetworkResetCallback(
         schemePreference: TgSchemePreference,
         h2Transport: TgH2MediaTransport,
+        wsTransport: TgWsTransport,
         chain: TgTransportChain,
         wsPool: TgWsPool,
         stats: TgStats,
@@ -356,9 +360,11 @@ class TgRelayService : Service() {
                 when (val decision = tracker.onNetworkEvent(hasVpn, validated, System.currentTimeMillis(), handle)) {
                     is GenerationDecision.NewGeneration -> {
                         // CT-I04-4.5b: reset ONLY scheme preference, verifiedApiUrls, directWsBlockedUntil,
-                        // and the idle WS warmup pool. Never clear per-domain cooldowns or cancel active sockets.
+                        // fronting preference, and the idle WS warmup pool. Never clear per-domain cooldowns
+                        // or cancel active sockets.
                         schemePreference.resetForGeneration(decision.id)
                         h2Transport.clearVerifiedUrls()
+                        wsTransport.resetFrontingPreference()
                         chain.resetDirectWsCooldowns()
                         wsPool.resetForNetworkChange()
                         stats.increment("network_generation_resets")

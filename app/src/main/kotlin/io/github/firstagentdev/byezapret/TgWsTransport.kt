@@ -74,6 +74,19 @@ class TgTransportResources(
         .pingInterval(0, TimeUnit.MILLISECONDS)
         .build()
 
+    /**
+     * Derived WebSocket client for `DIRECT_WS` TLS SNI fronting fallback (SLICE-I04-7 / CT-I04-7.2).
+     * Shares Dispatcher and ConnectionPool with [httpClient]; overrides only the TLS ClientHello SNI
+     * while preserving full system CA trust-chain and Telegram SAN/CN verification.
+     */
+    val frontingWsClient: OkHttpClient = run {
+        val (socketFactory, trustManager) = TgFrontingSocketFactory.createDefault()
+        httpClient.newBuilder()
+            .sslSocketFactory(socketFactory, trustManager)
+            .hostnameVerifier(TgTelegramHostnameVerifier)
+            .build()
+    }
+
     override fun close() {
         httpClient.dispatcher.cancelAll()
         httpClient.connectionPool.evictAll()
@@ -160,7 +173,14 @@ class TgWsTransport(
     private val maxQueueFrames: Int = DEFAULT_MAX_QUEUE_FRAMES,
     private val schemePreference: TgSchemePreference = TgSchemePreference(),
     private val directMediaHostMode: TgDirectMediaHostMode = TgDirectMediaHostMode.DEFAULT,
+    private val frontingClient: OkHttpClient? = null,
+    private val stats: TgStats? = null,
 ) : TgUpstreamConnector {
+    private val preferFronting = AtomicBoolean(false)
+
+    fun resetFrontingPreference() {
+        preferFronting.set(false)
+    }
     private class WsConnectFailure(
         message: String,
         val tlsClass: Boolean,
@@ -205,12 +225,13 @@ class TgWsTransport(
 
         if (domain.isNullOrBlank()) {
             if (!isMedia) {
-                return connectSingle(
+                return connectDirectWithFrontingFallback(
                     url = buildEndpointUrl(absDc, false, null, secure = true),
                     kind = kind,
                     label = label,
-                    routeClass = TgRouteClass.KWS_MAIN,
-                    prior = recorded.toList(),
+                    normalRoute = TgRouteClass.KWS_MAIN,
+                    frontedRoute = TgRouteClass.KWS_MAIN_FRONTED,
+                    recorded = recorded,
                 )
             }
             // CT-I04-4.4f / P2.1: try kws{dc}-1 then kws{dc} on direct Telegram media route
@@ -220,9 +241,16 @@ class TgWsTransport(
             for (host in hosts) {
                 val routeClass = if (host.startsWith("kws$absDc-1.")) TgRouteClass.KWS_MEDIA_1 else TgRouteClass.KWS_MEDIA
                 try {
-                    return connectSingle("wss://$host/apiws", kind, label, routeClass, recorded.toList())
+                    return connectDirectWithFrontingFallback(
+                        url = "wss://$host/apiws",
+                        kind = kind,
+                        label = label,
+                        normalRoute = routeClass,
+                        frontedRoute = TgRouteClass.KWS_MEDIA_FRONTED,
+                        recorded = recorded,
+                    )
                 } catch (ioe: IOException) {
-                    lastErr = recordFailure(recorded, kind, ioe)
+                    lastErr = ioe as? WsConnectFailure ?: recordFailure(recorded, kind, ioe)
                 }
             }
             throw lastErr?.withAttempts(recorded) ?: IOException("Direct media WS connect failed for $label")
@@ -282,12 +310,52 @@ class TgWsTransport(
         return wsFailure
     }
 
+    private fun connectDirectWithFrontingFallback(
+        url: String,
+        kind: TgTransportKind,
+        label: String,
+        normalRoute: TgRouteClass,
+        frontedRoute: TgRouteClass,
+        recorded: MutableList<TgTransportAttempt>,
+    ): TgUpstreamConnection {
+        val fClient = frontingClient
+        if (fClient == null) {
+            return try {
+                connectSingle(url, kind, label, normalRoute, recorded.toList(), client)
+            } catch (err: IOException) {
+                throw recordFailure(recorded, kind, err).withAttempts(recorded)
+            }
+        }
+        val modes = if (preferFronting.get()) listOf(true, false) else listOf(false, true)
+        var lastErr: WsConnectFailure? = null
+        for (fronted in modes) {
+            val activeClient = if (fronted) fClient else client
+            val routeClass = if (fronted) frontedRoute else normalRoute
+            try {
+                val conn = connectSingle(url, kind, label, routeClass, recorded.toList(), activeClient)
+                preferFronting.set(fronted)
+                if (fronted) {
+                    stats?.increment("ws_fronting_connections")
+                }
+                return conn
+            } catch (err: IOException) {
+                val failed = recordFailure(recorded, kind, err)
+                lastErr = failed
+                if (!failed.tlsClass) {
+                    throw failed.withAttempts(recorded)
+                }
+            }
+        }
+        throw lastErr!!.withAttempts(recorded)
+    }
+
     private fun connectSingle(
         url: String,
         kind: TgTransportKind,
         label: String,
         routeClass: TgRouteClass,
         prior: List<TgTransportAttempt>,
+        activeClient: OkHttpClient = client,
     ): TgUpstreamConnection {
         val startedNs = System.nanoTime()
         val openLatch = CountDownLatch(1)
@@ -305,7 +373,7 @@ class TgWsTransport(
             .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36")
             .build()
 
-        val ws = client.newWebSocket(
+        val ws = activeClient.newWebSocket(
             request,
             object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
