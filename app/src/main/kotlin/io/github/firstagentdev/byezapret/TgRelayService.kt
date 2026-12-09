@@ -289,19 +289,33 @@ class TgRelayService : Service() {
         activeClientSockets.clear()
     }
 
+    private fun closeSocketsAndResourcesAsync() {
+        val srv = serverSocket
+        serverSocket = null
+        val res = transportResources
+        transportResources = null
+        Thread(
+            {
+                try {
+                    srv?.close()
+                } catch (_: IOException) {
+                }
+                closeActiveClients()
+                try {
+                    res?.close()
+                } catch (_: Throwable) {
+                }
+            },
+            "tg-relay-teardown",
+        ).start()
+    }
+
     private fun stopRelay(startId: Int, generation: Int) {
         stopRequested = true
         activeGeneration = generation
         isActive = false
         startingOrRunning.set(false)
-        try {
-            serverSocket?.close()
-        } catch (_: IOException) {
-        }
-        serverSocket = null
-        closeActiveClients()
-        transportResources?.close()
-        transportResources = null
+        closeSocketsAndResourcesAsync()
         sendResult(RESULT_STOPPED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, null, generation)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
@@ -318,14 +332,7 @@ class TgRelayService : Service() {
         isActive = false
         startingOrRunning.set(false)
         unregisterNetworkResetCallback()
-        try {
-            serverSocket?.close()
-        } catch (_: IOException) {
-        }
-        serverSocket = null
-        closeActiveClients()
-        transportResources?.close()
-        transportResources = null
+        closeSocketsAndResourcesAsync()
         acceptExecutor.shutdownNow()
         sessionExecutor.shutdownNow()
         super.onDestroy()
