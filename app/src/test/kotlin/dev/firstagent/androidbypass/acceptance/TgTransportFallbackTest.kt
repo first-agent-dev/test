@@ -128,6 +128,41 @@ class TgTransportFallbackTest {
     }
 
     @Test
+    fun connectStopsStartingNewRungsWhenMaxConnectBudgetIsExhausted() {
+        var nowMs = 1_000L
+        var cfAttempts = 0
+        var tcpCalled = false
+        val balancer = TgDomainBalancer(
+            domains = listOf("d1.example.org", "d2.example.org", "d3.example.org"),
+            clockMs = { nowMs },
+        )
+        val chain = TgTransportChain(
+            h2MediaConnector = null,
+            directWsConnector = TgUpstreamConnector { _, _ ->
+                nowMs += 20_000L
+                throw IOException("Direct WS timeout")
+            },
+            cfWsConnector = TgUpstreamConnector { _, _ ->
+                cfAttempts++
+                nowMs += 20_000L
+                throw IOException("CF WS timeout")
+            },
+            directTcpConnector = TgUpstreamConnector { _, _ ->
+                tcpCalled = true
+                fakeConn(TgTransportKind.DIRECT_TCP, "tcp")
+            },
+            cfBalancer = balancer,
+            clockMs = { nowMs },
+            maxConnectBudgetMs = TgTransportChain.DEFAULT_MAX_CONNECT_BUDGET_MS,
+        )
+
+        val result = chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
+        assertTrue(result is TgConnectResult.Failed)
+        assertEquals("Should stop after first CF_WS attempt exceeds 35s budget", 1, cfAttempts)
+        assertFalse("DIRECT_TCP must not start once 35s connect budget is exhausted", tcpCalled)
+    }
+
+    @Test
     fun fullFailureFallsBackToTcpOrReturnsCensoredErrorWithoutLeakingSecretsOrDomains() {
         val secret = "0123456789abcdef0123456789abcdef"
         val sensitiveDomain = "secret-cf.example.net"

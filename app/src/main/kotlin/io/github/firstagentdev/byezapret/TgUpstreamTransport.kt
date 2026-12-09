@@ -91,6 +91,7 @@ class TgTransportChain(
     private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val h2Health: TgRouteHealthStore = TgRouteHealthStore(clockMs = clockMs),
     private val skipDirectWsForMedia: Boolean = false,
+    private val maxConnectBudgetMs: Long = DEFAULT_MAX_CONNECT_BUDGET_MS,
 ) {
     private val directWsBlockedUntil = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     private val h2DomainCursor = java.util.concurrent.atomic.AtomicInteger(0)
@@ -121,6 +122,9 @@ class TgTransportChain(
         isCancelled: () -> Boolean = { false },
     ): TgConnectResult {
         val attempts = mutableListOf<TgTransportAttempt>()
+        val connectStartMs = clockMs()
+        fun budgetExhausted(): Boolean =
+            maxConnectBudgetMs > 0L && (clockMs() - connectStartMs) >= maxConnectBudgetMs
 
         if (isCancelled()) {
             return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
@@ -133,6 +137,7 @@ class TgTransportChain(
                 if (isCancelled()) {
                     return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
                 }
+                if (budgetExhausted()) return@repeat
                 val h2Domain = nextH2Domain(dcIdx) ?: return@repeat
                 val conn = tryAttempt(TgTransportKind.H2_MEDIA, attempts) {
                     h2MediaConnector.connect(dcIdx, h2Domain)
@@ -150,7 +155,7 @@ class TgTransportChain(
 
         val now = clockMs()
         val directWsAllowed = !(isMediaDc && skipDirectWsForMedia) && now >= (directWsBlockedUntil[dcIdx] ?: 0L)
-        if (directWsConnector != null && directWsAllowed) {
+        if (directWsConnector != null && directWsAllowed && !budgetExhausted()) {
             if (isCancelled()) {
                 return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
             }
@@ -165,13 +170,14 @@ class TgTransportChain(
             }
         }
 
-        if (cfWsConnector != null && !cfBalancer.isEmpty()) {
+        if (cfWsConnector != null && !cfBalancer.isEmpty() && !budgetExhausted()) {
             // CT-I04-4.4b / P0.4: hard cap <= 5 CF_WS attempts per session.
             val maxCfTries = cfBalancer.snapshotAvailableCount().coerceIn(1, MAX_CF_WS_ATTEMPTS)
             repeat(maxCfTries) {
                 if (isCancelled()) {
                     return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
                 }
+                if (budgetExhausted()) return@repeat
                 val cfDomain = cfBalancer.nextAvailable() ?: return@repeat
                 val conn = tryAttempt(TgTransportKind.CF_WS, attempts) {
                     cfWsConnector.connect(dcIdx, cfDomain)
@@ -185,7 +191,7 @@ class TgTransportChain(
             }
         }
 
-        if (directTcpConnector != null) {
+        if (directTcpConnector != null && !budgetExhausted()) {
             if (isCancelled()) {
                 return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
             }
@@ -268,6 +274,7 @@ class TgTransportChain(
 
     companion object {
         const val DEFAULT_DIRECT_WS_COOLDOWN_MS: Long = 60_000L
+        const val DEFAULT_MAX_CONNECT_BUDGET_MS: Long = 35_000L
         const val MAX_H2_ATTEMPTS: Int = 3
         const val MAX_CF_WS_ATTEMPTS: Int = 5
         const val TCP_BACKOFF_INITIAL_MS: Long = 1_000L
