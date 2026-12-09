@@ -52,21 +52,26 @@ Project completion requires all of the following, with evidence linked from the 
 | [RM-android-bypass-I01](increments/increment-01-research-and-invariants.md) | Research provenance, invariant registry, decisions and planning baseline | COMPLETE — historical docs deliverable; see E1–E15 | — |
 | [RM-android-bypass-I02](increments/increment-02-dpi-contour-foundation.md) | First runnable DPI vertical slice, validated config, TUN/Proxy lifecycle and last-good test/restore | IMPLEMENTED (device gate & refactor folded into I03) | I01 |
 | [RM-android-bypass-I03](increments/increment-03-pipeline-and-architecture-refactor.md) | SDK 35 + Hybrid testing pipeline (R1), architecture refactor via JVM TDD (R2), Nothing Phone (3a) USB dogfooding & DPI closeout (R3) | COMPLETE (see E291–E292) | I02 |
-| [RM-android-bypass-I04](increments/increment-04-tg-contour.md) | **Active:** Local TG bridge (MTProto→WS), upstream runtime parity and target-device message/media path | IN_PROGRESS (refine before coding) | I02 + I03 |
-| [RM-android-bypass-I05](increments/increment-05-auto-pick-and-autoswitch.md) | Capability-aware candidate evaluation, bounded search, measured rollback and monitor | OUTLINED; refine after I03/I04 evidence | I03 + I04 |
+| [RM-android-bypass-I04](increments/increment-04-tg-contour.md) | **Active:** Local TG bridge (MTProto→WS/H2), upstream runtime parity and target-device message/media path | IN_PROGRESS (core + H2/WS/pool verified on Wi-Fi & LTE; fronting + parallel E2E closeout remaining) | I02 + I03 |
+| [RM-android-bypass-I05](increments/increment-05-auto-pick-and-autoswitch.md) | Capability-aware candidate evaluation, bounded search, measured rollback and monitor | OUTLINED; refine after I04 closeout | I03 + I04 |
 | [RM-android-bypass-I06](increments/increment-06-ux-automation-and-release.md) | V1 controls/settings, lifecycle, data updates, diagnostics, release and E2E | OUTLINED; refine after I03–I05 interfaces stabilize | I03 + I04 + I05 |
 
-**Execution is strictly serial:** I01 is COMPLETE; I02 core DPI behavior is implemented and its remaining device closeout + architectural cleanup are owned by **I03** (the sole active increment). I04 (Telegram) activates immediately after I03 passes Nothing Phone (3a) verification.
+**Execution is strictly serial:** I01–I03 are COMPLETE. **I04 (Telegram contour)** is the sole active increment; I05 activates immediately after I04 closes.
 
-## Active increment: I03
+## Active increment: I04
 
-I03 transitions the repository to the **Hybrid Testing & Development Pipeline** (fast JVM TDD + JVM mutations in push/PR CI; headless instrumentation on API 35 / USB; early dogfooding on Nothing Phone (3a)) and resolves three concrete architectural issues in the I02 codebase before activating Telegram (I04):
+I04 delivers the local MTProto-to-WebSocket/H2 Telegram contour (`TgRelayService`, `TgController`, `MtprotoObf2`, `MtprotoPacketFramer`, `MtprotoMsgSplitter`, `TgWsTransport`, `TgH2MediaTransport`, `TgWsPool`, `TgTransportChain`, `TgStats`, `TgAttemptTelemetry`).
 
-1. **R1 (Pipeline & SDK 35):** Roll back `compileSdk`/`targetSdk` to 35 (`minSdk 29` unchanged), split CI into fast push/PR gate vs manual heavy gate, and add a USB dogfooding script for Nothing Phone (3a).
-2. **R2 (Architecture Refactor via JVM TDD):** Introduce typed `PresetStore` with `schemaVersion` + `engineRevision`, fix `stopWithTask` / VPN upstream loss on `:engine`, and extract orchestration from `MainActivity` into a headless `DpiController`.
-3. **R3 (Live Device Proof):** Install via USB on Nothing Phone (3a), verify Proxy + VPN + Recents survival + revoke + candidate recovery on Wi-Fi and cellular, record evidence in `ledger.md` and `e2e/`, then activate I04.
+**Completed & device-verified on Nothing Phone (3a) (Home Wi-Fi, Office Wi-Fi, LTE):**
+- Core MTProto obf2 relay, independent TG lifecycle, INV3 log censoring, and per-attempt telemetry (`SLICE-I04-1`–`6`).
+- `H2_MEDIA`-first routing for media DCs (`dc < 0`) with `4s` preflight timeout (`cf_tls → cf_plain` fallback), `65s` read/write timeouts (no `callTimeout`), `LOCAL_CAPACITY` / `CLIENT_GONE` classification, and `78.8 MB` LTE media download verified with `0` `UPSTREAM_ERROR`.
+- `MtprotoMsgSplitter` (upstream `MsgSplitter` parity) and generation-gated `TgWsPool` (`ws_pool_hits`, `setupMs=0ms`), plus async teardown fix (`NetworkOnMainThreadException`).
 
-See [increment-03-pipeline-and-architecture-refactor.md](increments/increment-03-pipeline-and-architecture-refactor.md) and `.github/skills/android-increment-workflow/SKILL.md`.
+**Remaining in I04:**
+1. `STEP-I04-7.2`: `DIRECT_WS` TLS SNI fronting (with strict Telegram SAN/CN cert verification) + JVM tests.
+2. `STEP-I04-7.3` / `STEP-I04-4.6`: Final parallel-contour E2E verification (TG + DPI VPN + YouTube + Wi-Fi↔LTE handover) on Nothing Phone (3a) and I04 closeout.
+
+See [increment-04-tg-contour.md](increments/increment-04-tg-contour.md) and `.github/skills/android-increment-workflow/SKILL.md`.
 
 ## Planning authority and records
 
