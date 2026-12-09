@@ -453,8 +453,10 @@ class TgAttemptTelemetryTest {
         )
         assertEquals(listOf("kws2-1.web.telegram.org"), TgDirectMediaHostMode.PIN_A_MEDIA_1.selectHosts(2))
         assertEquals(listOf("kws2.web.telegram.org"), TgDirectMediaHostMode.PIN_B_MEDIA_BASE.selectHosts(2))
+        assertEquals(emptyList<String>(), TgDirectMediaHostMode.SKIP_DIRECT_MEDIA.selectHosts(2))
         assertEquals(TgDirectMediaHostMode.PIN_A_MEDIA_1, TgDirectMediaHostMode.parseOrDefault("pin_a\n"))
         assertEquals(TgDirectMediaHostMode.PIN_B_MEDIA_BASE, TgDirectMediaHostMode.parseOrDefault("PIN_B"))
+        assertEquals(TgDirectMediaHostMode.SKIP_DIRECT_MEDIA, TgDirectMediaHostMode.parseOrDefault("SKIP_DIRECT_MEDIA"))
         assertEquals(TgDirectMediaHostMode.DEFAULT, TgDirectMediaHostMode.parseOrDefault(null))
         assertEquals(TgDirectMediaHostMode.DEFAULT, TgDirectMediaHostMode.parseOrDefault("unknown"))
 

@@ -87,6 +87,7 @@ class TgTransportChain(
     private val directWsCooldownMs: Long = DEFAULT_DIRECT_WS_COOLDOWN_MS,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val h2Health: TgRouteHealthStore = TgRouteHealthStore(clockMs = clockMs),
+    private val skipDirectWsForMedia: Boolean = false,
 ) {
     private val directWsBlockedUntil = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     private val h2DomainCursor = java.util.concurrent.atomic.AtomicInteger(0)
@@ -123,7 +124,7 @@ class TgTransportChain(
         }
 
         val now = clockMs()
-        val directWsAllowed = now >= (directWsBlockedUntil[dcIdx] ?: 0L)
+        val directWsAllowed = !(isMediaDc && skipDirectWsForMedia) && now >= (directWsBlockedUntil[dcIdx] ?: 0L)
         if (directWsConnector != null && directWsAllowed) {
             tryAttempt(TgTransportKind.DIRECT_WS, attempts) {
                 directWsConnector.connect(dcIdx, null)

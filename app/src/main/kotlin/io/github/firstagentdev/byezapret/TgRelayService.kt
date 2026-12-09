@@ -159,6 +159,7 @@ class TgRelayService : Service() {
                 secretsToCensor = listOf(config.secretHex),
                 sensitiveDomains = effectiveDomains,
                 h2Health = h2Health,
+                skipDirectWsForMedia = (debugMediaHostMode == TgDirectMediaHostMode.SKIP_DIRECT_MEDIA),
             )
             val relaySession = TgRelaySession(
                 secretHex = config.secretHex,

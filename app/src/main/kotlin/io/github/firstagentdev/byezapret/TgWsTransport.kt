@@ -132,18 +132,22 @@ enum class TgDirectMediaHostMode {
     /** Debug-only A-pin: try only `kws{dc}-1` without falling back to `kws{dc}`. */
     PIN_A_MEDIA_1,
     /** Debug-only B-pin: try only `kws{dc}` without falling back to `kws{dc}-1`. */
-    PIN_B_MEDIA_BASE;
+    PIN_B_MEDIA_BASE,
+    /** Debug-only: skip DIRECT_WS for media DCs (`dc < 0`) so H2_MEDIA / CF_WS can be tested directly. */
+    SKIP_DIRECT_MEDIA;
 
     fun selectHosts(absDc: Int): List<String> = when (this) {
         DEFAULT -> TgWsTransport.directWsMediaHosts(absDc)
         PIN_A_MEDIA_1 -> listOf("kws$absDc-1.web.telegram.org")
         PIN_B_MEDIA_BASE -> listOf("kws$absDc.web.telegram.org")
+        SKIP_DIRECT_MEDIA -> emptyList()
     }
 
     companion object {
         fun parseOrDefault(raw: String?): TgDirectMediaHostMode = when (raw?.trim()?.uppercase()) {
             "PIN_A", "PIN_A_MEDIA_1", "A" -> PIN_A_MEDIA_1
             "PIN_B", "PIN_B_MEDIA_BASE", "B" -> PIN_B_MEDIA_BASE
+            "SKIP_DIRECT_MEDIA", "SKIP_DIRECT", "CF_MEDIA" -> SKIP_DIRECT_MEDIA
             else -> DEFAULT
         }
     }
