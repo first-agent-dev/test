@@ -59,6 +59,11 @@ class TgFrontingTest {
 
         val factory = TgFrontingSocketFactory(fakeDelegate)
         val socket = factory.createSocket("kws2.web.telegram.org", 443) as SSLSocket
+        // Simulate OkHttp/Platform trying to overwrite SNI back to the target host after createSocket()
+        socket.sslParameters = SSLParameters().apply {
+            serverNames = listOf(SNIHostName("kws2.web.telegram.org"))
+        }
+        socket.startHandshake()
         val serverNames = socket.sslParameters.serverNames
         assertNotNull(serverNames)
         assertEquals(1, serverNames.size)

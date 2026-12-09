@@ -224,6 +224,7 @@ class TgWsTransport(
         val recorded = mutableListOf<TgTransportAttempt>()
 
         if (domain.isNullOrBlank()) {
+            val allowFronting = frontingClient != null && absDc in TelegramWsDns.DEFAULT_DC_IP_OVERRIDES
             if (!isMedia) {
                 return connectDirectWithFrontingFallback(
                     url = buildEndpointUrl(absDc, false, null, secure = true),
@@ -231,6 +232,7 @@ class TgWsTransport(
                     label = label,
                     normalRoute = TgRouteClass.KWS_MAIN,
                     frontedRoute = TgRouteClass.KWS_MAIN_FRONTED,
+                    allowFronting = allowFronting,
                     recorded = recorded,
                 )
             }
@@ -247,6 +249,7 @@ class TgWsTransport(
                         label = label,
                         normalRoute = routeClass,
                         frontedRoute = TgRouteClass.KWS_MEDIA_FRONTED,
+                        allowFronting = allowFronting,
                         recorded = recorded,
                     )
                 } catch (ioe: IOException) {
@@ -316,9 +319,10 @@ class TgWsTransport(
         label: String,
         normalRoute: TgRouteClass,
         frontedRoute: TgRouteClass,
+        allowFronting: Boolean,
         recorded: MutableList<TgTransportAttempt>,
     ): TgUpstreamConnection {
-        val fClient = frontingClient
+        val fClient = if (allowFronting) frontingClient else null
         if (fClient == null) {
             return try {
                 connectSingle(url, kind, label, normalRoute, recorded.toList(), client)
