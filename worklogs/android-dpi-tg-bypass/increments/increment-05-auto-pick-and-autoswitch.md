@@ -52,7 +52,9 @@ Turn the working manual ByeDPI → HEV → VPN contour (I03) into a reliable, us
 | `CT-I05-1.2` | `INV4` | `TEST-I05-1.2` | JVM TDD | `DomainSetStoreTest` |
 | `CT-I05-2.1` | `INV5` | `TEST-I05-2.1` | JVM TDD | `DpiProbeEvaluatorTest` |
 | `CT-I05-2.2` | `INV5` | `TEST-I05-2.2` | JVM TDD | `DpiCandidateRunnerTest` |
+| `CT-I05-2.3` | `INV5` | `TEST-I05-2.3` | JVM TDD | `DpiFeedbackStoreTest` |
 | `CT-I05-3.1` | `INV5` | `TEST-I05-3.1` | JVM TDD | `DpiStrategySearcherTest` |
+| `CT-I05-3.2` | `INV4` | `TEST-I05-3.2` | JVM TDD | `DpiStrategyGeneratorTest` |
 | `CT-I05-4.1` | `INV5` | `TEST-I05-4.1` | JVM TDD | `CandidatePoolStoreTest` |
 | `CT-I05-4.2` | `INV5` | `TEST-I05-4.2` | JVM TDD | `DpiHealthMonitorTest` |
 | `CT-I05-E2E` | `INV6` | `E2E-13/14/15` | Device USB | Nothing Phone (3a) Wi-Fi + LTE |
@@ -90,6 +92,10 @@ Turn the working manual ByeDPI → HEV → VPN contour (I03) into a reliable, us
 **CONTRACTS:**
 - **`CT-I05-2.1` [FUNCTIONAL] INV: INV5** — `DpiProbeEvaluator` classifies every probe into `OK | DNS_ERROR | TCP_TIMEOUT | TCP_RESET | TLS_ERROR | HTTP_ERROR | BODY_TRUNCATED | RATE_LIMITED | CANCELLED`. Baseline failure on a target does NOT exclude the target (it confirms DPI blocking); failure on a `controlDomain` ("do-not-break") disqualifies the candidate from `USABLE`. Statuses are strictly `UNTESTED | SEARCHING | PARTIAL | USABLE | DEGRADED`; HTTP/TLS probes never claim manual YouTube playback certification.
 - **`CT-I05-2.2` [FUNCTIONAL] INV: INV5** — `DpiCandidateRunner` serializes candidate runs (single owner, generation-gated), snapshots `last-good` before starting, enforces configurable candidate window + rollback budget (initial `20s + 20s`), and restores `last-good` (or neutral no-desync mode if none exists) on failure, cancel, timeout, or exception without touching `TgController`/`TgRelayService`.
+- **`CT-I05-2.3` [FUNCTIONAL] INV: INV5** — **User Strategy Feedback (👍 / 👎):**
+  - *Scenario (👍):* User confirms the currently active strategy works (e.g., YouTube video played and seeked cleanly). System records a dated `UserFeedback.CONFIRMED` bound to `(strategyId, domainSetHash, networkType, engineRevision)` and pins it as preferred `last-good` for that profile, **without** mutating or falsifying automated `DpiProbeEvaluator` metrics.
+  - *Scenario (👎):* User rejects the currently active strategy. System records `UserFeedback.REJECTED` for `(strategyId, domainSetHash, networkType)`, demotes its status to `DEGRADED` for that profile, and deterministically triggers either rollback to the previous `last-good` or selection of the next unrejected pool candidate (or neutral no-desync if none exists), never leaving the rejected strategy silently active and never touching Telegram (`INV6`).
+  - *Edge cases:* Feedback on an inactive/stale `strategyId` or during an active candidate run is rejected safely; repeated 👍/👎 is idempotent and overwrites the previous vote for the same profile key.
 
 **STEPS:**
 - [ ] **STEP-I05-2.1:** Write RED JVM tests (`DpiProbeEvaluatorTest` with loopback fake SOCKS5/HTTP/TLS fixtures), implement `DpiProbeEvaluator.kt`, verify GREEN + mutation kills.
@@ -107,6 +113,9 @@ Turn the working manual ByeDPI → HEV → VPN contour (I03) into a reliable, us
 
 **CONTRACTS:**
 - **`CT-I05-3.1` [FUNCTIONAL] INV: INV5** — `DpiStrategySearcher` enforces editable round/day caps (initial cellular `1,000 req / 512 MiB` round, `5,000 req / 2 GiB` day), max 2 concurrent probes per provider bucket, jitter + `Retry-After` / 429 / 503 cooldown, cursor persistence for pause/resume on network change, and finalist re-verification before promoting a winner.
+- **`CT-I05-3.2` [FUNCTIONAL] INV: INV4** — **Autonomous Strategy Generation (`DpiStrategyGenerator`):**
+  - *Scenario:* User starts auto-pick without manually writing ByeDPI flags. `DpiStrategyGenerator` produces a deterministic, bounded stream of typed `StrategyCandidate` objects from (a) curated built-in ByeDPI presets (split/disorder/fake/oob/tlsrec) and (b) bounded AST mutations (offset/step/TTL/operation-order variations).
+  - *Invariants & Safeguards:* Every generated candidate MUST be constructed as a typed AST (never raw shell strings), pass `ByedpiCliImporter` / `INV4` numeric-cap validation (`offset ∈ ±16384`, `step ∈ 0..16384`, `repeat ∈ 1..16`), carry `engineRevision` + deterministic `candidateHash` for deduplication, and exclude any candidate already marked `UserFeedback.REJECTED` for the active profile. Generator output is strictly bounded (`maxCandidatesPerRound`) so search can never loop infinitely.
 
 **STEPS:**
 - [ ] **STEP-I05-3.1:** Write RED JVM tests (`DpiStrategySearcherTest`), implement `DpiStrategySearcher.kt`, wire "Автоподбор" progress/pause/cancel UI.
