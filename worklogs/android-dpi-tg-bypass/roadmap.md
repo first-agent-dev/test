@@ -52,26 +52,17 @@ Project completion requires all of the following, with evidence linked from the 
 | [RM-android-bypass-I01](increments/increment-01-research-and-invariants.md) | Research provenance, invariant registry, decisions and planning baseline | COMPLETE — historical docs deliverable; see E1–E15 | — |
 | [RM-android-bypass-I02](increments/increment-02-dpi-contour-foundation.md) | First runnable DPI vertical slice, validated config, TUN/Proxy lifecycle and last-good test/restore | IMPLEMENTED (device gate & refactor folded into I03) | I01 |
 | [RM-android-bypass-I03](increments/increment-03-pipeline-and-architecture-refactor.md) | SDK 35 + Hybrid testing pipeline (R1), architecture refactor via JVM TDD (R2), Nothing Phone (3a) USB dogfooding & DPI closeout (R3) | COMPLETE (see E291–E292) | I02 |
-| [RM-android-bypass-I04](increments/increment-04-tg-contour.md) | **Active:** Local TG bridge (MTProto→WS/H2), upstream runtime parity and target-device message/media path | IN_PROGRESS (core + H2/WS/pool verified on Wi-Fi & LTE; fronting + parallel E2E closeout remaining) | I02 + I03 |
-| [RM-android-bypass-I05](increments/increment-05-auto-pick-and-autoswitch.md) | Capability-aware candidate evaluation, bounded search, measured rollback and monitor | OUTLINED; refine after I04 closeout | I03 + I04 |
+| [RM-android-bypass-I04](increments/increment-04-tg-contour.md) | Local TG bridge (MTProto→WS/H2), upstream runtime parity and target-device message/media path | COMPLETE (see E307–E308; Nothing Phone (3a) Wi-Fi + LTE + parallel DPI/TG verified) | I02 + I03 |
+| [RM-android-bypass-I05](increments/increment-05-auto-pick-and-autoswitch.md) | **Active:** Capability-aware candidate evaluation, bounded search, measured rollback and monitor | IN_PROGRESS (refine before coding) | I03 + I04 |
 | [RM-android-bypass-I06](increments/increment-06-ux-automation-and-release.md) | V1 controls/settings, lifecycle, data updates, diagnostics, release and E2E | OUTLINED; refine after I03–I05 interfaces stabilize | I03 + I04 + I05 |
 
-**Execution is strictly serial:** I01–I03 are COMPLETE. **I04 (Telegram contour)** is the sole active increment; I05 activates immediately after I04 closes.
+**Execution is strictly serial:** I01–I04 are COMPLETE. **I05 (Auto-pick & Autoswitch)** is the sole active increment.
 
-## Active increment: I04
+## Active increment: I05
 
-I04 delivers the local MTProto-to-WebSocket/H2 Telegram contour (`TgRelayService`, `TgController`, `MtprotoObf2`, `MtprotoPacketFramer`, `MtprotoMsgSplitter`, `TgWsTransport`, `TgH2MediaTransport`, `TgWsPool`, `TgTransportChain`, `TgStats`, `TgAttemptTelemetry`).
+I05 adds capability-aware DPI candidate evaluation, bounded search, measured rollback, and background monitoring on top of the completed I03 DPI contour and I04 TG contour.
 
-**Completed & device-verified on Nothing Phone (3a) (Home Wi-Fi, Office Wi-Fi, LTE):**
-- Core MTProto obf2 relay, independent TG lifecycle, INV3 log censoring, and per-attempt telemetry (`SLICE-I04-1`–`6`).
-- `H2_MEDIA`-first routing for media DCs (`dc < 0`) with `4s` preflight timeout (`cf_tls → cf_plain` fallback), `65s` read/write timeouts (no `callTimeout`), `LOCAL_CAPACITY` / `CLIENT_GONE` classification, and `78.8 MB` LTE media download verified with `0` `UPSTREAM_ERROR`.
-- `MtprotoMsgSplitter` (upstream `MsgSplitter` parity) and generation-gated `TgWsPool` (`ws_pool_hits`, `setupMs=0ms`), plus async teardown fix (`NetworkOnMainThreadException`).
-
-**Remaining in I04:**
-1. `STEP-I04-7.2`: `DIRECT_WS` TLS SNI fronting (with strict Telegram SAN/CN cert verification) + JVM tests.
-2. `STEP-I04-7.3` / `STEP-I04-4.6`: Final parallel-contour E2E verification (TG + DPI VPN + YouTube + Wi-Fi↔LTE handover) on Nothing Phone (3a) and I04 closeout.
-
-See [increment-04-tg-contour.md](increments/increment-04-tg-contour.md) and `.github/skills/android-increment-workflow/SKILL.md`.
+See [increment-05-auto-pick-and-autoswitch.md](increments/increment-05-auto-pick-and-autoswitch.md) and `.github/skills/android-increment-workflow/SKILL.md`.
 
 ## Planning authority and records
 
