@@ -93,7 +93,7 @@ Turn the working manual ByeDPI → HEV → VPN contour (I03) into a reliable, us
 
 **STEPS:**
 - [ ] **STEP-I05-2.1:** Write RED JVM tests (`DpiProbeEvaluatorTest` with loopback fake SOCKS5/HTTP/TLS fixtures), implement `DpiProbeEvaluator.kt`, verify GREEN + mutation kills.
-- [ ] **STEP-I05-2.2:** Write RED JVM tests (`DpiCandidateRunnerTest`), implement `DpiCandidateRunner.kt`, wire into `DpiController` + UI "Проверить стратегию" button with progress & cancel.
+- [ ] **STEP-I05-2.2:** Write RED JVM tests (`DpiCandidateRunnerTest`), implement `DpiCandidateRunner.kt`, wire into `DpiController` + UI "Проверить стратегию" button with progress & cancel, plus **👍 / 👎 (thumbs up/down) feedback buttons** next to the active strategy (👍 records dated user confirmation / YouTube manual playback pin without overriding automated probe evidence; 👎 marks strategy `DEGRADED`/rejected for the current profile and triggers rollback or next-candidate switch).
 
 ---
 
@@ -101,7 +101,7 @@ Turn the working manual ByeDPI → HEV → VPN contour (I03) into a reliable, us
 
 **INTENT:** Automate finding working ByeDPI strategies over curated presets and safe AST mutations with visible progress, cancel/pause/resume, and strict cellular request/byte caps.
 
-**PRODUCTION PRODUCER:** New `DpiStrategySearcher.kt` (pure Kotlin, headless state machine with persisted cursor and budget counters).
+**PRODUCTION PRODUCER:** New `DpiStrategyGenerator.kt` (curated ByeDPI presets + bounded typed AST mutations respecting `INV4` numeric caps — never raw shell strings) and `DpiStrategySearcher.kt` (pure Kotlin, headless state machine with persisted cursor and budget counters).
 
 **REAL CALLER / EDGE:** User taps "Автоподбор" inside the active foreground service; search runs a cheap broad pass, re-tests finalists with randomized order, pauses cleanly (`PAUSED`/`RESUMING`) on network change instead of marking failures, and stops cleanly on cap exhaustion or cancel.
 
