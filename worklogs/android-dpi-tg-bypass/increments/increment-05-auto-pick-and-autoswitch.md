@@ -55,6 +55,7 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 | `CT-I05-2.1` | `INV4` | `TEST-I05-2.1` | JVM TDD | `CandidatePoolStoreTest` |
 | `CT-I05-2.2` | `INV5` | `TEST-I05-2.2` | JVM TDD | `DpiStrategyLadderTest` |
 | `CT-I05-2.3` | `INV5` | `TEST-I05-2.3` | JVM TDD | `DpiFeedbackStoreTest` |
+| `CT-I05-2.4` | `INV4` | `TEST-I05-2.4` | JVM TDD | `CandidatePoolStoreTest` |
 | `CT-I05-3.1` | `INV3` | `TEST-I05-3.1` | JVM TDD | `DpiTelemetryJournalTest` |
 | `CT-I05-E2E` | `INV6` | `E2E-13/14/15` | Device USB | Nothing Phone (3a) Wi-Fi + LTE |
 
@@ -72,7 +73,7 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 
 **CONTRACTS:**
 - **`CT-I05-1.1` [FUNCTIONAL] INV: INV4** — `DomainGroup` and `DomainSetSelection` store `id`, `name`, `enabled`, `includeDomains`, `excludeDomains`, hidden `probeTargets`/`controlDomains`, `schemaVersion`, and deterministic `activeDomainSetHash`. Normalization lowercases, trims, strips trailing dots, deduplicates, and rejects IP/CIDR/URL/invalid hostnames with typed errors.
-- **`CT-I05-1.2` [FUNCTIONAL] INV: INV4** — `DomainSetStore` ships built-in default groups (YouTube, Instagram, Discord, Cloudflare, General), persists/reloads versioned JSON atomically, computes import diffs (`added`, `removed`, `invalid`), and compiles enabled groups into a single `RuntimeScope` hostlist without leaking `ProbeSet` targets into `--hosts`.
+- **`CT-I05-1.2` [FUNCTIONAL] INV: INV4** — `DomainSetStore` ships built-in default groups (**YouTube, Instagram, Discord, Cloudflare, General**, curated from `v2fly/domain-list-community` and `opencck` baselines), persists/reloads versioned JSON atomically, computes import diffs (`added`, `removed`, `invalid`), and compiles enabled groups into a single `RuntimeScope` hostlist without leaking `ProbeSet` targets into `--hosts`.
 
 **STEPS:**
 - [ ] **STEP-I05-1.1:** Write RED JVM tests (`DomainSetStoreTest`), implement `DomainSetStore.kt`, verify GREEN + mutation kills (remove exclude subtraction; accept CIDR; break composite hash on toggle).
@@ -92,6 +93,7 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 - **`CT-I05-2.1` [FUNCTIONAL] INV: INV4** — `CandidatePoolStore` ships **16 audited community ByeDPI presets**, every single one validated by `ByedpiCliImporter` under `INV4` numeric caps, keyed by `(networkType, activeDomainSetHash, engineRevision)`, persisting `last-good` and pool ordering atomically.
 - **`CT-I05-2.2` [FUNCTIONAL] INV: INV5** — `DpiStrategyLadder` steps deterministically to the next unrejected candidate on «Следующая стратегия» / 👎, enters a generation-gated `SWITCHING_STRATEGY` phase so `VpnUpstreamHealthTracker` does not falsely tear down TUN during the bounded `:engine` restart on `127.0.0.1:1080`, and rolls back to `last-good` on failure without touching `TgRelayService` (`INV6`).
 - **`CT-I05-2.3` [FUNCTIONAL] INV: INV5** — `DpiFeedbackStore` records per-domain-group votes (`CONFIRMED 👍 | REJECTED 👎 | UNTESTED`) bound to `(sessionRunId, timestamp, strategyId, strategyHash, networkType, activeDomainSetHash, engineRevision)`. Notification quick actions (👍 / 👎 / «Следующая») forward safely to the active `sessionRunId` and ignore stale intents.
+- **`CT-I05-2.4` [FUNCTIONAL] INV: INV4** — **Kotlin Multi-`-n` White SNI Pool:** Strategies using `{sni}` fake-SNI templates resolve from a validated Kotlin white-SNI list (default `google.com`, optionally multiple white domains emitted as repeated `--fake-sni <host>` flags to `ciadpi`). Validation rejects any candidate white-SNI domain that matches the active blocked `RuntimeScope` (so a blocked domain like `youtube.com` can never be silently injected as a white fake-SNI).
 
 **STEPS:**
 - [ ] **STEP-I05-2.1:** Write RED JVM tests (`CandidatePoolStoreTest`, `DpiStrategyLadderTest`, `DpiFeedbackStoreTest`), implement all 3 pure-Kotlin classes + `SWITCHING_STRATEGY` guard in `VpnUpstreamHealth.kt`, verify GREEN + mutation kills.
