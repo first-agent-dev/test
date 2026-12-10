@@ -5,6 +5,14 @@ active/adjacent forks and community tools. No community app was installed or run
 user's device. All project claims below are attributed to their authors; none is our
 real-network proof.
 
+## Current project decision addendum — 2026-12-05
+
+This research snapshot predates the current I05 policy and is evidence about outside projects, not a settled runtime design. The older “single production engine, serial stop/start” runner described below is now **superseded for I05 candidate scans**: the current requirement is a separate ByeDPI lab process/config/loopback port (`127.0.0.1:1081`) while the production-facing endpoint (`127.0.0.1:1080`) and active strategy remain untouched. The lab's outbound sockets must be proven to use the same intended physical underlay without looping through the production TUN; a port number alone does not prove process/native-state isolation.
+
+The second process is a **required feasibility gate, not an already-proven Android capability**. The ByeByeDPI source reviewed here used a shared `:native` process and singleton `NativeSession`; the target app must prove independent native state, route selection, cancellation/crash cleanup and resource behavior on-device. If it cannot, stop and replan; do not silently fall back to scanning by stopping production.
+
+Current app policy is recorded in I05 and Q50–Q55: automatic candidate admission/use and any production failover remain open under Q50; per-app TUN inclusion/exclusion is part of I05; the health oracle remains a Q54 decision; the user accepted the staged Q55 method—curated seeds, bounded typed mutations and small source-supported compositions, not arbitrary flag products or genetic search in V1. Exact operation compatibility is an implementation research task, not something the user must hand-design. Android's TUN cannot see arbitrary app-layer HTTP error codes or decrypted TLS/QUIC/video outcomes; owned probes can classify their own DNS/TCP/TLS/HTTP results, while TUN observations remain heuristics. Q3's current no-live-candidate-switch rule remains in force unless explicitly amended.
+
 ## Executive conclusion
 
 The user's idea is feasible in a useful, bounded form, and the closest prior art is not
@@ -22,16 +30,20 @@ handshakes or static website checks. The user's key differentiator should be the
 oracle**: test results must distinguish control-plane reachability from actual video-data
 availability, and then learn a separate profile for each device/network context.
 
-Recommended product: a persistent, resource-bounded local **search-and-learn loop**, not
-an ever-growing list of hand-written configs, blind random flags, or an ML model trained on
-guessed command syntax. Compare curated profiles, FlowZapret/ProxyTest-style sequential
-preset sweep, dpifuzz-style legal mutations and PR #36-style evolution through one candidate
-schema, validator, control set, resource budget and YouTube oracle. The baseline V1 test
-runner is serial on the single DPI engine: snapshot
-last-good, stop/start DPI for a candidate, measure downtime, then restore. This interruption
-is permitted by the user only under a measured/bounded Q22 SLO; Telegram service, route and
-real transfers remain continuously available. Keep last-good recoverable and surface restore
-failure; isolated second-engine probing is an optional unproven feasibility spike.
+Recommended product: a resource-bounded local search loop, not an ever-growing list of
+hand-written configs, blind random flags, or an ML model trained on guessed command syntax.
+Use curated profiles as seeds, then add deterministic, bounded mutations and only small
+compositions of source-supported operations with established compatibility. The existing
+static sweeps are candidate sources, not a separate algorithm to build; `dpifuzz` contributes
+control, repetition and noise-aware stopping principles; PR #36's genetic search is not a V1
+deliverable. Under current I05 policy, all candidate scans run in a separate ByeDPI lab
+process/config/listener (`127.0.0.1:1081`); the production worker/endpoint (`127.0.0.1:1080`)
+and `last-good` stay untouched. This second-process and physical-underlay/no-TUN-loop design
+is a required but unproven device feasibility gate. If it cannot be proved, stop and replan;
+do not silently fall back to serial production stop/start. Any production canary is separate,
+only after confirmed degradation, and gated by Q50/Q3. Telegram service, route and real
+transfers remain protected; report any unavoidable connection reset honestly and keep
+rollback state truthful.
 
 ## Community scan: what exists and what it actually proves
 
@@ -76,8 +88,9 @@ per observation is a useful experimental control, not proof that this app can ho
 native engine: inspected ByeByeDPI services share the `:native` process and `NativeSession`
 has a singleton guard. **What not to copy unchanged:** Linux process orchestration, static
 host list, scalar TLS fitness and unbounded desktop resource assumptions. Benchmark the
-search method independently from its runtime strategy; V1 can use a serialized DPI restart
-with rollback if Q22 is satisfied.
+search method independently from its runtime strategy and only through the isolated lab
+architecture required by current I05 policy; a serial production restart is not an authorized
+scan fallback.
 
 ## Product strategy: discover, verify, use, learn
 
@@ -170,27 +183,24 @@ is deferred. A future UI harness must be explicitly consented and validated agai
 outcome. A WebView may use different networking/HTTP3 behavior from the native app. Do not
 require Accessibility-service or notification-listener access as a hidden production dependency.
 
-### E. Serial DPI maintenance window; Telegram continuity is the hard boundary
+### E. Historical serial-runner proposal — superseded for I05 (2026-12-05)
 
-The user permits stopping/restarting the DPI engine during candidate tests. Therefore the
-baseline design is not a fictitious zero-impact shadow lane: serialize candidates against the
-single DPI engine, snapshot last-good config/runtime, measure the stop→ready outage, and
-restore on every terminal path (success, failure, timeout, cancel, crash/process recovery).
-Establish an enforceable numeric outage ceiling from target-device measurements before I04
-ships (Q22); abort the round when the budget is exhausted and expose rollback failure. The
-DPI/YouTube path may briefly go down during that bounded maintenance window.
+The 2026-11-25 snapshot below recommended stopping/restarting a single DPI engine for
+candidate trials after an earlier bounded-maintenance-window assumption. That proposal is
+**historical, not current policy**. I05 now requires a separate ByeDPI lab process/config and
+loopback listener (`127.0.0.1:1081`) while production (`127.0.0.1:1080`) remains untouched.
+A production canary is a separate, degradation-triggered transaction gated by Q50/Q3; it is
+not part of candidate discovery. Do not silently fall back to production stop/start if the lab
+cannot be isolated.
 
-The invariant that cannot be traded is Telegram: its process/service owner, listener, WS pool,
-route, active relay sockets and real file transfers remain alive through repeated DPI stop/start.
-Test with a real Telegram upload/download concurrent with candidate cycles. TG relay routing
-through DPI TUN is unresolved (Q15); a TG-through-TUN route cannot be assumed safe during
-serial restart without a proven no-break handoff.
-
-A second native engine/process on a unique port and explicit underlying-network egress remains
-an optional feasibility spike only. Upstream services run in `:native` and `NativeSession`
-has a singleton guard; neither process nor socket isolation is established by a port number.
-The spike must prove native-state isolation and no TUN recursion on-device before it can change
-the baseline architecture.
+The lab is a required feasibility gate, not a proven Android capability. The inspected
+ByeByeDPI architecture uses a shared `:native` process and `NativeSession` singleton guard;
+a unique port alone does not prove independent native state or physical-underlay routing.
+Prove native-state isolation, cancellation/crash cleanup, resource behavior, and that lab egress
+uses the intended physical underlay without looping through production TUN on-device. If this
+cannot be shown, stop and replan. The independent Telegram process/service owner, listener,
+WS pool, route and real file transfers remain protected across lab runs and any separately
+authorized production canary/rollback.
 
 ByeDPI and HEV do have UDP paths (`--udp-fake`/SOCKS5 UDP association and HEV's UDP relay
 modes are present upstream), so YouTube may use HTTP/3/QUIC. Do not reduce fitness to TCP/443;
@@ -236,28 +246,31 @@ DNS/IPv4/IPv6 and time. Never collect payloads/secrets.
 2. **Baseline freshness:** run candidate-domain preflight without strategy and remove or
    tag failing endpoints; resolve a fresh set of video endpoints from actual session/control
    traffic rather than relying on fixed `rr1` hosts.
-3. **Strategy benchmark:** compare curated/control, FlowZapret/ProxyTest-style sequential
-   preset sweep, dpifuzz-style structured mutation and PR #36-style evolution on the same
-   candidate grammar/schema, targets, no-desync controls,
-   request/data/time budget, randomization and evaluator. Record quality, time-to-first
-   qualified result, candidate invalid/start-failure rates, resource cost and rollback errors.
-   Keep search-policy comparison separate from runtime/process-isolation claims. Attribute
-   elapsed time to DPI stop/start/settle, queue, connect, TLS and body-read phases separately.
-   Start with upstream-inspired 20 global / 2 per-provider HTTP concurrency, one broad-pass
-   observation and finalist repeats; jitter requests, honor `Retry-After`, cool providers down
-   on 429/503, and stop at explicit cellular byte/request caps.
-4. **Serial device trial:** generate a small bounded batch (e.g. 12–24 diverse validated
-   candidates as an experiment only). For each candidate, snapshot last-good, stop/start DPI,
-   run cheap probes/classifier, then restore. Measure every downtime and enforce the Q22
-   budget. Run an actual Telegram file transfer during repeated cycles; no isolated lane is
-   presumed. Promote at an explicit trial boundary only after official YouTube app playback.
-5. **Resource and repeat check:** record elapsed time, DPI outage/recovery, battery delta,
-   radio estimate, CPU/memory, outbound requests/bytes, engine start/restore failures, data
-   volume and TG transfer outcome. Repeat after Wi-Fi↔cellular/network change; do not reuse
-   stale winner blindly.
-6. **After first success:** maintain current profile and passive flow monitor. When repeated
-   health signals degrade, schedule bounded low-priority revalidation/search, never rotate
-   strategies per timer or in the middle of active traffic.
+3. **Evaluate the chosen staged search:** first test the curated seed profiles, then the
+   bounded typed mutations and only source-supported small compositions. Compare each candidate
+   against its lab control on the same targets/network; record time-to-first eligible result,
+   invalid/start-failure rate, repeated-trial variance and resource cost. Do not build separate
+   genetic/ML or multiple competing search engines for V1. Use a cheap bounded broad pass and
+   interleaved finalist repeats; jitter requests, honor `Retry-After`, cool providers on 429/503,
+   and stop at explicit cellular caps.
+4. **Isolated-lab device trial:** first prove the second ByeDPI process/config/listener at
+   `127.0.0.1:1081`, independent native state, cancellation/crash cleanup and lab egress on
+   the intended physical underlay without a production-TUN loop. Confirm production remains
+   on `127.0.0.1:1080` with the same worker, strategy and `last-good` throughout. If isolation
+   or route proof fails, stop and replan; do not fall back to serial production stop/start.
+   Once proven, run a small bounded candidate/control batch while a real Telegram transfer is
+   active. Lab results are capability evidence, not YouTube playback certification.
+5. **Resource and repeat check:** record lab setup/cleanup, CPU/memory, battery/radio estimate,
+   outbound requests/bytes, data volume, production-route continuity and TG transfer outcome.
+   Repeat on Wi-Fi and cellular and after an observable network-generation change; do not
+   reuse stale winners as current-session proof. Measure production canary/recovery separately
+   and only after Q50 approves it, with any connection reset reported honestly.
+6. **Health/recovery check:** passive TUN/flow symptoms may raise suspicion; if Q54 approves,
+   bounded target/control probes through the current production path can confirm reachability
+   differences. Keep DNS, network/server unavailability, timeout, reset, TLS/HTTP errors,
+   truncation/no-expected-bytes, rate limiting and network changes distinct; ambiguous loss
+   remains inconclusive. Only after Q50 closes may confirmed production degradation trigger
+   one bounded candidate revalidation/canary; never rotate on a timer or lab score alone.
 
 Initial batch sizes and durations above are experiment starting points only; tune from the
 measured phone, power/data budget, and network. Do not adopt thresholds as product defaults

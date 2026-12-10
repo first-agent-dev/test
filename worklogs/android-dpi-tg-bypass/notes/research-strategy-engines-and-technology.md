@@ -6,6 +6,15 @@ requirement remains: Telegram local MTProto contour and YouTube/hostlist DPI con
 run concurrently. Strategy search must be possible in the background without interrupting
 Telegram access.
 
+## Current I05 policy addendum — 2026-12-05
+
+The earlier serial-production maintenance-window fallback in §1 is superseded. Candidate
+scans require an isolated ByeDPI lab process/config/listener (`127.0.0.1:1081`) while the
+production worker and `127.0.0.1:1080` stay untouched. The second process and its physical-
+underlay/no-TUN-loop route are a required, not-yet-proven device feasibility gate; if it cannot
+be proved, stop and replan rather than silently stopping production for a scan. A separate
+production recovery switch remains gated by Q50/Q3. The updated boundary is captured in D3.
+
 ## 1. ByeByeDPI auto-strategy PRs: useful prior art, not an accepted design
 
 | PR | GitHub state | What it proposes / evidence | Adopt / reject / caution |
@@ -29,10 +38,11 @@ the hard requirement is:
 
 - While the user has enabled the VPN contour, attach the bounded scan coordinator to the
   app's already-running user-visible foreground-service lifecycle; it must not start a
-  second `VpnService` or acquire another VPN slot. A separate candidate ByeDPI engine may
-  be needed, but its target sockets must be explicitly protected from TUN recursion and
-  its CPU/socket/radio use capped. This is a feasibility gate, not assumed solved by
-  starting another coroutine or native process.
+  second `VpnService` or acquire another VPN slot. Current I05 requires a separate candidate
+  ByeDPI lab process/config/listener; its target sockets must be explicitly routed to the
+  intended physical underlay and protected from TUN recursion, with CPU/socket/radio use
+  capped. This is a feasibility gate, not assumed solved by starting a coroutine or native
+  process.
 - When the user disables the contour or Android still suspends/reclaims work, persist the
   run/candidate cursor and expose PAUSED/RESUMING state; do not falsely mark an incomplete
   candidate round failed or successful. Product policy for scans without an active VPN is
@@ -41,12 +51,13 @@ the hard requirement is:
 - **Telegram stays connected and continues text/file transfer while candidate scans run.**
   Add an E2E that uploads/downloads a Telegram file during an entire scan, including
   app-background and screen-off behavior.
-- DPI/YouTube interruption is not yet a user-decided requirement. Better design: run a
-  separate, bounded candidate test engine while current DPI remains active, but only if
-  socket protection proves no TUN recursion and it does not contend excessively for CPU,
-  memory, sockets or radio. If that is not feasible, a DPI-only maintenance/restart is
-  tolerable only if Telegram remains independent and status is truthful. Never imply the
-  auto-pick is zero-interruption until the test proves it.
+- **Current I05 policy (2026-12-05):** candidate scans must use the required separate,
+  bounded ByeDPI lab process/config/listener while production remains active and unchanged;
+  prove native-state isolation, physical-underlay routing, no TUN recursion and resource
+  behavior on the target phone. This feasibility has not yet been demonstrated. If it cannot
+  be proved, stop and replan; a serial production stop/restart is not an authorized scan
+  fallback. A degradation-triggered production canary is a separate Q50/Q3 decision and must
+  state any unavoidable connection reset honestly.
 - The TG relay-through-DPI idea (Q15) would couple the contours and invalidate the above
   guarantee unless we solve make-before-break routing. Keep it out of the default design.
 
@@ -186,7 +197,7 @@ verify command; later CI gates become required as the corresponding artifact exi
 |---|---|---|
 | D1 | Product runtime = Kotlin/JVM + pinned C/NDK DPI engine; no Python/Flutter/Rust V1 | Recommended; record as roadmap decision after user confirms |
 | D2 | First DPI engine = ByeDPI at `e2684772fbda45f2ff4fc220922a010370534216`; no zapret2 runtime in V1 | Engine/revision DECIDED by user (Q26); HEV/TUN adapter remains open under Q28 |
-| D3 | Auto search may serially stop/restart DPI; Telegram service/route/active transfers must remain uninterrupted. Measure/bound DPI downtime (Q22); second-engine isolation is optional/unproven. | User explicitly permits DPI restart subject to Telegram preservation; exact device route and downtime SLO remain to prove |
+| D3 | I05 candidate scans require an isolated ByeDPI lab process/config/loopback port while production remains untouched; no scan may stop or switch the live strategy. A separate production recovery switch is still gated by Q50/Q3. | **Current boundary:** separate process/port is required but unproven on-device; the earlier serial-production-restart baseline is superseded. Prove native-state isolation and physical-underlay/no-TUN-loop on Nothing Phone (3a), otherwise stop/replan; do not fall back silently. Q50 still gates automatic admission/switching. |
 | D4 | PR CI deterministic; live network acceptance separate manual/self-hosted run | Recommended |
 | Q17 | Would an optional root-required advanced edition be acceptable in a future increment if ByeDPI cannot cover an evidence-backed required capability? | DECIDED: separate future backend only after a demonstrated no-root capability gap; no root in V1 |
 | Q18 | For failed scan, may DPI/YouTube temporarily use neutral/no-desync baseline while search continues? Telegram must remain connected. | DECIDED: retain last-good; otherwise neutral/no-desync TUN + explicit bypass-unconfirmed state while bounded search continues |

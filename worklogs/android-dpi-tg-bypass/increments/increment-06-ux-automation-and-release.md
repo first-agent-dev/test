@@ -10,13 +10,13 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 
 ## Goal
 
-Make the two contours independently understandable and controllable; expose safe operational parameters in-app from V1 without APK rebuild; handle Android lifecycle and update rollback honestly; then verify and publish the final non-RC OSS APK with required device/E2E evidence. I02 owns and gates the `ByeZapret-RC-I02` test release used for its Nothing Phone (3a) acceptance.
+Make the two contours independently understandable and controllable; expose safe operational parameters in V1 without APK rebuild; handle Android lifecycle and update rollback honestly; then verify and publish the final non-RC OSS APK with required device/E2E evidence. I02 owns and gates the `ByeZapret-RC-I02` test release used for its Nothing Phone (3a) acceptance.
 
 ## Scope boundaries
 
-- Russian-only V1; independent DPI and TG controls and two independent QuickTiles; VPN conflicts are never silently replaced.
+- Russian-only V1; independent DPI and TG controls and two independent QuickTiles; VPN conflicts are never silently replaced. Telegram WS proxy remains its own contour/card, not mixed into ordinary DPI/domain-rule UI.
 - Typed, versioned, validated in-app settings for safe test/search knobs: probe timeout/repeats/concurrency, provider and cellular caps, K/cooldown, capability confidence/recency thresholds, transport toggles and candidate/recovery budgets. Settings apply to the next run and retain hard safety bounds. No arbitrary remote scripts, shell strings or native flags.
-- Opt-in boot start only, foreground notification, revoke/process-death behavior, diagnostics redaction, structured GitHub HTTPS update checks with version/hash/schema validation and atomic last-good rollback.
+- Opt-in boot start only, foreground notification, revoke/process-death behavior, diagnostics redaction, and a local diagnostic journal exported only after an explicit user action; structured GitHub HTTPS update checks use version/hash/schema validation and atomic last-good rollback.
 - Release target/ABI/permission checks, manual installation of OSS APK from user's GitHub repo. F-Droid/Play are deferred/low priority.
 
 ## Non-goals
@@ -25,7 +25,7 @@ Cloud account/telemetry, remote executable configuration, silent VPN replacement
 
 ## Dependencies and current state
 
-Requires I02–I04 real seams and stable configuration schema. `applicationId` is fixed as `io.github.firstagentdev.byezapret`. Q23 settings boundary is decided; UI/test selectors and hard bounds must be refined before implementation. Initial GitHub Actions CI/tag-release workflows were bootstrapped in I02; I02 owns the signed `ByeZapret-RC-I02` prerelease, its installation and target-device acceptance. I05 owns validation/publication of the later final non-RC OSS release, settings, broader device matrix and deployment gates. I05 remains OUTLINED and is not admitted until I02–I04 close.
+Requires I02–I05 real seams and stable configuration schema. `applicationId` is fixed as `io.github.firstagentdev.byezapret`. Q23 settings boundary is decided; UI/test selectors and hard bounds must be refined before implementation. Initial GitHub Actions CI/tag-release workflows were bootstrapped in I02; I02 owns the signed `ByeZapret-RC-I02` prerelease, its installation and target-device acceptance. I05 is the active increment and must close the relevant Q50–Q54 policy gates before I06 activation; Q55's staged generator approach is accepted and its exact grammar is I05 implementation research. I06 owns the final non-RC OSS release, V1 operational settings, broader device matrix and deployment gates.
 
 ## Invariants to preserve
 
@@ -33,21 +33,21 @@ INV1 contour independence; INV2 no remote data plane; INV3 censoring; INV4 valid
 
 ## Provisional vertical slices (not yet implementation-authorizing)
 
-### SLICE-I05-1: User controls and editable operational settings
+### SLICE-I06-1: User controls and editable operational settings
 
 INTENT: User can see/control both contours separately and change supported test/search settings; invalid or out-of-bound values are rejected; values persist/version and take effect next run without APK rebuild.
 DEPENDENCIES: I02–I04 settings schema and defaults.
 PRODUCTION PRODUCER: App settings editor and persisted typed settings.
 REAL CALLER / EDGE: The next real search/probe cycle consumes the changed values; malformed, stale-version and out-of-bound settings must not reach runtime.
 
-### SLICE-I05-2: Platform lifecycle and diagnostics
+### SLICE-I06-2: Platform lifecycle and diagnostics
 
 INTENT: VPN consent/revoke, foreground state, opt-in boot, independent QuickTiles and diagnostics communicate actual contour state without leaking secrets.
 DEPENDENCIES: I02/I03 lifecycle ownership and stable state model.
 PRODUCTION PRODUCER: App controls, platform receivers/services and diagnostics export.
-REAL CALLER / EDGE: Android system permission/revoke/boot/notification paths and exported diagnostic artifact; permission absence and secret redaction are negative cases.
+REAL CALLER / EDGE: Android system permission/revoke/boot/notification paths and a local diagnostic artifact exported only after an explicit user action; permission absence, redaction and no-background-export are negative cases.
 
-### SLICE-I05-3: Data update and release E2E
+### SLICE-I06-3: Data update and release E2E
 
 INTENT: Accept only valid versioned data updates and atomically preserve last-good on failure; run the final agreed device/provider matrix and prepare the final non-RC OSS APK (the `ByeZapret-RC-I02` release/installation/device gate is owned by I02).
 DEPENDENCIES: I02–I04 acceptance closure, update schema, Q10 policy and target device.
