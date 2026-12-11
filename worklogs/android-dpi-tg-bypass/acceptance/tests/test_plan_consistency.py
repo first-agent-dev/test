@@ -718,7 +718,7 @@ class PlanConsistency(unittest.TestCase):
         publisher = (ROOT / ".github" / "scripts" / "publish_android_test_logs.py").read_text(encoding="utf-8")
         self.assertIn("source_tree_fingerprint_sha256", publisher)
 
-    def test_api37_build_load_is_removed_from_emulator_runtime_path(self):
+    def test_apk_prebuild_runs_before_emulator_startup(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         api_job = workflow.split("  emulator-acceptance:", 1)[1].split("  q29-diagnostic:", 1)[0]
         self.assertIn("Prebuild app and instrumentation APKs before emulator startup", api_job)
@@ -910,9 +910,9 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("run_android_acceptance.sh", workflow)
         self.assertIn("Test Android SDK package bootstrap", workflow)
         self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 3)
-        self.assertIn("Cache API 37 Google APIs emulator image", workflow)
+        self.assertIn("Cache API 35 Google APIs emulator image", workflow)
         self.assertIn("actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830", workflow)
-        self.assertIn("system-images/android-37.0/google_apis/x86_64", workflow)
+        self.assertIn("system-images/android-35/google_apis/x86_64", workflow)
         self.assertIn("artifacts/instrumentation-logcat.txt", acceptance_runner)
         self.assertIn("artifacts/android-acceptance-gradle.log", acceptance_runner)
         self.assertIn("artifacts/emulator-resource-pressure.txt", acceptance_runner)
@@ -984,7 +984,7 @@ class PlanConsistency(unittest.TestCase):
     def test_i02_rc_release_requires_same_mutation_and_strict_android_gates(self):
         release = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
         increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
-        later_increment = (PROJECT / "increments" / "increment-05-ux-automation-and-release.md").read_text(encoding="utf-8")
+        later_increment = (PROJECT / "increments" / "increment-06-ux-automation-and-release.md").read_text(encoding="utf-8")
         roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
         self.assertIn("script: bash .github/scripts/run_i02_hev_acceptance.sh", release)
         self.assertIn("summarize_android_test_results.py", release)

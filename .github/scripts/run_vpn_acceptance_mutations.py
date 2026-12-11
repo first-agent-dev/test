@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run exact API 37 VPN producer/caller-edge mutation checks before full acceptance."""
+"""Run exact API 35 VPN producer/caller-edge mutation checks before full acceptance."""
 from __future__ import annotations
 
 import argparse

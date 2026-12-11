@@ -77,7 +77,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("JVM gate not selected (Q29 diagnostic)", workflow)
         self.assertIn("Full Android gate not selected (Q29 diagnostic)", workflow)
         self.assertIn("JVM tests, lint, debug APK", workflow)
-        self.assertIn("API 37 emulator acceptance", workflow)
+        self.assertIn("API 35 emulator acceptance", workflow)
         diagnostic_job = workflow.split("  q29-diagnostic:", 1)[1]
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic'", diagnostic_job)
         self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
