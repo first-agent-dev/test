@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-11T17:00:12.664333+00:00",
+  "finished_at_utc": "2026-12-11T17:00:20.024242+00:00",
+  "source_commit": "0a35a8ff3bec",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-11T17:00:14.245584+00:00",
+    "source_commit": "0a35a8ff3bec793abbfcb9942183c2b060b232fc",
+    "source_branch": "arena/b475b162-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "7211d4f6aed7fa17c7dc2799bf58d48e1f75157f9067afa60f83f8c46a0e4701"
+  },
+  "branch": "arena/b475b162-test",
+  "result": "PASS",
+  "test_exit_code": 0,
+  "command": [
+    "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\/bin/java.exe",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "D:\\Github\\test\\\\gradle\\wrapper\\gradle-wrapper.jar",
+    ":app:assembleDebug"
+  ],
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_command_targets.bat",
+      "size_bytes": 162,
+      "sha256": "783bcfa4fd0c07ab9d862b63a455993052dcf41ce2c0f203ff23f56019a90275"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_model.json",
+      "size_bytes": 8247,
+      "sha256": "3df2ecb4cf95846f9f63d7b8eea937a9a52c062580385df3c3eaa2de70c054a5"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_stderr_targets.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/build_stdout_targets.txt",
+      "size_bytes": 143,
+      "sha256": "bd5e5da9337f2f6ac7b6d3bfac16df3c6c2466b554cc344c53d95d7dda50f530"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/generate_cxx_metadata_163_timing.txt",
+      "size_bytes": 30,
+      "sha256": "6e7d4177514156ac27adbeb9612c3992bbdc49a80b279a1185ff2c02204dd0e6"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/arm64-v8a/metadata_generation_record.json",
+      "size_bytes": 576,
+      "sha256": "e736e1c5c90c4349a3b779ef0f09045427fb933e6352002890c9a9373ad16fe0"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_command_targets.bat",
+      "size_bytes": 159,
+      "sha256": "dd3c0f5dbdba06d016f2fa84eef6f2c7d673c142e009d42078ca687c371e7989"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_model.json",
+      "size_bytes": 8216,
+      "sha256": "c3714b80e637d3cd188e29f0848191ceb1f991db8379f6e21e79f5f97ae66348"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_stderr_targets.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/build_stdout_targets.txt",
+      "size_bytes": 140,
+      "sha256": "3d8e362b07f7f38dd9656be9d4db969b8758e19d18ec1f7d4458dfc4c819c911"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/generate_cxx_metadata_163_timing.txt",
+      "size_bytes": 30,
+      "sha256": "6e7d4177514156ac27adbeb9612c3992bbdc49a80b279a1185ff2c02204dd0e6"
+    },
+    {
+      "path": "app/build/intermediates/cxx/Debug/5b4h5ji4/logs/x86_64/metadata_generation_record.json",
+      "size_bytes": 561,
+      "sha256": "b739623890c1c70433f4ecf0f44aca9650adf02563d597e0353008043c8a8390"
+    },
+    {
+      "path": "artifacts/gradle-console/20261211T170012-13956.log",
+      "size_bytes": 2385,
+      "sha256": "abf0db2fe77d8ee5e6bafba076fbd61cb90e5a2d7429a4bcdf6bb4741bb2345c"
+    }
+  ],
+  "omitted": []
+}
