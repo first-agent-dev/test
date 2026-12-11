@@ -21,6 +21,16 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.CandidateJournalTest", "completeJournalReadsAsValidRestoreSnapshot"),
     ("dev.firstagent.androidbypass.acceptance.CandidateJournalTest", "damagedJournalIsCorruptNeverBaselineStoppedOrEmptyArgv"),
     ("dev.firstagent.androidbypass.acceptance.CandidateJournalTest", "recordedPhaseNeverTurnsRestoreIntoResume"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "normalizesEntriesLowercaseTrimTrailingDotsDedupeWithSuffixSemantics"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "rejectsIpCidrUrlWildcardAndInvalidEntriesWithTypedReasons"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "suffixCoveredExcludeFailsValidationWithExplanationNeverSilentlyDropped"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "compileUnionsEnabledGroupsMinusExcludesAndKeepsProbeTargetsOutOfHostlist"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "toggleChangesActiveDomainSetHashWhileOrderAndCasingDoNot"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "emptySelectionCompilesToLegalEmptyHostlistForAllTrafficWarning"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "builtInDefaultsPersistAndReloadVersionedJsonWithTypedCorruptRead"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "importDiffClassifiesAddedRemovedInvalidEntries"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "maxCapacitySelectionComposesWithinRaisedNativeCaps"),
+    ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "composeRejectsOversizeAsTypedErrorAndKeepsLastGood"),
 }
 
 

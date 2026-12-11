@@ -35,8 +35,11 @@ class ByedpiConfigurationTest {
 
     @Test
     fun rejectsCompositionThatExceedsNativeArgumentTransportLimit() {
-        val preset = (ByedpiCliImporter.parse("-s 3") as ImportResult.Accepted).preset
-        val raw = (0 until 80).joinToString("\n") { index -> "${"a".repeat(50)}$index.example" }
+        // With the CT-I05-1.2 caps (320 / 24576) a single-group composition of an
+        // in-contract hostlist always fits; only a multi-group preset repeating the
+        // full hostlist per desync group can still trip the last-resort guard.
+        val preset = (ByedpiCliImporter.parse("-s-20000:17:20000+nmh -A t,r,s,c -d-1 -Qr -M h,d,r -a1 -t8") as ImportResult.Accepted).preset
+        val raw = (0 until 256).joinToString("\n") { index -> "${"x".repeat(44)}%03d.example.com".format(index) }
         val hostlist = (ByedpiHostlist.parse(raw) as HostlistResult.Accepted).hostlist
 
         assertTrue(runCatching { ByedpiConfiguration(preset, hostlist).toNativeArgv() }.isFailure)

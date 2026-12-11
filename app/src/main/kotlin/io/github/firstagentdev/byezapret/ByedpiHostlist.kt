@@ -92,8 +92,12 @@ internal data class ByedpiConfiguration(
         .toString()
 
     private companion object {
-        const val MAX_NATIVE_ARGUMENTS = 128
-        const val MAX_NATIVE_ARGUMENT_CHARS = 4096
+        // CT-I05-1.2 capacity-by-construction floors: a full16384-char hostlist plus
+        // single-group strategy headroom (V1 seed presets are single desync groups).
+        // Multi-group imports repeating a full hostlist are rejected as a typed error
+        // by DomainSetStore.compose before this last-resort guard is reached.
+        const val MAX_NATIVE_ARGUMENTS = 320
+        const val MAX_NATIVE_ARGUMENT_CHARS = 24_576
     }
 }
 
