@@ -30,6 +30,19 @@ def git(cwd: Path, *args: str) -> str:
 
 
 class AndroidLogPublisherTest(unittest.TestCase):
+    def setUp(self):
+        # The push-behaviour tests exercise the publisher's local mode and use
+        # fixture remotes; ambient CI/GITHUB_ACTIONS (always set on hosted
+        # runners) would make the publisher skip branch pushes and fail them.
+        self._ambient_ci = {key: os.environ.pop(key, None) for key in ("CI", "GITHUB_ACTIONS")}
+
+    def tearDown(self):
+        for key, value in self._ambient_ci.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
     def test_auto_publish_is_local_platform_agnostic_and_nested_or_ci_is_suppressed(self):
         original_ci = os.environ.pop("CI", None)
         original_actions = os.environ.pop("GITHUB_ACTIONS", None)
