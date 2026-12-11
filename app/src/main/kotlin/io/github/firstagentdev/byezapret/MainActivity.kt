@@ -522,7 +522,8 @@ class MainActivity : Activity() {
                     "Не сохранено: ${composed.error.message}"
                 return
             }
-            is ComposeResult.Composed -> composed.argv to composed.configuration
+            is ComposeResult.Composed ->
+                composed.argv + ByedpiEngineClient.neutralDefaultArguments() to composed.configuration
         }
         val status = findViewById<TextView>(R.id.domain_set_status)
         status.text = "Проверка доменов движком…"
@@ -593,7 +594,10 @@ class MainActivity : Activity() {
                     validated = true,
                 )
                 findViewById<TextView>(R.id.active_strategy_label).text = loaded.preset.label
-                activePreset = loaded.preset
+                activePreset = loaded.preset.sourceProvenance.takeIf { it.isNotBlank() }
+                    ?.let { provenance ->
+                        (ByedpiCliImporter.parse(provenance) as? ImportResult.Accepted)?.preset
+                    }
             }
             is PresetLoadResult.Invalidated -> {
                 activeArguments = ByedpiEngineClient.neutralDefaultArguments()
