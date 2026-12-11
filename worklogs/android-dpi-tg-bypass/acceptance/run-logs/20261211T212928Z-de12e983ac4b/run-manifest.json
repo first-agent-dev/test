@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-11T21:29:28.680453+00:00",
+  "finished_at_utc": "2026-12-11T21:29:28.967513+00:00",
+  "source_commit": "de12e983ac4b",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-11T21:29:28.837052+00:00",
+    "source_commit": "de12e983ac4b4f1f6b7cc659aeda200fc736ca41",
+    "source_branch": "arena/b475b162-test",
+    "source_tree_clean": false,
+    "tracked_diff_sha256": "d9ec2401a086084cc0c765b4fed976630630dfb368b42b3e02b31f317255fb86",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "c7e0e2c6592bc33e4f647b6a4cb4660adc2db3b79655093ed7d2e881680f1f46"
+  },
+  "branch": "arena/b475b162-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 2,
+  "command": [
+    "bash",
+    "/home/user/test/.github/scripts/run_android_acceptance.sh"
+  ],
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/test-gate-console/20261211T212928680453Z-9307.log",
+      "size_bytes": 100,
+      "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+    }
+  ],
+  "omitted": []
+}
