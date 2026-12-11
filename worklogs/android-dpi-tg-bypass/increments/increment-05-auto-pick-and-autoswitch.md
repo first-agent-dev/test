@@ -57,7 +57,7 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 | `CT-I05-2.1` | `INV4` | `TEST-I05-2.1` | JVM TDD | `CandidatePoolStoreTest` |
 | `CT-I05-2.2` | `INV5` | `TEST-I05-2.2` | JVM TDD | `DpiStrategyLadderTest` |
 | `CT-I05-2.3` | `INV5` | `TEST-I05-2.3` | JVM TDD | `DpiFeedbackStoreTest` |
-| `CT-I05-2.4` | `INV4` | `TEST-I05-2.4` | JVM TDD | `CandidatePoolStoreTest` |
+| `CT-I05-2.4` | `INV4` | `TEST-I05-2.4` | JVM TDD | `ByedpiCliImporterTest` |
 | `CT-I05-3.1` | `INV3` | `TEST-I05-3.1` | JVM TDD | `DpiTelemetryJournalTest` |
 | `CT-I05-E2E` | `INV6` | `E2E-13/14/15` | Device USB | Nothing Phone (3a) Wi-Fi + LTE |
 
