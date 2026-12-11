@@ -40,6 +40,10 @@ internal object SessionStateStore {
     fun encode(state: SessionState): String = JSONObject()
         .put("schemaVersion", SCHEMA_VERSION)
         .put("strategyLine", state.strategyLine)
+        .put(
+            "hostlistDomains",
+            JSONArray().also { array -> state.hostlistDomains.forEach { domain -> array.put(domain) } },
+        )
         .toString()
 
     fun decode(rawJson: String?): SessionLoadResult {
