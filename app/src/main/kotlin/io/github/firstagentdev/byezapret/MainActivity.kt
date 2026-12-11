@@ -545,17 +545,15 @@ class MainActivity : Activity() {
                             return@post
                         }
                         val hostlist = configuration.hostlist
-                        findViewById<EditText>(R.id.hostlist_input)
-                            .setText(hostlist.domains.joinToString("\n"))
                         activeArguments = arguments
                         activeArgumentsValidated = true
                         activePreset = preset
                         val activeLabel = configuration.summary()
-                        if (!persistLastGoodConfiguration(arguments, activeLabel, preset.sourceLine)) {
+                        if (!persistSessionState(SessionState(preset.sourceLine, hostlist.domains))) {
                             status.text = "Не удалось сохранить конфигурацию ByeDPI"
                             return@post
                         }
-                        findViewById<TextView>(R.id.active_strategy_label).text = activeLabel
+                        renderSessionState(preset.sourceLine, hostlist.domains.joinToString("\n"), activeLabel)
                         updateDomainSetPreview()
                         status.text = if (hostlist.domains.isEmpty()) {
                             "Домены обновлены. Обрабатывается весь трафик"
@@ -578,48 +576,75 @@ class MainActivity : Activity() {
         val preferences = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
         runtimeArguments = decodeArguments(preferences.getString(KEY_RUNTIME_ARGUMENTS_JSON, null))
         val hasLegacy = preferences.contains(KEY_LAST_GOOD_ARGV_JSON) || preferences.contains(KEY_LAST_GOOD_ARGUMENTS)
-        when (
-            val loaded = PresetStore.decode(
-                rawJson = preferences.getString(KEY_LAST_GOOD_PRESET_JSON, null),
-                expectedEngineRevision = ByedpiEngineClient.REVISION,
-                hasLegacyUnversionedData = hasLegacy,
-            )
+        val session = when (
+            val decoded = SessionStateStore.decode(preferences.getString(KEY_SESSION_STATE_JSON, null))
         ) {
-            is PresetLoadResult.Valid -> {
-                activeArguments = loaded.preset.canonicalArgv
+            is SessionLoadResult.Valid -> decoded.state
+            is SessionLoadResult.Corrupt -> {
+                invalidateLoadedSession(decoded.reason)
+                return
+            }
+            SessionLoadResult.Absent -> when (
+                val legacy = PresetStore.decode(
+                    rawJson = preferences.getString(KEY_LAST_GOOD_PRESET_JSON, null),
+                    expectedEngineRevision = ByedpiEngineClient.REVISION,
+                    hasLegacyUnversionedData = hasLegacy,
+                )
+            ) {
+                is PresetLoadResult.Valid -> SessionStateStore.deriveFromLegacy(legacy.preset) ?: run {
+                    invalidateLoadedSession("В last-good нет строки стратегии — импортируйте стратегию заново")
+                    return
+                }
+                is PresetLoadResult.Invalidated -> {
+                    invalidateLoadedSession(legacy.reason)
+                    return
+                }
+                PresetLoadResult.Empty -> {
+                    activePreset = null
+                    return
+                }
+            }
+        }
+        when (val materialized = SessionStateStore.materialize(session, ByedpiEngineClient.neutralDefaultArguments())) {
+            is SessionMaterializeResult.Invalid -> invalidateLoadedSession(materialized.reason)
+            is SessionMaterializeResult.Materialized -> {
+                activeArguments = materialized.argv
                 activeArgumentsValidated = true
                 controller.onPresetLoaded(
-                    label = loaded.preset.label,
-                    arguments = loaded.preset.canonicalArgv,
+                    label = materialized.label,
+                    arguments = materialized.argv,
                     validated = true,
                 )
-                findViewById<TextView>(R.id.active_strategy_label).text = loaded.preset.label
-                activePreset = loaded.preset.sourceProvenance.takeIf { it.isNotBlank() }
-                    ?.let { provenance ->
-                        (ByedpiCliImporter.parse(provenance) as? ImportResult.Accepted)?.preset
-                    }
-                // Restart restore: refill editable fields so the settings screen does not
-                // look wiped and a re-import keeps the persisted inline hosts.
-                findViewById<EditText>(R.id.strategy_json_input).setText(loaded.preset.sourceProvenance)
-                findViewById<EditText>(R.id.hostlist_input)
-                    .setText(ByedpiHostlist.hostlistTextFromArgv(loaded.preset.canonicalArgv))
-                findViewById<TextView>(R.id.strategy_preview_label).text = loaded.preset.label
-            }
-            is PresetLoadResult.Invalidated -> {
-                activeArguments = ByedpiEngineClient.neutralDefaultArguments()
-                activeArgumentsValidated = false
-                controller.onPresetLoaded(
-                    label = getString(R.string.active_strategy_default),
-                    arguments = activeArguments,
-                    validated = false,
-                    warning = loaded.reason,
+                activePreset = materialized.preset
+                renderSessionState(
+                    strategyLine = materialized.state.strategyLine,
+                    hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
+                    label = materialized.label,
                 )
-                findViewById<TextView>(R.id.active_strategy_label).setText(R.string.active_strategy_default)
-                findViewById<TextView>(R.id.validation_error).text = loaded.reason
-                activePreset = null
             }
-            PresetLoadResult.Empty -> activePreset = null
         }
+    }
+
+    /** Single render seam: a committed session state reaches the UI only through here. */
+    private fun renderSessionState(strategyLine: String, hostlistText: String, label: String) {
+        findViewById<EditText>(R.id.strategy_json_input).setText(strategyLine)
+        findViewById<EditText>(R.id.hostlist_input).setText(hostlistText)
+        findViewById<TextView>(R.id.strategy_preview_label).text = label
+        findViewById<TextView>(R.id.active_strategy_label).text = label
+    }
+
+    private fun invalidateLoadedSession(reason: String) {
+        activeArguments = ByedpiEngineClient.neutralDefaultArguments()
+        activeArgumentsValidated = false
+        controller.onPresetLoaded(
+            label = getString(R.string.active_strategy_default),
+            arguments = activeArguments,
+            validated = false,
+            warning = reason,
+        )
+        findViewById<TextView>(R.id.active_strategy_label).setText(R.string.active_strategy_default)
+        findViewById<TextView>(R.id.validation_error).text = reason
+        activePreset = null
     }
 
     private fun loadTimingSettings() {
@@ -1050,23 +1075,12 @@ class MainActivity : Activity() {
         persistRuntimeArguments(emptyList())
     }
 
-    private fun persistLastGoodConfiguration(
-        arguments: List<String>,
-        label: String,
-        sourceProvenance: String = "",
-    ): Boolean {
+    private fun persistSessionState(state: SessionState): Boolean {
         if (isTestFault(FAULT_LAST_GOOD_PERSIST)) return false
-        val encoded = PresetStore.encode(
-            StoredPreset(
-                schemaVersion = PresetStore.SCHEMA_VERSION,
-                engineRevision = ByedpiEngineClient.REVISION,
-                label = label,
-                canonicalArgv = arguments,
-                sourceProvenance = sourceProvenance,
-            ),
-        )
+        val encoded = SessionStateStore.encode(state)
         return getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-            .putString(KEY_LAST_GOOD_PRESET_JSON, encoded)
+            .putString(KEY_SESSION_STATE_JSON, encoded)
+            .remove(KEY_LAST_GOOD_PRESET_JSON)
             .remove(KEY_LAST_GOOD_ARGUMENTS)
             .remove(KEY_LAST_GOOD_ARGV_JSON)
             .remove(KEY_LAST_GOOD_LABEL)
@@ -1474,7 +1488,7 @@ class MainActivity : Activity() {
                         when (validation) {
                             is ByedpiValidatorClient.ValidationResult.Accepted -> {
                                 val activeLabel = configuration.summary()
-                                val persisted = persistLastGoodConfiguration(arguments, activeLabel, input)
+                                val persisted = persistSessionState(SessionState(input, hostlist.domains))
                                 logPresetImport(
                                     "last-good-commit generation=$generation committed=$persisted argvCount=${arguments.size}",
                                 )
@@ -1484,8 +1498,8 @@ class MainActivity : Activity() {
                                 }
                                 activeArguments = arguments
                                 activeArgumentsValidated = true
-                                findViewById<TextView>(R.id.active_strategy_label).text = activeLabel
                                 activePreset = preset
+                                renderSessionState(input, hostlist.domains.joinToString("\n"), activeLabel)
                                 notices.remove(getString(R.string.native_validation_pending))
                                 notices += getString(R.string.native_validation_accepted)
                                 errorView.text = notices.joinToString("\n")
@@ -1570,6 +1584,7 @@ class MainActivity : Activity() {
     private companion object {
         const val VPN_CONSENT_REQUEST = 4102
         const val CONFIG_PREFS = "byedpi.configuration"
+        const val KEY_SESSION_STATE_JSON = "session_state_json"
         const val KEY_LAST_GOOD_PRESET_JSON = "last_good_preset_json"
         const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
         const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
