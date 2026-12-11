@@ -69,7 +69,7 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 
 **PRODUCTION PRODUCER:** New `DomainSetStore.kt` (pure Kotlin); wired into `ByedpiHostlist.kt` / `DpiController.kt`; UI entry button **«Что нужно разблокировать?»** in `MainActivity.kt`.
 
-**REAL CALLER / EDGE:** User toggles built-in domain groups or pastes custom domains; invalid entries (CIDR, URLs, wildcards) are rejected with a clear diff preview before saving; compiled hostlist equals the deduplicated union of enabled groups minus `excludeDomains`.
+**REAL CALLER / EDGE:** User toggles built-in domain groups or pastes custom domains; invalid entries (CIDR, URLs, wildcards) are rejected with a clear diff preview before saving; compiled hostlist equals the deduplicated union of enabled groups minus `excludeDomains`. Input normalization follows the user's UX rule (2026-12-10): the system understands what was entered — lowercase, trim, strip trailing dots, dedupe — and best-coverage suffix semantics apply automatically (adding `example.com` covers its subdomains). An **empty compiled selection** (all groups unchecked, no custom domains) is legal: it compiles to no `--hosts`, the engine then desyncs **all** TCP traffic (pinned by `emptyHostlistPreservesStrategyArgvAndCanonicalEmptyList`), and whenever DPI runs with an empty set the UI must show an explicit warning («Обрабатывается весь трафик»).
 
 **CONTRACTS:**
 - **`CT-I05-1.1` [FUNCTIONAL] INV: INV4** — `DomainGroup` and `DomainSetSelection` store `id`, `name`, `enabled`, `includeDomains`, `excludeDomains`, hidden `probeTargets`/`controlDomains`, `schemaVersion`, and deterministic `activeDomainSetHash`. Normalization lowercases, trims, strips trailing dots, deduplicates, and rejects IP/CIDR/URL/invalid hostnames with typed errors.
@@ -77,7 +77,7 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 
 **STEPS:**
 - [ ] **STEP-I05-1.1:** Write RED JVM tests (`DomainSetStoreTest`), implement `DomainSetStore.kt`, verify GREEN + mutation kills (remove exclude subtraction; accept CIDR; break composite hash on toggle).
-- [ ] **STEP-I05-1.2:** Wire compiled `RuntimeScope` into `ByedpiHostlist` / `DpiController` and add **«Что нужно разблокировать?»** UI (checkboxes + custom domains + diff preview). Verify `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- [ ] **STEP-I05-1.2:** Wire compiled `RuntimeScope` into `ByedpiHostlist` / `DpiController` and add **«Что нужно разблокировать?»** UI (checkboxes + custom domains + diff preview, including the empty-set all-traffic warning). Align `ByedpiHostlist.canonicalDomain` with `CT-I05-1.1` normalization (strip trailing dots instead of rejecting them — currently `ByedpiHostlist.kt` rejects `endsWith('.')`). Verify `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
 
 ---
 
@@ -90,7 +90,7 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 **REAL CALLER / EDGE:** User starts DPI, opens YouTube/Instagram, swipes down the notification shade, taps **👎** or **«Следующая»** — `:engine` restarts cleanly on `1080` (~200–400 ms) without `VpnUpstreamHealthTracker` killing the TUN and without interrupting Telegram (`INV6`).
 
 **CONTRACTS:**
-- **`CT-I05-2.1` [FUNCTIONAL] INV: INV4** — `CandidatePoolStore` ships **16 audited community ByeDPI presets**, every single one validated by `ByedpiCliImporter` under `INV4` numeric caps, keyed by `(networkType, activeDomainSetHash, engineRevision)`, persisting `last-good` and pool ordering atomically.
+- **`CT-I05-2.1` [FUNCTIONAL] INV: INV4** — `CandidatePoolStore` ships **8–12 audited community ByeDPI presets** (count per the Goal; exact seed list recorded at implementation), every single one validated by `ByedpiCliImporter` under `INV4` numeric caps, keyed by `(networkType, activeDomainSetHash, engineRevision)`, persisting `last-good` and pool ordering atomically.
 - **`CT-I05-2.2` [FUNCTIONAL] INV: INV5** — `DpiStrategyLadder` steps deterministically to the next unrejected candidate on «Следующая стратегия» / 👎, enters a generation-gated `SWITCHING_STRATEGY` phase so `VpnUpstreamHealthTracker` does not falsely tear down TUN during the bounded `:engine` restart on `127.0.0.1:1080`, and rolls back to `last-good` on failure without touching `TgRelayService` (`INV6`).
 - **`CT-I05-2.3` [FUNCTIONAL] INV: INV5** — `DpiFeedbackStore` records per-domain-group votes (`CONFIRMED 👍 | REJECTED 👎 | UNTESTED`) bound to `(sessionRunId, timestamp, strategyId, strategyHash, networkType, activeDomainSetHash, engineRevision)`. Notification quick actions (👍 / 👎 / «Следующая») forward safely to the active `sessionRunId` and ignore stale intents.
 - **`CT-I05-2.4` [FUNCTIONAL] INV: INV4** — **Kotlin Multi-`-n` White SNI Pool:** Strategies using `{sni}` fake-SNI templates resolve from a validated Kotlin white-SNI list (default `google.com`, optionally multiple white domains emitted as repeated `--fake-sni <host>` flags to `ciadpi`). Validation rejects any candidate white-SNI domain that matches the active blocked `RuntimeScope` (so a blocked domain like `youtube.com` can never be silently injected as a white fake-SNI).
