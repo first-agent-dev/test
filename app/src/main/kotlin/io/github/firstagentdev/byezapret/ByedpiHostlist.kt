@@ -49,7 +49,7 @@ internal class ByedpiHostlist private constructor(domains: List<String>) {
         private fun canonicalDomain(value: String): String? {
             // CT-I05-1.1 normalization: trailing dots are stripped, not rejected;
             // validation still runs on the stripped entry.
-            val entry = value.trimEnd('.')
+            val entry = value
             if (entry.isEmpty() || entry.any { it.isWhitespace() } || entry.any { it in ":/\\?#@[]," }) return null
             val ascii = try {
                 IDN.toASCII(entry, IDN.USE_STD3_ASCII_RULES).lowercase(Locale.ROOT)
