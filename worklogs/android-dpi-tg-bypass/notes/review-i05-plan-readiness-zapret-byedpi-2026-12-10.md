@@ -240,7 +240,9 @@ Roadmap (deferred item) требует при порте из `romanvht/ByeByeDP
 
 ## 6. Чеклист: что починить ДО написания кода
 
-**Статус на конец фазы планов (2026-12-10, коммиты `6afa90f`…`d454a10`+):** п.1–9, 14–16 **выполнены** (v4-синхронизация, Q-статусы, CT-I05-2.4 two-forms + INV4, empty-set/UDP/exclude решения, capacity caps, single-group пресеты, 8–12, T8-коррекция, T5 перенесён в I06-lab, F-03/F-05/F-07/F-08 закрыты, F3-патч удалён, F4 I02 → IMPLEMENTED, ledger E310/E311); п.10 — **следующая фаза (CI)**; п.11–13 — фаза кода.
+**Статус на конец фазы планов (2026-12-10, коммиты `6afa90f`…`d454a10`+):** п.1–9, 14–16 **выполнены** (v4-синхронизация, Q-статусы, CT-I05-2.4 two-forms + INV4, empty-set/UDP/exclude решения, capacity caps, single-group пресеты, 8–12, T8-коррекция, T5 перенесён в I06-lab, F-03/F-05/F-07/F-08 закрыты, F3-патч удалён, F4 I02 → IMPLEMENTED, ledger E310/E311).
+
+**Статус фазы CI (2026-12-10):** п.10 **выполнен** — коммиты `5e6365d` (API-35 assert'ы, трёх-вариантная метка джобы в workflow, имя файла I06, rename `test_apk_prebuild_runs_before_emulator_startup`, docstring `run_vpn_acceptance_mutations.py`), `cf0f3d3` (env-изоляция push-тестов `test_android_log_publisher` от ambient `CI`/`GITHUB_ACTIONS` — паблишер в CI штатно пропускает push), `15e2ce8` (комментарий к метке). **Первый зелёный `Android CI` после6 красных: run `48756735978` — все шаги ✓ (harness×7, JDK, Gradle, lint/build/exact JVM selectors,3m17s).** П.11–13 — фаза кода (следующая).
 
 **Блокирующее (без этого не начинать):**
 1. **Выбрать версию I05 (A/B из F1)** и синхронизировать: `roadmap.md` (constraints-буллет, строка таблицы, «Active increment»), INV1 («I05 adds…»), `open-questions.md` сводную таблицу (Q50/Q51/Q54), §1 и §9 `strategy-adaptation-…`.
