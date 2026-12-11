@@ -164,6 +164,8 @@ jobs:
           retention-days: 14
 
   emulator-acceptance:
+    # Three-way label so a q29-diagnostic dispatch never masquerades as a push/PR skip
+    # (guarded by test_android_acceptance_runner; F-11 repair 2026-12-10).
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'Full Android gate not selected (Q29 diagnostic)' || github.event_name == 'workflow_dispatch' && inputs.lane == 'full' && 'API 35 emulator acceptance (manual)' || 'Emulator acceptance skipped on push/PR' }}
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'full' }}
     runs-on: ubuntu-latest
