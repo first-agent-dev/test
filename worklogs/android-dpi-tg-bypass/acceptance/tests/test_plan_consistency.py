@@ -484,7 +484,7 @@ class PlanConsistency(unittest.TestCase):
         recovery_mutations = (ROOT / ".github" / "scripts" / "run_candidate_recovery_mutations.py").read_text(encoding="utf-8")
         full = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
         selectors = [line.strip() for line in full.splitlines() if line.strip().startswith("'dev.firstagent.androidbypass.acceptance.") and "#" in line]
-        self.assertEqual(len(selectors), 25)
+        self.assertEqual(len(selectors), 26)
         for selector in ("prepareInterruptedCandidateForProcessDeath", "restoreInterruptedCandidateAfterProcessDeath"):
             self.assertIn(selector, runner)
             self.assertIn(selector, recovery)
@@ -774,6 +774,7 @@ class PlanConsistency(unittest.TestCase):
             "DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
             "DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
             "DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes",
+            "DpiRecoveryAcceptanceTest#endActiveCandidateImmediatelyOnTerminalEngineCallback",
         )
         full_selector_block = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
         actual_methods = re.findall(
@@ -782,7 +783,7 @@ class PlanConsistency(unittest.TestCase):
             re.MULTILINE,
         )
         self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 25)
+        self.assertEqual(len(actual_methods), 26)
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)

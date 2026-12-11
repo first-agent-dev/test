@@ -597,28 +597,27 @@ class MainActivity : Activity() {
     }
 
     private fun handleCandidateEngineResult(resultCode: Int) {
-        when {
-            resultCode == ByedpiEngineService.RESULT_STOPPED && candidatePhase == CandidatePhase.STOPPING_BASELINE ->
-                startCandidateEngine()
-            // A failed Stop response may describe an already-dead owner. Do not
-            // assume the engine is gone: startCandidateEngine waits for process exit.
-            resultCode == ByedpiEngineService.RESULT_FAILED && candidatePhase == CandidatePhase.STOPPING_BASELINE ->
-                startCandidateEngine()
-            resultCode == ByedpiEngineService.RESULT_READY && candidatePhase == CandidatePhase.STARTING ->
-                candidateStarted()
-            resultCode == ByedpiEngineService.RESULT_FAILED && candidatePhase == CandidatePhase.STARTING ->
-                failCandidateStart("Ошибка запуска ByeDPI")
-            resultCode == ByedpiEngineService.RESULT_STOPPED && candidatePhase == CandidatePhase.RECOVERING ->
-                continueRecovery()
-            // After process death, a new service instance can truthfully report the
-            // persisted READY owner as failed. Recovery must still wait for that
-            // service process to exit, then restore the durable pre-candidate snapshot.
-            resultCode == ByedpiEngineService.RESULT_FAILED && candidatePhase == CandidatePhase.RECOVERING ->
-                continueRecovery()
-            resultCode == ByedpiEngineService.RESULT_READY && candidatePhase == CandidatePhase.RESTORING ->
-                finishRecovery()
-            resultCode == ByedpiEngineService.RESULT_FAILED && candidatePhase == CandidatePhase.RESTORING ->
-                recoveryFailed()
+        when (candidateEngineResultAction(candidatePhase, resultCode)) {
+            CandidateResultAction.START_CANDIDATE_ENGINE -> startCandidateEngine()
+            CandidateResultAction.CANDIDATE_READY -> candidateStarted()
+            CandidateResultAction.FAIL_CANDIDATE_START -> failCandidateStart("Ошибка запуска ByeDPI")
+            CandidateResultAction.ENTER_RECOVERY_ON_TERMINAL -> {
+                // F-01: the engine reached a terminal state while the candidate
+                // window is open. Leave ACTIVE immediately, keep the truthful
+                // outcome in the report, hide the candidate actions, and enter the
+                // existing recovery without issuing another Stop — the engine is
+                // already gone.
+                candidateReport = if (resultCode == ByedpiEngineService.RESULT_STOPPED) {
+                    "Проверка прервана: движок остановился"
+                } else {
+                    "Проверка прервана: движок завершился с ошибкой"
+                }
+                beginRecovery(candidateAlreadyStopped = true)
+            }
+            CandidateResultAction.CONTINUE_RECOVERY -> continueRecovery()
+            CandidateResultAction.FINISH_RECOVERY -> finishRecovery()
+            CandidateResultAction.FAIL_RECOVERY -> recoveryFailed()
+            CandidateResultAction.IGNORE -> Unit
         }
     }
 
@@ -1337,19 +1336,6 @@ class MainActivity : Activity() {
         // removal own shutdown; rotations, process recreation and system callbacks do not.
         validationExecutor.shutdownNow()
         super.onDestroy()
-    }
-
-    private enum class CandidatePhase {
-        IDLE,
-        VALIDATING,
-        STOPPING_BASELINE,
-        STARTING,
-        ACTIVE,
-        RECOVERING,
-        RECOVERY_HELD,
-        RECOVERY_FAILED,
-        JOURNAL_CLEAR_FAILED,
-        RESTORING,
     }
 
     private class VpnActivityReceiver(activity: MainActivity, handler: Handler) : ResultReceiver(handler) {

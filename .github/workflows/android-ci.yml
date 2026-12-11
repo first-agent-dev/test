@@ -140,6 +140,13 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsIpSetUnknownOptionsAndShellSyntax'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt'
+          --tests 'dev.firstagent.androidbypass.acceptance.CandidateEngineResultTest.candidateEngineResultTableMatchesStateMachine'
+          --tests 'dev.firstagent.androidbypass.acceptance.CandidateEngineResultTest.terminalCallbackAfterReadyEndsActiveWindow'
+
+      - name: Compile instrumentation APKs
+        env:
+          GRADLE_DIAGNOSTICS_LOG: artifacts/jvm-gradle.log
+        run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleDebugAndroidTest
 
       - name: Summarize collected JVM tests
         if: always()

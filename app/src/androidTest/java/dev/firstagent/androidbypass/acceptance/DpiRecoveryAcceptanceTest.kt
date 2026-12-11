@@ -268,6 +268,54 @@ class DpiRecoveryAcceptanceTest {
         assertTrue("Acceptance cleanup must release the Proxy listener", awaitListenerClosed())
     }
 
+    /**
+     * F-01: a real terminal engine callback after READY must end the ACTIVE
+     * candidate window immediately — not at the configured window deadline —
+     * preserve the terminal outcome in the report, and enter recovery.
+     */
+    @Test
+    fun endActiveCandidateImmediatelyOnTerminalEngineCallback() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        clearFaults(context)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val baseline = startBaselineProxy(scenario, context)
+            openSettingsAndEnterDraft()
+            // A 300s window proves the terminal branch ends the candidate: the
+            // window timer alone cannot fire inside the assertion timeouts below.
+            onView(withId(R.id.candidate_window_seconds)).perform(replaceText("300"), closeSoftKeyboard())
+            setCandidateWindow(context, 300_000L)
+            startCandidate()
+            assertTrue("Candidate must reach ACTIVE after a real READY", awaitText("Временно запущен кандидат"))
+            assertTrue(
+                "Candidate must answer a real SOCKS5 greeting before the terminal callback",
+                awaitSocks5Greeting(),
+            )
+
+            // Real terminal callback: an out-of-band Stop makes the service push
+            // RESULT_STOPPED to the start callback (queryId == null) while the
+            // Activity is still in the ACTIVE candidate window.
+            scenario.onActivity { activity ->
+                ByedpiEngineClient.stop(activity, ResultReceiver(null))
+            }
+
+            assertTrue(
+                "ACTIVE must end on the terminal callback, not at the 300s window",
+                awaitText("Проверка прервана: движок остановился", 8_000),
+            )
+            assertRestored(scenario, context, baseline)
+        } finally {
+            clearFaults(context)
+            runCatching {
+                scenario.onActivity { activity ->
+                    ByedpiEngineClient.stop(activity, ResultReceiver(null))
+                }
+            }
+            runCatching { scenario.close() }
+        }
+        assertTrue("Terminal-callback cleanup must release the Proxy listener", awaitListenerClosed())
+    }
+
     private fun startBaselineProxy(scenario: ActivityScenario<MainActivity>, context: Context): Baseline {
         openSettingsAndEnterDraft()
         onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 2"), closeSoftKeyboard())

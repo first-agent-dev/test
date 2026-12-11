@@ -43,6 +43,7 @@ SELECTORS = (
     "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
     "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
     "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes",
+    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#endActiveCandidateImmediatelyOnTerminalEngineCallback",
 )
 PROCESS_DEATH_SELECTORS = (
     "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
@@ -229,7 +230,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
                         if profile == "full" and gradle_status == 0:
                             self.assertIn("host force-stopped the target app", completed.stdout)
-                            self.assertIn("Merged 25 exact Android testcase result(s)", completed.stdout)
+                            self.assertIn("Merged 26 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
                             self.assertIn("NON-GATING", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)

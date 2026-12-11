@@ -125,14 +125,21 @@ class DirectInstrumentationHandoffTest(unittest.TestCase):
 
     def test_orphaned_engine_failure_is_consumed_by_candidate_recovery(self):
         source = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text(encoding="utf-8")
+        decision = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "CandidateEngineResult.kt").read_text(encoding="utf-8")
+        # The routing moved from an inline `when` in MainActivity to the pure
+        # decision table in CandidateEngineResult.kt: a failed Stop at
+        # STOPPING_BASELINE must still start the candidate, and an orphaned
+        # FAILED at RECOVERING must still be consumed by recovery.
         self.assertRegex(
-            source,
-            r"RESULT_FAILED && candidatePhase == CandidatePhase\.STOPPING_BASELINE\s*->\s*startCandidateEngine\(\)",
+            decision,
+            r"CandidatePhase\.STOPPING_BASELINE\s*->\s*if \(resultCode == ByedpiEngineService\.RESULT_STOPPED \|\| resultCode == ByedpiEngineService\.RESULT_FAILED\)",
         )
+        self.assertIn("CandidateResultAction.START_CANDIDATE_ENGINE -> startCandidateEngine()", source)
         self.assertRegex(
-            source,
-            r"RESULT_FAILED && candidatePhase == CandidatePhase\.RECOVERING\s*->\s*continueRecovery\(\)",
+            decision,
+            r"CandidatePhase\.RECOVERING\s*->\s*if \(resultCode == ByedpiEngineService\.RESULT_STOPPED \|\| resultCode == ByedpiEngineService\.RESULT_FAILED\)",
         )
+        self.assertIn("CandidateResultAction.CONTINUE_RECOVERY -> continueRecovery()", source)
         self.assertIn("if (!validationPending && !presetValidationPending && candidatePhase == CandidatePhase.IDLE)", source)
         self.assertIn("private fun startCandidateEngine()", source)
         self.assertIn("waitForEngineProcessExit(", source)
