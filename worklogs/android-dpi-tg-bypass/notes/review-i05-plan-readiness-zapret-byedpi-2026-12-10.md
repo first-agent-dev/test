@@ -1,8 +1,8 @@
 # Ревью планов I05 перед написанием кода: сверка с апстримом zapret и ByeDPI
 
-**Дата:** 2026-12-10
-**Ветка / HEAD:** `arena/b475b162-test` @ `6ea83a6` (shallow, 1 commit)
-**Тип:** план-ревью (docs review). Доказательств уровня device/CI здесь не создаётся.
+**Дата:** 2026-12-10 (редакция 2 — после сверки с независимым аудитом `I05-SOURCE-AUDIT-FINDINGS-2026-12-10`, см. §8)
+**Ветка / HEAD:** `arena/b475b162-test` @ `6ea83a6` (shallow, 1 commit); собственный коммит ревью `6afa90f`
+**Тип:** план-ревью (docs review). Доказательств уровня device здесь не создаётся; host-гейты запускались (см. §8).
 
 **Уровни доказательности использованных источников:**
 - **ИСХОДНИКИ ДВИЖКА ПРОЧИТАНЫ** — закреплённый ByeDPI `e2684772` (`app/src/main/cpp/byedpi/`: `params.h`, `main.c`, `desync.c`, `extend.c`, `proxy.c`, `mpool.c`, `Makefile`).
@@ -22,7 +22,10 @@
 3. **Статусы Q50/Q51/Q54 противоречат сами себе внутри `open-questions.md`** (сводная таблица — OPEN, развёрнутые секции — DECIDED/DEFERRED), и такие же противоречия между roadmap, strategy-доком и секциями.
 4. Технически против апстрима найдены **блокер контракта CT-I05-2.4 (white-SNI vs INV4 `{sni}`)** и **три не прописанных в планах свойства `--hosts`/UDP закреплённого движка** (см. §3), которые прямо меняют поведение Slice 1/2.
 
-**Рекомендация:** сначала зафиксировать авторитетную версию I05 и синхронизировать документы (чеклист §6), затем писать код. Из текущих слайсов **Slice 1 (DomainSetStore) можно начинать после правок T2–T5**; **Slice 2 заблокирован до переписывания CT-I05-2.4** (T1); Slice 3 (shadow telemetry) можно начинать после политики T6.
+5. **(добавлено после §8) CI-гейт красный уже на baseline:** обязательный шаг `Test Android acceptance runner harness` падает в каждом из последних 6 ранов `Android CI` (напр. run `48332586390`), и те же assert'ы падают локально. Причина — устаревшие ожидания API 37 / меток workflow / имени файла I06 в host-тестах (F-11). JVM-гейт не доходит до Gradle.
+6. **(добавлено после §8) Два подтверждённых код-дефекта существующего I02-flow:** F-01 (нет терминальной ветки для кандидата в `ACTIVE` после смерти движка) и F-02 (журнал восстановления не типизирован: битый журнал ≡ «baseline не работал») — оба подтверждены по исходникам (§8).
+
+**Рекомендация:** сначала зафиксировать авторитетную версию I05 и синхронизировать документы (чеклист §6), затем писать код. Из текущих слайсов **Slice 1 (DomainSetStore) можно начинать после правок T2–T5 и решения по F-05**; **Slice 2 заблокирован до переписывания CT-I05-2.4** (T1); Slice 3 (shadow telemetry) можно начинать после политики T6 и учёта F-07. Параллельно и независимо от I05 — починить красный CI (F-11).
 
 ---
 
@@ -122,6 +125,8 @@
 | Q54 | **OPEN** | **DECIDED FOR V1 + RESEARCH REQUIRED** | «Q54 covers the production-health signal» (в I05) | **OPEN** |
 
 Это не стилистическая разница: от статуса зависит, что **разрешено писать**. Текущий increment-05 последовательно следует развёрнутым секциям (ladder-switch = V1 по Q50-DECIDED, shadow telemetry = V1 по Q54-DECIDED), но roadmap и strategy-док разрешают/требуют больше (lab, авто-допуск «после подтверждения»). Нужно выбрать одну линию и привести к ней все четыре документа + сводную таблицу.
+
+Дополнения из сверки с аудитом (§8, F-09): **Q34/Q35** авторизуют только ручной временный candidate-тест с точным восстановлением — они не авторизуют лестницу, автоматически коммитящую кандидата в production (это отдельный вопрос Q50 как исключение из Q3); **Q36** (порядок Stop Proxy) не регулирует поведение TUN во время candidate-окна — политика «candidate × активный VPN» не закрыта ни одним Q и вынесена в вопрос Q3 ниже/в §8.
 
 ### F3. Артефакт-патч в корне репозитория
 
@@ -248,6 +253,15 @@ Roadmap (deferred item) требует при порте из `romanvht/ByeByeDP
 
 **Можно начинать сразу после п.1,3,4,5:** Slice 1 (`DomainSetStore` + UI), Slice 2 без CT-I05-2.4, Slice 3 (`DpiTelemetryJournal`, shadow mode — уже согласован с Q54 DECIDED FOR V1).
 
+**Добавлено после сверки с аудитом F-01…F-11 (§8):**
+10. **Починить красный CI (F-11, highest ROI):** обновить устаревшие assert'ы в `test_android_acceptance_runner.py` («API 37 emulator acceptance» → фактическая метка API 35; отсутствующая вариация имени джобы «Full Android gate not selected (Q29 diagnostic)») и `test_plan_consistency.py` («Cache API 37…» → 35; `increment-05-ux-automation-and-release.md` → `increment-06-ux-automation-and-release.md`; `test_api37_build_load_is_removed_from_emulator_runtime_path` переименовать по фактическому утверждению) — **без** утверждения «API 35 утверждён как release baseline» (это отдельный вопрос Q6). Прогнать оба модуля локально до зелёного и убедиться, что ран CI становится зелёным.
+11. **F-01 (код, если правки включают код):** ветка `RESULT_STOPPED`/`RESULT_FAILED` при `candidatePhase == ACTIVE` в `handleCandidateEngineResult` — немедленный выход из ACTIVE, сохранение терминального исхода, скрытие candidate-действий, вход в существующий recovery; + приёмочный тест с реальным терминальным колбэком после READY.
+12. **F-02 (код):** типизированная, fail-closed схема журнала восстановления (schemaVersion/phase/обязательные поля; `recoveryWasRunning=true` ⇒ валидный непустой snapshot; битый журнал ⇒ held-error, не «baseline stopped», не пустой argv, не очистка last-good) + негативные тесты.
+13. **F-04/F-06 (мелкие правки):** привести имя/описание селектора `startHevVpnExcludeTelegramAndRelayAndRevoke` к его реальным ассертам (или добавить реальные telegram/relay-ассерты — но это device-уровень); исправить устаревший комментарий `VpnModeService.kt:261-263` (релей в том же пакете, покрыт `addDisallowedApplication(packageName)`).
+14. **F-05 → решение по семантике exclude (вопрос пользователю):** до правки CT-I05-1.1/1.2 зафиксировать, что суффиксное включение движка делает «exclude потомка под включённым родителем» невыразимым, и что trailing-dot нормализация контракта (strip) расходится с текущим `ByedpiHostlist` (reject).
+15. **F-07 → в STEP-I05-3.2:** до включения сэмплинга `nativeStats()` зафиксировать протокол безопасного snapshot (атомики/владелец/порядок с жизненным циклом native) — счётчики сейчас обычные `static size_t` без блокировки.
+16. **F-08 → вопрос пользователю (Q6):** подтвердить API 35 и синхронизировать запись Q4 (сейчас в Q4 обе записи говорят API 37 DECIDED).
+
 ---
 
 ## 7. Источники и проверки
@@ -258,4 +272,26 @@ Roadmap (deferred item) требует при порте из `romanvht/ByeByeDP
 - Приложенный док: `research-dpimech-android.md`; сверка через api.github.com @ `6b25a094a99a5f90b2ca263963444af60e3d5671` (`.gitmodules`, gitlink `native/byedpi`/`native/hev-socks5-tunnel`, `LabRunner.kt`, `SiteCheck.kt`).
 - Код-ориентиры: `ByedpiCliImporter.kt`, `ByedpiHostlist.kt`, `ByedpiConfigurationTest.kt`, `MainActivity.kt:475-500,1215-1245`, `HevVpnConfig.kt:6`, `VpnModeService.kt:256`.
 
-**Не делалось:** сборка, JVM/инструментальные/.device тесты, запуск движка, установка APK — всё **NOT RUN**.
+**Не делалось:** сборка APK, JVM/инструментальные/device тесты, запуск движка, установка APK — всё **NOT RUN**. Host-проверки в этой редакции: `python3 -m unittest test_plan_consistency` и `test_android_acceptance_runner` **запускались** (падают — см. §8); статус CI-ранов читался через `gh run list/view`.
+
+---
+
+## 8. Сверка с независимым аудитом `I05-SOURCE-AUDIT-FINDINGS-2026-12-10`
+
+Отчёт коллеги (F-01…F-11) перепроверен по исходникам на том же baseline `6ea83a6`. Статусы: **CONFIRMED** — утверждение подтверждено; **CONFIRMED+** — подтверждено и уточнено/усилено; **PARTIAL** — верно частично, содержит поправку.
+
+| ID | Статус | Что проверено / уточнение |
+|---|---|---|
+| F-01 терминал кандидата в ACTIVE | **CONFIRMED+** | `handleCandidateEngineResult` (`MainActivity.kt:599-622`) не имеет ветки для `STOPPED/FAILED` при `candidatePhase == ACTIVE` — `when` молча проваливается. Уточнение: `handleEngineResult` (`:143-205`) **обновляет** `proxy_status` и чистит runtime-маркеры, поэтому дефект локализован в candidate-состоянии/кнопках и отложенном входе в recovery (дожидается таймера окна, `candidateStarted` → `candidateTimer`). Риск для пользователя: до срабатывания таймера UI показывает активного кандидата при мёртвом движке. |
+| F-02 журнал восстановления | **CONFIRMED** | `decodeArguments` → `emptyList()` на битом JSON (`MainActivity.kt:869-875`); `recoverInterruptedCandidateIfNeeded` (`:799-823`) без схемы/версии; отсутствующий `KEY_RECOVERY_WAS_RUNNING` → `false` → `restorePriorRuntimeAfterEngineExit` трактует как «baseline не работал» и завершает recovery **без восстановления**; пустой `recoveryArguments` при `wasRunning=true` проходит через `persistRuntimeArguments(empty)` (очистка маркеров) до reject в `ByedpiEngineService.startEngine:111-115`. Fail-closed на уровне движка есть, но путь до него уже мутирует состояние. |
+| F-03 candidate × VPN monitor | **CONFIRMED как риск** | `UPSTREAM_MONITOR_INTERVAL_MS = 5_000` (`VpnModeService.kt:584`), порог 2 (`VpnUpstreamHealthTracker`), probe = локальный SOCKS-greeting (`:226-238`), monitor активен, пока VPN READY (`:392-418`). `refreshCandidateActionEnabled` (`MainActivity.kt:869+`) **не проверяет VPN**. Коллеги правильно не называют это воспроизведённым дефектом: обычный рестарт 200–400 мс порог не достигает; материализуется на медленном/аварийном рестарте процесса (gap ≥ ~5–10 с). **Связь с планами:** именно эту гонку чинит `CT-I05-2.2` (SWITCHING_STRATEGY-guard) — вопрос только «сейчас или в I05» + политика (см. вопрос Q3). Q36 (порядок Stop Proxy) к candidate-окне неприменим — согласен с коллегой. |
+| F-04 имя селектора | **CONFIRMED** | В `DpiVpnAcceptanceTest` ассертов про `org.telegram.messenger`/`TgRelayService` нет — только имя метода (`:67,131`). Покрытие = test-UID routing + non-VPN сеть приложения. |
+| F-05 exclude vs суффиксный whitelist | **CONFIRMED+** | Углублено: `host_cmp` суффикс-матч + `mem_add` при добавлении более короткого родителя **удаляет** более длинных потомков (`mpool.c:104-123`) ⇒ `exclude sub.example.com` при `include example.com` **невыразим** вычитанием — движок продолжит матчить потомка по родителю. Дополнительно: CT-I05-1.1 требует «strips trailing dots», а текущий `ByedpiHostlist.canonicalDomain` **отклоняет** `endsWith('.')` — межслойный разнобой нормализации (сейчас не конфликт в рантайме только потому, что DomainSetStore ещё нет). Canonical hash должен считаться на **эффективном** множестве (после родительской редукции), независимо от порядка ввода. |
+| F-06 устаревший комментарий | **CONFIRMED** | `VpnModeService.kt:261-263`: «The separate relay component is not present in this app yet» — при объявленном в манифесте `TgRelayService` (`:57-65`). Комментарий-кандидат на правку; поведение не сломано (релей в том же пакете). |
+| F-07 счётчики HEV | **CONFIRMED как будущий риск** | `stat_tx/rx_*` — обычные `static size_t` (`hev-socks5-tunnel.c:67-70`), `hev_socks5_tunnel_stats` копирует без блокировки (`:924-940`), JNI `native_get_stats` (`hev-jni.c:194-210`). Продакшн-сэмплера нет: единственный вызов `nativeStats()` — в `DpiVpnAcceptanceTest:79`. Относится к Slice 3 (STEP-I05-3.2) — см. чеклист п.15. |
+| F-08 API 35 vs 37 | **CONFIRMED** | Q4 и в сводной таблице (`open-questions.md:30`), и в секции (`:81-87`): «API 37 selected… DECIDED», дата 2026-11-25. Roadmap (`:28`, дата 12-05): API 35 «superseding API 37». `build.gradle.kts` и `android-ci.yml` — 35. Сборка/CI внутренне согласны; **каноничная запись решения Q4 не обновлена** — требуется подтверждение пользователя + синхронизация (вопрос Q6). |
+| F-09 scope/Q-авторитет | **CONFIRMED** | Дублирует мои F1/F2. Принимаю их уточнения: (a) Q34/Q35 авторизуют только ручной временный кандидат с восстановлением — они **не** авторизуют лестницу, коммитящую кандидата в production (это отдельный вопрос Q50/Q3); (b) Q36 не покрывает поведение TUN во время candidate-окна. Добавлено в §2. |
+| F-10 CT/трассируемость | **PARTIAL** | Пересекается с моими T1/T9/F3. **Поправка к коллеге:** утверждение «`--fake-sni` … although the selected engine is ByeDPI» вводит в заблуждение — **`ciadpi` и есть бинарь апстрима ByeDPI** (`Makefile: TARGET = ciadpi`), термин в CT-I05-2.4 корректен; реальный конфликт только один — `{sni}`/white-SNI против INV4 и §11.5 (мой T1). Их полезные дополнения приняты: DPI-трекера network-generation нет (`TgNetworkGenerationTracker` — TG-специфичный, не переиспользовать без контракта); `DpiControllerTest` — не доказательство real-caller для candidate-flow (в `MainActivity:30` используется `DpiControllerHolder` — глубину вызовов проверить при правках Slice 2). |
+| F-11 host-тесты/CI | **CONFIRMED+ (повышен до CI-RED)** | Запущено локально: `test_plan_consistency` — 32 теста, **1 failure** (`assertIn("Cache API 37 Google APIs emulator image")` при workflow = API 35, `:913`) + **1 error** (`FileNotFoundError: increment-05-ux-automation-and-release.md`, `:987`); `test_android_acceptance_runner` — **failure** (`'Full Android gate not selected (Q29 diagnostic)' not found`; следующим по порядку упал бы и `assertIn("API 37 emulator acceptance")`, `:80`). Этот модуль выполняется в CI (`android-ci.yml:67`), и **все последние 6 ранов `Android CI` на `arena/7f2363ac-test` — failure** (напр. `48332586390`: джобы «JVM tests, lint, debug APK» — крест на шаге «Test Android acceptance runner harness» за 28 с; JVM-гейт не доходит до Gradle). Release-workflow гоняет `unittest discover` по всему каталогу (`android-release.yml:99`) — те же падения заблокируют релиз. **Вывод: это не косметика, а красный обязательный гейт — чеклист п.10, первый кандидат на правку.** |
+
+**Итог по отчёту коллеги:** качество высокое, отдельные классификации точнее моих (F-01/F-02/F-05/F-11). Разногласия одно — F-10 ciadpi-терминология (поправка выше); плюс F-11 занижен до Medium, тогда как CI падает сейчас. Новых противоречий между двумя отчётами нет: F-09/F-10 идентичны моим F1/F2/T1/T9. Приоритет правок: **CI-гейт (п.10) → решения по I05-версии и Q-статусам (§6 п.1–2) → CT-I05-2.4 (п.3) → DomainSet-EDGE/F-05 (п.4,14) → код-фиксы F-01/F-02 по объёму (п.11–12)**.
