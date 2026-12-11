@@ -28,7 +28,7 @@ FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "repeatedStopAfterTerminalGetsFreshAcknowledgement"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "preflightTestPackageUidReachesFixtureWithoutVpn"),
-    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnExcludeTelegramAndRelayAndRevoke"),
+    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke"),
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "composeDomainsAndRejectUnsupportedEntries"),
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback"),
     ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "restorePriorStateOnEveryTerminalPath"),

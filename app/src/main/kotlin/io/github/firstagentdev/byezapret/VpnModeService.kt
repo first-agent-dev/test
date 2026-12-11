@@ -259,8 +259,9 @@ class VpnModeService : VpnService() {
             .addDisallowedApplication(packageName)
 
         // The official Telegram client must keep its direct relay egress. The
-        // separate relay component is not present in this app yet, so its UID
-        // is deliberately not guessed or synthesized here.
+        // app-owned TgRelayService runs under this package's UID, which is
+        // already excluded above via addDisallowedApplication(packageName), so
+        // no separate relay UID is guessed or synthesized here.
         for (tgPackage in listOf(TELEGRAM_PACKAGE, TELEGRAM_WEB_PACKAGE)) {
             try {
                 builder.addDisallowedApplication(tgPackage)

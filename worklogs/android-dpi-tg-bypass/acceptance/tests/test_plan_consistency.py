@@ -367,7 +367,7 @@ class PlanConsistency(unittest.TestCase):
                       "an idle query must not schedule the explicit-stop delayed process kill")
         self.assertIn("it.recreate()", engine_test)
         self.assertIn("awaitEngineProcessId(context) == enginePid", engine_test)
-        vpn_selector = vpn_test.split("fun startHevVpnExcludeTelegramAndRelayAndRevoke()", 1)[1].split("private fun approveSystemVpnConsent", 1)[0]
+        vpn_selector = vpn_test.split("fun startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke()", 1)[1].split("private fun approveSystemVpnConsent", 1)[0]
         self.assertIn("scenario.recreate()", vpn_selector)
         self.assertIn("VpnModeService.queryStatus(this, vpnCallback, queryId)", activity)
         self.assertIn("ACTION_STATUS -> reportStatus", vpn)
@@ -608,7 +608,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_vpn_ui_acceptance_launches_activity_before_espresso_assertions(self):
         vpn_test = (ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance" / "DpiVpnAcceptanceTest.kt").read_text(encoding="utf-8")
-        selector = vpn_test.split("fun startHevVpnExcludeTelegramAndRelayAndRevoke()", 1)[1].split("private fun approveSystemVpnConsent", 1)[0]
+        selector = vpn_test.split("fun startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke()", 1)[1].split("private fun approveSystemVpnConsent", 1)[0]
         self.assertLess(
             selector.index("ActivityScenario.launch(MainActivity::class.java).use"),
             selector.index("onView(withText(\"Запустить VPN\"))"),
@@ -674,7 +674,7 @@ class PlanConsistency(unittest.TestCase):
                 "statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation",
                 "repeatedStopAfterTerminalGetsFreshAcknowledgement",
             ),
-            "DpiVpnAcceptanceTest.kt": ("startHevVpnExcludeTelegramAndRelayAndRevoke",),
+            "DpiVpnAcceptanceTest.kt": ("startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",),
         }
         for filename, methods in registrations.items():
             source = (android_test_root / filename).read_text(encoding="utf-8")
@@ -767,7 +767,7 @@ class PlanConsistency(unittest.TestCase):
             "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
             "DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
-            "DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke",
+            "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
             "DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
             "DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
             "DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath",

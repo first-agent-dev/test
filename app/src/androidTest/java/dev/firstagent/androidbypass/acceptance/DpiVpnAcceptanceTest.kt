@@ -64,7 +64,7 @@ import org.junit.runner.RunWith
 class DpiVpnAcceptanceTest {
     @get:Rule
     val serviceCleanup = AcceptanceServiceCleanupRule { description ->
-        if (description.methodName == "startHevVpnExcludeTelegramAndRelayAndRevoke") {
+        if (description.methodName == "startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke") {
             AcceptanceServiceCleanup.stopOwners(
                 ApplicationProvider.getApplicationContext<Context>(),
                 stopVpnOwner = true,
@@ -128,7 +128,7 @@ class DpiVpnAcceptanceTest {
     }
 
     @Test
-    fun startHevVpnExcludeTelegramAndRelayAndRevoke() {
+    fun startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke() {
         grantTestUidLocalNetworkPermission()
         val context = ApplicationProvider.getApplicationContext<Context>()
         @Suppress("DEPRECATION")

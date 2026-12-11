@@ -46,7 +46,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                         message="androidx.test.espresso.base.RootViewPicker$RootViewWithoutFocusException: no focused root",
                     )
                     failure.text = "\n at androidx.test.espresso.base.RootViewPicker.waitForRoot\n at DpiNativeLifecycleAcceptanceTest.kt:62\n"
-                if method == "startHevVpnExcludeTelegramAndRelayAndRevoke":
+                if method == "startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke":
                     failure = ET.SubElement(
                         case,
                         "failure",
@@ -101,7 +101,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
             self.assertIn("Collected 27 tests: 25 passed, 1 failed, 1 errors", completed.stdout)
             self.assertIn("::error title=Android instrumentation summary::collected=27 pass=25 fail=1 error=1", completed.stdout)
-            self.assertIn("DpiVpnAcceptanceTest#startHevVpnExcludeTelegramAndRelayAndRevoke=FAIL", completed.stdout)
+            self.assertIn("DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL", completed.stdout)
             self.assertIn("Reported instrumentation test time: 1.2s total", completed.stdout)
             self.assertIn("mainActivityLaunchesAndShowsProductName` (1.25s)", completed.stdout)
             self.assertIn("::error title=Android instrumentation result::ERROR", completed.stdout)
@@ -155,7 +155,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             suite = ET.Element("testsuite", tests=str(len(expected_selectors())))
             for class_name, method in sorted(expected_selectors()):
                 case = ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
-                if method == "startHevVpnExcludeTelegramAndRelayAndRevoke":
+                if method == "startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke":
                     failure = ET.SubElement(case, "failure", message="missing app-owned VpnService")
                     failure.text = "at DpiVpnAcceptanceTest.kt:78"
             ET.ElementTree(suite).write(report_root / "TEST-acceptance.xml", encoding="utf-8", xml_declaration=True)
@@ -184,7 +184,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertEqual(completed.returncode, 1)
             self.assertIn("collected=27 pass=26 fail=1 error=0", completed.stdout)
             self.assertIn("Non-PASS selectors:", completed.stdout)
-            self.assertIn("startHevVpnExcludeTelegramAndRelayAndRevoke=FAIL", completed.stdout)
+            self.assertIn("startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL", completed.stdout)
             self.assertIn("Process io.github.firstagentdev.byezapret:engine has died", completed.stdout)
             self.assertIn("mCurrentFocus=Window{launcher/NexusLauncherActivity}", completed.stdout)
             self.assertIn("1 instrumentation test(s) failed", completed.stdout)

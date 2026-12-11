@@ -61,7 +61,7 @@ def _matching_kotlin_brace(source: str, opening: int) -> int:
 
 
 def _vpn_scenario_covers_full_interactive_flow(source: str) -> bool:
-    method_start = source.find("fun startHevVpnExcludeTelegramAndRelayAndRevoke()")
+    method_start = source.find("fun startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke()")
     method_end = source.find("private fun approveSystemVpnConsent(", method_start)
     if method_start < 0 or method_end < 0:
         return False

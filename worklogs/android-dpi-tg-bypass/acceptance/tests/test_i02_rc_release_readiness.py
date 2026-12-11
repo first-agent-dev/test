@@ -57,7 +57,7 @@ class I02RcReleaseReadinessTest(unittest.TestCase):
 
     def test_selector_missing_from_strict_summary_is_rejected(self):
         blocked = self.summarizer.replace(
-            '    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnExcludeTelegramAndRelayAndRevoke"),\n',
+            '    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke"),\n',
             "",
         )
         errors = release_readiness_errors(self.plan, self.runner, blocked)
