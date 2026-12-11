@@ -571,6 +571,8 @@ controls remain outside import scope.
    validation without listener/network side effects; then prove the real caller request path.
    These are future acceptance tests, not yet implemented or run.
 
+**Superseded 2026-12-10:** INV4 was amended to additionally admit a typed white-SNI **pool** form of fake-SNI (literal domains, engine picks one randomly per fake — `CT-I05-2.4`); rule 5's `{sni}`→target binding remains in force for the placeholder form.
+
 This direction favors reuse of existing ByeDPI strategies with little hand-editing while keeping
 the executable authority boundary typed and auditable. It does **not** promise that every
 third-party list has the same dialect or license, nor that a syntactically valid line works on
