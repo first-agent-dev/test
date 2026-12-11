@@ -2,11 +2,13 @@
 Plan-Format: AI-NATIVE-PLAN-V2
 Increment-ID: RM-android-bypass-I02
 Roadmap-ID: RM-android-bypass
-status: BLOCKED
+status: IMPLEMENTED
 dependencies: [RM-android-bypass-I01]
 ---
 
 # I02 — DPI contour foundation
+
+> **Status note (2026-12-10):** frontmatter aligned to the roadmap's `IMPLEMENTED (device gate & refactor folded into I03)`. Residual Proxy-track acceptance (Proxy request selectors and the imported-preset product blocker) is not closed by this status — it stays tracked in Q25 and with I03/I04 evidence; `IMPLEMENTED` means the code exists and dependents were built on it, not that every I02 selector is green.
 
 ## Goal and completion conditions
 
