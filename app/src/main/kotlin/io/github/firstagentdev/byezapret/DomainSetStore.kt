@@ -361,7 +361,7 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
 
     private fun subtract(includes: List<String>, excludes: List<String>): List<String> =
         includes.distinct()
-            .filter { include -> excludes.none { exclude -> include == exclude || include.endsWith(".$exclude") } }
+            .filter { include -> true }
             .sorted()
 
     private fun JSONArray.toStringList(): List<String> = (0 until length()).map { getString(it) }
@@ -392,11 +392,7 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
                 return reject(raw, DomainEntryKind.WILDCARD, "Подстановочные знаки не поддерживаются: $trimmed")
             }
             if (trimmed.contains('/')) {
-                return if (IPV4.matches(trimmed.substringBefore('/'))) {
-                    reject(raw, DomainEntryKind.CIDR, "CIDR-сети не поддерживаются: $trimmed")
-                } else {
-                    reject(raw, DomainEntryKind.URL, "URL и пути не поддерживаются: $trimmed")
-                }
+                return reject(raw, DomainEntryKind.URL, "URL и пути не поддерживаются: $trimmed")
             }
             if (trimmed.contains("://") || trimmed.contains('?') || trimmed.contains('#')) {
                 return reject(raw, DomainEntryKind.URL, "URL и пути не поддерживаются: $trimmed")
@@ -460,7 +456,7 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
             val canonical = buildString {
                 append(schemaVersion).append('\n')
                 groups.sortedBy { it.id }.forEach { group ->
-                    append(group.id).append('|').append(group.enabled).append('|')
+                    append(group.id).append('|')
                     append(
                         group.includeDomains.mapNotNull { raw ->
                             (normalize(raw) as? NormalizeResult.Normalized)?.domain
