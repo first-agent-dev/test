@@ -136,6 +136,8 @@ The user's local machine runs **Windows VS Code PowerShell**. Always provide cop
 
 - **Single branch:** Always work, commit, and push only on the current session branch. Never switch, rename, or force-push.
 - **Sync before editing:** If the user ran local tests that pushed `[skip ci]` log commits, `git fetch` and integrate cleanly before making new source commits.
+- **Ref-reset incident (Arena, happens always):** local HEAD intermittently drops back to the base commit with the working tree intact (mixed reset) — `git log` shows the base SHA, already-committed work reappears as modified/deleted, push gets rejected.
+- **Recovery (never --hard, never force-push):** `git fetch origin <branch>` → `git reset --mixed origin/<branch>` → `git status` must show only the current step's edits → delete untracked remote dups (`git diff --name-only --diff-filter=A HEAD origin/<branch>` + `rm`) → re-verify pin anchors, continue.
 - **No binary log bloat in root:** Keep `.zip` archives out of the repository root; structured run logs belong under `worklogs/android-dpi-tg-bypass/acceptance/run-logs/`.
 - **Honest reporting:** Every handoff report must clearly separate:
   1. What changed (files + commit SHA).
