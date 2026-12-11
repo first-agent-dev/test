@@ -372,7 +372,7 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
     private fun hashOf(selection: DomainSetSelection): String =
         hashOf(selection.schemaVersion, selection.groups, selection.customDomains)
 
-    private companion object {
+    companion object {
         val IPV4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
         val IPV6_HEX = Regex("""^[0-9a-fA-F:]+$""")
         val HEX_LIKE = Regex("""(?i)0x[0-9a-f]+""")
