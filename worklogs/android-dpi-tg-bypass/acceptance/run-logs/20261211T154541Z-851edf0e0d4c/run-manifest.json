@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-11T15:45:41.584292+00:00",
+  "finished_at_utc": "2026-12-11T15:45:41.822813+00:00",
+  "source_commit": "851edf0e0d4c",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-11T15:45:41.708598+00:00",
+    "source_commit": "851edf0e0d4c6fb23b4864356957477ccf19aea5",
+    "source_branch": "arena/b475b162-test",
+    "source_tree_clean": false,
+    "tracked_diff_sha256": "d7727b7ca3de267bc7419244878ad4b9a624ad28545c0422c900e4d9809d738d",
+    "untracked_inputs": [
+      {
+        "path": "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/ByedpiHostlistTest.kt",
+        "kind": "file",
+        "size_bytes": 1175,
+        "sha256": "896c1212180fad0283c2cb4cc710f848c2e6d0d5cf8ff7ca6103dcbeffce0c08"
+      }
+    ],
+    "source_tree_fingerprint_sha256": "9a52d9f3ebd77812bca0ae14831dcab4b856de3a7da7d7262140ac09873ed6aa"
+  },
+  "branch": "arena/b475b162-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 2,
+  "command": [
+    "bash",
+    "/home/user/test/.github/scripts/run_android_acceptance.sh"
+  ],
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/test-gate-console/20261211T154541584292Z-1766.log",
+      "size_bytes": 100,
+      "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+    }
+  ],
+  "omitted": []
+}
