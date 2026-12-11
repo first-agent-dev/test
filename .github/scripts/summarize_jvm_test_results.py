@@ -33,6 +33,10 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "importDiffClassifiesAddedRemovedInvalidEntries"),
     ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "maxCapacitySelectionComposesWithinRaisedNativeCaps"),
     ("dev.firstagent.androidbypass.acceptance.DomainSetStoreTest", "composeRejectsOversizeAsTypedErrorAndKeepsLastGood"),
+    ("dev.firstagent.androidbypass.acceptance.SessionStateStoreTest", "roundTripsLineAndHostlistAndMaterializesDeterministicArgv"),
+    ("dev.firstagent.androidbypass.acceptance.SessionStateStoreTest", "deriveFromLegacyExtractsStructuredStateFromFlattenedArgv"),
+    ("dev.firstagent.androidbypass.acceptance.SessionStateStoreTest", "legacyWithoutProvenanceNeverYieldsState"),
+    ("dev.firstagent.androidbypass.acceptance.SessionStateStoreTest", "corruptSchemaAndUntrustedLinesNeverYieldWorkingState"),
 }
 
 

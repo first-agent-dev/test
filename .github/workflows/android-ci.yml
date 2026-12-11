@@ -157,6 +157,10 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.importDiffClassifiesAddedRemovedInvalidEntries'
           --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.maxCapacitySelectionComposesWithinRaisedNativeCaps'
           --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.composeRejectsOversizeAsTypedErrorAndKeepsLastGood'
+          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.roundTripsLineAndHostlistAndMaterializesDeterministicArgv'
+          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.deriveFromLegacyExtractsStructuredStateFromFlattenedArgv'
+          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.legacyWithoutProvenanceNeverYieldsState'
+          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.corruptSchemaAndUntrustedLinesNeverYieldWorkingState'
 
       - name: Compile instrumentation APKs
         env:
