@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-11T18:42:50.458Z" hostname="WIN-EK1NSKCFTD7" time="1.631">
+  <properties/>
+  <testcase name="maxCapacitySelectionComposesWithinRaisedNativeCaps" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.422"/>
+  <testcase name="normalizesEntriesLowercaseTrimTrailingDotsDedupeWithSuffixSemantics" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.012"/>
+  <testcase name="toggleChangesActiveDomainSetHashWhileOrderAndCasingDoNot" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.051"/>
+  <testcase name="composeRejectsOversizeAsTypedErrorAndKeepsLastGood" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.521"/>
+  <testcase name="compileUnionsEnabledGroupsMinusExcludesAndKeepsProbeTargetsOutOfHostlist" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.013"/>
+  <testcase name="suffixCoveredExcludeFailsValidationWithExplanationNeverSilentlyDropped" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.004"/>
+  <testcase name="rejectsIpCidrUrlWildcardAndInvalidEntriesWithTypedReasons" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.015"/>
+  <testcase name="importDiffClassifiesAddedRemovedInvalidEntries" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.003"/>
+  <testcase name="builtInDefaultsPersistAndReloadVersionedJsonWithTypedCorruptRead" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.577"/>
+  <testcase name="emptySelectionCompilesToLegalEmptyHostlistForAllTrafficWarning" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
