@@ -16,6 +16,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "rejectsIpSetUnknownOptionsAndShellSyntax"),
     ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering"),
     ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "retainsMd5AsCapabilityRequirementInsteadOfDroppingIt"),
+    ("dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest", "trailingDotsAreStrippedInsteadOfRejected"),
     ("dev.firstagent.androidbypass.acceptance.CandidateEngineResultTest", "candidateEngineResultTableMatchesStateMachine"),
     ("dev.firstagent.androidbypass.acceptance.CandidateEngineResultTest", "terminalCallbackAfterReadyEndsActiveWindow"),
     ("dev.firstagent.androidbypass.acceptance.CandidateJournalTest", "completeJournalReadsAsValidRestoreSnapshot"),

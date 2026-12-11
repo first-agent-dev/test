@@ -71,4 +71,9 @@
     <string name="tg_h2_media_label">Использовать H2 Media</string>
     <string name="tg_save_settings">Сохранить настройки TG</string>
     <string name="tg_settings_saved">Настройки TG сохранены (доменов: %1$d)</string>
+    <string name="domain_set_open">Что нужно разблокировать?</string>
+    <string name="domain_set_custom_hint">Свои домены (по одному на строку)</string>
+    <string name="domain_set_save">Сохранить домены</string>
+    <string name="domain_set_warning">Обрабатывается весь трафик</string>
+    <string name="domain_set_preview_empty">Отметьте группы и добавьте свои домены</string>
 </resources>

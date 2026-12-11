@@ -56,6 +56,13 @@
                 android:contentDescription="@string/open_bye_dpi_settings"
                 android:text="@string/bye_dpi_settings" />
 
+            <Button
+                android:id="@+id/domain_set_open_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/domain_set_open"
+                android:text="@string/domain_set_open" />
+
             <TextView
                 android:id="@+id/vpn_title"
                 android:layout_width="match_parent"
@@ -280,6 +287,68 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/validation_error_empty" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/domain_set_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/back_from_domain_set_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/back_to_home" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/domain_set_open"
+                android:textSize="20sp" />
+
+            <LinearLayout
+                android:id="@+id/domain_set_groups_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <EditText
+                android:id="@+id/domain_set_custom_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|start"
+                android:hint="@string/domain_set_custom_hint"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:minLines="2" />
+
+            <TextView
+                android:id="@+id/domain_set_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/domain_set_warning"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/domain_set_save_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/domain_set_save" />
+
+            <TextView
+                android:id="@+id/domain_set_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/domain_set_preview_empty" />
+
+            <TextView
+                android:id="@+id/domain_set_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" />
 
         </LinearLayout>
     </LinearLayout>

@@ -18,9 +18,13 @@ import android.util.Log
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.view.View
+import android.text.Editable
+import android.text.TextWatcher
 import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 import org.json.JSONArray
@@ -39,6 +43,10 @@ class MainActivity : Activity() {
     private var presetValidationPending = false
     private var activeArguments = ByedpiEngineClient.neutralDefaultArguments()
     private var runtimeArguments: List<String> = emptyList()
+    private var activePreset: ByeDpiPreset? = null
+    private lateinit var domainSetStore: DomainSetStore
+    private var domainSetDraftGroups: List<DomainGroup> = emptyList()
+    private var domainSetPrevious: DomainSetSelection? = null
     private var activeArgumentsValidated = false
     private var engineStartRequested = false
     private var engineStopRequested = false
@@ -223,6 +231,14 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.import_strategy_button).setOnClickListener { previewStrategy() }
         findViewById<Button>(R.id.open_bye_dpi_settings_button).setOnClickListener { showSettings() }
         findViewById<Button>(R.id.back_from_settings_button).setOnClickListener { showHome() }
+        findViewById<Button>(R.id.domain_set_open_button).setOnClickListener { showDomainSet() }
+        findViewById<Button>(R.id.back_from_domain_set_button).setOnClickListener { showHome() }
+        findViewById<Button>(R.id.domain_set_save_button).setOnClickListener { saveDomainSet() }
+        findViewById<EditText>(R.id.domain_set_custom_input).addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(text: Editable?) = updateDomainSetPreview()
+        })
         findViewById<Button>(R.id.test_candidate_button).setOnClickListener { beginCandidateTest() }
         findViewById<Button>(R.id.report_candidate_success_button).setOnClickListener {
             reportCandidate("Пользователь сообщил: настройка сработала")
@@ -232,6 +248,7 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.cancel_candidate_button).setOnClickListener { cancelCandidateTest() }
         findViewById<Button>(R.id.retry_recovery_button).setOnClickListener { retryRecovery() }
+        domainSetStore = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
         loadLastGoodConfiguration()
         loadTimingSettings()
         refreshCandidateActionEnabled()
@@ -382,6 +399,7 @@ class MainActivity : Activity() {
     private fun showHome() {
         if (candidatePhase != CandidatePhase.IDLE) return
         findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
+        findViewById<View>(R.id.domain_set_panel).visibility = View.GONE
         findViewById<View>(R.id.home_panel).visibility = View.VISIBLE
     }
 
@@ -396,7 +414,9 @@ class MainActivity : Activity() {
     }
 
     private fun navigateBack() {
-        if (findViewById<View>(R.id.byedpi_settings_panel).visibility == View.VISIBLE) {
+        val domainSetOpen = findViewById<View>(R.id.domain_set_panel).visibility == View.VISIBLE
+        val settingsOpen = findViewById<View>(R.id.byedpi_settings_panel).visibility == View.VISIBLE
+        if (domainSetOpen || settingsOpen) {
             showHome()
         } else {
             finish()
@@ -406,6 +426,151 @@ class MainActivity : Activity() {
     @Deprecated("Use OnBackInvokedCallback on API 33 and newer")
     override fun onBackPressed() {
         navigateBack()
+    }
+
+    private fun showDomainSet() {
+        findViewById<View>(R.id.home_panel).visibility = View.GONE
+        findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
+        findViewById<View>(R.id.domain_set_panel).visibility = View.VISIBLE
+        renderDomainSet()
+    }
+
+    private fun renderDomainSet() {
+        val stored = when (val read = domainSetStore.load()) {
+            is DomainSetRead.Valid -> read.selection
+            DomainSetRead.Corrupt -> {
+                findViewById<TextView>(R.id.domain_set_status).text =
+                    "Сохранённый список доменов повреждён — используются группы по умолчанию"
+                DomainSetStore.selectionOf(DomainSetDefaults.groups())
+            }
+            DomainSetRead.Absent -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
+        }
+        domainSetPrevious = stored
+        domainSetDraftGroups = stored.groups
+        val container = findViewById<LinearLayout>(R.id.domain_set_groups_container)
+        container.removeAllViews()
+        stored.groups.forEach { group ->
+            val checkbox = CheckBox(this).apply {
+                text = group.name
+                isChecked = group.enabled
+                setOnCheckedChangeListener { _, checked ->
+                    domainSetDraftGroups = domainSetDraftGroups.map { current ->
+                        if (current.id == group.id) current.copy(enabled = checked) else current
+                    }
+                    updateDomainSetPreview()
+                }
+            }
+            container.addView(checkbox)
+        }
+        findViewById<EditText>(R.id.domain_set_custom_input).setText(stored.customDomains.joinToString("\n"))
+        updateDomainSetPreview()
+    }
+
+    private fun collectDomainSetDraft(): DomainSetSelection {
+        val custom = findViewById<EditText>(R.id.domain_set_custom_input).text.toString()
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toList()
+        return DomainSetStore.selectionOf(domainSetDraftGroups, custom)
+    }
+
+    private fun updateDomainSetPreview() {
+        if (!::domainSetStore.isInitialized) return
+        val draft = collectDomainSetDraft()
+        val preview = findViewById<TextView>(R.id.domain_set_preview)
+        val warning = findViewById<TextView>(R.id.domain_set_warning)
+        when (val compiled = domainSetStore.compile(draft)) {
+            is CompileResult.Rejected -> {
+                preview.text = compiled.errors.joinToString("\n") { it.message }
+                warning.visibility = View.GONE
+            }
+            is CompileResult.Compiled -> {
+                val diff = domainSetStore.computeDiff(domainSetPrevious ?: draft, draft.customDomains)
+                val parts = buildList {
+                    if (diff.added.isNotEmpty()) add("Добавлено: ${diff.added.joinToString(", ")}")
+                    if (diff.removed.isNotEmpty()) add("Убрано: ${diff.removed.joinToString(", ")}")
+                    if (diff.invalid.isNotEmpty()) {
+                        add("Неверно: ${diff.invalid.joinToString(", ") { entry -> entry.entry }}")
+                    }
+                    add("Итого доменов: ${compiled.scope.effectiveDomains.size}")
+                }
+                preview.text = parts.joinToString("\n")
+                warning.visibility =
+                    if (compiled.scope.isEmptySelection) View.VISIBLE else View.GONE
+            }
+        }
+    }
+
+    private fun saveDomainSet() {
+        val draft = collectDomainSetDraft()
+        val errors = domainSetStore.validate(draft)
+        if (errors.isNotEmpty()) {
+            findViewById<TextView>(R.id.domain_set_preview).text = errors.joinToString("\n") { it.message }
+            findViewById<TextView>(R.id.domain_set_status).text = "Не сохранено: исправьте отметки и домены"
+            return
+        }
+        val preset = activePreset
+        if (preset == null) {
+            findViewById<TextView>(R.id.domain_set_status).text =
+                "Сначала импортируйте стратегию ByeDPI в настройках"
+            return
+        }
+        val (arguments, configuration) = when (val composed = domainSetStore.compose(draft, preset)) {
+            is ComposeResult.Rejected -> {
+                findViewById<TextView>(R.id.domain_set_status).text =
+                    "Не сохранено: ${composed.error.message}"
+                return
+            }
+            is ComposeResult.Composed -> composed.argv to composed.configuration
+        }
+        val status = findViewById<TextView>(R.id.domain_set_status)
+        status.text = "Проверка доменов движком…"
+        presetValidationPending = true
+        val generation = ++presetValidationGeneration
+        validationExecutor.execute {
+            val validation = ByedpiValidatorClient.validateArguments(
+                applicationContext,
+                arguments,
+                timeoutMs = 8_000,
+            )
+            mainHandler.post {
+                if (generation != presetValidationGeneration || isFinishing || isDestroyed) return@post
+                presetValidationPending = false
+                when (validation) {
+                    is ByedpiValidatorClient.ValidationResult.Accepted -> {
+                        if (domainSetStore.save(draft) !is DomainSetSaveResult.Saved) {
+                            status.text = "Не удалось сохранить список доменов"
+                            return@post
+                        }
+                        val hostlist = configuration.hostlist
+                        findViewById<EditText>(R.id.hostlist_input)
+                            .setText(hostlist.domains.joinToString("\n"))
+                        activeArguments = arguments
+                        activeArgumentsValidated = true
+                        activePreset = preset
+                        val activeLabel = configuration.summary()
+                        if (!persistLastGoodConfiguration(arguments, activeLabel, preset.sourceLine)) {
+                            status.text = "Не удалось сохранить конфигурацию ByeDPI"
+                            return@post
+                        }
+                        findViewById<TextView>(R.id.active_strategy_label).text = activeLabel
+                        updateDomainSetPreview()
+                        status.text = if (hostlist.domains.isEmpty()) {
+                            "Домены обновлены. Обрабатывается весь трафик"
+                        } else {
+                            "Домены обновлены: ${hostlist.domains.size}"
+                        }
+                    }
+                    is ByedpiValidatorClient.ValidationResult.Rejected -> {
+                        status.text = "Домены отклонены движком: ${validation.reason}"
+                    }
+                    is ByedpiValidatorClient.ValidationResult.Failed -> {
+                        status.text = validation.reason
+                    }
+                }
+            }
+        }
     }
 
     private fun loadLastGoodConfiguration() {
@@ -428,6 +593,7 @@ class MainActivity : Activity() {
                     validated = true,
                 )
                 findViewById<TextView>(R.id.active_strategy_label).text = loaded.preset.label
+                activePreset = loaded.preset
             }
             is PresetLoadResult.Invalidated -> {
                 activeArguments = ByedpiEngineClient.neutralDefaultArguments()
@@ -440,8 +606,9 @@ class MainActivity : Activity() {
                 )
                 findViewById<TextView>(R.id.active_strategy_label).setText(R.string.active_strategy_default)
                 findViewById<TextView>(R.id.validation_error).text = loaded.reason
+                activePreset = null
             }
-            PresetLoadResult.Empty -> Unit
+            PresetLoadResult.Empty -> activePreset = null
         }
     }
 
@@ -919,6 +1086,10 @@ class MainActivity : Activity() {
         findViewById<EditText>(R.id.recovery_target_seconds).isEnabled = !locked
         findViewById<Button>(R.id.import_strategy_button).isEnabled = !locked
         findViewById<Button>(R.id.back_from_settings_button).isEnabled = !locked
+        findViewById<Button>(R.id.domain_set_open_button).isEnabled = !locked
+        findViewById<Button>(R.id.domain_set_save_button).isEnabled = !locked
+        findViewById<Button>(R.id.back_from_domain_set_button).isEnabled = !locked
+        findViewById<EditText>(R.id.domain_set_custom_input).isEnabled = !locked
     }
 
     private fun showCandidateStatus(text: String) {
@@ -1304,6 +1475,7 @@ class MainActivity : Activity() {
                                 activeArguments = arguments
                                 activeArgumentsValidated = true
                                 findViewById<TextView>(R.id.active_strategy_label).text = activeLabel
+                                activePreset = preset
                                 notices.remove(getString(R.string.native_validation_pending))
                                 notices += getString(R.string.native_validation_accepted)
                                 errorView.text = notices.joinToString("\n")
