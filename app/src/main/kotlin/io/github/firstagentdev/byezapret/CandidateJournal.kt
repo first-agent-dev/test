@@ -57,6 +57,7 @@ internal fun readCandidateJournal(fields: Map<String, *>): CandidateJournalRead 
     if (candidateSnapshot !is String || parseStringArray(candidateSnapshot) == null) {
         return CandidateJournalRead.Corrupt
     }
+    if (wasRunning && recoveryArguments.isEmpty()) return CandidateJournalRead.Corrupt
     return CandidateJournalRead.Valid(recoveryArguments, wasRunning)
 }
 
