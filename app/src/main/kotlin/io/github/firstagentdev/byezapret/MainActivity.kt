@@ -598,6 +598,12 @@ class MainActivity : Activity() {
                     ?.let { provenance ->
                         (ByedpiCliImporter.parse(provenance) as? ImportResult.Accepted)?.preset
                     }
+                // Restart restore: refill editable fields so the settings screen does not
+                // look wiped and a re-import keeps the persisted inline hosts.
+                findViewById<EditText>(R.id.strategy_json_input).setText(loaded.preset.sourceProvenance)
+                findViewById<EditText>(R.id.hostlist_input)
+                    .setText(ByedpiHostlist.hostlistTextFromArgv(loaded.preset.canonicalArgv))
+                findViewById<TextView>(R.id.strategy_preview_label).text = loaded.preset.label
             }
             is PresetLoadResult.Invalidated -> {
                 activeArguments = ByedpiEngineClient.neutralDefaultArguments()

@@ -91,4 +91,18 @@ class ByedpiHostlistTest {
         assertFalse(ByedpiHostlist.parse(List(300) { "host$it.example" }.joinToString("\n")) is HostlistResult.Accepted)
         assertFalse(ByedpiHostlist.parse("a".repeat(16_385)) is HostlistResult.Accepted)
     }
+
+    @Test
+    fun hostlistTextFromArgvRestoresInlineHostsForRestartFieldRestore() {
+        val hostlist = (ByedpiHostlist.parse("ads.youtube.com\ncloudflare.com") as HostlistResult.Accepted).hostlist
+        val argv = hostlist.toNativeArgv() + listOf("--ip", "127.0.0.1", "--port", "1080")
+
+        assertEquals(
+            "ads.youtube.com\ncloudflare.com",
+            ByedpiHostlist.hostlistTextFromArgv(argv),
+        )
+        assertEquals("", ByedpiHostlist.hostlistTextFromArgv(listOf("--ip", "127.0.0.1")))
+        assertEquals("", ByedpiHostlist.hostlistTextFromArgv(listOf("--hosts")))
+        assertEquals("raw.example", ByedpiHostlist.hostlistTextFromArgv(listOf("--hosts", "raw.example")))
+    }
 }

@@ -24,6 +24,14 @@ internal class ByedpiHostlist private constructor(domains: List<String>) {
         const val MAX_ENTRIES = 256
         const val MAX_INPUT_CHARS = 16_384
 
+        /** Restores editable hostlist text from a native argv emitted by [toNativeArgv]. */
+        fun hostlistTextFromArgv(argv: List<String>): String {
+            val index = argv.indexOf("--hosts")
+            if (index < 0 || index + 1 >= argv.size) return ""
+            val value = argv[index + 1]
+            return if (value.startsWith(":")) value.substring(1) else value
+        }
+
         fun parse(input: String): HostlistResult {
             if (input.length > MAX_INPUT_CHARS) {
                 return HostlistResult.Rejected("Hostlist превышает $MAX_INPUT_CHARS символов")
