@@ -44,7 +44,7 @@ class CandidateJournalTest {
             CandidateJournalRead.Valid(emptyList(), recoveryWasRunning = false),
             readCandidateJournal(completeJournal(recoveryJson = "[]", wasRunning = false)),
         )
-        assertEquals(CandidateJournalRead.Absent, readCandidateJournal(emptyMap()))
+        assertEquals(CandidateJournalRead.Absent, readCandidateJournal(emptyMap<String, Any?>()))
         assertEquals(
             "Unrelated keys must not be mistaken for a journal",
             CandidateJournalRead.Absent,
