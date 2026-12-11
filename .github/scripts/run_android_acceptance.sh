@@ -26,15 +26,7 @@ readonly FULL_TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke'
   'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries'
   'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback'
-  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath'
-  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath'
-  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath'
-  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes'
-  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#endActiveCandidateImmediatelyOnTerminalEngineCallback'
-  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#corruptRecoveryJournalHoldsErrorWithoutMutatingState'
 )
-readonly PROCESS_DEATH_PREP_SELECTOR='dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath'
-readonly PROCESS_DEATH_VERIFY_SELECTOR='dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath'
 readonly PHASE_RESULTS_ROOT='app/build/i02-acceptance-phases'
 readonly MERGED_RESULTS_ROOT='app/build/outputs/androidTest-results/connected/i02-phased'
 readonly Q29_DIAGNOSTIC_SELECTORS=(
@@ -75,13 +67,8 @@ readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 case "$TEST_PROFILE" in
   full)
-    selected_selectors=()
-    for selector in "${FULL_TEST_SELECTORS[@]}"; do
-      if [[ "$selector" != "$PROCESS_DEATH_PREP_SELECTOR" && "$selector" != "$PROCESS_DEATH_VERIFY_SELECTOR" ]]; then
-        selected_selectors+=("$selector")
-      fi
-    done
-    profile_description="FULL acceptance gate: 23 standard selectors plus two host-orchestrated process-recovery selectors."
+    selected_selectors=("${FULL_TEST_SELECTORS[@]}")
+    profile_description="FULL acceptance gate: 21 exact selectors."
     ;;
   q29-diagnostic)
     selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")
@@ -211,36 +198,6 @@ capture_window_focus_diagnostics() {
   } | tee "$output"
 }
 
-run_process_death_instrumentation_phase() {
-  local phase="$1"
-  local selector="$2"
-  local serial="${ANDROID_SERIAL:-emulator-5554}"
-  local phase_dir="$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/$phase"
-  local phase_log="$REPOSITORY_ROOT/artifacts/android-acceptance-$phase.log"
-  local phase_status
-
-  mkdir -p "$phase_dir" "$(dirname "$phase_log")"
-  rm -f "$phase_dir"/TEST-*.xml "$phase_dir/instrumentation-output.txt"
-  printf '\n===== Direct Android instrumentation phase: %s =====\n' "$phase" | tee -a "$GRADLE_LOG_FILE"
-  printf 'Exact selector: %s\n' "$selector" | tee -a "$GRADLE_LOG_FILE"
-  if "$GATE_PYTHON" "$SCRIPT_DIR/run_adb_instrumentation.py" --adb "$ADB_EXECUTABLE" --serial "$serial" --selector "$selector" --phase-dir "$phase_dir"; then
-    phase_status=0
-  else
-    phase_status=$?
-    printf '::error title=Direct Android instrumentation phase failed::%s exited %s\n' "$phase" "$phase_status"
-  fi
-  if [[ -f "$phase_dir/instrumentation-output.txt" ]]; then
-    cat "$phase_dir/instrumentation-output.txt" | tee "$phase_log" >> "$GRADLE_LOG_FILE"
-  fi
-  local -a reports=()
-  mapfile -t reports < <(find "$phase_dir" -maxdepth 1 -type f -name 'TEST-*.xml' -print 2>/dev/null | sort)
-  if [[ "${#reports[@]}" -eq 0 ]]; then
-    printf '::error title=Android instrumentation phase results::%s produced no JUnit XML\n' "$phase"
-    return 1
-  fi
-  return "$phase_status"
-}
-
 run_gradle_phase() {
   local phase="$1"
   shift
@@ -317,47 +274,7 @@ else
     overall_status=$?
   fi
 
-  prep_status=0
-  app_apk="${ANDROID_ACCEPTANCE_APP_APK:-$REPOSITORY_ROOT/app/build/outputs/apk/debug/app-debug.apk}"
-  test_apk="${ANDROID_ACCEPTANCE_TEST_APK:-$REPOSITORY_ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk}"
-  if [[ ! -f "$app_apk" || ! -f "$test_apk" ]]; then
-    printf '::error title=Process-death recovery handoff::Debug app or instrumentation APK is missing; cannot run persistent-data handoff\n'
-    prep_status=1
-  elif ! "$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" install -r "$app_apk" || ! "$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" install -r "$test_apk"; then
-    printf '::error title=Process-death recovery handoff::Could not install debug APKs for host-owned instrumentation phases\n'
-    prep_status=1
-  elif run_process_death_instrumentation_phase recovery-prepare "$PROCESS_DEATH_PREP_SELECTOR"; then
-    printf '%s\n' 'PASS: candidate is journaled and active; direct instrumentation leaves app data installed for the process-death handoff.'
-  else
-    prep_status=$?
-  fi
-  if [[ "$prep_status" -ne 0 && "$overall_status" -eq 0 ]]; then
-    overall_status=$prep_status
-  fi
-
-  if [[ "$prep_status" -eq 0 ]]; then
-    if "$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" shell am force-stop io.github.firstagentdev.byezapret; then
-      printf '%s\n' 'PASS: host force-stopped the target app after the preparation instrumentation process exited.'
-      if "$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" shell pm path io.github.firstagentdev.byezapret >/dev/null && run_process_death_instrumentation_phase recovery-verify "$PROCESS_DEATH_VERIFY_SELECTOR"; then
-        :
-      else
-        verify_status=$?
-        if [[ "$overall_status" -eq 0 ]]; then
-          overall_status=${verify_status:-1}
-        fi
-      fi
-    else
-      printf '::error title=Process-death recovery handoff::adb force-stop failed; verifier will not run\n'
-      if [[ "$overall_status" -eq 0 ]]; then
-        overall_status=1
-      fi
-    fi
-  else
-    printf '::error title=Process-death recovery handoff::prepare selector failed; verifier is not run\n'
-    "$ADB_EXECUTABLE" -s "${ANDROID_SERIAL:-emulator-5554}" shell am force-stop io.github.firstagentdev.byezapret >/dev/null 2>&1 || true
-  fi
-
-  phase_reports=("$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/full"/TEST-*.xml "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/recovery-prepare"/TEST-*.xml "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/recovery-verify"/TEST-*.xml)
+  phase_reports=("$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/full"/TEST-*.xml)
   report_args=()
   for report in "${phase_reports[@]}"; do
     [[ -f "$report" ]] && report_args+=("$report")

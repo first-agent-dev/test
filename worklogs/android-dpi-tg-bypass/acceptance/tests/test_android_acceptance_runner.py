@@ -39,19 +39,7 @@ SELECTORS = (
     "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
     "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
     "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
-    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restorePriorStateOnEveryTerminalPath",
-    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
-    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
-    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes",
-    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#endActiveCandidateImmediatelyOnTerminalEngineCallback",
-    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#corruptRecoveryJournalHoldsErrorWithoutMutatingState",
 )
-PROCESS_DEATH_SELECTORS = (
-    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath",
-    "dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath",
-)
-
-
 class AndroidAcceptanceRunnerTest(unittest.TestCase):
     def test_workflow_helper_preserves_selectors_logcat_and_exit_status(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -63,9 +51,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("am wait-for-broadcast-idle", gate_wrapper)
         self.assertIn("timeout --signal=TERM --kill-after=10s 120s", gate_wrapper)
         self.assertLess(gate_wrapper.index("am wait-for-broadcast-idle"), gate_wrapper.index("run_vpn_acceptance_mutations.py"))
-        self.assertLess(gate_wrapper.index("run_vpn_acceptance_mutations.py"), gate_wrapper.index("run_candidate_data_mutations.py"))
-        self.assertLess(gate_wrapper.index("run_candidate_data_mutations.py"), gate_wrapper.index("run_candidate_recovery_mutations.py"))
-        self.assertLess(gate_wrapper.index("run_candidate_recovery_mutations.py"), gate_wrapper.index("run_android_acceptance.sh"))
+        self.assertLess(gate_wrapper.index("run_vpn_acceptance_mutations.py"), gate_wrapper.index("run_android_acceptance.sh"))
         self.assertIn("--no-publish-logs", gate_wrapper, "the outer full-gate publisher must publish once after all phases")
         full_gate_publisher = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.py").read_text(encoding="utf-8")
         self.assertIn("snapshot_log_inputs", full_gate_publisher)
@@ -110,8 +96,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn('SETUP_ERROR[python]', helper)
         self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
         self.assertIn("Android instrumentation phases wall time", helper)
-        self.assertIn("host-orchestrated process-recovery selectors", helper)
-        self.assertIn('am force-stop io.github.firstagentdev.byezapret', helper)
+        self.assertIn("FULL acceptance gate: 21 exact selectors.", helper)
         self.assertIn('merge_android_test_results.py', helper)
         self.assertNotIn('FULL acceptance gate: all 18 required selectors.', helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
@@ -142,7 +127,6 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                 "#!/usr/bin/env bash\n"
                 "if [[ \" $* \" == *\" wait-for-device \"* ]]; then exit 0; fi\n"
                 "if [[ \" $* \" == *\" install -r \"* ]]; then echo Success; exit 0; fi\n"
-                "if [[ \" $* \" == *\" shell am instrument \"* ]]; then if [[ \" $* \" == *\"restoreInterruptedCandidateAfterProcessDeath\"* ]]; then test=restoreInterruptedCandidateAfterProcessDeath; else test=prepareInterruptedCandidateForProcessDeath; fi; printf '%s\\n' 'INSTRUMENTATION_STATUS: class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest' \"INSTRUMENTATION_STATUS: test=$test\" 'INSTRUMENTATION_STATUS_CODE: 1' 'INSTRUMENTATION_STATUS: class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest' \"INSTRUMENTATION_STATUS: test=$test\" 'INSTRUMENTATION_STATUS_CODE: 0' 'INSTRUMENTATION_CODE: -1'; exit 0; fi\n"
                 "if [[ \" $* \" == *\" devices -l \"* ]]; then printf 'List of devices attached\\nemulator-5554 device product:sdk\\n'; exit 0; fi\n"
                 "if [[ \" $* \" == *\" shell dumpsys \"* ]]; then echo 'mCurrentFocus=Window{synthetic}'; exit 0; fi\n"
                 "if [[ \" $* \" == *\" shell \"* ]]; then echo 'synthetic emulator shell diagnostic'; exit 0; fi\n"
@@ -209,7 +193,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                                 "ANDROID_ACCEPTANCE_TEST_APK": str(fake_test_apk),
                             }
                         )
-                        standard_selectors = [selector for selector in SELECTORS if selector not in PROCESS_DEATH_SELECTORS]
+                        standard_selectors = list(SELECTORS)
                         phase_selectors = standard_selectors if profile == "full" else list(selected)
                         expected_arguments = [
                             "--no-daemon",
@@ -230,8 +214,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
                         if profile == "full" and gradle_status == 0:
-                            self.assertIn("host force-stopped the target app", completed.stdout)
-                            self.assertIn("Merged 27 exact Android testcase result(s)", completed.stdout)
+                            self.assertIn("Merged 21 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
                             self.assertIn("NON-GATING", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)

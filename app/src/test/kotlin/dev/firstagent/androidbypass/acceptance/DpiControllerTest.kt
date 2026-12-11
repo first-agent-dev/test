@@ -1,6 +1,5 @@
 package dev.firstagent.androidbypass.acceptance
 
-import io.github.firstagentdev.byezapret.CandidateUiPhase
 import io.github.firstagentdev.byezapret.DpiController
 import io.github.firstagentdev.byezapret.DpiUiState
 import io.github.firstagentdev.byezapret.ProxyUiPhase
@@ -23,7 +22,7 @@ class DpiControllerTest {
         controller.detachListener(firstListener)
 
         // State changes while Activity is recreated / detached
-        controller.onCandidatePhaseChanged(CandidateUiPhase.TESTING, "Тест кандидата активен")
+        controller.onPresetLoaded("Сохранённая пресет-строка", listOf("-s 2"), validated = true)
 
         val recreatedViewStates = mutableListOf<DpiUiState>()
         controller.attachListener { recreatedViewStates += it }
@@ -31,9 +30,7 @@ class DpiControllerTest {
         assertEquals(1, recreatedViewStates.size)
         assertEquals(ProxyUiPhase.RUNNING, recreatedViewStates.last().proxyPhase)
         assertEquals(VpnUiPhase.RUNNING, recreatedViewStates.last().vpnPhase)
-        assertEquals(CandidateUiPhase.TESTING, recreatedViewStates.last().candidatePhase)
-        assertTrue(recreatedViewStates.last().canReportCandidate)
-        assertFalse(recreatedViewStates.last().canStartCandidate)
+        assertEquals("Сохранённая пресет-строка", recreatedViewStates.last().activeStrategyLabel)
     }
 
     @Test
@@ -69,21 +66,4 @@ class DpiControllerTest {
         assertEquals(ProxyUiPhase.STOPPED, controller.state.proxyPhase)
     }
 
-    @Test
-    fun candidateStateMachineBlocksOverlappingStartsAndTracksRecovery() {
-        val controller = DpiController()
-        // Cannot start candidate while proxy state is UNKNOWN
-        assertFalse(controller.beginCandidateTest())
-
-        controller.onProxyStatusUpdate(ProxyUiPhase.RUNNING)
-        assertTrue(controller.beginCandidateTest("Остановка базового Proxy"))
-        assertEquals(CandidateUiPhase.PREPARING_STOP, controller.state.candidatePhase)
-        assertFalse("Overlapping candidate start must be rejected", controller.beginCandidateTest())
-
-        controller.onCandidatePhaseChanged(CandidateUiPhase.RECOVERY_FAILED, "Ошибка восстановления")
-        assertFalse("Cannot start next candidate while recovery failed", controller.beginCandidateTest())
-
-        controller.onCandidatePhaseChanged(CandidateUiPhase.IDLE, "Восстановлено")
-        assertTrue("Can start candidate once IDLE", controller.beginCandidateTest())
-    }
 }

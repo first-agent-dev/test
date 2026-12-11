@@ -31,12 +31,6 @@ FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke"),
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "composeDomainsAndRejectUnsupportedEntries"),
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback"),
-    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "restorePriorStateOnEveryTerminalPath"),
-    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "prepareInterruptedCandidateForProcessDeath"),
-    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "restoreInterruptedCandidateAfterProcessDeath"),
-    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "blockNextCandidateUntilRecoveryCompletes"),
-    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "endActiveCandidateImmediatelyOnTerminalEngineCallback"),
-    ("dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest", "corruptRecoveryJournalHoldsErrorWithoutMutatingState"),
 }
 DIAGNOSTIC_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
@@ -47,7 +41,7 @@ DIAGNOSTIC_EXPECTED = {
 
 def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
     if profile == "full":
-        return FULL_EXPECTED, "FULL acceptance gate: all 27 required selectors, including host-orchestrated process recovery."
+        return FULL_EXPECTED, "FULL acceptance gate: all 21 required selectors."
     if profile == "q29-diagnostic":
         return DIAGNOSTIC_EXPECTED, (
             "NON-GATING Q29 focused diagnostic: exactly 3 selectors; not Android acceptance, "

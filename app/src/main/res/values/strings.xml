@@ -4,18 +4,9 @@
     <string name="dpi_proxy_title">DPI-прокси</string>
     <string name="vpn_contour_title">ByeDPI через HEV в Android VPN slot</string>
     <string name="bye_dpi_settings">Настройки ByeDPI</string>
-    <string name="bye_dpi_settings_title">Настройки и проверка кандидата ByeDPI</string>
+    <string name="bye_dpi_settings_title">Настройки ByeDPI</string>
     <string name="open_bye_dpi_settings">Открыть настройки ByeDPI</string>
     <string name="back_to_home">Назад</string>
-    <string name="test_candidate">Проверить кандидата</string>
-    <string name="candidate_idle">Кандидат не запущен</string>
-    <string name="candidate_disclaimer">Отчёт — только сообщение пользователя; приложение не проверяет сетевое подключение.</string>
-    <string name="candidate_target_label">Целевой срок проверки кандидата, секунд (настраиваемая цель)</string>
-    <string name="recovery_target_label">Целевой срок восстановления, секунд (настраиваемая цель)</string>
-    <string name="report_candidate_success">Я проверил: сработало</string>
-    <string name="report_candidate_no_success">Не помогло</string>
-    <string name="cancel_candidate">Отменить тест кандидата</string>
-    <string name="retry_recovery">Повторить восстановление</string>
     <string name="start_proxy">Запустить прокси</string>
     <string name="stop_proxy">Остановить прокси</string>
     <string name="start_vpn">Запустить VPN</string>
@@ -50,7 +41,6 @@
     <string name="active_strategy_default">Активная стратегия: neutral-default</string>
     <string name="strategy_preview_empty">Предпросмотр не выбранной стратегии</string>
     <string name="strategy_rejected">Стратегия отклонена: %1$s</string>
-    <string name="capability_check_pending">Требуемые возможности устройства ещё не проверены.</string>
     <string name="capability_degraded_warning">TCP_MD5_SIGNATURE: если ядро устройства не поддерживает, fake-пакеты будут пропускаться (ошибка в логе движка), остальные операции применяются.</string>
     <string name="native_validation_pending">Предпросмотр не активирован: ожидается безопасная проверка ByeDPI.</string>
     <string name="native_validation_accepted">Конфигурация принята нативным парсером ByeDPI; listener не запускался.</string>

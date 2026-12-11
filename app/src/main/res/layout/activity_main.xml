@@ -164,30 +164,6 @@
                 android:text="@string/bye_dpi_settings_title"
                 android:textSize="20sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/candidate_target_label" />
-
-            <EditText
-                android:id="@+id/candidate_window_seconds"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:text="20" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/recovery_target_label" />
-
-            <EditText
-                android:id="@+id/recovery_target_seconds"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:text="20" />
-
             <EditText
                 android:id="@+id/strategy_json_input"
                 android:layout_width="match_parent"
@@ -205,62 +181,6 @@
                 android:hint="@string/hostlist_hint"
                 android:inputType="textMultiLine|textNoSuggestions"
                 android:minLines="2" />
-
-            <Button
-                android:id="@+id/test_candidate_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/test_candidate"
-                android:text="@string/test_candidate" />
-
-            <TextView
-                android:id="@+id/candidate_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite"
-                android:text="@string/candidate_idle" />
-
-            <TextView
-                android:id="@+id/candidate_report"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/candidate_disclaimer" />
-
-            <Button
-                android:id="@+id/report_candidate_success_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/report_candidate_success"
-                android:text="@string/report_candidate_success"
-                android:visibility="gone" />
-
-            <Button
-                android:id="@+id/report_candidate_no_success_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/report_candidate_no_success"
-                android:text="@string/report_candidate_no_success"
-                android:visibility="gone" />
-
-            <Button
-                android:id="@+id/cancel_candidate_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/cancel_candidate"
-                android:text="@string/cancel_candidate"
-                android:visibility="gone" />
-
-            <Button
-                android:id="@+id/retry_recovery_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/retry_recovery"
-                android:text="@string/retry_recovery"
-                android:visibility="gone" />
 
 
             <Button

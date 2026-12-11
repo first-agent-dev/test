@@ -78,13 +78,6 @@ class MainActivity : Activity() {
     private var engineStatusKnown = false
     private var engineExitWaitGeneration = 0
     private var vpnStatusQueryId = 0L
-    private var candidatePhase = CandidatePhase.IDLE
-    private var candidateArguments: List<String> = emptyList()
-    private var recoveryArguments: List<String> = emptyList()
-    private var recoveryWasRunning = false
-    private var candidateReport = ""
-    private var candidateTimer: Runnable? = null
-    private var recoveryTargetTimer: Runnable? = null
 
     private val vpnCallback = VpnActivityReceiver(this, mainHandler)
     private val engineCallback = EngineActivityReceiver(this, mainHandler)
@@ -224,8 +217,6 @@ class MainActivity : Activity() {
         ) {
             clearProxyStopCascade()
         }
-        if (queryId == null) handleCandidateEngineResult(resultCode)
-        refreshCandidateActionEnabled()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -255,19 +246,8 @@ class MainActivity : Activity() {
         })
         findViewById<EditText>(R.id.strategy_json_input).addTextChangedListener(previewInvalidatingWatcher)
         findViewById<EditText>(R.id.hostlist_input).addTextChangedListener(previewInvalidatingWatcher)
-        findViewById<Button>(R.id.test_candidate_button).setOnClickListener { beginCandidateTest() }
-        findViewById<Button>(R.id.report_candidate_success_button).setOnClickListener {
-            reportCandidate("Пользователь сообщил: настройка сработала")
-        }
-        findViewById<Button>(R.id.report_candidate_no_success_button).setOnClickListener {
-            reportCandidate("Пользователь сообщил: результата нет")
-        }
-        findViewById<Button>(R.id.cancel_candidate_button).setOnClickListener { cancelCandidateTest() }
-        findViewById<Button>(R.id.retry_recovery_button).setOnClickListener { retryRecovery() }
         domainSetStore = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
         loadLastGoodConfiguration()
-        loadTimingSettings()
-        refreshCandidateActionEnabled()
         controller.attachListener(controllerListener)
         tgController.attachListener(tgControllerListener)
         val initialTgConfig = loadOrCreateTgConfig()
@@ -279,7 +259,6 @@ class MainActivity : Activity() {
             controller.onVpnStatusUpdate(VpnUiPhase.RUNNING)
             findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_running)
         }
-        recoverInterruptedCandidateIfNeeded()
     }
 
     private fun renderControllerState(state: DpiUiState) {
@@ -413,7 +392,6 @@ class MainActivity : Activity() {
     }
 
     private fun showHome() {
-        if (candidatePhase != CandidatePhase.IDLE) return
         findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
         findViewById<View>(R.id.domain_set_panel).visibility = View.GONE
         findViewById<View>(R.id.home_panel).visibility = View.VISIBLE
@@ -665,132 +643,6 @@ class MainActivity : Activity() {
         activePreset = null
     }
 
-    private fun loadTimingSettings() {
-        val preferences = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
-        findViewById<EditText>(R.id.candidate_window_seconds).setText(
-            (preferences.getLong(KEY_CANDIDATE_TARGET_MS, DEFAULT_CANDIDATE_TARGET_MS) / 1_000L).toString(),
-        )
-        findViewById<EditText>(R.id.recovery_target_seconds).setText(
-            (preferences.getLong(KEY_RECOVERY_TARGET_MS, DEFAULT_RECOVERY_TARGET_MS) / 1_000L).toString(),
-        )
-    }
-
-    private fun beginCandidateTest() {
-        if (candidatePhase != CandidatePhase.IDLE || validationPending || presetValidationPending || engineStopRequested) return
-        if (!engineStatusKnown) {
-            showCandidateStatus("Нельзя начать тест: ожидается достоверное состояние Proxy")
-            return
-        }
-        val configuration = when (val parsed = ByedpiCliImporter.parse(
-            findViewById<EditText>(R.id.strategy_json_input).text.toString(),
-        )) {
-            is ImportResult.Accepted -> parsed.preset
-            is ImportResult.Rejected -> {
-                showCandidateStatus("Кандидат не запущен: ${parsed.message}")
-                return
-            }
-        }
-        val hostlist = when (val parsed = ByedpiHostlist.parse(
-            findViewById<EditText>(R.id.hostlist_input).text.toString(),
-        )) {
-            is HostlistResult.Accepted -> parsed.hostlist
-            is HostlistResult.Rejected -> {
-                showCandidateStatus("Кандидат не запущен: hostlist отклонён: ${parsed.reason}")
-                return
-            }
-        }
-        if (configuration.requiredCapabilities.isNotEmpty()) {
-            showCandidateStatus("Кандидат не запущен: возможности устройства не проверены")
-            return
-        }
-        val arguments = try {
-            ByedpiConfiguration(configuration, hostlist).toNativeArgv() + ByedpiEngineClient.neutralDefaultArguments()
-        } catch (failure: IllegalArgumentException) {
-            showCandidateStatus("Кандидат не запущен: ${failure.message ?: "неверная стратегия"}")
-            return
-        }
-        candidatePhase = CandidatePhase.VALIDATING
-        showCandidateReport("")
-        setCandidateControlsLocked(true)
-        showCandidateStatus("Проверка кандидата: безопасная проверка стратегии")
-        val generation = ++candidateGeneration
-        validationExecutor.execute {
-            val result = ByedpiValidatorClient.validateArguments(applicationContext, arguments, timeoutMs = 8_000)
-            mainHandler.post {
-                if (generation != candidateGeneration || isFinishing || isDestroyed) return@post
-                when (result) {
-                    is ByedpiValidatorClient.ValidationResult.Accepted -> prepareCandidate(arguments)
-                    is ByedpiValidatorClient.ValidationResult.Rejected -> candidateValidationFailed(result.reason)
-                    is ByedpiValidatorClient.ValidationResult.Failed -> candidateValidationFailed(result.reason)
-                }
-            }
-        }
-    }
-
-    private var candidateGeneration = 0
-
-    private fun candidateValidationFailed(reason: String) {
-        candidatePhase = CandidatePhase.IDLE
-        setCandidateControlsLocked(false)
-        showCandidateStatus("Кандидат не запущен: $reason")
-    }
-
-    private fun prepareCandidate(arguments: List<String>) {
-        candidateArguments = arguments
-        recoveryWasRunning = engineStartRequested
-        if (recoveryWasRunning && runtimeArguments.isEmpty()) {
-            candidatePhase = CandidatePhase.IDLE
-            setCandidateControlsLocked(false)
-            showCandidateStatus("Кандидат не запущен: невозможно подтвердить аргументы текущего Proxy")
-            return
-        }
-        recoveryArguments = if (recoveryWasRunning) runtimeArguments.toList() else activeArguments.toList()
-        candidateWindowMillis()
-        recoveryTargetMillis()
-        candidateReport = ""
-        if (!persistCandidateJournal("candidate_active")) {
-            candidatePhase = CandidatePhase.IDLE
-            setCandidateControlsLocked(false)
-            showCandidateStatus("Кандидат не запущен: не удалось безопасно сохранить состояние для восстановления")
-            return
-        }
-        candidatePhase = CandidatePhase.STOPPING_BASELINE
-        setCandidateControlsLocked(true)
-        showCandidateStatus("Подготовка временного кандидата")
-        if (recoveryWasRunning) {
-            engineStatusQueryId++
-            engineStopRequested = true
-            runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-                .onFailure { failCandidateStart(it.message ?: "Не удалось остановить текущую конфигурацию") }
-        } else {
-            startCandidateEngine()
-        }
-    }
-
-    private fun startCandidateEngine() {
-        waitForEngineProcessExit(
-            onExited = {
-                candidatePhase = CandidatePhase.STARTING
-                if (isTestFault(FAULT_CANDIDATE_START)) {
-                    failCandidateStart("отказ тестового запуска")
-                    return@waitForEngineProcessExit
-                }
-                showCandidateStatus("Запуск временного кандидата")
-                if (!persistRuntimeArguments(candidateArguments)) {
-                    failCandidateStart("не удалось сохранить аргументы временного запуска")
-                    return@waitForEngineProcessExit
-                }
-                engineStatusQueryId++
-                runCatching { ByedpiEngineClient.start(this, candidateArguments, engineCallback) }
-                    .onFailure {
-                        clearRuntimeArguments()
-                        failCandidateStart(it.message ?: "Не удалось запустить кандидата")
-                    }
-            },
-            onTimeout = { failCandidateStart("изолированный процесс ByeDPI не завершился после Stop") },
-        )
-    }
-
     private fun waitForEngineProcessExit(onExited: () -> Unit, onTimeout: () -> Unit) {
         val generation = ++engineExitWaitGeneration
         var attempts = 0
@@ -814,267 +666,6 @@ class MainActivity : Activity() {
     private fun isEngineProcessRunning(): Boolean {
         val manager = getSystemService(ActivityManager::class.java)
         return manager.runningAppProcesses?.any { it.processName == "$packageName:engine" } == true
-    }
-
-    private fun handleCandidateEngineResult(resultCode: Int) {
-        when (candidateEngineResultAction(candidatePhase, resultCode)) {
-            CandidateResultAction.START_CANDIDATE_ENGINE -> startCandidateEngine()
-            CandidateResultAction.CANDIDATE_READY -> candidateStarted()
-            CandidateResultAction.FAIL_CANDIDATE_START -> failCandidateStart("Ошибка запуска ByeDPI")
-            CandidateResultAction.ENTER_RECOVERY_ON_TERMINAL -> {
-                // F-01: the engine reached a terminal state while the candidate
-                // window is open. Leave ACTIVE immediately, keep the truthful
-                // outcome in the report, hide the candidate actions, and enter the
-                // existing recovery without issuing another Stop — the engine is
-                // already gone.
-                candidateReport = if (resultCode == ByedpiEngineService.RESULT_STOPPED) {
-                    "Проверка прервана: движок остановился"
-                } else {
-                    "Проверка прервана: движок завершился с ошибкой"
-                }
-                beginRecovery(candidateAlreadyStopped = true)
-            }
-            CandidateResultAction.CONTINUE_RECOVERY -> continueRecovery()
-            CandidateResultAction.FINISH_RECOVERY -> finishRecovery()
-            CandidateResultAction.FAIL_RECOVERY -> recoveryFailed()
-            CandidateResultAction.IGNORE -> Unit
-        }
-    }
-
-    private fun candidateStarted() {
-        candidatePhase = CandidatePhase.ACTIVE
-        showCandidateStatus("Временно запущен кандидат")
-        showCandidateReport("")
-        findViewById<Button>(R.id.report_candidate_success_button).visibility = View.VISIBLE
-        findViewById<Button>(R.id.report_candidate_no_success_button).visibility = View.VISIBLE
-        findViewById<Button>(R.id.cancel_candidate_button).visibility = View.VISIBLE
-        setCandidateControlsLocked(true)
-        val window = candidateWindowMillis()
-        candidateTimer = Runnable {
-            if (candidatePhase == CandidatePhase.ACTIVE) {
-                candidateReport = "Время проверки истекло"
-                beginRecovery()
-            }
-        }.also { mainHandler.postDelayed(it, window) }
-    }
-
-    private fun reportCandidate(report: String) {
-        if (candidatePhase != CandidatePhase.ACTIVE) return
-        candidateReport = report
-        beginRecovery()
-    }
-
-    private fun cancelCandidateTest() {
-        if (candidatePhase != CandidatePhase.ACTIVE) return
-        candidateReport = "Проверка отменена"
-        beginRecovery()
-    }
-
-    private fun failCandidateStart(reason: String) {
-        candidateReport = "Кандидат не запущен: $reason"
-        beginRecovery(candidateAlreadyStopped = true)
-    }
-
-    private fun beginRecovery(candidateAlreadyStopped: Boolean = false) {
-        candidateTimer?.let(mainHandler::removeCallbacks)
-        candidateTimer = null
-        candidatePhase = CandidatePhase.RECOVERING
-        persistCandidateJournal("recovering")
-        findViewById<Button>(R.id.report_candidate_success_button).visibility = View.GONE
-        findViewById<Button>(R.id.report_candidate_no_success_button).visibility = View.GONE
-        findViewById<Button>(R.id.cancel_candidate_button).visibility = View.GONE
-        setCandidateControlsLocked(true)
-        showCandidateReport(candidateReport)
-        showCandidateStatus("Восстановление предыдущей конфигурации")
-        scheduleRecoveryTargetWarning()
-        if (candidateAlreadyStopped) continueRecovery() else {
-            engineStatusQueryId++
-            engineStopRequested = true
-            runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-                .onFailure { recoveryFailed() }
-        }
-    }
-
-    private fun scheduleRecoveryTargetWarning() {
-        recoveryTargetTimer?.let(mainHandler::removeCallbacks)
-        val targetMillis = recoveryTargetMillis()
-        recoveryTargetTimer = Runnable {
-            if (candidatePhase == CandidatePhase.RECOVERING || candidatePhase == CandidatePhase.RESTORING ||
-                candidatePhase == CandidatePhase.RECOVERY_HELD
-            ) {
-                val status = findViewById<TextView>(R.id.candidate_status).text
-                showCandidateStatus(
-                    "$status\nВосстановление ещё выполняется; целевой срок ${targetMillis / 1_000} с — не гарантия",
-                )
-            }
-        }.also { mainHandler.postDelayed(it, targetMillis) }
-    }
-
-    private fun continueRecovery() {
-        engineStopRequested = false
-        waitForEngineProcessExit(
-            onExited = {
-                if (isTestFault(FAULT_HOLD_RECOVERY)) {
-                    candidatePhase = CandidatePhase.RECOVERY_HELD
-                    showCandidateStatus("Восстановление предыдущей конфигурации")
-                    findViewById<Button>(R.id.retry_recovery_button).visibility = View.VISIBLE
-                } else {
-                    restorePriorRuntimeAfterEngineExit()
-                }
-            },
-            onTimeout = { recoveryFailed() },
-        )
-    }
-
-    private fun restorePriorRuntime() {
-        waitForEngineProcessExit(
-            onExited = ::restorePriorRuntimeAfterEngineExit,
-            onTimeout = { recoveryFailed() },
-        )
-    }
-
-    private fun restorePriorRuntimeAfterEngineExit() {
-        if (!recoveryWasRunning) {
-            finishRecovery()
-            return
-        }
-        if (isTestFault(FAULT_RECOVERY_START)) {
-            recoveryFailed()
-            return
-        }
-        candidatePhase = CandidatePhase.RESTORING
-        persistCandidateJournal("recovering")
-        showCandidateStatus("Восстановление предыдущей конфигурации")
-        if (!persistRuntimeArguments(recoveryArguments)) {
-            recoveryFailed()
-            return
-        }
-        engineStatusQueryId++
-        runCatching { ByedpiEngineClient.start(this, recoveryArguments, engineCallback) }
-            .onFailure {
-                clearRuntimeArguments()
-                recoveryFailed()
-            }
-    }
-
-    private fun recoveryFailed() {
-        recoveryTargetTimer?.let(mainHandler::removeCallbacks)
-        recoveryTargetTimer = null
-        candidatePhase = CandidatePhase.RECOVERY_FAILED
-        showCandidateStatus("Не удалось восстановить предыдущую конфигурацию")
-        findViewById<Button>(R.id.retry_recovery_button).visibility = View.VISIBLE
-        setCandidateControlsLocked(true)
-    }
-
-    private fun retryRecovery() {
-        if (candidatePhase == CandidatePhase.JOURNAL_CORRUPT) {
-            findViewById<Button>(R.id.retry_recovery_button).visibility = View.GONE
-            recoverInterruptedCandidateIfNeeded()
-            return
-        }
-        if (candidatePhase == CandidatePhase.JOURNAL_CLEAR_FAILED) {
-            findViewById<Button>(R.id.retry_recovery_button).visibility = View.GONE
-            finishRecovery()
-            return
-        }
-        if (candidatePhase != CandidatePhase.RECOVERY_FAILED && candidatePhase != CandidatePhase.RECOVERY_HELD) return
-        findViewById<Button>(R.id.retry_recovery_button).visibility = View.GONE
-        val recoveryWasHeld = candidatePhase == CandidatePhase.RECOVERY_HELD
-        candidatePhase = CandidatePhase.RECOVERING
-        scheduleRecoveryTargetWarning()
-        if (recoveryWasHeld) {
-            restorePriorRuntime()
-            return
-        }
-        persistCandidateJournal("recovering")
-        showCandidateStatus("Повторная остановка незавершённого процесса перед восстановлением")
-        engineStatusQueryId++
-        runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-            .onFailure { recoveryFailed() }
-    }
-
-    private fun finishRecovery() {
-        candidateTimer?.let(mainHandler::removeCallbacks)
-        candidateTimer = null
-        recoveryTargetTimer?.let(mainHandler::removeCallbacks)
-        recoveryTargetTimer = null
-        // Persist the runtime marker for the state just recovered before retiring
-        // the journal. If the prior engine was stopped, remove stale candidate argv.
-        val restoredArguments = if (recoveryWasRunning) recoveryArguments else emptyList()
-        if (!persistRuntimeArguments(restoredArguments)) {
-            recoveryFailed()
-            return
-        }
-        if (!clearCandidateJournal()) {
-            candidatePhase = CandidatePhase.JOURNAL_CLEAR_FAILED
-            showCandidateStatus("Предыдущая конфигурация восстановлена, но не удалось очистить журнал")
-            findViewById<Button>(R.id.retry_recovery_button).visibility = View.VISIBLE
-            setCandidateControlsLocked(true)
-            return
-        }
-        candidatePhase = CandidatePhase.IDLE
-        engineStopRequested = false
-        showCandidateStatus("Предыдущая конфигурация восстановлена")
-        showCandidateReport(candidateReport)
-        findViewById<Button>(R.id.retry_recovery_button).visibility = View.GONE
-        setCandidateControlsLocked(false)
-    }
-
-    private fun recoverInterruptedCandidateIfNeeded() {
-        val preferences = getSharedPreferences(CANDIDATE_PREFS, MODE_PRIVATE)
-        when (val journal = readCandidateJournal(preferences.all)) {
-            CandidateJournalRead.Absent -> return
-            CandidateJournalRead.Corrupt -> {
-                holdCorruptCandidateJournal()
-                return
-            }
-            is CandidateJournalRead.Valid -> {
-                recoveryArguments = journal.recoveryArguments
-                recoveryWasRunning = journal.recoveryWasRunning
-                candidateReport = "Кандидат восстановлен после перезапуска"
-                candidatePhase = CandidatePhase.RECOVERING
-                showSettings()
-                setCandidateControlsLocked(true)
-                showCandidateReport(candidateReport)
-                showCandidateStatus("Восстановление предыдущей конфигурации")
-                scheduleRecoveryTargetWarning()
-                engineStatusQueryId++
-                runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-                    .onFailure { recoveryFailed() }
-            }
-        }
-    }
-
-    /**
-     * F-02: a damaged journal must fail closed. Do not read it as "the baseline
-     * was not running", do not clear runtime markers or last-good, and do not
-     * claim a completed restore — surface a held, actionable error instead and
-     * keep the visible Proxy state truthful with a one-shot status query.
-     */
-    private fun holdCorruptCandidateJournal() {
-        candidatePhase = CandidatePhase.JOURNAL_CORRUPT
-        candidateReport = ""
-        showSettings()
-        setCandidateControlsLocked(true)
-        showCandidateReport(candidateReport)
-        showCandidateStatus("Журнал восстановления повреждён: предыдущую конфигурацию восстановить нельзя")
-        findViewById<Button>(R.id.retry_recovery_button).visibility = View.VISIBLE
-        engineStatusQueryId++
-        runCatching { ByedpiEngineClient.queryStatus(this, engineCallback, engineStatusQueryId) }
-    }
-
-    private fun persistCandidateJournal(phase: String): Boolean =
-        getSharedPreferences(CANDIDATE_PREFS, MODE_PRIVATE).edit()
-            .putBoolean(KEY_JOURNAL_ACTIVE, true)
-            .putString(KEY_JOURNAL_PHASE, phase)
-            .putString(KEY_RECOVERY_ARGUMENTS_JSON, encodeArguments(recoveryArguments))
-            .putBoolean(KEY_RECOVERY_WAS_RUNNING, recoveryWasRunning)
-            .putString(KEY_CANDIDATE_ARGUMENTS_JSON, encodeArguments(candidateArguments))
-            .commit()
-
-    private fun clearCandidateJournal(): Boolean {
-        if (isTestFault(FAULT_JOURNAL_CLEAR)) return false
-        return getSharedPreferences(CANDIDATE_PREFS, MODE_PRIVATE).edit().clear().commit()
     }
 
     private fun persistRuntimeArguments(arguments: List<String>): Boolean {
@@ -1112,60 +703,6 @@ class MainActivity : Activity() {
         return runCatching {
             JSONArray(encoded).let { values -> List(values.length()) { index -> values.getString(index) } }
         }.getOrDefault(emptyList())
-    }
-
-    private fun refreshCandidateActionEnabled() {
-        findViewById<Button>(R.id.test_candidate_button).isEnabled =
-            candidatePhase == CandidatePhase.IDLE && engineStatusKnown && !engineStopRequested &&
-                !validationPending && !presetValidationPending && !isProxyStopCascadePending()
-    }
-
-    private fun setCandidateControlsLocked(locked: Boolean) {
-        refreshCandidateActionEnabled()
-        findViewById<EditText>(R.id.strategy_json_input).isEnabled = !locked
-        findViewById<EditText>(R.id.hostlist_input).isEnabled = !locked
-        findViewById<EditText>(R.id.candidate_window_seconds).isEnabled = !locked
-        findViewById<EditText>(R.id.recovery_target_seconds).isEnabled = !locked
-        findViewById<Button>(R.id.import_strategy_button).isEnabled = !locked
-        findViewById<Button>(R.id.back_from_settings_button).isEnabled = !locked
-        findViewById<Button>(R.id.domain_set_open_button).isEnabled = !locked
-        findViewById<Button>(R.id.domain_set_save_button).isEnabled = !locked
-        findViewById<Button>(R.id.back_from_domain_set_button).isEnabled = !locked
-        findViewById<EditText>(R.id.domain_set_custom_input).isEnabled = !locked
-    }
-
-    private fun showCandidateStatus(text: String) {
-        findViewById<TextView>(R.id.candidate_status).text = text
-    }
-
-    private fun showCandidateReport(text: String) {
-        findViewById<TextView>(R.id.candidate_report).text = text
-    }
-
-    private fun candidateWindowMillis(): Long {
-        val testWindow = if (BuildConfig.DEBUG) {
-            getSharedPreferences(TEST_SEAM_PREFS, MODE_PRIVATE).takeIf { it.contains(KEY_CANDIDATE_WINDOW_MS) }
-                ?.getLong(KEY_CANDIDATE_WINDOW_MS, 20_000L)
-        } else null
-        val input = findViewById<EditText>(R.id.candidate_window_seconds)
-        val configuredSeconds = input.text.toString().toLongOrNull()?.coerceIn(1L, 300L) ?: 20L
-        input.setText(configuredSeconds.toString())
-        val configured = configuredSeconds * 1_000L
-        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-            .putLong(KEY_CANDIDATE_TARGET_MS, configured)
-            .commit()
-        return testWindow?.coerceIn(100L, 300_000L) ?: configured
-    }
-
-    private fun recoveryTargetMillis(): Long {
-        val input = findViewById<EditText>(R.id.recovery_target_seconds)
-        val seconds = input.text.toString().toLongOrNull()?.coerceIn(1L, 300L) ?: 20L
-        input.setText(seconds.toString())
-        val millis = seconds * 1_000L
-        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-            .putLong(KEY_RECOVERY_TARGET_MS, millis)
-            .commit()
-        return millis
     }
 
     private fun isTestFault(fault: String): Boolean = BuildConfig.DEBUG &&
@@ -1274,7 +811,6 @@ class MainActivity : Activity() {
         engineStatusQueryId++
         validationPending = true
         engineStopRequested = false
-        refreshCandidateActionEnabled()
         val requestGeneration = ++startGeneration
         val arguments = activeArguments.toList()
         findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_starting)
@@ -1323,7 +859,6 @@ class MainActivity : Activity() {
                     ByedpiEngineClient.start(this, arguments, engineCallback)
                     engineStartRequested = true
                     engineStatusKnown = true
-                    refreshCandidateActionEnabled()
                 } catch (failure: RuntimeException) {
                     engineStartRequested = false
                     clearRuntimeArguments()
@@ -1364,7 +899,6 @@ class MainActivity : Activity() {
         // A repeated explicit Stop is also the recovery action if the prior service
         // command or its callback was lost; service-side STOPPING deduplicates nativeStop.
         engineStopRequested = false
-        refreshCandidateActionEnabled()
         findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
         // Always re-query service-owned state: Activity-local flags and the static
         // isActive hint do not survive process recreation reliably. Persisting the
@@ -1428,12 +962,10 @@ class MainActivity : Activity() {
         if (engineStopRequested) return
         engineStopRequested = true
         engineStatusQueryId++
-        refreshCandidateActionEnabled()
         findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
         runCatching { ByedpiEngineClient.stop(this, engineCallback) }
             .onFailure { failure ->
                 engineStopRequested = false
-                refreshCandidateActionEnabled()
                 findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
                 findViewById<TextView>(R.id.validation_error).text =
                     failure.message ?: "Не удалось запросить остановку Proxy; повторите действие"
@@ -1537,14 +1069,12 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!validationPending && !presetValidationPending && candidatePhase == CandidatePhase.IDLE) {
+        if (!validationPending && !presetValidationPending) {
             engineStatusKnown = false
-            refreshCandidateActionEnabled()
             val queryId = ++engineStatusQueryId
             runCatching { ByedpiEngineClient.queryStatus(this, engineCallback, queryId) }
                 .onFailure {
                     findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                    refreshCandidateActionEnabled()
                 }
         }
         if (!vpnConsentPending) {
@@ -1570,12 +1100,7 @@ class MainActivity : Activity() {
         }
         startGeneration++
         presetValidationGeneration++
-        candidateGeneration++
         engineExitWaitGeneration++
-        candidateTimer?.let(mainHandler::removeCallbacks)
-        candidateTimer = null
-        recoveryTargetTimer?.let(mainHandler::removeCallbacks)
-        recoveryTargetTimer = null
         presetValidationPending = false
         // Activity lifetime is not engine lifetime. Explicit Stop and service task
         // removal own shutdown; rotations, process recreation and system callbacks do not.
@@ -1612,20 +1137,11 @@ class MainActivity : Activity() {
         const val KEY_PROXY_STOP_ENGINE_PHASE = "proxy_stop_cascade_engine_phase"
         const val KEY_VPN_START_BLOCKED_BY_STOP = "vpn_start_blocked_by_stop"
         const val KEY_LAST_GOOD_LABEL = "last_good_label"
-        const val KEY_CANDIDATE_TARGET_MS = "candidate_target_ms"
-        const val KEY_RECOVERY_TARGET_MS = "recovery_target_ms"
-        const val DEFAULT_CANDIDATE_TARGET_MS = 20_000L
-        const val DEFAULT_RECOVERY_TARGET_MS = 20_000L
-        const val CANDIDATE_PREFS = "byedpi.candidate.journal"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
-        const val KEY_CANDIDATE_WINDOW_MS = "candidate_window_ms"
-        const val FAULT_CANDIDATE_START = "candidate-start"
-        const val FAULT_RECOVERY_START = "recovery-start"
-        const val FAULT_HOLD_RECOVERY = "hold-recovery"
         const val FAULT_LAST_GOOD_PERSIST = "last-good-persist"
-        const val FAULT_JOURNAL_CLEAR = "journal-clear"
         const val ENGINE_EXIT_POLL_INTERVAL_MS = 50L
         const val ENGINE_EXIT_WAIT_ATTEMPTS = 60
     }
 }
+
