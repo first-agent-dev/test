@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-11T18:21:17.272190+00:00",
+  "finished_at_utc": "2026-12-11T18:21:17.539807+00:00",
+  "source_commit": "affff297d11a",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-11T18:21:17.407067+00:00",
+    "source_commit": "affff297d11a1146f881e3f793c75942b3249379",
+    "source_branch": "arena/b475b162-test",
+    "source_tree_clean": false,
+    "tracked_diff_sha256": "26beaac905c9854fa4c566949ccd143ab08ba2721bc05e102f8048c9711613c8",
+    "untracked_inputs": [
+      {
+        "path": "app/src/main/kotlin/io/github/firstagentdev/byezapret/SessionStateStore.kt",
+        "kind": "file",
+        "size_bytes": 4203,
+        "sha256": "98efd3662e077fca2fb7ab1f400c29c5593f14cd7f6899e6d7db2b7e3094e1fa"
+      }
+    ],
+    "source_tree_fingerprint_sha256": "4c0667cac30c959fd6557807097134250e5223fad800a530bd58ae6f6ee95148"
+  },
+  "branch": "arena/b475b162-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 2,
+  "command": [
+    "bash",
+    "/home/user/test/.github/scripts/run_android_acceptance.sh"
+  ],
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/test-gate-console/20261211T182117272190Z-12018.log",
+      "size_bytes": 100,
+      "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+    }
+  ],
+  "omitted": []
+}
