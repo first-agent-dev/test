@@ -31,7 +31,7 @@
 2. **DomainSet / RuntimeScope:** какие hostname обрабатывает ByeDPI после того, как трафик уже попал в TUN. DomainSet не определяет TUN-маршрут. Если Chrome включён в VPN, его трафик остаётся в TUN и для hostname вне DomainSet; ByeDPI может не применять к этому hostname desync.
 3. **DPI-стратегия:** типизированная конфигурация ByeDPI. В V1 это профиль движка, а не отдельная стратегия для каждого приложения.
 
-Per-app routing перенесён в I06 (вне I05 с 2026-12-10, increment-05 v4) как основная пользовательская функция следующего этапа. Реализация и настройки остаются под вопросами Q51–Q53. Пакеты Telegram и ByeZap сейчас исключаются по умолчанию; политика жёсткого запрета или пользовательского override ещё открыта (Q52).
+Per-app routing перенесён в I06 (вне I05 с 2026-12-10, increment-05 v4) как основная пользовательская функция следующего этапа. Реализация и настройки остаются под вопросами Q51–Q53. Пакеты Telegram и ByeZap исключаются по умолчанию; политика закрыта: hard-exclude обоих в V1 (Q52 DECIDED 2026-12-10), пересмотр только после no-loop device-доказательства.
 
 ---
 
@@ -212,7 +212,7 @@ Candidate Pool не должен хранить одно вечное утвер
 |---|---|---|
 | **Q50 — допуск и автоматическое применение кандидата** | DECIDED phased (2026-12-01) | V1/I05: pool + ручная лестница + shadow-телеметрия; V2/I06: лаборатория/генератор/refresh. **Boundary:** код automatic admission/probe/switch — только после закрытия гейтов; максимум один recovery switch после подтверждённого degradation — узкое исключение из Q3, ещё не реализовано. Доказать lab/device path, current-session candidate superiority и rollback. |
 | **Q51 — per-app режим/default** | DEFERRED TO I06 | Предложить оба взаимно исключающих Android режима; сохранить full-TUN/exclusions как migration default; проверить целые app UID paths и DomainSet boundary. |
-| **Q52 — Telegram/ByeZap exceptions** | OPEN | Рекомендовано hard-exclude обоих в V1 до отдельного no-loop device test. |
+| **Q52 — Telegram/ByeZap exceptions** | DECIDED (2026-12-10) | Hard-exclude обоих пакетов в V1; override — только после отдельного no-loop device test. |
 | **Q53 — применение route edits** | OPEN | Рекомендована staged edit + явное Apply, с truthful pending/error и сохранением предыдущей route policy при неудаче re-establish. |
 | **Q54 — signal для production degradation** | DECIDED FOR V1 (2026-12-01) | Shadow-mode телеметрия в I05 (`CT-I05-3.1`) + 👍/👎-корреляция; автоматические пороги — после dedicated research note. Направление пользователя: адаптация опирается на реальные traffic observations/logs; кандидатная оценка — в лаборатории I06. |
 | **Q55 — стартовый генератор** | **DECIDED in principle** | Curated seeds + bounded typed mutations + малые source-supported compositions; точные operation compatibility rules — инженерное исследование, не задача для пользователя. |
