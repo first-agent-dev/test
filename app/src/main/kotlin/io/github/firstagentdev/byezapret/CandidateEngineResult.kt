@@ -57,7 +57,11 @@ internal fun candidateEngineResultAction(phase: CandidatePhase, resultCode: Int)
                 else -> CandidateResultAction.IGNORE
             }
         CandidatePhase.ACTIVE ->
-            CandidateResultAction.IGNORE
+            if (resultCode == ByedpiEngineService.RESULT_STOPPED || resultCode == ByedpiEngineService.RESULT_FAILED) {
+                CandidateResultAction.ENTER_RECOVERY_ON_TERMINAL
+            } else {
+                CandidateResultAction.IGNORE
+            }
         CandidatePhase.RECOVERING ->
             if (resultCode == ByedpiEngineService.RESULT_STOPPED || resultCode == ByedpiEngineService.RESULT_FAILED) {
                 // After process death, a new service instance can truthfully report the
