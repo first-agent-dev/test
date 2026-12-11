@@ -142,6 +142,9 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt'
           --tests 'dev.firstagent.androidbypass.acceptance.CandidateEngineResultTest.candidateEngineResultTableMatchesStateMachine'
           --tests 'dev.firstagent.androidbypass.acceptance.CandidateEngineResultTest.terminalCallbackAfterReadyEndsActiveWindow'
+          --tests 'dev.firstagent.androidbypass.acceptance.CandidateJournalTest.completeJournalReadsAsValidRestoreSnapshot'
+          --tests 'dev.firstagent.androidbypass.acceptance.CandidateJournalTest.damagedJournalIsCorruptNeverBaselineStoppedOrEmptyArgv'
+          --tests 'dev.firstagent.androidbypass.acceptance.CandidateJournalTest.recordedPhaseNeverTurnsRestoreIntoResume'
 
       - name: Compile instrumentation APKs
         env:

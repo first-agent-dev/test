@@ -747,6 +747,11 @@ class MainActivity : Activity() {
     }
 
     private fun retryRecovery() {
+        if (candidatePhase == CandidatePhase.JOURNAL_CORRUPT) {
+            findViewById<Button>(R.id.retry_recovery_button).visibility = View.GONE
+            recoverInterruptedCandidateIfNeeded()
+            return
+        }
         if (candidatePhase == CandidatePhase.JOURNAL_CLEAR_FAILED) {
             findViewById<Button>(R.id.retry_recovery_button).visibility = View.GONE
             finishRecovery()
@@ -797,19 +802,45 @@ class MainActivity : Activity() {
 
     private fun recoverInterruptedCandidateIfNeeded() {
         val preferences = getSharedPreferences(CANDIDATE_PREFS, MODE_PRIVATE)
-        if (!preferences.getBoolean(KEY_JOURNAL_ACTIVE, false)) return
-        recoveryArguments = decodeArguments(preferences.getString(KEY_RECOVERY_ARGUMENTS_JSON, null))
-        recoveryWasRunning = preferences.getBoolean(KEY_RECOVERY_WAS_RUNNING, false)
-        candidateReport = "Кандидат восстановлен после перезапуска"
-        candidatePhase = CandidatePhase.RECOVERING
+        when (val journal = readCandidateJournal(preferences.all)) {
+            CandidateJournalRead.Absent -> return
+            CandidateJournalRead.Corrupt -> {
+                holdCorruptCandidateJournal()
+                return
+            }
+            is CandidateJournalRead.Valid -> {
+                recoveryArguments = journal.recoveryArguments
+                recoveryWasRunning = journal.recoveryWasRunning
+                candidateReport = "Кандидат восстановлен после перезапуска"
+                candidatePhase = CandidatePhase.RECOVERING
+                showSettings()
+                setCandidateControlsLocked(true)
+                showCandidateReport(candidateReport)
+                showCandidateStatus("Восстановление предыдущей конфигурации")
+                scheduleRecoveryTargetWarning()
+                engineStatusQueryId++
+                runCatching { ByedpiEngineClient.stop(this, engineCallback) }
+                    .onFailure { recoveryFailed() }
+            }
+        }
+    }
+
+    /**
+     * F-02: a damaged journal must fail closed. Do not read it as "the baseline
+     * was not running", do not clear runtime markers or last-good, and do not
+     * claim a completed restore — surface a held, actionable error instead and
+     * keep the visible Proxy state truthful with a one-shot status query.
+     */
+    private fun holdCorruptCandidateJournal() {
+        candidatePhase = CandidatePhase.JOURNAL_CORRUPT
+        candidateReport = ""
         showSettings()
         setCandidateControlsLocked(true)
         showCandidateReport(candidateReport)
-        showCandidateStatus("Восстановление предыдущей конфигурации")
-        scheduleRecoveryTargetWarning()
+        showCandidateStatus("Журнал восстановления повреждён: предыдущую конфигурацию восстановить нельзя")
+        findViewById<Button>(R.id.retry_recovery_button).visibility = View.VISIBLE
         engineStatusQueryId++
-        runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-            .onFailure { recoveryFailed() }
+        runCatching { ByedpiEngineClient.queryStatus(this, engineCallback, engineStatusQueryId) }
     }
 
     private fun persistCandidateJournal(phase: String): Boolean =
@@ -1371,11 +1402,6 @@ class MainActivity : Activity() {
         const val DEFAULT_CANDIDATE_TARGET_MS = 20_000L
         const val DEFAULT_RECOVERY_TARGET_MS = 20_000L
         const val CANDIDATE_PREFS = "byedpi.candidate.journal"
-        const val KEY_JOURNAL_ACTIVE = "journal_active"
-        const val KEY_JOURNAL_PHASE = "journal_phase"
-        const val KEY_RECOVERY_ARGUMENTS_JSON = "recovery_arguments_json"
-        const val KEY_RECOVERY_WAS_RUNNING = "recovery_was_running"
-        const val KEY_CANDIDATE_ARGUMENTS_JSON = "candidate_arguments_json"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
         const val KEY_CANDIDATE_WINDOW_MS = "candidate_window_ms"

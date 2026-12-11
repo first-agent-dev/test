@@ -316,6 +316,60 @@ class DpiRecoveryAcceptanceTest {
         assertTrue("Terminal-callback cleanup must release the Proxy listener", awaitListenerClosed())
     }
 
+    /**
+     * F-02: a damaged recovery journal must fail closed — a held, actionable
+     * error after restart, with runtime markers, last-good and the running
+     * baseline untouched, and no claim that the baseline had stopped.
+     */
+    @Test
+    fun corruptRecoveryJournalHoldsErrorWithoutMutatingState() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        clearFaults(context)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val baseline = startBaselineProxy(scenario, context)
+            // Damaged snapshot: the journal claims a running baseline while the
+            // argv field is unparsable — the reader must not default to "stopped".
+            context.getSharedPreferences(CANDIDATE_PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(KEY_JOURNAL_ACTIVE, true)
+                .putString(KEY_JOURNAL_PHASE, "recovering")
+                .putString(KEY_RECOVERY_ARGUMENTS_JSON, "{corrupt")
+                .putBoolean(KEY_RECOVERY_WAS_RUNNING, true)
+                .putString(KEY_CANDIDATE_ARGUMENTS_JSON, "[]")
+                .commit()
+            scenario.recreate()
+            assertTrue(
+                "A corrupt journal must surface a held error after restart",
+                awaitText("Журнал восстановления повреждён", 8_000),
+            )
+            onView(withId(R.id.retry_recovery_button)).perform(scrollTo()).check(matches(isDisplayed()))
+            assertEquals(
+                "Runtime markers must survive a corrupt journal",
+                baseline.runtimeArguments,
+                readRuntimeArguments(context),
+            )
+            assertEquals(
+                "Last-good must survive a corrupt journal",
+                baseline.persistedArguments,
+                readLastGoodArguments(context),
+            )
+            assertTrue(
+                "The running baseline must not be reported as stopped",
+                awaitSocks5Greeting(),
+            )
+        } finally {
+            clearFaults(context)
+            context.getSharedPreferences(CANDIDATE_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+            runCatching {
+                scenario.onActivity { activity ->
+                    ByedpiEngineClient.stop(activity, ResultReceiver(null))
+                }
+            }
+            runCatching { scenario.close() }
+        }
+        assertTrue("Corrupt-journal cleanup must release the Proxy listener", awaitListenerClosed())
+    }
+
     private fun startBaselineProxy(scenario: ActivityScenario<MainActivity>, context: Context): Baseline {
         openSettingsAndEnterDraft()
         onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 2"), closeSoftKeyboard())
@@ -602,8 +656,10 @@ class DpiRecoveryAcceptanceTest {
         const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
         const val CANDIDATE_PREFS = "byedpi.candidate.journal"
         const val KEY_JOURNAL_ACTIVE = "journal_active"
+        const val KEY_JOURNAL_PHASE = "journal_phase"
         const val KEY_RECOVERY_ARGUMENTS_JSON = "recovery_arguments_json"
         const val KEY_RECOVERY_WAS_RUNNING = "recovery_was_running"
+        const val KEY_CANDIDATE_ARGUMENTS_JSON = "candidate_arguments_json"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
         const val KEY_CANDIDATE_WINDOW_MS = "candidate_window_ms"

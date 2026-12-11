@@ -18,6 +18,9 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest", "retainsMd5AsCapabilityRequirementInsteadOfDroppingIt"),
     ("dev.firstagent.androidbypass.acceptance.CandidateEngineResultTest", "candidateEngineResultTableMatchesStateMachine"),
     ("dev.firstagent.androidbypass.acceptance.CandidateEngineResultTest", "terminalCallbackAfterReadyEndsActiveWindow"),
+    ("dev.firstagent.androidbypass.acceptance.CandidateJournalTest", "completeJournalReadsAsValidRestoreSnapshot"),
+    ("dev.firstagent.androidbypass.acceptance.CandidateJournalTest", "damagedJournalIsCorruptNeverBaselineStoppedOrEmptyArgv"),
+    ("dev.firstagent.androidbypass.acceptance.CandidateJournalTest", "recordedPhaseNeverTurnsRestoreIntoResume"),
 }
 
 

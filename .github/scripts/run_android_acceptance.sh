@@ -31,6 +31,7 @@ readonly FULL_TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath'
   'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#blockNextCandidateUntilRecoveryCompletes'
   'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#endActiveCandidateImmediatelyOnTerminalEngineCallback'
+  'dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#corruptRecoveryJournalHoldsErrorWithoutMutatingState'
 )
 readonly PROCESS_DEATH_PREP_SELECTOR='dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath'
 readonly PROCESS_DEATH_VERIFY_SELECTOR='dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath'

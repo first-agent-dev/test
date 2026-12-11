@@ -16,6 +16,7 @@ internal enum class CandidatePhase {
     RECOVERY_HELD,
     RECOVERY_FAILED,
     JOURNAL_CLEAR_FAILED,
+    JOURNAL_CORRUPT,
     RESTORING,
 }
 
