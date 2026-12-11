@@ -51,6 +51,7 @@
     <string name="strategy_preview_empty">Предпросмотр не выбранной стратегии</string>
     <string name="strategy_rejected">Стратегия отклонена: %1$s</string>
     <string name="capability_check_pending">Требуемые возможности устройства ещё не проверены.</string>
+    <string name="capability_degraded_warning">TCP_MD5_SIGNATURE: если ядро устройства не поддерживает, fake-пакеты будут пропускаться (ошибка в логе движка), остальные операции применяются.</string>
     <string name="native_validation_pending">Предпросмотр не активирован: ожидается безопасная проверка ByeDPI.</string>
     <string name="native_validation_accepted">Конфигурация принята нативным парсером ByeDPI; listener не запускался.</string>
     <string name="last_good_persist_failed">Не удалось сохранить активную конфигурацию; прежняя last-good оставлена без изменений.</string>

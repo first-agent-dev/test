@@ -1469,13 +1469,13 @@ class MainActivity : Activity() {
                 findViewById<TextView>(R.id.strategy_preview_label).text = configuration.summary()
                 val notices = preset.warnings.toMutableList()
                 if (preset.requiredCapabilities.isNotEmpty()) {
-                    notices += getString(R.string.capability_check_pending)
+                    // The pinned engine starts on any flag mixture; an unsupported TCP_MD5SIG
+                    // only skips fake packets at runtime (logged by the engine) and never
+                    // blocks the rest of the strategy — report the degradation, do not gate.
+                    notices += getString(R.string.capability_degraded_warning)
                 }
                 notices += getString(R.string.native_validation_pending)
                 errorView.text = notices.joinToString("\n")
-                if (preset.requiredCapabilities.isNotEmpty()) {
-                    return
-                }
                 val arguments = try {
                     configuration.toNativeArgv() + ByedpiEngineClient.neutralDefaultArguments()
                 } catch (failure: IllegalArgumentException) {
