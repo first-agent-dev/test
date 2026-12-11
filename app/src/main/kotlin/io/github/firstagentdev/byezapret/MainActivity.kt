@@ -48,6 +48,20 @@ class MainActivity : Activity() {
     private var domainSetDraftGroups: List<DomainGroup> = emptyList()
     private var domainSetPrevious: DomainSetSelection? = null
     private var activeArgumentsValidated = false
+    private var renderedStrategyLine = ""
+    private var renderedHostlistText = ""
+    private val previewInvalidatingWatcher = object : TextWatcher {
+        override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+        override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+        override fun afterTextChanged(text: Editable?) {
+            val strategyStale = findViewById<EditText>(R.id.strategy_json_input).text.toString() != renderedStrategyLine
+            val hostlistStale = findViewById<EditText>(R.id.hostlist_input).text.toString() != renderedHostlistText
+            if (strategyStale || hostlistStale) {
+                findViewById<TextView>(R.id.strategy_preview_label).setText(R.string.strategy_preview_empty)
+                findViewById<TextView>(R.id.validation_error).text = ""
+            }
+        }
+    }
     private var engineStartRequested = false
     private var engineStopRequested = false
     private var engineTerminalObserved = false
@@ -239,6 +253,8 @@ class MainActivity : Activity() {
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(text: Editable?) = updateDomainSetPreview()
         })
+        findViewById<EditText>(R.id.strategy_json_input).addTextChangedListener(previewInvalidatingWatcher)
+        findViewById<EditText>(R.id.hostlist_input).addTextChangedListener(previewInvalidatingWatcher)
         findViewById<Button>(R.id.test_candidate_button).setOnClickListener { beginCandidateTest() }
         findViewById<Button>(R.id.report_candidate_success_button).setOnClickListener {
             reportCandidate("Пользователь сообщил: настройка сработала")
@@ -627,6 +643,8 @@ class MainActivity : Activity() {
 
     /** Single render seam: a committed session state reaches the UI only through here. */
     private fun renderSessionState(strategyLine: String, hostlistText: String, label: String) {
+        renderedStrategyLine = strategyLine
+        renderedHostlistText = hostlistText
         findViewById<EditText>(R.id.strategy_json_input).setText(strategyLine)
         findViewById<EditText>(R.id.hostlist_input).setText(hostlistText)
         findViewById<TextView>(R.id.strategy_preview_label).text = label
