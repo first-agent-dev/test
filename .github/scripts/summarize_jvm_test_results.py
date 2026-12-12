@@ -81,6 +81,20 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchWithNoUsableCandidateAbortsBackToReadyWithNotice"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "staleSwitchValidationAfterCancelIsRejectedWithoutEngineStop"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "rollbackFailureEndsEngineDownWithVisibleErrorAndClearsSwitch"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "stickyStateCarriesActiveRunIdForSessionBinding"),
+    ("dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest", "freshNextStrategyIsAdmitted"),
+    ("dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest", "staleRenderedRunIdIsDroppedForStepAndVote"),
+    ("dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest", "voteWithoutActiveRunIsDropped"),
+    ("dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest", "freshVoteIsRoutedWithGroupAndKind"),
+    ("dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest", "malformedVoteAndUnknownActionAreDropped"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "nextPoolStepMovesForwardFromActiveLine"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "poolStepWrapsPastLastEntry"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "excludedCandidatesAreSkippedNotReturned"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "whiteSniConflictCandidateIsSkippedAtStepTime"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "customActiveStrategyStepsToPersistedCursor"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "exhaustedPoolYieldsNull"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "recordPromotionPersistsCursorAndPreviousAsLastGood"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "recordPromotionWriteFailureReturnsFalse"),
 }
 
 

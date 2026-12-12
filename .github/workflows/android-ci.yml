@@ -209,6 +209,20 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchWithNoUsableCandidateAbortsBackToReadyWithNotice'
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.staleSwitchValidationAfterCancelIsRejectedWithoutEngineStop'
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.rollbackFailureEndsEngineDownWithVisibleErrorAndClearsSwitch'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.stickyStateCarriesActiveRunIdForSessionBinding'
+          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.freshNextStrategyIsAdmitted'
+          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.staleRenderedRunIdIsDroppedForStepAndVote'
+          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.voteWithoutActiveRunIsDropped'
+          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.freshVoteIsRoutedWithGroupAndKind'
+          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.malformedVoteAndUnknownActionAreDropped'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.nextPoolStepMovesForwardFromActiveLine'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.poolStepWrapsPastLastEntry'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.excludedCandidatesAreSkippedNotReturned'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.whiteSniConflictCandidateIsSkippedAtStepTime'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.customActiveStrategyStepsToPersistedCursor'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.exhaustedPoolYieldsNull'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.recordPromotionPersistsCursorAndPreviousAsLastGood'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.recordPromotionWriteFailureReturnsFalse'
 
       - name: Compile instrumentation APKs
         env:

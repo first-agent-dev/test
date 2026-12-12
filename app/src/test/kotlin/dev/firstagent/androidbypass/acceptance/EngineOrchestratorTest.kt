@@ -488,6 +488,19 @@ class EngineOrchestratorTest {
 
     // ---------- CT-I05-3.2: SWITCHING_STRATEGY (STEP-I05-3.1(d)) ----------
 
+    @Test
+    fun stickyStateCarriesActiveRunIdForSessionBinding() {
+        // sessionRunId := the engine runId (CT-I05-3.3) — the shade/in-app feedback
+        // entry points bind votes to whatever run the sticky state renders for.
+        val f = Fixture()
+        assertEquals(0L, f.orchestrator.uiState.activeRunId)
+        f.reachReady()
+        assertEquals(1L, f.orchestrator.uiState.activeRunId)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertEquals(2L, f.orchestrator.uiState.activeRunId)
+    }
+
+
     private fun switchTarget(
         line: String = "new-line",
         arguments: List<String> = listOf("--fake", "-1"),
