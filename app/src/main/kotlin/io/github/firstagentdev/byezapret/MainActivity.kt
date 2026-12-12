@@ -28,6 +28,10 @@ import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 
 /** Main screen; every Proxy start is validated and owned by the isolated ByeDPI service. */
+/** Extra for MainActivity's contentIntent: which panel to open on create (CT-I05-3.3). */
+internal const val EXTRA_OPEN_PANEL = "open_panel"
+internal const val PANEL_FEEDBACK = "feedback"
+
 class MainActivity : Activity() {
     private val orchestrator: EngineOrchestrator?
         get() = AppContainer.orchestrator
@@ -1052,8 +1056,6 @@ class MainActivity : Activity() {
 
     private companion object {
         const val VPN_CONSENT_REQUEST = 4102
-        const val EXTRA_OPEN_PANEL = "open_panel"
-        const val PANEL_FEEDBACK = "feedback"
         const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"

@@ -668,7 +668,7 @@ class VpnModeService : VpnService() {
             this,
             0,
             Intent(this, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_OPEN_PANEL, MainActivity.PANEL_FEEDBACK),
+                .putExtra(EXTRA_OPEN_PANEL, PANEL_FEEDBACK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = Notification.Builder(this, NOTIFICATION_CHANNEL)
