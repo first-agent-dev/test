@@ -24,6 +24,7 @@
     <string name="vpn_running">VPN активен; HEV инициализирован</string>
     <string name="vpn_stopping">Остановка VPN и HEV TUN…</string>
     <string name="vpn_stopped">VPN остановлен</string>
+    <string name="vpn_requires_proxy">Включите прокси сначала</string>
     <string name="vpn_consent_pending">Ожидается разрешение Android VPN…</string>
     <string name="vpn_consent_denied">VPN не запущен: системное разрешение не выдано</string>
     <string name="vpn_failed">Ошибка VPN: %1$s</string>

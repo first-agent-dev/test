@@ -31,10 +31,14 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private val orchestrator: EngineOrchestrator?
         get() = AppContainer.orchestrator
-    private val orchestratorListener: (DpiUiState) -> Unit = { state -> renderControllerState(state) }
+    private val orchestratorListener: (DpiUiState) -> Unit = { state ->
+        syncVpnFlagsFromState(state)
+        renderControllerState(state)
+    }
     private var lastRenderedProxyPhase: ProxyUiPhase? = null
     private var lastRenderedValidationError: String? = null
     private var lastRenderedVpnPhase: Int = R.string.vpn_stopped
+    private var lastSyncedVpnPhase: VpnUiPhase? = null
     private val tgController: TgController = TgControllerHolder.controller
     private val tgControllerListener: (TgUiState) -> Unit = { state -> renderTgState(state) }
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -214,6 +218,38 @@ class MainActivity : Activity() {
         if (vpnText != 0 && vpnText != lastRenderedVpnPhase) {
             findViewById<TextView>(R.id.vpn_status).setText(vpnText)
             lastRenderedVpnPhase = vpnText
+        }
+    }
+
+    /**
+     * D-88 (STEP-I05-2.2 device regression): the stop-cascade delivers its VPN results
+     * through [AndroidVpnCascade]'s own receiver, so [handleVpnResult] never sees the
+     * cascade terminal and the user-flow flag cluster went stale (vpnStartRequested
+     * stuck true → requestVpnStart silently returned). Mirror handleVpnResult's flag
+     * mutations on every phase change — the same updates BASE got by running those
+     * branches on cascade results. First emission is a baseline only (onCreate already
+     * initialized the flags imperatively).
+     */
+    private fun syncVpnFlagsFromState(state: DpiUiState) {
+        val previous = lastSyncedVpnPhase
+        lastSyncedVpnPhase = state.vpnPhase
+        if (previous == null || previous == state.vpnPhase) return
+        when (state.vpnPhase) {
+            VpnUiPhase.STARTING, VpnUiPhase.RUNNING -> {
+                vpnConsentPending = false
+                vpnStartRequested = true
+            }
+            VpnUiPhase.STOPPING -> {
+                vpnStopRequested = true
+                vpnStartRequested = true
+            }
+            VpnUiPhase.STOPPED, VpnUiPhase.FAILED -> {
+                vpnTerminalObserved = true
+                vpnStopRequested = false
+                vpnConsentPending = false
+                vpnStartRequested = false
+            }
+            VpnUiPhase.UNKNOWN, VpnUiPhase.CONSENT_PENDING -> Unit
         }
     }
 
@@ -607,6 +643,18 @@ class MainActivity : Activity() {
 
     private fun requestVpnStart() {
         if (isProxyStopCascadePending() || vpnConsentPending || vpnStartRequested) return
+        // The VPN contour is a ByeDPI carrier — starting it over a dead proxy is never
+        // what the user means (D-88 UX: «Включите прокси сначала»). In-flight proxy
+        // start (Validating/Starting, incl. exit-wait/persist → STARTING) is allowed;
+        // a stopping/cascading proxy counts as down. Phase check covers the whole
+        // state machine — no flag bookkeeping here.
+        when (orchestrator?.uiState?.proxyPhase) {
+            ProxyUiPhase.RUNNING, ProxyUiPhase.VALIDATING, ProxyUiPhase.STARTING -> Unit
+            else -> {
+                findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_requires_proxy)
+                return
+            }
+        }
         getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
             .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, false)
             .commit()
