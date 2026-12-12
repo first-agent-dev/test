@@ -46,7 +46,6 @@ on:
 
 permissions:
   contents: read
-  checks: write # TEMPORARY (diagnostics): revert together with the step below
 
 concurrency:
   group: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && format('android-q29-diagnostic-{0}', github.ref) || format('android-ci-{0}', github.event.pull_request.number || github.ref) }}
@@ -224,26 +223,6 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.exhaustedPoolYieldsNull'
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.recordPromotionPersistsCursorAndPreviousAsLastGood'
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.recordPromotionWriteFailureReturnsFalse'
-
-      # TEMPORARY (diagnostics): publish the gradle failure tail as a check-run.
-      - name: Publish gradle failure tail as a check-run
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          LOG=artifacts/jvm-gradle.log
-          if [ -f "$LOG" ]; then
-            TAIL=$(tail -c 60000 "$LOG")
-          else
-            TAIL="diagnostics log $LOG not found"
-          fi
-          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
-            -f name='gradle-diagnostics' \
-            -f head_sha="$GITHUB_SHA" \
-            -f status='completed' \
-            -f conclusion='neutral' \
-            -f 'output[title]=Gradle failure tail' \
-            -f "output[summary]=$TAIL"
 
       - name: Compile instrumentation APKs
         env:
