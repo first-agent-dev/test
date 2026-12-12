@@ -439,7 +439,7 @@ class EngineOrchestrator(
                 if (switchActive && switchRollingBack) {
                     // The bounded rollback restart also failed: engine down is final.
                     clearSwitchState()
-                } else if (false && switchActive) { // MUT-11: F-01 rollback disabled
+                } else if (switchActive) {
                     terminalObserved = true
                     beginRollback(
                         error?.let { reason -> "Переключение не удалось: $reason" }
@@ -555,7 +555,8 @@ class EngineOrchestrator(
         if (opState != EngineOpState.VALIDATING) return false
         if (switchTarget !== target) return false
         if (!accepted) {
-            // MUT-10: exclusion not recorded (skip loop blind).
+            // Step-time skip (CT-I05-3.2): record the reject, notice, try the next candidate.
+            switchExcluded = switchExcluded + target.state.strategyLine
             updateUi {
                 it.copy(
                     validationError = "Стратегия «${target.label}» отклонена: " +
@@ -645,7 +646,7 @@ class EngineOrchestrator(
     /** Promote-on-RESULT_READY: the new SessionState becomes current; previous = last-good. */
     private fun promoteSwitch() {
         val target = switchTarget ?: return
-        val statePersisted = true // MUT-12: promoted state not persisted
+        val statePersisted = sessionState.persist(target.state)
         val bookkept = ladder.recordPromotion(switchPreviousState, target)
         switchPromoted = true
         updateUi {

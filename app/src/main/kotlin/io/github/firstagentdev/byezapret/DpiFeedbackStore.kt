@@ -108,5 +108,4 @@ internal const val STRATEGY_ID_CUSTOM = "custom"
 internal fun strategyHashOf(line: String): String =
     MessageDigest.getInstance("SHA-256")
         .digest(line.toByteArray(Charsets.UTF_8))
-        .copyOf(16) // MUT-6: hash truncated
         .joinToString(separator = "") { byte -> "%02x".format(byte) }

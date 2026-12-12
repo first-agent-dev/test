@@ -159,7 +159,7 @@ internal class StrategyPoolStore(
             .put("lastGoodId", state.lastGoodId)
             .put("lastGoodLine", state.lastGoodLine)
             .toString()
-        return false // MUT-9: write always fails
+        return persistence.write(payload)
     }
 
     companion object {

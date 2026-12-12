@@ -34,7 +34,7 @@ internal data class FeedbackNotificationModel(
  * the cap.
  */
 internal object FeedbackNotificationContent {
-    const val MAX_ROWS = 10 // MUT-7: row cap broken
+    const val MAX_ROWS = 6
 
     fun build(activeStrategy: String, rows: List<FeedbackRowSpec>): FeedbackNotificationModel {
         val visible = rows.take(MAX_ROWS)

@@ -100,7 +100,7 @@ internal object ByedpiCliImporter {
                                 if (!seenWhiteSni.add(host)) {
                                     warnings += "Дубликат white-SNI пропущен: $host"
                                 } else {
-                                    throw ImportException("MUT-1: white-SNI admit disabled")
+                                    append(ByeDpiOperation.FakeSniLiteral(host))
                                 }
                             }
                         }

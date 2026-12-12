@@ -15,8 +15,8 @@ internal enum class NetworkType {
         /** Pure transport-list classification: wifi wins, else cellular, else [OTHER]. */
         fun classify(transports: List<String>): NetworkType = when {
             transports.isEmpty() -> OTHER
-            "cellular" in transports -> CELLULAR
             "wifi" in transports -> WIFI
+            "cellular" in transports -> CELLULAR
             else -> OTHER
         }
     }
