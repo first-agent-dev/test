@@ -97,6 +97,10 @@ jobs:
         with:
           gradle-version: "9.6.0"
           cache-provider: basic
+          # Work branches are not the default branch: without this override setup-gradle
+          # treats them as read-only and never saves Gradle User Home, so every run
+          # cold-downloads Maven dependencies (the recurring resolution flake).
+          cache-read-only: false
 
       - name: Configure Android SDK
         shell: bash
@@ -212,6 +216,10 @@ jobs:
         with:
           gradle-version: "9.6.0"
           cache-provider: basic
+          # Work branches are not the default branch: without this override setup-gradle
+          # treats them as read-only and never saves Gradle User Home, so every run
+          # cold-downloads Maven dependencies (the recurring resolution flake).
+          cache-read-only: false
 
       - name: Configure Android SDK
         shell: bash
@@ -354,6 +362,10 @@ jobs:
         with:
           gradle-version: "9.6.0"
           cache-provider: basic
+          # Work branches are not the default branch: without this override setup-gradle
+          # treats them as read-only and never saves Gradle User Home, so every run
+          # cold-downloads Maven dependencies (the recurring resolution flake).
+          cache-read-only: false
 
       - name: Configure Android SDK
         shell: bash
