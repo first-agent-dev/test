@@ -1,0 +1,23 @@
+
+dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest:
+Error in restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest):
+java.lang.AssertionError: Every terminal path must reach a positive recovery-complete state before cleanup/exit
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.assertRestored(DpiRecoveryAcceptanceTest.kt:355)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restoreInterruptedCandidateAfterProcessDeath(DpiRecoveryAcceptanceTest.kt:201)
+
+
+Time: 17.714
+There was 1 failure:
+1) restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest)
+java.lang.AssertionError: Every terminal path must reach a positive recovery-complete state before cleanup/exit
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.assertRestored(DpiRecoveryAcceptanceTest.kt:355)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restoreInterruptedCandidateAfterProcessDeath(DpiRecoveryAcceptanceTest.kt:201)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+

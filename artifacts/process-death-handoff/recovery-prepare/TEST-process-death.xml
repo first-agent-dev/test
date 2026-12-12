@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="host-orchestrated-process-death" tests="1" failures="0" errors="1" skipped="0" time="17.492"><testcase classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" name="prepareInterruptedCandidateForProcessDeath" time="17.492"><error message="AndroidJUnitRunner status or selector collection error">Direct instrumentation did not produce exactly one passing result for dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#prepareInterruptedCandidateForProcessDeath; process_ok=True, runner_end_codes=[], runner_failure_marker=False, collected_results=0, status_code=missing-or-ambiguous.
+
+
+dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest:.
+
+Time: 15.996
+
+OK (1 test)
+
+
+</error></testcase></testsuite>

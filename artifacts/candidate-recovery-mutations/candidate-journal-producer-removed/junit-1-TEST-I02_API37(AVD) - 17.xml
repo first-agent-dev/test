@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-30T12:55:04" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="13.842" timestamp="2026-11-30T12:55:04" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="prepareInterruptedCandidateForProcessDeath" classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" time="13.842">
+      <failure>java.lang.AssertionError: The durable recovery journal must be committed before host-side process interruption
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.prepareInterruptedCandidateForProcessDeath(DpiRecoveryAcceptanceTest.kt:154)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

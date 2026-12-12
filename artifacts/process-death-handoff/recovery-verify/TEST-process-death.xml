@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="host-orchestrated-process-death" tests="1" failures="0" errors="1" skipped="0" time="18.977"><testcase classname="dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest" name="restoreInterruptedCandidateAfterProcessDeath" time="18.977"><error message="AndroidJUnitRunner status or selector collection error">Direct instrumentation did not produce exactly one passing result for dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest#restoreInterruptedCandidateAfterProcessDeath; process_ok=True, runner_end_codes=[], runner_failure_marker=False, collected_results=0, status_code=missing-or-ambiguous.
+
+
+dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest:
+Error in restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest):
+java.lang.AssertionError: Every terminal path must reach a positive recovery-complete state before cleanup/exit
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.assertRestored(DpiRecoveryAcceptanceTest.kt:355)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restoreInterruptedCandidateAfterProcessDeath(DpiRecoveryAcceptanceTest.kt:201)
+
+
+Time: 17.714
+There was 1 failure:
+1) restoreInterruptedCandidateAfterProcessDeath(dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest)
+java.lang.AssertionError: Every terminal path must reach a positive recovery-complete state before cleanup/exit
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.assertRestored(DpiRecoveryAcceptanceTest.kt:355)
+	at dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest.restoreInterruptedCandidateAfterProcessDeath(DpiRecoveryAcceptanceTest.kt:201)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+</error></testcase></testsuite>

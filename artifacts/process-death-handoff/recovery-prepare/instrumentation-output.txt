@@ -1,0 +1,8 @@
+
+dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest:.
+
+Time: 15.996
+
+OK (1 test)
+
+
