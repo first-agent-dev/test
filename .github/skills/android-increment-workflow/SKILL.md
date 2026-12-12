@@ -120,6 +120,16 @@ UI (Activity)  →  owner/orchestrator (Service or app-scoped object)  →  pure
 - Deferrable/batch work (telemetry upload, lab runs) → `WorkManager` or a bounded background worker under the same single-flight discipline; never spawn parallel workers mutating the same state.
 - Sustained traffic work (VPN) → foreground service with a notification — the only Android-sanctioned way to stay alive.
 
+**Code-quality guardrails (production-grade, senior-team norms):**
+- **One-way dependency:** Activity/Compose → components → pure Kotlin → executors. Components never import UI types; if a class needs an `Activity`/`Context` beyond the entry seam, it is in the wrong layer (the sole allowed exception: starting a `PendingIntent`/consent flow at the owner's boundary).
+- **State as data:** model screen state as a sealed interface/sealed class (`Loading/Up/Down/Error`) held by the owner; UI renders it exhaustively. No booleans scattered across views that together imply a state.
+- **Observation, not polling:** expose owner state as `StateFlow`/`SharedFlow`; UI collects with lifecycle-aware scopes (`repeatOnLifecycle`). Never `Handler.postDelayed` chains in UI for business timing — timers live in the owner with runId-guarded callbacks.
+- **Structured concurrency with scope ownership:** every coroutine scope belongs to exactly one owner (owner object, service, ViewModel). Cancelling the owner cancels all work; a callback from a cancelled generation must be rejected by runId, not by hope.
+- **Constructor injection over statics:** pass stores/executors as constructor parameters so JVM tests can substitute fakes. Deliberate process-level singletons (orchestrator entry) are allowed only when they are the documented single source of truth — and they must still accept injected dependencies.
+- **Click listeners forward, never decide:** a listener's whole body is "send intent/event to owner". If a listener contains `if (state) …` branching, the decision belongs to the owner.
+- **Survive recreation explicitly:** after rotation/process death the UI must rebuild purely from persisted truth + owner state. If a screen cannot be reconstructed from (store, owner state) alone, the design has hidden state in the UI — fix the design, not the symptom.
+- **Make invariants grep-able:** structural rules (line caps, "no timers in Activity", runId guards) belong in the increment's invariants and, where they are mechanically checkable, in gate tests — prose alone rots.
+
 Stop and Escalation Rules:
 Stop immediately and do not guess if:
 - an existing blocking question (Q#) remains unresolved, or
