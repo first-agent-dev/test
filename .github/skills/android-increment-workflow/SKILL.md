@@ -75,6 +75,51 @@ Decision and Engineering Rules:
 5. Check and explicitly handle every storage, dispatch, native-cleanup, callback, and recovery result. Never report READY/STOPPED when persistence or cleanup failed; logging alone is not error handling.
 6. Never build speculative abstractions or add CI/infrastructure scripts to paper over flaky tests — fix the root cause or move the test to the proper layer.
 
+### Android Architecture Patterns (design from target behavior — senior production practice)
+
+Before writing code for any Android feature, answer two questions in this order:
+1. **What is the target behavior when the UI does not exist?** (app closed, screen off, process killed, reboot, airplane mode)
+2. **Who owns the truth for that behavior?** If the answer is "MainActivity" for anything that must outlive the screen, stop and redesign.
+
+**The four platform building blocks and their jobs:**
+
+| Component | Job | Rules |
+|---|---|---|
+| Activity | Render state + forward user actions | NO timers, NO business logic, NO long work. ≤250 lines. It can be killed at any moment — design as if it dies after every action. |
+| Service (foreground) | Sustained background work the system must not kill (VPN, playback, downloads) | Owns orchestration for background tasks; shows a persistent notification; never has UI logic. |
+| BroadcastReceiver | Entry point for external/system intents (notification buttons, tiles, boot) | Pure forwarder to the owner — no logic, validate sender/`sourcePid`, strip extras. |
+| Notification + PendingIntent | Buttons that live outside the process | Every action button must route to the same owner as the UI routes to. |
+
+**Unidirectional entry-point unification (non-negotiable for background-first apps):**
+```text
+UI click ─┐
+Shade action / tile ─┤→ PendingIntent/BroadcastReceiver ─┐
+Boot / VPN consent restore ─┤                            ↓
+App-scoped owner (single component / Service)   ← единственный владелец логики
+        ↓ state changed (single source of truth)
+UI re-renders from truth on next frame   +   notification re-rendered
+```
+All entry points forward; only the owner mutates. Activity death is harmless because truth lives in
+the owner + persistent store, and the UI re-reads it on return. Reference implementations:
+BBD `ServiceManager` (object + single-flight command queue), DPIMech `BypassVpnService`
+(single-worker serialization, engine-only restart at live TUN, `stopping` flag = intentional stop ≠ crash).
+
+**Layering (dependency direction downward only):**
+```text
+UI (Activity)  →  owner/orchestrator (Service or app-scoped object)  →  pure Kotlin (stores, state machines, ladders)  →  executors (:engine, JNI, HEV)
+```
+- Pure Kotlin layers are JVM-testable — that is where contracts (`CT-*`) get proven (pyramid Layer 1).
+- Carry runId/generation through every async hop; the owner serializes transitions and rejects stale callbacks (rule 4).
+- Isolate native/crash-prone code in a separate process (`:engine`) so a native crash never kills the app or VPN.
+- Distinguish "intentional stop" from "crash" with an explicit flag before recovery logic acts.
+
+**Choosing the mechanism from target behavior:**
+- Work must survive UI death → owner in a Service/app-scoped object (not Activity, not ViewModel).
+- Work must survive process death → persist truth (`Store` + `schemaVersion`), re-read on start; never keep the only copy in memory.
+- Event arrives from outside the app → `PendingIntent` → receiver → owner.
+- Deferrable/batch work (telemetry upload, lab runs) → `WorkManager` or a bounded background worker under the same single-flight discipline; never spawn parallel workers mutating the same state.
+- Sustained traffic work (VPN) → foreground service with a notification — the only Android-sanctioned way to stay alive.
+
 Stop and Escalation Rules:
 Stop immediately and do not guess if:
 - an existing blocking question (Q#) remains unresolved, or
