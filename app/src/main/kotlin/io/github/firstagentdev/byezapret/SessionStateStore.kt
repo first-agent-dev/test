@@ -1,5 +1,6 @@
 package io.github.firstagentdev.byezapret
 
+import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -11,7 +12,7 @@ import org.json.JSONObject
  * re-materialized session therefore cannot silently lose hosts the way a flattened
  * argv re-import could (F/G regression classes).
  */
-internal data class SessionState(
+data class SessionState(
     val strategyLine: String,
     val hostlistDomains: List<String>,
 )
@@ -36,6 +37,13 @@ internal sealed interface SessionMaterializeResult {
 
 internal object SessionStateStore {
     const val SCHEMA_VERSION = 1
+
+    // Shared prefs keys (single vocabulary for the orchestrator promote path and UI).
+    const val KEY_SESSION_STATE_JSON = "session_state_json"
+    const val KEY_LAST_GOOD_PRESET_JSON = "last_good_preset_json"
+    const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
+    const val KEY_LAST_GOOD_ARGV_JSON = "last_good_argv_json"
+    const val KEY_LAST_GOOD_LABEL = "last_good_label"
 
     fun encode(state: SessionState): String = JSONObject()
         .put("schemaVersion", SCHEMA_VERSION)
@@ -100,4 +108,25 @@ internal object SessionStateStore {
             label = configuration.summary(),
         )
     }
+}
+
+/**
+ * Commit-checked shared writer for the session state (STEP-I05-3.1(d)): the
+ * orchestrator's promote-on-READY and the UI import path write through this one
+ * class, so a promotion can never diverge from what the Activity persists. Legacy
+ * last-good keys are removed on every successful write (they only ever served as
+ * the pre-session fallback and must not resurrect over a promoted session).
+ */
+internal class SharedSessionStateWriter(private val prefs: SharedPreferences) {
+    fun write(state: SessionState): Boolean = prefs.edit()
+        .putString(SessionStateStore.KEY_SESSION_STATE_JSON, SessionStateStore.encode(state))
+        .remove(SessionStateStore.KEY_LAST_GOOD_PRESET_JSON)
+        .remove(SessionStateStore.KEY_LAST_GOOD_ARGUMENTS)
+        .remove(SessionStateStore.KEY_LAST_GOOD_ARGV_JSON)
+        .remove(SessionStateStore.KEY_LAST_GOOD_LABEL)
+        .commit()
+
+    fun read(): SessionLoadResult = SessionStateStore.decode(
+        prefs.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null),
+    )
 }

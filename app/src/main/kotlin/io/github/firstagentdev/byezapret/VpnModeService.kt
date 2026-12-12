@@ -51,7 +51,22 @@ class VpnModeService : VpnService() {
     private var currentRunId = 0L
     @Volatile private var nativeReady = false
     private var notificationVisible = false
-    private val stateListener: (DpiUiState) -> Unit = { state -> renderNotificationFromState(state) }
+    // CT-I05-3.2 guard window: edges are state-derived from the orchestrator's sticky
+    // DTO (never from the switch task's own callbacks); SWITCH_GAP_TIMEOUT_MS bounds
+    // the window even if a terminal edge never arrives (cancel/timeout/process death
+    // all end here or in closeExpectedGap).
+    private var gapWindowOpId: String? = null
+    private var gapWindowSeq = 0
+    private val gapTimeoutTask = Runnable {
+        val opId = gapWindowOpId ?: return@Runnable
+        gapWindowOpId = null
+        upstreamHealthTracker.closeExpectedGap(opId)
+    }
+
+    private val stateListener: (DpiUiState) -> Unit = { state ->
+        renderNotificationFromState(state)
+        observeSwitchGapWindow(state.expectedGapOpen)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -396,11 +411,33 @@ class VpnModeService : VpnService() {
         }
     }
 
+    /** Opens/closes the expected-gap window on orchestrator state edges (CT-I05-3.2). */
+    private fun observeSwitchGapWindow(open: Boolean) {
+        val current = gapWindowOpId
+        when {
+            open && current == null -> {
+                val opId = "switch-${++gapWindowSeq}"
+                gapWindowOpId = opId
+                upstreamHealthTracker.beginExpectedGap(opId)
+                mainHandler.postDelayed(gapTimeoutTask, SWITCH_GAP_TIMEOUT_MS)
+            }
+            !open && current != null -> {
+                mainHandler.removeCallbacks(gapTimeoutTask)
+                upstreamHealthTracker.closeExpectedGap(current)
+                gapWindowOpId = null
+            }
+        }
+    }
+
     private fun startUpstreamMonitor(generation: Int) {
         stopUpstreamMonitor()
         upstreamHealthTracker.reset()
         upstreamMonitorTask = upstreamMonitorExecutor.scheduleWithFixedDelay(
             {
+                // Stamp the epoch BEFORE the probe runs: a result that raced across a
+                // window boundary is discarded instead of counting (CT-I05-3.2 matrix 2).
+                // A stale epoch view from this thread only fails safe (DISCARD).
+                val epochAtProbeStart = upstreamHealthTracker.currentEpoch
                 val reachable = try {
                     hasReadySocksListener()
                 } catch (_: Exception) {
@@ -409,10 +446,7 @@ class VpnModeService : VpnService() {
                 mainHandler.post {
                     if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return@post
                     if (lifecyclePhase != VpnLifecyclePhase.READY) return@post
-                    val action = upstreamHealthTracker.recordProbe(
-                        reachable,
-                        upstreamHealthTracker.currentEpoch,
-                    )
+                    val action = upstreamHealthTracker.recordProbe(reachable, epochAtProbeStart)
                     if (action == VpnUpstreamHealthAction.UPSTREAM_LOST) {
                         val reason = "Локальный ByeDPI SOCKS5 upstream недоступен"
                         Log.w(TAG, reason)
@@ -436,6 +470,12 @@ class VpnModeService : VpnService() {
 
     override fun onDestroy() {
         AppContainer.orchestrator?.detachListener(stateListener)
+        // Process death / service teardown clears any open guard window (matrix 5).
+        gapWindowOpId?.let { opId ->
+            mainHandler.removeCallbacks(gapTimeoutTask)
+            upstreamHealthTracker.closeExpectedGap(opId)
+            gapWindowOpId = null
+        }
         startupInProgress = false
         startupGeneration++
         stopUpstreamMonitor()
@@ -621,6 +661,9 @@ class VpnModeService : VpnService() {
         const val EXTRA_REPLACE_EXISTING = "vpn.replace.existing"
         const val RESULT_READY = 20
         private const val UPSTREAM_MONITOR_INTERVAL_MS = 5_000L
+
+        /** CT-I05-3.2: stop 2 s + ready 8 s + margin — the guard window is time-bounded. */
+        private const val SWITCH_GAP_TIMEOUT_MS = 12_000L
         const val RESULT_STOPPED = 21
         const val RESULT_FAILED = 22
         const val RESULT_STARTING = 23

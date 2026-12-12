@@ -46,6 +46,9 @@ class ByeZapretApplication : Application() {
             runtimeArgs = AndroidRuntimeArgs(appContext),
             markers = AndroidCascadeMarkers(appContext),
             vpn = AndroidVpnCascade(appContext, mainHandler),
+            sessionState = AndroidSessionState(appContext),
+            // LadderPort (pool + scope + network profile) wires in STEP-I05-3.2 with
+            // the strategy_pool_panel; until then requestNext rejects with a notice.
         )
     }
 
@@ -222,3 +225,17 @@ private class AndroidVpnCascade(
 
 private const val ENGINE_EXIT_POLL_INTERVAL_MS = 50L
 private const val ENGINE_EXIT_WAIT_ATTEMPTS = 60
+
+/** Shared SessionStateStore reader/writer over CONFIG_PREFS (promote-on-READY path). */
+private class AndroidSessionState(private val context: Context) : SessionStatePort {
+    private fun writer() = SharedSessionStateWriter(
+        context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE),
+    )
+
+    override fun current(): SessionState? = when (val result = writer().read()) {
+        is SessionLoadResult.Valid -> result.state
+        else -> null
+    }
+
+    override fun persist(state: SessionState): Boolean = writer().write(state)
+}

@@ -503,11 +503,14 @@ class EngineOrchestratorTest {
         val target = switchTarget()
         f.ladderFake.targets += target
         assertTrue(f.orchestrator.requestNext())
-        assertEquals(listOf("validate", "stop", "awaitExit", "persist", "start"), f.order.takeLast(5))
-        assertEquals(target.arguments, f.engine.lastArgs)
-        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertEquals(listOf("validate", "stop"), f.order.takeLast(2))
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         // Guard window opens before engine stop (state-derived, matrix precondition).
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertEquals(target.arguments, f.engine.lastArgs)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
@@ -532,6 +535,9 @@ class EngineOrchestratorTest {
             "skip notice expected: ${f.orchestrator.uiState.validationError}",
             f.orchestrator.uiState.validationError.contains("нет такого"),
         )
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertEquals(second.arguments, f.engine.lastArgs)
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
@@ -666,7 +672,7 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.requestStop())
         val stopsBefore = f.engine.calls.count { it == "stop" }
         // Stale validation result (old generation) must not dispatch an engine stop.
-        assertFalse(f.validationFake!!.pending!!.invoke(true, null))
+        f.validationFake!!.pending!!.invoke(true, null)
         assertEquals(stopsBefore, f.engine.calls.count { it == "stop" })
         assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
     }

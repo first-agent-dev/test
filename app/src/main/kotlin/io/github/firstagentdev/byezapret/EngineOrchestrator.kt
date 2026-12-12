@@ -31,6 +31,8 @@ data class DpiUiState(
     val activeArguments: List<String> = emptyList(),
     val activeArgumentsValidated: Boolean = false,
     val validationError: String = "",
+    /** State-derived expected-gap window (CT-I05-3.2): true while a switch holds the guard. */
+    val expectedGapOpen: Boolean = false,
 ) {
 }
 
@@ -76,6 +78,47 @@ interface VpnCascadePort {
     fun stop()
 }
 
+/** One switch candidate produced by the ladder at step time (CT-I05-3.2). */
+data class SwitchTarget(
+    val arguments: List<String>,
+    val label: String,
+    val state: SessionState,
+)
+
+/**
+ * Next-step producer for «Следующая стратегия» (CT-I05-3.1/3.2). The real
+ * Android impl (pool store + white-SNI conflict skip + profile cursor) wires
+ * in STEP-I05-3.2; until then the orchestrator runs with a null-returning
+ * default and every requestNext is rejected with a visible notice.
+ */
+interface LadderPort {
+    /**
+     * Next target excluding [excluded] lines (validation rejects / step-time
+     * conflicts already tried this step); null = no usable candidate left.
+     */
+    fun nextTarget(excluded: List<String>): SwitchTarget?
+
+    /** Commit-checked promote bookkeeping: cursor advance + previous → last-good. */
+    fun recordPromotion(previousState: SessionState?, target: SwitchTarget): Boolean
+}
+
+/** Shared SessionStateStore writer seam (promote-on-READY + UI import use one path). */
+interface SessionStatePort {
+    fun current(): SessionState?
+
+    fun persist(state: SessionState): Boolean
+}
+
+internal object NoopLadderPort : LadderPort {
+    override fun nextTarget(excluded: List<String>): SwitchTarget? = null
+    override fun recordPromotion(previousState: SessionState?, target: SwitchTarget): Boolean = true
+}
+
+internal object NoopSessionStatePort : SessionStatePort {
+    override fun current(): SessionState? = null
+    override fun persist(state: SessionState): Boolean = true
+}
+
 /** Internal engine-operation states — the transition table is the CT-I05-2.1 test oracle. */
 enum class EngineOpState {
     IDLE,
@@ -112,6 +155,8 @@ class EngineOrchestrator(
     private val runtimeArgs: RuntimeArgsPort,
     private val markers: CascadeMarkersPort,
     private val vpn: VpnCascadePort,
+    private val ladder: LadderPort = NoopLadderPort,
+    private val sessionState: SessionStatePort = NoopSessionStatePort,
 ) {
     private val listeners = LinkedHashSet<(DpiUiState) -> Unit>()
     private val startGate = LatestOnly()
@@ -129,6 +174,18 @@ class EngineOrchestrator(
     private var terminalObserved: Boolean = false
     private var stopRequested: Boolean = false
     private var pendingStartArgs: List<String> = emptyList()
+
+    // SWITCHING_STRATEGY single-flight operation state (CT-I05-3.2, STEP-I05-3.1(d)).
+    private var switchActive = false
+    private var switchStopDispatched = false
+    private var switchPromoted = false
+    private var switchRollingBack = false
+    private var switchTarget: SwitchTarget? = null
+    private var switchExcluded: List<String> = emptyList()
+    private var switchAttempts = 0
+    private var switchPreviousArgs: List<String> = emptyList()
+    private var switchPreviousState: SessionState? = null
+    private var switchPreviousLabel: String = ""
 
     // ---------- observers (CT-I05-2.3) ----------
 
@@ -194,6 +251,7 @@ class EngineOrchestrator(
      * or VPN query failure — visible error either way); true = admitted.
      */
     fun requestStop(): Boolean {
+        if (switchActive) clearSwitchState() // cancel any switch: window closes immediately
         generation++ // cancels an in-flight start/validation (today's startGeneration++)
         startGate.finish()
         stopRequested = true
@@ -211,8 +269,33 @@ class EngineOrchestrator(
         return true
     }
 
-    /** SLICE-I05-3 producer (ladder); rejected/ignored until then (D11). */
-    fun requestNext(): Boolean = false
+    /**
+     * SWITCHING_STRATEGY (CT-I05-3.2): validate → engine-only stop → await process
+     * exit → persist target args → start → promote SessionState on RESULT_READY for
+     * the target runId. Single-flight via [startGate] ("switch"); admission only
+     * from READY with no pending cascade. Invalid/conflicting candidates are skipped
+     * with a visible notice (bounded); F-01 terminals roll back to last-good.
+     */
+    fun requestNext(): Boolean {
+        if (markers.isPending()) return false
+        if (opState != EngineOpState.READY) return false
+        if (!startGate.tryBegin("switch")) return false
+        generation++
+        statusQueryId++
+        switchActive = true
+        switchStopDispatched = false
+        switchPromoted = false
+        switchRollingBack = false
+        switchTarget = null
+        switchExcluded = emptyList()
+        switchAttempts = 0
+        switchPreviousArgs = pendingStartArgs
+        switchPreviousState = sessionState.current()
+        switchPreviousLabel = uiState.activeStrategyLabel
+        updateUi { it.copy(proxyError = null, validationError = "", expectedGapOpen = false) }
+        advanceSwitch()
+        return true
+    }
 
     /** Replaces the Activity onResume engine query (MainActivity.kt:1071-1077). */
     fun requestStatusQuery(): Long {
@@ -314,11 +397,38 @@ class EngineOrchestrator(
         when (resultCode) {
             ByedpiEngineService.RESULT_STARTING -> setOpState(EngineOpState.STARTING)
             ByedpiEngineService.RESULT_READY -> {
+                when {
+                    switchActive && switchRollingBack -> completeRollback()
+                    switchActive && !switchPromoted && switchTarget != null -> promoteSwitch()
+                }
                 startGate.finish()
                 setOpState(EngineOpState.READY)
             }
             ByedpiEngineService.RESULT_STOPPING -> setOpState(EngineOpState.STOPPING)
             ByedpiEngineService.RESULT_STOPPED -> {
+                if (switchActive && !switchRollingBack) {
+                    when {
+                        // F-01 / matrix (6): terminal after READY while the switch is ACTIVE.
+                        switchPromoted -> {
+                            terminalObserved = true
+                            beginRollback("Переключение прервано: движок остановился после готовности")
+                            return true
+                        }
+                        // Switch stop terminal continues into exit-wait → persist → start.
+                        switchStopDispatched -> {
+                            terminalObserved = true
+                            runtimeArgs.clear()
+                            clearMarkersIfEnginePhase()
+                            beginSwitchExitWait()
+                            return true
+                        }
+                        else -> {
+                            terminalObserved = true
+                            beginRollback("Переключение прервано: движок остановился во время подготовки")
+                            return true
+                        }
+                    }
+                }
                 terminalObserved = true
                 runtimeArgs.clear()
                 clearMarkersIfEnginePhase()
@@ -326,6 +436,17 @@ class EngineOrchestrator(
                 setOpState(EngineOpState.IDLE)
             }
             ByedpiEngineService.RESULT_FAILED -> {
+                if (switchActive && switchRollingBack) {
+                    // The bounded rollback restart also failed: engine down is final.
+                    clearSwitchState()
+                } else if (switchActive) {
+                    terminalObserved = true
+                    beginRollback(
+                        error?.let { reason -> "Переключение не удалось: $reason" }
+                            ?: "Переключение не удалось",
+                    )
+                    return true
+                }
                 terminalObserved = true
                 runtimeArgs.clear()
                 clearMarkersIfEnginePhase()
@@ -394,11 +515,223 @@ class EngineOrchestrator(
     }
 
     private fun fail(reason: String) {
+        if (switchActive) clearSwitchState()
         startGate.finish()
         opState = EngineOpState.FAILED
         updateUi {
             it.copy(proxyPhase = ProxyUiPhase.FAILED, proxyError = reason, validationError = reason)
         }
+    }
+
+    // ---------- SWITCHING_STRATEGY (CT-I05-3.2, STEP-I05-3.1(d)) ----------
+
+    private fun advanceSwitch() {
+        if (switchAttempts >= MAX_SWITCH_ATTEMPTS) {
+            abortSwitch("Не удалось подобрать рабочую стратегию: проверенные кандидаты исчерпаны")
+            return
+        }
+        val target = ladder.nextTarget(switchExcluded)
+        if (target == null) {
+            abortSwitch("Нет доступной стратегии для переключения")
+            return
+        }
+        switchAttempts++
+        switchTarget = target
+        setOpState(EngineOpState.VALIDATING)
+        val requestGeneration = generation
+        validation.validate(target.arguments) { accepted, error ->
+            onSwitchValidationResult(requestGeneration, target, accepted, error)
+        }
+    }
+
+    private fun onSwitchValidationResult(
+        requestGeneration: Int,
+        target: SwitchTarget,
+        accepted: Boolean,
+        error: String?,
+    ): Boolean {
+        if (requestGeneration != generation) return false
+        if (!switchActive || switchPromoted || switchRollingBack) return false
+        if (opState != EngineOpState.VALIDATING) return false
+        if (switchTarget !== target) return false
+        if (!accepted) {
+            // Step-time skip (CT-I05-3.2): record the reject, notice, try the next candidate.
+            switchExcluded = switchExcluded + target.state.strategyLine
+            updateUi {
+                it.copy(
+                    validationError = "Стратегия «${target.label}» отклонена: " +
+                        "${error ?: "ошибка валидации"} — пробую следующую",
+                )
+            }
+            advanceSwitch()
+            return false
+        }
+        // The guard window opens BEFORE the engine stop (state-derived edge).
+        updateUi { it.copy(expectedGapOpen = true) }
+        switchStopDispatched = true
+        statusQueryId++
+        try {
+            engineClient.stop()
+        } catch (failure: RuntimeException) {
+            abortSwitch(failure.message ?: "Не удалось запросить остановку ByeDPI для переключения")
+            return false
+        }
+        setOpState(EngineOpState.STOPPING)
+        return true
+    }
+
+    /** Validation-phase abort: the old strategy is still running — back to READY with a notice. */
+    private fun abortSwitch(reason: String) {
+        clearSwitchState()
+        startGate.finish()
+        setOpState(EngineOpState.READY)
+        updateUi { it.copy(proxyError = reason, validationError = reason) }
+    }
+
+    private fun clearSwitchState() {
+        switchActive = false
+        switchStopDispatched = false
+        switchPromoted = false
+        switchRollingBack = false
+        switchTarget = null
+        switchExcluded = emptyList()
+        switchAttempts = 0
+        updateUi { it.copy(expectedGapOpen = false) }
+    }
+
+    private fun beginSwitchExitWait() {
+        setOpState(EngineOpState.AWAITING_EXIT)
+        val requestGeneration = generation
+        exitWait.awaitExit(
+            onExited = {
+                if (requestGeneration != generation || !switchActive ||
+                    switchPromoted || switchRollingBack
+                ) {
+                    return@awaitExit
+                }
+                persistAndStartSwitch()
+            },
+            onTimeout = {
+                if (requestGeneration == generation && switchActive &&
+                    !switchPromoted && !switchRollingBack
+                ) {
+                    beginRollback("Изолированный процесс ByeDPI не завершился перед переключением")
+                }
+            },
+        )
+    }
+
+    private fun persistAndStartSwitch() {
+        val target = switchTarget
+        if (target == null) {
+            beginRollback("Целевая стратегия потеряна")
+            return
+        }
+        setOpState(EngineOpState.PERSISTING)
+        if (!runtimeArgs.persist(target.arguments)) {
+            beginRollback("Не удалось сохранить аргументы переключения")
+            return
+        }
+        statusQueryId++
+        try {
+            engineClient.start(target.arguments)
+        } catch (failure: RuntimeException) {
+            beginRollback(failure.message ?: "Не удалось запустить целевую стратегию")
+            return
+        }
+        pendingStartArgs = target.arguments
+        setOpState(EngineOpState.STARTING)
+    }
+
+    /** Promote-on-RESULT_READY: the new SessionState becomes current; previous = last-good. */
+    private fun promoteSwitch() {
+        val target = switchTarget ?: return
+        val statePersisted = sessionState.persist(target.state)
+        val bookkept = ladder.recordPromotion(switchPreviousState, target)
+        switchPromoted = true
+        updateUi {
+            it.copy(
+                activeStrategyLabel = target.label,
+                activeArguments = target.arguments,
+                activeArgumentsValidated = true,
+                expectedGapOpen = false,
+                proxyError = null,
+                validationError = if (statePersisted && bookkept) {
+                    ""
+                } else {
+                    "Стратегия запущена, но состояние пула не удалось сохранить"
+                },
+            )
+        }
+    }
+
+    /**
+     * F-01 rollback: persist the outcome (previous SessionState restored), restart
+     * the previous materialized argv exactly once; a second failure ends engine-down.
+     * The window stays open across the rollback restart and closes with the switch.
+     */
+    private fun beginRollback(reason: String) {
+        if (switchRollingBack) return
+        if (switchPreviousArgs.isEmpty()) {
+            finalSwitchFailure("$reason; нет прошлой стратегии для отката")
+            return
+        }
+        switchRollingBack = true
+        val previousState = switchPreviousState
+        if (previousState != null) sessionState.persist(previousState)
+        updateUi { it.copy(proxyError = reason, validationError = reason) }
+        setOpState(EngineOpState.AWAITING_EXIT)
+        val requestGeneration = generation
+        val previousArgs = switchPreviousArgs
+        exitWait.awaitExit(
+            onExited = {
+                if (requestGeneration != generation || !switchActive || !switchRollingBack) {
+                    return@awaitExit
+                }
+                rollbackPersistAndStart(previousArgs)
+            },
+            onTimeout = {
+                if (requestGeneration == generation && switchActive && switchRollingBack) {
+                    finalSwitchFailure("Изолированный процесс ByeDPI не завершился перед откатом")
+                }
+            },
+        )
+    }
+
+    private fun rollbackPersistAndStart(previousArgs: List<String>) {
+        setOpState(EngineOpState.PERSISTING)
+        if (!runtimeArgs.persist(previousArgs)) {
+            finalSwitchFailure("Не удалось восстановить аргументы прошлой стратегии")
+            return
+        }
+        statusQueryId++
+        try {
+            engineClient.start(previousArgs)
+        } catch (failure: RuntimeException) {
+            finalSwitchFailure(failure.message ?: "Не удалось перезапустить прошлую стратегию")
+            return
+        }
+        pendingStartArgs = previousArgs
+        setOpState(EngineOpState.STARTING)
+    }
+
+    private fun completeRollback() {
+        val previousArgs = switchPreviousArgs
+        val previousLabel = switchPreviousLabel
+        clearSwitchState()
+        updateUi {
+            it.copy(
+                activeStrategyLabel = previousLabel,
+                activeArguments = previousArgs,
+                activeArgumentsValidated = true,
+                proxyError = it.proxyError ?: "Переключение не удалось; восстановлена прошлая стратегия",
+            )
+        }
+    }
+
+    private fun finalSwitchFailure(reason: String) {
+        clearSwitchState()
+        fail(reason)
     }
 
     private fun setOpState(next: EngineOpState) {
@@ -434,5 +767,8 @@ class EngineOrchestrator(
             EngineOpState.AWAITING_VPN_TERMINAL,
             EngineOpState.RESUMING_CASCADE,
         )
+
+        /** Defensive bound for the skip loop; the ladder itself returns null when exhausted. */
+        const val MAX_SWITCH_ATTEMPTS = 64
     }
 }

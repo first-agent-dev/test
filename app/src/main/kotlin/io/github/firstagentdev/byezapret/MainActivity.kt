@@ -554,9 +554,10 @@ class MainActivity : Activity() {
 
     private fun loadLastGoodConfiguration() {
         val preferences = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
-        val hasLegacy = preferences.contains(KEY_LAST_GOOD_ARGV_JSON) || preferences.contains(KEY_LAST_GOOD_ARGUMENTS)
+        val hasLegacy = preferences.contains(SessionStateStore.KEY_LAST_GOOD_ARGV_JSON) ||
+            preferences.contains(SessionStateStore.KEY_LAST_GOOD_ARGUMENTS)
         val session = when (
-            val decoded = SessionStateStore.decode(preferences.getString(KEY_SESSION_STATE_JSON, null))
+            val decoded = SessionStateStore.decode(preferences.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null))
         ) {
             is SessionLoadResult.Valid -> decoded.state
             is SessionLoadResult.Corrupt -> {
@@ -565,7 +566,7 @@ class MainActivity : Activity() {
             }
             SessionLoadResult.Absent -> when (
                 val legacy = PresetStore.decode(
-                    rawJson = preferences.getString(KEY_LAST_GOOD_PRESET_JSON, null),
+                    rawJson = preferences.getString(SessionStateStore.KEY_LAST_GOOD_PRESET_JSON, null),
                     expectedEngineRevision = ByedpiEngineClient.REVISION,
                     hasLegacyUnversionedData = hasLegacy,
                 )
@@ -628,14 +629,9 @@ class MainActivity : Activity() {
 
     private fun persistSessionState(state: SessionState): Boolean {
         if (isTestFault(FAULT_LAST_GOOD_PERSIST)) return false
-        val encoded = SessionStateStore.encode(state)
-        return getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-            .putString(KEY_SESSION_STATE_JSON, encoded)
-            .remove(KEY_LAST_GOOD_PRESET_JSON)
-            .remove(KEY_LAST_GOOD_ARGUMENTS)
-            .remove(KEY_LAST_GOOD_ARGV_JSON)
-            .remove(KEY_LAST_GOOD_LABEL)
-            .commit()
+        // Shared writer (STEP-I05-3.1(d)): one commit-checked path for UI import and
+        // the orchestrator's promote-on-READY (legacy last-good keys removed inside).
+        return SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).write(state)
     }
 
     private fun isTestFault(fault: String): Boolean = BuildConfig.DEBUG &&
@@ -910,12 +906,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val VPN_CONSENT_REQUEST = 4102
-        const val KEY_SESSION_STATE_JSON = "session_state_json"
-        const val KEY_LAST_GOOD_PRESET_JSON = "last_good_preset_json"
         const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
-        const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
-        const val KEY_LAST_GOOD_ARGV_JSON = "last_good_argv_json"
-        const val KEY_LAST_GOOD_LABEL = "last_good_label"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
         const val FAULT_LAST_GOOD_PERSIST = "last-good-persist"
