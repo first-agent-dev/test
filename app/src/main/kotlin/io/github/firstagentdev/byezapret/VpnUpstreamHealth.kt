@@ -67,7 +67,7 @@ class VpnUpstreamHealthTracker(
         reachable: Boolean,
         epochAtProbeStart: Int = currentEpoch,
     ): VpnUpstreamHealthAction {
-        if (epochAtProbeStart != gapEpoch) return VpnUpstreamHealthAction.DISCARDED
+        // MUT-8: stale-epoch check removed
         if (reachable) {
             consecutiveFailures = 0
             return VpnUpstreamHealthAction.HEALTHY

@@ -25,13 +25,13 @@ internal object DpiStrategyLadder {
      */
     fun nextTarget(activeIndex: Int?, persistedCursor: Int): Int =
         if (activeIndex != null) {
-            (activeIndex + 1) % poolSize
+            activeIndex + 1 // MUT-3: wrap disabled
         } else {
             persistedCursor.coerceIn(0, (poolSize - 1).coerceAtLeast(0))
         }
 
     /** Cursor persisted after a successful step to [target] (wraps). */
-    fun cursorAfter(target: Int): Int = (target + 1) % poolSize
+    fun cursorAfter(target: Int): Int = target + 1 // MUT-4: wrap disabled
 
     /**
      * Step-time re-validation (CT-I05-3.4): a literal white-SNI host that the
@@ -48,10 +48,6 @@ internal object DpiStrategyLadder {
             .flatMap { group -> group.operations }
             .filterIsInstance<ByeDpiOperation.FakeSniLiteral>()
             .map { literal -> literal.host }
-        return whiteHosts.any { host ->
-            scope.effectiveDomains.any { blocked ->
-                host == blocked || host.endsWith(".$blocked")
-            }
-        }
+        return false // MUT-5: conflict detection disabled
     }
 }
