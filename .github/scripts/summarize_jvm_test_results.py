@@ -53,6 +53,23 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.SessionStateStoreTest", "corruptSchemaAndUntrustedLinesNeverYieldWorkingState"),
     ("dev.firstagent.androidbypass.acceptance.AppContainerTest", "factoryInvokedLazilyOnFirstAccessOnly"),
     ("dev.firstagent.androidbypass.acceptance.AppContainerTest", "resetClearsInstalledFactoryAndInstance"),
+    ("dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest", "poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly"),
+    ("dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest", "steppingStateIsProfileKeyedAndProfileChangeStartsFresh"),
+    ("dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest", "steppingStateRoundTripsAtomicallyAndCorruptOrFailedWriteYieldsLastGood"),
+    ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "poolIndexMatchesExactLineAndNullForCustom"),
+    ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "nextTargetStepsForwardWrapsAndCustomUsesPersistedCursor"),
+    ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "cursorAdvanceWrapsWithinPool"),
+    ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "whiteSniConflictRejectsScopeBlockedHostsOnly"),
+    ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "guardWindowListenerGapNeverStopsVpn"),
+    ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "staleEpochProbeIsDiscardedAndFreshProbesCountAfterClose"),
+    ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "outsideWindowTwoRealMissesStopVpn"),
+    ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "closeExpectedGapIgnoresForeignOpIdAndLeavesMonitorConsistent"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "voteRoundTripsAcrossStoreInstancesThroughPersistence"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "togglingSameVoteClearsAndSwitchingReplaces"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "recordBindsSessionRunIdStrategyIdentityAndProfileFields"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "strategyHashIsDeterministicSha256HexOfLine"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "corruptPersistenceYieldsEmptyStore"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "notificationContentCapsRowsAtSixWithOverflowMessage"),
 }
 
 

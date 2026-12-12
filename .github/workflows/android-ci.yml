@@ -181,6 +181,23 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.AppContainerTest.installRejectedOutsideMainProcessWithoutInvokingFactory'
           --tests 'dev.firstagent.androidbypass.acceptance.AppContainerTest.factoryInvokedLazilyOnFirstAccessOnly'
           --tests 'dev.firstagent.androidbypass.acceptance.AppContainerTest.resetClearsInstalledFactoryAndInstance'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest.poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest.steppingStateIsProfileKeyedAndProfileChangeStartsFresh'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest.steppingStateRoundTripsAtomicallyAndCorruptOrFailedWriteYieldsLastGood'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.poolIndexMatchesExactLineAndNullForCustom'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.nextTargetStepsForwardWrapsAndCustomUsesPersistedCursor'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.cursorAdvanceWrapsWithinPool'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.whiteSniConflictRejectsScopeBlockedHostsOnly'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.guardWindowListenerGapNeverStopsVpn'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.staleEpochProbeIsDiscardedAndFreshProbesCountAfterClose'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.outsideWindowTwoRealMissesStopVpn'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.closeExpectedGapIgnoresForeignOpIdAndLeavesMonitorConsistent'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.voteRoundTripsAcrossStoreInstancesThroughPersistence'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.togglingSameVoteClearsAndSwitchingReplaces'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.recordBindsSessionRunIdStrategyIdentityAndProfileFields'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.strategyHashIsDeterministicSha256HexOfLine'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.corruptPersistenceYieldsEmptyStore'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.notificationContentCapsRowsAtSixWithOverflowMessage'
 
       - name: Compile instrumentation APKs
         env:

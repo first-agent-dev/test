@@ -1,0 +1,133 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.ByedpiCliImporter
+import io.github.firstagentdev.byezapret.DpiFeedbackStore
+import io.github.firstagentdev.byezapret.FeedbackNotificationContent
+import io.github.firstagentdev.byezapret.FeedbackPersistence
+import io.github.firstagentdev.byezapret.FeedbackRecord
+import io.github.firstagentdev.byezapret.FeedbackRowSpec
+import io.github.firstagentdev.byezapret.FeedbackVote
+import io.github.firstagentdev.byezapret.NetworkType
+import io.github.firstagentdev.byezapret.strategyHashOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * CT-I05-3.3: 👍/👎 feedback bound to `sessionRunId` (engine runId) +
+ * `strategyId` + `strategyHash` + `networkType` + `activeDomainSetHash` +
+ * `engineRevision`; absence of a vote IS UNTESTED (no explicit state row);
+ * plus the pure FeedbackNotificationContent builder with the 6-row cap.
+ */
+class DpiFeedbackStoreTest {
+    private class FakePersistence(var payload: String? = null) : FeedbackPersistence {
+        override fun read(): String? = payload
+
+        override fun write(rawJson: String): Boolean {
+            payload = rawJson
+            return true
+        }
+    }
+
+    private fun record(
+        vote: FeedbackVote,
+        group: String = "youtube",
+        runId: Long = 42L,
+        timestamp: Long = 1_000L,
+    ) = FeedbackRecord(
+        sessionRunId = runId,
+        timestamp = timestamp,
+        group = group,
+        vote = vote,
+        strategyId = "pool-01",
+        strategyHash = strategyHashOf("-f-1 -Qr"),
+        networkType = NetworkType.WIFI,
+        activeDomainSetHash = "scope-hash",
+        engineRevision = ByedpiCliImporter.ENGINE_REVISION,
+    )
+
+    @Test
+    fun voteRoundTripsAcrossStoreInstancesThroughPersistence() {
+        val persistence = FakePersistence()
+        assertTrue(DpiFeedbackStore(persistence).toggle(record(FeedbackVote.CONFIRMED)))
+        val reloaded = DpiFeedbackStore(persistence)
+        assertEquals(mapOf("youtube" to FeedbackVote.CONFIRMED), reloaded.votesFor(42L))
+        assertEquals(1, reloaded.recordsFor(42L).size)
+        // Absence of a vote IS UNTESTED: no row exists for another session.
+        assertTrue(reloaded.votesFor(7L).isEmpty())
+    }
+
+    @Test
+    fun togglingSameVoteClearsAndSwitchingReplaces() {
+        val persistence = FakePersistence()
+        val store = DpiFeedbackStore(persistence)
+        store.toggle(record(FeedbackVote.CONFIRMED))
+        store.toggle(record(FeedbackVote.CONFIRMED)) // same vote again → back to UNTESTED
+        assertTrue(store.votesFor(42L).isEmpty())
+        store.toggle(record(FeedbackVote.CONFIRMED))
+        store.toggle(record(FeedbackVote.REJECTED)) // switching replaces in place
+        assertEquals(mapOf("youtube" to FeedbackVote.REJECTED), store.votesFor(42L))
+        assertEquals(
+            "no duplicate rows per (sessionRunId, group)",
+            1,
+            DpiFeedbackStore(persistence).recordsFor(42L).size,
+        )
+    }
+
+    @Test
+    fun recordBindsSessionRunIdStrategyIdentityAndProfileFields() {
+        val persistence = FakePersistence()
+        DpiFeedbackStore(persistence).toggle(record(FeedbackVote.REJECTED))
+        val stored = DpiFeedbackStore(persistence).recordsFor(42L).single()
+        assertEquals(42L, stored.sessionRunId) // sessionRunId := the engine runId
+        assertEquals("pool-01", stored.strategyId)
+        assertEquals(strategyHashOf("-f-1 -Qr"), stored.strategyHash)
+        assertEquals(NetworkType.WIFI, stored.networkType)
+        assertEquals("scope-hash", stored.activeDomainSetHash)
+        assertEquals(ByedpiCliImporter.ENGINE_REVISION, stored.engineRevision)
+        assertEquals(1_000L, stored.timestamp)
+    }
+
+    @Test
+    fun strategyHashIsDeterministicSha256HexOfLine() {
+        val first = strategyHashOf("-f-1 -Qr")
+        assertEquals(first, strategyHashOf("-f-1 -Qr"))
+        assertEquals(64, first.length)
+        assertTrue("hex digest expected: $first", first.all { it in "0123456789abcdef" })
+        assertNotEquals(first, strategyHashOf("-f-1"))
+    }
+
+    @Test
+    fun corruptPersistenceYieldsEmptyStore() {
+        val store = DpiFeedbackStore(FakePersistence(payload = "{ broken"))
+        assertTrue(store.votesFor(42L).isEmpty())
+    }
+
+    @Test
+    fun notificationContentCapsRowsAtSixWithOverflowMessage() {
+        val rows = (1..8).map { index ->
+            FeedbackRowSpec(
+                group = "group-$index",
+                label = "Группа $index",
+                vote = if (index % 2 == 0) FeedbackVote.CONFIRMED else null,
+            )
+        }
+        val model = FeedbackNotificationContent.build("Стратегия X", rows)
+        assertEquals(6, model.rows.size)
+        assertEquals(2, model.overflowCount)
+        assertTrue(
+            "overflow message must count the rest: ${model.overflowMessage}",
+            model.overflowMessage!!.contains("ещё 2"),
+        )
+        assertEquals("Следующая стратегия", model.stepActionLabel)
+        assertTrue(model.hint.contains("откройте уведомление"))
+        assertEquals(FeedbackVote.CONFIRMED, model.rows[1].vote)
+        assertNull(model.rows[0].vote)
+        // Exactly at the cap there is no overflow line.
+        val atCap = FeedbackNotificationContent.build("Стратегия X", rows.take(6))
+        assertEquals(0, atCap.overflowCount)
+        assertNull(atCap.overflowMessage)
+    }
+}
