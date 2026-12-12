@@ -42,8 +42,8 @@ class EngineOrchestratorTest {
 
     private class FakeValidation(
         private val order: MutableList<String>,
-        private val autoRespond: Boolean,
-        private val accepted: Boolean,
+        private val autoRespond: Boolean = true,
+        private val accepted: Boolean = true,
         private val error: String? = null,
     ) : ValidationPort {
         val calls = mutableListOf<List<String>>()
