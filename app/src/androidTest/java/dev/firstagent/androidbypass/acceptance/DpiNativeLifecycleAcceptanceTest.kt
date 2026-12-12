@@ -17,6 +17,7 @@ import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.ByedpiEngineService
 import io.github.firstagentdev.byezapret.ByedpiValidatorClient
@@ -289,15 +290,9 @@ class DpiNativeLifecycleAcceptanceTest {
     }
 
     private fun dispatchEngineResult(activity: MainActivity, resultCode: Int, runId: Long) {
-        val resultData = Bundle().apply {
-            putLong(ByedpiEngineService.EXTRA_RUN_ID, runId)
-        }
-        val handler = MainActivity::class.java.getDeclaredMethod(
-            "handleEngineResult",
-            Int::class.javaPrimitiveType!!,
-            Bundle::class.java,
-        ).apply { isAccessible = true }
-        handler.invoke(activity, resultCode, resultData)
+        // STEP-I05-2.2: engine results are owned by the app-scoped orchestrator; this
+        // injection mutates the sticky state the launched Activity renders from.
+        AppContainer.orchestrator?.onEngineResult(resultCode, runId)
     }
 
     @Test

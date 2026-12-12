@@ -1,5 +1,39 @@
 package io.github.firstagentdev.byezapret
 
+// ---------- Render DTO (moved verbatim from DpiController.kt, STEP-I05-2.2) ----------
+
+enum class ProxyUiPhase {
+    UNKNOWN,
+    STOPPED,
+    VALIDATING,
+    STARTING,
+    RUNNING,
+    STOPPING,
+    FAILED,
+}
+
+enum class VpnUiPhase {
+    UNKNOWN,
+    STOPPED,
+    CONSENT_PENDING,
+    STARTING,
+    RUNNING,
+    STOPPING,
+    FAILED,
+}
+
+data class DpiUiState(
+    val proxyPhase: ProxyUiPhase = ProxyUiPhase.UNKNOWN,
+    val proxyError: String? = null,
+    val vpnPhase: VpnUiPhase = VpnUiPhase.UNKNOWN,
+    val vpnError: String? = null,
+    val activeStrategyLabel: String = "",
+    val activeArguments: List<String> = emptyList(),
+    val activeArgumentsValidated: Boolean = false,
+    val validationError: String = "",
+) {
+}
+
 /**
  * Engine-operation ports (CT-I05-2.1): every Android-touching capability sits behind
  * one of these interfaces so [EngineOrchestrator] stays pure Kotlin and JVM-testable
@@ -132,9 +166,13 @@ class EngineOrchestrator(
      * completes as FAILED inside the call and still returns true (it was admitted).
      */
     fun requestStart(arguments: List<String>, preValidated: Boolean = false): Boolean {
+        // Today's startProxy gate: a persisted stop-cascade in flight rejects a start
+        // (isProxyStopCascadePending) — the Activity keeps only its preset-import gate.
+        if (markers.isPending()) return false
         if (opState != EngineOpState.IDLE && opState != EngineOpState.FAILED) return false
         if (!startGate.tryBegin("start")) return false
         generation++
+        statusQueryId++ // invalidate in-flight status queries (today's engineStatusQueryId++ in startProxy)
         pendingStartArgs = arguments
         updateUi { it.copy(proxyError = null, validationError = "") }
         if (preValidated) {
@@ -152,7 +190,8 @@ class EngineOrchestrator(
     /**
      * Runs the full persisted proxy stop-cascade: markers → VPN query → (VPN up ?
      * request stop and wait for terminal) → engine stop → clear on engine terminal.
-     * Returns false only when the marker write fails (visible error, dispatch aborted).
+     * Returns false when the cascade cannot be dispatched (commit-checked marker write
+     * or VPN query failure — visible error either way); true = admitted.
      */
     fun requestStop(): Boolean {
         generation++ // cancels an in-flight start/validation (today's startGeneration++)
@@ -163,7 +202,12 @@ class EngineOrchestrator(
             return false
         }
         setOpState(EngineOpState.AWAITING_VPN_TERMINAL)
-        vpn.queryStatus()
+        try {
+            vpn.queryStatus()
+        } catch (failure: RuntimeException) {
+            fail(failure.message ?: "Не удалось проверить состояние VPN; повторите остановку Proxy")
+            return false
+        }
         return true
     }
 
@@ -172,6 +216,8 @@ class EngineOrchestrator(
 
     /** Replaces the Activity onResume engine query (MainActivity.kt:1071-1077). */
     fun requestStatusQuery(): Long {
+        // Today's `!validationPending` onResume gate: no status query mid start-validation.
+        if (opState == EngineOpState.VALIDATING) return statusQueryId
         val queryId = ++statusQueryId
         engineClient.queryStatus(queryId)
         return queryId
@@ -184,7 +230,11 @@ class EngineOrchestrator(
     fun coldStart() {
         if (markers.isPending()) {
             setOpState(EngineOpState.RESUMING_CASCADE)
-            vpn.queryStatus()
+            try {
+                vpn.queryStatus()
+            } catch (failure: RuntimeException) {
+                fail(failure.message ?: "Не удалось проверить состояние VPN; повторите остановку Proxy")
+            }
         } else {
             requestStatusQuery()
         }
@@ -200,6 +250,7 @@ class EngineOrchestrator(
             fail(error ?: "Ошибка валидации стратегии")
             return false
         }
+        updateUi { it.copy(activeArguments = pendingStartArgs, activeArgumentsValidated = true) }
         beginExitWait(requestGeneration)
         return true
     }
@@ -221,7 +272,15 @@ class EngineOrchestrator(
             else -> return false
         }
         return when (proxyCascadeAction(signal)) {
-            ProxyCascadeAction.REQUEST_VPN_STOP -> { vpn.stop(); true }
+            ProxyCascadeAction.REQUEST_VPN_STOP -> {
+                try {
+                    vpn.stop()
+                } catch (failure: RuntimeException) {
+                    fail(failure.message ?: "Не удалось запросить остановку VPN; повторите остановку Proxy")
+                    return false
+                }
+                true
+            }
             ProxyCascadeAction.WAIT_FOR_VPN -> true
             ProxyCascadeAction.STOP_PROXY -> { dispatchEngineStop(); true }
         }
@@ -305,7 +364,13 @@ class EngineOrchestrator(
             return
         }
         statusQueryId++ // invalidate in-flight status queries (today's engineStatusQueryId++)
-        engineClient.start(pendingStartArgs)
+        try {
+            engineClient.start(pendingStartArgs)
+        } catch (failure: RuntimeException) {
+            runtimeArgs.clear()
+            fail(failure.message ?: "Не удалось запросить запуск ByeDPI")
+            return
+        }
         setOpState(EngineOpState.STARTING)
     }
 
@@ -315,7 +380,12 @@ class EngineOrchestrator(
             return
         }
         statusQueryId++
-        engineClient.stop()
+        try {
+            engineClient.stop()
+        } catch (failure: RuntimeException) {
+            fail(failure.message ?: "Не удалось запросить остановку Proxy; повторите действие")
+            return
+        }
         setOpState(EngineOpState.STOPPING)
     }
 

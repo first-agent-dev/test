@@ -1,7 +1,6 @@
 package io.github.firstagentdev.byezapret
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -27,27 +26,26 @@ import android.text.Editable
 import android.text.TextWatcher
 import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
-import org.json.JSONArray
 
 /** Main screen; every Proxy start is validated and owned by the isolated ByeDPI service. */
 class MainActivity : Activity() {
-    private val controller: DpiController = DpiControllerHolder.controller
+    private val orchestrator: EngineOrchestrator?
+        get() = AppContainer.orchestrator
     private val controllerListener: (DpiUiState) -> Unit = { state -> renderControllerState(state) }
+    private var lastRenderedProxyPhase: ProxyUiPhase? = null
+    private var lastRenderedValidationError: String? = null
     private val tgController: TgController = TgControllerHolder.controller
     private val tgControllerListener: (TgUiState) -> Unit = { state -> renderTgState(state) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private val validationExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "byedpi-start-validation").apply { isDaemon = true }
     }
-    private var validationPending = false
     private var presetValidationPending = false
     private var activeArguments = ByedpiEngineClient.neutralDefaultArguments()
-    private var runtimeArguments: List<String> = emptyList()
     private var activePreset: ByeDpiPreset? = null
     private lateinit var domainSetStore: DomainSetStore
     private var domainSetDraftGroups: List<DomainGroup> = emptyList()
     private var domainSetPrevious: DomainSetSelection? = null
-    private var activeArgumentsValidated = false
     private var renderedStrategyLine = ""
     private var renderedHostlistText = ""
     private val previewInvalidatingWatcher = object : TextWatcher {
@@ -62,25 +60,16 @@ class MainActivity : Activity() {
             }
         }
     }
-    private var engineStartRequested = false
-    private var engineStopRequested = false
-    private var engineTerminalObserved = false
-    private var engineRunId = 0L
     private var vpnConsentPending = false
     private var vpnStartRequested = false
     private var vpnStopRequested = false
     private var vpnTerminalObserved = false
     private var vpnRunId = 0L
     private var replaceExistingVpn = false
-    private var startGeneration = 0
     private var presetValidationGeneration = 0
-    private var engineStatusQueryId = 0L
-    private var engineStatusKnown = false
-    private var engineExitWaitGeneration = 0
     private var vpnStatusQueryId = 0L
 
     private val vpnCallback = VpnActivityReceiver(this, mainHandler)
-    private val engineCallback = EngineActivityReceiver(this, mainHandler)
     // Keep the API-33 callback out of this Activity's field signature on API-29+ devices.
     private var backInvokedCallback: Any? = null
 
@@ -137,86 +126,6 @@ class MainActivity : Activity() {
                 )
             }
         }
-        if (isProxyStopCascadePending()) {
-            val signal = when (resultCode) {
-                VpnModeService.RESULT_READY -> VpnCascadeSignal.READY
-                VpnModeService.RESULT_STARTING -> VpnCascadeSignal.STARTING
-                VpnModeService.RESULT_STOPPING -> VpnCascadeSignal.STOPPING
-                VpnModeService.RESULT_STOPPED -> VpnCascadeSignal.STOPPED
-                VpnModeService.RESULT_FAILED -> VpnCascadeSignal.FAILED
-                else -> null
-            }
-            when (signal?.let(::proxyCascadeAction)) {
-                ProxyCascadeAction.REQUEST_VPN_STOP -> requestVpnStopForProxyCascade()
-                ProxyCascadeAction.WAIT_FOR_VPN -> Unit // Keep cascade and runtime markers until terminal callback.
-                ProxyCascadeAction.STOP_PROXY -> stopProxyEngineAfterVpnTerminal()
-                null -> Unit
-            }
-        }
-    }
-
-    private fun handleEngineResult(resultCode: Int, resultData: Bundle?) {
-        val queryId = resultData?.takeIf { it.containsKey(ByedpiEngineService.EXTRA_STATUS_QUERY_ID) }
-            ?.getLong(ByedpiEngineService.EXTRA_STATUS_QUERY_ID)
-        if (queryId != null && queryId != engineStatusQueryId) return
-        val resultRunId = resultData?.getLong(ByedpiEngineService.EXTRA_RUN_ID, 0L) ?: 0L
-        val callbackState = when (resultCode) {
-            ByedpiEngineService.RESULT_STARTING -> EngineLifecycleState.STARTING
-            ByedpiEngineService.RESULT_READY -> EngineLifecycleState.READY
-            ByedpiEngineService.RESULT_STOPPING -> EngineLifecycleState.STOPPING
-            ByedpiEngineService.RESULT_FAILED, ByedpiEngineService.RESULT_STOPPED -> EngineLifecycleState.TERMINAL
-            else -> EngineLifecycleState.IDLE
-        }
-        if (!shouldApplyEngineCallback(engineRunId, engineTerminalObserved, engineStopRequested, resultRunId, callbackState)) return
-        if (resultRunId > engineRunId) {
-            engineRunId = resultRunId
-            engineTerminalObserved = false
-            engineStopRequested = false
-        }
-        engineStatusKnown = true
-        when (resultCode) {
-            ByedpiEngineService.RESULT_READY -> {
-                validationPending = false
-                engineStartRequested = true
-                engineStopRequested = false
-                findViewById<TextView>(R.id.proxy_status).text =
-                    getString(R.string.proxy_running, ByedpiEngineClient.REVISION)
-            }
-            ByedpiEngineService.RESULT_STARTING -> {
-                engineStartRequested = true
-                engineStopRequested = false
-                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_starting)
-            }
-            ByedpiEngineService.RESULT_STOPPING -> {
-                engineStartRequested = true
-                engineStopRequested = true
-                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
-            }
-            ByedpiEngineService.RESULT_STOPPED -> {
-                engineTerminalObserved = true
-                validationPending = false
-                engineStartRequested = false
-                engineStopRequested = false
-                clearRuntimeArguments()
-                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopped)
-            }
-            ByedpiEngineService.RESULT_FAILED -> {
-                engineTerminalObserved = true
-                validationPending = false
-                engineStartRequested = false
-                engineStopRequested = false
-                clearRuntimeArguments()
-                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                resultData?.getString(ByedpiEngineService.EXTRA_ERROR)?.let { reason ->
-                    findViewById<TextView>(R.id.validation_error).text = reason
-                }
-            }
-        }
-        if (isProxyStopCascadePending() && isProxyStopCascadeEnginePhase() &&
-            (resultCode == ByedpiEngineService.RESULT_STOPPED || resultCode == ByedpiEngineService.RESULT_FAILED)
-        ) {
-            clearProxyStopCascade()
-        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -248,7 +157,7 @@ class MainActivity : Activity() {
         findViewById<EditText>(R.id.hostlist_input).addTextChangedListener(previewInvalidatingWatcher)
         domainSetStore = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
         loadLastGoodConfiguration()
-        controller.attachListener(controllerListener)
+        orchestrator?.attachListener(controllerListener)
         tgController.attachListener(tgControllerListener)
         val initialTgConfig = loadOrCreateTgConfig()
         bindTgSettingsInputs(initialTgConfig)
@@ -256,7 +165,6 @@ class MainActivity : Activity() {
         ensureNotificationPermission()
         if (VpnModeService.isActive) {
             vpnStartRequested = true
-            controller.onVpnStatusUpdate(VpnUiPhase.RUNNING)
             findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_running)
         }
     }
@@ -264,6 +172,25 @@ class MainActivity : Activity() {
     private fun renderControllerState(state: DpiUiState) {
         if (state.activeStrategyLabel.isNotBlank()) {
             findViewById<TextView>(R.id.active_strategy_label).text = state.activeStrategyLabel
+        }
+        if (state.proxyPhase != lastRenderedProxyPhase) {
+            val statusText = when (state.proxyPhase) {
+                ProxyUiPhase.STOPPED -> getString(R.string.proxy_stopped)
+                ProxyUiPhase.VALIDATING, ProxyUiPhase.STARTING -> getString(R.string.proxy_starting)
+                ProxyUiPhase.RUNNING -> getString(R.string.proxy_running, ByedpiEngineClient.REVISION)
+                ProxyUiPhase.STOPPING -> getString(R.string.proxy_stopping)
+                ProxyUiPhase.FAILED -> getString(R.string.proxy_start_failed)
+                ProxyUiPhase.UNKNOWN -> null
+            }
+            if (statusText != null) {
+                findViewById<TextView>(R.id.proxy_status).text = statusText
+            }
+            lastRenderedProxyPhase = state.proxyPhase
+        }
+        val error = state.validationError.ifBlank { state.proxyError ?: "" }
+        if (error != lastRenderedValidationError) {
+            findViewById<TextView>(R.id.validation_error).text = error
+            lastRenderedValidationError = error
         }
     }
 
@@ -540,9 +467,9 @@ class MainActivity : Activity() {
                         }
                         val hostlist = configuration.hostlist
                         activeArguments = arguments
-                        activeArgumentsValidated = true
                         activePreset = preset
                         val activeLabel = configuration.summary()
+                        orchestrator?.setPreset(activeLabel, arguments, validated = true)
                         if (!persistSessionState(SessionState(preset.sourceLine, hostlist.domains))) {
                             status.text = "Не удалось сохранить конфигурацию ByeDPI"
                             return@post
@@ -568,7 +495,6 @@ class MainActivity : Activity() {
 
     private fun loadLastGoodConfiguration() {
         val preferences = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
-        runtimeArguments = decodeArguments(preferences.getString(KEY_RUNTIME_ARGUMENTS_JSON, null))
         val hasLegacy = preferences.contains(KEY_LAST_GOOD_ARGV_JSON) || preferences.contains(KEY_LAST_GOOD_ARGUMENTS)
         val session = when (
             val decoded = SessionStateStore.decode(preferences.getString(KEY_SESSION_STATE_JSON, null))
@@ -603,8 +529,7 @@ class MainActivity : Activity() {
             is SessionMaterializeResult.Invalid -> invalidateLoadedSession(materialized.reason)
             is SessionMaterializeResult.Materialized -> {
                 activeArguments = materialized.argv
-                activeArgumentsValidated = true
-                controller.onPresetLoaded(
+                orchestrator?.setPreset(
                     label = materialized.label,
                     arguments = materialized.argv,
                     validated = true,
@@ -631,8 +556,7 @@ class MainActivity : Activity() {
 
     private fun invalidateLoadedSession(reason: String) {
         activeArguments = ByedpiEngineClient.neutralDefaultArguments()
-        activeArgumentsValidated = false
-        controller.onPresetLoaded(
+        orchestrator?.setPreset(
             label = getString(R.string.active_strategy_default),
             arguments = activeArguments,
             validated = false,
@@ -641,47 +565,6 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.active_strategy_label).setText(R.string.active_strategy_default)
         findViewById<TextView>(R.id.validation_error).text = reason
         activePreset = null
-    }
-
-    private fun waitForEngineProcessExit(onExited: () -> Unit, onTimeout: () -> Unit) {
-        val generation = ++engineExitWaitGeneration
-        var attempts = 0
-        lateinit var poll: Runnable
-        poll = Runnable {
-            if (generation != engineExitWaitGeneration || isFinishing || isDestroyed) return@Runnable
-            if (!isEngineProcessRunning()) {
-                engineExitWaitGeneration++
-                onExited()
-            } else if (attempts >= ENGINE_EXIT_WAIT_ATTEMPTS) {
-                engineExitWaitGeneration++
-                onTimeout()
-            } else {
-                attempts++
-                mainHandler.postDelayed(poll, ENGINE_EXIT_POLL_INTERVAL_MS)
-            }
-        }
-        poll.run()
-    }
-
-    private fun isEngineProcessRunning(): Boolean {
-        val manager = getSystemService(ActivityManager::class.java)
-        return manager.runningAppProcesses?.any { it.processName == "$packageName:engine" } == true
-    }
-
-    private fun persistRuntimeArguments(arguments: List<String>): Boolean {
-        val editor = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-        if (arguments.isEmpty()) {
-            editor.remove(KEY_RUNTIME_ARGUMENTS_JSON)
-        } else {
-            editor.putString(KEY_RUNTIME_ARGUMENTS_JSON, encodeArguments(arguments))
-        }
-        if (!editor.commit()) return false
-        runtimeArguments = arguments.toList()
-        return true
-    }
-
-    private fun clearRuntimeArguments() {
-        persistRuntimeArguments(emptyList())
     }
 
     private fun persistSessionState(state: SessionState): Boolean {
@@ -694,15 +577,6 @@ class MainActivity : Activity() {
             .remove(KEY_LAST_GOOD_ARGV_JSON)
             .remove(KEY_LAST_GOOD_LABEL)
             .commit()
-    }
-
-    private fun encodeArguments(arguments: List<String>): String = JSONArray(arguments).toString()
-
-    private fun decodeArguments(encoded: String?): List<String> {
-        if (encoded.isNullOrBlank()) return emptyList()
-        return runCatching {
-            JSONArray(encoded).let { values -> List(values.length()) { index -> values.getString(index) } }
-        }.getOrDefault(emptyList())
     }
 
     private fun isTestFault(fault: String): Boolean = BuildConfig.DEBUG &&
@@ -807,170 +681,21 @@ class MainActivity : Activity() {
     }
 
     private fun startProxy() {
-        if (isProxyStopCascadePending() || validationPending || presetValidationPending || engineStartRequested) return
-        engineStatusQueryId++
-        validationPending = true
-        engineStopRequested = false
-        val requestGeneration = ++startGeneration
-        val arguments = activeArguments.toList()
-        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_starting)
-        findViewById<TextView>(R.id.validation_error).text = ""
-
-        if (activeArgumentsValidated) {
-            validationPending = false
-            launchEngine(arguments, requestGeneration)
-            return
-        }
-
-        validationExecutor.execute {
-            val validation = ByedpiValidatorClient.validateArguments(
-                applicationContext,
-                arguments,
-                timeoutMs = 8_000,
-            )
-            mainHandler.post {
-                if (requestGeneration != startGeneration || isFinishing || isDestroyed) return@post
-                validationPending = false
-                when (validation) {
-                    is ByedpiValidatorClient.ValidationResult.Accepted -> {
-                        activeArgumentsValidated = true
-                        launchEngine(arguments, requestGeneration)
-                    }
-                    is ByedpiValidatorClient.ValidationResult.Rejected -> showStartFailure(validation.reason)
-                    is ByedpiValidatorClient.ValidationResult.Failed -> showStartFailure(validation.reason)
-                }
-            }
-        }
-    }
-
-    private fun launchEngine(arguments: List<String>, requestGeneration: Int) {
-        // A stopped engine is a one-shot process: its native globals cannot be reused.
-        // The stop callback can arrive just before the service's delayed process exit, so
-        // do not send START into that terminal service instance and lose an immediate restart.
-        waitForEngineProcessExit(
-            onExited = {
-                if (requestGeneration != startGeneration || isFinishing || isDestroyed) return@waitForEngineProcessExit
-                if (!persistRuntimeArguments(arguments)) {
-                    showStartFailure("Не удалось сохранить аргументы запуска ByeDPI")
-                    return@waitForEngineProcessExit
-                }
-                try {
-                    engineStatusQueryId++
-                    ByedpiEngineClient.start(this, arguments, engineCallback)
-                    engineStartRequested = true
-                    engineStatusKnown = true
-                } catch (failure: RuntimeException) {
-                    engineStartRequested = false
-                    clearRuntimeArguments()
-                    showStartFailure(failure.message ?: "Не удалось запросить запуск ByeDPI")
-                }
-            },
-            onTimeout = {
-                if (requestGeneration == startGeneration) {
-                    engineStartRequested = false
-                    clearRuntimeArguments()
-                    showStartFailure("Изолированный процесс ByeDPI не завершился перед повторным запуском")
-                }
-            },
+        if (presetValidationPending) return
+        val engine = orchestrator ?: return
+        engine.requestStart(
+            activeArguments.toList(),
+            preValidated = engine.uiState.activeArgumentsValidated,
         )
     }
 
-    private fun showStartFailure(reason: String) {
-        engineStartRequested = false
-        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-        findViewById<TextView>(R.id.validation_error).text = reason
-    }
-
     private fun stopProxy() {
-        startGeneration++
-        validationPending = false
-        if (!isProxyStopCascadePending()) {
-            val saved = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-                .putBoolean(KEY_PROXY_STOP_CASCADE_PENDING, true)
-                .putBoolean(KEY_PROXY_STOP_ENGINE_PHASE, false)
-                .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, true)
-                .commit()
-            if (!saved) {
-                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                findViewById<TextView>(R.id.validation_error).text = "Не удалось сохранить ожидающую остановку VPN"
-                return
-            }
-        }
-        // A repeated explicit Stop is also the recovery action if the prior service
-        // command or its callback was lost; service-side STOPPING deduplicates nativeStop.
-        engineStopRequested = false
-        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
-        // Always re-query service-owned state: Activity-local flags and the static
-        // isActive hint do not survive process recreation reliably. Persisting the
-        // cascade before dispatch makes onResume able to continue it after recreation.
-        requestVpnStatusForProxyCascade()
+        orchestrator?.requestStop()
     }
 
     private fun isProxyStopCascadePending(): Boolean =
         getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
             .getBoolean(KEY_PROXY_STOP_CASCADE_PENDING, false)
-
-    private fun isProxyStopCascadeEnginePhase(): Boolean =
-        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
-            .getBoolean(KEY_PROXY_STOP_ENGINE_PHASE, false)
-
-    private fun clearProxyStopCascade() {
-        getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-            .remove(KEY_PROXY_STOP_CASCADE_PENDING)
-            .remove(KEY_PROXY_STOP_ENGINE_PHASE)
-            .commit()
-    }
-
-    private fun requestVpnStatusForProxyCascade() {
-        val queryId = ++vpnStatusQueryId
-        runCatching { VpnModeService.queryStatus(this, vpnCallback, queryId) }
-            .onFailure { failure ->
-                findViewById<TextView>(R.id.vpn_status).text = getString(
-                    R.string.vpn_failed,
-                    failure.message ?: "Не удалось проверить состояние VPN; повторите остановку Proxy",
-                )
-            }
-    }
-
-    private fun requestVpnStopForProxyCascade() {
-        vpnStopRequested = true
-        findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopping)
-        runCatching { VpnModeService.stop(this, vpnCallback) }
-            .onFailure { failure ->
-                vpnStopRequested = false
-                findViewById<TextView>(R.id.vpn_status).text = getString(
-                    R.string.vpn_failed,
-                    failure.message ?: "Не удалось запросить остановку VPN; повторите остановку Proxy",
-                )
-            }
-    }
-
-    private fun stopProxyEngineAfterVpnTerminal() {
-        if (!isProxyStopCascadePending()) return
-        val saved = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
-            .putBoolean(KEY_PROXY_STOP_ENGINE_PHASE, true)
-            .commit()
-        if (!saved) {
-            findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-            findViewById<TextView>(R.id.validation_error).text = "VPN остановлен, но состояние каскада не сохранено; повторите остановку Proxy"
-            return
-        }
-        dispatchProxyEngineStop()
-    }
-
-    private fun dispatchProxyEngineStop() {
-        if (engineStopRequested) return
-        engineStopRequested = true
-        engineStatusQueryId++
-        findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_stopping)
-        runCatching { ByedpiEngineClient.stop(this, engineCallback) }
-            .onFailure { failure ->
-                engineStopRequested = false
-                findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
-                findViewById<TextView>(R.id.validation_error).text =
-                    failure.message ?: "Не удалось запросить остановку Proxy; повторите действие"
-            }
-    }
 
     private fun logPresetImport(message: String) {
         if (BuildConfig.DEBUG) Log.i("PresetImport", message)
@@ -1047,8 +772,8 @@ class MainActivity : Activity() {
                                     return@post
                                 }
                                 activeArguments = arguments
-                                activeArgumentsValidated = true
                                 activePreset = preset
+                                orchestrator?.setPreset(activeLabel, arguments, validated = true)
                                 renderSessionState(input, hostlist.domains.joinToString("\n"), activeLabel)
                                 notices.remove(getString(R.string.native_validation_pending))
                                 notices += getString(R.string.native_validation_accepted)
@@ -1069,10 +794,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!validationPending && !presetValidationPending) {
-            engineStatusKnown = false
-            val queryId = ++engineStatusQueryId
-            runCatching { ByedpiEngineClient.queryStatus(this, engineCallback, queryId) }
+        if (!presetValidationPending) {
+            runCatching { orchestrator?.requestStatusQuery() }
                 .onFailure {
                     findViewById<TextView>(R.id.proxy_status).setText(R.string.proxy_start_failed)
                 }
@@ -1090,7 +813,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        controller.detachListener(controllerListener)
+        orchestrator?.detachListener(controllerListener)
         tgController.detachListener(tgControllerListener)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             (backInvokedCallback as? OnBackInvokedCallback)?.let { callback ->
@@ -1098,9 +821,7 @@ class MainActivity : Activity() {
             }
             backInvokedCallback = null
         }
-        startGeneration++
         presetValidationGeneration++
-        engineExitWaitGeneration++
         presetValidationPending = false
         // Activity lifetime is not engine lifetime. Explicit Stop and service task
         // removal own shutdown; rotations, process recreation and system callbacks do not.
@@ -1116,32 +837,17 @@ class MainActivity : Activity() {
         }
     }
 
-    private class EngineActivityReceiver(activity: MainActivity, handler: Handler) : ResultReceiver(handler) {
-        private val activity = WeakReference(activity)
-        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
-            activity.get()?.takeUnless { it.isFinishing || it.isDestroyed }
-                ?.handleEngineResult(resultCode, resultData)
-        }
-    }
-
     private companion object {
         const val VPN_CONSENT_REQUEST = 4102
-        const val CONFIG_PREFS = "byedpi.configuration"
         const val KEY_SESSION_STATE_JSON = "session_state_json"
         const val KEY_LAST_GOOD_PRESET_JSON = "last_good_preset_json"
         const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
         const val KEY_LAST_GOOD_ARGUMENTS = "last_good_arguments"
         const val KEY_LAST_GOOD_ARGV_JSON = "last_good_argv_json"
-        const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
-        const val KEY_PROXY_STOP_CASCADE_PENDING = "proxy_stop_cascade_pending"
-        const val KEY_PROXY_STOP_ENGINE_PHASE = "proxy_stop_cascade_engine_phase"
-        const val KEY_VPN_START_BLOCKED_BY_STOP = "vpn_start_blocked_by_stop"
         const val KEY_LAST_GOOD_LABEL = "last_good_label"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
         const val FAULT_LAST_GOOD_PERSIST = "last-good-persist"
-        const val ENGINE_EXIT_POLL_INTERVAL_MS = 50L
-        const val ENGINE_EXIT_WAIT_ATTEMPTS = 60
     }
 }
 

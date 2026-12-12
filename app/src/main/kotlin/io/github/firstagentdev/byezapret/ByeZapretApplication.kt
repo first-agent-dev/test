@@ -1,15 +1,224 @@
 package io.github.firstagentdev.byezapret
 
+import android.app.ActivityManager
 import android.app.Application
+import android.content.Context
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ResultReceiver
+import android.util.Log
+import java.util.concurrent.Executors
+import org.json.JSONArray
 
 /**
- * Thin Application shell — the single creation point for [AppContainer]
- * (design doc §10 S3). STEP-I05-2.1 ships the container and pure modules only;
- * STEP-I05-2.2 installs the production orchestrator graph here (real ports).
+ * Single creation point for the production orchestrator graph (design doc §10 S3,
+ * STEP-I05-2.2): installs [AppContainer] only in the main process, seeds `vpnPhase`
+ * from [VpnModeService.isActive] and runs the cold-start reconcile (adopt a live
+ * engine / resume a persisted stop-cascade). `:engine` and `:validator` processes
+ * get the guard-rejected no-op.
  */
 class ByeZapretApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        // Production graph install (AppContainer.install + real ports) lands in STEP-I05-2.2.
+        val installed = AppContainer.install(
+            processName = Application.getProcessName(),
+            expectedMainProcess = packageName,
+            orchestratorFactory = { buildOrchestrator(this) },
+        )
+        if (!installed) return
+        val orchestrator = AppContainer.orchestrator ?: return
+        // D9: vpnPhase init seed from the service-owned isActive hint.
+        orchestrator.onVpnPhase(if (VpnModeService.isActive) VpnUiPhase.RUNNING else VpnUiPhase.STOPPED)
+        // Cold-start reconcile (CT-I05-2.4): a persisted stop-cascade resumes on its
+        // own; otherwise the engine outcome is adopted via the status-query semantics.
+        runCatching { orchestrator.coldStart() }
+            .onFailure { failure -> Log.w(TAG, "Cold-start reconcile failed", failure) }
+    }
+
+    private fun buildOrchestrator(context: Context): EngineOrchestrator {
+        val appContext = context.applicationContext
+        val mainHandler = Handler(Looper.getMainLooper())
+        return EngineOrchestrator(
+            engineClient = AndroidEngineClient(appContext, mainHandler),
+            validation = AndroidValidation(appContext, mainHandler),
+            exitWait = AndroidExitWait(appContext, mainHandler),
+            runtimeArgs = AndroidRuntimeArgs(appContext),
+            markers = AndroidCascadeMarkers(appContext),
+            vpn = AndroidVpnCascade(appContext, mainHandler),
+        )
+    }
+
+    private companion object {
+        const val TAG = "ByeZapretApplication"
     }
 }
+
+// ---------- Real ports over Android primitives (STEP-I05-2.2 wiring) ----------
+// Every port delivers results on the main looper and forwards them to the
+// app-scoped orchestrator — the Activity is never in the engine result path.
+
+/** App-scoped engine client: the single ResultReceiver of the `ByedpiEngineClient` path. */
+private class AndroidEngineClient(
+    private val context: Context,
+    handler: Handler,
+) : EngineClientPort {
+    private val receiver = object : ResultReceiver(handler) {
+        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+            val queryId = resultData?.takeIf { it.containsKey(ByedpiEngineService.EXTRA_STATUS_QUERY_ID) }
+                ?.getLong(ByedpiEngineService.EXTRA_STATUS_QUERY_ID)
+            val runId = resultData?.getLong(ByedpiEngineService.EXTRA_RUN_ID, 0L) ?: 0L
+            val error = resultData?.getString(ByedpiEngineService.EXTRA_ERROR)
+            AppContainer.orchestrator?.onEngineResult(resultCode, runId, error, queryId)
+        }
+    }
+
+    override fun start(arguments: List<String>) {
+        ByedpiEngineClient.start(context, arguments, receiver)
+    }
+
+    override fun stop() {
+        ByedpiEngineClient.stop(context, receiver)
+    }
+
+    override fun queryStatus(queryId: Long) {
+        ByedpiEngineClient.queryStatus(context, receiver, queryId)
+    }
+}
+
+/** Native validation off the main thread (ByedpiValidatorClient.checks for that), result posted back to main. */
+private class AndroidValidation(
+    private val context: Context,
+    private val handler: Handler,
+) : ValidationPort {
+    private val executor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "byedpi-orchestrator-validation").apply { isDaemon = true }
+    }
+
+    override fun validate(arguments: List<String>, onResult: (accepted: Boolean, error: String?) -> Unit) {
+        executor.execute {
+            val result = ByedpiValidatorClient.validateArguments(context, arguments, timeoutMs = 8_000)
+            handler.post {
+                when (result) {
+                    is ByedpiValidatorClient.ValidationResult.Accepted -> onResult(true, null)
+                    is ByedpiValidatorClient.ValidationResult.Rejected -> onResult(false, result.reason)
+                    is ByedpiValidatorClient.ValidationResult.Failed -> onResult(false, result.reason)
+                }
+            }
+        }
+    }
+}
+
+/** One-shot `:engine` process-exit wait (moved from MainActivity.waitForEngineProcessExit). */
+private class AndroidExitWait(
+    private val context: Context,
+    private val handler: Handler,
+) : ExitWaitPort {
+    private var generation = 0
+
+    override fun awaitExit(onExited: () -> Unit, onTimeout: () -> Unit) {
+        val requestGeneration = ++generation
+        var attempts = 0
+        lateinit var poll: Runnable
+        poll = Runnable {
+            if (requestGeneration != generation) return@Runnable
+            if (!isEngineProcessRunning()) {
+                generation++
+                onExited()
+            } else if (attempts >= ENGINE_EXIT_WAIT_ATTEMPTS) {
+                generation++
+                onTimeout()
+            } else {
+                attempts++
+                handler.postDelayed(poll, ENGINE_EXIT_POLL_INTERVAL_MS)
+            }
+        }
+        poll.run()
+    }
+
+    private fun isEngineProcessRunning(): Boolean {
+        val manager = context.getSystemService(ActivityManager::class.java)
+        return manager.runningAppProcesses?.any {
+            it.processName == "${context.packageName}:engine"
+        } == true
+    }
+}
+
+/** Commit-checked runtime-argument persistence (moved from MainActivity.persistRuntimeArguments). */
+private class AndroidRuntimeArgs(private val context: Context) : RuntimeArgsPort {
+    override fun persist(arguments: List<String>): Boolean {
+        val editor = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE).edit()
+        if (arguments.isEmpty()) {
+            editor.remove(KEY_RUNTIME_ARGUMENTS_JSON)
+        } else {
+            editor.putString(KEY_RUNTIME_ARGUMENTS_JSON, JSONArray(arguments).toString())
+        }
+        return editor.commit()
+    }
+
+    override fun clear() {
+        persist(emptyList())
+    }
+}
+
+/**
+ * Commit-checked persisted stop-cascade markers (moved from MainActivity.stopProxy and
+ * friends): PENDING + ENGINE_PHASE + VPN_START_BLOCKED — the exact writes of
+ * `MainActivity.kt:884-947`, same error semantics (caller surfaces a false commit).
+ */
+private class AndroidCascadeMarkers(private val context: Context) : CascadeMarkersPort {
+    private fun prefs() = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
+
+    override fun persistStopMarkers(): Boolean = prefs().edit()
+        .putBoolean(KEY_PROXY_STOP_CASCADE_PENDING, true)
+        .putBoolean(KEY_PROXY_STOP_ENGINE_PHASE, false)
+        .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, true)
+        .commit()
+
+    override fun markEnginePhase(): Boolean = prefs().edit()
+        .putBoolean(KEY_PROXY_STOP_ENGINE_PHASE, true)
+        .commit()
+
+    override fun clear() {
+        prefs().edit()
+            .remove(KEY_PROXY_STOP_CASCADE_PENDING)
+            .remove(KEY_PROXY_STOP_ENGINE_PHASE)
+            .commit()
+    }
+
+    override fun isPending(): Boolean = prefs().getBoolean(KEY_PROXY_STOP_CASCADE_PENDING, false)
+
+    override fun isEnginePhase(): Boolean = prefs().getBoolean(KEY_PROXY_STOP_ENGINE_PHASE, false)
+}
+
+/**
+ * Cascade VPN commands over the per-request `VpnModeService` statics (design §10 S4.1):
+ * this port owns its own query id, so a stale query answer is dropped here and user-flow
+ * VPN callbacks (Activity receiver) never drive the cascade.
+ */
+private class AndroidVpnCascade(
+    private val context: Context,
+    handler: Handler,
+) : VpnCascadePort {
+    private var lastQueryId = 0L
+    private val receiver = object : ResultReceiver(handler) {
+        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+            val queryId = resultData?.takeIf { it.containsKey(VpnModeService.EXTRA_STATUS_QUERY_ID) }
+                ?.getLong(VpnModeService.EXTRA_STATUS_QUERY_ID)
+            if (queryId != null && queryId != lastQueryId) return
+            AppContainer.orchestrator?.onVpnCascadeResult(resultCode)
+        }
+    }
+
+    override fun queryStatus() {
+        lastQueryId++
+        VpnModeService.queryStatus(context, receiver, lastQueryId)
+    }
+
+    override fun stop() {
+        VpnModeService.stop(context, receiver)
+    }
+}
+
+private const val ENGINE_EXIT_POLL_INTERVAL_MS = 50L
+private const val ENGINE_EXIT_WAIT_ATTEMPTS = 60

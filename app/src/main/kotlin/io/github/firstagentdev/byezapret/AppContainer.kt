@@ -7,9 +7,8 @@ package io.github.firstagentdev.byezapret
  * and the orchestrator itself is a lazy single instance with constructor-injected
  * dependencies. No Android types on the tested paths.
  *
- * `ByeZapretApplication` is a thin shell over [install]; the production graph
- * (real ports over ByedpiEngineClient/SharedPreferences/VpnModeService) is installed
- * in STEP-I05-2.2.
+ * `ByeZapretApplication` installs the production graph (real ports over
+ * ByedpiEngineClient/SharedPreferences/VpnModeService) in STEP-I05-2.2.
  */
 object AppContainer {
     private var factory: (() -> EngineOrchestrator)? = null
@@ -40,3 +39,15 @@ object AppContainer {
         instance = null
     }
 }
+
+// ---------- Shared persisted-config keys (STEP-I05-2.2) ----------
+// MainActivity's VPN flow and the app-scoped ports in ByeZapretApplication read and
+// write the same "byedpi.configuration" preferences; these names are the single
+// declaration (they used to live in MainActivity's private companion).
+
+internal const val CONFIG_PREFS = "byedpi.configuration"
+internal const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
+internal const val KEY_PROXY_STOP_CASCADE_PENDING = "proxy_stop_cascade_pending"
+internal const val KEY_PROXY_STOP_ENGINE_PHASE = "proxy_stop_cascade_engine_phase"
+internal const val KEY_VPN_START_BLOCKED_BY_STOP = "vpn_start_blocked_by_stop"
+

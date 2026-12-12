@@ -307,19 +307,28 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("testContext", test_source, "the probe component and UID remain the test APK")
 
     def test_proxy_stop_dispatch_is_not_gated_by_activity_local_start_state(self):
-        activity = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text(encoding="utf-8")
+        # STEP-I05-2.2 (stale-pin clause, E326/E329): the dispatch moved from MainActivity
+        # into EngineOrchestrator; the same invariants are re-pinned at the new home.
+        orchestrator = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "EngineOrchestrator.kt").read_text(encoding="utf-8")
+        app_graph = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByeZapretApplication.kt").read_text(encoding="utf-8")
         service = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineService.kt").read_text(encoding="utf-8")
-        stop_method = activity.split("private fun stopProxy()", 1)[1].split("/** Import", 1)[0]
+        dispatch = orchestrator.split("private fun dispatchEngineStop()", 1)[1].split("private fun clearMarkersIfEnginePhase", 1)[0]
+        stop_request = orchestrator.split("fun requestStop(): Boolean", 1)[1].split("/** SLICE-I05-3 producer", 1)[0]
+        fail_path = orchestrator.split("private fun fail(", 1)[1].split("private fun setOpState", 1)[0]
         idle_stop = service.split("private fun stopEngine(", 1)[1].split("private fun awaitSocks5Readiness", 1)[0]
 
-        self.assertNotIn("engineStartRequested", stop_method,
+        self.assertNotIn("engineStartRequested", orchestrator,
                          "a recreated Activity cannot use its local flag as proof that :engine is stopped")
-        self.assertIn("if (engineStopRequested) return", stop_method,
+        self.assertIn("engineClient.stop()", dispatch,
+                      "the orchestrator must dispatch stop to the service client")
+        self.assertIn("ByedpiEngineClient.stop(", app_graph,
+                      "the EngineClientPort must bind to the real ByedpiEngineClient")
+        self.assertIn("opState != EngineOpState.AWAITING_VPN_TERMINAL && opState != EngineOpState.RESUMING_CASCADE", orchestrator,
                       "repeated UI stops should remain idempotent while an acknowledgement is pending")
-        self.assertIn("ByedpiEngineClient.stop(this, engineCallback)", stop_method,
-                      "the actual UI caller must dispatch stop to the service")
-        self.assertIn("engineStopRequested = false", stop_method,
-                      "a failed command dispatch must permit a user retry")
+        self.assertNotIn("markers", fail_path,
+                         "a failed dispatch must leave the persisted markers so a user retry can dispatch again")
+        self.assertIn("if (!markers.isPending() && !markers.persistStopMarkers())", stop_request,
+                      "the retry path re-enters requestStop with the markers still persisted")
         self.assertIn("EngineStopTransition.IDLE ->", idle_stop)
         self.assertIn("sendResult(requestReceiver, code, error)", idle_stop,
                       "a stop sent to an already-idle service must acknowledge the persisted terminal outcome")
@@ -354,7 +363,9 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("EngineStopTransitionTest.retriesStopWhenReadinessWinsTheInitialCompareAndSet", increment)
         self.assertNotIn("ByedpiEngineClient.stop", destroy,
                          "destroying/recreating UI must not be interpreted as an explicit contour Stop")
-        self.assertIn("ByedpiEngineClient.queryStatus(this, engineCallback, queryId)", activity)
+        app_graph = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByeZapretApplication.kt").read_text(encoding="utf-8")
+        self.assertIn("ByedpiEngineClient.queryStatus(", app_graph,
+                      "the orchestrator's status query must bind to the real client")
         self.assertIn("WeakReference(activity)", activity,
                       "service-held ResultReceiver must not strongly retain a destroyed Activity")
         self.assertIn("ACTION_STATUS -> reportStatus", engine)
@@ -402,15 +413,23 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("VpnLifecyclePhase.STOPPING -> VpnStopDecision.WAIT_FOR_TERMINAL", transition)
         self.assertIn("VpnCascadeSignal.STOPPING -> ProxyCascadeAction.WAIT_FOR_VPN", transition)
         self.assertIn("VpnCascadeSignal.STOPPED, VpnCascadeSignal.FAILED -> ProxyCascadeAction.STOP_PROXY", transition)
-        self.assertIn("signal?.let(::proxyCascadeAction)", activity)
-        vpn_result_handler = activity.split("if (isProxyStopCascadePending())", 1)[1].split("private fun handleEngineResult", 1)[0]
-        self.assertIn("ProxyCascadeAction.STOP_PROXY -> stopProxyEngineAfterVpnTerminal()", vpn_result_handler)
-        self.assertIn("ProxyCascadeAction.WAIT_FOR_VPN -> Unit", vpn_result_handler)
-        self.assertIn("requestVpnStatusForProxyCascade()", activity)
-        self.assertIn("KEY_PROXY_STOP_CASCADE_PENDING", activity)
-        self.assertIn("KEY_PROXY_STOP_ENGINE_PHASE", activity)
-        self.assertIn("if (isProxyStopCascadePending() || validationPending", activity)
-        self.assertIn("ByedpiEngineClient.stop(this, engineCallback)", activity)
+        # STEP-I05-2.2 (stale-pin clause, E326/E329): cascade dispatch moved into
+        # EngineOrchestrator; prefs keys into AppContainer; client bindings into the graph.
+        orchestrator = (root / "EngineOrchestrator.kt").read_text(encoding="utf-8")
+        app_graph = (root / "ByeZapretApplication.kt").read_text(encoding="utf-8")
+        prefs_keys = (root / "AppContainer.kt").read_text(encoding="utf-8")
+        self.assertIn("proxyCascadeAction(signal)", orchestrator)
+        self.assertIn("ProxyCascadeAction.STOP_PROXY -> { dispatchEngineStop()", orchestrator)
+        self.assertIn("ProxyCascadeAction.WAIT_FOR_VPN -> true", orchestrator)
+        self.assertIn("vpn.queryStatus()", orchestrator.split("fun requestStop(): Boolean", 1)[1],
+                      "the cascade must query the service-owned VPN state before dispatch")
+        self.assertIn("KEY_PROXY_STOP_CASCADE_PENDING", prefs_keys)
+        self.assertIn("KEY_PROXY_STOP_ENGINE_PHASE", prefs_keys)
+        self.assertIn("if (markers.isPending()) return false", orchestrator,
+                      "a persisted stop-cascade must keep rejecting starts")
+        self.assertIn("if (presetValidationPending) return", activity,
+                      "the preset-import gate stays in the UI forwarder")
+        self.assertIn("ByedpiEngineClient.stop(", app_graph)
         vpn_stop_caller = activity.split("private fun stopVpn()", 1)[1].split("private fun startProxy()", 1)[0]
         self.assertIn("VpnModeService.stop(this, vpnCallback)", vpn_stop_caller)
         self.assertNotIn("if (!vpnStartRequested)", vpn_stop_caller,
@@ -741,9 +760,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, freshRunId)", callback_body)
         for visible_state in ("proxy_stopping", "proxy_stopped", "proxy_running"):
             self.assertIn(visible_state, callback_body, f"TEST-I02-1.21 must assert visible {visible_state} UI")
-        self.assertIn('"handleEngineResult"', lifecycle_test,
-                      "TEST-I02-1.21 must deliver results to the production Activity handler")
-        self.assertIn("handler.invoke(activity, resultCode, resultData)", lifecycle_test)
+        self.assertIn("AppContainer.orchestrator?.onEngineResult(resultCode, runId)", lifecycle_test,
+                      "TEST-I02-1.21 must deliver results to the production orchestrator")
 
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         for method in methods:

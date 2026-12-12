@@ -50,6 +50,8 @@ class VpnModeService : VpnService() {
     private val outcomeStore by lazy { LifecycleOutcomeStore(this, LifecycleContour.HEV_VPN) }
     private var currentRunId = 0L
     @Volatile private var nativeReady = false
+    private var notificationVisible = false
+    private val stateListener: (DpiUiState) -> Unit = { state -> renderNotificationFromState(state) }
 
     override fun onCreate() {
         super.onCreate()
@@ -78,6 +80,9 @@ class VpnModeService : VpnService() {
                 }
             }
         }
+        // STEP-I05-2.2: the service observes the orchestrator's sticky state and
+        // re-renders its notification from the DTO (notification render from SSOT).
+        AppContainer.orchestrator?.attachListener(stateListener)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -151,6 +156,7 @@ class VpnModeService : VpnService() {
         val generation = ++startupGeneration
         try {
             startForeground(NOTIFICATION_ID, buildNotification(ongoing = true), foregroundType())
+            notificationVisible = true
             readinessExecutor.execute {
                 val socksReady = try {
                     hasReadySocksListener()
@@ -425,6 +431,7 @@ class VpnModeService : VpnService() {
     }
 
     override fun onDestroy() {
+        AppContainer.orchestrator?.detachListener(stateListener)
         startupInProgress = false
         startupGeneration++
         stopUpstreamMonitor()
@@ -440,6 +447,7 @@ class VpnModeService : VpnService() {
     private fun finishStopped(resultCode: Int = RESULT_STOPPED) {
         if (finishStarted) return
         finishStarted = true
+        notificationVisible = false
         lifecyclePhase = VpnLifecyclePhase.STOPPED
         terminalFailure = null
         val outcomeSaved = persistOutcome(LifecycleOutcomePhase.STOPPED)
@@ -463,6 +471,7 @@ class VpnModeService : VpnService() {
     private fun finishFailure(message: String) {
         if (finishStarted) return
         finishStarted = true
+        notificationVisible = false
         lifecyclePhase = VpnLifecyclePhase.TERMINAL
         terminalFailure = message
         if (!persistOutcome(LifecycleOutcomePhase.FAILED, message)) {
@@ -516,8 +525,33 @@ class VpnModeService : VpnService() {
             if (queryId != null && queryId >= 0L) putLong(EXTRA_STATUS_QUERY_ID, queryId)
             putLong(EXTRA_RUN_ID, currentRunId)
         }
+        // STEP-I05-2.2: every delivered result publishes the service-owned phase so the
+        // orchestrator's DTO (and every observer of it) tracks the truth before callbacks run.
+        vpnPhaseForResult(code)?.let { phase -> AppContainer.orchestrator?.onVpnPhase(phase) }
         runCatching { receiver?.send(code, data) }
             .onFailure { Log.w(TAG, "VPN state callback failed", it) }
+    }
+
+    private fun vpnPhaseForResult(resultCode: Int): VpnUiPhase? = when (resultCode) {
+        RESULT_READY -> VpnUiPhase.RUNNING
+        RESULT_STOPPED -> VpnUiPhase.STOPPED
+        RESULT_FAILED -> VpnUiPhase.FAILED
+        RESULT_STARTING -> VpnUiPhase.STARTING
+        RESULT_STOPPING -> VpnUiPhase.STOPPING
+        else -> null
+    }
+
+    /** Notification content derived from the orchestrator DTO (DoD iv: text tracks state). */
+    private fun renderNotificationFromState(state: DpiUiState) {
+        if (!notificationVisible) return
+        val content = when (state.vpnPhase) {
+            VpnUiPhase.STARTING -> getString(R.string.vpn_notification_starting)
+            VpnUiPhase.RUNNING -> "VPN активен; HEV инициализирован"
+            VpnUiPhase.STOPPING -> "HEV ещё освобождает туннель; ожидание завершения"
+            VpnUiPhase.FAILED -> "VPN остановлен из-за ошибки"
+            else -> return
+        }
+        updateNotification(content)
     }
 
     private fun buildNotification(
