@@ -73,6 +73,19 @@ class StrategyPoolStoreTest {
     }
 
     @Test
+    fun networkTypeClassifiesTransportListsDeterministically() {
+        // Pure transport-list classification (CT-I05-3.1): wifi wins, else cellular, else OTHER.
+        assertEquals(NetworkType.WIFI, NetworkType.classify(listOf("wifi", "cellular")))
+        assertEquals(NetworkType.CELLULAR, NetworkType.classify(listOf("cellular")))
+        assertEquals(NetworkType.OTHER, NetworkType.classify(listOf("ethernet")))
+        assertEquals(NetworkType.OTHER, NetworkType.classify(emptyList()))
+        // VPN-active callers pass the *underlying* transports; the VPN transport
+        // itself never classifies — an unknown-only list falls back to OTHER.
+        assertEquals(NetworkType.WIFI, NetworkType.classify(listOf("vpn", "wifi")))
+        assertEquals(NetworkType.OTHER, NetworkType.classify(listOf("vpn")))
+    }
+
+    @Test
     fun steppingStateIsProfileKeyedAndProfileChangeStartsFresh() {
         val persistence = FakePersistence()
         assertTrue(

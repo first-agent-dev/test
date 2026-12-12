@@ -409,7 +409,11 @@ class VpnModeService : VpnService() {
                 mainHandler.post {
                     if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return@post
                     if (lifecyclePhase != VpnLifecyclePhase.READY) return@post
-                    if (upstreamHealthTracker.recordProbe(reachable) == VpnUpstreamHealthAction.UPSTREAM_LOST) {
+                    val action = upstreamHealthTracker.recordProbe(
+                        reachable,
+                        upstreamHealthTracker.currentEpoch,
+                    )
+                    if (action == VpnUpstreamHealthAction.UPSTREAM_LOST) {
                         val reason = "Локальный ByeDPI SOCKS5 upstream недоступен"
                         Log.w(TAG, reason)
                         pendingFailureReason = reason

@@ -1,0 +1,7 @@
+INSTRUMENTATION_STATUS: class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest
+INSTRUMENTATION_STATUS: test=prepareInterruptedCandidateForProcessDeath
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.firstagent.androidbypass.acceptance.DpiRecoveryAcceptanceTest
+INSTRUMENTATION_STATUS: test=prepareInterruptedCandidateForProcessDeath
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_CODE: -1

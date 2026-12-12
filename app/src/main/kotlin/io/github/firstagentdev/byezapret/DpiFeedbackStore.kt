@@ -1,0 +1,111 @@
+package io.github.firstagentdev.byezapret
+
+import java.security.MessageDigest
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** CT-I05-3.3 vote kinds: 👍 = confirmed, 👍 = rejected; absence = UNTESTED. */
+internal enum class FeedbackVote { CONFIRMED, REJECTED }
+
+/**
+ * One 👍/👎 binding. `sessionRunId` := the engine runId; `strategyId` +
+ * `strategyHash` pin the strategy identity; `networkType` +
+ * `activeDomainSetHash` + `engineRevision` pin the profile context.
+ */
+internal data class FeedbackRecord(
+    val sessionRunId: Long,
+    val timestamp: Long,
+    val group: String,
+    val vote: FeedbackVote,
+    val strategyId: String,
+    val strategyHash: String,
+    val networkType: NetworkType,
+    val activeDomainSetHash: String,
+    val engineRevision: String,
+)
+
+internal interface FeedbackPersistence {
+    fun read(): String?
+
+    /** Commit-checked atomic write. */
+    fun write(rawJson: String): Boolean
+}
+
+/**
+ * CT-I05-3.3: one vote per `(sessionRunId, group)`; toggling the same vote
+ * removes the row (back to UNTESTED), switching replaces in place. Absence of
+ * a row IS the UNTESTED state — it is never stored explicitly. Corrupt
+ * persistence degrades to an empty store.
+ */
+internal class DpiFeedbackStore(
+    private val persistence: FeedbackPersistence,
+) {
+    /** Toggle semantics: same vote again clears; a different vote replaces. Returns persistence success. */
+    fun toggle(record: FeedbackRecord): Boolean {
+        val records = load()
+        val index = records.indexOfFirst { existing ->
+            existing.sessionRunId == record.sessionRunId && existing.group == record.group
+        }
+        when {
+            index < 0 -> records.add(record)
+            records[index].vote == record.vote -> records.removeAt(index)
+            else -> records[index] = record
+        }
+        return persistence.write(encode(records))
+    }
+
+    fun votesFor(sessionRunId: Long): Map<String, FeedbackVote> =
+        recordsFor(sessionRunId).associate { record -> record.group to record.vote }
+
+    fun recordsFor(sessionRunId: Long): List<FeedbackRecord> =
+        load().filter { record -> record.sessionRunId == sessionRunId }
+
+    private fun load(): MutableList<FeedbackRecord> {
+        val raw = persistence.read()
+        if (raw.isNullOrBlank()) return mutableListOf()
+        val array = runCatching { JSONArray(raw) }.getOrElse { return mutableListOf() }
+        return (0 until array.length()).mapNotNull { index ->
+            runCatching {
+                val json = array.getJSONObject(index)
+                FeedbackRecord(
+                    sessionRunId = json.getLong("sessionRunId"),
+                    timestamp = json.optLong("timestamp", 0L),
+                    group = json.getString("group"),
+                    vote = FeedbackVote.valueOf(json.getString("vote")),
+                    strategyId = json.getString("strategyId"),
+                    strategyHash = json.getString("strategyHash"),
+                    networkType = NetworkType.valueOf(json.getString("networkType")),
+                    activeDomainSetHash = json.getString("activeDomainSetHash"),
+                    engineRevision = json.getString("engineRevision"),
+                )
+            }.getOrNull()
+        }.toMutableList()
+    }
+
+    private fun encode(records: List<FeedbackRecord>): String =
+        JSONArray().also { array ->
+            records.forEach { record ->
+                array.put(
+                    JSONObject()
+                        .put("sessionRunId", record.sessionRunId)
+                        .put("timestamp", record.timestamp)
+                        .put("group", record.group)
+                        .put("vote", record.vote.name)
+                        .put("strategyId", record.strategyId)
+                        .put("strategyHash", record.strategyHash)
+                        .put("networkType", record.networkType.name)
+                        .put("activeDomainSetHash", record.activeDomainSetHash)
+                        .put("engineRevision", record.engineRevision),
+                )
+            }
+        }.toString()
+}
+
+/** Strategy identity: pool entries use their `pool-NN` id; imports use [STRATEGY_ID_CUSTOM]. */
+internal const val STRATEGY_ID_CUSTOM = "custom"
+
+/** Deterministic strategy hash: lowercase SHA-256 hex of the exact strategy line. */
+internal fun strategyHashOf(line: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(line.toByteArray(Charsets.UTF_8))
+        .joinToString(separator = "") { byte -> "%02x".format(byte) }

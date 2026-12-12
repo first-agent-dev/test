@@ -54,6 +54,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.AppContainerTest", "factoryInvokedLazilyOnFirstAccessOnly"),
     ("dev.firstagent.androidbypass.acceptance.AppContainerTest", "resetClearsInstalledFactoryAndInstance"),
     ("dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest", "poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly"),
+    ("dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest", "networkTypeClassifiesTransportListsDeterministically"),
     ("dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest", "steppingStateIsProfileKeyedAndProfileChangeStartsFresh"),
     ("dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest", "steppingStateRoundTripsAtomicallyAndCorruptOrFailedWriteYieldsLastGood"),
     ("dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest", "poolIndexMatchesExactLineAndNullForCustom"),

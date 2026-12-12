@@ -182,6 +182,7 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.AppContainerTest.factoryInvokedLazilyOnFirstAccessOnly'
           --tests 'dev.firstagent.androidbypass.acceptance.AppContainerTest.resetClearsInstalledFactoryAndInstance'
           --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest.poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest.networkTypeClassifiesTransportListsDeterministically'
           --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest.steppingStateIsProfileKeyedAndProfileChangeStartsFresh'
           --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest.steppingStateRoundTripsAtomicallyAndCorruptOrFailedWriteYieldsLastGood'
           --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.poolIndexMatchesExactLineAndNullForCustom'
