@@ -622,8 +622,12 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
-        // Stop terminal continues into exit-wait → persist target → start (NOT the IDLE path).
-        assertEquals(listOf("stop", "awaitExit", "persist", "start"), f.order.takeLast(4))
+        // Stop terminal clears the old runtime args, continues into exit-wait →
+        // persist target → start (NOT the IDLE path).
+        assertEquals(
+            listOf("stop", "clearArgs", "awaitExit", "persist", "start"),
+            f.order.takeLast(5),
+        )
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertEquals(target.arguments, f.engine.lastArgs)
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
