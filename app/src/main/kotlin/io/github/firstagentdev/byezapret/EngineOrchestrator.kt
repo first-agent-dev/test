@@ -137,7 +137,7 @@ class EngineOrchestrator(
         generation++
         pendingStartArgs = arguments
         updateUi { it.copy(proxyError = null, validationError = "") }
-        if (true) { // MUTATION M5: validation skipped
+        if (preValidated) {
             beginExitWait(generation)
         } else {
             setOpState(EngineOpState.VALIDATING)
@@ -162,7 +162,6 @@ class EngineOrchestrator(
             fail("Не удалось сохранить ожидающую остановку VPN")
             return false
         }
-        markers.clear() // MUTATION M1: early marker clear
         setOpState(EngineOpState.AWAITING_VPN_TERMINAL)
         vpn.queryStatus()
         return true
@@ -242,8 +241,12 @@ class EngineOrchestrator(
             ByedpiEngineService.RESULT_STOPPED, ByedpiEngineService.RESULT_FAILED -> EngineLifecycleState.TERMINAL
             else -> return false
         }
-        // MUTATION M3: stop-domain guard removed
-        // MUTATION M4: runId discipline bypassed
+        if (opState in STOP_DOMAIN && callbackState in setOf(EngineLifecycleState.STARTING, EngineLifecycleState.READY)) {
+            return false
+        }
+        if (!shouldApplyEngineCallback(activeRunId, terminalObserved, stopRequested, runId, callbackState)) {
+            return false
+        }
         if (runId > activeRunId) {
             activeRunId = runId
             terminalObserved = false
@@ -261,7 +264,7 @@ class EngineOrchestrator(
                 runtimeArgs.clear()
                 clearMarkersIfEnginePhase()
                 startGate.finish()
-                setOpState(EngineOpState.READY) // MUTATION M2
+                setOpState(EngineOpState.IDLE)
             }
             ByedpiEngineService.RESULT_FAILED -> {
                 terminalObserved = true
