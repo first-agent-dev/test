@@ -134,7 +134,7 @@ class PoolLadderPortTest {
         val conflicting = StrategyPoolEntry(
             id = "pool-02",
             name = "Literal white-SNI",
-            sourceLine = "-f blocked.example.com",
+            sourceLine = "-n blocked.example.com",
             provenance = "test",
         )
         val entries = listOf(baseEntries[0], conflicting, baseEntries[2])
