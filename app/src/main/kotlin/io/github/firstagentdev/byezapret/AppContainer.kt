@@ -8,7 +8,7 @@ package io.github.firstagentdev.byezapret
  * dependencies. No Android types on the tested paths.
  *
  * `ByeZapretApplication` installs the production graph (real ports over
- * ByedpiEngineClient/SharedPreferences/VpnModeService) in STEP-I05-2.2.
+ * ByedpiEngineClient/SharedPreferences/VpnModeService).
  */
 object AppContainer {
     private var factory: (() -> EngineOrchestrator)? = null

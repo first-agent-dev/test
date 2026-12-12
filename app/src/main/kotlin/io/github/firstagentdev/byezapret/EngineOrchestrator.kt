@@ -410,10 +410,12 @@ class EngineOrchestrator(
         EngineOpState.IDLE -> ProxyUiPhase.STOPPED
         EngineOpState.VALIDATING -> ProxyUiPhase.VALIDATING
         EngineOpState.AWAITING_VPN_TERMINAL,
-        EngineOpState.AWAITING_EXIT,
-        EngineOpState.PERSISTING,
         EngineOpState.RESUMING_CASCADE,
         EngineOpState.STOPPING -> ProxyUiPhase.STOPPING
+        // Start-flow phases: today's exit-wait/persist rendered «Запуск ByeDPI…»
+        // (D56 — STOPPING here flashed «Остановка» on every start).
+        EngineOpState.AWAITING_EXIT,
+        EngineOpState.PERSISTING,
         EngineOpState.STARTING -> ProxyUiPhase.STARTING
         EngineOpState.READY -> ProxyUiPhase.RUNNING
         EngineOpState.FAILED -> ProxyUiPhase.FAILED

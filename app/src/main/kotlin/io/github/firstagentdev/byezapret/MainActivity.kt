@@ -31,9 +31,10 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private val orchestrator: EngineOrchestrator?
         get() = AppContainer.orchestrator
-    private val controllerListener: (DpiUiState) -> Unit = { state -> renderControllerState(state) }
+    private val orchestratorListener: (DpiUiState) -> Unit = { state -> renderControllerState(state) }
     private var lastRenderedProxyPhase: ProxyUiPhase? = null
     private var lastRenderedValidationError: String? = null
+    private var lastRenderedVpnPhase: Int = R.string.vpn_stopped
     private val tgController: TgController = TgControllerHolder.controller
     private val tgControllerListener: (TgUiState) -> Unit = { state -> renderTgState(state) }
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -126,6 +127,14 @@ class MainActivity : Activity() {
                 )
             }
         }
+        // A user-flow query re-registers this receiver over the cascade's slot
+        // (VpnModeService keeps a single last-wins callback), so a VPN terminal can
+        // land here mid stop-cascade — forward it; onVpnCascadeResult is state-guarded
+        // (AWAITING_VPN_TERMINAL/RESUMING_CASCADE only), so AndroidVpnCascade delivery
+        // stays idempotent (first terminal dispatches, the rest are no-ops).
+        if (isProxyStopCascadePending()) {
+            orchestrator?.onVpnCascadeResult(resultCode)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -157,7 +166,7 @@ class MainActivity : Activity() {
         findViewById<EditText>(R.id.hostlist_input).addTextChangedListener(previewInvalidatingWatcher)
         domainSetStore = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
         loadLastGoodConfiguration()
-        orchestrator?.attachListener(controllerListener)
+        orchestrator?.attachListener(orchestratorListener)
         tgController.attachListener(tgControllerListener)
         val initialTgConfig = loadOrCreateTgConfig()
         bindTgSettingsInputs(initialTgConfig)
@@ -191,6 +200,20 @@ class MainActivity : Activity() {
         if (error != lastRenderedValidationError) {
             findViewById<TextView>(R.id.validation_error).text = error
             lastRenderedValidationError = error
+        }
+        // vpn_status tracks the service-published phase (change-tracked so the
+        // user-flow's imperative consent/start/stop writes are never clobbered;
+        // FAILED carries no message in the DTO — the callback renders it).
+        val vpnText = when (state.vpnPhase) {
+            VpnUiPhase.STARTING -> R.string.vpn_starting
+            VpnUiPhase.RUNNING -> R.string.vpn_running
+            VpnUiPhase.STOPPING -> R.string.vpn_stopping
+            VpnUiPhase.STOPPED -> R.string.vpn_stopped
+            VpnUiPhase.UNKNOWN, VpnUiPhase.CONSENT_PENDING, VpnUiPhase.FAILED -> 0
+        }
+        if (vpnText != 0 && vpnText != lastRenderedVpnPhase) {
+            findViewById<TextView>(R.id.vpn_status).setText(vpnText)
+            lastRenderedVpnPhase = vpnText
         }
     }
 
@@ -469,11 +492,11 @@ class MainActivity : Activity() {
                         activeArguments = arguments
                         activePreset = preset
                         val activeLabel = configuration.summary()
-                        orchestrator?.setPreset(activeLabel, arguments, validated = true)
                         if (!persistSessionState(SessionState(preset.sourceLine, hostlist.domains))) {
                             status.text = "Не удалось сохранить конфигурацию ByeDPI"
                             return@post
                         }
+                        orchestrator?.setPreset(activeLabel, arguments, validated = true)
                         renderSessionState(preset.sourceLine, hostlist.domains.joinToString("\n"), activeLabel)
                         updateDomainSetPreview()
                         status.text = if (hostlist.domains.isEmpty()) {
@@ -813,7 +836,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        orchestrator?.detachListener(controllerListener)
+        orchestrator?.detachListener(orchestratorListener)
         tgController.detachListener(tgControllerListener)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             (backInvokedCallback as? OnBackInvokedCallback)?.let { callback ->
