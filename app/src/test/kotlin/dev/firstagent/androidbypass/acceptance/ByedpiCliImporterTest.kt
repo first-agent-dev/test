@@ -138,6 +138,40 @@ class ByedpiCliImporterTest {
         assertTrue(preset.toCanonicalJson().contains("\"TCP_MD5_SIGNATURE\""))
     }
 
+    @Test
+    fun admitsLiteralWhiteSniPoolAsRepeatedFlagsWithNormalization() {
+        // CT-I05-3.4 form (b): literal white-SNI pool — lowercase/strip/dedupe at
+        // import, lowered as repeated --fake-sni flags with no target binding.
+        val preset = accepted("-n Google.COM. -f-1 -n google.com -n youtube.com")
+        val literals = preset.groups.single().operations.filterIsInstance<ByeDpiOperation.FakeSniLiteral>()
+        assertEquals(listOf("google.com", "youtube.com"), literals.map { it.host })
+        assertTrue(preset.warnings.any { it.contains("Дубликат white-SNI") })
+        assertEquals(
+            listOf("--fake-sni", "google.com", "--fake", "-1", "--fake-sni", "youtube.com"),
+            preset.toNativeArgv(),
+        )
+        assertTrue(preset.toCanonicalJson().contains("\"fakeSniLiteral\""))
+        // Literal pool lowers without any target hostname (unlike the {sni} placeholder).
+        assertEquals(listOf("--fake-sni", "google.com"), accepted("-n google.com").toNativeArgv())
+    }
+
+    @Test
+    fun rejectsInvalidWhiteSniLiteralsAtomically() {
+        listOf(
+            "-n 192.0.2.1",
+            "-n bad_host.example",
+            "-n {other.example}",
+            "-n .",
+            "-n -",
+        ).forEach { line ->
+            assertTrue("Expected white-SNI rejection: $line", ByedpiCliImporter.parse(line) is ImportResult.Rejected)
+        }
+        // Atomicity: one bad literal rejects the whole line.
+        assertTrue(ByedpiCliImporter.parse("-f1 -n 192.0.2.1") is ImportResult.Rejected)
+        // The exact {sni} placeholder keeps its own typed form.
+        assertTrue(ByedpiCliImporter.parse("-n {sni} -f1") is ImportResult.Accepted)
+    }
+
     private fun accepted(line: String) = when (val result = ByedpiCliImporter.parse(line)) {
         is ImportResult.Accepted -> result.preset
         is ImportResult.Rejected -> throw AssertionError("Expected accepted CLI line but got: ${result.message}")

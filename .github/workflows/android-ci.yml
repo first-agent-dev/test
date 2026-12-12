@@ -144,6 +144,8 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsIpSetUnknownOptionsAndShellSyntax'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.admitsLiteralWhiteSniPoolAsRepeatedFlagsWithNormalization'
+          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsInvalidWhiteSniLiteralsAtomically'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.trailingDotsAreStrippedInsteadOfRejected'
           --tests 'dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.hostlistTextFromArgvRestoresInlineHostsForRestartFieldRestore'
           --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.normalizesEntriesLowercaseTrimTrailingDotsDedupeWithSuffixSemantics'
