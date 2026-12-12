@@ -572,6 +572,8 @@ class EngineOrchestratorTest {
         f.reachReady(arguments = previousArgs)
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
 
@@ -598,6 +600,8 @@ class EngineOrchestratorTest {
         f.reachReady(arguments = previousArgs)
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
         // F-01 covers both terminal codes.
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 2L))
@@ -685,6 +689,8 @@ class EngineOrchestratorTest {
         f.reachReady(arguments = previousArgs)
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
         // The single bounded rollback restart also fails → engine down + visible error.
