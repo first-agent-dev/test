@@ -48,6 +48,7 @@ internal object ByedpiCliImporter {
         val tokens = (tokenized as TokenizeResult.Success).tokens
         val groups = mutableListOf(MutableGroup())
         val warnings = mutableListOf<String>()
+        val seenWhiteSni = mutableSetOf<String>()
         var operationCount = 0
         var index = 0
 
@@ -82,10 +83,27 @@ internal object ByedpiCliImporter {
                     }
                     'O' -> append(ByeDpiOperation.FakeOffset(parsePosition(option.value!!, "fake-offset", warnings)))
                     'n' -> {
-                        if (option.value != "{sni}") {
-                            throw ImportException("Поддерживается только точный placeholder {sni} для --fake-sni")
+                        // CT-I05-3.4 two admitted forms: (a) the exact {sni} placeholder,
+                        // (b) a literal white-SNI pool entry — normalized (strip/lowercase)
+                        // and deduped here; the blocked-scope conflict check is state-dependent
+                        // and re-runs at ladder step time (CT-I05-3.2).
+                        val value = option.value!!
+                        when {
+                            value == "{sni}" -> append(ByeDpiOperation.FakeSniTarget)
+                            value.startsWith("{") && value.endsWith("}") -> throw ImportException(
+                                "Поддерживается только точный placeholder {sni} для --fake-sni",
+                            )
+                            else -> {
+                                val normalized = value.trim().trimEnd('.')
+                                val host = validatedHostname(normalized)
+                                    ?: throw ImportException("Некорректный белый домен для --fake-sni: $value")
+                                if (!seenWhiteSni.add(host)) {
+                                    warnings += "Дубликат white-SNI пропущен: $host"
+                                } else {
+                                    append(ByeDpiOperation.FakeSniLiteral(host))
+                                }
+                            }
                         }
-                        append(ByeDpiOperation.FakeSniTarget)
                     }
                     't' -> append(ByeDpiOperation.FakeTtl(parseBoundedPositive(option.value!!, 1, 255, "ttl")))
                     'm' -> append(ByeDpiOperation.TlsMinor(parseBoundedPositive(option.value!!, 1, 255, "tlsminor")))
@@ -535,6 +553,13 @@ internal sealed interface ByeDpiOperation {
                 ?: throw IllegalArgumentException("SNI placeholder требует проверенный target hostname")
             return listOf("--fake-sni", host)
         }
+    }
+
+    /** CT-I05-3.4 form (b): one validated literal white-SNI pool entry. */
+    data class FakeSniLiteral(val host: String) : ByeDpiOperation {
+        override fun summary() = "fake-sni($host)"
+        override fun toJson() = JSONObject().put("type", "fakeSniLiteral").put("host", host)
+        override fun toArgv(targetHostname: String?): List<String> = listOf("--fake-sni", host)
     }
 
     data object Md5Signature : ByeDpiOperation {
