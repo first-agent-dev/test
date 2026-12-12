@@ -33,6 +33,12 @@ data class DpiUiState(
     val validationError: String = "",
     /** State-derived expected-gap window (CT-I05-3.2): true while a switch holds the guard. */
     val expectedGapOpen: Boolean = false,
+    /**
+     * sessionRunId := the engine runId (CT-I05-3.3) — sticky-state SSOT for the
+     * shade/in-app feedback entry points (STEP-I05-3.2); shade intents rendered
+     * for another runId are dropped as stale.
+     */
+    val activeRunId: Long = 0,
 ) {
 }
 
