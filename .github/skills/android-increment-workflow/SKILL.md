@@ -139,8 +139,10 @@ The user's local machine runs **Windows VS Code PowerShell**. Always provide cop
 - **Push rejected (`non-fast-forward`) because harness logs moved ahead — FAST PATH, try FIRST:** the log publisher constantly pushes `test logs: … [skip ci]` commits; when those are the ONLY commits ahead on origin, do not run the full recovery — run this block verbatim. It is fail-safe by construction: the guard aborts on any non-log commit ahead, and the post-reset status check aborts on any unexpected file, so both fall through to the full recovery below instead of guessing.
 
   ```bash
-  BR=arena/b475b162-test          # current session branch
+  BR=$(git branch --show-current)   # ANY current session branch — NEVER hardcode a branch name here (it changes every session)
+  [ -n "$BR" ] || { echo "STOP: detached HEAD — diagnose instead"; exit 1; }
   git fetch origin
+  git rev-parse --verify --quiet "origin/$BR" >/dev/null || { echo "STOP: no origin/$BR — first push, nothing to recover"; exit 1; }
   # GUARD 1: fast path applies only if EVERY commit we're missing is a harness log commit
   git log --format=%s HEAD..origin/$BR | grep -v '^test logs: .* \[skip ci\]$' | grep -q . \
     && { echo "STOP: origin ahead with NON-log commits — use the full recovery below"; exit 1; }
@@ -152,7 +154,7 @@ The user's local machine runs **Windows VS Code PowerShell**. Always provide cop
   git push origin $BR
   ```
 
-  Covers both shapes: (a) an unpushed local commit — its content stays in the working tree after the reset, so re-stage and re-commit it (same message, new SHA is fine); (b) uncommitted edits with HEAD already on origin's old tip — just stage and commit. If `HEAD..origin/$BR` is empty the push failed for another reason (auth/hook): diagnose, do not run this block. Never `--hard`, never force-push.
+  The branch is auto-detected from the checked-out session branch — the branch name changes every session, so this block (and any future git instruction you write) must stay branch-agnostic. Covers both shapes: (a) an unpushed local commit — its content stays in the working tree after the reset, so re-stage and re-commit it (same message, new SHA is fine); (b) uncommitted edits with HEAD already on origin's old tip — just stage and commit. If `HEAD..origin/$BR` is empty the push failed for another reason (auth/hook): diagnose, do not run this block. Never `--hard`, never force-push.
 - **Ref-reset incident (Arena, happens always):** local HEAD intermittently drops back to the base commit (mixed — working tree keeps your content; committed work reappears as modified/deleted) while remote keeps the pushed history and may lag your unpushed commits.
 - **Recovery (never --hard, never force-push):** (1) `git reflog -10` → `git branch rescue <last-good-sha>`; (2) `git fetch` + `git rev-list --left-right --count HEAD...origin/<branch>` → behind: `git reset --mixed origin/<branch>`; ahead/diverged (unpushed commits): `git rebase origin/<branch>` — never reset those away; (3) `git status` must show only the current step's edits → commit/push; (4) untracked files duplicating remote ones: `rm` only after `git show origin/<branch>:<path> | diff - <path>` proves identical or disposable (run-logs) — **and if the candidate set exceeds ~10 files, STOP: your HEAD/index is corrupt (the tracked-vs-untracked check lies), re-run step 1 instead of removing** (2026-12-11: a corrupt index made step 4 delete47 tracked files — all restorable via `git diff --diff-filter=D | xargs git checkout --`, but the cap prevents it); (5) re-verify pin anchors, continue — `git reset --hard rescue` is the undo.
 - **No binary log bloat in root:** Keep `.zip` archives out of the repository root; structured run logs belong under `worklogs/android-dpi-tg-bypass/acceptance/run-logs/`.
