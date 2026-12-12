@@ -280,8 +280,12 @@ CT-I05-3.4) остаётся той же функцией вторым вызо�
 
 **Решение (ПРИНЯТО; собираем отдельным модулем-файлом, red-green тесты):** домен = engine-операции прокси.
 - Состояния: `Idle → Validating → AwaitingExit → Persisting → Starting → Ready`,
-  ветки `Stopping`, `Failed(reason)`, `ResumingCascade` (persisted-кейскейд при cold start).
+  ветки `Stopping`, `Failed(reason)`, `ResumingCascade` (persisted-кейскейд при cold start),
+  **`AwaitingVpnTerminal`** (stop-cascade VPN-фаза — ревью E327: каскад энтанглён с VPN,
+  `MainActivity.kt:884-947`).
 - События: `Start/Stop/NextRequested`, `ValidationAccepted/Rejected/Failed`,
+  **`VpnCascadeSignal(READY/STARTING/STOPPING/STOPPED/FAILED)`** (решение — чистый
+  `proxyCascadeAction`, `VpnLifecycleTransition.kt:50-56`, переиспользуется),
   `ExitObserved/ExitTimeout`, `PersistFailed`, `EngineCallback(code, runId)`.
 - Сериализация: **сохраняем main-looper queue** (ничего не меняем в трединге — меньше риска;
   invariant: события только на main; валидация — executor с возвратом на main).
@@ -329,6 +333,11 @@ Application` + `android:name` в манифесте.
    сам TUN/HEV-домен остаётся владением сервиса.
 4. **Персист-кейскейд** (`KEY_PROXY_STOP_CASCADE_PENDING`) остаётся в prefs (process-death
    resume) и попадает в машина-спецификацию как событие-восстановление `ResumingCascade`.
+5. **Stop-cascade VPN-координация (ревью E327):** каскад персистит3 маркера до диспатча и
+   координирует VPN-stop перед engine-stop (устройство пиннит «Stop Proxy must wait for the
+   dependent VPN»). Решение: полный каскад переезжает в оркестратор; VPN-часть — через
+   инжектированный `VpnCascadePort` поверх статических `VpnModeService.queryStatus/stop`
+   (per-request `EXTRA_RECEIVER`, слота нет); решения — существующий чистый `proxyCascadeAction`.
 
 ### TDD-порядок для rewrite-модулей (скилл §2, Layer 1) — ПРИНЯТ (2026-12-12)
 
