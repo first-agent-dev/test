@@ -7,8 +7,12 @@ import io.github.firstagentdev.byezapret.EngineClientPort
 import io.github.firstagentdev.byezapret.EngineOpState
 import io.github.firstagentdev.byezapret.EngineOrchestrator
 import io.github.firstagentdev.byezapret.ExitWaitPort
+import io.github.firstagentdev.byezapret.LadderPort
 import io.github.firstagentdev.byezapret.ProxyUiPhase
 import io.github.firstagentdev.byezapret.RuntimeArgsPort
+import io.github.firstagentdev.byezapret.SessionState
+import io.github.firstagentdev.byezapret.SessionStatePort
+import io.github.firstagentdev.byezapret.SwitchTarget
 import io.github.firstagentdev.byezapret.ValidationPort
 import io.github.firstagentdev.byezapret.VpnCascadePort
 import io.github.firstagentdev.byezapret.VpnModeService
@@ -102,23 +106,95 @@ class EngineOrchestratorTest {
         override fun stop() { stops++ }
     }
 
+    /** Per-call scripted validation: consumed results first, then held as pending. */
+    private class QueueValidation(private val order: MutableList<String>) : ValidationPort {
+        val results = ArrayDeque<Pair<Boolean, String?>>()
+        val calls = mutableListOf<List<String>>()
+        var pending: ((Boolean, String?) -> Unit)? = null
+        override fun validate(arguments: List<String>, onResult: (Boolean, String?) -> Unit) {
+            calls += arguments
+            order += "validate"
+            val next = results.removeFirstOrNull()
+            if (next == null) pending = onResult else onResult(next.first, next.second)
+        }
+    }
+
+    private class FakeLadder : LadderPort {
+        val targets = ArrayDeque<SwitchTarget>()
+        var exhausted = false
+        val excludedSeen = mutableListOf<List<String>>()
+        var promotion: Pair<SessionState?, SwitchTarget?>? = null
+        override fun nextTarget(excluded: List<String>): SwitchTarget? {
+            excludedSeen += excluded
+            if (exhausted) return null
+            return targets.removeFirstOrNull()
+        }
+
+        override fun recordPromotion(previousState: SessionState?, target: SwitchTarget): Boolean {
+            promotion = previousState to target
+            return true
+        }
+    }
+
+    private class FakeSessionState : SessionStatePort {
+        var current: SessionState? = null
+        val persisted = mutableListOf<SessionState>()
+        override fun current(): SessionState? = current
+        override fun persist(state: SessionState): Boolean {
+            persisted += state
+            current = state
+            return true
+        }
+    }
+
     private class Fixture(
         validation: ValidationPort? = null,
         exitWait: ExitWaitPort? = null,
+        ladder: FakeLadder = FakeLadder(),
+        sessionState: FakeSessionState = FakeSessionState(),
+        scriptedValidation: List<Pair<Boolean, String?>>? = null,
+        holdValidation: Boolean = false,
     ) {
         val order = mutableListOf<String>()
         val engine = FakeEngineClient(order)
         val markers = FakeMarkers()
         val vpn = FakeVpn()
         val args = FakeRuntimeArgs(order)
-        val orchestrator = EngineOrchestrator(
-            engineClient = engine,
-            validation = validation ?: FakeValidation(order, autoRespond = true, accepted = true),
-            exitWait = exitWait ?: SyncExitWait(order, alive = false),
-            runtimeArgs = args,
-            markers = markers,
-            vpn = vpn,
-        )
+        val ladderFake = ladder
+        val sessionFake = sessionState
+        var validationFake: FakeValidation? = null
+        val orchestrator: EngineOrchestrator
+
+        init {
+            val effectiveValidation: ValidationPort = when {
+                validation != null -> validation
+                scriptedValidation != null -> QueueValidation(order).also { queue ->
+                    queue.results.addAll(scriptedValidation)
+                    validationFake = null
+                }
+                holdValidation -> FakeValidation(order, autoRespond = false).also { validationFake = it }
+                else -> FakeValidation(order, autoRespond = true, accepted = true)
+                        .also { validationFake = it }
+            }
+            if (validation != null) validationFake = validation as? FakeValidation
+            orchestrator = EngineOrchestrator(
+                engineClient = engine,
+                validation = effectiveValidation,
+                exitWait = exitWait ?: SyncExitWait(order, alive = false),
+                runtimeArgs = args,
+                markers = markers,
+                vpn = vpn,
+                ladder = ladder,
+                sessionState = sessionState,
+            )
+        }
+
+        /** Drives the fixture to READY via the pre-validated start path. */
+        fun reachReady(runId: Long = 1L, arguments: List<String> = listOf("--port", "1080")) {
+            require(orchestrator.requestStart(arguments, preValidated = true))
+            orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, runId)
+            check(orchestrator.opState == EngineOpState.READY) { "fixture not READY: ${orchestrator.opState}" }
+        }
     }
 
     // ---------- CT-I05-2.2: start sequence ----------
@@ -408,5 +484,209 @@ class EngineOrchestratorTest {
         assertEquals(before, f.engine.calls)
         assertEquals(0, f.vpn.queries)
         assertTrue(f.args.calls.isEmpty())
+    }
+
+    // ---------- CT-I05-3.2: SWITCHING_STRATEGY (STEP-I05-3.1(d)) ----------
+
+    private fun switchTarget(
+        line: String = "new-line",
+        arguments: List<String> = listOf("--fake", "-1"),
+        label: String = "Fake(-1)",
+    ) = SwitchTarget(arguments, label, SessionState(line, listOf("new.com")))
+
+    @Test
+    fun switchRunsValidateStopExitPersistStartAndPromotesOnReady() {
+        val f = Fixture()
+        val previous = SessionState("old-line", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.reachReady()
+        val target = switchTarget()
+        f.ladderFake.targets += target
+        assertTrue(f.orchestrator.requestNext())
+        assertEquals(listOf("validate", "stop", "awaitExit", "persist", "start"), f.order.takeLast(5))
+        assertEquals(target.arguments, f.engine.lastArgs)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        // Guard window opens before engine stop (state-derived, matrix precondition).
+        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertEquals(target.state, f.sessionFake.persisted.last())
+        assertEquals(previous to target, f.ladderFake.promotion)
+        assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategyLabel)
+        assertEquals(target.arguments, f.orchestrator.uiState.activeArguments)
+        assertEquals(target.arguments, f.validationFake!!.calls.last())
+    }
+
+    @Test
+    fun switchValidationRejectSkipsToNextCandidateWithNotice() {
+        val f = Fixture(scriptedValidation = listOf(false to "нет такого", true to null))
+        f.reachReady()
+        val first = switchTarget(line = "bad-line")
+        val second = switchTarget(line = "good-line", arguments = listOf("--split", "2"))
+        f.ladderFake.targets += first
+        f.ladderFake.targets += second
+        assertTrue(f.orchestrator.requestNext())
+        assertEquals(listOf(first.state.strategyLine), f.ladderFake.excludedSeen.last())
+        assertTrue(
+            "skip notice expected: ${f.orchestrator.uiState.validationError}",
+            f.orchestrator.uiState.validationError.contains("нет такого"),
+        )
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertEquals(second.arguments, f.engine.lastArgs)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertEquals(second.state, f.sessionFake.persisted.last())
+        assertEquals(null to second, f.ladderFake.promotion)
+    }
+
+    @Test
+    fun switchAdmissionRejectsWhenNotReadyBusyOrCascadePending() {
+        val idle = Fixture()
+        assertFalse(idle.orchestrator.requestNext())
+        assertEquals(EngineOpState.IDLE, idle.orchestrator.opState)
+
+        val busy = Fixture(holdValidation = true)
+        busy.reachReady()
+        busy.ladderFake.targets += switchTarget()
+        assertTrue(busy.orchestrator.requestNext())
+        assertFalse("single-flight gate must reject a second tap", busy.orchestrator.requestNext())
+
+        val cascade = Fixture()
+        cascade.reachReady()
+        cascade.markers.pending = true
+        assertFalse(cascade.orchestrator.requestNext())
+    }
+
+    @Test
+    fun failedAfterReadyDuringActiveSwitchRollsBackToLastGoodImmediately() {
+        val f = Fixture()
+        val previousArgs = listOf("--port", "1080")
+        val previous = SessionState("old-line", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.reachReady(arguments = previousArgs)
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+
+        // F-01 / matrix (6): FAILED after READY while the switch operation is ACTIVE.
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        // Rollback: previous SessionState restored and previous argv restarted (bounded once).
+        assertEquals(previous, f.sessionFake.persisted.last())
+        assertEquals(previousArgs, f.engine.lastArgs)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 3L))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertEquals(previousArgs, f.orchestrator.uiState.activeArguments)
+        // Switch state fully cleared: the gate admits the next step again.
+        f.ladderFake.targets += switchTarget(line = "third-line")
+        assertTrue(f.orchestrator.requestNext())
+    }
+
+    @Test
+    fun stoppedAfterReadyDuringActiveSwitchAlsoRollsBack() {
+        val f = Fixture()
+        val previousArgs = listOf("--port", "1080")
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady(arguments = previousArgs)
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        // F-01 covers both terminal codes.
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 2L))
+        assertEquals(previousArgs, f.engine.lastArgs)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 3L))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+    }
+
+    @Test
+    fun switchStopTerminalProceedsThroughExitWaitToTargetStart() {
+        val f = Fixture()
+        f.reachReady()
+        val target = switchTarget()
+        f.ladderFake.targets += target
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        // Stop terminal continues into exit-wait → persist target → start (NOT the IDLE path).
+        assertEquals(listOf("stop", "awaitExit", "persist", "start"), f.order.takeLast(4))
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertEquals(target.arguments, f.engine.lastArgs)
+        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+    }
+
+    @Test
+    fun guardWindowEdgesFollowSwitchLifecycleAndCancel() {
+        val f = Fixture(holdValidation = true)
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(f.orchestrator.requestNext())
+        // Validation in flight — the window opens only before engine stop.
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        f.validationFake!!.pending!!.invoke(true, null)
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        // Cancel (requestStop) clears the switch and closes the window immediately.
+        assertTrue(f.orchestrator.requestStop())
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
+    }
+
+    @Test
+    fun switchWithNoUsableCandidateAbortsBackToReadyWithNotice() {
+        val f = Fixture()
+        f.reachReady()
+        f.ladderFake.exhausted = true
+        assertTrue(f.orchestrator.requestNext())
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(
+            "abort notice expected: ${f.orchestrator.uiState.proxyError}",
+            !f.orchestrator.uiState.proxyError.isNullOrEmpty(),
+        )
+        // The gate was released by the synchronous abort: the next tap is admitted again.
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+    }
+
+    @Test
+    fun staleSwitchValidationAfterCancelIsRejectedWithoutEngineStop() {
+        val f = Fixture(holdValidation = true)
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.requestStop())
+        val stopsBefore = f.engine.calls.count { it == "stop" }
+        // Stale validation result (old generation) must not dispatch an engine stop.
+        assertFalse(f.validationFake!!.pending!!.invoke(true, null))
+        assertEquals(stopsBefore, f.engine.calls.count { it == "stop" })
+        assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
+    }
+
+    @Test
+    fun rollbackFailureEndsEngineDownWithVisibleErrorAndClearsSwitch() {
+        val f = Fixture()
+        val previousArgs = listOf("--port", "1080")
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady(arguments = previousArgs)
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        // The single bounded rollback restart also fails → engine down + visible error.
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 3L, "rollback failed"))
+        assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(f.orchestrator.uiState.proxyError!!.contains("rollback failed"))
+        // Switch cleared: the normal FAILED-state recovery (requestStart) is admitted.
+        assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
     }
 }

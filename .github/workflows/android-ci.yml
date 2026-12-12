@@ -199,6 +199,16 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.strategyHashIsDeterministicSha256HexOfLine'
           --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.corruptPersistenceYieldsEmptyStore'
           --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.notificationContentCapsRowsAtSixWithOverflowMessage'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchRunsValidateStopExitPersistStartAndPromotesOnReady'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchValidationRejectSkipsToNextCandidateWithNotice'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchAdmissionRejectsWhenNotReadyBusyOrCascadePending'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.failedAfterReadyDuringActiveSwitchRollsBackToLastGoodImmediately'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.stoppedAfterReadyDuringActiveSwitchAlsoRollsBack'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchStopTerminalProceedsThroughExitWaitToTargetStart'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.guardWindowEdgesFollowSwitchLifecycleAndCancel'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchWithNoUsableCandidateAbortsBackToReadyWithNotice'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.staleSwitchValidationAfterCancelIsRejectedWithoutEngineStop'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.rollbackFailureEndsEngineDownWithVisibleErrorAndClearsSwitch'
 
       - name: Compile instrumentation APKs
         env:

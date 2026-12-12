@@ -71,6 +71,16 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "strategyHashIsDeterministicSha256HexOfLine"),
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "corruptPersistenceYieldsEmptyStore"),
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "notificationContentCapsRowsAtSixWithOverflowMessage"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchRunsValidateStopExitPersistStartAndPromotesOnReady"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchValidationRejectSkipsToNextCandidateWithNotice"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchAdmissionRejectsWhenNotReadyBusyOrCascadePending"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "failedAfterReadyDuringActiveSwitchRollsBackToLastGoodImmediately"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "stoppedAfterReadyDuringActiveSwitchAlsoRollsBack"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchStopTerminalProceedsThroughExitWaitToTargetStart"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "guardWindowEdgesFollowSwitchLifecycleAndCancel"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchWithNoUsableCandidateAbortsBackToReadyWithNotice"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "staleSwitchValidationAfterCancelIsRejectedWithoutEngineStop"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "rollbackFailureEndsEngineDownWithVisibleErrorAndClearsSwitch"),
 }
 
 
