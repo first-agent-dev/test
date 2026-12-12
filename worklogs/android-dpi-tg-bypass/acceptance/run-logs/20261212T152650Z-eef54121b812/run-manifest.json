@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-12T15:26:50.182289+00:00",
+  "finished_at_utc": "2026-12-12T15:26:50.438858+00:00",
+  "source_commit": "eef54121b812",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-12T15:26:50.345540+00:00",
+    "source_commit": "eef54121b812df6a7a1d31d37e3f59efcd0204f7",
+    "source_branch": "arena/b475b162-test",
+    "source_tree_clean": false,
+    "tracked_diff_sha256": "659146cbda343eadb23c6ea2ae0f2d071c9d26720aa2eb85572a81461d6f0f33",
+    "untracked_inputs": [
+      {
+        "path": "app/src/main/kotlin/io/github/firstagentdev/byezapret/AppContainer.kt",
+        "kind": "file",
+        "size_bytes": 1546,
+        "sha256": "24c72cd28fb58692fc857994cd15b3994f53d398166c231bfc9c9d917706210f"
+      },
+      {
+        "path": "app/src/main/kotlin/io/github/firstagentdev/byezapret/ByeZapretApplication.kt",
+        "kind": "file",
+        "size_bytes": 520,
+        "sha256": "499ae6ada7bd78f1b3c4fc4845b4e1c18579f63a15b4638bfe2350eff94977da"
+      },
+      {
+        "path": "app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt",
+        "kind": "file",
+        "size_bytes": 14057,
+        "sha256": "bfd3a0c441a274bba136c99a999bfc6981d13aaf6a253e711664db12607a185b"
+      },
+      {
+        "path": "app/src/main/kotlin/io/github/firstagentdev/byezapret/LatestOnly.kt",
+        "kind": "file",
+        "size_bytes": 681,
+        "sha256": "1c5a25fa8a6322aa1519037d1ff175461018298b0eb6ea1534521898ccf8c288"
+      },
+      {
+        "path": "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/AppContainerTest.kt",
+        "kind": "file",
+        "size_bytes": 3765,
+        "sha256": "d86774c831377806db06bbd7667e16c4873dd234258a4fa90024fe25c0a4291d"
+      },
+      {
+        "path": "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/EngineOrchestratorTest.kt",
+        "kind": "file",
+        "size_bytes": 19141,
+        "sha256": "8c2b28cb162686002abe16f941901fabf19c9619d1d3c41f7be9546968fb742b"
+      }
+    ],
+    "source_tree_fingerprint_sha256": "86c578cf702e4a31532bebe7c9fb064ce57f4340e44f3d3f27ccf06389ae59a1"
+  },
+  "branch": "arena/b475b162-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 2,
+  "command": [
+    "bash",
+    "/home/user/test/.github/scripts/run_android_acceptance.sh"
+  ],
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/test-gate-console/20261212T152650182289Z-17313.log",
+      "size_bytes": 100,
+      "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+    }
+  ],
+  "omitted": []
+}
