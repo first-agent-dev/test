@@ -46,6 +46,7 @@ on:
 
 permissions:
   contents: read
+  checks: write # TEMPORARY (diagnostics): gradle failure tail check-run; revert with it
 
 concurrency:
   group: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && format('android-q29-diagnostic-{0}', github.ref) || format('android-ci-{0}', github.event.pull_request.number || github.ref) }}
