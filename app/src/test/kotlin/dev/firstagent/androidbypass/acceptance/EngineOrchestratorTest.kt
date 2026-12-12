@@ -691,7 +691,7 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 3L, "rollback failed"))
         assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
-        assertTrue(f.orchestrator.uiState.proxyError!!.contains("rollback failed"))
+        assertTrue(f.orchestrator.uiState.validationError.contains("rollback failed"))
         // Switch cleared: the normal FAILED-state recovery (requestStart) is admitted.
         assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
     }
