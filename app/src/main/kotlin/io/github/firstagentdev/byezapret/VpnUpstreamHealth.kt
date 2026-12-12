@@ -58,7 +58,15 @@ class VpnUpstreamHealthTracker(
         gapEpoch += 1
     }
 
-    fun recordProbe(reachable: Boolean, epochAtProbeStart: Int): VpnUpstreamHealthAction {
+    /**
+     * [epochAtProbeStart] defaults to the CURRENT epoch for legacy synchronous
+     * callers/tests; async probes must stamp the epoch observed when they
+     * started so a result racing across a window boundary is discarded.
+     */
+    fun recordProbe(
+        reachable: Boolean,
+        epochAtProbeStart: Int = currentEpoch,
+    ): VpnUpstreamHealthAction {
         if (epochAtProbeStart != gapEpoch) return VpnUpstreamHealthAction.DISCARDED
         if (reachable) {
             consecutiveFailures = 0
