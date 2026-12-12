@@ -86,6 +86,8 @@
 - **Не меняются:** `ByedpiEngineService` (единственный слот получает ровно одного клиента **по
   построению** — контенции нет по определению) → это и есть ответ на вопрос 3: сервис без
   изменений, YAGNI; процессы `:engine` и `:validator` — без изменений.
+- **Отношение к `DpiController`:** поглощается оркестратором (его фазовая машина в проде
+  отключена — доказательство и план удаления в §10 S1).
 
 Потоки:
 ```
@@ -239,3 +241,90 @@ CT-I05-2.4) остаётся той же функцией вторым вызо�
 с 5-секундным пробником; наша проблема (ложный стоп TUN из-за окна без listener) — их не касается
 из-за других архитектур, поэтому реализуем своё, но по тем же принципам «single-flight + явное
 окно + отличие намеренного стопа».
+
+## 10. Source audit стыков и решения (2026-12-12, к обсуждению)
+
+### S1. `DpiController` — протестирован, но отключён от прода
+
+- Фазовая машина (`beginProxyStart`, `onProxyValidationResult`, `beginProxyStop`,
+  `onProxyStatusUpdate`) **не вызывается в production**: grep по `app/src/main` — единственные
+  вызовы `DpiController` в `MainActivity`: `attach/detachListener` (:251/:1093), `onPresetLoaded`
+  (:607/:635), `onVpnStatusUpdate(RUNNING)` (:259, один раз в onCreate).
+  Методы фаз используются только в `DpiControllerTest.kt` (3 теста).
+- Реальный рендер прокси — **мутация TextView напрямую** в `handleEngineResult`
+  (`MainActivity.kt:157-215`) на флагах Activity: `validationPending` (:42),
+  `engineStartRequested` (:65), `startGeneration` (:75), `engineStatusQueryId` (:77),
+  `engineRunId`/`engineTerminalObserved`/`engineStopRequested` (guard-блок :173).
+- `renderControllerState` (:266) читает из `DpiUiState` **только** `activeStrategyLabel`.
+
+**Решение (rewrite, не патч):** `EngineOrchestrator` поглощает домен `DpiController` —
+фазовую машину, generations и паттерн sticky-state + `attachListener`. Мёртвые методы
+**удаляются вместе с их тестами** (не переносятся); тесты заменяются тестами оркестратора
+(TDD-first, см. ниже). `DpiUiState` остаётся формой состояния; `DpiController`/`DpiControllerHolder`
+уничтожаются. `TgController` — другой домен, не трогаем (YAGNI).
+
+### S2. Фактическая машина состояний сегодня — распределена, spec нет
+
+- Куски: флаги Activity (см. S1) + guard `shouldApplyEngineCallback`
+  (`EngineStopTransition.kt:11`) + сервисный CAS `IDLE→STARTING`
+  (`ByedpiEngineService.kt:118-121`) + **персист-кейскейд**, переживающий recreation
+  (`KEY_PROXY_STOP_CASCADE_PENDING`, `MainActivity.kt:1132`).
+- Точка сериализации де-факто — **главный поток**: все engine-callback'и идут через
+  `ResultReceiver(mainHandler)` (`MainActivity.kt:83`, `:1119`); валидация — `validationExecutor`
+  (single-thread, :39) с hop'ом на main (:831); poll выхода процесса — main (:646-664,
+  50 мс × 60 попыток = 3 с).
+
+**Решение (спецификация для слайса):** домен = engine-операции прокси.
+- Состояния: `Idle → Validating → AwaitingExit → Persisting → Starting → Ready`,
+  ветки `Stopping`, `Failed(reason)`, `ResumingCascade` (persisted-кейскейд при cold start).
+- События: `Start/Stop/NextRequested`, `ValidationAccepted/Rejected/Failed`,
+  `ExitObserved/ExitTimeout`, `PersistFailed`, `EngineCallback(code, runId)`.
+- Сериализация: **сохраняем main-looper queue** (ничего не меняем в трединге — меньше риска;
+  invariant: события только на main; валидация — executor с возвратом на main).
+- Guards: монотонный runId; переиспользовать `shouldApplyEngineCallback` как есть;
+  `STOPPING` не перезаписывается `STARTING/RUNNING` (уже проверено тестом `DpiControllerTest:56`
+  и сервисным CAS — поведение сохранить).
+- Таблица переходов state × event → state = **скелет тестов слайса**.
+
+### S3. `Application`-контейнера нет
+
+- `<application>` без `android:name` (`AndroidManifest.xml:22-25`) — класса нет.
+- В проекте принят паттерн domain-холдеров: `DpiControllerHolder` (`DpiController.kt:155`),
+  `TgControllerHolder` (`TgController.kt:95`); ServiceLocator/AppContainer отсутствуют.
+
+**Решение:** новый `ByeZapretApplication : Application` + `android:name` в манифесте —
+единственная точка создания `EngineOrchestrator` (лениво), зависимости конструктором
+(клиент-обёртка, сторы, validator). Allowed Files слайса += манифест + новый файл.
+`DpiControllerHolder` умирает вместе с S1; `TgControllerHolder` не трогаем. Тест: JVM
+(ленивость + единственный инстанс + отсутствие Android-зависимостей в контейнере).
+
+### S4. Прочие швы стыка
+
+1. **Слот receiver + слабая ссылка:** `EngineActivityReceiver` держит `WeakReference<Activity>`
+   (`MainActivity.kt:1119`), сервис хранит последний receiver (`@Volatile callback`,
+   `ByedpiEngineService.kt:41`) — результат, пришедший после recreation, тихо пропускается
+   (`activity.get() == null`). Решение: receiver создаётся оркестратором, **без ссылки на
+   Activity** (следствие «единственного клиента», §4) — дыра исчезает по построению.
+2. **Cold-start adopt:** `onResume → queryStatus` уже частично принимает решение: процесс мёртв →
+   персист-исход из `LifecycleOutcomeStore`, жив → `ACTION_STATUS` → READY
+   (`ByedpiEngineClient.kt:44-70`). Не прописана policy «живой orphan + нажатие Start»
+   (сегодня — CAS-ошибка). Решение: контракт `adopt if alive+consistent, иначе stop→wait→start`;
+   покрыть тестом с fake-клиентом.
+3. **VPN-фаза рассинхронизирована:** `DpiUiState.vpnPhase` выставляется один раз в onCreate
+   (`MainActivity.kt:259`), `VpnModeService` живёт своим `isActive` (:573) +
+   `updateNotification` (:543). Решение: `VpnModeService` **публикует** `vpnPhase` в
+   оркестратор (orchestrator = единственный SSOT для render и уведомления — §4);
+   сам TUN/HEV-домен остаётся владением сервиса.
+4. **Персист-кейскейд** (`KEY_PROXY_STOP_CASCADE_PENDING`) остаётся в prefs (process-death
+   resume) и попадает в машина-спецификацию как событие-восстановление `ResumingCascade`.
+
+### TDD-порядок для rewrite-модулей (скилл §2, Layer 1)
+
+1. **RED:** тесты таблицы переходов оркестратора (state × event), stale/runId-guard'ов,
+   validate-в-последовательности, cold-start adopt/reject, публикации vpnPhase.
+2. **GREEN:** `EngineOrchestrator` + `ByeZapretApplication`.
+3. **Mutation check:** снять guard → тест падает; поменять порядок validate/start → падает;
+   вернуть исходное.
+4. **Удаление:** `DpiController` фазовая машина + `DpiControllerHolder` + их тесты — удаляются
+   в том же шаге, что и включение оркестратора (иначе — мёртвый код в master).
+5. Существующие тесты прода-путей остаются зелёными (behavior-preserving).
