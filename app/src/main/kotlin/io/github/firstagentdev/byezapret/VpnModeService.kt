@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
+import android.widget.RemoteViews
 import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
@@ -106,6 +107,8 @@ class VpnModeService : VpnService() {
             ACTION_START -> startTunnel(intent?.getBooleanExtra(EXTRA_REPLACE_EXISTING, false) == true)
             ACTION_STOP -> stopTunnel(RESULT_STOPPED, null, startId)
             ACTION_STATUS -> reportStatus(intent?.getLongExtra(EXTRA_STATUS_QUERY_ID, -1L) ?: -1L, startId)
+            ShadeActionRouter.ACTION_NEXT_STRATEGY,
+            ShadeActionRouter.ACTION_FEEDBACK_VOTE -> relayShadeAction(intent)
             else -> {
                 finishFailure("Некорректная команда VPN")
                 stopSelf(startId)
@@ -585,6 +588,63 @@ class VpnModeService : VpnService() {
         else -> null
     }
 
+    /** Single shade-entry relay: stale/malformed actions are dropped (CT-I05-3.2/3.3). */
+    private fun relayShadeAction(intent: Intent?) {
+        val orchestrator = AppContainer.orchestrator ?: return
+        val decision = ShadeActionRouter.decide(
+            action = intent?.action,
+            renderedRunId = intent?.getLongExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, -1L) ?: -1L,
+            activeRunId = orchestrator.uiState.activeRunId,
+            group = intent?.getStringExtra(ShadeActionRouter.EXTRA_VOTE_GROUP),
+            vote = intent?.getStringExtra(ShadeActionRouter.EXTRA_VOTE_KIND),
+        )
+        when (decision) {
+            ShadeActionRouter.Decision.NextStrategy -> orchestrator.requestNext()
+            is ShadeActionRouter.Decision.Vote -> recordShadeVote(decision)
+            ShadeActionRouter.Decision.Drop -> Unit
+        }
+    }
+
+    private fun recordShadeVote(vote: ShadeActionRouter.Decision.Vote) {
+        val runId = AppContainer.orchestrator?.uiState?.activeRunId ?: return
+        val line = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
+            is SessionLoadResult.Valid -> read.state.strategyLine
+            else -> return
+        }
+        val record = feedbackRecordFor(
+            sessionRunId = runId,
+            timestamp = System.currentTimeMillis(),
+            strategyLine = line,
+            group = vote.group,
+            vote = vote.vote,
+            networkType = currentNetworkType(this),
+            activeDomainSetHash = activeDomainSelection().activeDomainSetHash,
+            engineRevision = ByedpiEngineClient.REVISION,
+        )
+        DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs())).toggle(record)
+    }
+
+    private fun feedbackRowSpecs(runId: Long): List<FeedbackRowSpec> {
+        val votes = DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs())).votesFor(runId)
+        val selection = activeDomainSelection()
+        val rows = selection.groups.filter { group -> group.enabled }
+            .map { group -> FeedbackRowSpec(group.id, group.name, votes[group.id]) }
+            .toMutableList()
+        if (selection.customDomains.isNotEmpty()) {
+            rows += FeedbackRowSpec("custom", getString(R.string.feedback_custom_group), votes["custom"])
+        }
+        return rows
+    }
+
+    private fun feedbackPrefs() = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
+
+    private fun activeDomainSelection(): DomainSetSelection = when (
+        val read = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json"))).load()
+    ) {
+        is DomainSetRead.Valid -> read.selection
+        else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
+    }
+
     /** Notification content derived from the orchestrator DTO (DoD iv: text tracks state). */
     private fun renderNotificationFromState(state: DpiUiState) {
         if (!notificationVisible) return
@@ -603,19 +663,95 @@ class VpnModeService : VpnService() {
         content: String = getString(R.string.vpn_notification_starting),
     ): Notification {
         ensureNotificationChannel()
-        val openApp = PendingIntent.getActivity(
+        val state = AppContainer.orchestrator?.uiState
+        val openFeedback = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java),
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_PANEL, MainActivity.PANEL_FEEDBACK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        return Notification.Builder(this, NOTIFICATION_CHANNEL)
+        val builder = Notification.Builder(this, NOTIFICATION_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(content)
-            .setContentIntent(openApp)
+            .setContentIntent(openFeedback)
             .setOngoing(ongoing)
-            .build()
+        val renderedRunId = state?.activeRunId ?: 0L
+        if (renderedRunId > 0L) {
+            val nextIntent = Intent(this, VpnModeService::class.java)
+                .setAction(ShadeActionRouter.ACTION_NEXT_STRATEGY)
+                .putExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, renderedRunId)
+            val pendingNext = PendingIntent.getService(
+                this,
+                NOTIFICATION_REQUEST_NEXT,
+                nextIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(
+                android.R.drawable.ic_media_next,
+                getString(R.string.strategy_pool_next),
+                pendingNext,
+            )
+            if (state != null) {
+                buildExpandedFeedback(state, renderedRunId)?.let { expanded ->
+                    builder.setCustomBigContentView(expanded)
+                }
+            }
+        }
+        return builder.build()
+    }
+
+    /** Expanded level: ≤6 feedback rows with per-row 👍/👎 PendingIntents (CT-I05-3.3). */
+    private fun buildExpandedFeedback(state: DpiUiState, runId: Long): RemoteViews {
+        val model = FeedbackNotificationContent.build(
+            state.activeStrategyLabel.ifBlank { getString(R.string.feedback_no_active) },
+            feedbackRowSpecs(runId),
+        )
+        val views = RemoteViews(packageName, R.layout.notification_feedback)
+        views.setTextViewText(R.id.feedback_title, model.activeStrategy)
+        views.setTextViewText(R.id.feedback_hint, model.hint)
+        views.removeAllViews(R.id.feedback_rows)
+        model.rows.forEachIndexed { index, row ->
+            val rowViews = RemoteViews(packageName, R.layout.notification_feedback_row)
+            rowViews.setTextViewText(R.id.row_label, row.label)
+            rowViews.setOnClickPendingIntent(
+                R.id.row_up,
+                votePendingIntent(runId, row.group, FeedbackVote.CONFIRMED, NOTIFICATION_REQUEST_VOTES + index * 2),
+            )
+            rowViews.setOnClickPendingIntent(
+                R.id.row_down,
+                votePendingIntent(runId, row.group, FeedbackVote.REJECTED, NOTIFICATION_REQUEST_VOTES + index * 2 + 1),
+            )
+            views.addView(R.id.feedback_rows, rowViews)
+        }
+        val overflow = model.overflowMessage
+        if (overflow != null) {
+            views.setViewVisibility(R.id.feedback_overflow, android.view.View.VISIBLE)
+            views.setTextViewText(R.id.feedback_overflow, overflow)
+        } else {
+            views.setViewVisibility(R.id.feedback_overflow, android.view.View.GONE)
+        }
+        return views
+    }
+
+    private fun votePendingIntent(
+        runId: Long,
+        group: String,
+        vote: FeedbackVote,
+        requestCode: Int,
+    ): PendingIntent {
+        val intent = Intent(this, VpnModeService::class.java)
+            .setAction(ShadeActionRouter.ACTION_FEEDBACK_VOTE)
+            .putExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, runId)
+            .putExtra(ShadeActionRouter.EXTRA_VOTE_GROUP, group)
+            .putExtra(ShadeActionRouter.EXTRA_VOTE_KIND, vote.name)
+        return PendingIntent.getService(
+            this,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun updateNotification(text: String) {
@@ -658,6 +794,8 @@ class VpnModeService : VpnService() {
         const val EXTRA_RUN_ID = "vpn.run_id"
         const val EXTRA_RECEIVER = "vpn.result.receiver"
         const val EXTRA_ERROR = "vpn.error"
+        const val NOTIFICATION_REQUEST_NEXT = 1001
+        const val NOTIFICATION_REQUEST_VOTES = 2000
         const val EXTRA_REPLACE_EXISTING = "vpn.replace.existing"
         const val RESULT_READY = 20
         private const val UPSTREAM_MONITOR_INTERVAL_MS = 5_000L

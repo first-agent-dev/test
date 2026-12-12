@@ -84,19 +84,6 @@ class ByeZapretApplication : Application() {
         return fallback.scope
     }
 
-    /** Underlying (non-VPN) transports → profile network type; the VPN transport never classifies. */
-    private fun currentNetworkType(context: Context): NetworkType {
-        val connectivity = context.getSystemService(ConnectivityManager::class.java)
-            ?: return NetworkType.OTHER
-        val transports = mutableListOf<String>()
-        for (network in connectivity.allNetworks) {
-            val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
-            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
-            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports += "wifi"
-            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports += "cellular"
-        }
-        return NetworkType.classify(transports)
-    }
 
     private companion object {
         const val TAG = "ByeZapretApplication"
@@ -271,6 +258,23 @@ private class AndroidVpnCascade(
 
 private const val ENGINE_EXIT_POLL_INTERVAL_MS = 50L
 private const val ENGINE_EXIT_WAIT_ATTEMPTS = 60
+
+/**
+ * Underlying (non-VPN) transports → profile network type (STEP-I05-3.2): the VPN
+ * transport itself never classifies — the profile key tracks what carries the traffic.
+ */
+internal fun currentNetworkType(context: Context): NetworkType {
+    val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        ?: return NetworkType.OTHER
+    val transports = mutableListOf<String>()
+    for (network in connectivity.allNetworks) {
+        val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
+        if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
+        if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports += "wifi"
+        if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports += "cellular"
+    }
+    return NetworkType.classify(transports)
+}
 
 /** Shared SessionStateStore reader/writer over CONFIG_PREFS (promote-on-READY path). */
 private class AndroidSessionState(private val context: Context) : SessionStatePort {

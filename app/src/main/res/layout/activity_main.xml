@@ -63,6 +63,20 @@
                 android:contentDescription="@string/domain_set_open"
                 android:text="@string/domain_set_open" />
 
+            <Button
+                android:id="@+id/strategy_pool_open_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/strategy_pool_open"
+                android:text="@string/strategy_pool_open" />
+
+            <Button
+                android:id="@+id/feedback_open_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/feedback_open"
+                android:text="@string/feedback_open" />
+
             <TextView
                 android:id="@+id/vpn_title"
                 android:layout_width="match_parent"
@@ -269,6 +283,81 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/strategy_pool_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/back_from_strategy_pool_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/back_to_home" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/strategy_pool_open"
+                android:textSize="20sp" />
+
+            <LinearLayout
+                android:id="@+id/strategy_pool_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/strategy_pool_next_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/strategy_pool_next" />
+
+            <TextView
+                android:id="@+id/strategy_pool_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/feedback_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/back_from_feedback_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/back_to_home" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/feedback_panel_title"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/feedback_strategy_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/feedback_rows_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
 
         </LinearLayout>
     </LinearLayout>

@@ -68,4 +68,10 @@
     <string name="domain_set_save">Сохранить домены</string>
     <string name="domain_set_warning">Обрабатывается весь трафик</string>
     <string name="domain_set_preview_empty">Отметьте группы и добавьте свои домены</string>
+    <string name="strategy_pool_open">Стратегии обхода</string>
+    <string name="strategy_pool_next">Следующая стратегия</string>
+    <string name="feedback_open">Оценить работу стратегии</string>
+    <string name="feedback_panel_title">Оценка активной стратегии</string>
+    <string name="feedback_no_active">Стратегия ещё не активна — оценка появится после запуска</string>
+    <string name="feedback_custom_group">Свои домены</string>
 </resources>

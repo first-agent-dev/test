@@ -161,6 +161,11 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.domain_set_open_button).setOnClickListener { showDomainSet() }
         findViewById<Button>(R.id.back_from_domain_set_button).setOnClickListener { showHome() }
         findViewById<Button>(R.id.domain_set_save_button).setOnClickListener { saveDomainSet() }
+        findViewById<Button>(R.id.strategy_pool_open_button).setOnClickListener { showStrategyPool() }
+        findViewById<Button>(R.id.back_from_strategy_pool_button).setOnClickListener { showHome() }
+        findViewById<Button>(R.id.strategy_pool_next_button).setOnClickListener { requestNextStrategy() }
+        findViewById<Button>(R.id.feedback_open_button).setOnClickListener { showFeedback() }
+        findViewById<Button>(R.id.back_from_feedback_button).setOnClickListener { showHome() }
         findViewById<EditText>(R.id.domain_set_custom_input).addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -171,6 +176,8 @@ class MainActivity : Activity() {
         domainSetStore = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
         loadLastGoodConfiguration()
         orchestrator?.attachListener(orchestratorListener)
+        // Notification contentIntent (CT-I05-3.3): open straight into feedback_panel.
+        if (intent?.getStringExtra(EXTRA_OPEN_PANEL) == PANEL_FEEDBACK) showFeedback()
         tgController.attachListener(tgControllerListener)
         val initialTgConfig = loadOrCreateTgConfig()
         bindTgSettingsInputs(initialTgConfig)
@@ -218,6 +225,13 @@ class MainActivity : Activity() {
         if (vpnText != 0 && vpnText != lastRenderedVpnPhase) {
             findViewById<TextView>(R.id.vpn_status).setText(vpnText)
             lastRenderedVpnPhase = vpnText
+        }
+        // STEP-I05-3.2: open panels re-render from the same sticky state.
+        if (findViewById<View>(R.id.strategy_pool_panel).visibility == View.VISIBLE) {
+            renderStrategyPoolStatus()
+        }
+        if (findViewById<View>(R.id.feedback_panel).visibility == View.VISIBLE) {
+            renderFeedback()
         }
     }
 
@@ -380,6 +394,8 @@ class MainActivity : Activity() {
     private fun showHome() {
         findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
         findViewById<View>(R.id.domain_set_panel).visibility = View.GONE
+        findViewById<View>(R.id.strategy_pool_panel).visibility = View.GONE
+        findViewById<View>(R.id.feedback_panel).visibility = View.GONE
         findViewById<View>(R.id.home_panel).visibility = View.VISIBLE
     }
 
@@ -396,7 +412,9 @@ class MainActivity : Activity() {
     private fun navigateBack() {
         val domainSetOpen = findViewById<View>(R.id.domain_set_panel).visibility == View.VISIBLE
         val settingsOpen = findViewById<View>(R.id.byedpi_settings_panel).visibility == View.VISIBLE
-        if (domainSetOpen || settingsOpen) {
+        val poolOpen = findViewById<View>(R.id.strategy_pool_panel).visibility == View.VISIBLE
+        val feedbackOpen = findViewById<View>(R.id.feedback_panel).visibility == View.VISIBLE
+        if (domainSetOpen || settingsOpen || poolOpen || feedbackOpen) {
             showHome()
         } else {
             finish()
@@ -413,6 +431,134 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
         findViewById<View>(R.id.domain_set_panel).visibility = View.VISIBLE
         renderDomainSet()
+    }
+
+    // ---------- STEP-I05-3.2: strategy pool + feedback panels (thin-UI) ----------
+
+    private fun showStrategyPool() {
+        findViewById<View>(R.id.home_panel).visibility = View.GONE
+        findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
+        findViewById<View>(R.id.domain_set_panel).visibility = View.GONE
+        findViewById<View>(R.id.feedback_panel).visibility = View.GONE
+        findViewById<View>(R.id.strategy_pool_panel).visibility = View.VISIBLE
+        renderStrategyPool()
+    }
+
+    private fun renderStrategyPool() {
+        val container = findViewById<LinearLayout>(R.id.strategy_pool_list)
+        container.removeAllViews()
+        StrategyPool.entries.forEach { entry ->
+            val row = TextView(this)
+            row.text = "${entry.id} — ${entry.name}"
+            row.textSize = 14f
+            row.setPadding(0, 12, 0, 12)
+            container.addView(row)
+        }
+        renderStrategyPoolStatus()
+    }
+
+    private fun renderStrategyPoolStatus() {
+        val state = orchestrator?.uiState ?: return
+        val status = state.validationError.ifBlank {
+            if (state.activeStrategyLabel.isNotBlank()) "Активна: ${state.activeStrategyLabel}" else ""
+        }
+        findViewById<TextView>(R.id.strategy_pool_status).text = status
+    }
+
+    private fun requestNextStrategy() {
+        // Thin-UI forward: EngineOrchestrator.requestNext is the single switch entry.
+        orchestrator?.requestNext()
+        renderStrategyPoolStatus()
+    }
+
+    private fun showFeedback() {
+        findViewById<View>(R.id.home_panel).visibility = View.GONE
+        findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
+        findViewById<View>(R.id.domain_set_panel).visibility = View.GONE
+        findViewById<View>(R.id.strategy_pool_panel).visibility = View.GONE
+        findViewById<View>(R.id.feedback_panel).visibility = View.VISIBLE
+        renderFeedback()
+    }
+
+    private fun renderFeedback() {
+        val state = orchestrator?.uiState
+        val runId = state?.activeRunId ?: 0L
+        val line = activeStrategyLine()
+        val label = state?.activeStrategyLabel?.takeIf { candidate -> candidate.isNotBlank() }
+            ?: line
+            ?: getString(R.string.feedback_no_active)
+        findViewById<TextView>(R.id.feedback_strategy_label).text = label
+        val container = findViewById<LinearLayout>(R.id.feedback_rows_container)
+        container.removeAllViews()
+        if (runId <= 0L || line == null) return
+        val selection = activeDomainSelection()
+        val rows = selection.groups.filter { group -> group.enabled }
+            .map { group -> group.id to group.name }
+            .toMutableList()
+        if (selection.customDomains.isNotEmpty()) {
+            rows += "custom" to getString(R.string.feedback_custom_group)
+        }
+        val votes = feedbackStore().votesFor(runId)
+        rows.forEach { (groupId, groupName) ->
+            container.addView(feedbackRowView(groupId, groupName, votes[groupId], runId))
+        }
+    }
+
+    private fun feedbackRowView(group: String, label: String, vote: FeedbackVote?, runId: Long): View {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val labelView = TextView(this).apply {
+            text = label
+            textSize = 15f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val up = Button(this).apply {
+            text = "👍"
+            alpha = if (vote == FeedbackVote.CONFIRMED) 1f else 0.45f
+            setOnClickListener { toggleFeedback(group, FeedbackVote.CONFIRMED, runId) }
+        }
+        val down = Button(this).apply {
+            text = "👎"
+            alpha = if (vote == FeedbackVote.REJECTED) 1f else 0.45f
+            setOnClickListener { toggleFeedback(group, FeedbackVote.REJECTED, runId) }
+        }
+        row.addView(labelView)
+        row.addView(up)
+        row.addView(down)
+        return row
+    }
+
+    private fun toggleFeedback(group: String, vote: FeedbackVote, runId: Long) {
+        val line = activeStrategyLine() ?: return
+        val record = feedbackRecordFor(
+            sessionRunId = runId,
+            timestamp = System.currentTimeMillis(),
+            strategyLine = line,
+            group = group,
+            vote = vote,
+            networkType = currentNetworkType(this),
+            activeDomainSetHash = activeDomainSelection().activeDomainSetHash,
+            engineRevision = ByedpiEngineClient.REVISION,
+        )
+        feedbackStore().toggle(record)
+        renderFeedback()
+    }
+
+    private fun feedbackStore() = DpiFeedbackStore(
+        SharedPrefsFeedbackPersistence(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)),
+    )
+
+    private fun activeStrategyLine(): String? = when (
+        val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()
+    ) {
+        is SessionLoadResult.Valid -> read.state.strategyLine
+        else -> null
+    }
+
+    private fun activeDomainSelection(): DomainSetSelection = when (
+        val read = domainSetStore.load()
+    ) {
+        is DomainSetRead.Valid -> read.selection
+        else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
     }
 
     private fun renderDomainSet() {
@@ -906,6 +1052,8 @@ class MainActivity : Activity() {
 
     private companion object {
         const val VPN_CONSENT_REQUEST = 4102
+        const val EXTRA_OPEN_PANEL = "open_panel"
+        const val PANEL_FEEDBACK = "feedback"
         const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
