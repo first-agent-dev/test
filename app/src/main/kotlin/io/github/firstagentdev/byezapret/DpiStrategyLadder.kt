@@ -11,27 +11,34 @@ internal object DpiStrategyLadder {
     val poolSize: Int
         get() = StrategyPool.entries.size
 
-    fun lineAt(index: Int): String = StrategyPool.entries[index].sourceLine
+    fun lineAt(index: Int, entries: List<StrategyPoolEntry> = StrategyPool.entries): String =
+        entries[index].sourceLine
 
     /** Exact line match against the pool; `null` for a user-imported custom line. */
-    fun poolIndexFor(line: String): Int? =
-        StrategyPool.entries.indexOfFirst { entry -> entry.sourceLine == line }
+    fun poolIndexFor(line: String, entries: List<StrategyPoolEntry> = StrategyPool.entries): Int? =
+        entries.indexOfFirst { entry -> entry.sourceLine == line }
             .takeIf { index -> index >= 0 }
 
     /**
      * Next step target: forward (+1, wrapping) from the active pool index;
      * an active strategy outside the pool steps to the persisted cursor
-     * (default pool[0]).
+     * (default pool[0]). [entries] lets the production port step over the same
+     * pool it persists (default = the global audited pool).
      */
-    fun nextTarget(activeIndex: Int?, persistedCursor: Int): Int =
+    fun nextTarget(
+        activeIndex: Int?,
+        persistedCursor: Int,
+        entries: List<StrategyPoolEntry> = StrategyPool.entries,
+    ): Int =
         if (activeIndex != null) {
-            (activeIndex + 1) % poolSize
+            (activeIndex + 1) % entries.size
         } else {
-            persistedCursor.coerceIn(0, (poolSize - 1).coerceAtLeast(0))
+            persistedCursor.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
         }
 
     /** Cursor persisted after a successful step to [target] (wraps). */
-    fun cursorAfter(target: Int): Int = (target + 1) % poolSize
+    fun cursorAfter(target: Int, entries: List<StrategyPoolEntry> = StrategyPool.entries): Int =
+        (target + 1) % entries.size
 
     /**
      * Step-time re-validation (CT-I05-3.4): a literal white-SNI host that the

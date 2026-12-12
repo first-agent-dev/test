@@ -109,3 +109,15 @@ internal fun strategyHashOf(line: String): String =
     MessageDigest.getInstance("SHA-256")
         .digest(line.toByteArray(Charsets.UTF_8))
         .joinToString(separator = "") { byte -> "%02x".format(byte) }
+
+/** Commit-checked SharedPreferences-backed vote persistence (STEP-I05-3.2). */
+internal class SharedPrefsFeedbackPersistence(
+    private val prefs: android.content.SharedPreferences,
+) : FeedbackPersistence {
+    override fun read(): String? = prefs.getString(KEY_FEEDBACK_RECORDS_JSON, null)
+
+    override fun write(rawJson: String): Boolean =
+        prefs.edit().putString(KEY_FEEDBACK_RECORDS_JSON, rawJson).commit()
+}
+
+internal const val KEY_FEEDBACK_RECORDS_JSON = "feedback_records_json"

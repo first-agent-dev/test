@@ -1,5 +1,6 @@
 package io.github.firstagentdev.byezapret
 
+import android.content.SharedPreferences
 import org.json.JSONObject
 
 /**
@@ -166,3 +167,15 @@ internal class StrategyPoolStore(
         const val SCHEMA_VERSION = 1
     }
 }
+
+/** Commit-checked SharedPreferences-backed stepping-state persistence (STEP-I05-3.2). */
+internal class SharedPrefsStrategyPoolPersistence(
+    private val prefs: SharedPreferences,
+) : StrategyPoolPersistence {
+    override fun read(): String? = prefs.getString(KEY_STRATEGY_POOL_JSON, null)
+
+    override fun write(rawJson: String): Boolean =
+        prefs.edit().putString(KEY_STRATEGY_POOL_JSON, rawJson).commit()
+}
+
+internal const val KEY_STRATEGY_POOL_JSON = "strategy_pool_stepping_json"

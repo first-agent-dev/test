@@ -3,6 +3,8 @@ package io.github.firstagentdev.byezapret
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -39,6 +41,7 @@ class ByeZapretApplication : Application() {
     private fun buildOrchestrator(context: Context): EngineOrchestrator {
         val appContext = context.applicationContext
         val mainHandler = Handler(Looper.getMainLooper())
+        val sessionState = AndroidSessionState(appContext)
         return EngineOrchestrator(
             engineClient = AndroidEngineClient(appContext, mainHandler),
             validation = AndroidValidation(appContext, mainHandler),
@@ -46,10 +49,53 @@ class ByeZapretApplication : Application() {
             runtimeArgs = AndroidRuntimeArgs(appContext),
             markers = AndroidCascadeMarkers(appContext),
             vpn = AndroidVpnCascade(appContext, mainHandler),
-            sessionState = AndroidSessionState(appContext),
-            // LadderPort (pool + scope + network profile) wires in STEP-I05-3.2 with
-            // the strategy_pool_panel; until then requestNext rejects with a notice.
+            sessionState = sessionState,
+            // Production LadderPort (STEP-I05-3.2): pool stepping with step-time
+            // scope/profile re-checks; requestNext rejects until READY as before.
+            ladder = PoolLadderPort(
+                sessionState = sessionState,
+                scopeProvider = { activeScope() },
+                networkProvider = { currentNetworkType(appContext) },
+                stepping = StrategyPoolStore(
+                    SharedPrefsStrategyPoolPersistence(
+                        appContext.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE),
+                    ),
+                ),
+                neutralArguments = ByedpiEngineClient.neutralDefaultArguments(),
+                engineRevision = ByedpiEngineClient.REVISION,
+            ),
         )
+    }
+
+    private val domainSetStore by lazy {
+        DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
+    }
+
+    /** Active blocked scope: step-time white-SNI re-check + profile hash (CT-I05-3.4). */
+    private fun activeScope(): RuntimeScope {
+        val selection = when (val read = domainSetStore.load()) {
+            is DomainSetRead.Valid -> read.selection
+            else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
+        }
+        val compiled = domainSetStore.compile(selection)
+        if (compiled is CompileResult.Compiled) return compiled.scope
+        val fallback = domainSetStore.compile(DomainSetStore.selectionOf(emptyList()))
+        check(fallback is CompileResult.Compiled) { "empty domain selection must compile" }
+        return fallback.scope
+    }
+
+    /** Underlying (non-VPN) transports → profile network type; the VPN transport never classifies. */
+    private fun currentNetworkType(context: Context): NetworkType {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+            ?: return NetworkType.OTHER
+        val transports = mutableListOf<String>()
+        for (network in connectivity.allNetworks) {
+            val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports += "wifi"
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports += "cellular"
+        }
+        return NetworkType.classify(transports)
     }
 
     private companion object {

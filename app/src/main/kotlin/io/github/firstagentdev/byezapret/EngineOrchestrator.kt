@@ -393,6 +393,7 @@ class EngineOrchestrator(
             activeRunId = runId
             terminalObserved = false
             stopRequested = false
+            updateUi { it.copy(activeRunId = runId) }
         }
         when (resultCode) {
             ByedpiEngineService.RESULT_STARTING -> setOpState(EngineOpState.STARTING)
