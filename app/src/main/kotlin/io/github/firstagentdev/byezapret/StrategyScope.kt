@@ -30,7 +30,7 @@ internal object StrategyScope {
         val hostlist = hostlistOf(line) ?: return session
         return RuntimeScope(
             hostlist = hostlist,
-            activeDomainSetHash = session.activeDomainSetHash,
+            activeDomainSetHash = hashOf(hostlist.domains),
             effectiveDomains = hostlist.domains,
             excludesApplied = emptyList(),
         )
@@ -38,5 +38,5 @@ internal object StrategyScope {
 
     /** Effective scope hash for pool profile keys and feedback context. */
     fun effectiveHash(sessionHash: String, line: String): String =
-        hostlistOf(line)?.let { sessionHash } ?: sessionHash
+        hostlistOf(line)?.let { hostlist -> hashOf(hostlist.domains) } ?: sessionHash
 }
