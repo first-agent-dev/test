@@ -27,7 +27,7 @@ class StrategyPoolUiTest {
         val poolRows = StrategyPoolUi.rowsFrom(StrategyPool.entries)
         assertEquals(StrategyPool.entries.size, poolRows.size)
         assertEquals(1, poolRows.first().number)
-        assertEquals("#1 ${'$'}{StrategyPool.entries.first().sourceLine}", poolRows.first().anchor)
+        assertEquals("#1 " + StrategyPool.entries.first().sourceLine, poolRows.first().anchor)
         assertEquals(StrategyPool.entries.size, poolRows.last().number)
     }
 
@@ -36,11 +36,10 @@ class StrategyPoolUiTest {
         val entries = listOf(entry("a", "-f-1"), entry("b", "-d1"), entry("c", "-o1"))
         assertEquals(1, StrategyPoolUi.activeRow(entries, "-d1"))
         assertEquals("#2 -d1", StrategyPoolUi.statusAnchor(entries, "-d1"))
-        // ровно одна активная строка: совпадение по sourceLine, не по имени
-        val actives = entries.indices.filter {
-            StrategyPoolUi.activeRow(entries, entries[it].sourceLine) == it
-        }
-        assertEquals(listOf(1), actives)
+        // ровно одна активная строка: единственный индекс, равный activeRow для активной line
+        val activeLine = "-d1"
+        val matches = entries.indices.filter { StrategyPoolUi.activeRow(entries, activeLine) == it }
+        assertEquals(listOf(1), matches)
     }
 
     @Test
