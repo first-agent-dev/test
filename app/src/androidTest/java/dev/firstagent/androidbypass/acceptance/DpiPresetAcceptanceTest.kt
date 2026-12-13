@@ -1,9 +1,13 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
@@ -33,7 +37,7 @@ class DpiPresetAcceptanceTest {
     fun importBoundedCommunityLineAndShowTypedGroups() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-            submit(DpiPresetFixtures.BOUNDED_GROUPED_CLI)
+            submit(scenario, DpiPresetFixtures.BOUNDED_GROUPED_CLI)
             assertTrue(
                 "Typed preset must become active only after native dry validation",
                 awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
@@ -70,7 +74,7 @@ class DpiPresetAcceptanceTest {
     fun importPresetAndNativeDryValidateWithoutStartingListener() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-            submit(DpiPresetFixtures.ORDERED_CLI)
+            submit(scenario, DpiPresetFixtures.ORDERED_CLI)
             assertTrue(
                 "Imported preset must be activated only after pinned native validation",
                 awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
@@ -89,7 +93,7 @@ class DpiPresetAcceptanceTest {
         val configuration = context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-            submit(DpiPresetFixtures.ORDERED_CLI)
+            submit(scenario, DpiPresetFixtures.ORDERED_CLI)
             assertTrue(
                 "Accepted preset must become active after native dry validation",
                 awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
@@ -106,9 +110,10 @@ class DpiPresetAcceptanceTest {
             val priorPersistedArgv = configuration.getString("last_good_argv_json", null)
             assertNotNull("Accepted typed preset must persist exact ordered last-good argv", priorPersistedArgv)
 
+            onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
             listOf(DpiPresetFixtures.FORBIDDEN_IPSET_CLI, "-s3 --unknown-option").forEach { invalidLine ->
-                submit(invalidLine)
-                onView(withId(R.id.validation_error))
+                submitFromEditor(scenario, invalidLine)
+                onView(withId(R.id.strategy_editor_status))
                     .check(matches(withText(containsString("отклонена"))))
                 onView(withId(R.id.active_strategy_label))
                     .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
@@ -140,10 +145,37 @@ class DpiPresetAcceptanceTest {
         return false
     }
 
-    private fun submit(cliLine: String) {
-        onView(withId(R.id.strategy_json_input))
-            .perform(replaceText(cliLine), closeSoftKeyboard())
-        onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
+    /**
+     * UX-L3: кнопки импорта больше нет. Подача = буфер обмена → редактор (🔧) →
+     * тап по первой строке (добавленная стратегия становится первой, UX-P1).
+     * Отклонённая строка остаётся в редакторе: статус виден, ничего не применяется.
+     */
+    private fun submit(scenario: ActivityScenario<MainActivity>, cliLine: String) {
+        onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
+        if (submitFromEditor(scenario, cliLine)) {
+            pressBack()
+            tapFirstStrategy(scenario)
+        }
+    }
+
+    /** Возвращает true, если строка добавлена в список (false → отклонена, статус в редакторе). */
+    private fun submitFromEditor(scenario: ActivityScenario<MainActivity>, cliLine: String): Boolean {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText("cli", cliLine))
+        onView(withId(R.id.strategy_editor_add_clipboard_button)).perform(scrollTo(), click())
+        var status = ""
+        scenario.onActivity { activity ->
+            status = activity.findViewById<TextView>(R.id.strategy_editor_status).text.toString()
+        }
+        return status.isEmpty()
+    }
+
+    private fun tapFirstStrategy(scenario: ActivityScenario<MainActivity>) {
+        scenario.onActivity { activity ->
+            val container = activity.findViewById<LinearLayout>(R.id.settings_strategy_list)
+            (container.getChildAt(0) as TextView).performClick()
+        }
     }
 
     private fun isListenerClosed(): Boolean {

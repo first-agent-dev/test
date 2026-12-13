@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import android.content.Context
 import android.os.ResultReceiver
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -45,7 +46,7 @@ class DpiDataAcceptanceTest {
                 replaceText("Example.COM\nBÜCHER.example\nexample.com"),
                 closeSoftKeyboard(),
             )
-            onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
+            tapFirstStrategy(scenario)
             assertTrue("Native validation must accept the typed domain composition", awaitActiveLabel(scenario, "hostlist 2 domain(s)"))
             onView(withId(R.id.active_strategy_label)).check(matches(withText(containsString("hostlist 2 domain(s)"))))
 
@@ -54,8 +55,8 @@ class DpiDataAcceptanceTest {
             assertNotNull("Valid hostlist import must persist exact ordered last-good argv", priorPersistedArgv)
             listOf("example.com/24", "192.168.1.1", "https://example.com", "bad_label.example").forEach { invalid ->
                 onView(withId(R.id.hostlist_input)).perform(replaceText(invalid), closeSoftKeyboard())
-                onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
-                val validationMessage = readValidationError(scenario)
+                tapFirstStrategy(scenario)
+                val validationMessage = readPoolStatus(scenario)
                 assertTrue(
                     "Hostlist validation must reject unsupported entry: $invalid",
                     validationMessage.contains("Некорректный домен"),
@@ -84,7 +85,7 @@ class DpiDataAcceptanceTest {
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
                 onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 2"), closeSoftKeyboard())
                 onView(withId(R.id.hostlist_input)).perform(replaceText("baseline.example"), closeSoftKeyboard())
-                onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
+                tapFirstStrategy(scenario)
                 assertTrue("Explicit baseline Import must persist the typed configuration", awaitActiveLabel(scenario, "hostlist 1 domain(s)"))
                 val baselineLabel = readActiveLabel(scenario)
                 val baselineArguments = readLastGoodArguments(context)
@@ -257,6 +258,22 @@ class DpiDataAcceptanceTest {
         var result = ""
         scenario.onActivity { activity ->
             result = activity.findViewById<TextView>(R.id.active_strategy_label).text.toString()
+        }
+        return result
+    }
+
+    /** UX-L3: применение — тап по первой строке списка (вместо кнопки импорта). */
+    private fun tapFirstStrategy(scenario: ActivityScenario<MainActivity>) {
+        scenario.onActivity { activity ->
+            val container = activity.findViewById<LinearLayout>(R.id.settings_strategy_list)
+            (container.getChildAt(0) as TextView).performClick()
+        }
+    }
+
+    private fun readPoolStatus(scenario: ActivityScenario<MainActivity>): String {
+        var result = ""
+        scenario.onActivity { activity ->
+            result = activity.findViewById<TextView>(R.id.strategy_pool_status).text.toString()
         }
         return result
     }

@@ -532,6 +532,9 @@ class MainActivity : Activity() {
                     hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
                     label = materialized.label,
                 )
+                // Паритет со старым импорт-флоу: warnings/notice парсера — на видимую поверхность.
+                findViewById<TextView>(R.id.validation_error).text =
+                    materialized.preset.warnings.joinToString("\n")
                 renderStrategyPoolStatus()
             }
         }
@@ -791,7 +794,8 @@ class MainActivity : Activity() {
                 persistStrategyEditor()
             }
             is SettingsMergeUi.ClipboardAdd.Rejected -> {
-                findViewById<TextView>(R.id.strategy_editor_status).text = result.message
+                findViewById<TextView>(R.id.strategy_editor_status).text =
+                    "Стратегия отклонена: " + result.message
             }
         }
     }

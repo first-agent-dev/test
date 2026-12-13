@@ -1,9 +1,14 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
@@ -86,9 +91,16 @@ class DpiProxyAcceptanceTest {
         HttpFixture().use { fixture ->
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-                onView(withId(R.id.strategy_json_input))
-                    .perform(replaceText(DpiPresetFixtures.ORDERED_CLI), closeSoftKeyboard())
-                onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
+                InstrumentationRegistry.getInstrumentation().targetContext
+                    .getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText("cli", DpiPresetFixtures.ORDERED_CLI))
+                onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
+                onView(withId(R.id.strategy_editor_add_clipboard_button)).perform(scrollTo(), click())
+                pressBack()
+                scenario.onActivity { activity ->
+                    val container = activity.findViewById<LinearLayout>(R.id.settings_strategy_list)
+                    (container.getChildAt(0) as TextView).performClick()
+                }
                 onView(withId(R.id.strategy_preview_label))
                     .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
                 assertTrue(
