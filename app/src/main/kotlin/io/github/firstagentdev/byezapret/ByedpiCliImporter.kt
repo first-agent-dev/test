@@ -40,7 +40,29 @@ internal object ByedpiCliImporter {
     )
     private val shortToLong = longToShort.entries.associate { (long, short) -> short to long }
     private val noArgumentOptions = setOf('S')
-    private val shellMetacharacters = setOf(';', '|', '&', '$', '`', '\\', '\'', '"')
+    // CT-I05-5.1: arity of ALL52 pinned-engine options (main.c options[] @ ENGINE_REVISION):
+    // has_arg == 1 → the option consumes its value (attached `-V853` or detached `-V 853`).
+    private val engineShortTakesValue: Set<Char> = setOf(
+        '#', '/', 'A', 'B', 'C', 'H', 'I', 'K', 'L', 'M', 'O', 'P', 'Q', 'R', 'T', 'V', 'W',
+        'a', 'b', 'c', 'd', 'e', 'f', 'g', 'i', 'j', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's',
+        't', 'u', 'w', 'x', 'y', 'z',
+    )
+    private val engineLongTakesValue: Map<String, Boolean> = mapOf(
+        "daemon" to false, "pidfile" to true, "no-domain" to false, "no-ipv6" to false,
+        "no-udp" to false, "help" to false, "version" to false, "ip" to true, "port" to true,
+        "transparent" to false, "conn-ip" to true, "buf-size" to true, "max-conn" to true,
+        "debug" to true, "tfo" to false, "auto" to true, "auto-mode" to true, "cache-ttl" to true,
+        "tcp-timeout" to true, "tls-timeout" to true, "copy" to true, "cache-file" to true,
+        "proto" to true, "hosts" to true, "pf" to true, "round" to true, "split" to true,
+        "disorder" to true, "oob" to true, "disoob" to true, "fake" to true, "md5sig" to false,
+        "fake-sni" to true, "ttl" to true, "fake-data" to true, "fake-offset" to true,
+        "fake-tls-mod" to true, "oob-data" to true, "mod-http" to true, "tlsrec" to true,
+        "tlsminor" to true, "udp-fake" to true, "def-ttl" to true, "wait-send" to false,
+        "await-int" to true, "drop-sack" to false, "protect-path" to true, "ipset" to true,
+        "connect-to" to true, "rst" to false, "comment" to true, "cache-merge" to true,
+    )
+    // Quotes and backslash are NOT shell syntax here: grouping only / literal (CT-I05-5.1).
+    private val shellMetacharacters = setOf(';', '|', '&', '$', '`')
 
     fun parse(line: String): ImportResult {
         val tokenized = tokenize(line)
@@ -59,9 +81,25 @@ internal object ByedpiCliImporter {
             currentGroup().operations += operation
         }
 
+        val skippedFlags = linkedSetOf<String>()
+        val junkTokens = mutableListOf<String>()
+
         try {
             while (index < tokens.size) {
-                val option = readOption(tokens, index)
+                val token = tokens[index]
+                if (token == "--" || token == "-" || !token.startsWith('-')) {
+                    // CT-I05-5.1: junk/comment at option position skips with a warning.
+                    junkTokens += token
+                    index += 1
+                    continue
+                }
+                val read = readOption(tokens, index)
+                if (read is OptionRead.Skipped) {
+                    skippedFlags += read.flag
+                    index = read.nextIndex
+                    continue
+                }
+                val option = read as OptionRead.Parsed
                 index = option.nextIndex
                 when (option.name) {
                     'A' -> {
@@ -120,6 +158,14 @@ internal object ByedpiCliImporter {
             return ImportResult.Rejected("Числовое значение имеет неверный формат")
         }
 
+        // CT-I05-5.1: skip reports land in the existing warnings channel (notices + provenance JSON).
+        if (skippedFlags.isNotEmpty()) {
+            warnings += "флаги ${skippedFlags.joinToString(", ")} не поддерживаются и пропущены"
+        }
+        if (junkTokens.isNotEmpty()) {
+            warnings += "нераспознанный текст пропущен: ${junkTokens.joinToString(" ")}"
+        }
+
         if (groups.any { it.operations.isEmpty() }) {
             return ImportResult.Rejected("Каждая fallback-группа должна содержать хотя бы одну операцию")
         }
@@ -138,33 +184,67 @@ internal object ByedpiCliImporter {
 
     private fun tokenize(line: String): TokenizeResult {
         if (line.isBlank()) return TokenizeResult.Error("Строка стратегии пуста")
-        if (line.length > MAX_LINE_CHARS) return TokenizeResult.Error("Строка стратегии превышает $MAX_LINE_CHARS символов")
-        if (line.any { it == '\n' || it == '\r' || (it.isISOControl() && it != '\t') }) {
+        // CT-I05-5.1: multi-line paste joins on a trailing backslash (shell continuation).
+        val joined = line.replace(Regex("\\\\\\r?\\n"), "")
+        if (joined.length > MAX_LINE_CHARS) return TokenizeResult.Error("Строка стратегии превышает $MAX_LINE_CHARS символов")
+        if (joined.any { it == '\n' || it == '\r' || (it.isISOControl() && it != '\t') }) {
             return TokenizeResult.Error("Импорт принимает ровно одну строку без управляющих символов")
         }
-        if (line.any { it in shellMetacharacters }) {
+        if (joined.any { it in shellMetacharacters }) {
             return TokenizeResult.Error("Shell-синтаксис запрещён; импорт принимает только аргументы ByeDPI")
         }
-        val tokens = line.trim().split(Regex("\\s+")).filter(String::isNotEmpty)
+        // CT-I05-5.1: quotes are grouping only — stripped by the scanner; spaces inside
+        // a quoted span stay in one token (`-H:"a b c"`, `-n "…"`).
+        val tokens = mutableListOf<String>()
+        val current = StringBuilder()
+        var inQuote: Char? = null
+        for (ch in joined) {
+            when {
+                inQuote != null -> {
+                    if (ch == inQuote) inQuote = null else current.append(ch)
+                }
+                ch == '"' || ch == '\'' -> inQuote = ch
+                ch.isWhitespace() -> {
+                    if (current.isNotEmpty()) {
+                        tokens += current.toString()
+                        current.setLength(0)
+                    }
+                }
+                else -> current.append(ch)
+            }
+        }
+        if (inQuote != null) return TokenizeResult.Error("Незакрытая кавычка в строке стратегии")
+        if (current.isNotEmpty()) tokens += current.toString()
+        if (tokens.isEmpty()) return TokenizeResult.Error("Строка стратегии пуста")
         if (tokens.size > MAX_TOKENS) return TokenizeResult.Error("Слишком много аргументов")
         return TokenizeResult.Success(tokens)
     }
 
-    private data class ParsedOption(val name: Char, val value: String?, val nextIndex: Int)
+    private sealed interface OptionRead {
+        data class Parsed(val name: Char, val value: String?, val nextIndex: Int) : OptionRead
+        data class Skipped(val flag: String, val nextIndex: Int) : OptionRead
+    }
 
-    private fun readOption(tokens: List<String>, start: Int): ParsedOption {
+    private fun readOption(tokens: List<String>, start: Int): OptionRead {
         val token = tokens[start]
-        if (token == "--" || !token.startsWith('-') || token == "-") {
-            throw ImportException("Ожидалась поддерживаемая опция ByeDPI, получено: $token")
-        }
         if (token.startsWith("--")) {
             val equals = token.indexOf('=')
             val longName = if (equals >= 0) token.substring(2, equals) else token.substring(2)
+            if (longName == "hosts") return readHostlistLong(token, equals, tokens, start)
             val name = longToShort[longName]
-                ?: throw ImportException("Неизвестная или запрещённая опция --$longName")
+            if (name == null) {
+                // CT-I05-5.1: unknown longs skip pair-wise by the engine arity table.
+                val takesValue = engineLongTakesValue[longName] == true
+                val nextIndex = when {
+                    !takesValue || equals >= 0 -> start + 1
+                    tokens.getOrNull(start + 1) != null -> start + 2
+                    else -> start + 1
+                }
+                return OptionRead.Skipped("--$longName", nextIndex)
+            }
             if (name in noArgumentOptions) {
                 if (equals >= 0) throw ImportException("Опция --$longName не принимает значение")
-                return ParsedOption(name, null, start + 1)
+                return OptionRead.Parsed(name, null, start + 1)
             }
             val value = if (equals >= 0) {
                 token.substring(equals + 1).takeIf(String::isNotEmpty)
@@ -172,14 +252,25 @@ internal object ByedpiCliImporter {
             } else {
                 tokens.getOrNull(start + 1) ?: throw ImportException("Для --$longName требуется значение")
             }
-            return ParsedOption(name, value, if (equals >= 0) start + 1 else start + 2)
+            return OptionRead.Parsed(name, value, if (equals >= 0) start + 1 else start + 2)
         }
         if (token.length < 2) throw ImportException("Неверная опция $token")
         val name = token[1]
-        if (name !in shortToLong) throw ImportException("Неизвестная или запрещённая опция -$name")
+        if (name == 'H') return readHostlistShort(token, tokens, start)
+        if (name !in shortToLong) {
+            // CT-I05-5.1: unknown shorts skip pair-wise by the engine arity table.
+            val attached = token.substring(2)
+            val takesValue = name in engineShortTakesValue
+            val nextIndex = when {
+                !takesValue || attached.isNotEmpty() -> start + 1
+                tokens.getOrNull(start + 1) != null -> start + 2
+                else -> start + 1
+            }
+            return OptionRead.Skipped("-$name", nextIndex)
+        }
         if (name in noArgumentOptions) {
             if (token.length != 2) throw ImportException("Опция -$name не принимает значение")
-            return ParsedOption(name, null, start + 1)
+            return OptionRead.Parsed(name, null, start + 1)
         }
         val attached = token.substring(2)
         if (attached.startsWith('=')) throw ImportException("Неверный формат короткой опции $token")
@@ -188,7 +279,25 @@ internal object ByedpiCliImporter {
         } else {
             tokens.getOrNull(start + 1) ?: throw ImportException("Для -$name требуется значение")
         }
-        return ParsedOption(name, value, if (attached.isNotEmpty()) start + 1 else start + 2)
+        return OptionRead.Parsed(name, value, if (attached.isNotEmpty()) start + 1 else start + 2)
+    }
+
+    /** CT-I05-5.1: `-H` is a typed reject — slot B owns the strategy scope, files stay INV4. */
+    private fun readHostlistShort(token: String, tokens: List<String>, start: Int): Nothing {
+        val attached = token.substring(2)
+        val value = if (attached.isNotEmpty()) attached else tokens.getOrNull(start + 1)
+        if (value == null || value.startsWith(":")) {
+            throw ImportException("-H поддерживается в слоте B (область стратегии)")
+        }
+        throw ImportException("Файловые списки доменов запрещены (INV4): $value")
+    }
+
+    private fun readHostlistLong(token: String, equals: Int, tokens: List<String>, start: Int): Nothing {
+        val value = if (equals >= 0) token.substring(equals + 1) else tokens.getOrNull(start + 1)
+        if (value == null || value.startsWith(":")) {
+            throw ImportException("--hosts поддерживается в слоте B (область стратегии)")
+        }
+        throw ImportException("Файловые списки доменов запрещены (INV4): $value")
     }
 
     private fun parseTriggers(value: String): List<FallbackTrigger> {
