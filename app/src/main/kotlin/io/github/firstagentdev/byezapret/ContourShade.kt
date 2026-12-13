@@ -54,13 +54,18 @@ internal data class ShadeContent(
 /** Pure decision + assembly (TEST-I05-3.5). */
 internal object ContourShadePolicy {
     /** A contour changed state: render, or stand down while a main renderer owns the shade. */
-    fun renderOp(self: Contour, mainRendererAlive: Boolean): ShadeRenderOp = ShadeRenderOp.RENDER
+    fun renderOp(self: Contour, mainRendererAlive: Boolean): ShadeRenderOp = when {
+        self == Contour.ENGINE && mainRendererAlive -> ShadeRenderOp.IDLE
+        else -> ShadeRenderOp.RENDER
+    }
 
     /** This contour is stopping: DETACH while any survivor remains, REMOVE as the last one. */
     fun stopOp(self: Contour, remaining: ContourSections, mainRendererAlive: Boolean): ShadeRenderOp =
         when {
             self == Contour.ENGINE ->
-                if (mainRendererAlive) ShadeRenderOp.DETACH else ShadeRenderOp.REMOVE
+                ShadeRenderOp.REMOVE
+            remaining.engineLine != null || remaining.vpnLine != null || remaining.tgLine != null ->
+                ShadeRenderOp.DETACH
             else -> ShadeRenderOp.REMOVE
         }
 
