@@ -10,6 +10,7 @@ import io.github.firstagentdev.byezapret.FeedbackVote
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.strategyHashOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -23,6 +24,8 @@ import org.junit.Test
  * `sessionRunId` stays in the record as provenance for telemetry.
  * Absence of a vote IS UNTESTED (no explicit state row); plus the pure
  * FeedbackNotificationContent builder with the 6-row cap.
+ * CT-I05-3.5 (TEST-I05-3.5): shade anchor `#N <flags>` + per-row selected
+ * sides for the N2/N4 shade UX.
  */
 class DpiFeedbackStoreTest {
     private class FakePersistence(var payload: String? = null) : FeedbackPersistence {
@@ -135,6 +138,38 @@ class DpiFeedbackStoreTest {
         val replaced = store.recordsForStrategy(strategyHashOf("-f-1 -Qr")).single()
         assertEquals(99L, replaced.sessionRunId)
         assertEquals(FeedbackVote.REJECTED, replaced.vote)
+    }
+
+    /** CT-I05-3.5 N2: `#<index+1>` for pool lines, bare flags for custom lines. */
+    @Test
+    fun strategyAnchorPrefixesPoolIndexAndLeavesCustomBare() {
+        assertEquals("#1 -d1 -s1+s", FeedbackNotificationContent.strategyAnchor("-d1 -s1+s", 0))
+        assertEquals("#10 -f-1", FeedbackNotificationContent.strategyAnchor("-f-1", 9))
+        assertEquals("-d1 -s1+s", FeedbackNotificationContent.strategyAnchor("-d1 -s1+s", null))
+        // Never the full summary: the anchor IS the flags line.
+        assertEquals("#3 -s1+s", FeedbackNotificationContent.strategyAnchor("-s1+s", 2))
+    }
+
+    /** CT-I05-3.5 N4: rows expose which side is selected for the vote state. */
+    @Test
+    fun feedbackRowsExposeSelectedSidesForVoteState() {
+        val model = FeedbackNotificationContent.build(
+            "#1 -f-1",
+            listOf(
+                FeedbackRowSpec("youtube", "YouTube", FeedbackVote.CONFIRMED),
+                FeedbackRowSpec("cloudflare", "Cloudflare", FeedbackVote.REJECTED),
+                FeedbackRowSpec("custom", "Свои домены", null),
+            ),
+        )
+        val byGroup = model.rows.associateBy { row -> row.group }
+        val up = byGroup.getValue("youtube")
+        assertTrue("confirmed selects the 👍 side", up.upSelected)
+        assertFalse("confirmed leaves the 👎 side unselected", up.downSelected)
+        val down = byGroup.getValue("cloudflare")
+        assertTrue("rejected selects the 👎 side", down.downSelected)
+        assertFalse("rejected leaves the 👍 side unselected", down.upSelected)
+        val bare = byGroup.getValue("custom")
+        assertFalse("UNTESTED selects neither side", bare.upSelected || bare.downSelected)
     }
 
     @Test
