@@ -32,7 +32,7 @@ internal object StrategyPoolUi {
         index: Int,
         hostlistDomains: List<String>,
     ): SessionState? =
-        entries.getOrNull(index)?.let { SessionState(it.sourceLine, emptyList()) }
+        entries.getOrNull(index)?.let { SessionState(it.sourceLine, hostlistDomains) }
 
     /** UX-L3: шторка — единственная кнопка перехода; делегирует общий переключатель стратегий. */
     fun requestNextStrategy(next: () -> Unit) = next()
