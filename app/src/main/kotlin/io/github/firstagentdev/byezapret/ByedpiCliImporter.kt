@@ -159,6 +159,9 @@ internal object ByedpiCliImporter {
         }
 
         // CT-I05-5.1: skip reports land in the existing warnings channel (notices + provenance JSON).
+        if (skippedFlags.isNotEmpty()) {
+            warnings += "флаги ${skippedFlags.joinToString(", ")} не поддерживаются и пропущены"
+        }
         if (junkTokens.isNotEmpty()) {
             warnings += "нераспознанный текст пропущен: ${junkTokens.joinToString(" ")}"
         }
