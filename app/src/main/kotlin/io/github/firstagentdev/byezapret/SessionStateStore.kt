@@ -89,7 +89,12 @@ internal object SessionStateStore {
             is ImportResult.Rejected -> return SessionMaterializeResult.Invalid(imported.message)
             is ImportResult.Accepted -> imported.preset
         }
-        val hostlist = when (val parsed = ByedpiHostlist.parse(state.hostlistDomains.joinToString("\n"))) {
+        // CT-I05-5.2: a strategy-owned -H scope wins over the session selection;
+        // strategies without -H keep today's session behavior.
+        val strategyHostlist = preset.strategyHostlist
+        val hostlist = if (strategyHostlist != null) {
+            strategyHostlist
+        } else when (val parsed = ByedpiHostlist.parse(state.hostlistDomains.joinToString("\n"))) {
             is HostlistResult.Rejected ->
                 return SessionMaterializeResult.Invalid("hostlist: ${parsed.reason}")
             is HostlistResult.Accepted -> parsed.hostlist

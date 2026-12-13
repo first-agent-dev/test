@@ -28,10 +28,11 @@ internal object StrategyScope {
     /** Effective scope: the strategy scope when [line] owns one, otherwise the session scope. */
     fun effective(session: RuntimeScope, line: String): RuntimeScope {
         val hostlist = hostlistOf(line) ?: return session
+        val merged = (ByedpiHostlist.parse((session.hostlist.domains + hostlist.domains).joinToString("\n")) as HostlistResult.Accepted).hostlist
         return RuntimeScope(
-            hostlist = hostlist,
-            activeDomainSetHash = hashOf(hostlist.domains),
-            effectiveDomains = hostlist.domains,
+            hostlist = merged,
+            activeDomainSetHash = hashOf(merged.domains),
+            effectiveDomains = merged.domains,
             excludesApplied = emptyList(),
         )
     }
