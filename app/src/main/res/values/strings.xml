@@ -38,7 +38,6 @@
     <string name="vpn_conflict_proxy_selected">VPN не запущен; выберите режим Proxy отдельно.</string>
     <string name="strategy_cli_hint">Одна строка параметров ByeDPI</string>
     <string name="hostlist_hint">Домены hostlist — по одному на строку</string>
-    <string name="import_strategy">Импортировать стратегию</string>
     <string name="active_strategy_default">Активная стратегия: neutral-default</string>
     <string name="strategy_preview_empty">Предпросмотр не выбранной стратегии</string>
     <string name="strategy_rejected">Стратегия отклонена: %1$s</string>
@@ -63,16 +62,21 @@
     <string name="tg_h2_media_label">Использовать H2 Media</string>
     <string name="tg_save_settings">Сохранить настройки TG</string>
     <string name="tg_settings_saved">Настройки TG сохранены (доменов: %1$d)</string>
-    <string name="domain_set_open">Что нужно разблокировать?</string>
     <string name="domain_set_custom_hint">Свои домены (по одному на строку)</string>
     <string name="domain_set_save">Сохранить домены</string>
     <string name="domain_set_warning">Обрабатывается весь трафик</string>
     <string name="domain_set_preview_empty">Отметьте группы и добавьте свои домены</string>
-    <string name="strategy_pool_open">Стратегии обхода</string>
-    <string name="strategy_pool_next">Следующая стратегия</string>
     <string name="feedback_open">Оценить работу стратегии</string>
     <string name="feedback_panel_title">Оценка активной стратегии</string>
     <string name="feedback_no_active">Стратегия ещё не активна — оценка появится после запуска</string>
     <string name="feedback_custom_group">Свои домены</string>
     <string name="contour_notification_channel">ByeZapret: контуры</string>
+    <string name="back_to_settings">К настройкам</string>
+    <string name="settings_strategy_section">Стратегии обхода:</string>
+    <string name="settings_domain_section">Что нужно разблокировать?</string>
+    <string name="settings_configure">Настроить</string>
+    <string name="strategy_editor_title">Редактор стратегий</string>
+    <string name="strategy_editor_add_clipboard">Добавить из буфера обмена</string>
+    <string name="strategy_editor_reset">Сбросить до стандартных</string>
+    <string name="domain_editor_title">Редактор доменов</string>
 </resources>

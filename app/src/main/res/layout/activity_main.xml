@@ -57,20 +57,6 @@
                 android:text="@string/bye_dpi_settings" />
 
             <Button
-                android:id="@+id/domain_set_open_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/domain_set_open"
-                android:text="@string/domain_set_open" />
-
-            <Button
-                android:id="@+id/strategy_pool_open_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/strategy_pool_open"
-                android:text="@string/strategy_pool_open" />
-
-            <Button
                 android:id="@+id/feedback_open_button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -197,12 +183,6 @@
                 android:minLines="2" />
 
 
-            <Button
-                android:id="@+id/import_strategy_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/import_strategy" />
-
             <TextView
                 android:id="@+id/active_strategy_label"
                 android:layout_width="match_parent"
@@ -222,6 +202,60 @@
                 android:layout_height="wrap_content"
                 android:text="@string/validation_error_empty" />
 
+            <!-- STEP-I05-5.4 (UX-P1): секция 2а — стратегии; единственный вход с home (Q60) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/settings_strategy_section"
+                android:textSize="18sp" />
+
+            <LinearLayout
+                android:id="@+id/settings_strategy_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/strategy_pool_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <Button
+                android:id="@+id/strategy_editor_open_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_configure" />
+
+            <!-- STEP-I05-5.4 (UX-P1): секция 2б — домены, автосейв без кнопки сохранения -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/settings_domain_section"
+                android:textSize="18sp" />
+
+            <LinearLayout
+                android:id="@+id/settings_domain_groups"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/settings_domain_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" />
+
+            <Button
+                android:id="@+id/domain_editor_open_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_configure" />
+
         </LinearLayout>
 
         <LinearLayout
@@ -235,20 +269,14 @@
                 android:id="@+id/back_from_domain_set_button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/back_to_home" />
+                android:text="@string/back_to_settings" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="@string/domain_set_open"
+                android:text="@string/domain_editor_title"
                 android:textSize="20sp" />
-
-            <LinearLayout
-                android:id="@+id/domain_set_groups_container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
 
             <EditText
                 android:id="@+id/domain_set_custom_input"
@@ -266,65 +294,58 @@
                 android:text="@string/domain_set_warning"
                 android:visibility="gone" />
 
-            <Button
-                android:id="@+id/domain_set_save_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/domain_set_save" />
-
             <TextView
                 android:id="@+id/domain_set_preview"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/domain_set_preview_empty" />
 
-            <TextView
-                android:id="@+id/domain_set_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite" />
 
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/strategy_pool_panel"
+            android:id="@+id/strategy_editor_panel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone">
 
             <Button
-                android:id="@+id/back_from_strategy_pool_button"
+                android:id="@+id/back_from_strategy_editor_button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/back_to_home" />
+                android:text="@string/back_to_settings" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="@string/strategy_pool_open"
+                android:text="@string/strategy_editor_title"
                 android:textSize="20sp" />
 
+            <Button
+                android:id="@+id/strategy_editor_add_clipboard_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/strategy_editor_add_clipboard" />
+
+            <Button
+                android:id="@+id/strategy_editor_reset_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/strategy_editor_reset" />
+
             <LinearLayout
-                android:id="@+id/strategy_pool_list"
+                android:id="@+id/strategy_editor_list"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <Button
-                android:id="@+id/strategy_pool_next_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/strategy_pool_next" />
-
             <TextView
-                android:id="@+id/strategy_pool_status"
+                android:id="@+id/strategy_editor_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite"
-                android:singleLine="true"
-                android:ellipsize="end" />
+                android:accessibilityLiveRegion="polite" />
 
         </LinearLayout>
 

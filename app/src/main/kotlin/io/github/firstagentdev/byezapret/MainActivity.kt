@@ -22,6 +22,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.view.View
 import android.text.Editable
@@ -161,21 +162,23 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.stop_tg_button).setOnClickListener { stopTgRelay() }
         findViewById<Button>(R.id.connect_telegram_button).setOnClickListener { connectTelegram() }
         findViewById<Button>(R.id.save_tg_settings_button).setOnClickListener { saveTgSettings() }
-        findViewById<Button>(R.id.import_strategy_button).setOnClickListener { previewStrategy() }
         findViewById<Button>(R.id.open_bye_dpi_settings_button).setOnClickListener { showSettings() }
         findViewById<Button>(R.id.back_from_settings_button).setOnClickListener { showHome() }
-        findViewById<Button>(R.id.domain_set_open_button).setOnClickListener { showDomainSet() }
-        findViewById<Button>(R.id.back_from_domain_set_button).setOnClickListener { showHome() }
-        findViewById<Button>(R.id.domain_set_save_button).setOnClickListener { saveDomainSet() }
-        findViewById<Button>(R.id.strategy_pool_open_button).setOnClickListener { showStrategyPool() }
-        findViewById<Button>(R.id.back_from_strategy_pool_button).setOnClickListener { showHome() }
-        findViewById<Button>(R.id.strategy_pool_next_button).setOnClickListener { requestNextStrategy() }
+        findViewById<Button>(R.id.back_from_domain_set_button).setOnClickListener { goTo(SettingsMergeUi.Action.Back) }
+        findViewById<Button>(R.id.strategy_editor_open_button).setOnClickListener { goTo(SettingsMergeUi.Action.OpenStrategyEditor) }
+        findViewById<Button>(R.id.domain_editor_open_button).setOnClickListener { goTo(SettingsMergeUi.Action.OpenDomainEditor) }
+        findViewById<Button>(R.id.back_from_strategy_editor_button).setOnClickListener { goTo(SettingsMergeUi.Action.Back) }
+        findViewById<Button>(R.id.strategy_editor_add_clipboard_button).setOnClickListener { addStrategyFromClipboard() }
+        findViewById<Button>(R.id.strategy_editor_reset_button).setOnClickListener { confirmResetStrategies() }
         findViewById<Button>(R.id.feedback_open_button).setOnClickListener { showFeedback() }
         findViewById<Button>(R.id.back_from_feedback_button).setOnClickListener { showHome() }
         findViewById<EditText>(R.id.domain_set_custom_input).addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(text: Editable?) = updateDomainSetPreview()
+            override fun afterTextChanged(text: Editable?) {
+                updateDomainSetPreview()
+                maybeAutosaveDomainSet()
+            }
         })
         findViewById<EditText>(R.id.strategy_json_input).addTextChangedListener(previewInvalidatingWatcher)
         findViewById<EditText>(R.id.hostlist_input).addTextChangedListener(previewInvalidatingWatcher)
@@ -232,8 +235,8 @@ class MainActivity : Activity() {
             findViewById<TextView>(R.id.vpn_status).setText(vpnText)
             lastRenderedVpnPhase = vpnText
         }
-        // STEP-I05-3.2: open panels re-render from the same sticky state.
-        if (findViewById<View>(R.id.strategy_pool_panel).visibility == View.VISIBLE) {
+        // STEP-I05-5.4: открытые панели перерисовываются из того же sticky state.
+        if (settingsScreen == SettingsMergeUi.Screen.Settings) {
             renderStrategyPoolStatus()
         }
         if (findViewById<View>(R.id.feedback_panel).visibility == View.VISIBLE) {
@@ -392,17 +395,43 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showSettings() {
-        findViewById<View>(R.id.home_panel).visibility = View.GONE
-        findViewById<View>(R.id.byedpi_settings_panel).visibility = View.VISIBLE
+    // ---------- STEP-I05-5.4: merged settings navigation (UX-P1/Q60) ----------
+
+    private var settingsScreen = SettingsMergeUi.Screen.Home
+    private var strategyEditorState = SettingsMergeUi.EditorState(emptyList())
+    private var domainSetSuppressAutosave = false
+
+    private val userListStore by lazy {
+        UserStrategyListStore(
+            SharedPrefsUserStrategyListPersistence(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)),
+        )
     }
 
+    private fun goTo(action: SettingsMergeUi.Action) {
+        settingsScreen = SettingsMergeUi.reduce(settingsScreen, action)
+        renderScreen()
+    }
+
+    private fun renderScreen() {
+        fun vis(visible: Boolean) = if (visible) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.home_panel).visibility = vis(settingsScreen == SettingsMergeUi.Screen.Home)
+        findViewById<View>(R.id.byedpi_settings_panel).visibility = vis(settingsScreen == SettingsMergeUi.Screen.Settings)
+        findViewById<View>(R.id.strategy_editor_panel).visibility = vis(settingsScreen == SettingsMergeUi.Screen.StrategyEditor)
+        findViewById<View>(R.id.domain_set_panel).visibility = vis(settingsScreen == SettingsMergeUi.Screen.DomainEditor)
+        when (settingsScreen) {
+            SettingsMergeUi.Screen.Settings -> renderSettingsSections()
+            SettingsMergeUi.Screen.StrategyEditor -> renderStrategyEditor()
+            SettingsMergeUi.Screen.DomainEditor -> renderDomainEditor()
+            SettingsMergeUi.Screen.Home -> Unit
+        }
+    }
+
+    private fun showSettings() = goTo(SettingsMergeUi.Action.OpenSettings)
+
     private fun showHome() {
-        findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
-        findViewById<View>(R.id.domain_set_panel).visibility = View.GONE
-        findViewById<View>(R.id.strategy_pool_panel).visibility = View.GONE
         findViewById<View>(R.id.feedback_panel).visibility = View.GONE
-        findViewById<View>(R.id.home_panel).visibility = View.VISIBLE
+        settingsScreen = SettingsMergeUi.Screen.Home
+        renderScreen()
     }
 
     private fun registerBackNavigation() {
@@ -416,14 +445,13 @@ class MainActivity : Activity() {
     }
 
     private fun navigateBack() {
-        val domainSetOpen = findViewById<View>(R.id.domain_set_panel).visibility == View.VISIBLE
-        val settingsOpen = findViewById<View>(R.id.byedpi_settings_panel).visibility == View.VISIBLE
-        val poolOpen = findViewById<View>(R.id.strategy_pool_panel).visibility == View.VISIBLE
         val feedbackOpen = findViewById<View>(R.id.feedback_panel).visibility == View.VISIBLE
-        if (domainSetOpen || settingsOpen || poolOpen || feedbackOpen) {
+        if (feedbackOpen) {
             showHome()
-        } else {
+        } else if (settingsScreen == SettingsMergeUi.Screen.Home) {
             finish()
+        } else {
+            goTo(SettingsMergeUi.Action.Back)
         }
     }
 
@@ -432,29 +460,12 @@ class MainActivity : Activity() {
         navigateBack()
     }
 
-    private fun showDomainSet() {
-        findViewById<View>(R.id.home_panel).visibility = View.GONE
-        findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
-        findViewById<View>(R.id.domain_set_panel).visibility = View.VISIBLE
-        renderDomainSet()
-    }
-
-    // ---------- STEP-I05-3.2: strategy pool + feedback panels (thin-UI) ----------
-
-    private fun showStrategyPool() {
-        findViewById<View>(R.id.home_panel).visibility = View.GONE
-        findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
-        findViewById<View>(R.id.domain_set_panel).visibility = View.GONE
-        findViewById<View>(R.id.feedback_panel).visibility = View.GONE
-        findViewById<View>(R.id.strategy_pool_panel).visibility = View.VISIBLE
-        renderStrategyPool()
-    }
-
     private fun renderStrategyPool() {
-        val container = findViewById<LinearLayout>(R.id.strategy_pool_list)
+        val container = findViewById<LinearLayout>(R.id.settings_strategy_list)
         container.removeAllViews()
-        val active = StrategyPoolUi.activeRow(StrategyPool.entries, activeStrategyLine())
-        StrategyPoolUi.rowsFrom(StrategyPool.entries).forEach { row ->
+        val entries = userListStore.load()
+        val active = StrategyPoolUi.activeRow(entries, activeStrategyLine())
+        StrategyPoolUi.rowsFrom(entries).forEach { row ->
             val view = TextView(this)
             view.text = row.anchor
             view.maxLines = 1
@@ -473,17 +484,11 @@ class MainActivity : Activity() {
     private fun renderStrategyPoolStatus() {
         val state = orchestrator?.uiState ?: return
         // UX-L1: статус якорит активную строку пула (#N sourceLine), а не engine-метку.
-        val anchor = StrategyPoolUi.statusAnchor(StrategyPool.entries, activeStrategyLine())
+        val anchor = StrategyPoolUi.statusAnchor(userListStore.load(), activeStrategyLine())
         val status = state.validationError.ifBlank {
             if (anchor.isNotEmpty()) "Активна: $anchor" else ""
         }
         findViewById<TextView>(R.id.strategy_pool_status).text = status
-    }
-
-    private fun requestNextStrategy() {
-        // UX-L3: шторка — единственная точка перехода; единый переключатель стратегий.
-        StrategyPoolUi.requestNextStrategy { orchestrator?.requestNext() }
-        renderStrategyPoolStatus()
     }
 
     /** UX-L2: тап по строке пула — выбор/применение стратегии с текущим hostlist. */
@@ -498,7 +503,7 @@ class MainActivity : Activity() {
                 return
             }
         }
-        val session = StrategyPoolUi.stateForTap(StrategyPool.entries, index, hostlist)
+        val session = StrategyPoolUi.stateForTap(userListStore.load(), index, hostlist)
         if (session == null) {
             Log.w("StrategyPool", "pool tap ignored: row $index out of range")
             return
@@ -531,9 +536,6 @@ class MainActivity : Activity() {
 
     private fun showFeedback() {
         findViewById<View>(R.id.home_panel).visibility = View.GONE
-        findViewById<View>(R.id.byedpi_settings_panel).visibility = View.GONE
-        findViewById<View>(R.id.domain_set_panel).visibility = View.GONE
-        findViewById<View>(R.id.strategy_pool_panel).visibility = View.GONE
         findViewById<View>(R.id.feedback_panel).visibility = View.VISIBLE
         renderFeedback()
     }
@@ -622,36 +624,195 @@ class MainActivity : Activity() {
         else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
     }
 
-    private fun renderDomainSet() {
-        val stored = when (val read = domainSetStore.load()) {
-            is DomainSetRead.Valid -> read.selection
-            DomainSetRead.Corrupt -> {
-                findViewById<TextView>(R.id.domain_set_status).text =
-                    "Сохранённый список доменов повреждён — используются группы по умолчанию"
-                DomainSetStore.selectionOf(DomainSetDefaults.groups())
-            }
-            DomainSetRead.Absent -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
+    private fun storedDomainSelection(): DomainSetSelection = when (val read = domainSetStore.load()) {
+        is DomainSetRead.Valid -> read.selection
+        DomainSetRead.Corrupt -> {
+            findViewById<TextView>(R.id.settings_domain_status).text =
+                "Сохранённый список доменов повреждён — используются группы по умолчанию"
+            DomainSetStore.selectionOf(DomainSetDefaults.groups())
         }
+        DomainSetRead.Absent -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
+    }
+
+    private fun renderDomainEditor() {
+        val stored = storedDomainSelection()
         domainSetPrevious = stored
         domainSetDraftGroups = stored.groups
-        val container = findViewById<LinearLayout>(R.id.domain_set_groups_container)
+        domainSetSuppressAutosave = true
+        findViewById<EditText>(R.id.domain_set_custom_input).setText(stored.customDomains.joinToString("\n"))
+        domainSetSuppressAutosave = false
+        updateDomainSetPreview()
+    }
+
+    /** UX-P1 (2б): автосейв-решение (чистая функция) → apply-флоу с generation-guard в saveDomainSet. */
+    private fun maybeAutosaveDomainSet() {
+        if (domainSetSuppressAutosave) return
+        val draft = collectDomainSetDraft()
+        val errors = domainSetStore.validate(draft)
+        if (SettingsMergeUi.shouldAutosave(draft, domainSetPrevious, errors.isNotEmpty())) {
+            saveDomainSet()
+        }
+    }
+
+    private fun renderSettingsSections() {
+        renderStrategyPool()
+        renderDomainGroups()
+    }
+
+    private fun renderDomainGroups() {
+        val stored = storedDomainSelection()
+        domainSetPrevious = stored
+        domainSetDraftGroups = stored.groups
+        val container = findViewById<LinearLayout>(R.id.settings_domain_groups)
         container.removeAllViews()
         stored.groups.forEach { group ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             val checkbox = CheckBox(this).apply {
-                text = group.name
                 isChecked = group.enabled
                 setOnCheckedChangeListener { _, checked ->
                     domainSetDraftGroups = domainSetDraftGroups.map { current ->
                         if (current.id == group.id) current.copy(enabled = checked) else current
                     }
-                    updateDomainSetPreview()
+                    maybeAutosaveDomainSet()
                 }
             }
-            container.addView(checkbox)
+            val label = TextView(this).apply {
+                text = group.name
+                textSize = 15f
+                setPadding(8, 12, 24, 12)
+                setOnClickListener { toggleGroupDetail(row) }
+            }
+            head.addView(checkbox)
+            head.addView(label)
+            val detail = TextView(this).apply {
+                text = group.includeDomains.joinToString("\n")
+                textSize = 13f
+                visibility = View.GONE
+                setPadding(48, 0, 24, 12)
+            }
+            row.addView(head)
+            row.addView(detail)
+            container.addView(row)
         }
-        findViewById<EditText>(R.id.domain_set_custom_input).setText(stored.customDomains.joinToString("\n"))
-        updateDomainSetPreview()
     }
+
+    private fun toggleGroupDetail(row: LinearLayout) {
+        val detail = row.getChildAt(1) as? TextView ?: return
+        detail.visibility = if (detail.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+    }
+
+    // ---------- STEP-I05-5.4: strategy list editor (UX-P1 2а) ----------
+
+    private fun renderStrategyEditor() {
+        strategyEditorState = SettingsMergeUi.tapOutside(
+            SettingsMergeUi.EditorState(userListStore.load()),
+        )
+        val container = findViewById<LinearLayout>(R.id.strategy_editor_list)
+        container.removeAllViews()
+        StrategyPoolUi.rowsFrom(strategyEditorState.entries).forEachIndexed { index, row ->
+            val view = TextView(this)
+            view.text = row.anchor
+            view.maxLines = 1
+            view.ellipsize = TextUtils.TruncateAt.END
+            view.textSize = 14f
+            view.setPadding(0, 12, 0, 12)
+            view.setOnClickListener { showStrategyRowPopup(it, index) }
+            container.addView(view)
+        }
+    }
+
+    private fun showStrategyRowPopup(anchor: View, index: Int) {
+        strategyEditorState = SettingsMergeUi.tapRow(strategyEditorState, index)
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(0, 1, 0, "Изменить")
+        popup.menu.add(0, 2, 1, "Удалить")
+        popup.setOnDismissListener { strategyEditorState = SettingsMergeUi.tapOutside(strategyEditorState) }
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> {
+                    promptStrategyReplace(index)
+                    true
+                }
+                2 -> {
+                    strategyEditorState = SettingsMergeUi.deleteSelected(strategyEditorState)
+                    persistStrategyEditor()
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    private fun promptStrategyReplace(index: Int) {
+        val input = EditText(this)
+        input.setText(strategyEditorState.entries[index].sourceLine)
+        input.setSelection(input.text.length)
+        AlertDialog.Builder(this)
+            .setTitle("Изменить стратегию")
+            .setView(input)
+            .setPositiveButton("Применить") { _, _ ->
+                val result = SettingsMergeUi.replaceSelected(
+                    SettingsMergeUi.tapRow(strategyEditorState, index),
+                    input.text.toString(),
+                )
+                if (result.popup is SettingsMergeUi.PopupState.Open) {
+                    strategyEditorState = SettingsMergeUi.tapOutside(result)
+                    findViewById<TextView>(R.id.strategy_editor_status).text =
+                        "Стратегия не распознана — строка не изменена"
+                } else {
+                    strategyEditorState = result
+                    persistStrategyEditor()
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun addStrategyFromClipboard() {
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        val text = clipboard?.primaryClip
+            ?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)
+            ?.coerceToText(this)
+            ?.toString()
+        if (text.isNullOrBlank()) {
+            findViewById<TextView>(R.id.strategy_editor_status).text = "Буфер обмена пуст"
+            return
+        }
+        when (val result = SettingsMergeUi.addFromClipboard(strategyEditorState.entries, text)) {
+            is SettingsMergeUi.ClipboardAdd.Added -> {
+                strategyEditorState = SettingsMergeUi.EditorState(result.entries)
+                persistStrategyEditor()
+            }
+            is SettingsMergeUi.ClipboardAdd.Rejected -> {
+                findViewById<TextView>(R.id.strategy_editor_status).text = result.message
+            }
+        }
+    }
+
+    private fun confirmResetStrategies() {
+        AlertDialog.Builder(this)
+            .setTitle("Сбросить список стратегий?")
+            .setMessage("Текущий список будет заменён стандартным списком, зашитым в приложение. Ваши изменения будут потеряны.")
+            .setPositiveButton("Сбросить") { _, _ ->
+                strategyEditorState = SettingsMergeUi.EditorState(SettingsMergeUi.resetToDefaults())
+                persistStrategyEditor()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun persistStrategyEditor() {
+        if (!userListStore.save(strategyEditorState.entries)) {
+            findViewById<TextView>(R.id.strategy_editor_status).text = "Не удалось сохранить список стратегий"
+            return
+        }
+        findViewById<TextView>(R.id.strategy_editor_status).text = ""
+        renderStrategyEditor()
+    }
+
 
     private fun collectDomainSetDraft(): DomainSetSelection {
         val custom = findViewById<EditText>(R.id.domain_set_custom_input).text.toString()
@@ -694,25 +855,25 @@ class MainActivity : Activity() {
         val errors = domainSetStore.validate(draft)
         if (errors.isNotEmpty()) {
             findViewById<TextView>(R.id.domain_set_preview).text = errors.joinToString("\n") { it.message }
-            findViewById<TextView>(R.id.domain_set_status).text = "Не сохранено: исправьте отметки и домены"
+            findViewById<TextView>(R.id.settings_domain_status).text = "Не сохранено: исправьте отметки и домены"
             return
         }
         val preset = activePreset
         if (preset == null) {
-            findViewById<TextView>(R.id.domain_set_status).text =
+            findViewById<TextView>(R.id.settings_domain_status).text =
                 "Сначала импортируйте стратегию ByeDPI в настройках"
             return
         }
         val (arguments, configuration) = when (val composed = domainSetStore.compose(draft, preset)) {
             is ComposeResult.Rejected -> {
-                findViewById<TextView>(R.id.domain_set_status).text =
+                findViewById<TextView>(R.id.settings_domain_status).text =
                     "Не сохранено: ${composed.error.message}"
                 return
             }
             is ComposeResult.Composed ->
                 composed.argv + ByedpiEngineClient.neutralDefaultArguments() to composed.configuration
         }
-        val status = findViewById<TextView>(R.id.domain_set_status)
+        val status = findViewById<TextView>(R.id.settings_domain_status)
         status.text = "Проверка доменов движком…"
         presetValidationPending = true
         val generation = ++presetValidationGeneration
@@ -976,96 +1137,6 @@ class MainActivity : Activity() {
     }
 
     /** Explicit Import validates the typed configuration before promoting it to persisted last-good. */
-    private fun previewStrategy() {
-        val generation = ++presetValidationGeneration
-        presetValidationPending = false
-        val input = findViewById<EditText>(R.id.strategy_json_input).text.toString()
-        val errorView = findViewById<TextView>(R.id.validation_error)
-        when (val result = ByedpiCliImporter.parse(input)) {
-            is ImportResult.Rejected -> {
-                errorView.text = getString(R.string.strategy_rejected, result.message)
-            }
-            is ImportResult.Accepted -> {
-                val preset = result.preset
-                val hostlist = when (val parsed = ByedpiHostlist.parse(
-                    findViewById<EditText>(R.id.hostlist_input).text.toString(),
-                )) {
-                    is HostlistResult.Accepted -> parsed.hostlist
-                    is HostlistResult.Rejected -> {
-                        errorView.text = "Hostlist отклонён: ${parsed.reason}"
-                        return
-                    }
-                }
-                val configuration = ByedpiConfiguration(preset, hostlist)
-                findViewById<TextView>(R.id.strategy_preview_label).text = configuration.summary()
-                val notices = preset.warnings.toMutableList()
-                if (preset.requiredCapabilities.isNotEmpty()) {
-                    // The pinned engine starts on any flag mixture; an unsupported TCP_MD5SIG
-                    // only skips fake packets at runtime (logged by the engine) and never
-                    // blocks the rest of the strategy — report the degradation, do not gate.
-                    notices += getString(R.string.capability_degraded_warning)
-                }
-                notices += getString(R.string.native_validation_pending)
-                errorView.text = notices.joinToString("\n")
-                val arguments = try {
-                    configuration.toNativeArgv() + ByedpiEngineClient.neutralDefaultArguments()
-                } catch (failure: IllegalArgumentException) {
-                    errorView.text = getString(
-                        R.string.strategy_rejected,
-                        failure.message ?: "Стратегию нельзя понизить до native argv",
-                    )
-                    return
-                }
-                presetValidationPending = true
-
-                validationExecutor.execute {
-                    val validation = ByedpiValidatorClient.validateArguments(
-                        applicationContext,
-                        arguments,
-                        timeoutMs = 8_000,
-                    )
-                    mainHandler.post {
-                        if (generation != presetValidationGeneration || isFinishing || isDestroyed) {
-                            logPresetImport(
-                                "callback-discarded generation=$generation currentGeneration=$presetValidationGeneration " +
-                                    "finishing=$isFinishing destroyed=$isDestroyed result=${validation.javaClass.simpleName}",
-                            )
-                            return@post
-                        }
-                        presetValidationPending = false
-                        logPresetImport("validation-complete generation=$generation result=${validation.javaClass.simpleName}")
-                        when (validation) {
-                            is ByedpiValidatorClient.ValidationResult.Accepted -> {
-                                val activeLabel = configuration.summary()
-                                val persisted = persistSessionState(SessionState(input, hostlist.domains))
-                                logPresetImport(
-                                    "last-good-commit generation=$generation committed=$persisted argvCount=${arguments.size}",
-                                )
-                                if (!persisted) {
-                                    errorView.setText(R.string.last_good_persist_failed)
-                                    return@post
-                                }
-                                activeArguments = arguments
-                                activePreset = preset
-                                orchestrator?.setPreset(activeLabel, arguments, validated = true)
-                                renderSessionState(input, hostlist.domains.joinToString("\n"), activeLabel)
-                                notices.remove(getString(R.string.native_validation_pending))
-                                notices += getString(R.string.native_validation_accepted)
-                                errorView.text = notices.joinToString("\n")
-                            }
-                            is ByedpiValidatorClient.ValidationResult.Rejected -> {
-                                errorView.text = getString(R.string.strategy_rejected, validation.reason)
-                            }
-                            is ByedpiValidatorClient.ValidationResult.Failed -> {
-                                errorView.text = validation.reason
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         if (!presetValidationPending) {
