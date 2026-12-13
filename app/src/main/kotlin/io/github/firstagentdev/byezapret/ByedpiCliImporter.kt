@@ -95,9 +95,7 @@ internal object ByedpiCliImporter {
                 }
                 val read = readOption(tokens, index)
                 if (read is OptionRead.Skipped) {
-                    skippedFlags += read.flag
-                    index = read.nextIndex
-                    continue
+                    throw ImportException("Опция ${read.flag} не поддерживается")
                 }
                 val option = read as OptionRead.Parsed
                 index = option.nextIndex
