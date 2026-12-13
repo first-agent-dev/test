@@ -647,9 +647,10 @@ class MainActivity : Activity() {
     /** UX-P1 (2б): автосейв-решение (чистая функция) → apply-флоу с generation-guard в saveDomainSet. */
     private fun maybeAutosaveDomainSet() {
         if (domainSetSuppressAutosave) return
+        val stored = domainSetPrevious ?: return
         val draft = collectDomainSetDraft()
         val errors = domainSetStore.validate(draft)
-        if (SettingsMergeUi.shouldAutosave(draft, domainSetPrevious, errors.isNotEmpty())) {
+        if (SettingsMergeUi.shouldAutosave(draft, stored, errors.isNotEmpty())) {
             saveDomainSet()
         }
     }
