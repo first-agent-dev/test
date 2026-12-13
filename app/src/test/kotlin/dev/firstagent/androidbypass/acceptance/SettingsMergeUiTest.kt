@@ -1,0 +1,127 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.SettingsMergeUi
+import io.github.firstagentdev.byezapret.StrategyPool
+import io.github.firstagentdev.byezapret.StrategyPoolEntry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+/**
+ * STEP-I05-5.4 (UX-P1 + UX-L3 + Q60): чистая логика слияния страниц настроек:
+ * merge-навигация (единый вход Q60), порядок «первая позиция», popup-стейт, автосейв-решение.
+ */
+class SettingsMergeUiTest {
+    private fun entry(id: String, line: String) =
+        StrategyPoolEntry(id = id, name = "name-$id", sourceLine = line, provenance = "test")
+
+    @Test
+    fun homeOnlyOpensSettingsAndRejectsDirectSectionEntries() {
+        val home = SettingsMergeUi.Screen.Home
+        assertEquals(
+            SettingsMergeUi.Screen.Settings,
+            SettingsMergeUi.reduce(home, SettingsMergeUi.Action.OpenSettings),
+        )
+        // Q60: с home нет прямых входов в разделы — только через «Настройки ByeDPI»
+        assertEquals(home, SettingsMergeUi.reduce(home, SettingsMergeUi.Action.OpenStrategyEditor))
+        assertEquals(home, SettingsMergeUi.reduce(home, SettingsMergeUi.Action.OpenDomainEditor))
+    }
+
+    @Test
+    fun editorBackReturnsToSettingsAndSettingsBackReturnsHome() {
+        val settings = SettingsMergeUi.Screen.Settings
+        assertEquals(SettingsMergeUi.Screen.Home, SettingsMergeUi.reduce(settings, SettingsMergeUi.Action.Back))
+        assertEquals(
+            settings,
+            SettingsMergeUi.reduce(SettingsMergeUi.Screen.StrategyEditor, SettingsMergeUi.Action.Back),
+        )
+        assertEquals(
+            settings,
+            SettingsMergeUi.reduce(SettingsMergeUi.Screen.DomainEditor, SettingsMergeUi.Action.Back),
+        )
+        // редакторы открываются только из настроек
+        assertEquals(
+            SettingsMergeUi.Screen.StrategyEditor,
+            SettingsMergeUi.reduce(settings, SettingsMergeUi.Action.OpenStrategyEditor),
+        )
+        assertEquals(
+            SettingsMergeUi.Screen.DomainEditor,
+            SettingsMergeUi.reduce(settings, SettingsMergeUi.Action.OpenDomainEditor),
+        )
+    }
+
+    @Test
+    fun clipboardStrategyInsertsAtFirstPositionAndRejectsGarbage() {
+        val base = listOf(entry("x", "-d1"), entry("y", "-o1"))
+        val clipboardLine = StrategyPool.entries.first().sourceLine
+        when (val added = SettingsMergeUi.addFromClipboard(base, clipboardLine)) {
+            is SettingsMergeUi.ClipboardAdd.Added -> {
+                assertEquals(3, added.entries.size)
+                // «первая позиция»: новая стратегия стоит перед всеми текущими
+                assertEquals(clipboardLine, added.entries.first().sourceLine)
+                assertEquals(base, added.entries.drop(1))
+            }
+            is SettingsMergeUi.ClipboardAdd.Rejected ->
+                fail("expected Added for pinned pool line, got Rejected: ${'$'}{added.message}")
+        }
+        when (val bad = SettingsMergeUi.addFromClipboard(base, "мусор ; не стратегия")) {
+            is SettingsMergeUi.ClipboardAdd.Rejected -> assertTrue(bad.message.isNotEmpty())
+            is SettingsMergeUi.ClipboardAdd.Added -> fail("expected Rejected for garbage clipboard")
+        }
+    }
+
+    @Test
+    fun resetRestoresPinnedStandardList() {
+        val edited = when (
+            val added = SettingsMergeUi.addFromClipboard(listOf(entry("x", "-d1")), StrategyPool.entries.first().sourceLine)
+        ) {
+            is SettingsMergeUi.ClipboardAdd.Added -> added.entries
+            is SettingsMergeUi.ClipboardAdd.Rejected -> fail("setup failed: ${'$'}{added.message}"); emptyList()
+        }
+        assertEquals(StrategyPool.entries, SettingsMergeUi.resetToDefaults())
+        // reset не зависит от текущего редактируемого списка
+        assertEquals(StrategyPool.entries, SettingsMergeUi.resetToDefaults().also { assertEquals(2, edited.size) })
+    }
+
+    @Test
+    fun rowTapOpensPopupOutsideDismissesAndChangeDeleteApply() {
+        val entries = listOf(entry("a", "-f-1"), entry("b", "-d1"), entry("c", "-o1"))
+        val closed = SettingsMergeUi.EditorState(entries, SettingsMergeUi.PopupState.Closed)
+
+        val opened = SettingsMergeUi.tapRow(closed, 1)
+        assertEquals(SettingsMergeUi.PopupState.Open(1), opened.popup)
+
+        val dismissed = SettingsMergeUi.tapOutside(opened)
+        assertEquals(SettingsMergeUi.PopupState.Closed, dismissed.popup)
+        assertEquals(entries, dismissed.entries)
+
+        val deleted = SettingsMergeUi.deleteSelected(SettingsMergeUi.tapRow(closed, 2))
+        assertEquals(listOf(entry("a", "-f-1"), entry("b", "-d1")), deleted.entries)
+        assertEquals(SettingsMergeUi.PopupState.Closed, deleted.popup)
+
+        val changed = SettingsMergeUi.replaceSelected(SettingsMergeUi.tapRow(closed, 0), StrategyPool.entries[2].sourceLine)
+        assertEquals(StrategyPool.entries[2].sourceLine, changed.entries[0].sourceLine)
+        assertEquals(entries[1], changed.entries[1])
+        assertEquals(SettingsMergeUi.PopupState.Closed, changed.popup)
+
+        // действия при закрытом popup ничего не меняют
+        assertEquals(closed, SettingsMergeUi.deleteSelected(closed))
+        assertEquals(closed, SettingsMergeUi.replaceSelected(closed, "-f-1"))
+    }
+
+    @Test
+    fun autosaveFiresOnValidCheckboxChangeOnly() {
+        val groups = listOf(entry("g", "-f-1")) // не используется; сигнатура чистая
+        val stored = "stored-selection"
+        val toggled = "toggled-selection"
+        // изменение + валидность → автосейв
+        assertTrue(SettingsMergeUi.shouldAutosave(draft = toggled, stored = stored, hasErrors = false))
+        // без изменений → не сохраняем
+        assertFalse(SettingsMergeUi.shouldAutosave(draft = stored, stored = stored, hasErrors = false))
+        // изменение с ошибками валидации → не сохраняем
+        assertFalse(SettingsMergeUi.shouldAutosave(draft = toggled, stored = stored, hasErrors = true))
+        assertEquals(1, groups.size)
+    }
+}
