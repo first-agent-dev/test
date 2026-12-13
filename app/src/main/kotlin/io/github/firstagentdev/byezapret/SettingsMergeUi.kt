@@ -15,7 +15,7 @@ internal object SettingsMergeUi {
     fun reduce(current: Screen, action: Action): Screen = when (action) {
         Action.OpenSettings -> if (current == Screen.Home) Screen.Settings else current
         Action.OpenStrategyEditor -> if (current == Screen.Settings) Screen.StrategyEditor else current
-        Action.OpenDomainEditor -> Screen.DomainEditor
+        Action.OpenDomainEditor -> if (current == Screen.Settings) Screen.DomainEditor else current
         Action.Back -> when (current) {
             Screen.Home -> Screen.Home
             Screen.Settings -> Screen.Home
@@ -33,14 +33,14 @@ internal object SettingsMergeUi {
         when (val result = ByedpiCliImporter.parse(clipboardText)) {
             is ImportResult.Rejected -> ClipboardAdd.Rejected(result.message)
             is ImportResult.Accepted -> ClipboardAdd.Added(
-                listOf(
+                entries + listOf(
                     StrategyPoolEntry(
                         id = "user-" + result.preset.sourceLine.hashCode(),
                         name = result.preset.name,
                         sourceLine = result.preset.sourceLine,
                         provenance = "clipboard",
                     ),
-                ) + entries,
+                ),
             )
         }
 
