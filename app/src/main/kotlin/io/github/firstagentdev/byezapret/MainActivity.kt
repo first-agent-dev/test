@@ -413,11 +413,14 @@ class MainActivity : Activity() {
     }
 
     private fun renderScreen() {
-        fun vis(visible: Boolean) = if (visible) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.home_panel).visibility = vis(settingsScreen == SettingsMergeUi.Screen.Home)
-        findViewById<View>(R.id.byedpi_settings_panel).visibility = vis(settingsScreen == SettingsMergeUi.Screen.Settings)
-        findViewById<View>(R.id.strategy_editor_panel).visibility = vis(settingsScreen == SettingsMergeUi.Screen.StrategyEditor)
-        findViewById<View>(R.id.domain_set_panel).visibility = vis(settingsScreen == SettingsMergeUi.Screen.DomainEditor)
+        findViewById<View>(R.id.home_panel).visibility =
+            if (settingsScreen == SettingsMergeUi.Screen.Home) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.byedpi_settings_panel).visibility =
+            if (settingsScreen == SettingsMergeUi.Screen.Settings) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.strategy_editor_panel).visibility =
+            if (settingsScreen == SettingsMergeUi.Screen.StrategyEditor) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.domain_set_panel).visibility =
+            if (settingsScreen == SettingsMergeUi.Screen.DomainEditor) View.VISIBLE else View.GONE
         when (settingsScreen) {
             SettingsMergeUi.Screen.Settings -> renderSettingsSections()
             SettingsMergeUi.Screen.StrategyEditor -> renderStrategyEditor()
