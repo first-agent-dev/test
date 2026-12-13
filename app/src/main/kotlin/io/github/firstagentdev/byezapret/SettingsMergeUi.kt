@@ -15,7 +15,7 @@ internal object SettingsMergeUi {
     fun reduce(current: Screen, action: Action): Screen = when (action) {
         Action.OpenSettings -> if (current == Screen.Home) Screen.Settings else current
         Action.OpenStrategyEditor -> if (current == Screen.Settings) Screen.StrategyEditor else current
-        Action.OpenDomainEditor -> if (current == Screen.Settings) Screen.DomainEditor else current
+        Action.OpenDomainEditor -> Screen.DomainEditor
         Action.Back -> when (current) {
             Screen.Home -> Screen.Home
             Screen.Settings -> Screen.Home
