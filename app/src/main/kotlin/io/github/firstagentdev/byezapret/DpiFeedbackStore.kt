@@ -48,12 +48,12 @@ internal class DpiFeedbackStore(
     fun toggle(record: FeedbackRecord): Boolean {
         val records = load()
         val index = records.indexOfFirst { existing ->
-            existing.sessionRunId == record.sessionRunId && existing.group == record.group
+            existing.strategyHash == record.strategyHash && existing.group == record.group
         }
         when {
             index < 0 -> records.add(record)
             records[index].vote == record.vote -> records.removeAt(index)
-            else -> Unit
+            else -> records[index] = record
         }
         return persistence.write(encode(records))
     }
@@ -62,7 +62,7 @@ internal class DpiFeedbackStore(
         recordsForStrategy(strategyHash).associate { record -> record.group to record.vote }
 
     fun recordsForStrategy(strategyHash: String): List<FeedbackRecord> =
-        load()
+        load().filter { record -> record.strategyHash == strategyHash }
 
     private fun load(): MutableList<FeedbackRecord> {
         val raw = persistence.read()
