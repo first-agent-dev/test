@@ -14,7 +14,7 @@ internal object StrategyPoolUi {
 
     /** UX-L1: строки пула в порядке хранения, нумерация с единицы. */
     fun rowsFrom(entries: List<StrategyPoolEntry>): List<Row> =
-        entries.mapIndexed { index, entry -> Row(index + 1, entry) }
+        entries.mapIndexed { index, entry -> Row(index, entry) }
 
     /** UX-L1: индекс активной строки по строке сессии (strategyLine); неизвестна → null. */
     fun activeRow(entries: List<StrategyPoolEntry>, activeLine: String?): Int? {
