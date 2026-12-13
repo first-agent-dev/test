@@ -159,9 +159,6 @@ internal object ByedpiCliImporter {
         }
 
         // CT-I05-5.1: skip reports land in the existing warnings channel (notices + provenance JSON).
-        if (skippedFlags.isNotEmpty()) {
-            warnings += "флаги ${skippedFlags.joinToString(", ")} не поддерживаются и пропущены"
-        }
         if (junkTokens.isNotEmpty()) {
             warnings += "нераспознанный текст пропущен: ${junkTokens.joinToString(" ")}"
         }
@@ -236,7 +233,7 @@ internal object ByedpiCliImporter {
                 // CT-I05-5.1: unknown longs skip pair-wise by the engine arity table.
                 val takesValue = engineLongTakesValue[longName] == true
                 val nextIndex = when {
-                    equals >= 0 -> start + 1
+                    !takesValue || equals >= 0 -> start + 1
                     tokens.getOrNull(start + 1) != null -> start + 2
                     else -> start + 1
                 }
@@ -262,7 +259,7 @@ internal object ByedpiCliImporter {
             val attached = token.substring(2)
             val takesValue = name in engineShortTakesValue
             val nextIndex = when {
-                attached.isNotEmpty() -> start + 1
+                !takesValue || attached.isNotEmpty() -> start + 1
                 tokens.getOrNull(start + 1) != null -> start + 2
                 else -> start + 1
             }
