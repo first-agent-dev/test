@@ -46,8 +46,8 @@ class ByedpiCliImporterTest {
         assertEquals(argv, preset.copy(sourceLine = "; arbitrary shell text").toNativeArgv())
         val canonical = preset.toCanonicalJson()
         assertTrue(canonical.contains("\"schemaVersion\":1"))
-        assertTrue(canonical.contains("\"revision\":\"${ByedpiCliImporter.ENGINE_REVISION}\""))
-        assertTrue(canonical.contains("\"sourceLine\":\"$line\""))
+        assertTrue(canonical.contains("\"revision\\":\"${ByedpiCliImporter.ENGINE_REVISION}\""))
+        assertTrue(canonical.contains("\"sourceLine\\":\"$line\""))
         assertTrue(canonical.contains("\"warnings\""))
         assertEquals(
             listOf(
@@ -84,7 +84,7 @@ class ByedpiCliImporterTest {
 
     @Test
     fun rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds() {
-        listOf("-s1:0", "-s1:-1", "-s1:2:-1", "-s١").forEach { line ->
+        listOf("-s1:0", "-s1:-1", "-s1:2:-1", "-s\u0661").forEach { line ->
             val result = ByedpiCliImporter.parse(line)
             assertTrue("Expected invalid bounds to reject: $line", result is ImportResult.Rejected)
         }
@@ -99,17 +99,27 @@ class ByedpiCliImporterTest {
         assertTrue(ByedpiCliImporter.parse("-t255 -m255 -a16 -f1") is ImportResult.Accepted)
     }
 
+    /**
+     * CT-I05-5.1: hard rejects that survive the skip transition — shell syntax,
+     * invalid typed values, and every hostlist/file form (INV4 / slot-B hint).
+     * Unknown OPTIONS are NOT here anymore: they skip with a warning.
+     */
     @Test
-    fun rejectsIpSetUnknownOptionsAndShellSyntax() {
+    fun rejectsShellSyntaxInvalidValuesAndHostlistForms() {
         listOf(
-            "-s1 -j :127.0.0.1/32",
-            "-s1 --unknown-option",
             "-s1; cat /etc/passwd",
+            "-s1 | tee /tmp/x",
+            "-s1 & sleep 5",
+            "-s1 $HOME",
             "-s1 --hosts /tmp/hosts",
             "-s1 -A t",
         ).forEach { line ->
-            assertTrue("Expected unsupported input to reject: $line", ByedpiCliImporter.parse(line) is ImportResult.Rejected)
+            assertTrue("Expected hard reject: $line", ByedpiCliImporter.parse(line) is ImportResult.Rejected)
         }
+        // CT-I05-5.1 flip: unknown options skip pair-wise and land in warnings.
+        val skipped = accepted("-t8 -j :127.0.0.1/32 --unknown-option -f-1")
+        assertEquals(listOf("--ttl", "8", "--fake", "-1"), skipped.toNativeArgv())
+        assertTrue(skipped.warnings.any { it.contains("не поддерживаются и пропущены") })
     }
 
     @Test
@@ -123,7 +133,7 @@ class ByedpiCliImporterTest {
         assertEquals(listOf("--fake-sni", "target.example", "--fake", "-1"), argv)
         assertEquals(
             listOf("--fake-sni", "xn--bcher-kva.example", "--fake", "-1"),
-            preset.toNativeArgv("bücher.example"),
+            preset.toNativeArgv("b\u00fccher.example"),
         )
         assertTrue(runCatching { preset.toNativeArgv("192.0.2.1") }.isFailure)
         assertTrue(ByedpiCliImporter.parse("-n {other.example} -f1") is ImportResult.Rejected)
@@ -170,6 +180,91 @@ class ByedpiCliImporterTest {
         assertTrue(ByedpiCliImporter.parse("-f1 -n 192.0.2.1") is ImportResult.Rejected)
         // The exact {sni} placeholder keeps its own typed form.
         assertTrue(ByedpiCliImporter.parse("-n {sni} -f1") is ImportResult.Accepted)
+    }
+
+    // ---- CT-I05-5.1: partial import (skip + warning) ----
+
+    @Test
+    fun skipsUnknownValueOptionPairsAttachedAndDetached() {
+        // attached value travels inside the token
+        val attached = accepted("-t8 -V853 -f-1")
+        assertEquals(listOf("--ttl", "8", "--fake", "-1"), attached.toNativeArgv())
+        // detached value is consumed by the pair — never re-parsed as an option
+        val detached = accepted("-t8 -V 853 -f-1")
+        assertEquals(listOf("--ttl", "8", "--fake", "-1"), detached.toNativeArgv())
+        assertTrue(detached.warnings.any { it.contains("-V") && it.contains("не поддерживаются и пропущены") })
+        // engine long with a value: same pair-wise skip
+        val longPair = accepted("-t8 --max-conn 4096 -f-1")
+        assertEquals(listOf("--ttl", "8", "--fake", "-1"), longPair.toNativeArgv())
+        assertTrue(longPair.warnings.any { it.contains("--max-conn") })
+        // the skipped value never reaches the engine argv
+        assertTrue(attached.toNativeArgv().none { it.contains("853") })
+    }
+
+    @Test
+    fun skipsNoValueUnknownsWithoutEatingNeighbours() {
+        // -Y / --drop-sack take no value in the engine: the neighbour token survives.
+        val preset = accepted("-Y -t8 -f-1 --drop-sack -a0")
+        assertEquals(listOf("--ttl", "8", "--fake", "-1", "--udp-fake", "0"), preset.toNativeArgv())
+        val warning = preset.warnings.single { it.contains("не поддерживаются и пропущены") }
+        assertTrue(warning.contains("-Y"))
+        assertTrue(warning.contains("--drop-sack"))
+    }
+
+    @Test
+    fun recordsSkippedFlagsAndJunkInWarningsChannel() {
+        val preset = accepted("-Y -V853 -t8 Обход DNS")
+        val skipped = preset.warnings.single { it.contains("не поддерживаются и пропущены") }
+        assertTrue(skipped.contains("-Y"))
+        assertTrue(skipped.contains("-V"))
+        assertTrue(preset.warnings.any { it.contains("нераспознанный текст пропущен") && it.contains("Обход") })
+        // warnings ride the provenance JSON channel
+        assertTrue(preset.toCanonicalJson().contains("\"warnings\""))
+    }
+
+    @Test
+    fun groupsQuotedTokensAndJoinsBackslashContinuations() {
+        val doubleQuoted = accepted("-t8 -n \"google.com\" -f-1")
+        assertEquals(
+            listOf("google.com"),
+            doubleQuoted.groups.single().operations.filterIsInstance<ByeDpiOperation.FakeSniLiteral>().map { it.host },
+        )
+        val singleQuoted = accepted("-t8 -n 'youtube.com' -f-1")
+        assertEquals(
+            listOf("youtube.com"),
+            singleQuoted.groups.single().operations.filterIsInstance<ByeDpiOperation.FakeSniLiteral>().map { it.host },
+        )
+        // multi-line paste joined on trailing backslash (shell continuation)
+        val multiline = accepted("-t8 \\\n-f-1")
+        assertEquals(listOf("--ttl", "8", "--fake", "-1"), multiline.toNativeArgv())
+        // an unclosed quote still rejects
+        assertTrue(ByedpiCliImporter.parse("-t8 -n \"google.com") is ImportResult.Rejected)
+    }
+
+    @Test
+    fun skipsJunkAndCommentTokensWhereOptionExpected() {
+        val preset = accepted("-t8 Обход чисто DNS over TLS -f-1 # заметка")
+        assertEquals(listOf("--ttl", "8", "--fake", "-1"), preset.toNativeArgv())
+        val junk = preset.warnings.single { it.contains("нераспознанный текст пропущен") }
+        assertTrue(junk.contains("Обход"))
+        assertTrue(junk.contains("заметка"))
+    }
+
+    @Test
+    fun rejectsHostlistWithTypedSlotBOrInv4Guidance() {
+        fun messageOf(line: String): String {
+            val result = ByedpiCliImporter.parse(line)
+            assertTrue("Expected reject: $line", result is ImportResult.Rejected)
+            return (result as ImportResult.Rejected).message.orEmpty()
+        }
+        // inline :… form → typed reject pointing at slot B (strategy scope)
+        assertTrue(messageOf("-t8 -H:ytimg.com").contains("слоте B"))
+        assertTrue(messageOf("-t8 -H:\"ytimg.com ggpht.com\"").contains("слоте B"))
+        assertTrue(messageOf("-t8 -H").contains("слоте B"))
+        // non-: value = filesystem path → INV4 hard reject (kept)
+        assertTrue(messageOf("-t8 -H /tmp/hosts").contains("INV4"))
+        assertTrue(messageOf("-t8 --hosts=/tmp/hosts").contains("INV4"))
+        assertTrue(messageOf("-t8 --hosts /etc/hosts.txt").contains("INV4"))
     }
 
     private fun accepted(line: String) = when (val result = ByedpiCliImporter.parse(line)) {
