@@ -607,10 +607,7 @@ class VpnModeService : VpnService() {
 
     private fun recordShadeVote(vote: ShadeActionRouter.Decision.Vote) {
         val runId = AppContainer.orchestrator?.uiState?.activeRunId ?: return
-        val line = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
-            is SessionLoadResult.Valid -> read.state.strategyLine
-            else -> return
-        }
+        val line = sessionStrategyLine() ?: return
         val record = feedbackRecordFor(
             sessionRunId = runId,
             timestamp = System.currentTimeMillis(),
@@ -624,11 +621,12 @@ class VpnModeService : VpnService() {
         DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs())).toggle(record)
     }
 
-    private fun feedbackRowSpecs(): List<FeedbackRowSpec> {
-        val line = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
-            is SessionLoadResult.Valid -> read.state.strategyLine
-            else -> null
-        }
+    private fun sessionStrategyLine(): String? = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
+        is SessionLoadResult.Valid -> read.state.strategyLine
+        else -> null
+    }
+
+    private fun feedbackRowSpecs(line: String?): List<FeedbackRowSpec> {
         val votes = line?.let { activeLine ->
             DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs()))
                 .votesForStrategy(strategyHashOf(activeLine))
@@ -650,6 +648,19 @@ class VpnModeService : VpnService() {
     ) {
         is DomainSetRead.Valid -> read.selection
         else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
+    }
+
+    /** Single «Следующая стратегия» action (compact + expanded) → the same owner entry (CT-I05-3.5 N3). */
+    private fun nextStrategyPendingIntent(runId: Long): PendingIntent {
+        val nextIntent = Intent(this, VpnModeService::class.java)
+            .setAction(ShadeActionRouter.ACTION_NEXT_STRATEGY)
+            .putExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, runId)
+        return PendingIntent.getService(
+            this,
+            NOTIFICATION_REQUEST_NEXT,
+            nextIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     /** Notification content derived from the orchestrator DTO (DoD iv: text tracks state). */
@@ -686,15 +697,7 @@ class VpnModeService : VpnService() {
             .setOngoing(ongoing)
         val renderedRunId = state?.activeRunId ?: 0L
         if (renderedRunId > 0L) {
-            val nextIntent = Intent(this, VpnModeService::class.java)
-                .setAction(ShadeActionRouter.ACTION_NEXT_STRATEGY)
-                .putExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, renderedRunId)
-            val pendingNext = PendingIntent.getService(
-                this,
-                NOTIFICATION_REQUEST_NEXT,
-                nextIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
+            val pendingNext = nextStrategyPendingIntent(renderedRunId)
             builder.addAction(
                 android.R.drawable.ic_media_next,
                 getString(R.string.strategy_pool_next),
@@ -711,17 +714,29 @@ class VpnModeService : VpnService() {
 
     /** Expanded level: ≤6 feedback rows with per-row 👍/👎 PendingIntents (CT-I05-3.3). */
     private fun buildExpandedFeedback(state: DpiUiState, runId: Long): RemoteViews {
-        val model = FeedbackNotificationContent.build(
-            state.activeStrategyLabel.ifBlank { getString(R.string.feedback_no_active) },
-            feedbackRowSpecs(),
-        )
+        val line = sessionStrategyLine()
+        val anchor = line?.let { activeLine ->
+            FeedbackNotificationContent.strategyAnchor(activeLine, DpiStrategyLadder.poolIndexFor(activeLine))
+        } ?: state.activeStrategyLabel.ifBlank { getString(R.string.feedback_no_active) }
+        val model = FeedbackNotificationContent.build(anchor, feedbackRowSpecs(line))
         val views = RemoteViews(packageName, R.layout.notification_feedback)
         views.setTextViewText(R.id.feedback_title, model.activeStrategy)
-        views.setTextViewText(R.id.feedback_hint, model.hint)
+        views.setOnClickPendingIntent(R.id.feedback_step, nextStrategyPendingIntent(runId))
         views.removeAllViews(R.id.feedback_rows)
         model.rows.forEachIndexed { index, row ->
             val rowViews = RemoteViews(packageName, R.layout.notification_feedback_row)
             rowViews.setTextViewText(R.id.row_label, row.label)
+            // CT-I05-3.5 N4: selected side renders tinted (literals — colors live in code, allowed files).
+            rowViews.setInt(
+                R.id.row_up,
+                "setBackgroundColor",
+                if (row.upSelected) 0x6600C853 else getColor(android.R.color.transparent),
+            )
+            rowViews.setInt(
+                R.id.row_down,
+                "setBackgroundColor",
+                if (row.downSelected) 0x66FF5252 else getColor(android.R.color.transparent),
+            )
             rowViews.setOnClickPendingIntent(
                 R.id.row_up,
                 votePendingIntent(runId, row.group, FeedbackVote.CONFIRMED, NOTIFICATION_REQUEST_VOTES + index * 2),

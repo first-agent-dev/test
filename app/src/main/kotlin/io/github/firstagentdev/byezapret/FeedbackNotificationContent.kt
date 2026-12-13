@@ -11,6 +11,9 @@ internal data class FeedbackRowView(
     val group: String,
     val label: String,
     val vote: FeedbackVote?,
+    /** CT-I05-3.5 N4: which 👍/👎 side must render as selected. */
+    val upSelected: Boolean,
+    val downSelected: Boolean,
 )
 
 /**
@@ -36,6 +39,13 @@ internal data class FeedbackNotificationModel(
 internal object FeedbackNotificationContent {
     const val MAX_ROWS = 6
 
+    /**
+     * CT-I05-3.5 N2: one-line shade anchor — `#<poolIndex+1> <flags>` for pool
+     * presets, bare flags for imported/custom lines. Never the full summary.
+     */
+    fun strategyAnchor(line: String, poolIndex: Int?): String =
+        poolIndex?.let { index -> "#${index + 1} $line" } ?: line
+
     fun build(activeStrategy: String, rows: List<FeedbackRowSpec>): FeedbackNotificationModel {
         val visible = rows.take(MAX_ROWS)
         val overflow = rows.size - visible.size
@@ -43,7 +53,15 @@ internal object FeedbackNotificationContent {
             stepActionLabel = "Следующая стратегия",
             hint = "откройте уведомление для оценки работы стратегии",
             activeStrategy = activeStrategy,
-            rows = visible.map { row -> FeedbackRowView(row.group, row.label, row.vote) },
+            rows = visible.map { row ->
+                FeedbackRowView(
+                    group = row.group,
+                    label = row.label,
+                    vote = row.vote,
+                    upSelected = row.vote == FeedbackVote.CONFIRMED,
+                    downSelected = row.vote == FeedbackVote.REJECTED,
+                )
+            },
             overflowCount = overflow,
             overflowMessage = if (overflow > 0) "ещё $overflow — откройте приложение" else null,
         )
