@@ -160,7 +160,13 @@ class SessionStateStoreTest {
         }
 
         val state = SessionState("-t8 -H:s1.example -H:s2.example", listOf("session.example"))
-        assertTrue(SessionStateStore.materialize(state, neutral) is SessionMaterializeResult.Materialized)
+        val result = SessionStateStore.materialize(state, neutral)
+        assertTrue("strategy scope must materialize", result is SessionMaterializeResult.Materialized)
+        assertEquals(
+            "persisted session state must stay untouched",
+            state,
+            (result as SessionMaterializeResult.Materialized).state,
+        )
 
         val after = when (val read = store.load()) {
             is DomainSetRead.Valid -> read.selection
