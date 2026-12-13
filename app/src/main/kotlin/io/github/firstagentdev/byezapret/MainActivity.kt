@@ -518,6 +518,7 @@ class MainActivity : Activity() {
             is SessionMaterializeResult.Materialized -> {
                 if (!persistSessionState(materialized.state)) {
                     statusView.text = "Не удалось сохранить выбранную стратегию"
+                    findViewById<TextView>(R.id.validation_error).setText(R.string.last_good_persist_failed)
                     return
                 }
                 activeArguments = materialized.argv

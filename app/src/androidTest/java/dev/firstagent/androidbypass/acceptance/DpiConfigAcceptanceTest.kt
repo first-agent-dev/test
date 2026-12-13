@@ -1,11 +1,13 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
@@ -35,9 +37,16 @@ class DpiConfigAcceptanceTest {
             onView(withId(R.id.active_strategy_label))
                 .check(matches(withText(R.string.active_strategy_default)))
 
-            onView(withId(R.id.strategy_json_input))
-                .perform(replaceText("-s 2"), closeSoftKeyboard())
-            onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
+            InstrumentationRegistry.getInstrumentation().targetContext
+                .getSystemService(ClipboardManager::class.java)
+                .setPrimaryClip(ClipData.newPlainText("cli", "-s 2"))
+            onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
+            onView(withId(R.id.strategy_editor_add_clipboard_button)).perform(scrollTo(), click())
+            pressBack()
+            scenario.onActivity { activity ->
+                val container = activity.findViewById<LinearLayout>(R.id.settings_strategy_list)
+                (container.getChildAt(0) as TextView).performClick()
+            }
             assertTrue("The persist-failure path must surface its error", awaitError(scenario, "Не удалось сохранить активную конфигурацию"))
             onView(withId(R.id.validation_error))
                 .check(matches(withText(R.string.last_good_persist_failed)))
@@ -50,10 +59,12 @@ class DpiConfigAcceptanceTest {
             )
 
             assertTrue("The injected persistence fault must be cleared before malformed syntax is tested", testSeam.edit().clear().commit())
-            onView(withId(R.id.strategy_json_input))
-                .perform(replaceText("-s banana"), closeSoftKeyboard())
-            onView(withId(R.id.import_strategy_button)).perform(scrollTo(), click())
-            onView(withId(R.id.validation_error))
+            onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
+            InstrumentationRegistry.getInstrumentation().targetContext
+                .getSystemService(ClipboardManager::class.java)
+                .setPrimaryClip(ClipData.newPlainText("cli", "-s banana"))
+            onView(withId(R.id.strategy_editor_add_clipboard_button)).perform(scrollTo(), click())
+            onView(withId(R.id.strategy_editor_status))
                 .check(matches(withText(containsString("отклонена"))))
             onView(withId(R.id.active_strategy_label))
                 .check(matches(withText(R.string.active_strategy_default)))
