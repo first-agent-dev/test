@@ -22,6 +22,8 @@
 
 **Направление фикса:** ключ отображения = identity стратегии (`strategyHash`/`strategyId`), `sessionRunId` остаётся в записи для телеметрии (CT-I05-4.1). Нужна аменда `CT-I05-3.3` (сейчас: «one vote per `(sessionRunId, group)`»). Точный ключ — вопрос Q2 (§E).
 
+**Статус: ИСПРАВЛЕНО (2026-12-13).** Цепочка: RED `85a500f` (CI `49054390815`) → GREEN `be2c2b5` (CI `49054845126`, гейты 87→88) → мутации M1–M3 убиты (`540d71e`, CI `49055242280`, ровно 3 failed = `votesRemainVisible…`/`voteRoundTrips…`/`togglingSameVote…`) → revert `54df58b` (CI `49055782751` SUCCESS). Ключ показа/тогла = `(strategyHash, group)` (Q2 `strategy_only`), `sessionRunId` = provenance с refresh при replace. **OPEN:** device-перепроверка DoD (ii) на фикс-сборке — перед закрытием STEP-I05-3.2.
+
 ## C. Список стратегий в приложении
 
 | ID | Наблюдение | Требование |
