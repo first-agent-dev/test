@@ -66,6 +66,8 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 | `CT-I05-3.3` | `INV5` | `TEST-I05-3.3` | JVM TDD | `DpiFeedbackStoreTest` |
 | `CT-I05-3.4` | `INV4` | `TEST-I05-3.4` | JVM TDD | `ByedpiCliImporterTest` |
 | `CT-I05-4.1` | `INV3` | `TEST-I05-4.1` | JVM TDD | `DpiTelemetryJournalTest` |
+| `CT-I05-5.1` | `INV4` | `TEST-I05-5.1` | JVM TDD | `ByedpiCliImporterTest` |
+| `CT-I05-5.2` | `INV4` | `TEST-I05-5.2` | JVM TDD | `SessionStateStoreTest` |
 | `CT-I05-E2E` | `INV6` | `E2E-13/14/15` | Device USB | Nothing Phone (3a) Wi-Fi + LTE |
 
 ---
@@ -153,3 +155,25 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 - [ ] **STEP-I05-4.1:** Produce short research note `notes/research-nonroot-android-vpn-telemetry.md` auditing exact non-root signals available from HEV JNI, `VpnService`, `ConnectivityManager`, and ByeDPI; the note must also **pin the sampling cadence** (how often `nativeStats()` is read relative to the 5 s monitor tick, bounded so the journal ring and battery stay sane) and propose the F-07 snapshot protocol that STEP-I05-4.2 then implements.
 - [ ] **STEP-I05-4.2:** Write RED JVM tests (`DpiTelemetryJournalTest` including `INV3` censorship & bounded ring-buffer eviction), implement `DpiTelemetryJournal.kt`, wire HEV `nativeStats()` sampling + 1-tap «Скопировать лог» button. **Before enabling sampling, fix the snapshot protocol (review finding F-07):** HEV counters are plain unsynchronized `static size_t` copied without a lock (`hev-socks5-tunnel.c:67-70`, `:924-940`) — define atomic/ownership ordering tied to the native lifecycle (read only while the tunnel is up, treat torn reads as approximate deltas, never block the tunnel thread) and document it in the research note.
 - [ ] **STEP-I05-4.3:** Full host gate + Nothing Phone (3a) E2E verification (`E2E-13/14/15` on Wi-Fi + LTE) + `ledger.md` closeout.
+
+---
+
+### SLICE-I05-5: Partial Community Import (skip) & Strategy-Owned Scope
+
+**INTENT:** A community ByeDPI command line (BBD/Telegram copy-paste) imports with partial compatibility — supported flags are applied, unsupported ones are skipped with a user-visible warning recorded in provenance — and a strategy may carry its own domain scope (`-H`) that is always enabled for that strategy, evaluated separately, and never mixed with the session selection.
+
+**DEPENDENCIES:** STEP-I05-3.2 closed (user sequencing decision 2026-12-13: A→B подряд, сразу после device-отчёта); design pinned in `notes/research-flag-support-matrix-2026-12-12.md` §4 (confirmed by user 2026-12-12/13).
+
+**PRODUCTION PRODUCER:** `ByedpiCliImporter` tokenizer/arity/skip extension, `ByeDpiPreset` strategy-scope field, materialization + profile-key wiring.
+
+**REAL CALLER / EDGE:** Tester pastes a community line containing `-Y`/`-V853`/`-l…` → it imports with «флаги Y, V, l не поддерживаются и пропущены» and still runs; a line with `-H:"ytimg.com ggpht.com …"` → strategy-owned domain set (inline `:…` form only) applies to all its groups instead of the session selection, session list untouched; a line with a filesystem path → INV4 reject as today.
+
+**CONTRACTS:**
+- **`CT-I05-5.1` [FUNCTIONAL] INV: INV4** — **Slot A: partial import (skip + warning).** Unknown short/long options are skipped pair-wise using the arity table of all 52 pinned-engine options (`main.c options[]`: value-taking options consume their value — attached `-V853` or detached `-V 853`; no-value options like `-Y` never consume the neighbour token) and appended to `preset.warnings` as «флаги X, Y не поддерживаются и пропущены» — the existing warnings channel (import notices + provenance JSON). Junk/comment tokens where an option is expected (e.g. «Обход чисто DNS over TLS») are skipped with a warning, never rejected. Tokenizer upgrades: multi-line input joined on trailing backslash, quote grouping (`"`/`'` stripped as grouping only — required for `-H:"a b c"` and `-n "…"`; `; | & $ `` ` stay rejected; backslash is a literal). `-H` in slot A → typed reject pointing at slot B; INV4 file-path forms stay hard rejects; skipped tokens are inert (never reach the engine), so the INV4 line for v1 self-resolves. `{sni}` forms, numeric caps and the `-S` capability gate are unchanged.
+- **`CT-I05-5.2` [FUNCTIONAL] INV: INV4** — **Slot B: strategy-owned scope (user design 2026-12-13).** All `-H` values of one strategy (inline `:…` only — a non-`:` value is a filesystem path → INV4 reject; quotes stripped) parse into ONE strategy-owned `ByedpiHostlist` reusing `ByedpiHostlist` validation/caps (256/16K). «Всегда включена»: when present, materialization uses it for ALL groups of that strategy **instead of** the session hostlist (session selection ignored for it; strategies without `-H` keep today's session behavior). «Оценивается отдельно, ничего не протечёт»: its own deterministic domain hash replaces `activeDomainSetHash` in `PoolProfileKey`/feedback/ladder-cursor/`CT-I05-3.2` conflict re-check for that strategy; strategy domains never enter `DomainSetStore`, session domains never enter the strategy set. Import/status notice «область стратегии: N доменов». Agreed simplification (user 2026-12-13): ONE union scope per strategy (no per-group `-H`); per-group hostlists = follow-up B2 if per-site fidelity (community example №5) proves needed — the engine already scopes per group (`dp->hosts`, `extend.c find_dp`).
+
+**STEPS:**
+- [ ] **STEP-I05-5.1 (slot A):** (a) write RED JVM tests (`ByedpiCliImporterTest`: skip pairs attached/detached, arity non-consumption for `-Y`, warning text, quote grouping, backslash-continuation join, junk/comment skip, `-H` typed reject, file-path INV4 reject, shell-metachar reject unchanged); (b) implement tokenizer/arity-table/skip in `ByedpiCliImporter.kt`; (c) update gates in the same commit (new exact selectors in `.github/workflows/android-ci.yml` + `.github/scripts/summarize_jvm_test_results.py`); (d) verify GREEN + mutation kills (unknown option rejected instead of skipped → red; `-Y` consumes the neighbour token → red; skip warning dropped from provenance → red). DoD: full host gate GREEN + gates updated. Sequencing: only after STEP-I05-3.2 closes.
+- [ ] **STEP-I05-5.2 (slot B):** (a) RED tests (`ByedpiCliImporterTest` for `-H` parse/inline-only/union into one strategy scope + `SessionStateStoreTest` for materialize precedence and the effective-scope hash in profile keys); (b) implement the preset scope field + materialize precedence + effective-scope wiring (`PoolLadderPort`, feedback keys, `CT-I05-3.2` re-check) + notices; (c) gates updated; (d) mutation kills (session hostlist still used when the strategy has `-H` → red; strategy domains written into `DomainSetStore` → red; session hash used for the profile key → red). DoD: host gate GREEN.
+
+Sequence note: `-Y` admission itself stays a separate post-3.2 decision (`y_later`, ask_user 2026-12-12) and is NOT part of slot A — slot A only skips it with a warning.
