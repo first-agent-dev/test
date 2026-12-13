@@ -89,5 +89,5 @@ internal object SettingsMergeUi {
 
     /** UX-P1 (2б): автосейв-решение — изменение + валидность → persist, иначе пропуск. */
     fun shouldAutosave(draft: DomainSetSelection, stored: DomainSetSelection, hasErrors: Boolean): Boolean =
-        draft != stored
+        draft != stored && !hasErrors
 }
