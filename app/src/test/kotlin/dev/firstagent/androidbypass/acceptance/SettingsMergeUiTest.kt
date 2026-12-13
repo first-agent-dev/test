@@ -76,15 +76,14 @@ class SettingsMergeUiTest {
 
     @Test
     fun resetRestoresPinnedStandardList() {
-        val edited = when (
-            val added = SettingsMergeUi.addFromClipboard(listOf(entry("x", "-d1")), StrategyPool.entries.first().sourceLine)
-        ) {
-            is SettingsMergeUi.ClipboardAdd.Added -> added.entries
-            is SettingsMergeUi.ClipboardAdd.Rejected -> fail("setup failed: ${'$'}{added.message}"); emptyList()
-        }
+        val added = SettingsMergeUi.addFromClipboard(
+            listOf(entry("x", "-d1")),
+            StrategyPool.entries.first().sourceLine,
+        )
+        val edited = (added as SettingsMergeUi.ClipboardAdd.Added).entries
+        assertEquals(2, edited.size)
+        // reset возвращает пинned-стандарт независимо от отредактированного списка
         assertEquals(StrategyPool.entries, SettingsMergeUi.resetToDefaults())
-        // reset не зависит от текущего редактируемого списка
-        assertEquals(StrategyPool.entries, SettingsMergeUi.resetToDefaults().also { assertEquals(2, edited.size) })
     }
 
     @Test
