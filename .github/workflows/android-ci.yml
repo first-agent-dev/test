@@ -182,6 +182,7 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.autosaveFiresOnValidCheckboxChangeOnly'
           --tests 'dev.firstagent.androidbypass.acceptance.UserStrategyListStoreTest.userListRoundtripRestoresEntriesInOrder'
           --tests 'dev.firstagent.androidbypass.acceptance.UserStrategyListStoreTest.absentOrCorruptPayloadFallsBackToPinnedDefaults'
+          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.replaceSelectedRejectsInvalidLineAndKeepsPopupOpen'
           --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.corruptSchemaAndUntrustedLinesNeverYieldWorkingState'
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.startSequenceValidatesPersistsAndStartsInOrder'
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.startWithPreValidatedArgumentsSkipsValidation'

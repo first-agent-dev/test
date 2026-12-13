@@ -6,7 +6,6 @@ import io.github.firstagentdev.byezapret.SettingsMergeUi
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -122,10 +121,43 @@ class SettingsMergeUiTest {
             },
         )
         // изменение + валидность → автосейв
-        assertTrue(SettingsMergeUi.shouldAutosave(draft = toggled, stored = stored, hasErrors = false))
-        // без изменений → не сохраняем
-        assertFalse(SettingsMergeUi.shouldAutosave(draft = stored, stored = stored, hasErrors = false))
-        // изменение с ошибками валидации → не сохраняем
-        assertFalse(SettingsMergeUi.shouldAutosave(draft = toggled, stored = stored, hasErrors = true))
+        assertEquals(
+            SettingsMergeUi.AutosaveAction.Persist,
+            SettingsMergeUi.autosaveAction(draft = toggled, stored = stored, hasErrors = false, validationInFlight = false),
+        )
+        // без изменений и без apply в полёте → не сохраняем
+        assertEquals(
+            SettingsMergeUi.AutosaveAction.Skip,
+            SettingsMergeUi.autosaveAction(draft = stored, stored = stored, hasErrors = false, validationInFlight = false),
+        )
+        // изменение с ошибками валидации → не сохраняем (даже если apply в полёте)
+        assertEquals(
+            SettingsMergeUi.AutosaveAction.Skip,
+            SettingsMergeUi.autosaveAction(draft = toggled, stored = stored, hasErrors = true, validationInFlight = true),
+        )
+        // F1-вектор (б): откат к текущему store, пока apply в полёте → отмена устаревшего apply
+        assertEquals(
+            SettingsMergeUi.AutosaveAction.CancelPending,
+            SettingsMergeUi.autosaveAction(draft = stored, stored = stored, hasErrors = false, validationInFlight = true),
+        )
+        // новое изменение при apply в полёте → Persist (новый save сам отменит устаревший генерацией)
+        assertEquals(
+            SettingsMergeUi.AutosaveAction.Persist,
+            SettingsMergeUi.autosaveAction(draft = toggled, stored = stored, hasErrors = false, validationInFlight = true),
+        )
+    }
+
+    @Test
+    fun replaceSelectedRejectsInvalidLineAndKeepsPopupOpen() {
+        val entries = listOf(entry("a", "-f-1"), entry("b", "-d1"))
+        val opened = SettingsMergeUi.tapRow(SettingsMergeUi.EditorState(entries), 0)
+        // невалидная строка (запрещённый `;`): список не меняется, popup остаётся Open —
+        // сигнал отказа для caller (promptStrategyReplace показывает ошибку)
+        val rejected = SettingsMergeUi.replaceSelected(opened, "мусор ; не стратегия")
+        assertEquals(entries, rejected.entries)
+        assertEquals(SettingsMergeUi.PopupState.Open(0), rejected.popup)
+        // закрытый popup → без изменений (действие никуда не применяется)
+        val closed = SettingsMergeUi.EditorState(entries, SettingsMergeUi.PopupState.Closed)
+        assertEquals(closed, SettingsMergeUi.replaceSelected(closed, "мусор ; не стратегия"))
     }
 }

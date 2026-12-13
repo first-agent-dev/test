@@ -54,6 +54,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest", "autosaveFiresOnValidCheckboxChangeOnly"),
     ("dev.firstagent.androidbypass.acceptance.UserStrategyListStoreTest", "userListRoundtripRestoresEntriesInOrder"),
     ("dev.firstagent.androidbypass.acceptance.UserStrategyListStoreTest", "absentOrCorruptPayloadFallsBackToPinnedDefaults"),
+    ("dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest", "replaceSelectedRejectsInvalidLineAndKeepsPopupOpen"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "startSequenceValidatesPersistsAndStartsInOrder"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "startWithPreValidatedArgumentsSkipsValidation"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "validationFailureAbortsBeforeStopWithTypedReason"),
