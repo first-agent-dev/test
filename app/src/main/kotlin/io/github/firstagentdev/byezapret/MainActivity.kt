@@ -13,6 +13,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import android.graphics.Typeface
+import android.text.TextUtils
 import android.util.Log
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -451,28 +453,80 @@ class MainActivity : Activity() {
     private fun renderStrategyPool() {
         val container = findViewById<LinearLayout>(R.id.strategy_pool_list)
         container.removeAllViews()
-        StrategyPool.entries.forEach { entry ->
-            val row = TextView(this)
-            row.text = "${entry.id} — ${entry.name}"
-            row.textSize = 14f
-            row.setPadding(0, 12, 0, 12)
-            container.addView(row)
+        val active = StrategyPoolUi.activeRow(StrategyPool.entries, activeStrategyLine())
+        StrategyPoolUi.rowsFrom(StrategyPool.entries).forEach { row ->
+            val view = TextView(this)
+            view.text = row.anchor
+            view.maxLines = 1
+            view.ellipsize = TextUtils.TruncateAt.END
+            view.textSize = 14f
+            view.setPadding(0, 12, 0, 12)
+            if (row.number - 1 == active) {
+                view.setTypeface(null, Typeface.BOLD)
+            }
+            view.setOnClickListener { onPoolRowTap(row.number - 1) }
+            container.addView(view)
         }
         renderStrategyPoolStatus()
     }
 
     private fun renderStrategyPoolStatus() {
         val state = orchestrator?.uiState ?: return
+        // UX-L1: статус якорит активную строку пула (#N sourceLine), а не engine-метку.
+        val anchor = StrategyPoolUi.statusAnchor(StrategyPool.entries, activeStrategyLine())
         val status = state.validationError.ifBlank {
-            if (state.activeStrategyLabel.isNotBlank()) "Активна: ${state.activeStrategyLabel}" else ""
+            if (anchor.isNotEmpty()) "Активна: $anchor" else ""
         }
         findViewById<TextView>(R.id.strategy_pool_status).text = status
     }
 
     private fun requestNextStrategy() {
-        // Thin-UI forward: EngineOrchestrator.requestNext is the single switch entry.
-        orchestrator?.requestNext()
+        // UX-L3: шторка — единственная точка перехода; единый переключатель стратегий.
+        StrategyPoolUi.requestNextStrategy { orchestrator?.requestNext() }
         renderStrategyPoolStatus()
+    }
+
+    /** UX-L2: тап по строке пула — выбор/применение стратегии с текущим hostlist. */
+    private fun onPoolRowTap(index: Int) {
+        val statusView = findViewById<TextView>(R.id.strategy_pool_status)
+        val hostlist = when (
+            val parsed = ByedpiHostlist.parse(findViewById<EditText>(R.id.hostlist_input).text.toString())
+        ) {
+            is HostlistResult.Accepted -> parsed.hostlist.domains
+            is HostlistResult.Rejected -> {
+                statusView.text = "Hostlist отклонён: ${parsed.reason}"
+                return
+            }
+        }
+        val session = StrategyPoolUi.stateForTap(StrategyPool.entries, index, hostlist)
+        if (session == null) {
+            Log.w("StrategyPool", "pool tap ignored: row $index out of range")
+            return
+        }
+        when (
+            val materialized = SessionStateStore.materialize(session, ByedpiEngineClient.neutralDefaultArguments())
+        ) {
+            is SessionMaterializeResult.Invalid -> statusView.text = materialized.reason
+            is SessionMaterializeResult.Materialized -> {
+                if (!persistSessionState(materialized.state)) {
+                    statusView.text = "Не удалось сохранить выбранную стратегию"
+                    return
+                }
+                activeArguments = materialized.argv
+                orchestrator?.setPreset(
+                    label = materialized.label,
+                    arguments = materialized.argv,
+                    validated = true,
+                )
+                activePreset = materialized.preset
+                renderSessionState(
+                    strategyLine = materialized.state.strategyLine,
+                    hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
+                    label = materialized.label,
+                )
+                renderStrategyPoolStatus()
+            }
+        }
     }
 
     private fun showFeedback() {

@@ -322,7 +322,9 @@
                 android:id="@+id/strategy_pool_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite" />
+                android:accessibilityLiveRegion="polite"
+                android:singleLine="true"
+                android:ellipsize="end" />
 
         </LinearLayout>
 

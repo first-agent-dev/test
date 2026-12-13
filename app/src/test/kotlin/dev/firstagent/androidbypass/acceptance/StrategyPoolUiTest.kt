@@ -1,6 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.SessionState
+import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.StrategyPoolUi
 import org.junit.Assert.assertEquals
@@ -8,45 +9,59 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * STEP-I05-5.3 (UX-L1/UX-L2): панель стратегий — нумерация с единицы, anchor
+ * вместо name/engine-текста, active-строка по строке сессии, тап = SessionState.
+ */
 class StrategyPoolUiTest {
-    private val entries = listOf(
-        StrategyPoolEntry("t-1", "First", "-f-1 -Qr", "test"),
-        StrategyPoolEntry("t-2", "Second", "-d1 -s1+s", "test"),
-        StrategyPoolEntry("t-3", "Third", "-t8 -f-1", "test"),
-    )
+    private fun entry(id: String, line: String) =
+        StrategyPoolEntry(id = id, name = "name-$id", sourceLine = line, provenance = "test")
 
     @Test
     fun numbersRowsFromOneAndAnchorsSourceLines() {
-        val rows = StrategyPoolUi.rows(entries, activeLine = null)
-        assertEquals(listOf(1, 2, 3), rows.map { it.number })
-        assertEquals(entries, rows.map { it.entry })
-        assertEquals("#1 -f-1 -Qr", rows[0].anchor)
+        val rows = StrategyPoolUi.rowsFrom(listOf(entry("a", "-f-1"), entry("b", "-d1 -s1+s")))
+        assertEquals(listOf(1, 2), rows.map { it.number })
+        assertEquals("#1 -f-1", rows[0].anchor)
         assertEquals("#2 -d1 -s1+s", rows[1].anchor)
-        assertEquals("#3 -t8 -f-1", rows[2].anchor)
+        // реальный пул: нумерация с единицы, anchor = sourceLine (не id/name)
+        val poolRows = StrategyPoolUi.rowsFrom(StrategyPool.entries)
+        assertEquals(StrategyPool.entries.size, poolRows.size)
+        assertEquals(1, poolRows.first().number)
+        assertEquals("#1 ${'$'}{StrategyPool.entries.first().sourceLine}", poolRows.first().anchor)
+        assertEquals(StrategyPool.entries.size, poolRows.last().number)
     }
 
     @Test
     fun marksExactlyTheActiveRowAndAnchorsItsStatus() {
-        val rows = StrategyPoolUi.rows(entries, activeLine = "-d1 -s1+s")
-        assertEquals(listOf(false, true, false), rows.map { it.isActive })
-        assertEquals("#2 -d1 -s1+s", StrategyPoolUi.statusAnchor(entries, "-d1 -s1+s"))
+        val entries = listOf(entry("a", "-f-1"), entry("b", "-d1"), entry("c", "-o1"))
+        assertEquals(1, StrategyPoolUi.activeRow(entries, "-d1"))
+        assertEquals("#2 -d1", StrategyPoolUi.statusAnchor(entries, "-d1"))
+        // ровно одна активная строка: совпадение по sourceLine, не по имени
+        val actives = entries.indices.filter {
+            StrategyPoolUi.activeRow(entries, entries[it].sourceLine) == it
+        }
+        assertEquals(listOf(1), actives)
     }
 
     @Test
     fun unknownOrAbsentActiveLineLeavesNoHighlightAndBlankStatus() {
-        assertTrue(StrategyPoolUi.rows(entries, activeLine = null).none { it.isActive })
+        val entries = listOf(entry("a", "-f-1"))
+        assertNull(StrategyPoolUi.activeRow(entries, null))
         assertEquals("", StrategyPoolUi.statusAnchor(entries, null))
-        assertTrue(StrategyPoolUi.rows(entries, activeLine = "-not-in-pool").none { it.isActive })
-        assertEquals("", StrategyPoolUi.statusAnchor(entries, "-not-in-pool"))
+        assertNull(StrategyPoolUi.activeRow(entries, "-нет-такой-строки"))
+        assertEquals("", StrategyPoolUi.statusAnchor(entries, "-нет-такой-строки"))
     }
 
     @Test
     fun tapBuildsSessionStateCarryingCurrentHostlistAndBoundsIndex() {
-        val carried = StrategyPoolUi.stateForTap(entries, 1, listOf("session.example"))
-        assertEquals(SessionState("-d1 -s1+s", listOf("session.example")), carried)
-        val fresh = StrategyPoolUi.stateForTap(entries, 0, emptyList())
-        assertEquals(SessionState("-f-1 -Qr", emptyList()), fresh)
+        val entries = listOf(entry("a", "-f-1"), entry("b", "-d1"))
+        val state = StrategyPoolUi.stateForTap(entries, 1, listOf("d.example"))
+        assertEquals(SessionState("-d1", listOf("d.example")), state)
+        assertEquals(listOf("d.example"), state!!.hostlistDomains)
         assertNull(StrategyPoolUi.stateForTap(entries, -1, emptyList()))
-        assertNull(StrategyPoolUi.stateForTap(entries, 3, emptyList()))
+        assertNull(StrategyPoolUi.stateForTap(entries, 2, emptyList()))
+        var called = false
+        StrategyPoolUi.requestNextStrategy { called = true }
+        assertTrue(called)
     }
 }
