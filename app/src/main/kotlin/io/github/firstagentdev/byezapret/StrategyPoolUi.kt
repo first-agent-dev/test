@@ -9,7 +9,7 @@ internal object StrategyPoolUi {
     /** UX-L1: строка списка = 1-based номер + anchor "#N <sourceLine>" (одна строка, truncate в view). */
     data class Row(val number: Int, val entry: StrategyPoolEntry) {
         val anchor: String
-            get() = "#$number ${'$'}{entry.sourceLine}"
+            get() = "#$number " + entry.sourceLine
     }
 
     /** UX-L1: строки пула в порядке хранения, нумерация с единицы. */
