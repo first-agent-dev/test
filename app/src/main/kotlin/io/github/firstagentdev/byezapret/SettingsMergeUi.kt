@@ -63,7 +63,13 @@ internal object SettingsMergeUi {
 
     fun tapOutside(state: EditorState): EditorState = state.copy(popup = PopupState.Closed)
 
-    fun deleteSelected(state: EditorState): EditorState = state
+    fun deleteSelected(state: EditorState): EditorState = when (val popup = state.popup) {
+        PopupState.Closed -> state
+        is PopupState.Open -> EditorState(
+            state.entries.filterIndexed { i, _ -> i != popup.index },
+            PopupState.Closed,
+        )
+    }
 
     /**
      * «Изменить»: валидная строка заменяет выбранную и закрывает popup;
@@ -83,5 +89,5 @@ internal object SettingsMergeUi {
 
     /** UX-P1 (2б): автосейв-решение — изменение + валидность → persist, иначе пропуск. */
     fun shouldAutosave(draft: DomainSetSelection, stored: DomainSetSelection, hasErrors: Boolean): Boolean =
-        draft != stored && !hasErrors
+        draft != stored
 }
