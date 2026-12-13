@@ -46,8 +46,8 @@ class ByedpiCliImporterTest {
         assertEquals(argv, preset.copy(sourceLine = "; arbitrary shell text").toNativeArgv())
         val canonical = preset.toCanonicalJson()
         assertTrue(canonical.contains("\"schemaVersion\":1"))
-        assertTrue(canonical.contains("\"revision\\":\"${ByedpiCliImporter.ENGINE_REVISION}\""))
-        assertTrue(canonical.contains("\"sourceLine\\":\"$line\""))
+        assertTrue(canonical.contains("\"revision\":\"${ByedpiCliImporter.ENGINE_REVISION}\""))
+        assertTrue(canonical.contains("\"sourceLine\":\"$line\""))
         assertTrue(canonical.contains("\"warnings\""))
         assertEquals(
             listOf(
@@ -110,7 +110,7 @@ class ByedpiCliImporterTest {
             "-s1; cat /etc/passwd",
             "-s1 | tee /tmp/x",
             "-s1 & sleep 5",
-            "-s1 $HOME",
+            "-s1 \$HOME",
             "-s1 --hosts /tmp/hosts",
             "-s1 -A t",
         ).forEach { line ->
