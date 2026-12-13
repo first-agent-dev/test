@@ -78,10 +78,22 @@ class ByeZapretApplication : Application() {
             else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
         }
         val compiled = domainSetStore.compile(selection)
-        if (compiled is CompileResult.Compiled) return compiled.scope
-        val fallback = domainSetStore.compile(DomainSetStore.selectionOf(emptyList()))
-        check(fallback is CompileResult.Compiled) { "empty domain selection must compile" }
-        return fallback.scope
+        val sessionScope = if (compiled is CompileResult.Compiled) {
+            compiled.scope
+        } else {
+            val fallback = domainSetStore.compile(DomainSetStore.selectionOf(emptyList()))
+            check(fallback is CompileResult.Compiled) { "empty domain selection must compile" }
+            fallback.scope
+        }
+        // CT-I05-5.2: while the active strategy owns an inline -H scope, it replaces
+        // the session scope for profile keys and the ladder conflict re-check.
+        val line = when (
+            val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)).read()
+        ) {
+            is SessionLoadResult.Valid -> read.state.strategyLine
+            else -> null
+        } ?: return sessionScope
+        return StrategyScope.effective(sessionScope, line)
     }
 
 

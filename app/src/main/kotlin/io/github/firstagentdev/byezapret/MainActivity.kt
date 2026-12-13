@@ -540,7 +540,10 @@ class MainActivity : Activity() {
             group = group,
             vote = vote,
             networkType = currentNetworkType(this),
-            activeDomainSetHash = activeDomainSelection().activeDomainSetHash,
+            activeDomainSetHash = StrategyScope.effectiveHash(
+                activeDomainSelection().activeDomainSetHash,
+                activeStrategyLine().orEmpty(),
+            ),
             engineRevision = ByedpiEngineClient.REVISION,
         )
         feedbackStore().toggle(record)

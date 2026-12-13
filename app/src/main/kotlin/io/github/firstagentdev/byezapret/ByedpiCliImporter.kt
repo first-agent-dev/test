@@ -83,6 +83,7 @@ internal object ByedpiCliImporter {
 
         val skippedFlags = linkedSetOf<String>()
         val junkTokens = mutableListOf<String>()
+        val hostlistValues = mutableListOf<String>()
 
         try {
             while (index < tokens.size) {
@@ -96,6 +97,11 @@ internal object ByedpiCliImporter {
                 val read = readOption(tokens, index)
                 if (read is OptionRead.Skipped) {
                     skippedFlags += read.flag
+                    index = read.nextIndex
+                    continue
+                }
+                if (read is OptionRead.Hostlist) {
+                    hostlistValues += read.value
                     index = read.nextIndex
                     continue
                 }
@@ -166,6 +172,17 @@ internal object ByedpiCliImporter {
             warnings += "нераспознанный текст пропущен: ${junkTokens.joinToString(" ")}"
         }
 
+        // CT-I05-5.2: all -H values of the line union into ONE strategy-owned scope.
+        val strategyHostlist = if (hostlistValues.isEmpty()) null else {
+            when (val parsed = ByedpiHostlist.parse(hostlistValues.joinToString("\n"))) {
+                is HostlistResult.Rejected -> return ImportResult.Rejected(parsed.reason)
+                is HostlistResult.Accepted -> {
+                    warnings += "область стратегии: ${parsed.hostlist.domains.size} доменов"
+                    parsed.hostlist
+                }
+            }
+        }
+
         if (groups.any { it.operations.isEmpty() }) {
             return ImportResult.Rejected("Каждая fallback-группа должна содержать хотя бы одну операцию")
         }
@@ -178,6 +195,7 @@ internal object ByedpiCliImporter {
             sourceSha256 = lineHash,
             groups = frozenGroups,
             warnings = warnings.toList(),
+            strategyHostlist = strategyHostlist,
         )
         return ImportResult.Accepted(preset)
     }
@@ -223,6 +241,7 @@ internal object ByedpiCliImporter {
     private sealed interface OptionRead {
         data class Parsed(val name: Char, val value: String?, val nextIndex: Int) : OptionRead
         data class Skipped(val flag: String, val nextIndex: Int) : OptionRead
+        data class Hostlist(val value: String, val nextIndex: Int) : OptionRead
     }
 
     private fun readOption(tokens: List<String>, start: Int): OptionRead {
@@ -282,22 +301,31 @@ internal object ByedpiCliImporter {
         return OptionRead.Parsed(name, value, if (attached.isNotEmpty()) start + 1 else start + 2)
     }
 
-    /** CT-I05-5.1: `-H` is a typed reject — slot B owns the strategy scope, files stay INV4. */
-    private fun readHostlistShort(token: String, tokens: List<String>, start: Int): Nothing {
+    /** CT-I05-5.2: inline `:…` values union into the strategy-owned scope; files stay INV4. */
+    private fun readHostlistShort(token: String, tokens: List<String>, start: Int): OptionRead {
         val attached = token.substring(2)
-        val value = if (attached.isNotEmpty()) attached else tokens.getOrNull(start + 1)
-        if (value == null || value.startsWith(":")) {
-            throw ImportException("-H поддерживается в слоте B (область стратегии)")
+        val value = if (attached.isNotEmpty()) {
+            attached
+        } else {
+            tokens.getOrNull(start + 1) ?: throw ImportException("Для -H требуется значение")
         }
-        throw ImportException("Файловые списки доменов запрещены (INV4): $value")
+        if (!value.startsWith(":")) {
+            throw ImportException("Файловые списки доменов запрещены (INV4): $value")
+        }
+        return OptionRead.Hostlist(value, if (attached.isNotEmpty()) start + 1 else start + 2)
     }
 
-    private fun readHostlistLong(token: String, equals: Int, tokens: List<String>, start: Int): Nothing {
-        val value = if (equals >= 0) token.substring(equals + 1) else tokens.getOrNull(start + 1)
-        if (value == null || value.startsWith(":")) {
-            throw ImportException("--hosts поддерживается в слоте B (область стратегии)")
+    private fun readHostlistLong(token: String, equals: Int, tokens: List<String>, start: Int): OptionRead {
+        val value = if (equals >= 0) {
+            token.substring(equals + 1).takeIf(String::isNotEmpty)
+                ?: throw ImportException("Для --hosts требуется значение")
+        } else {
+            tokens.getOrNull(start + 1) ?: throw ImportException("Для --hosts требуется значение")
         }
-        throw ImportException("Файловые списки доменов запрещены (INV4): $value")
+        if (!value.startsWith(":")) {
+            throw ImportException("Файловые списки доменов запрещены (INV4): $value")
+        }
+        return OptionRead.Hostlist(value, if (equals >= 0) start + 1 else start + 2)
     }
 
     private fun parseTriggers(value: String): List<FallbackTrigger> {
@@ -500,6 +528,7 @@ internal data class ByeDpiPreset(
     val sourceSha256: String,
     val groups: List<ByeDpiGroup>,
     val warnings: List<String>,
+    val strategyHostlist: ByedpiHostlist? = null,
 ) {
     val requiredCapabilities: Set<ByeDpiCapability>
         get() = if (groups.any { group -> group.operations.any { it == ByeDpiOperation.Md5Signature } }) {

@@ -624,7 +624,7 @@ class VpnModeService : VpnService() {
             group = vote.group,
             vote = vote.vote,
             networkType = currentNetworkType(this),
-            activeDomainSetHash = activeDomainSelection().activeDomainSetHash,
+            activeDomainSetHash = StrategyScope.effectiveHash(activeDomainSelection().activeDomainSetHash, line),
             engineRevision = ByedpiEngineClient.REVISION,
         )
         DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs())).toggle(record)
