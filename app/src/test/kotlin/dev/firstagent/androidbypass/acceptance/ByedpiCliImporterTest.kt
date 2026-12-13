@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.ByeDpiOperation
 import io.github.firstagentdev.byezapret.ByedpiCliImporter
+import io.github.firstagentdev.byezapret.ByedpiConfiguration
 import io.github.firstagentdev.byezapret.ByeDpiCapability
 import io.github.firstagentdev.byezapret.FallbackTrigger
 import io.github.firstagentdev.byezapret.ImportResult
@@ -251,20 +252,44 @@ class ByedpiCliImporterTest {
     }
 
     @Test
-    fun rejectsHostlistWithTypedSlotBOrInv4Guidance() {
+    fun unionsStrategyHostlistAcrossFormsAndNoticesScope() {
+        val attached = accepted("-t8 -H:a.example -H:b.example")
+        assertEquals(listOf("a.example", "b.example"), attached.strategyHostlist?.domains)
+        assertTrue(attached.warnings.any { it.contains("область стратегии:2 доменов") })
+        // the composition emits the union scope ahead of the native group operations
+        val argv = ByedpiConfiguration(attached, attached.strategyHostlist!!).toNativeArgv()
+        assertEquals(listOf("--hosts", ":a.example\nb.example"), argv.take(2))
+        // detached short and both long forms carry the same inline-only contract
+        val detached = accepted("-t8 -H :c.example")
+        assertEquals(listOf("c.example"), detached.strategyHostlist?.domains)
+        val longInline = accepted("-t8 --hosts=d.example")
+        assertEquals(listOf("d.example"), longInline.strategyHostlist?.domains)
+        val longDetached = accepted("-t8 --hosts :e.example")
+        assertEquals(listOf("e.example"), longDetached.strategyHostlist?.domains)
+        // the union is a set: repeated domains collapse
+        val dedup = accepted("-t8 -H:a.example -H:a.example")
+        assertEquals(listOf("a.example"), dedup.strategyHostlist?.domains)
+        val plain = accepted("-t8 -f-1")
+        assertTrue("a line without -H carries no strategy scope", plain.strategyHostlist == null)
+    }
+
+    @Test
+    fun rejectsHostlistPathsMalformedInlineAndBareFlag() {
         fun messageOf(line: String): String {
             val result = ByedpiCliImporter.parse(line)
             assertTrue("Expected reject: $line", result is ImportResult.Rejected)
             return (result as ImportResult.Rejected).message.orEmpty()
         }
-        // inline :… form → typed reject pointing at slot B (strategy scope)
-        assertTrue(messageOf("-t8 -H:ytimg.com").contains("слоте B"))
-        assertTrue(messageOf("-t8 -H:\"ytimg.com ggpht.com\"").contains("слоте B"))
-        assertTrue(messageOf("-t8 -H").contains("слоте B"))
-        // non-: value = filesystem path → INV4 hard reject (kept)
+        // non-: value = filesystem path → INV4 hard reject (kept from slot A)
         assertTrue(messageOf("-t8 -H /tmp/hosts").contains("INV4"))
         assertTrue(messageOf("-t8 --hosts=/tmp/hosts").contains("INV4"))
         assertTrue(messageOf("-t8 --hosts /etc/hosts.txt").contains("INV4"))
+        // bare -H with no value → typed missing-value error
+        assertTrue(messageOf("-t8 -H").contains("требует значение"))
+        // quotes are grouping only: domains stay newline-separated, a space is invalid
+        assertTrue(messageOf("-t8 -H:\"a.example b.example\"").contains("Некорректный домен"))
+        // one bad domain rejects the whole union atomically
+        assertTrue(messageOf("-t8 -H:a.example -H:not_a_domain").contains("Некорректный домен"))
     }
 
     private fun accepted(line: String) = when (val result = ByedpiCliImporter.parse(line)) {
