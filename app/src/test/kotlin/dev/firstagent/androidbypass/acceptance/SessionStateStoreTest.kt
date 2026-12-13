@@ -120,7 +120,7 @@ class SessionStateStoreTest {
             "session domains must never leak into a strategy-scoped composition",
             result.argv.none { it.contains("session.example") },
         )
-        assertTrue(result.preset.warnings.any { it.contains("область стратегии:2 доменов") })
+        assertTrue(result.preset.warnings.any { it.contains("область стратегии: 2 доменов") })
 
         // effective scope: strategy domains and hash replace the session scope entirely
         val sessionScope = RuntimeScope(

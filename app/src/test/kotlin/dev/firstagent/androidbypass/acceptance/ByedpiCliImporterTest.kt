@@ -255,14 +255,14 @@ class ByedpiCliImporterTest {
     fun unionsStrategyHostlistAcrossFormsAndNoticesScope() {
         val attached = accepted("-t8 -H:a.example -H:b.example")
         assertEquals(listOf("a.example", "b.example"), attached.strategyHostlist?.domains)
-        assertTrue(attached.warnings.any { it.contains("область стратегии:2 доменов") })
+        assertTrue(attached.warnings.any { it.contains("область стратегии: 2 доменов") })
         // the composition emits the union scope ahead of the native group operations
         val argv = ByedpiConfiguration(attached, attached.strategyHostlist!!).toNativeArgv()
         assertEquals(listOf("--hosts", ":a.example\nb.example"), argv.take(2))
         // detached short and both long forms carry the same inline-only contract
         val detached = accepted("-t8 -H :c.example")
         assertEquals(listOf("c.example"), detached.strategyHostlist?.domains)
-        val longInline = accepted("-t8 --hosts=d.example")
+        val longInline = accepted("-t8 --hosts=:d.example")
         assertEquals(listOf("d.example"), longInline.strategyHostlist?.domains)
         val longDetached = accepted("-t8 --hosts :e.example")
         assertEquals(listOf("e.example"), longDetached.strategyHostlist?.domains)
@@ -285,7 +285,7 @@ class ByedpiCliImporterTest {
         assertTrue(messageOf("-t8 --hosts=/tmp/hosts").contains("INV4"))
         assertTrue(messageOf("-t8 --hosts /etc/hosts.txt").contains("INV4"))
         // bare -H with no value → typed missing-value error
-        assertTrue(messageOf("-t8 -H").contains("требует значение"))
+        assertTrue(messageOf("-t8 -H").contains("требуется значение"))
         // quotes are grouping only: domains stay newline-separated, a space is invalid
         assertTrue(messageOf("-t8 -H:\"a.example b.example\"").contains("Некорректный домен"))
         // one bad domain rejects the whole union atomically

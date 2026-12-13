@@ -101,7 +101,7 @@ internal object ByedpiCliImporter {
                     continue
                 }
                 if (read is OptionRead.Hostlist) {
-                    hostlistValues += read.value
+                    hostlistValues += read.value.removePrefix(":")
                     index = read.nextIndex
                     continue
                 }
