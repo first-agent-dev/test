@@ -102,7 +102,7 @@ internal object SettingsMergeUi {
     ): AutosaveAction = when {
         hasErrors -> AutosaveAction.Skip
         draft != stored -> AutosaveAction.Persist
-        validationInFlight -> AutosaveAction.CancelPending
+        validationInFlight -> AutosaveAction.Skip
         else -> AutosaveAction.Skip
     }
 }
