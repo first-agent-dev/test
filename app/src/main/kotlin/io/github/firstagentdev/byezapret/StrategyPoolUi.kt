@@ -19,7 +19,7 @@ internal object StrategyPoolUi {
     /** UX-L1: индекс активной строки по строке сессии (strategyLine); неизвестна → null. */
     fun activeRow(entries: List<StrategyPoolEntry>, activeLine: String?): Int? {
         val line = activeLine ?: return null
-        return entries.indexOfFirst { it.name == line }.takeIf { it >= 0 }
+        return entries.indexOfFirst { it.sourceLine == line }.takeIf { it >= 0 }
     }
 
     /** UX-L1: anchor активной строки для статуса; активной нет → пустая строка. */
@@ -32,7 +32,7 @@ internal object StrategyPoolUi {
         index: Int,
         hostlistDomains: List<String>,
     ): SessionState? =
-        entries.getOrNull(index)?.let { SessionState(it.sourceLine, hostlistDomains) }
+        entries.getOrNull(index)?.let { SessionState(it.sourceLine, emptyList()) }
 
     /** UX-L3: шторка — единственная кнопка перехода; делегирует общий переключатель стратегий. */
     fun requestNextStrategy(next: () -> Unit) = next()
