@@ -199,6 +199,7 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.strategyHashIsDeterministicSha256HexOfLine'
           --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.corruptPersistenceYieldsEmptyStore'
           --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.notificationContentCapsRowsAtSixWithOverflowMessage'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.votesRemainVisibleWhenStrategyRepeatsUnderNewRunId'
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchRunsValidateStopExitPersistStartAndPromotesOnReady'
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchValidationRejectSkipsToNextCandidateWithNotice'
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchAdmissionRejectsWhenNotReadyBusyOrCascadePending'

@@ -71,6 +71,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "strategyHashIsDeterministicSha256HexOfLine"),
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "corruptPersistenceYieldsEmptyStore"),
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "notificationContentCapsRowsAtSixWithOverflowMessage"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "votesRemainVisibleWhenStrategyRepeatsUnderNewRunId"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchRunsValidateStopExitPersistStartAndPromotesOnReady"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchValidationRejectSkipsToNextCandidateWithNotice"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "switchAdmissionRejectsWhenNotReadyBusyOrCascadePending"),

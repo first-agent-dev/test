@@ -16,10 +16,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * CT-I05-3.3: 👍/👎 feedback bound to `sessionRunId` (engine runId) +
- * `strategyId` + `strategyHash` + `networkType` + `activeDomainSetHash` +
- * `engineRevision`; absence of a vote IS UNTESTED (no explicit state row);
- * plus the pure FeedbackNotificationContent builder with the 6-row cap.
+ * CT-I05-3.3 (amendment 2026-12-13, `strategy_only`): 👍/👎 votes are keyed by
+ * `(strategyHash, group)` for display and toggling — visible across ladder
+ * cycles, app restarts and context changes (BUG-F1: the old `sessionRunId`
+ * key hid votes because every ladder step mints a new engine runId).
+ * `sessionRunId` stays in the record as provenance for telemetry.
+ * Absence of a vote IS UNTESTED (no explicit state row); plus the pure
+ * FeedbackNotificationContent builder with the 6-row cap.
  */
 class DpiFeedbackStoreTest {
     private class FakePersistence(var payload: String? = null) : FeedbackPersistence {
@@ -36,13 +39,14 @@ class DpiFeedbackStoreTest {
         group: String = "youtube",
         runId: Long = 42L,
         timestamp: Long = 1_000L,
+        hash: String = strategyHashOf("-f-1 -Qr"),
     ) = FeedbackRecord(
         sessionRunId = runId,
         timestamp = timestamp,
         group = group,
         vote = vote,
         strategyId = "pool-01",
-        strategyHash = strategyHashOf("-f-1 -Qr"),
+        strategyHash = hash,
         networkType = NetworkType.WIFI,
         activeDomainSetHash = "scope-hash",
         engineRevision = ByedpiCliImporter.ENGINE_REVISION,
@@ -53,10 +57,13 @@ class DpiFeedbackStoreTest {
         val persistence = FakePersistence()
         assertTrue(DpiFeedbackStore(persistence).toggle(record(FeedbackVote.CONFIRMED)))
         val reloaded = DpiFeedbackStore(persistence)
-        assertEquals(mapOf("youtube" to FeedbackVote.CONFIRMED), reloaded.votesFor(42L))
-        assertEquals(1, reloaded.recordsFor(42L).size)
-        // Absence of a vote IS UNTESTED: no row exists for another session.
-        assertTrue(reloaded.votesFor(7L).isEmpty())
+        assertEquals(
+            mapOf("youtube" to FeedbackVote.CONFIRMED),
+            reloaded.votesForStrategy(strategyHashOf("-f-1 -Qr")),
+        )
+        assertEquals(1, reloaded.recordsForStrategy(strategyHashOf("-f-1 -Qr")).size)
+        // Another strategy never sees these votes: absence IS UNTESTED.
+        assertTrue(reloaded.votesForStrategy(strategyHashOf("-f-1")).isEmpty())
     }
 
     @Test
@@ -65,14 +72,17 @@ class DpiFeedbackStoreTest {
         val store = DpiFeedbackStore(persistence)
         store.toggle(record(FeedbackVote.CONFIRMED))
         store.toggle(record(FeedbackVote.CONFIRMED)) // same vote again → back to UNTESTED
-        assertTrue(store.votesFor(42L).isEmpty())
+        assertTrue(store.votesForStrategy(strategyHashOf("-f-1 -Qr")).isEmpty())
         store.toggle(record(FeedbackVote.CONFIRMED))
         store.toggle(record(FeedbackVote.REJECTED)) // switching replaces in place
-        assertEquals(mapOf("youtube" to FeedbackVote.REJECTED), store.votesFor(42L))
         assertEquals(
-            "no duplicate rows per (sessionRunId, group)",
+            mapOf("youtube" to FeedbackVote.REJECTED),
+            store.votesForStrategy(strategyHashOf("-f-1 -Qr")),
+        )
+        assertEquals(
+            "no duplicate rows per (strategyHash, group)",
             1,
-            DpiFeedbackStore(persistence).recordsFor(42L).size,
+            DpiFeedbackStore(persistence).recordsForStrategy(strategyHashOf("-f-1 -Qr")).size,
         )
     }
 
@@ -80,8 +90,8 @@ class DpiFeedbackStoreTest {
     fun recordBindsSessionRunIdStrategyIdentityAndProfileFields() {
         val persistence = FakePersistence()
         DpiFeedbackStore(persistence).toggle(record(FeedbackVote.REJECTED))
-        val stored = DpiFeedbackStore(persistence).recordsFor(42L).single()
-        assertEquals(42L, stored.sessionRunId) // sessionRunId := the engine runId
+        val stored = DpiFeedbackStore(persistence).recordsForStrategy(strategyHashOf("-f-1 -Qr")).single()
+        assertEquals(42L, stored.sessionRunId) // sessionRunId := provenance of the vote
         assertEquals("pool-01", stored.strategyId)
         assertEquals(strategyHashOf("-f-1 -Qr"), stored.strategyHash)
         assertEquals(NetworkType.WIFI, stored.networkType)
@@ -102,7 +112,29 @@ class DpiFeedbackStoreTest {
     @Test
     fun corruptPersistenceYieldsEmptyStore() {
         val store = DpiFeedbackStore(FakePersistence(payload = "{ broken"))
-        assertTrue(store.votesFor(42L).isEmpty())
+        assertTrue(store.votesForStrategy(strategyHashOf("-f-1 -Qr")).isEmpty())
+    }
+
+    /** BUG-F1 oracle: a new engine runId must not hide the strategy's votes. */
+    @Test
+    fun votesRemainVisibleWhenStrategyRepeatsUnderNewRunId() {
+        val persistence = FakePersistence()
+        val store = DpiFeedbackStore(persistence)
+        store.toggle(record(FeedbackVote.CONFIRMED, runId = 42L))
+        // A later ladder step mints a new runId; the same strategy still shows its vote.
+        assertEquals(
+            mapOf("youtube" to FeedbackVote.CONFIRMED),
+            DpiFeedbackStore(persistence).votesForStrategy(strategyHashOf("-f-1 -Qr")),
+        )
+        // Toggle semantics keep working across runs: same vote again clears…
+        store.toggle(record(FeedbackVote.CONFIRMED, runId = 99L))
+        assertTrue(store.votesForStrategy(strategyHashOf("-f-1 -Qr")).isEmpty())
+        // …switching replaces in place and refreshes the provenance runId.
+        store.toggle(record(FeedbackVote.CONFIRMED, runId = 99L))
+        store.toggle(record(FeedbackVote.REJECTED, runId = 99L))
+        val replaced = store.recordsForStrategy(strategyHashOf("-f-1 -Qr")).single()
+        assertEquals(99L, replaced.sessionRunId)
+        assertEquals(FeedbackVote.REJECTED, replaced.vote)
     }
 
     @Test
