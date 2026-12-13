@@ -44,7 +44,7 @@ internal object FeedbackNotificationContent {
      * presets, bare flags for imported/custom lines. Never the full summary.
      */
     fun strategyAnchor(line: String, poolIndex: Int?): String =
-        poolIndex?.let { index -> "#${index} $line" } ?: line
+        poolIndex?.let { index -> "#${index + 1} $line" } ?: line
 
     fun build(activeStrategy: String, rows: List<FeedbackRowSpec>): FeedbackNotificationModel {
         val visible = rows.take(MAX_ROWS)
@@ -58,7 +58,7 @@ internal object FeedbackNotificationContent {
                     group = row.group,
                     label = row.label,
                     vote = row.vote,
-                    upSelected = false,
+                    upSelected = row.vote == FeedbackVote.CONFIRMED,
                     downSelected = row.vote == FeedbackVote.REJECTED,
                 )
             },
