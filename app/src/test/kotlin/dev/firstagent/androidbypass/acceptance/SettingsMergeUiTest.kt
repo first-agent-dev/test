@@ -1,5 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.DomainSetDefaults
+import io.github.firstagentdev.byezapret.DomainSetStore
 import io.github.firstagentdev.byezapret.SettingsMergeUi
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
@@ -113,15 +115,18 @@ class SettingsMergeUiTest {
 
     @Test
     fun autosaveFiresOnValidCheckboxChangeOnly() {
-        val groups = listOf(entry("g", "-f-1")) // не используется; сигнатура чистая
-        val stored = "stored-selection"
-        val toggled = "toggled-selection"
+        val groups = DomainSetDefaults.groups()
+        val stored = DomainSetStore.selectionOf(groups)
+        val toggled = stored.copy(
+            groups = groups.map { group ->
+                if (group.id == groups.first().id) group.copy(enabled = !group.enabled) else group
+            },
+        )
         // изменение + валидность → автосейв
         assertTrue(SettingsMergeUi.shouldAutosave(draft = toggled, stored = stored, hasErrors = false))
         // без изменений → не сохраняем
         assertFalse(SettingsMergeUi.shouldAutosave(draft = stored, stored = stored, hasErrors = false))
         // изменение с ошибками валидации → не сохраняем
         assertFalse(SettingsMergeUi.shouldAutosave(draft = toggled, stored = stored, hasErrors = true))
-        assertEquals(1, groups.size)
     }
 }
