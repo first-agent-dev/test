@@ -446,7 +446,7 @@ class TgRelayService : Service() {
         }
         if (!vpnAlive && remaining.engineLine != null) {
             // Engine-only survivor: post its line before DETACH (renderer=false told engine to take over).
-            getSystemService(NOTIFICATION_SERVICE as NotificationManager).notify(
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
                 ContourShadeRenderer.SHARED_NOTIFICATION_ID,
                 mergedShadeNotification(),
             )
