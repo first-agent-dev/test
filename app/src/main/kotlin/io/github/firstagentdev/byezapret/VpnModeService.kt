@@ -4,7 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
@@ -99,6 +102,7 @@ class VpnModeService : VpnService() {
         // STEP-I05-2.2: the service observes the orchestrator's sticky state and
         // re-renders its notification from the DTO (notification render from SSOT).
         AppContainer.orchestrator?.attachListener(stateListener)
+        registerShadeReceiver()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -173,7 +177,11 @@ class VpnModeService : VpnService() {
         startupInProgress = true
         val generation = ++startupGeneration
         try {
-            startForeground(NOTIFICATION_ID, buildNotification(ongoing = true), foregroundType())
+            startForeground(
+                ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+                renderShade(getString(R.string.vpn_notification_starting), ongoing = true, request = true),
+                foregroundType(),
+            )
             notificationVisible = true
             readinessExecutor.execute {
                 val socksReady = try {
@@ -473,6 +481,7 @@ class VpnModeService : VpnService() {
 
     override fun onDestroy() {
         AppContainer.orchestrator?.detachListener(stateListener)
+        unregisterShadeReceiver()
         // Process death / service teardown clears any open guard window (matrix 5).
         gapWindowOpId?.let { opId ->
             mainHandler.removeCallbacks(gapTimeoutTask)
@@ -511,7 +520,7 @@ class VpnModeService : VpnService() {
         nativeReady = false
         isActive = false
         sendResult(if (outcomeSaved) resultCode else RESULT_FAILED, terminalFailure.takeIf { !outcomeSaved })
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        releaseShadeForeground()
         stopSelf()
     }
 
@@ -533,8 +542,7 @@ class VpnModeService : VpnService() {
         nativeReady = false
         isActive = false
         sendResult(RESULT_FAILED, terminalFailure)
-        updateNotification("VPN остановлен из-за ошибки")
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        releaseShadeForeground()
         stopSelf()
     }
 
@@ -676,12 +684,12 @@ class VpnModeService : VpnService() {
         updateNotification(content)
     }
 
-    private fun buildNotification(
-        ongoing: Boolean,
-        content: String = getString(R.string.vpn_notification_starting),
-    ): Notification {
-        ensureNotificationChannel()
+    /** CT-I05-3.5 N1: build the merged notification from the shared sections. */
+    private fun shadeNotification(content: ShadeContent, ongoing: Boolean): Notification {
         val state = AppContainer.orchestrator?.uiState
+        val renderedRunId = state?.activeRunId ?: 0L
+        val stepIntent =
+            if (renderedRunId > 0L && content.stepAction) nextStrategyPendingIntent(renderedRunId) else null
         val openFeedback = PendingIntent.getActivity(
             this,
             0,
@@ -689,72 +697,128 @@ class VpnModeService : VpnService() {
                 .putExtra(EXTRA_OPEN_PANEL, PANEL_FEEDBACK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val builder = Notification.Builder(this, NOTIFICATION_CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(content)
-            .setContentIntent(openFeedback)
-            .setOngoing(ongoing)
-        val renderedRunId = state?.activeRunId ?: 0L
-        if (renderedRunId > 0L) {
-            val pendingNext = nextStrategyPendingIntent(renderedRunId)
-            builder.addAction(
-                android.R.drawable.ic_media_next,
-                getString(R.string.strategy_pool_next),
-                pendingNext,
-            )
-            if (state != null) {
-                buildExpandedFeedback(state, renderedRunId)?.let { expanded ->
-                    builder.setCustomBigContentView(expanded)
-                }
+        val rowFactory: ((Int, String, FeedbackVote) -> PendingIntent)? =
+            if (stepIntent != null) { index, group, vote ->
+                votePendingIntent(
+                    renderedRunId,
+                    group,
+                    vote,
+                    NOTIFICATION_REQUEST_VOTES + index * 2 + if (vote == FeedbackVote.REJECTED) 1 else 0,
+                )
+            } else {
+                null
             }
-        }
-        return builder.build()
+        return ContourShadeRenderer.build(
+            context = this,
+            content = content,
+            ongoing = ongoing,
+            stepIntent = stepIntent,
+            rowIntent = rowFactory,
+            openIntent = openFeedback,
+        )
     }
 
-    /** Expanded level: ≤6 feedback rows with per-row 👍/👎 PendingIntents (CT-I05-3.3). */
-    private fun buildExpandedFeedback(state: DpiUiState, runId: Long): RemoteViews {
+    /** Feedback block for the shade (null until a strategy run renders). */
+    private fun currentFeedbackSection(): FeedbackSection? {
+        val state = AppContainer.orchestrator?.uiState ?: return null
+        if (state.activeRunId <= 0L) return null
         val line = sessionStrategyLine()
         val anchor = line?.let { activeLine ->
             FeedbackNotificationContent.strategyAnchor(activeLine, DpiStrategyLadder.poolIndexFor(activeLine))
         } ?: state.activeStrategyLabel.ifBlank { getString(R.string.feedback_no_active) }
         val model = FeedbackNotificationContent.build(anchor, feedbackRowSpecs(line))
-        val views = RemoteViews(packageName, R.layout.notification_feedback)
-        views.setTextViewText(R.id.feedback_title, model.activeStrategy)
-        views.setOnClickPendingIntent(R.id.feedback_step, nextStrategyPendingIntent(runId))
-        views.removeAllViews(R.id.feedback_rows)
-        model.rows.forEachIndexed { index, row ->
-            val rowViews = RemoteViews(packageName, R.layout.notification_feedback_row)
-            rowViews.setTextViewText(R.id.row_label, row.label)
-            // CT-I05-3.5 N4: selected side renders tinted (literals — colors live in code, allowed files).
-            rowViews.setInt(
-                R.id.row_up,
-                "setBackgroundColor",
-                if (row.upSelected) 0x6600C853 else getColor(android.R.color.transparent),
-            )
-            rowViews.setInt(
-                R.id.row_down,
-                "setBackgroundColor",
-                if (row.downSelected) 0x66FF5252 else getColor(android.R.color.transparent),
-            )
-            rowViews.setOnClickPendingIntent(
-                R.id.row_up,
-                votePendingIntent(runId, row.group, FeedbackVote.CONFIRMED, NOTIFICATION_REQUEST_VOTES + index * 2),
-            )
-            rowViews.setOnClickPendingIntent(
-                R.id.row_down,
-                votePendingIntent(runId, row.group, FeedbackVote.REJECTED, NOTIFICATION_REQUEST_VOTES + index * 2 + 1),
-            )
-            views.addView(R.id.feedback_rows, rowViews)
+        return FeedbackSection(
+            anchor = model.activeStrategy,
+            rows = model.rows,
+            stepAction = model.stepActionLabel.isNotEmpty(),
+            overflowMessage = model.overflowMessage,
+        )
+    }
+
+    private fun renderShade(vpnLine: String, ongoing: Boolean, request: Boolean = false): Notification {
+        ContourShadeState.depositVpn(vpnLine, currentFeedbackSection())
+        broadcastShadeSync(line = vpnLine, renderer = true, request = request)
+        return shadeNotification(ContourShadePolicy.buildContent(ContourShadeState.sections), ongoing)
+    }
+
+    /** CT-I05-3.5 N1 stop protocol: DETACH for survivors, REMOVE as the last contour. */
+    private fun releaseShadeForeground() {
+        ContourShadeState.depositVpn(null, null)
+        val remaining = ContourShadeState.sections
+        val rendererAlive = remaining.tgLine != null
+        broadcastShadeSync(line = null, gone = true, renderer = rendererAlive)
+        if (ContourShadePolicy.stopOp(Contour.VPN, remaining, mainRendererAlive = true) == ShadeRenderOp.REMOVE) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            return
         }
-        val overflow = model.overflowMessage
-        if (overflow != null) {
-            views.setViewVisibility(R.id.feedback_overflow, android.view.View.VISIBLE)
-            views.setTextViewText(R.id.feedback_overflow, overflow)
+        if (remaining.tgLine == null && remaining.engineLine != null) {
+            // Engine-only survivor: no other main renderer — post its line before DETACH.
+            getSystemService(NotificationManager::class.java).notify(
+                ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+                shadeNotification(ContourShadePolicy.buildContent(remaining), ongoing = true),
+            )
+        }
+        stopForeground(STOP_FOREGROUND_DETACH)
+    }
+
+    private fun broadcastShadeSync(
+        line: String?,
+        gone: Boolean = false,
+        renderer: Boolean? = null,
+        request: Boolean = false,
+    ) {
+        val intent = Intent(ContourShadeSync.ACTION).setPackage(packageName)
+            .putExtra(ContourShadeSync.EXTRA_CONTOUR, ContourShadeSync.VPN_NAME)
+            .putExtra(ContourShadeSync.EXTRA_GONE, gone)
+            .putExtra(ContourShadeSync.EXTRA_REQUEST, request)
+        if (line != null) intent.putExtra(ContourShadeSync.EXTRA_LINE, line)
+        if (renderer != null) intent.putExtra(ContourShadeSync.EXTRA_RENDERER, renderer)
+        sendBroadcast(intent)
+    }
+
+    private var shadeReceiver: BroadcastReceiver? = null
+
+    private fun registerShadeReceiver() {
+        if (shadeReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent == null) return
+                if (intent.getBooleanExtra(ContourShadeSync.EXTRA_REQUEST, false)) {
+                    ContourShadeState.sections.vpnLine?.let { line ->
+                        broadcastShadeSync(line = line, renderer = true)
+                    }
+                }
+                when (intent.getStringExtra(ContourShadeSync.EXTRA_CONTOUR)) {
+                    ContourShadeSync.ENGINE_NAME -> {
+                        val gone = intent.getBooleanExtra(ContourShadeSync.EXTRA_GONE, false)
+                        ContourShadeState.depositEngine(
+                            if (gone) null else intent.getStringExtra(ContourShadeSync.EXTRA_LINE),
+                        )
+                        refreshFromStateIfVisible()
+                    }
+                    ContourShadeSync.TG_NAME -> refreshFromStateIfVisible()
+                }
+            }
+        }
+        shadeReceiver = receiver
+        val filter = IntentFilter(ContourShadeSync.ACTION)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
-            views.setViewVisibility(R.id.feedback_overflow, android.view.View.GONE)
+            @Suppress("DEPRECATION")
+            registerReceiver(receiver, filter)
         }
-        return views
+    }
+
+    private fun refreshFromStateIfVisible() {
+        if (!notificationVisible) return
+        val state = AppContainer.orchestrator?.uiState ?: return
+        renderNotificationFromState(state)
+    }
+
+    private fun unregisterShadeReceiver() {
+        shadeReceiver?.let { runCatching { unregisterReceiver(it) } }
+        shadeReceiver = null
     }
 
     private fun votePendingIntent(
@@ -778,25 +842,11 @@ class VpnModeService : VpnService() {
 
     private fun updateNotification(text: String) {
         getSystemService(NotificationManager::class.java).notify(
-            NOTIFICATION_ID,
-            buildNotification(ongoing = !stopRequested.get(), content = text),
+            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+            renderShade(text, ongoing = !stopRequested.get()),
         )
     }
 
-    private fun ensureNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(NOTIFICATION_CHANNEL) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(
-                        NOTIFICATION_CHANNEL,
-                        getString(R.string.vpn_notification_channel),
-                        NotificationManager.IMPORTANCE_LOW,
-                    ),
-                )
-            }
-        }
-    }
 
     private fun foregroundType(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -830,8 +880,6 @@ class VpnModeService : VpnService() {
         const val RESULT_STOPPING = 24
         private const val TELEGRAM_PACKAGE = "org.telegram.messenger"
         private const val TELEGRAM_WEB_PACKAGE = "org.telegram.messenger.web"
-        private const val NOTIFICATION_ID = 1081
-        private const val NOTIFICATION_CHANNEL = "vpn_mode"
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val TAG = "VpnModeService"
 

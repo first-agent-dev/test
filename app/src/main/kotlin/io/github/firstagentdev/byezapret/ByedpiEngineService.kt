@@ -4,7 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.Manifest
@@ -151,6 +154,9 @@ class ByedpiEngineService : Service() {
         Log.i(TAG, "Starting isolated engine run=$currentRunId with ${arguments.size} native arguments")
         createNotificationChannel()
         startForegroundCompat(notification(getString(R.string.engine_notification_starting)))
+        ownLine = getString(R.string.engine_notification_starting)
+        registerShadeReceiver()
+        broadcastShadeSync(line = ownLine, request = true)
 
         runner.execute {
             val result = runCatching { ByedpiNativeBridge.nativeRun(arguments) }
@@ -348,13 +354,68 @@ class ByedpiEngineService : Service() {
             .onFailure { Log.w(TAG, "Engine state callback failed", it) }
     }
 
+    @Volatile private var ownLine: String? = null
+    @Volatile private var mainRendererAlive = false
+    private var shadeReceiver: BroadcastReceiver? = null
+
+    private fun broadcastShadeSync(line: String?, gone: Boolean = false, request: Boolean = false) {
+        val intent = Intent(ContourShadeSync.ACTION).setPackage(packageName)
+            .putExtra(ContourShadeSync.EXTRA_CONTOUR, ContourShadeSync.ENGINE_NAME)
+            .putExtra(ContourShadeSync.EXTRA_GONE, gone)
+            .putExtra(ContourShadeSync.EXTRA_REQUEST, request)
+        if (line != null) intent.putExtra(ContourShadeSync.EXTRA_LINE, line)
+        sendBroadcast(intent)
+    }
+
+    private fun registerShadeReceiver() {
+        if (shadeReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent == null) return
+                if (intent.hasExtra(ContourShadeSync.EXTRA_RENDERER)) {
+                    val was = mainRendererAlive
+                    mainRendererAlive = intent.getBooleanExtra(ContourShadeSync.EXTRA_RENDERER, false)
+                    if (was && !mainRendererAlive) {
+                        // The last main renderer left: take the shared notification back.
+                        ownLine?.let { line ->
+                            if (Build.VERSION.SDK_INT < 33 ||
+                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                                PackageManager.PERMISSION_GRANTED
+                            ) {
+                                (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+                                    .notify(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification(line))
+                            }
+                        }
+                    }
+                }
+                if (intent.getBooleanExtra(ContourShadeSync.EXTRA_REQUEST, false)) {
+                    ownLine?.let { line -> broadcastShadeSync(line = line) }
+                }
+            }
+        }
+        shadeReceiver = receiver
+        val filter = IntentFilter(ContourShadeSync.ACTION)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(receiver, filter)
+        }
+    }
+
+    private fun unregisterShadeReceiver() {
+        shadeReceiver?.let { runCatching { unregisterReceiver(it) } }
+        shadeReceiver = null
+    }
+
     private fun stopForegroundAndExit() {
         mainHandler.post {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            broadcastShadeSync(line = null, gone = true)
+            val op = ContourShadePolicy.stopOp(Contour.ENGINE, ContourSections(), mainRendererAlive)
+            if (op == ShadeRenderOp.REMOVE) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
             } else {
-                @Suppress("DEPRECATION")
-                stopForeground(true)
+                stopForeground(STOP_FOREGROUND_DETACH)
             }
             stopSelf(startIdForStop)
             mainHandler.postDelayed({ Process.killProcess(Process.myPid()) }, PROCESS_EXIT_GRACE_MS)
@@ -362,40 +423,32 @@ class ByedpiEngineService : Service() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, getString(R.string.engine_notification_channel), NotificationManager.IMPORTANCE_LOW)
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-        }
+        ContourShadeRenderer.ensureChannel(this)
     }
 
-    @Suppress("DEPRECATION")
-    private fun notification(text: String): Notification {
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL_ID)
-        } else {
-            Notification.Builder(this)
-        }
-        return builder
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(text)
-            .setOngoing(true)
-            .build()
-    }
+    private fun notification(text: String): Notification =
+        ContourShadeRenderer.build(this, ShadeContent(lines = listOf(text)), ongoing = true)
 
     private fun startForegroundCompat(notification: Notification) {
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification)
         }
     }
 
     private fun updateNotification(text: String) {
+        ownLine = text
+        broadcastShadeSync(line = text)
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(text))
+        if (ContourShadePolicy.renderOp(Contour.ENGINE, mainRendererAlive) == ShadeRenderOp.RENDER) {
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
+                ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+                notification(text),
+            )
+        }
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -406,6 +459,7 @@ class ByedpiEngineService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterShadeReceiver()
         while (true) {
             val current = state.get()
             if (current != EngineLifecycleState.STARTING && current != EngineLifecycleState.READY) break
@@ -431,8 +485,6 @@ class ByedpiEngineService : Service() {
 
     companion object {
         private const val TAG = "ByedpiEngine"
-        private const val CHANNEL_ID = "byedpi-engine"
-        private const val NOTIFICATION_ID = 3108
         private const val MAX_ARGUMENTS = 128
         private const val MAX_ARGUMENT_CHARS = 4096
         private const val READY_TIMEOUT_MS = 8_000L

@@ -74,4 +74,5 @@
     <string name="feedback_panel_title">Оценка активной стратегии</string>
     <string name="feedback_no_active">Стратегия ещё не активна — оценка появится после запуска</string>
     <string name="feedback_custom_group">Свои домены</string>
+    <string name="contour_notification_channel">ByeZapret: контуры</string>
 </resources>

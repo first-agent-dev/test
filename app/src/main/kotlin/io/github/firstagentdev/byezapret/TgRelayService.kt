@@ -6,7 +6,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.IntentFilter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -57,12 +59,15 @@ class TgRelayService : Service() {
         when (intent?.action) {
             ACTION_START -> {
                 // Always enter foreground immediately on ACTION_START to satisfy Android 12+ FGS contract.
+                registerShadeReceiver()
                 createNotificationChannel()
-                startForegroundCompat(buildNotification("TG-прокси запускается..."))
+                ContourShadeState.depositTg("TG-прокси запускается...")
+                startForegroundCompat(mergedShadeNotification())
+                broadcastShadeSync(line = "TG-прокси запускается...", renderer = true, request = true)
                 val decoded = TgRelayConfigCodec.decode(intent.getStringExtra(EXTRA_CONFIG_JSON))
                 if (decoded is TgConfigValidation.Rejected) {
                     sendResult(RESULT_FAILED, TgRelayConfig.DEFAULT_PORT, decoded.reason, gen)
-                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    releaseShadeForeground()
                     stopSelf(startId)
                 } else {
                     startRelay((decoded as TgConfigValidation.Accepted).config, gen)
@@ -70,10 +75,12 @@ class TgRelayService : Service() {
             }
             ACTION_STOP -> stopRelay(startId, gen)
             else -> {
+                registerShadeReceiver()
                 createNotificationChannel()
-                startForegroundCompat(buildNotification("TG-прокси остановлен"))
+                ContourShadeState.depositTg("TG-прокси остановлен")
+                startForegroundCompat(mergedShadeNotification())
                 sendResult(RESULT_FAILED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, "Неизвестная команда TG-релея", gen)
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                releaseShadeForeground()
                 stopSelf(startId)
             }
         }
@@ -115,7 +122,7 @@ class TgRelayService : Service() {
                 startingOrRunning.set(false)
                 mainHandler.post {
                     sendResult(RESULT_FAILED, config.port, safeMsg, generation)
-                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    releaseShadeForeground()
                     stopSelf()
                 }
                 return@execute
@@ -332,7 +339,7 @@ class TgRelayService : Service() {
         startingOrRunning.set(false)
         closeSocketsAndResourcesAsync()
         sendResult(RESULT_STOPPED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, null, generation)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        releaseShadeForeground()
         stopSelf(startId)
     }
 
@@ -343,6 +350,7 @@ class TgRelayService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterShadeReceiver()
         stopRequested = true
         isActive = false
         startingOrRunning.set(false)
@@ -416,44 +424,123 @@ class TgRelayService : Service() {
     }
 
     private fun createNotificationChannel() {
-        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        val channel = NotificationChannel(
-            NOTIFICATION_CHANNEL,
-            "ByeZapret TG Proxy",
-            NotificationManager.IMPORTANCE_LOW,
-        )
-        manager.createNotificationChannel(channel)
+        ContourShadeRenderer.ensureChannel(this)
     }
 
-    private fun buildNotification(text: String): Notification {
-        val openIntent = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    private fun mergedShadeNotification(): Notification =
+        ContourShadeRenderer.build(
+            context = this,
+            content = ContourShadePolicy.buildContent(ContourShadeState.sections),
+            ongoing = true,
         )
-        return Notification.Builder(this, NOTIFICATION_CHANNEL)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(text)
-            .setSmallIcon(android.R.drawable.stat_sys_upload_done)
-            .setContentIntent(openIntent)
-            .setOngoing(true)
-            .build()
+
+    /** CT-I05-3.5 N1 stop protocol: DETACH for survivors, REMOVE as the last contour. */
+    private fun releaseShadeForeground() {
+        ContourShadeState.depositTg(null)
+        val remaining = ContourShadeState.sections
+        val vpnAlive = remaining.vpnLine != null
+        broadcastShadeSync(line = null, gone = true, renderer = vpnAlive)
+        if (ContourShadePolicy.stopOp(Contour.TG, remaining, mainRendererAlive = true) == ShadeRenderOp.REMOVE) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            return
+        }
+        if (!vpnAlive && remaining.engineLine != null) {
+            // Engine-only survivor: post its line before DETACH (renderer=false told engine to take over).
+            getSystemService(NOTIFICATION_SERVICE as NotificationManager).notify(
+                ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+                mergedShadeNotification(),
+            )
+        }
+        stopForeground(STOP_FOREGROUND_DETACH)
+    }
+
+    private fun broadcastShadeSync(
+        line: String?,
+        gone: Boolean = false,
+        renderer: Boolean? = null,
+        request: Boolean = false,
+    ) {
+        val intent = Intent(ContourShadeSync.ACTION).setPackage(packageName)
+            .putExtra(ContourShadeSync.EXTRA_CONTOUR, ContourShadeSync.TG_NAME)
+            .putExtra(ContourShadeSync.EXTRA_GONE, gone)
+            .putExtra(ContourShadeSync.EXTRA_REQUEST, request)
+        if (line != null) intent.putExtra(ContourShadeSync.EXTRA_LINE, line)
+        if (renderer != null) intent.putExtra(ContourShadeSync.EXTRA_RENDERER, renderer)
+        sendBroadcast(intent)
+    }
+
+    private var shadeReceiver: BroadcastReceiver? = null
+
+    private fun registerShadeReceiver() {
+        if (shadeReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent == null) return
+                if (intent.getBooleanExtra(ContourShadeSync.EXTRA_REQUEST, false)) {
+                    val mainAlive = ContourShadeState.sections.vpnLine != null ||
+                        ContourShadeState.sections.tgLine != null
+                    ContourShadeState.sections.tgLine?.let { line ->
+                        broadcastShadeSync(line = line, renderer = mainAlive)
+                    }
+                }
+                when (intent.getStringExtra(ContourShadeSync.EXTRA_CONTOUR)) {
+                    ContourShadeSync.ENGINE_NAME -> {
+                        val gone = intent.getBooleanExtra(ContourShadeSync.EXTRA_GONE, false)
+                        ContourShadeState.depositEngine(
+                            if (gone) null else intent.getStringExtra(ContourShadeSync.EXTRA_LINE),
+                        )
+                        refreshOwnShadeIfRendering()
+                    }
+                    ContourShadeSync.VPN_NAME -> refreshOwnShadeIfRendering()
+                }
+            }
+        }
+        shadeReceiver = receiver
+        val filter = IntentFilter(ContourShadeSync.ACTION)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(receiver, filter)
+        }
+    }
+
+    private fun refreshOwnShadeIfRendering() {
+        // We only render while the VPN contour is absent; the VPN renderer owns the shade otherwise.
+        if (ContourShadeState.sections.vpnLine != null || ContourShadeState.sections.tgLine == null) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
+            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+            mergedShadeNotification(),
+        )
+    }
+
+    private fun unregisterShadeReceiver() {
+        shadeReceiver?.let { runCatching { unregisterReceiver(it) } }
+        shadeReceiver = null
     }
 
     private fun startForegroundCompat(notification: Notification) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification)
         }
     }
 
     private fun updateNotification(text: String) {
+        ContourShadeState.depositTg(text)
+        broadcastShadeSync(line = text, renderer = true)
+        if (ContourShadeState.sections.vpnLine != null) return // the VPN renderer owns the shade
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification(text))
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
+            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+            mergedShadeNotification(),
+        )
     }
 
     private fun resolveDebugMediaHostMode(): TgDirectMediaHostMode {
@@ -470,8 +557,6 @@ class TgRelayService : Service() {
     companion object {
         private const val DEBUG_MEDIA_HOST_MODE_FILE = "debug_tg_media_host_mode.txt"
         private const val TAG = "TgRelayService"
-        private const val NOTIFICATION_ID = 1443
-        private const val NOTIFICATION_CHANNEL = "tg_relay"
 
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_TG_RELAY"
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_TG_RELAY"

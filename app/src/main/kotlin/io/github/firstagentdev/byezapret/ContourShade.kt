@@ -1,0 +1,227 @@
+package io.github.firstagentdev.byezapret
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.widget.RemoteViews
+
+/**
+ * CT-I05-3.5 N1 (Q56-B, decided 2026-12-13): the three foreground contours
+ * (ByeDPI engine, VPN, TG relay) share ONE notification id + channel.
+ *
+ * Layer split:
+ *  - [ContourShadePolicy] + [ContourSections]/[ShadeContent]: pure decision
+ *    and content assembly — JVM-tested, no Android types;
+ *  - [ContourShadeState]: main-process shared deposits (VPN + TG services);
+ *  - [ContourShadeSync]: same-app broadcast protocol that syncs the separate
+ *    `:engine` process with the main-process renderers (line sync, renderer
+ *    election, state request);
+ *  - [ContourShadeRenderer]: the single Android notification builder.
+ */
+enum class Contour { ENGINE, VPN, TG }
+
+/** Sections each contour deposits; main services share one instance. */
+internal data class ContourSections(
+    val engineLine: String? = null,
+    val vpnLine: String? = null,
+    val tgLine: String? = null,
+    val feedback: FeedbackSection? = null,
+)
+
+/** VPN-owned feedback block carried into the merged content. */
+internal data class FeedbackSection(
+    val anchor: String,
+    val rows: List<FeedbackRowView>,
+    val stepAction: Boolean,
+    val overflowMessage: String? = null,
+)
+
+/** What a service must do with the shared notification right now. */
+internal enum class ShadeRenderOp { RENDER, IDLE, DETACH, REMOVE }
+
+/** Assembled content: ordered contour lines + optional feedback block. */
+internal data class ShadeContent(
+    val lines: List<String>,
+    val anchor: String? = null,
+    val rows: List<FeedbackRowView> = emptyList(),
+    val stepAction: Boolean = false,
+    val overflowMessage: String? = null,
+)
+
+/** Pure decision + assembly (TEST-I05-3.5). */
+internal object ContourShadePolicy {
+    /** A contour changed state: render, or stand down while a main renderer owns the shade. */
+    fun renderOp(self: Contour, mainRendererAlive: Boolean): ShadeRenderOp = when {
+        self == Contour.ENGINE && mainRendererAlive -> ShadeRenderOp.IDLE
+        else -> ShadeRenderOp.RENDER
+    }
+
+    /** This contour is stopping: DETACH while any survivor remains, REMOVE as the last one. */
+    fun stopOp(self: Contour, remaining: ContourSections, mainRendererAlive: Boolean): ShadeRenderOp =
+        when {
+            self == Contour.ENGINE ->
+                if (mainRendererAlive) ShadeRenderOp.DETACH else ShadeRenderOp.REMOVE
+            remaining.engineLine != null || remaining.vpnLine != null || remaining.tgLine != null ->
+                ShadeRenderOp.DETACH
+            else -> ShadeRenderOp.REMOVE
+        }
+
+    /** Engine → VPN → TG line order, nulls dropped, feedback rides along. */
+    fun buildContent(sections: ContourSections): ShadeContent {
+        val feedback = sections.feedback
+        return ShadeContent(
+            lines = listOfNotNull(sections.engineLine, sections.vpnLine, sections.tgLine),
+            anchor = feedback?.anchor,
+            rows = feedback?.rows ?: emptyList(),
+            stepAction = feedback?.stepAction == true,
+            overflowMessage = feedback?.overflowMessage,
+        )
+    }
+}
+
+/** Main-process shared deposits (`:engine` keeps its own line locally). */
+internal object ContourShadeState {
+    @Volatile
+    var sections: ContourSections = ContourSections()
+        private set
+
+    fun depositEngine(line: String?) {
+        sections = sections.copy(engineLine = line)
+    }
+
+    fun depositVpn(line: String?, feedback: FeedbackSection?) {
+        sections = sections.copy(vpnLine = line, feedback = feedback)
+    }
+
+    fun depositTg(line: String?) {
+        sections = sections.copy(tgLine = line)
+    }
+}
+
+/** Same-app broadcast protocol: line sync + renderer election + state request. */
+internal object ContourShadeSync {
+    const val ACTION = "io.github.firstagentdev.byezapret.action.SHADE_SYNC"
+    const val EXTRA_CONTOUR = "shade.contour"
+    const val EXTRA_LINE = "shade.line"
+    const val EXTRA_GONE = "shade.gone"
+    const val EXTRA_RENDERER = "shade.renderer"
+    const val EXTRA_REQUEST = "shade.request"
+    const val ENGINE_NAME = "ENGINE"
+    const val VPN_NAME = "VPN"
+    const val TG_NAME = "TG"
+}
+
+/** The single Android-side builder shared by all three services. */
+internal object ContourShadeRenderer {
+    const val SHARED_NOTIFICATION_ID = 3108
+    const val SHARED_CHANNEL = "byezapret_contours"
+
+    fun ensureChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(SHARED_CHANNEL) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    SHARED_CHANNEL,
+                    context.getString(R.string.contour_notification_channel),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
+        }
+    }
+
+    fun build(
+        context: Context,
+        content: ShadeContent,
+        ongoing: Boolean,
+        stepIntent: PendingIntent? = null,
+        rowIntent: ((index: Int, group: String, vote: FeedbackVote) -> PendingIntent)? = null,
+        openIntent: PendingIntent? = null,
+    ): Notification {
+        ensureChannel(context)
+        val text = content.lines.joinToString(" · ").ifBlank { context.getString(R.string.app_name) }
+        val tap = openIntent ?: PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val builder = Notification.Builder(context, SHARED_CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle(context.getString(R.string.app_name))
+            .setContentText(text)
+            .setContentIntent(tap)
+            .setOngoing(ongoing)
+        if (stepIntent != null) {
+            builder.addAction(
+                android.R.drawable.ic_media_next,
+                context.getString(R.string.strategy_pool_next),
+                stepIntent,
+            )
+        }
+        if (content.anchor != null || content.rows.isNotEmpty()) {
+            builder.setCustomBigContentView(buildExpanded(context, content, stepIntent, rowIntent))
+        }
+        return builder.build()
+    }
+
+    private fun buildExpanded(
+        context: Context,
+        content: ShadeContent,
+        stepIntent: PendingIntent?,
+        rowIntent: ((index: Int, group: String, vote: FeedbackVote) -> PendingIntent)?,
+    ): RemoteViews {
+        val lines = content.lines.joinToString(" · ").ifBlank { context.getString(R.string.app_name) }
+        val views = RemoteViews(context.packageName, R.layout.notification_feedback)
+        views.setTextViewText(R.id.feedback_title, lines)
+        val anchor = content.anchor
+        if (anchor != null) {
+            views.setViewVisibility(R.id.feedback_anchor, android.view.View.VISIBLE)
+            views.setTextViewText(R.id.feedback_anchor, anchor)
+        } else {
+            views.setViewVisibility(R.id.feedback_anchor, android.view.View.GONE)
+        }
+        if (stepIntent != null) {
+            views.setViewVisibility(R.id.feedback_step, android.view.View.VISIBLE)
+            views.setTextViewText(R.id.feedback_step, context.getString(R.string.strategy_pool_next))
+            views.setOnClickPendingIntent(R.id.feedback_step, stepIntent)
+        } else {
+            views.setViewVisibility(R.id.feedback_step, android.view.View.GONE)
+        }
+        views.removeAllViews(R.id.feedback_rows)
+        content.rows.forEachIndexed { index, row ->
+            val rowViews = RemoteViews(context.packageName, R.layout.notification_feedback_row)
+            rowViews.setTextViewText(R.id.row_label, row.label)
+            rowViews.setInt(
+                R.id.row_up,
+                "setBackgroundColor",
+                if (row.upSelected) 0x6600C853 else context.getColor(android.R.color.transparent),
+            )
+            rowViews.setInt(
+                R.id.row_down,
+                "setBackgroundColor",
+                if (row.downSelected) 0x66FF5252 else context.getColor(android.R.color.transparent),
+            )
+            if (rowIntent != null) {
+                rowViews.setOnClickPendingIntent(
+                    R.id.row_up,
+                    rowIntent(index, row.group, FeedbackVote.CONFIRMED),
+                )
+                rowViews.setOnClickPendingIntent(
+                    R.id.row_down,
+                    rowIntent(index, row.group, FeedbackVote.REJECTED),
+                )
+            }
+            views.addView(R.id.feedback_rows, rowViews)
+        }
+        val overflow = content.overflowMessage
+        if (overflow != null) {
+            views.setViewVisibility(R.id.feedback_overflow, android.view.View.VISIBLE)
+            views.setTextViewText(R.id.feedback_overflow, overflow)
+        } else {
+            views.setViewVisibility(R.id.feedback_overflow, android.view.View.GONE)
+        }
+        return views
+    }
+}
