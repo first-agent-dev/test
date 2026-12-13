@@ -14,7 +14,7 @@
 
 **Дом:** I05, `CT-I05-3.3` (`FeedbackNotificationContent`, `VpnModeService.buildExpandedFeedback`, `buildNotification`).
 
-**Статус (2026-12-13):** N2/N3/N4 **реализованы** (STEP-I05-3.3, RED `c980f41` → GREEN `75ce5ab` → мутации `86077af` убиты → revert `fde7e87`, гейты 90; ledger E337) — визуальная проверка в общем bulk-проходе. N1: **Q56 = B** (все три контура в одно), контракт в CT-I05-3.5, реализация = STEP-I05-3.4.
+**Статус (2026-12-13):** N1–N4 **реализованы** (N2–N4 = STEP-I05-3.3: RED `c980f41` → GREEN `75ce5ab` → мутации убиты → revert `fde7e87`, ledger E337; N1 = STEP-I05-3.4 по Q56-B: RED `769bb50` → GREEN `ce16c74` → мутации M1–M3 убиты (`274aa5a`/`e650bb1`) → restore `4e9520a`, гейты 96; ledger E338). Визуальная проверка всех N — в общем bulk-проходе (включая start/stop-матрицу трёх контуров).
 
 ## B. Баг (блокер DoD (ii))
 
