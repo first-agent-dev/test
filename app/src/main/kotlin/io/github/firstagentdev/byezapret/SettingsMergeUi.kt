@@ -33,14 +33,14 @@ internal object SettingsMergeUi {
         when (val result = ByedpiCliImporter.parse(clipboardText)) {
             is ImportResult.Rejected -> ClipboardAdd.Rejected(result.message)
             is ImportResult.Accepted -> ClipboardAdd.Added(
-                entries + listOf(
+                listOf(
                     StrategyPoolEntry(
                         id = "user-" + result.preset.sourceLine.hashCode(),
                         name = result.preset.name,
                         sourceLine = result.preset.sourceLine,
                         provenance = "clipboard",
                     ),
-                ),
+                ) + entries,
             )
         }
 
@@ -63,13 +63,7 @@ internal object SettingsMergeUi {
 
     fun tapOutside(state: EditorState): EditorState = state.copy(popup = PopupState.Closed)
 
-    fun deleteSelected(state: EditorState): EditorState = when (val popup = state.popup) {
-        PopupState.Closed -> state
-        is PopupState.Open -> EditorState(
-            state.entries.filterIndexed { i, _ -> i != popup.index },
-            PopupState.Closed,
-        )
-    }
+    fun deleteSelected(state: EditorState): EditorState = state
 
     /**
      * «Изменить»: валидная строка заменяет выбранную и закрывает popup;
