@@ -87,7 +87,22 @@ internal object SettingsMergeUi {
         )
     }
 
-    /** UX-P1 (2б): автосейв-решение — изменение + валидность → persist, иначе пропуск. */
-    fun shouldAutosave(draft: DomainSetSelection, stored: DomainSetSelection, hasErrors: Boolean): Boolean =
-        draft != stored && !hasErrors
+    /**
+     * UX-P1 (2б): решение автосейва (ревью F1 — сравнение со СВЕЖИМ store + отмена устаревшего apply).
+     * Persist — изменение и нет ошибок валидации; CancelPending — откат к текущему store, пока
+     * apply в полёте (иначе устаревший колбэк перепишет store и UI разойдётся); Skip — прочее.
+     */
+    enum class AutosaveAction { Persist, CancelPending, Skip }
+
+    fun autosaveAction(
+        draft: DomainSetSelection,
+        stored: DomainSetSelection,
+        hasErrors: Boolean,
+        validationInFlight: Boolean,
+    ): AutosaveAction = when {
+        hasErrors -> AutosaveAction.Skip
+        draft != stored -> AutosaveAction.Persist
+        validationInFlight -> AutosaveAction.CancelPending
+        else -> AutosaveAction.Skip
+    }
 }

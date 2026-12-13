@@ -651,14 +651,21 @@ class MainActivity : Activity() {
         updateDomainSetPreview()
     }
 
-    /** UX-P1 (2б): автосейв-решение (чистая функция) → apply-флоу с generation-guard в saveDomainSet. */
+    /** UX-P1 (2б): автосейв-решение (чистая функция) против СВЕЖЕГО store; откат при apply в полёте (F1). */
     private fun maybeAutosaveDomainSet() {
         if (domainSetSuppressAutosave) return
-        val stored = domainSetPrevious ?: return
         val draft = collectDomainSetDraft()
         val errors = domainSetStore.validate(draft)
-        if (SettingsMergeUi.shouldAutosave(draft, stored, errors.isNotEmpty())) {
-            saveDomainSet()
+        val stored = storedDomainSelection()
+        when (SettingsMergeUi.autosaveAction(draft, stored, errors.isNotEmpty(), presetValidationPending)) {
+            SettingsMergeUi.AutosaveAction.Persist -> saveDomainSet()
+            SettingsMergeUi.AutosaveAction.CancelPending -> {
+                // F1: revert во время apply — отменяем устаревший колбэк, иначе store
+                // перепишется на старое значение, а UI уже показывает откат.
+                presetValidationGeneration++
+                presetValidationPending = false
+            }
+            SettingsMergeUi.AutosaveAction.Skip -> Unit
         }
     }
 
@@ -716,6 +723,8 @@ class MainActivity : Activity() {
         strategyEditorState = SettingsMergeUi.tapOutside(
             SettingsMergeUi.EditorState(userListStore.load()),
         )
+        // F4: render задаёт чистое состояние экрана — без устаревших ошибок прошлого входа.
+        findViewById<TextView>(R.id.strategy_editor_status).text = ""
         val container = findViewById<LinearLayout>(R.id.strategy_editor_list)
         container.removeAllViews()
         StrategyPoolUi.rowsFrom(strategyEditorState.entries).forEachIndexed { index, row ->
@@ -901,6 +910,8 @@ class MainActivity : Activity() {
                             status.text = "Не удалось сохранить список доменов"
                             return@post
                         }
+                        // F1: база для computeDiff/автосейва = реально сохранённое состояние.
+                        domainSetPrevious = draft
                         val hostlist = configuration.hostlist
                         activeArguments = arguments
                         activePreset = preset
