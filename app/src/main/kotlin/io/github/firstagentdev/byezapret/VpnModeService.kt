@@ -624,8 +624,15 @@ class VpnModeService : VpnService() {
         DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs())).toggle(record)
     }
 
-    private fun feedbackRowSpecs(runId: Long): List<FeedbackRowSpec> {
-        val votes = DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs())).votesFor(runId)
+    private fun feedbackRowSpecs(): List<FeedbackRowSpec> {
+        val line = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
+            is SessionLoadResult.Valid -> read.state.strategyLine
+            else -> null
+        }
+        val votes = line?.let { activeLine ->
+            DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs()))
+                .votesForStrategy(strategyHashOf(activeLine))
+        } ?: emptyMap()
         val selection = activeDomainSelection()
         val rows = selection.groups.filter { group -> group.enabled }
             .map { group -> FeedbackRowSpec(group.id, group.name, votes[group.id]) }
@@ -706,7 +713,7 @@ class VpnModeService : VpnService() {
     private fun buildExpandedFeedback(state: DpiUiState, runId: Long): RemoteViews {
         val model = FeedbackNotificationContent.build(
             state.activeStrategyLabel.ifBlank { getString(R.string.feedback_no_active) },
-            feedbackRowSpecs(runId),
+            feedbackRowSpecs(),
         )
         val views = RemoteViews(packageName, R.layout.notification_feedback)
         views.setTextViewText(R.id.feedback_title, model.activeStrategy)

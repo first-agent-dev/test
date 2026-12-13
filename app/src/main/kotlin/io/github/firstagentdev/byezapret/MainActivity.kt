@@ -502,7 +502,7 @@ class MainActivity : Activity() {
         if (selection.customDomains.isNotEmpty()) {
             rows += "custom" to getString(R.string.feedback_custom_group)
         }
-        val votes = feedbackStore().votesFor(runId)
+        val votes = feedbackStore().votesForStrategy(strategyHashOf(line))
         rows.forEach { (groupId, groupName) ->
             container.addView(feedbackRowView(groupId, groupName, votes[groupId], runId))
         }

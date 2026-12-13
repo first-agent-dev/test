@@ -8,9 +8,11 @@ import org.json.JSONObject
 internal enum class FeedbackVote { CONFIRMED, REJECTED }
 
 /**
- * One 👍/👎 binding. `sessionRunId` := the engine runId; `strategyId` +
+ * One 👍/👎 binding. Display/toggle key = `(strategyHash, group)`
+ * (CT-I05-3.3 amendment 2026-12-13, BUG-F1); `sessionRunId` := the engine
+ * runId of the vote's run — provenance for telemetry only; `strategyId` +
  * `strategyHash` pin the strategy identity; `networkType` +
- * `activeDomainSetHash` + `engineRevision` pin the profile context.
+ * `activeDomainSetHash` + `engineRevision` pin the profile context of the vote.
  */
 internal data class FeedbackRecord(
     val sessionRunId: Long,
@@ -32,10 +34,12 @@ internal interface FeedbackPersistence {
 }
 
 /**
- * CT-I05-3.3: one vote per `(sessionRunId, group)`; toggling the same vote
- * removes the row (back to UNTESTED), switching replaces in place. Absence of
- * a row IS the UNTESTED state — it is never stored explicitly. Corrupt
- * persistence degrades to an empty store.
+ * CT-I05-3.3 (amendment 2026-12-13): one vote per `(strategyHash, group)` —
+ * visible across ladder runs, restarts and context changes (BUG-F1); toggling
+ * the same vote removes the row (back to UNTESTED), switching replaces in
+ * place and refreshes the record's provenance. Absence of a row IS the
+ * UNTESTED state — it is never stored explicitly. Corrupt persistence
+ * degrades to an empty store.
  */
 internal class DpiFeedbackStore(
     private val persistence: FeedbackPersistence,
@@ -44,7 +48,7 @@ internal class DpiFeedbackStore(
     fun toggle(record: FeedbackRecord): Boolean {
         val records = load()
         val index = records.indexOfFirst { existing ->
-            existing.sessionRunId == record.sessionRunId && existing.group == record.group
+            existing.strategyHash == record.strategyHash && existing.group == record.group
         }
         when {
             index < 0 -> records.add(record)
@@ -54,11 +58,11 @@ internal class DpiFeedbackStore(
         return persistence.write(encode(records))
     }
 
-    fun votesFor(sessionRunId: Long): Map<String, FeedbackVote> =
-        recordsFor(sessionRunId).associate { record -> record.group to record.vote }
+    fun votesForStrategy(strategyHash: String): Map<String, FeedbackVote> =
+        recordsForStrategy(strategyHash).associate { record -> record.group to record.vote }
 
-    fun recordsFor(sessionRunId: Long): List<FeedbackRecord> =
-        load().filter { record -> record.sessionRunId == sessionRunId }
+    fun recordsForStrategy(strategyHash: String): List<FeedbackRecord> =
+        load().filter { record -> record.strategyHash == strategyHash }
 
     private fun load(): MutableList<FeedbackRecord> {
         val raw = persistence.read()
