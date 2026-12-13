@@ -65,7 +65,7 @@ Build the V1 anti-DPI foundation on top of the working ByeDPI → HEV → VPN co
 | `CT-I05-3.2` | `INV5` | `TEST-I05-3.2` | JVM TDD | `DpiStrategyLadderTest` |
 | `CT-I05-3.3` | `INV5` | `TEST-I05-3.3` | JVM TDD | `DpiFeedbackStoreTest` |
 | `CT-I05-3.4` | `INV4` | `TEST-I05-3.4` | JVM TDD | `ByedpiCliImporterTest` |
-| `CT-I05-3.5` | `INV5` | `TEST-I05-3.5` | JVM TDD | `DpiFeedbackStoreTest` |
+| `CT-I05-3.5` | `INV5` | `TEST-I05-3.5` | JVM TDD | `DpiFeedbackStoreTest` + `ContourShadePolicyTest` |
 | `CT-I05-4.1` | `INV3` | `TEST-I05-4.1` | JVM TDD | `DpiTelemetryJournalTest` |
 | `CT-I05-5.1` | `INV4` | `TEST-I05-5.1` | JVM TDD | `ByedpiCliImporterTest` |
 | `CT-I05-5.2` | `INV4` | `TEST-I05-5.2` | JVM TDD | `SessionStateStoreTest` |
