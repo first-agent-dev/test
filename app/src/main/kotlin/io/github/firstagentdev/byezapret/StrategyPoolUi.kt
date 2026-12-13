@@ -4,7 +4,7 @@ package io.github.firstagentdev.byezapret
  * STEP-I05-5.3 (UX-L1/UX-L2): чистая логика панели стратегий, без Android-зависимостей.
  * MainActivity только читает эти функции — view-код без собственной логики.
  */
-object StrategyPoolUi {
+internal object StrategyPoolUi {
 
     /** UX-L1: строка списка = 1-based номер + anchor "#N <sourceLine>" (одна строка, truncate в view). */
     data class Row(val number: Int, val entry: StrategyPoolEntry) {
