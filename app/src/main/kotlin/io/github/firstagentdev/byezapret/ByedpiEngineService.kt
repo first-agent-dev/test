@@ -1,5 +1,6 @@
 package io.github.firstagentdev.byezapret
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -367,6 +368,9 @@ class ByedpiEngineService : Service() {
         sendBroadcast(intent)
     }
 
+    // Pre-33 has no export-flag semantics; the sync intent is package-targeted (setPackage)
+    // and on 33+ we pass RECEIVER_NOT_EXPORTED — lint cannot see through the version branch.
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private fun registerShadeReceiver() {
         if (shadeReceiver != null) return
         val receiver = object : BroadcastReceiver() {
