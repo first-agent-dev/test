@@ -81,7 +81,8 @@ internal class RunJournal(
      */
     fun lastReadyCatalogLine(profileKey: PoolProfileKey, catalog: List<StrategyPoolEntry>): String? =
         entries().asReversed().firstOrNull { entry ->
-            entry.profileKey == profileKey &&
+            entry.result == RunResult.READY &&
+                entry.profileKey == profileKey &&
                 catalog.any { candidate -> candidate.sourceLine == entry.line }
         }?.line
 
