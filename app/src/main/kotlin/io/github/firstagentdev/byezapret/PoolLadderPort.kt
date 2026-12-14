@@ -24,9 +24,9 @@ internal class PoolLadderPort(
 ) : LadderPort {
 
     private fun profileKey() = PoolProfileKey(
-        networkType = networkProvider(),
-        activeDomainSetHash = scopeProvider().activeDomainSetHash,
-        engineRevision = engineRevision,
+        networkType = NetworkType.OTHER,
+        activeDomainSetHash = "",
+        engineRevision = "",
     )
 
     /** Phase C derivation: (next index, next line) from the journal; (0, null) = fresh. */
