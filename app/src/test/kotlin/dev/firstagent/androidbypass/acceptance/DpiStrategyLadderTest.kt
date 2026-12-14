@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.ByedpiCliImporter
 import io.github.firstagentdev.byezapret.ByedpiHostlist
 import io.github.firstagentdev.byezapret.DpiStrategyLadder
@@ -38,12 +39,12 @@ class DpiStrategyLadderTest {
 
     @Test
     fun poolIndexMatchesExactLineAndNullForCustom() {
-        assertEquals(0, DpiStrategyLadder.poolIndexFor(DpiStrategyLadder.lineAt(0)))
+        assertEquals(0, DpiStrategyLadder.poolIndexFor(DpiStrategyLadder.lineAt(0, StrategyPool.entries), StrategyPool.entries))
         val last = DpiStrategyLadder.poolSize - 1
-        assertEquals(last, DpiStrategyLadder.poolIndexFor(DpiStrategyLadder.lineAt(last)))
+        assertEquals(last, DpiStrategyLadder.poolIndexFor(DpiStrategyLadder.lineAt(last, StrategyPool.entries), StrategyPool.entries))
         // A user-imported line outside the pool and blank input are not pool members.
-        assertNull(DpiStrategyLadder.poolIndexFor("-f-1 -Qr -r1+s -d8+s -imported"))
-        assertNull(DpiStrategyLadder.poolIndexFor(""))
+        assertNull(DpiStrategyLadder.poolIndexFor("-f-1 -Qr -r1+s -d8+s -imported", StrategyPool.entries))
+        assertNull(DpiStrategyLadder.poolIndexFor("", StrategyPool.entries))
     }
 
     @Test
@@ -59,8 +60,8 @@ class DpiStrategyLadderTest {
     @Test
     fun cursorAdvanceWrapsWithinPool() {
         val n = DpiStrategyLadder.poolSize
-        assertEquals(1, DpiStrategyLadder.cursorAfter(0))
-        assertEquals(0, DpiStrategyLadder.cursorAfter(n - 1))
+        assertEquals(1, DpiStrategyLadder.cursorAfter(0, StrategyPool.entries))
+        assertEquals(0, DpiStrategyLadder.cursorAfter(n - 1, StrategyPool.entries))
     }
 
     @Test

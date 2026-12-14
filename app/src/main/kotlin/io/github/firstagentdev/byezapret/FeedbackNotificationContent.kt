@@ -40,11 +40,12 @@ internal object FeedbackNotificationContent {
     const val MAX_ROWS = 6
 
     /**
-     * CT-I05-3.5 N2: one-line shade anchor — `#<poolIndex+1> <flags>` for pool
-     * presets, bare flags for imported/custom lines. Never the full summary.
+     * CT-I05-6.3 (D1): one-line shade anchor — `#<number> <flags>` when the line has a
+     * 1-based Catalog position, bare flags otherwise (line outside the catalog).
+     * Never the full summary.
      */
-    fun strategyAnchor(line: String, poolIndex: Int?): String =
-        poolIndex?.let { index -> "#${index + 1} $line" } ?: line
+    fun strategyAnchor(line: String, number: Int?): String =
+        number?.let { "#$it $line" } ?: line
 
     fun build(activeStrategy: String, rows: List<FeedbackRowSpec>): FeedbackNotificationModel {
         val visible = rows.take(MAX_ROWS)

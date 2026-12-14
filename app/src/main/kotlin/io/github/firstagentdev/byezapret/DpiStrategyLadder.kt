@@ -11,11 +11,11 @@ internal object DpiStrategyLadder {
     val poolSize: Int
         get() = StrategyPool.entries.size
 
-    fun lineAt(index: Int, entries: List<StrategyPoolEntry> = StrategyPool.entries): String =
+    fun lineAt(index: Int, entries: List<StrategyPoolEntry>): String =
         entries[index].sourceLine
 
     /** Exact line match against the pool; `null` for a user-imported custom line. */
-    fun poolIndexFor(line: String, entries: List<StrategyPoolEntry> = StrategyPool.entries): Int? =
+    fun poolIndexFor(line: String, entries: List<StrategyPoolEntry>): Int? =
         entries.indexOfFirst { entry -> entry.sourceLine == line }
             .takeIf { index -> index >= 0 }
 
@@ -44,7 +44,7 @@ internal object DpiStrategyLadder {
         }
 
     /** Cursor persisted after a successful step to [target] (wraps). */
-    fun cursorAfter(target: Int, entries: List<StrategyPoolEntry> = StrategyPool.entries): Int =
+    fun cursorAfter(target: Int, entries: List<StrategyPoolEntry>): Int =
         (target + 1) % entries.size
 
     /**

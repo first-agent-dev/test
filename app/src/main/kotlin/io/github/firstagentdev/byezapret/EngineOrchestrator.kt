@@ -22,13 +22,24 @@ enum class VpnUiPhase {
     FAILED,
 }
 
+/**
+ * SLICE-I05-6 (CT-I05-6.2): the one value every strategy view derives from — line, label
+ * and argv are written together by a single commit site; partial writes are a contract
+ * violation (tests pin the whole triple).
+ */
+data class ActiveStrategy(
+    val line: String? = null,
+    val label: String = "",
+    val arguments: List<String> = emptyList(),
+)
+
 data class DpiUiState(
     val proxyPhase: ProxyUiPhase = ProxyUiPhase.UNKNOWN,
     val proxyError: String? = null,
     val vpnPhase: VpnUiPhase = VpnUiPhase.UNKNOWN,
     val vpnError: String? = null,
-    val activeStrategyLabel: String = "",
-    val activeArguments: List<String> = emptyList(),
+    /** Atomic active-strategy triple (CT-I05-6.2): never split into independent fields. */
+    val activeStrategy: ActiveStrategy = ActiveStrategy(),
     val activeArgumentsValidated: Boolean = false,
     val validationError: String = "",
     /** State-derived expected-gap window (CT-I05-3.2): true while a switch holds the guard. */
@@ -204,12 +215,11 @@ class EngineOrchestrator(
         listeners.remove(listener)
     }
 
-    /** Replaces onPresetLoaded (dead DpiController path) — preset/label render state. */
-    fun setPreset(label: String, arguments: List<String>, validated: Boolean, warning: String = "") {
+    /** Replaces onPresetLoaded (dead DpiController path) — atomic triple replace (CT-I05-6.2). */
+    fun setPreset(strategy: ActiveStrategy, validated: Boolean, warning: String = "") {
         updateUi {
             it.copy(
-                activeStrategyLabel = label,
-                activeArguments = arguments,
+                activeStrategy = strategy,
                 activeArgumentsValidated = validated,
                 validationError = warning,
             )
@@ -297,7 +307,7 @@ class EngineOrchestrator(
         switchAttempts = 0
         switchPreviousArgs = pendingStartArgs
         switchPreviousState = sessionState.current()
-        switchPreviousLabel = uiState.activeStrategyLabel
+        switchPreviousLabel = uiState.activeStrategy.label
         updateUi { it.copy(proxyError = null, validationError = "", expectedGapOpen = false) }
         advanceSwitch()
         return true
@@ -339,7 +349,7 @@ class EngineOrchestrator(
             fail(error ?: "Ошибка валидации стратегии")
             return false
         }
-        updateUi { it.copy(activeArguments = pendingStartArgs, activeArgumentsValidated = true) }
+        updateUi { it.copy(activeStrategy = it.activeStrategy.copy(arguments = pendingStartArgs), activeArgumentsValidated = true) }
         beginExitWait(requestGeneration)
         return true
     }
@@ -658,8 +668,11 @@ class EngineOrchestrator(
         switchPromoted = true
         updateUi {
             it.copy(
-                activeStrategyLabel = target.label,
-                activeArguments = target.arguments,
+                activeStrategy = ActiveStrategy(
+                    line = target.state.strategyLine,
+                    label = target.label,
+                    arguments = target.arguments,
+                ),
                 activeArgumentsValidated = true,
                 expectedGapOpen = false,
                 proxyError = null,
@@ -686,7 +699,19 @@ class EngineOrchestrator(
         switchRollingBack = true
         val previousState = switchPreviousState
         if (previousState != null) sessionState.persist(previousState)
-        updateUi { it.copy(proxyError = reason, validationError = reason) }
+        // CT-I05-6.2 (bug C3): publish the previous triple NOW — the async exit-wait
+        // window must never keep displaying the target strategy.
+        updateUi {
+            it.copy(
+                activeStrategy = ActiveStrategy(
+                    line = previousState?.strategyLine,
+                    label = switchPreviousLabel,
+                    arguments = switchPreviousArgs,
+                ),
+                proxyError = reason,
+                validationError = reason,
+            )
+        }
         setOpState(EngineOpState.AWAITING_EXIT)
         val requestGeneration = generation
         val previousArgs = switchPreviousArgs
@@ -725,11 +750,15 @@ class EngineOrchestrator(
     private fun completeRollback() {
         val previousArgs = switchPreviousArgs
         val previousLabel = switchPreviousLabel
+        val previousLine = switchPreviousState?.strategyLine
         clearSwitchState()
         updateUi {
             it.copy(
-                activeStrategyLabel = previousLabel,
-                activeArguments = previousArgs,
+                activeStrategy = ActiveStrategy(
+                    line = previousLine,
+                    label = previousLabel,
+                    arguments = previousArgs,
+                ),
                 activeArgumentsValidated = true,
                 proxyError = it.proxyError ?: "Переключение не удалось; восстановлена прошлая стратегия",
             )

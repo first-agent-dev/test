@@ -54,19 +54,22 @@ class MainActivity : Activity() {
         Thread(runnable, "byedpi-start-validation").apply { isDaemon = true }
     }
     private var presetValidationPending = false
-    private var activeArguments = ByedpiEngineClient.neutralDefaultArguments()
-    private var activePreset: ByeDpiPreset? = null
     private lateinit var domainSetStore: DomainSetStore
     private var domainSetDraftGroups: List<DomainGroup> = emptyList()
     private var domainSetPrevious: DomainSetSelection? = null
-    private var renderedStrategyLine = ""
-    private var renderedHostlistText = ""
+    // CT-I05-6.1: edit-detection baselines for previewInvalidatingWatcher — NOT display
+    // snapshots; written only by the session-field seam (baseline BEFORE setText).
+    private var committedStrategyLine = ""
+    private var committedHostlistText = ""
+    // List rebuild gate: rows rebuild only when the catalog or the active row changes.
+    private var renderedCatalog: List<StrategyPoolEntry>? = null
+    private var renderedActiveNumber: Int? = null""
     private val previewInvalidatingWatcher = object : TextWatcher {
         override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
         override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
         override fun afterTextChanged(text: Editable?) {
-            val strategyStale = findViewById<EditText>(R.id.strategy_json_input).text.toString() != renderedStrategyLine
-            val hostlistStale = findViewById<EditText>(R.id.hostlist_input).text.toString() != renderedHostlistText
+            val strategyStale = findViewById<EditText>(R.id.strategy_json_input).text.toString() != committedStrategyLine
+            val hostlistStale = findViewById<EditText>(R.id.hostlist_input).text.toString() != committedHostlistText
             if (strategyStale || hostlistStale) {
                 findViewById<TextView>(R.id.strategy_preview_label).setText(R.string.strategy_preview_empty)
                 findViewById<TextView>(R.id.validation_error).text = ""
@@ -206,9 +209,8 @@ class MainActivity : Activity() {
     }
 
     private fun renderControllerState(state: DpiUiState) {
-        if (state.activeStrategyLabel.isNotBlank()) {
-            findViewById<TextView>(R.id.strategy_preview_label).text = state.activeStrategyLabel
-        }
+        // SLICE-I05-6 (CT-I05-6.1): every strategy-bearing view renders from one snapshot.
+        strategySnapshot()?.let { renderStrategyViews(it) }
         if (state.proxyPhase != lastRenderedProxyPhase) {
             val statusText = when (state.proxyPhase) {
                 ProxyUiPhase.STOPPED -> getString(R.string.proxy_stopped)
@@ -241,13 +243,6 @@ class MainActivity : Activity() {
         if (vpnText != 0 && vpnText != lastRenderedVpnPhase) {
             findViewById<TextView>(R.id.vpn_status).setText(vpnText)
             lastRenderedVpnPhase = vpnText
-        }
-        // STEP-I05-5.4: открытые панели перерисовываются из того же sticky state.
-        if (settingsScreen == SettingsMergeUi.Screen.Settings) {
-            renderStrategyPoolStatus()
-        }
-        if (findViewById<View>(R.id.feedback_panel).visibility == View.VISIBLE) {
-            renderFeedback()
         }
     }
 
@@ -470,19 +465,17 @@ class MainActivity : Activity() {
         navigateBack()
     }
 
-    private fun renderStrategyPool() {
+    private fun renderStrategyPool(s: StrategySnapshot) {
         val container = findViewById<LinearLayout>(R.id.settings_strategy_list)
         container.removeAllViews()
-        val entries = userListStore.load()
-        val active = StrategyPoolUi.activeRow(entries, activeStrategyLine())
-        StrategyPoolUi.rowsFrom(entries).forEach { row ->
+        s.rows.forEach { row ->
             val view = TextView(this)
             view.text = row.anchor
             view.maxLines = 1
             view.ellipsize = TextUtils.TruncateAt.END
             view.textSize = 14f
             view.setPadding(0, 12, 0, 12)
-            if (row.number - 1 == active) {
+            if (row.number == s.activeNumber) {
                 view.setTypeface(null, Typeface.BOLD)
             }
             // UX-R3: мгновенная обратная связь тапа — ripple-фон + короткая вспышка.
@@ -498,13 +491,12 @@ class MainActivity : Activity() {
             }
             container.addView(view)
         }
-        renderStrategyPoolStatus()
     }
 
-    private fun renderStrategyPoolStatus() {
+    private fun renderStrategyPoolStatus(s: StrategySnapshot) {
         val state = orchestrator?.uiState ?: return
         // UX-L1: статус якорит активную строку пула (#N sourceLine), а не engine-метку.
-        val anchor = StrategyPoolUi.statusAnchor(userListStore.load(), activeStrategyLine())
+        val anchor = StrategyPoolUi.statusAnchor(s.catalog, s.line)
         val status = state.validationError.ifBlank {
             if (anchor.isNotEmpty()) "Активна: $anchor" else ""
         }
@@ -538,22 +530,25 @@ class MainActivity : Activity() {
                     findViewById<TextView>(R.id.validation_error).setText(R.string.last_good_persist_failed)
                     return
                 }
-                activeArguments = materialized.argv
                 orchestrator?.setPreset(
-                    label = materialized.label,
-                    arguments = materialized.argv,
+                    ActiveStrategy(
+                        line = materialized.state.strategyLine,
+                        label = materialized.label,
+                        arguments = materialized.argv,
+                    ),
                     validated = true,
-                )
-                activePreset = materialized.preset
-                renderSessionState(
-                    strategyLine = materialized.state.strategyLine,
-                    hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
-                    label = materialized.label,
                 )
                 // Паритет со старым импорт-флоу: warnings/notice парсера — на видимую поверхность.
                 findViewById<TextView>(R.id.validation_error).text =
                     materialized.preset.warnings.joinToString("\n")
-                renderStrategyPoolStatus()
+                renderStrategyViews(
+                    committedSnapshot(
+                        line = materialized.state.strategyLine,
+                        hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
+                        label = materialized.label,
+                        arguments = materialized.argv,
+                    ),
+                )
             }
         }
     }
@@ -561,20 +556,17 @@ class MainActivity : Activity() {
     private fun showFeedback() {
         findViewById<View>(R.id.home_panel).visibility = View.GONE
         findViewById<View>(R.id.feedback_panel).visibility = View.VISIBLE
-        renderFeedback()
+        strategySnapshot()?.let { renderFeedback(it) }
     }
 
-    private fun renderFeedback() {
-        val state = orchestrator?.uiState
-        val runId = state?.activeRunId ?: 0L
-        val line = activeStrategyLine()
-        val label = state?.activeStrategyLabel?.takeIf { candidate -> candidate.isNotBlank() }
-            ?: line
+    private fun renderFeedback(s: StrategySnapshot) {
+        val label = s.label.takeIf { candidate -> candidate.isNotBlank() }
+            ?: s.line
             ?: getString(R.string.feedback_no_active)
         findViewById<TextView>(R.id.feedback_strategy_label).text = label
         val container = findViewById<LinearLayout>(R.id.feedback_rows_container)
         container.removeAllViews()
-        if (runId <= 0L || line == null) return
+        if (s.runId <= 0L || s.line == null) return
         val selection = activeDomainSelection()
         val rows = selection.groups.filter { group -> group.enabled }
             .map { group -> group.id to group.name }
@@ -582,13 +574,13 @@ class MainActivity : Activity() {
         if (selection.customDomains.isNotEmpty()) {
             rows += "custom" to getString(R.string.feedback_custom_group)
         }
-        val votes = feedbackStore().votesForStrategy(strategyHashOf(line))
+        val votes = feedbackStore().votesForStrategy(strategyHashOf(s.line))
         rows.forEach { (groupId, groupName) ->
-            container.addView(feedbackRowView(groupId, groupName, votes[groupId], runId))
+            container.addView(feedbackRowView(groupId, groupName, votes[groupId], s))
         }
     }
 
-    private fun feedbackRowView(group: String, label: String, vote: FeedbackVote?, runId: Long): View {
+    private fun feedbackRowView(group: String, label: String, vote: FeedbackVote?, s: StrategySnapshot): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val labelView = TextView(this).apply {
             text = label
@@ -598,12 +590,12 @@ class MainActivity : Activity() {
         val up = Button(this).apply {
             text = "👍"
             alpha = if (vote == FeedbackVote.CONFIRMED) 1f else 0.45f
-            setOnClickListener { toggleFeedback(group, FeedbackVote.CONFIRMED, runId) }
+            setOnClickListener { toggleFeedback(group, FeedbackVote.CONFIRMED, s) }
         }
         val down = Button(this).apply {
             text = "👎"
             alpha = if (vote == FeedbackVote.REJECTED) 1f else 0.45f
-            setOnClickListener { toggleFeedback(group, FeedbackVote.REJECTED, runId) }
+            setOnClickListener { toggleFeedback(group, FeedbackVote.REJECTED, s) }
         }
         row.addView(labelView)
         row.addView(up)
@@ -611,35 +603,30 @@ class MainActivity : Activity() {
         return row
     }
 
-    private fun toggleFeedback(group: String, vote: FeedbackVote, runId: Long) {
-        val line = activeStrategyLine() ?: return
+    private fun toggleFeedback(group: String, vote: FeedbackVote, s: StrategySnapshot) {
+        val line = s.line ?: return
         val record = feedbackRecordFor(
-            sessionRunId = runId,
+            sessionRunId = s.runId,
             timestamp = System.currentTimeMillis(),
             strategyLine = line,
+            entryId = s.entryId,
             group = group,
             vote = vote,
             networkType = currentNetworkType(this),
             activeDomainSetHash = StrategyScope.effectiveHash(
                 activeDomainSelection().activeDomainSetHash,
-                activeStrategyLine().orEmpty(),
+                line,
             ),
             engineRevision = ByedpiEngineClient.REVISION,
         )
         feedbackStore().toggle(record)
-        renderFeedback()
+        renderFeedback(s)
     }
 
     private fun feedbackStore() = DpiFeedbackStore(
         SharedPrefsFeedbackPersistence(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)),
     )
 
-    private fun activeStrategyLine(): String? = when (
-        val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()
-    ) {
-        is SessionLoadResult.Valid -> read.state.strategyLine
-        else -> null
-    }
 
     private fun activeDomainSelection(): DomainSetSelection = when (
         val read = domainSetStore.load()
@@ -687,7 +674,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderSettingsSections() {
-        renderStrategyPool()
+        strategySnapshot()?.let { renderStrategyViews(it) }
         renderDomainGroups()
     }
 
@@ -898,7 +885,14 @@ class MainActivity : Activity() {
             findViewById<TextView>(R.id.settings_domain_status).text = "Не сохранено: исправьте отметки и домены"
             return
         }
-        val preset = activePreset
+        // CT-I05-6.2 (bug C2): compose-preset re-derived from the CURRENT session — a
+        // cached ByeDpiPreset went stale after shade-promote and rewrote the line back.
+        val preset = presetForSession(
+            when (val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()) {
+                is SessionLoadResult.Valid -> read.state
+                else -> null
+            },
+        )
         if (preset == null) {
             findViewById<TextView>(R.id.settings_domain_status).text =
                 "Сначала импортируйте стратегию ByeDPI в настройках"
@@ -935,15 +929,27 @@ class MainActivity : Activity() {
                         // F1: база для computeDiff/автосейва = реально сохранённое состояние.
                         domainSetPrevious = draft
                         val hostlist = configuration.hostlist
-                        activeArguments = arguments
-                        activePreset = preset
                         val activeLabel = configuration.summary()
                         if (!persistSessionState(SessionState(preset.sourceLine, hostlist.domains))) {
                             status.text = "Не удалось сохранить конфигурацию ByeDPI"
                             return@post
                         }
-                        orchestrator?.setPreset(activeLabel, arguments, validated = true)
-                        renderSessionState(preset.sourceLine, hostlist.domains.joinToString("\n"), activeLabel)
+                        orchestrator?.setPreset(
+                            ActiveStrategy(
+                                line = preset.sourceLine,
+                                label = activeLabel,
+                                arguments = arguments,
+                            ),
+                            validated = true,
+                        )
+                        renderStrategyViews(
+                            committedSnapshot(
+                                line = preset.sourceLine,
+                                hostlistText = hostlist.domains.joinToString("\n"),
+                                label = activeLabel,
+                                arguments = arguments,
+                            ),
+                        )
                         updateDomainSetPreview()
                         status.text = if (hostlist.domains.isEmpty()) {
                             "Домены обновлены. Обрабатывается весь трафик"
@@ -989,51 +995,140 @@ class MainActivity : Activity() {
                     invalidateLoadedSession(legacy.reason)
                     return
                 }
-                PresetLoadResult.Empty -> {
-                    activePreset = null
-                    return
-                }
+                PresetLoadResult.Empty -> return
             }
         }
         when (val materialized = SessionStateStore.materialize(session, ByedpiEngineClient.neutralDefaultArguments())) {
             is SessionMaterializeResult.Invalid -> invalidateLoadedSession(materialized.reason)
             is SessionMaterializeResult.Materialized -> {
-                activeArguments = materialized.argv
                 orchestrator?.setPreset(
-                    label = materialized.label,
-                    arguments = materialized.argv,
+                    ActiveStrategy(
+                        line = materialized.state.strategyLine,
+                        label = materialized.label,
+                        arguments = materialized.argv,
+                    ),
                     validated = true,
                 )
-                activePreset = materialized.preset
-                renderSessionState(
-                    strategyLine = materialized.state.strategyLine,
-                    hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
-                    label = materialized.label,
+                renderStrategyViews(
+                    committedSnapshot(
+                        line = materialized.state.strategyLine,
+                        hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
+                        label = materialized.label,
+                        arguments = materialized.argv,
+                    ),
                 )
             }
         }
     }
 
-    /** Single render seam: a committed session state reaches the UI only through here. */
-    private fun renderSessionState(strategyLine: String, hostlistText: String, label: String) {
-        renderedStrategyLine = strategyLine
-        renderedHostlistText = hostlistText
-        findViewById<EditText>(R.id.strategy_json_input).setText(strategyLine)
-        findViewById<EditText>(R.id.hostlist_input).setText(hostlistText)
-        findViewById<TextView>(R.id.strategy_preview_label).text = label
+    /**
+     * SLICE-I05-6 (CT-I05-6.1): the ONE snapshot every strategy view renders from —
+     * run truth from the orchestrator DTO, hostlist from one atomic session read,
+     * catalog from the shared user list (same CONFIG_PREFS the ladder steps over).
+     */
+    private fun strategySnapshot(): StrategySnapshot? {
+        val state = orchestrator?.uiState ?: return null
+        val hostlistText = when (
+            val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()
+        ) {
+            is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
+            else -> ""
+        }
+        return StrategySnapshot.capture(
+            line = state.activeStrategy.line,
+            hostlistText = hostlistText,
+            label = state.activeStrategy.label,
+            arguments = state.activeStrategy.arguments,
+            runId = state.activeRunId,
+            catalog = userListStore.load(),
+        )
+    }
+
+    /** Commit-time snapshot: identity from the just-committed values, runId from SSOT. */
+    private fun committedSnapshot(
+        line: String?,
+        hostlistText: String,
+        label: String,
+        arguments: List<String>,
+    ): StrategySnapshot = StrategySnapshot.capture(
+        line = line,
+        hostlistText = hostlistText,
+        label = label,
+        arguments = arguments,
+        runId = orchestrator?.uiState?.activeRunId ?: 0L,
+        catalog = userListStore.load(),
+    )
+
+    /**
+     * The single render seam (CT-I05-6.1/6.2): session fields, list, status and the
+     * feedback panel all derive from [s]. Tick-render rules (anti-clobber): the read-only
+     * line field always syncs; the hostlist field and preview label only move while the
+     * user has no unsaved hostlist edit (input == committed baseline) or the commit came
+     * from that very input; baselines are written BEFORE setText so the watcher never
+     * flags programmatic writes.
+     */
+    private fun renderStrategyViews(s: StrategySnapshot) {
+        writeSessionFields(s)
+        if (settingsScreen == SettingsMergeUi.Screen.Settings) {
+            if (s.catalog != renderedCatalog || s.activeNumber != renderedActiveNumber) {
+                renderStrategyPool(s)
+                renderedCatalog = s.catalog
+                renderedActiveNumber = s.activeNumber
+            }
+            renderStrategyPoolStatus(s)
+        }
+        if (findViewById<View>(R.id.feedback_panel).visibility == View.VISIBLE) {
+            renderFeedback(s)
+        }
+    }
+
+    private fun writeSessionFields(s: StrategySnapshot) {
+        val lineField = findViewById<EditText>(R.id.strategy_json_input)
+        committedStrategyLine = s.line.orEmpty()
+        if (lineField.text.toString() != committedStrategyLine) {
+            lineField.setText(committedStrategyLine)
+        }
+        val hostlistInput = findViewById<EditText>(R.id.hostlist_input)
+        val fieldHostlist = hostlistInput.text.toString()
+        if (fieldHostlist == committedHostlistText) {
+            // No unsaved edit: the field follows the session; preview tracks the label.
+            committedHostlistText = s.hostlistText
+            if (fieldHostlist != s.hostlistText) {
+                hostlistInput.setText(s.hostlistText)
+            }
+            if (s.label.isNotBlank()) {
+                findViewById<TextView>(R.id.strategy_preview_label).text = s.label
+            }
+        } else if (fieldHostlist == s.hostlistText) {
+            // The commit came from this very input (tap persisted it) — adopt the baseline
+            // and show the label; an external commit during an edit leaves the edit alone.
+            committedHostlistText = s.hostlistText
+            if (s.label.isNotBlank()) {
+                findViewById<TextView>(R.id.strategy_preview_label).text = s.label
+            }
+        }
     }
 
     private fun invalidateLoadedSession(reason: String) {
-        activeArguments = ByedpiEngineClient.neutralDefaultArguments()
+        val neutral = ByedpiEngineClient.neutralDefaultArguments()
         orchestrator?.setPreset(
-            label = getString(R.string.active_strategy_default),
-            arguments = activeArguments,
+            ActiveStrategy(
+                line = null,
+                label = getString(R.string.active_strategy_default),
+                arguments = neutral,
+            ),
             validated = false,
             warning = reason,
         )
-        findViewById<TextView>(R.id.strategy_preview_label).setText(R.string.active_strategy_default)
         findViewById<TextView>(R.id.validation_error).text = reason
-        activePreset = null
+        renderStrategyViews(
+            committedSnapshot(
+                line = null,
+                hostlistText = "",
+                label = getString(R.string.active_strategy_default),
+                arguments = neutral,
+            ),
+        )
     }
 
     private fun persistSessionState(state: SessionState): Boolean {
@@ -1160,7 +1255,7 @@ class MainActivity : Activity() {
         if (presetValidationPending) return
         val engine = orchestrator ?: return
         engine.requestStart(
-            activeArguments.toList(),
+            engine.uiState.activeStrategy.arguments,
             preValidated = engine.uiState.activeArgumentsValidated,
         )
     }

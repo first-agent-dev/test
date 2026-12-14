@@ -1,5 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.presetForSession
+import io.github.firstagentdev.byezapret.SessionState
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.StrategySnapshot
 import org.junit.Assert.assertEquals
@@ -112,5 +114,14 @@ class StrategySnapshotTest {
         )
         assertNull(orphan.entryId)
         assertNull(orphan.activeNumber)
+    }
+
+    /** CT-I05-6.2 (bug C2): compose-preset derives from the CURRENT session, never a cache. */
+    @Test
+    fun composePresetComesFromCurrentSessionNotCache() {
+        val line = StrategyPool.entries.first().sourceLine
+        val preset = presetForSession(SessionState(line, emptyList()))
+        assertEquals(line, preset?.sourceLine)
+        assertNull(presetForSession(null))
     }
 }

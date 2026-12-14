@@ -68,12 +68,6 @@ internal class PoolLadderPort(
             cursor = nextIndex ?: current.cursor,
             cursorLine = nextIndex?.let { index -> entries.getOrNull(index)?.sourceLine }
                 ?: current.cursorLine,
-            lastGoodId = previousState?.let { previous ->
-                DpiStrategyLadder.poolIndexFor(previous.strategyLine, entries)
-                    ?.let { index -> entries[index].id }
-                    ?: STRATEGY_ID_CUSTOM
-            },
-            lastGoodLine = previousState?.strategyLine,
         )
         return stepping.write(profile, next)
     }

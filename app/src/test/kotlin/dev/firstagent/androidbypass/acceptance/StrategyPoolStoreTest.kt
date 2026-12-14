@@ -91,20 +91,16 @@ class StrategyPoolStoreTest {
         assertTrue(
             StrategyPoolStore(persistence).write(
                 profile,
-                PoolSteppingState(cursor = 5, lastGoodId = "pool-05", lastGoodLine = "-o1"),
+                PoolSteppingState(cursor = 5),
             ),
         )
         val reloaded = StrategyPoolStore(persistence).read(profile)
         assertEquals(5, reloaded.cursor)
-        assertEquals("pool-05", reloaded.lastGoodId)
-        assertEquals("-o1", reloaded.lastGoodLine)
 
         // A profile change (network flip) starts a fresh position deterministically.
         val flipped = PoolProfileKey(NetworkType.CELLULAR, "scope-hash-a", ByedpiCliImporter.ENGINE_REVISION)
         val fresh = StrategyPoolStore(persistence).read(flipped)
         assertEquals(0, fresh.cursor)
-        assertNull(fresh.lastGoodId)
-        assertNull(fresh.lastGoodLine)
 
         // The original profile's committed state stays untouched by the fresh read.
         assertEquals(5, StrategyPoolStore(persistence).read(profile).cursor)
@@ -114,7 +110,7 @@ class StrategyPoolStoreTest {
     fun steppingStateRoundTripsAtomicallyAndCorruptOrFailedWriteYieldsLastGood() {
         val persistence = FakePersistence()
         val store = StrategyPoolStore(persistence)
-        assertTrue(store.write(profile, PoolSteppingState(cursor = 3, lastGoodId = "pool-03", lastGoodLine = "-f-1")))
+        assertTrue(store.write(profile, PoolSteppingState(cursor = 3)))
 
         // A failed atomic write never clobbers the previously committed state.
         persistence.failWrites = true
@@ -126,7 +122,5 @@ class StrategyPoolStoreTest {
         persistence.payload = "{ not json"
         val fresh = store.read(profile)
         assertEquals(0, fresh.cursor)
-        assertNull(fresh.lastGoodId)
-        assertNull(fresh.lastGoodLine)
     }
 }

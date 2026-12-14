@@ -97,7 +97,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "corruptPersistenceYieldsEmptyStore"),
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "notificationContentCapsRowsAtSixWithOverflowMessage"),
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "votesRemainVisibleWhenStrategyRepeatsUnderNewRunId"),
-    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "strategyAnchorPrefixesPoolIndexAndLeavesCustomBare"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "strategyAnchorShowsCatalogNumberAndLeavesCustomBare"),
     ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "feedbackRowsExposeSelectedSidesForVoteState"),
     ("dev.firstagent.androidbypass.acceptance.ContourShadePolicyTest", "engineRendersOwnLineOnlyWithoutMainRenderer"),
     ("dev.firstagent.androidbypass.acceptance.ContourShadePolicyTest", "engineIdlesWhileMainRendererOwnsNotification"),
@@ -141,6 +141,9 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "rowsRenderFromCatalogNotSeed"),
     ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "entryIdResolvesFromCatalogForVoteProvenance"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "beginRollbackPublishesPreviousStrategyImmediatelyNotAtCompletion"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "strategyIdComesFromProvidedCatalogEntryNotPinnedPool"),
+    ("dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest", "strategyIdFallsBackToCustomWithoutCatalogEntry"),
+    ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "composePresetComesFromCurrentSessionNotCache"),
 }
 
 

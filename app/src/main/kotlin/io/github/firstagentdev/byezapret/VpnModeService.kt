@@ -615,12 +615,13 @@ class VpnModeService : VpnService() {
     }
 
     private fun recordShadeVote(vote: ShadeActionRouter.Decision.Vote) {
-        val runId = AppContainer.orchestrator?.uiState?.activeRunId ?: return
-        val line = sessionStrategyLine() ?: return
+        val snapshot = strategySnapshot() ?: return
+        val line = snapshot.line ?: return
         val record = feedbackRecordFor(
-            sessionRunId = runId,
+            sessionRunId = snapshot.runId,
             timestamp = System.currentTimeMillis(),
             strategyLine = line,
+            entryId = snapshot.entryId,
             group = vote.group,
             vote = vote.vote,
             networkType = currentNetworkType(this),
@@ -630,9 +631,25 @@ class VpnModeService : VpnService() {
         DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs())).toggle(record)
     }
 
-    private fun sessionStrategyLine(): String? = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
-        is SessionLoadResult.Valid -> read.state.strategyLine
-        else -> null
+    private val userListStore by lazy {
+        UserStrategyListStore(SharedPrefsUserStrategyListPersistence(feedbackPrefs()))
+    }
+
+    /** SLICE-I05-6 (CT-I05-6.1): the shade renders from the same snapshot seam as the Activity. */
+    private fun strategySnapshot(): StrategySnapshot? {
+        val state = AppContainer.orchestrator?.uiState ?: return null
+        val hostlistText = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
+            is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
+            else -> ""
+        }
+        return StrategySnapshot.capture(
+            line = state.activeStrategy.line,
+            hostlistText = hostlistText,
+            label = state.activeStrategy.label,
+            arguments = state.activeStrategy.arguments,
+            runId = state.activeRunId,
+            catalog = userListStore.load(),
+        )
     }
 
     private fun feedbackRowSpecs(line: String?): List<FeedbackRowSpec> {
@@ -721,12 +738,12 @@ class VpnModeService : VpnService() {
 
     /** Feedback block for the shade (null until a strategy run renders). */
     private fun currentFeedbackSection(): FeedbackSection? {
-        val state = AppContainer.orchestrator?.uiState ?: return null
-        if (state.activeRunId <= 0L) return null
-        val line = sessionStrategyLine()
+        val snapshot = strategySnapshot() ?: return null
+        if (snapshot.runId <= 0L) return null
+        val line = snapshot.line
         val anchor = line?.let { activeLine ->
-            FeedbackNotificationContent.strategyAnchor(activeLine, DpiStrategyLadder.poolIndexFor(activeLine))
-        } ?: state.activeStrategyLabel.ifBlank { getString(R.string.feedback_no_active) }
+            FeedbackNotificationContent.strategyAnchor(activeLine, snapshot.activeNumber)
+        } ?: snapshot.label.ifBlank { getString(R.string.feedback_no_active) }
         val model = FeedbackNotificationContent.build(anchor, feedbackRowSpecs(line))
         return FeedbackSection(
             anchor = model.activeStrategy,

@@ -186,8 +186,6 @@ class PoolLadderPortTest {
         val stored = StrategyPoolStore(persistence).read(profile)
         // Promoted to entries[1] → cursor advances to 2; previous active becomes last-good.
         assertEquals(2, stored.cursor)
-        assertEquals("pool-01", stored.lastGoodId)
-        assertEquals(baseEntries[0].sourceLine, stored.lastGoodLine)
     }
 
     @Test

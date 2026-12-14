@@ -1,5 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.STRATEGY_ID_CUSTOM
+import io.github.firstagentdev.byezapret.feedbackRecordFor
 import io.github.firstagentdev.byezapret.ByedpiCliImporter
 import io.github.firstagentdev.byezapret.DpiFeedbackStore
 import io.github.firstagentdev.byezapret.FeedbackNotificationContent
@@ -140,14 +142,48 @@ class DpiFeedbackStoreTest {
         assertEquals(FeedbackVote.REJECTED, replaced.vote)
     }
 
-    /** CT-I05-3.5 N2: `#<index+1>` for pool lines, bare flags for custom lines. */
+    /** CT-I05-6.3 (D1): `#<catalog number>` (1-based), bare flags outside the catalog. */
     @Test
-    fun strategyAnchorPrefixesPoolIndexAndLeavesCustomBare() {
-        assertEquals("#1 -d1 -s1+s", FeedbackNotificationContent.strategyAnchor("-d1 -s1+s", 0))
-        assertEquals("#10 -f-1", FeedbackNotificationContent.strategyAnchor("-f-1", 9))
+    fun strategyAnchorShowsCatalogNumberAndLeavesCustomBare() {
+        assertEquals("#1 -d1 -s1+s", FeedbackNotificationContent.strategyAnchor("-d1 -s1+s", 1))
+        assertEquals("#10 -f-1", FeedbackNotificationContent.strategyAnchor("-f-1", 10))
         assertEquals("-d1 -s1+s", FeedbackNotificationContent.strategyAnchor("-d1 -s1+s", null))
         // Never the full summary: the anchor IS the flags line.
-        assertEquals("#3 -s1+s", FeedbackNotificationContent.strategyAnchor("-s1+s", 2))
+        assertEquals("#3 -s1+s", FeedbackNotificationContent.strategyAnchor("-s1+s", 3))
+    }
+
+    /** CT-I05-6.3: vote provenance id comes from the catalog entry — never the pinned pool. */
+    @Test
+    fun strategyIdComesFromProvidedCatalogEntryNotPinnedPool() {
+        val record = feedbackRecordFor(
+            sessionRunId = 1L,
+            timestamp = 2L,
+            strategyLine = "fake-line-not-in-seed",
+            entryId = "user-42",
+            group = "youtube",
+            vote = FeedbackVote.CONFIRMED,
+            networkType = NetworkType.values().first(),
+            activeDomainSetHash = "scope",
+            engineRevision = "r",
+        )
+        assertEquals("user-42", record.strategyId)
+    }
+
+    /** CT-I05-6.3: line outside the catalog → custom fallback. */
+    @Test
+    fun strategyIdFallsBackToCustomWithoutCatalogEntry() {
+        val record = feedbackRecordFor(
+            sessionRunId = 1L,
+            timestamp = 2L,
+            strategyLine = "legacy-line",
+            entryId = null,
+            group = "youtube",
+            vote = FeedbackVote.REJECTED,
+            networkType = NetworkType.values().first(),
+            activeDomainSetHash = "scope",
+            engineRevision = "r",
+        )
+        assertEquals(STRATEGY_ID_CUSTOM, record.strategyId)
     }
 
     /** CT-I05-3.5 N4: rows expose which side is selected for the vote state. */

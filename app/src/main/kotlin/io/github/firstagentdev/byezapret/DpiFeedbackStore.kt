@@ -128,13 +128,14 @@ internal const val KEY_FEEDBACK_RECORDS_JSON = "feedback_records_json"
 
 /**
  * Pure record builder shared by the in-app feedback_panel and the shade vote
- * path (STEP-I05-3.2): `strategyId` = pool id for audited pool lines, else
- * [STRATEGY_ID_CUSTOM]; `strategyHash` pins the exact persisted line.
+ * path (STEP-I05-3.2, CT-I05-6.3): `strategyId` = the catalog entry id passed in by
+ * the snapshot seam, else [STRATEGY_ID_CUSTOM]; `strategyHash` pins the exact line.
  */
 internal fun feedbackRecordFor(
     sessionRunId: Long,
     timestamp: Long,
     strategyLine: String,
+    entryId: String?,
     group: String,
     vote: FeedbackVote,
     networkType: NetworkType,
@@ -145,9 +146,7 @@ internal fun feedbackRecordFor(
     timestamp = timestamp,
     group = group,
     vote = vote,
-    strategyId = DpiStrategyLadder.poolIndexFor(strategyLine)
-        ?.let { index -> StrategyPool.entries[index].id }
-        ?: STRATEGY_ID_CUSTOM,
+    strategyId = entryId ?: STRATEGY_ID_CUSTOM,
     strategyHash = strategyHashOf(strategyLine),
     networkType = networkType,
     activeDomainSetHash = activeDomainSetHash,

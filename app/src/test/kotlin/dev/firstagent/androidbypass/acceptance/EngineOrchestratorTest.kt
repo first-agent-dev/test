@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.ActiveStrategy
 import io.github.firstagentdev.byezapret.ByedpiEngineService
 import io.github.firstagentdev.byezapret.CascadeMarkersPort
 import io.github.firstagentdev.byezapret.DpiUiState
@@ -399,7 +400,7 @@ class EngineOrchestratorTest {
         val firstStates = mutableListOf<DpiUiState>()
         val firstListener: (DpiUiState) -> Unit = { firstStates += it }
         f.orchestrator.attachListener(firstListener)
-        f.orchestrator.setPreset("Сохранённая пресет-строка", listOf("-s 2"), validated = true)
+        f.orchestrator.setPreset(ActiveStrategy(label = "Сохранённая пресет-строка", arguments = listOf("-s 2")), validated = true)
         f.orchestrator.detachListener(firstListener)
 
         // State moves while the view is detached (Activity recreation).
@@ -413,7 +414,7 @@ class EngineOrchestratorTest {
         val last = recreated.last()
         assertEquals(ProxyUiPhase.RUNNING, last.proxyPhase)
         assertEquals(VpnUiPhase.RUNNING, last.vpnPhase)
-        assertEquals("Сохранённая пресет-строка", last.activeStrategyLabel)
+        assertEquals("Сохранённая пресет-строка", last.activeStrategy.label)
     }
 
     @Test
@@ -422,11 +423,12 @@ class EngineOrchestratorTest {
         val states = mutableListOf<DpiUiState>()
         f.orchestrator.attachListener { states += it }
         f.orchestrator.onVpnPhase(VpnUiPhase.RUNNING)
-        f.orchestrator.setPreset("pool-03", listOf("--fake-sni", "google.com"), validated = true, warning = "w")
+        f.orchestrator.setPreset(ActiveStrategy(line = "pool-03", label = "pool-03", arguments = listOf("--fake-sni", "google.com")), validated = true, warning = "w")
         val last = states.last()
         assertEquals(VpnUiPhase.RUNNING, last.vpnPhase)
-        assertEquals("pool-03", last.activeStrategyLabel)
-        assertEquals(listOf("--fake-sni", "google.com"), last.activeArguments)
+        assertEquals("pool-03", last.activeStrategy.line)
+        assertEquals("pool-03", last.activeStrategy.label)
+        assertEquals(listOf("--fake-sni", "google.com"), last.activeStrategy.arguments)
         assertTrue(last.activeArgumentsValidated)
         assertEquals("w", last.validationError)
     }
@@ -512,7 +514,7 @@ class EngineOrchestratorTest {
         val previousArgs = listOf("--port", "1080")
         val previous = SessionState("old-line", listOf("old.com"))
         f.sessionFake.current = previous
-        f.orchestrator.setPreset("prev-label", previousArgs, validated = true)
+        f.orchestrator.setPreset(ActiveStrategy(label = "prev-label", arguments = previousArgs), validated = true)
         f.reachReady(arguments = previousArgs)
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
@@ -521,11 +523,13 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         // Promote made the target live — the UI shows it right now.
-        assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategyLabel)
+        assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategy.label)
+        assertEquals("new-line", f.orchestrator.uiState.activeStrategy.line)
         // FAILED after READY -> beginRollback: the previous triple must be visible at once.
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
-        assertEquals("prev-label", f.orchestrator.uiState.activeStrategyLabel)
-        assertEquals(previousArgs, f.orchestrator.uiState.activeArguments)
+        assertEquals("prev-label", f.orchestrator.uiState.activeStrategy.label)
+        assertEquals("old-line", f.orchestrator.uiState.activeStrategy.line)
+        assertEquals(previousArgs, f.orchestrator.uiState.activeStrategy.arguments)
         assertEquals(previous, f.sessionFake.persisted.last())
     }
 
@@ -557,8 +561,9 @@ class EngineOrchestratorTest {
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
         assertEquals(target.state, f.sessionFake.persisted.last())
         assertEquals(previous to target, f.ladderFake.promotion)
-        assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategyLabel)
-        assertEquals(target.arguments, f.orchestrator.uiState.activeArguments)
+        assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategy.label)
+        assertEquals(target.arguments, f.orchestrator.uiState.activeStrategy.arguments)
+        assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
         assertEquals(target.arguments, f.validationFake!!.calls.last())
     }
 
@@ -627,7 +632,7 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 3L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
-        assertEquals(previousArgs, f.orchestrator.uiState.activeArguments)
+        assertEquals(previousArgs, f.orchestrator.uiState.activeStrategy.arguments)
         // Switch state fully cleared: the gate admits the next step again.
         f.ladderFake.targets += switchTarget(line = "third-line")
         assertTrue(f.orchestrator.requestNext())
