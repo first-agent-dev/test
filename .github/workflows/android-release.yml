@@ -220,11 +220,28 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           {
+            echo "# Android HTML report failure excerpts (reports/ survive the XML wipe in the mutation suite finally)"
+            python3 - <<'PYEOF'
+          import re
+          from pathlib import Path
+          root = Path("app/build/reports/androidTests")
+          if not root.is_dir():
+              print("no app/build/reports/androidTests directory")
+          for page in sorted(root.rglob("*.html")):
+              text = page.read_text(encoding="utf-8", errors="replace")
+              for block in re.findall(r"<pre>(.*?)</pre>", text, re.S):
+                  if any(key in block for key in ("AssertionError", "AssertionFailedError", "junit.framework", "preflight", "Probe", "must ")):
+                      clean = re.sub(r"<[^>]+>", "", block)
+                      print(f"## {page.relative_to(root)}")
+                      print(clean[:2000])
+          PYEOF
+            echo "# Probe logcat lines"
+            grep -h "VpnAcceptanceProbe" artifacts/vpn-acceptance-mutations/*/live-device-failure-diagnostics.txt 2>/dev/null | tail -c 5000 || echo "no probe logcat lines captured"
             echo "# Gradle tails (mutation phases)"
             for f in artifacts/vpn-acceptance-mutations/*/gradle.log; do
               [ -f "$f" ] || continue
               echo "## $f"
-              tail -c 24000 "$f"
+              tail -c 12000 "$f"
             done
             echo "# Host fixture log"
             if [ -f artifacts/vpn-acceptance-mutations/vpn-http-fixture.log ]; then
@@ -237,13 +254,6 @@ jobs:
               [ -f "$f" ] || continue
               echo "## $f"
               tail -c 6000 "$f"
-            done
-            echo "# Instrumentation XML failure excerpts"
-            find app/build/outputs/androidTest-results -name 'TEST-*.xml' 2>/dev/null | while read -r x; do
-              if grep -q '<failure' "$x" 2>/dev/null; then
-                echo "## $x"
-                tail -c 6000 "$x"
-              fi
             done
           } > /tmp/release-failure-diagnostics.txt 2>&1
           SUMMARY=$(head -c 64000 /tmp/release-failure-diagnostics.txt)
