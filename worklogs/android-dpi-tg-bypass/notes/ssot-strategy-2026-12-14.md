@@ -1,0 +1,58 @@
+# SSOT стратегий — контракт рефакторинга (SLICE-I05-6)
+
+Статус: **контракт зафиксирован** (решения пользователя 2026-12-14); реализация — STEP-I05-6.1/6.2, не начата.
+Источник: скриншоты-фидбек 2026-12-14 — уведомление и настройки одновременно показали **4 разных «активных» стратегии** (поле «Выбранная» = #5, bold-строка = #6, якорь шторки = #6, «Активна: #7») → 3 раунда анализа кода (senior-SWE, surface reduction).
+
+## Модель: 6 сущностей + производные
+
+| Сущность | Роль | Хранение |
+|---|---|---|
+| **Catalog** | список стратегий: `id`, `sourceLine`, provenance | `UserStrategyListStore` (seed = `StrategyPool` — константа, не runtime-сущность) |
+| **Selection** | «что выбрано / будет запущено» | `SessionState(line, hostlist)`, persisted |
+| **Run** | «что выполняется»: runId, фазы, `ActivePreset` | `DpiUiState` sticky (`EngineOrchestrator`) |
+| **Vote** | оценки `(strategyHash, group)` + provenance | `DpiFeedbackStore` |
+| **Scope** | доменный скоуп | `DomainSetStore` (ортогонален) |
+| **Cursor** | позиция шага профиля | `StrategyPoolStore` — временно; судьба = Q63 (lab) |
+
+**Производные (не сущности):** `label = f(line, argv, hostlist)`; `#N = позиция в Catalog`; `strategyHash = SHA-256(line)`.
+**Phase C (после Q63, внутри SLICE-I05-4):** append-only **RunJournal** `{runId, strategyId, hash, line, profileKey, startedAt, endedAt, result}` поглощает cursor/last-good и служит базой телеметрии (4.1/4.2).
+
+## Инварианты SSOT (закреплены в increment-05)
+
+- **R1:** ровно одна Selection, один путь записи (tap / import / promote-on-READY).
+- **R2:** ровно один Run в полёте; SSOT идентичности запуска = `DpiUiState.activeRunId`.
+- **R3:** все view (поле «Выбранная», bold, «Активна: #N», описание, feedback-панель, якорь шторки + строки голосов) рендерятся из **одного снимка** `(Selection, Run, Catalog-проекция)` — ноль локальных снапшотов в Activity/Service.
+- **R4:** label — производная; вычисляется в **единственном шве записи** и хранится неизменяемой парой `ActivePreset(line, argv, label)`.
+- **R5:** `#N` и `strategyId` — только из Catalog; pinned `StrategyPool` = seed + тестовые фикстуры.
+
+## Причины расхождения (почему слайс существует) — все 10
+
+| # | Причина | Где |
+|---|---|---|
+| 1 | Promote пишет session+sticky, но не зовёт `renderSessionState` → поле «Выбранная» отстаёт | `EngineOrchestrator.promoteSwitch` vs `MainActivity:1018` |
+| 2 | bold-список перерисовывается только при навигации, статус — на каждый sticky-tick | `MainActivity:432` vs `:247` |
+| 3 | тап не перерисовывает список (только status) | `onPoolRowTap:556` |
+| 4 | шторка-якорь — снимок: gate `vpnPhase else-return` + `notificationVisible` пропускают смену session | `VpnModeService:683` |
+| 5 | описание (`strategy_preview_label`) безусловно перезаписывается engine-меткой → внутри блока строка и описание — разные стратегии | `MainActivity:210` |
+| 6 | две нумерации: шторка — pinned `poolIndexFor`, настройки — user list | `VpnModeService:728` vs `MainActivity:507` |
+| 7 | голос: runId из engine + line из session + id из pinned = склейка чужих сущностей | `VpnModeService:618` |
+| 8 | feedback-панель: подпись = engine label, голоса = hash(session) | `MainActivity:571-583` |
+| 9 | «Следующая» не повод перерисовать bold (см. 2) | promote → `:247` |
+| 10 | ±1-арифметика в 4 местах вместо `id` записи | `StrategyPoolUi:11`, `FeedbackNotificationContent:46` |
+
+## Решения (user feedback 2026-12-14)
+
+- **D1 — #N в шторке остаётся**, но строка шторки получает **проекцию SSOT-объекта** (реальная привязка к Catalog), не pinned-lookup. В UI — всё от SSOT (цитата: «все идет от ssot»).
+- **D2 — traceability:** для выбранной стратегии при её применении фиксируются инфа и оценки; оценки висят на `(strategyHash, group)`, provenance = пара `(line, runId)` **из одного снимка**.
+- **D3 — label: неизменяемая пара `ActivePreset(line, argv, label)`, вычисляемая на записи** (выбор как в senior production team для VPN-клиента с шторкой: шторке нужны готовые строки при каждом перерендере; label содержит hostlist → считается там, где line+argv+hostlist вместе; единственный писатель структурно убивает класс рассинхонов label/line/args).
+- **D4 — судьба `StrategyPoolStore`:** «в зависимости от того, нужно ли нам это в будущем для lab» → **Q63 OPEN**; не блокирует Phase A (cursor остаётся, удаляется только write-only `lastGood*`).
+- **D5 — фазы закреплены новым слайсом** `SLICE-I05-6` в increment-05 по правилам скилла.
+
+## Фазы
+
+- **Phase A + B-пара = STEP-I05-6.1/6.2:** единый render-seam (снимок), derived label, catalog identity (#N/id), склейка пары line/runId в голосах, удаление мёртвого (`lastGood*`, pinned-runtime-дефолты, watcher-ветки read-only поля). Убивает причины 1–10. **0 миграций данных** (удаление полей обратно-совместимо: `optString` → default).
+- **Phase C = RunJournal:** поглощение cursor/last-good/телеметрии — только после Q63 (lab) и в рамках SLICE-I05-4 (4.1 исследование поглощает дизайн журнала). `LifecycleOutcomeStore` НЕ поглощает (write-ahead crash-safety — другой контракт).
+
+## Traceability
+
+`CT-I05-6.1/6.2/6.3` + `TEST-I05-6.1/6.2/6.3` → increment-05 (TDD-таблица + слайс + STEPS). Устройство: device-bulk («все поверхности одновременно одну стратегию» после «Следующая»/тапа; шторка свежая).
