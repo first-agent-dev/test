@@ -257,7 +257,7 @@ jobs:
           GITHUB_JOB_STATUS: ${{ job.status }}
         run: |
           if [[ "$GITHUB_JOB_STATUS" == "success" ]]; then exit_code=0; else exit_code=1; fi
-          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --github-output "$GITHUB_OUTPUT"
+          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
 
       - name: Upload sanitized release run bundle
         if: always()
