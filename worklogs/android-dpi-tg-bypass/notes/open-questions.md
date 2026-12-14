@@ -681,7 +681,8 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 3. **Cursor migration required:** `PoolSteppingState.cursor` is an `Int` index — reorder/delete in the combined list must not re-point stepping at a foreign strategy → migrate stepping state to a **line-keyed cursor** (`lastGoodLine` pattern; `schemaVersion` bump) before/with the wiring.
 4. **Audit stance:** user lines enter the auto-step **as-is** — they are already runnable manually via tap, and the step machinery's guards (white-SNI conflict, materialize, retry) are list-independent. The pool curation rules remain the **seed default**, not a gate on the combined list.
 5. **Feedback unchanged:** votes stay line-keyed (`strategyHashOf`) — already list-independent under any variant.
-6. **Sequencing:** implementation = dedicated step (candidate: STEP-I05-5.5, before 4.1 vote-driven auto-pick which builds on the candidate source) — pending user confirmation.
+6. **Sequencing (resolved):** implemented as **STEP-I05-5.5 before 4.1** (user restated the contract; chose the dedicated-step path).
+7. **Implementation (2026-12-13):** RED `c2b6001` (compile-red, gates 118→123) → GREEN `3951cae` (`PoolLadderPort.entriesProvider` live re-read, `cursorLine` additive field with Int fallback — deliberately NO schema bump so `lastGood*` survives, ladder line-first resume, empty-list guard, `ByeZapretApplication` wires `UserStrategyListStore(CONFIG_PREFS)`) → MB1 `03dae37`/MB2 `69cb54c`/MB3 `f8492f6` each killed exactly their target test (123/1) → restore `5c09286` SUCCESS.
 
 #### Current wiring (verified facts, 2026-12-13)
 
