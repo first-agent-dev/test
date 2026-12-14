@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-14T06:34:31.931Z" hostname="SAR-16-4-403-1" time="0.038">
+  <properties/>
+  <testcase name="steppingStateRoundTripsAtomicallyAndCorruptOrFailedWriteYieldsLastGood" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest" time="0.006"/>
+  <testcase name="steppingStateIsProfileKeyedAndProfileChangeStartsFresh" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest" time="0.001"/>
+  <testcase name="networkTypeClassifiesTransportListsDeterministically" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest" time="0.001"/>
+  <testcase name="poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolStoreTest" time="0.027"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

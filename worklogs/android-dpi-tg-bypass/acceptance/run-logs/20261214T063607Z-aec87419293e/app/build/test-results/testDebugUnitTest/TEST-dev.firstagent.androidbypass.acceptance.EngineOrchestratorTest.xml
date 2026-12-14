@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" tests="27" skipped="0" failures="0" errors="0" timestamp="2026-12-14T06:34:30.924Z" hostname="SAR-16-4-403-1" time="0.115">
+  <properties/>
+  <testcase name="coldStartReportsDeadProcessAsNotRunning" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.038"/>
+  <testcase name="failurePathsSurfaceVerbatimErrors" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.02"/>
+  <testcase name="switchRunsValidateStopExitPersistStartAndPromotesOnReady" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.018"/>
+  <testcase name="guardWindowEdgesFollowSwitchLifecycleAndCancel" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.002"/>
+  <testcase name="setPresetAndVpnPhaseUpdateRenderState" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.007"/>
+  <testcase name="staleRunIdAndStatusQueryCallbacksAreRejected" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.001"/>
+  <testcase name="stickyStateReplaysToNewSubscriber" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.002"/>
+  <testcase name="staleSwitchValidationAfterCancelIsRejectedWithoutEngineStop" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="rollbackFailureEndsEngineDownWithVisibleErrorAndClearsSwitch" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.01"/>
+  <testcase name="startWithPreValidatedArgumentsSkipsValidation" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="switchValidationRejectSkipsToNextCandidateWithNotice" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.005"/>
+  <testcase name="validationFailureAbortsBeforeStopWithTypedReason" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="stopCascadeStopsVpnBeforeEngineAndClearsMarkers" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.001"/>
+  <testcase name="failedAfterReadyDuringActiveSwitchRollsBackToLastGoodImmediately" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.002"/>
+  <testcase name="startSequenceValidatesPersistsAndStartsInOrder" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="switchAdmissionRejectsWhenNotReadyBusyOrCascadePending" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.002"/>
+  <testcase name="coldStartWithPendingCascadeMarkersResumesCascade" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="staleValidationAfterNewerStopIsRejected" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="switchStopTerminalProceedsThroughExitWaitToTargetStart" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="switchWithNoUsableCandidateAbortsBackToReadyWithNotice" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.002"/>
+  <testcase name="coldStartAdoptsRunningEngineFromQueryStatus" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="stopCascadeSkipsVpnStopWhenVpnAlreadyDown" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="busyStartIsRejectedNotQueued" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="stickyStateCarriesActiveRunIdForSessionBinding" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="startingNeverOverwritesActiveStopCascade" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="nextRequestedWithoutLadderIsIgnored" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <testcase name="stoppedAfterReadyDuringActiveSwitchAlsoRollsBack" classname="dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
