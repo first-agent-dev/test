@@ -229,7 +229,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 root=checkout,
                 before=before,
                 started_at=datetime.now(timezone.utc),
-                test_exit_code=0,
+                test_exit_code=1,
                 command=["gradlew", ":app:testDebugUnitTest"],
             )
 
@@ -277,7 +277,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                     root=checkout,
                     before=before,
                     started_at=datetime.now(timezone.utc),
-                    test_exit_code=0,
+                    test_exit_code=1,
                 )
 
             self.assertIsNotNone(race_commit)
@@ -307,7 +307,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 root=checkout,
                 before=before,
                 started_at=datetime.now(timezone.utc),
-                test_exit_code=0,
+                test_exit_code=1,
                 command=["gradlew", ":app:testDebugUnitTest"],
                 source_provenance=source_provenance,
             )
@@ -355,7 +355,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                 root=checkout,
                 before=before,
                 started_at=datetime.now(timezone.utc),
-                test_exit_code=0,
+                test_exit_code=1,
                 command=["gradlew", ":app:testDebugUnitTest"],
             )
 
@@ -546,7 +546,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                     root=checkout,
                     before=before,
                     started_at=datetime.now(timezone.utc),
-                    test_exit_code=0,
+                    test_exit_code=1,
                 )
             manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
             copied = {entry["path"] for entry in manifest["files"]}
@@ -579,7 +579,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                     root=checkout,
                     before=before,
                     started_at=datetime.now(timezone.utc),
-                    test_exit_code=0,
+                    test_exit_code=1,
                 )
 
             bundle_arg = bundle_rel.as_posix()
@@ -615,7 +615,7 @@ class AndroidLogPublisherTest(unittest.TestCase):
                         root=checkout,
                         before=before,
                         started_at=datetime.now(timezone.utc),
-                        test_exit_code=0,
+                        test_exit_code=1,
                     )
 
             self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), remote_head_before)
@@ -684,6 +684,66 @@ class AndroidLogPublisherTest(unittest.TestCase):
             self.assertTrue((checkout / bundle_rel / "run-manifest.json").is_file())
             self.assertEqual(git(checkout, "rev-parse", "--abbrev-ref", "HEAD"), "arena/test-log-publish")
             self.assertEqual(git(checkout, "status", "--short").splitlines()[0][0], "?")
+
+
+    def test_green_run_writes_bundle_but_never_pushes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "artifacts" / "green-suite" / "ok.log"
+            output.parent.mkdir(parents=True)
+            output.write_text("all good\n", encoding="utf-8")
+            remote_head_before = git(remote, "rev-parse", f"refs/heads/{branch}")
+
+            with patch.object(publisher, "_is_ci", return_value=False):
+                bundle_rel = publisher.publish_run_logs(
+                    root=checkout,
+                    before=before,
+                    started_at=datetime.now(timezone.utc),
+                    test_exit_code=0,
+                )
+
+            self.assertTrue((checkout / bundle_rel / "run-manifest.json").is_file())
+            manifest = json.loads((checkout / bundle_rel / "run-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["result"], "PASS")
+            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), remote_head_before)
+
+    def test_publish_existing_skips_pass_bundle_but_keeps_fail_push(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            checkout, remote, branch = self._repo_pair(temp)
+            before = publisher.snapshot_log_inputs(checkout)
+            output = checkout / "artifacts" / "suite" / "result.log"
+            output.parent.mkdir(parents=True)
+            output.write_text("ok\n", encoding="utf-8")
+            remote_head_before = git(remote, "rev-parse", f"refs/heads/{branch}")
+
+            pass_bundle = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=0,
+                push=False,
+            )
+            publisher.publish_existing_bundle(checkout, checkout / pass_bundle)
+            self.assertEqual(git(remote, "rev-parse", f"refs/heads/{branch}"), remote_head_before)
+
+            output.write_text("failed run output\n", encoding="utf-8")
+            fail_bundle = publisher.publish_run_logs(
+                root=checkout,
+                before=before,
+                started_at=datetime.now(timezone.utc),
+                test_exit_code=1,
+                push=False,
+            )
+            publisher.publish_existing_bundle(checkout, checkout / fail_bundle)
+            remote_head_after = git(remote, "rev-parse", f"refs/heads/{branch}")
+            self.assertNotEqual(remote_head_before, remote_head_after)
+            self.assertIn(
+                f"{fail_bundle.as_posix()}/run-manifest.json",
+                git(remote, "ls-tree", "-r", "--name-only", remote_head_after).splitlines(),
+            )
 
 
 if __name__ == "__main__":

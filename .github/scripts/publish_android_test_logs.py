@@ -631,6 +631,11 @@ def publish_existing_bundle(root: Path, bundle_path: Path) -> Path:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise LogPublicationError(f"Could not read run manifest: {exc}") from exc
+    if isinstance(manifest, dict) and manifest.get("result") == "PASS":
+        # E364: the same failure-only contract for re-published bundles (the
+        # hosted runner sync path): PASS bundles are never committed/pushed.
+        print("Bundle result is PASS; skipping push — log commits are pushed only on failure")
+        return BUNDLE_ROOT / relative
     omitted = manifest.get("omitted", []) if isinstance(manifest, dict) else None
     if omitted:
         raise LogPublicationError(
@@ -730,6 +735,11 @@ def publish_run_logs(
     _verify_bundle_inventory(root, bundle_relative)
 
     print(f"Saved Android test run bundle: {bundle_relative.as_posix()} ({len(copied)} files, {total} bytes)")
+    if test_exit_code == 0:
+        # E364: log-only commits are pushed only on failure — green runs keep the
+        # branch untouched so active development never races log publication.
+        print("Run passed; keeping the bundle local — log commits are pushed only on failure")
+        return bundle_relative
     if omitted:
         paths = ", ".join(item.get("path", "?") for item in omitted)
         if push and not _is_ci():

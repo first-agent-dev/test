@@ -675,6 +675,11 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn('result["ANDROID_LOG_BUNDLE_MANAGED"] = "1"', full_gate)
         publisher = (ROOT / ".github" / "scripts" / "publish_android_test_logs.py").read_text(encoding="utf-8")
         self.assertIn("source_tree_fingerprint_sha256", publisher)
+        self.assertIn(
+            "log commits are pushed only on failure",
+            publisher,
+            "E364: green runs must never push log commits (races with active work)",
+        )
 
     def test_apk_prebuild_runs_before_emulator_startup(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
