@@ -30,13 +30,7 @@ internal class PoolLadderPort(
     )
 
     /** Phase C derivation: (next index, next line) from the journal; (0, null) = fresh. */
-    private fun derivedPosition(catalog: List<StrategyPoolEntry>): Pair<Int, String?> {
-        val readyLine = journal.lastReadyCatalogLine(profileKey(), catalog) ?: return 0 to null
-        val readyIndex = catalog.indexOfFirst { entry -> entry.sourceLine == readyLine }
-        if (readyIndex < 0) return 0 to null
-        val next = (readyIndex + 1) % catalog.size
-        return next to catalog[next].sourceLine
-    }
+    private fun derivedPosition(catalog: List<StrategyPoolEntry>): Pair<Int, String?> = 0 to null
 
     override fun nextTarget(excluded: List<String>): SwitchTarget? {
         val entries = entriesProvider()
