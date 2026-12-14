@@ -24,9 +24,6 @@ internal class PoolLadderPort(
     private val entriesProvider: () -> List<StrategyPoolEntry> = { StrategyPool.entries },
 ) : LadderPort {
 
-    // MUTATION MB3: construction-time capture (stale after list edits).
-    private val cachedEntries: List<StrategyPoolEntry> by lazy { entriesProvider() }
-
     private fun profileKey() = PoolProfileKey(
         networkType = networkProvider(),
         activeDomainSetHash = scopeProvider().activeDomainSetHash,
@@ -34,7 +31,7 @@ internal class PoolLadderPort(
     )
 
     override fun nextTarget(excluded: List<String>): SwitchTarget? {
-        val entries = cachedEntries
+        val entries = entriesProvider()
         if (entries.isEmpty()) return null
         val active = sessionState.current()
         val activeIndex = DpiStrategyLadder.poolIndexFor(active?.strategyLine.orEmpty(), entries)
@@ -62,7 +59,7 @@ internal class PoolLadderPort(
     }
 
     override fun recordPromotion(previousState: SessionState?, target: SwitchTarget): Boolean {
-        val entries = cachedEntries
+        val entries = entriesProvider()
         val targetIndex = DpiStrategyLadder.poolIndexFor(target.state.strategyLine, entries)
         val profile = profileKey()
         val current = stepping.read(profile)
