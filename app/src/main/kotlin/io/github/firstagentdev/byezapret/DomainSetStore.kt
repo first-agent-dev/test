@@ -44,6 +44,10 @@ internal enum class DomainEntryKind {
 internal data class DomainEntryError(val entry: String, val kind: DomainEntryKind, val message: String)
 
 internal sealed interface DomainSetError {
+
+    object EmptyGroups : DomainSetError {
+        override val message: String get() = "Список групп пуст — сохранение отклонено"
+    }
     val message: String
 
     data class Entry(val error: DomainEntryError) : DomainSetError {
@@ -209,6 +213,12 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
     }
 
     fun save(selection: DomainSetSelection): DomainSetSaveResult {
+        // Q62: пустой список групп недостижим через легальный UI (выключенные
+        // группы остаются в списке с enabled=false) — всегда следствие
+        // неинициализированного черновика, отказываем на входе.
+        if (selection.groups.isEmpty()) {
+            return DomainSetSaveResult.Rejected(listOf(DomainSetError.EmptyGroups))
+        }
         val errors = validate(selection)
         if (errors.isNotEmpty()) return DomainSetSaveResult.Rejected(errors)
         val payload = JSONObject()
@@ -261,6 +271,12 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
                         probeTargets = group.getJSONArray("probeTargets").toStringList(),
                         controlDomains = group.getJSONArray("controlDomains").toStringList(),
                     )
+                }
+                if (groups.isEmpty()) {
+                    // Q62: groups=[] с самопоследовательным хешем — следствие автосейва
+                    // неинициализированного черновика; лечим как Corrupt, чтобы
+                    // вернулись built-in группы, а не «валидный» пустой список.
+                    return DomainSetRead.Corrupt
                 }
                 val custom = json.getJSONArray("customDomains").toStringList()
                 val storedHash = json.getString("hash")

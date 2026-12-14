@@ -186,6 +186,10 @@ class MainActivity : Activity() {
         // UX-R3: hostlist-поле раскрывается по тапу на заголовок (не загромождает UI).
         findViewById<TextView>(R.id.hostlist_section_header).setOnClickListener { toggleHostlistDetail() }
         domainSetStore = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
+        // Q62: черновик обязан существовать до первого TextWatcher-события —
+        // восстановление view-state при реконструкции стреляет в custom-поле
+        // раньше, чем настройки хоть раз отрисовались.
+        domainSetDraftGroups = storedDomainSelection().groups
         loadLastGoodConfiguration()
         orchestrator?.attachListener(orchestratorListener)
         // Notification contentIntent (CT-I05-3.3): open straight into feedback_panel.
