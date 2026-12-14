@@ -180,6 +180,34 @@ jobs:
             echo "Emulator diagnostics were not produced; setup failed before the diagnostic script." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
+      # E362: print the actual instrumentation <failure> message/text as annotations —
+      # wrapper summaries only report gradle exit + failure=True, which is not enough
+      # to diagnose a deterministic preflight assertion failure.
+      - name: Surface instrumentation failure text
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+          found = False
+          for path in sorted(glob.glob("app/build/outputs/androidTest-results/**/TEST-*.xml", recursive=True)):
+              try:
+                  tree = ET.parse(path)
+              except ET.ParseError:
+                  continue
+              for case in tree.iter("testcase"):
+                  failure = case.find("failure")
+                  if failure is None:
+                      continue
+                  found = True
+                  message = (failure.get("message") or "") + " " + (failure.text or "")
+                  identity = f'{case.get("classname")}#{case.get("name")}'
+                  print(f"::error title=Instrumentation failure::{identity}: {message[:1500]}")
+          if not found:
+              print("::notice title=Instrumentation failure text::no TEST-*.xml failure elements found")
+          EOF
+
       - name: Strictly summarize exact Android test results
         if: always()
         run: python3 .github/scripts/summarize_android_test_results.py
@@ -229,7 +257,7 @@ jobs:
           GITHUB_JOB_STATUS: ${{ job.status }}
         run: |
           if [[ "$GITHUB_JOB_STATUS" == "success" ]]; then exit_code=0; else exit_code=1; fi
-          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
+          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --github-output "$GITHUB_OUTPUT"
 
       - name: Upload sanitized release run bundle
         if: always()
