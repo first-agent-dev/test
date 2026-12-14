@@ -115,8 +115,6 @@ interface LadderPort {
      */
     fun nextTarget(excluded: List<String>): SwitchTarget?
 
-    /** Commit-checked promote bookkeeping: cursor advance + previous → last-good. */
-    fun recordPromotion(previousState: SessionState?, target: SwitchTarget): Boolean
 }
 
 /** Shared SessionStateStore writer seam (promote-on-READY + UI import use one path). */
@@ -128,7 +126,6 @@ interface SessionStatePort {
 
 internal object NoopLadderPort : LadderPort {
     override fun nextTarget(excluded: List<String>): SwitchTarget? = null
-    override fun recordPromotion(previousState: SessionState?, target: SwitchTarget): Boolean = true
 }
 
 internal object NoopSessionStatePort : SessionStatePort {
@@ -174,6 +171,8 @@ class EngineOrchestrator(
     private val vpn: VpnCascadePort,
     private val ladder: LadderPort = NoopLadderPort,
     private val sessionState: SessionStatePort = NoopSessionStatePort,
+    private val runJournal: RunJournal? = null,
+    private val profileKeyProvider: () -> PoolProfileKey = { PoolProfileKey(NetworkType.OTHER, "", "") },
 ) {
     private val listeners = LinkedHashSet<(DpiUiState) -> Unit>()
     private val startGate = LatestOnly()
@@ -188,6 +187,8 @@ class EngineOrchestrator(
     private var generation: Int = 0
     private var statusQueryId: Long = 0
     private var activeRunId: Long = 0
+    // CT-I05-6.4: engine-start stamp for the RunJournal entry of the run.
+    private var runStartedAt: Long = 0L
     private var terminalObserved: Boolean = false
     private var stopRequested: Boolean = false
     private var pendingStartArgs: List<String> = emptyList()
@@ -420,9 +421,11 @@ class EngineOrchestrator(
                 }
                 startGate.finish()
                 setOpState(EngineOpState.READY)
+                journalTerminal(RunResult.READY, uiState.activeStrategy.line)
             }
             ByedpiEngineService.RESULT_STOPPING -> setOpState(EngineOpState.STOPPING)
             ByedpiEngineService.RESULT_STOPPED -> {
+                journalTerminal(RunResult.STOPPED, uiState.activeStrategy.line)
                 if (switchActive && !switchRollingBack) {
                     when {
                         // F-01 / matrix (6): terminal after READY while the switch is ACTIVE.
@@ -453,6 +456,7 @@ class EngineOrchestrator(
                 setOpState(EngineOpState.IDLE)
             }
             ByedpiEngineService.RESULT_FAILED -> {
+                journalTerminal(RunResult.FAILED, attemptedLine())
                 if (switchActive && switchRollingBack) {
                     // The bounded rollback restart also failed: engine down is final.
                     clearSwitchState()
@@ -502,6 +506,7 @@ class EngineOrchestrator(
             return
         }
         statusQueryId++ // invalidate in-flight status queries (today's engineStatusQueryId++)
+        runStartedAt = System.currentTimeMillis()
         try {
             engineClient.start(pendingStartArgs)
         } catch (failure: RuntimeException) {
@@ -650,6 +655,7 @@ class EngineOrchestrator(
             return
         }
         statusQueryId++
+        runStartedAt = System.currentTimeMillis()
         try {
             engineClient.start(target.arguments)
         } catch (failure: RuntimeException) {
@@ -660,11 +666,10 @@ class EngineOrchestrator(
         setOpState(EngineOpState.STARTING)
     }
 
-    /** Promote-on-RESULT_READY: the new SessionState becomes current; previous = last-good. */
+    /** Promote-on-RESULT_READY: the new SessionState becomes current (position now derives from the RunJournal, CT-I05-6.4). */
     private fun promoteSwitch() {
         val target = switchTarget ?: return
         val statePersisted = sessionState.persist(target.state)
-        val bookkept = ladder.recordPromotion(switchPreviousState, target)
         switchPromoted = true
         updateUi {
             it.copy(
@@ -676,14 +681,38 @@ class EngineOrchestrator(
                 activeArgumentsValidated = true,
                 expectedGapOpen = false,
                 proxyError = null,
-                validationError = if (statePersisted && bookkept) {
+                validationError = if (statePersisted) {
                     ""
                 } else {
-                    "Стратегия запущена, но состояние пула не удалось сохранить"
+                    "Стратегия запущена, но состояние не удалось сохранить"
                 },
             )
         }
     }
+
+    /** CT-I05-6.4: single-writer append of an accepted engine terminal to the RunJournal. */
+    private fun journalTerminal(result: RunResult, line: String?) {
+        val journal = runJournal ?: return
+        if (line == null) return
+        val ok = journal.record(
+            runId = activeRunId,
+            line = line,
+            profileKey = profileKeyProvider(),
+            startedAt = runStartedAt,
+            result = result,
+        )
+        if (!ok && result == RunResult.READY) {
+            updateUi { it.copy(validationError = "Стратегия запущена, но журнал запуска не удалось сохранить") }
+        }
+    }
+
+    /** Line of the run being reported: a pre-promote switch failure ran the TARGET. */
+    private fun attemptedLine(): String? =
+        (if (switchActive && !switchPromoted && !switchRollingBack) {
+            switchTarget?.state?.strategyLine
+        } else {
+            null
+        }) ?: uiState.activeStrategy.line
 
     /**
      * F-01 rollback: persist the outcome (previous SessionState restored), restart
@@ -737,6 +766,7 @@ class EngineOrchestrator(
             return
         }
         statusQueryId++
+        runStartedAt = System.currentTimeMillis()
         try {
             engineClient.start(previousArgs)
         } catch (failure: RuntimeException) {

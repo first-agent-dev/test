@@ -9,6 +9,17 @@ import org.json.JSONObject
  * Отсутствующий/битый/чужой-version payload → пинned-стандарт [StrategyPool.entries].
  * Запись commit-checked; отказ записи возвращает false и не трогает прошлый payload.
  */
+/**
+ * Raw string persistence seam shared by the user-strategy list (the interface
+ * survived the legacy stepping store; shape = read/commit-checked write).
+ */
+internal interface StrategyPoolPersistence {
+    fun read(): String?
+
+    /** Commit-checked atomic write; `false` must leave prior state intact. */
+    fun write(rawJson: String): Boolean
+}
+
 internal class UserStrategyListStore(
     private val persistence: StrategyPoolPersistence,
 ) {

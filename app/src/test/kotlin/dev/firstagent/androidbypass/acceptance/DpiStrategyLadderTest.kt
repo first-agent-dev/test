@@ -150,7 +150,7 @@ class DpiStrategyLadderTest {
         else -> false
     }
 
-    // ---------- CT-I05-3.1 (moved from the deleted StrategyPoolStoreTest) ----------
+    // ---------- CT-I05-3.1 (moved from the legacy stepping-store test) ----------
 
     @Test
     fun poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly() {

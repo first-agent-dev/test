@@ -1,24 +1,23 @@
 package io.github.firstagentdev.byezapret
 
 /**
- * Production [LadderPort] (CT-I05-3.2, STEP-I05-3.2; Q61 contract 2026-12-13):
+ * Production [LadderPort] (CT-I05-3.2/6.4, STEP-I05-3.2/6.3; Q61 + Phase C):
  * «Следующая стратегия» over the **combined user list** ([UserStrategyListStore]
  * seeded with the pinned pool) — one list drives tap, the shade button and the
  * future auto-pick. The provider is re-read on every switch so runtime list
  * edits are visible; the next target steps forward (wrapping) from the active
- * index — or from the persisted **line-keyed cursor** (legacy Int cursor as
- * fallback) when the active line is a user import — with a bounded step-time
- * skip over candidates that are excluded in the current switch, conflict with
- * the active blocked scope (white-SNI, CT-I05-3.4), or fail to materialize.
- * Promotion advances both cursors and records the previous active state as
- * last-good (increment-05 (d) spec); a failed persistence write surfaces as
- * `false`. An empty list (user deleted every row) yields a null target.
+ * index — or from the **RunJournal-derived position** (last READY catalog line
+ * of the current profile → index + 1; no derivation → pool[0]) when the active
+ * line is a user import — with a bounded step-time skip over candidates that
+ * are excluded in the current switch, conflict with the active blocked scope
+ * (white-SNI, CT-I05-3.4), or fail to materialize. An empty list yields a
+ * null target.
  */
 internal class PoolLadderPort(
     private val sessionState: SessionStatePort,
     private val scopeProvider: () -> RuntimeScope,
     private val networkProvider: () -> NetworkType,
-    private val stepping: StrategyPoolStore,
+    private val journal: RunJournal,
     private val neutralArguments: List<String>,
     private val engineRevision: String,
     private val entriesProvider: () -> List<StrategyPoolEntry> = { StrategyPool.entries },
@@ -30,18 +29,22 @@ internal class PoolLadderPort(
         engineRevision = engineRevision,
     )
 
+    /** Phase C derivation: (next index, next line) from the journal; (0, null) = fresh. */
+    private fun derivedPosition(catalog: List<StrategyPoolEntry>): Pair<Int, String?> {
+        val readyLine = journal.lastReadyCatalogLine(profileKey(), catalog) ?: return 0 to null
+        val readyIndex = catalog.indexOfFirst { entry -> entry.sourceLine == readyLine }
+        if (readyIndex < 0) return 0 to null
+        val next = (readyIndex + 1) % catalog.size
+        return next to catalog[next].sourceLine
+    }
+
     override fun nextTarget(excluded: List<String>): SwitchTarget? {
         val entries = entriesProvider()
         if (entries.isEmpty()) return null
         val active = sessionState.current()
         val activeIndex = DpiStrategyLadder.poolIndexFor(active?.strategyLine.orEmpty(), entries)
-        val steppingState = stepping.read(profileKey())
-        var index = DpiStrategyLadder.nextTarget(
-            activeIndex,
-            steppingState.cursor,
-            entries,
-            steppingState.cursorLine,
-        )
+        val (cursor, cursorLine) = if (activeIndex == null) derivedPosition(entries) else 0 to null
+        var index = DpiStrategyLadder.nextTarget(activeIndex, cursor, entries, cursorLine)
         repeat(entries.size) {
             val line = DpiStrategyLadder.lineAt(index, entries)
             val conflicted = DpiStrategyLadder.whiteSniConflict(line, scopeProvider())
@@ -56,19 +59,5 @@ internal class PoolLadderPort(
             index = (index + 1) % entries.size
         }
         return null
-    }
-
-    override fun recordPromotion(previousState: SessionState?, target: SwitchTarget): Boolean {
-        val entries = entriesProvider()
-        val targetIndex = DpiStrategyLadder.poolIndexFor(target.state.strategyLine, entries)
-        val profile = profileKey()
-        val current = stepping.read(profile)
-        val nextIndex = targetIndex?.let { index -> DpiStrategyLadder.cursorAfter(index, entries) }
-        val next = current.copy(
-            cursor = nextIndex ?: current.cursor,
-            cursorLine = nextIndex?.let { index -> entries.getOrNull(index)?.sourceLine }
-                ?: current.cursorLine,
-        )
-        return stepping.write(profile, next)
     }
 }

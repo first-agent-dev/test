@@ -42,11 +42,16 @@ class ByeZapretApplication : Application() {
         val appContext = context.applicationContext
         val mainHandler = Handler(Looper.getMainLooper())
         val sessionState = AndroidSessionState(appContext)
+        val prefs = appContext.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
         // Q61 single combined list: standard pool seed + user additions/edits.
-        val combinedUserList = UserStrategyListStore(
-            SharedPrefsUserStrategyListPersistence(
-                appContext.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE),
-            ),
+        val combinedUserList = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs))
+        // Phase C (CT-I05-6.4): one journal instance — the orchestrator writes, the ladder derives.
+        val runJournal = RunJournal(
+            SharedPrefsRunJournalPersistence(prefs),
+            strategyIdOf = { line ->
+                combinedUserList.load().firstOrNull { entry -> entry.sourceLine == line }?.id
+                    ?: STRATEGY_ID_CUSTOM
+            },
         )
         return EngineOrchestrator(
             engineClient = AndroidEngineClient(appContext, mainHandler),
@@ -56,6 +61,14 @@ class ByeZapretApplication : Application() {
             markers = AndroidCascadeMarkers(appContext),
             vpn = AndroidVpnCascade(appContext, mainHandler),
             sessionState = sessionState,
+            runJournal = runJournal,
+            profileKeyProvider = {
+                PoolProfileKey(
+                    networkType = currentNetworkType(appContext),
+                    activeDomainSetHash = activeScope().activeDomainSetHash,
+                    engineRevision = ByedpiEngineClient.REVISION,
+                )
+            },
             // Production LadderPort (STEP-I05-3.2; Q61): steps over the combined
             // user list (pinned pool seed + user edits), re-read per switch;
             // step-time scope/profile re-checks; requestNext rejects until READY.
@@ -63,11 +76,7 @@ class ByeZapretApplication : Application() {
                 sessionState = sessionState,
                 scopeProvider = { activeScope() },
                 networkProvider = { currentNetworkType(appContext) },
-                stepping = StrategyPoolStore(
-                    SharedPrefsStrategyPoolPersistence(
-                        appContext.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE),
-                    ),
-                ),
+                journal = runJournal,
                 neutralArguments = ByedpiEngineClient.neutralDefaultArguments(),
                 engineRevision = ByedpiEngineClient.REVISION,
                 entriesProvider = { combinedUserList.load() },

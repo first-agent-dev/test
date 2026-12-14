@@ -4,7 +4,7 @@ package io.github.firstagentdev.byezapret
  * CT-I05-3.2 pure stepping semantics for the auto-pick ladder over
  * [StrategyPool.entries], plus the step-time white-SNI conflict re-check
  * against the active blocked [RuntimeScope] (CT-I05-3.4). Stateless: profile
- * cursor persistence lives in [StrategyPoolStore], switch orchestration in
+ * stepping position derives from [RunJournal], switch orchestration in
  * EngineOrchestrator.
  */
 internal object DpiStrategyLadder {
