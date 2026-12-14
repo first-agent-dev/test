@@ -1216,3 +1216,19 @@ E329  I05-STEP-2.2-ENGINE-OWNERSHIP-MOVED-HOST-GREEN  STEP-I05-2.2 executed (use
  `-f-1 -Qr -r1+s -d8+s` (fake + split/disorder) — подозреваемая причина порчи plain-HTTP;
  решение (терпимость фикстуры как у реального таргета / выбор тестом совместимой стратегии /
  движок) — ПОСЛЕ формы requestline в следующем ране.
+- E375 — **Ран `49414259404` (E374): точная форма порчи — `GET /` + бинарь в версии HTTP
+ (`HTTP/Í\x98¡\x97YÙÈ@&\x8e`), probe-id СЪЕДЕН (line6, no-probe-id) →400; вторая строка =
+ чистый `GET /vpn-check` С probe-id →200 (поздняя повторная доставка цепи, пры её уже не
+ читает). Пробы preflight (напрямую, без VPN) чистые → порча ТОЛЬКО в цепи с пул-01.
+ Пул-01 = `-f-1 -Qr -r1+s -d8+s` (fake + fake-tls-mod): E291 валидировал `-f-1` против
+ arena.ai = TLS-таргет; строгий plain-HTTP фикстура = не его среда. Нейтральные аргументы
+ (эпоха API37-green) фейка не имели → тест проходил. E375: тест САМ выбирает stream-safe
+ строку через штатный тап-флоу: after первого чека Запустить VPN →
+ `withContentDescription("Открыть настройки ByeDPI")` → tap `withText(POOL_STREAM_SAFE_ANCHOR)`
+ (`#2 ` + pool-02 sourceLine = чистый `-d/-s` ladder, без fake/OOB — байтовый поток
+ идентичен, TCP пересобирает) + `withText("Назад")` → дальше прокси/VPN. Константа в
+ companion; anchor сверен посимвольно со StrategyPool.pool-02 ✓; корень лайаута = ScrollView
+ (scrollTo валиден, DpiConfig-прецедент); пины test_plan_consistency не задеты (порядок
+ launch<чек<...<probe сохранён, вставка между чеком и Запустить прокси). Каждая фаза
+ гоняет селектор заново → тап применяется в baseline/kills/restored и strict-раннере.
+ discover = 150 OK.

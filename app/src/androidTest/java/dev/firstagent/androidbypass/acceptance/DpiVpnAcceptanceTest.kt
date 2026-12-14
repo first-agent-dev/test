@@ -23,8 +23,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -201,6 +203,15 @@ class DpiVpnAcceptanceTest {
                     failure,
                 )
             }
+            // E375: the first-run seed selects pool-01 (fake + TLSREC + disorder), whose
+            // fake machinery rewrites the request line on the way to a strict plain-HTTP
+            // target — the probe then reads the fixture's 400 instead of vpn-fixture-ok
+            // (fixture log: "GET /" + binary junk, then an orphaned clean delivery).
+            // Select the stream-safe pure split/disorder row (#2) through the product's
+            // own tap flow so the data-path oracle validates traversal, not fake placement.
+            onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
+            onView(withText(POOL_STREAM_SAFE_ANCHOR)).perform(scrollTo(), click())
+            onView(withText("Назад")).perform(click())
             // The two contours are deliberately started independently and remain active together.
             onView(withText("Запустить прокси")).perform(click())
             assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
@@ -696,6 +707,10 @@ class DpiVpnAcceptanceTest {
 
     private companion object {
         const val PROBE_LOG_TAG = "VpnAcceptanceProbe"
+
+        /** Pool row #2 anchor (pure split/disorder, no fake/OOB): stream-safe for the plain-HTTP fixture. */
+        const val POOL_STREAM_SAFE_ANCHOR =
+            "#2 -d1 -s1+s -d3+s -s6+s -d9+s -s12+s -s15+s -s20+s -s25+s -s30+s -s35+s"
         const val APP_LABEL = "ByeZapret"
         const val CONSENT_TIMEOUT_MS = 10_000L
         const val SETTINGS_TIMEOUT_MS = 10_000L
