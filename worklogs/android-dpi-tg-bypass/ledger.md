@@ -1232,3 +1232,13 @@ E329  I05-STEP-2.2-ENGINE-OWNERSHIP-MOVED-HOST-GREEN  STEP-I05-2.2 executed (use
  launch<чек<...<probe сохранён, вставка между чеком и Запустить прокси). Каждая фаза
  гоняет селектор заново → тап применяется в baseline/kills/restored и strict-раннере.
  discover = 150 OK.
+- E376 — **Ран `49418182574` (E375): два флейка и один реальный селектор-фикс.** Попытка1 =
+ `ENETUNREACH` на socket-connect в preflight (нет маршрута до 10.0.2.2, durationMs=28,
+ vpnBefore=false) — сетевой флейк эмулятора (впервые за серию; все прошлые preflight
+ доходили до HTTP) → rerun. Попытка2 = известный JVM dep-resolve флейк (gson/protobuf/tink,
+ BUILD FAILED in10s) → rerun («лечится rerun один раз» — сработал). Попытка3: preflight ✓,
+ pool-tap ✓ — упал `AmbiguousViewMatcherException`: «Назад» матчит 2 view (back_from_settings
+ и back_from_domain_set оба = @string/back_to_home; в лейауте 4 back-кнопки:2×back_to_home +
+ 2×back_to_settings). E376: `withId(R.id.back_from_settings_button)` вместо withText(«Назад»),
+ импорты withId + R (по образцу DpiConfig: `io.github.firstagentdev.byezapret.R`).
+ discover = 150 OK, баланс0/0.

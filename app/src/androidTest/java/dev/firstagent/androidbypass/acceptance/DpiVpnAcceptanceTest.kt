@@ -27,7 +27,9 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
+import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import io.github.firstagentdev.byezapret.R
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -211,7 +213,8 @@ class DpiVpnAcceptanceTest {
             // own tap flow so the data-path oracle validates traversal, not fake placement.
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             onView(withText(POOL_STREAM_SAFE_ANCHOR)).perform(scrollTo(), click())
-            onView(withText("Назад")).perform(click())
+            // Two back buttons share the "Назад" label; address the settings one by id.
+            onView(withId(R.id.back_from_settings_button)).perform(click())
             // The two contours are deliberately started independently and remain active together.
             onView(withText("Запустить прокси")).perform(click())
             assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
