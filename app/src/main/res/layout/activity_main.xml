@@ -164,43 +164,15 @@
                 android:text="@string/bye_dpi_settings_title"
                 android:textSize="20sp" />
 
-            <EditText
-                android:id="@+id/strategy_json_input"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="top|start"
-                android:hint="@string/strategy_cli_hint"
-                android:inputType="textMultiLine|textNoSuggestions"
-                android:minLines="3" />
-
-            <EditText
-                android:id="@+id/hostlist_input"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="top|start"
-                android:hint="@string/hostlist_hint"
-                android:inputType="textMultiLine|textNoSuggestions"
-                android:minLines="2" />
-
-
+            <!-- UX-R3 (порядок): активная строка сразу под подзаголовком -->
             <TextView
-                android:id="@+id/active_strategy_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/active_strategy_default" />
-
-            <TextView
-                android:id="@+id/strategy_preview_label"
+                android:id="@+id/strategy_pool_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/strategy_preview_empty" />
-
-            <TextView
-                android:id="@+id/validation_error"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/validation_error_empty" />
+                android:accessibilityLiveRegion="polite"
+                android:singleLine="true"
+                android:ellipsize="end" />
 
             <!-- STEP-I05-5.4 (UX-P1): секция 2а — стратегии; единственный вход с home (Q60) -->
             <TextView
@@ -216,19 +188,46 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <TextView
-                android:id="@+id/strategy_pool_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite"
-                android:singleLine="true"
-                android:ellipsize="end" />
-
             <Button
                 android:id="@+id/strategy_editor_open_button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/settings_configure" />
+
+            <!-- UX-R3: текущая выбранная стратегия — read-only (легаси-редактирование убрано) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/selected_strategy_label"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/strategy_json_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|start"
+                android:hint="@string/strategy_cli_hint"
+                android:inputType="none"
+                android:focusable="false"
+                android:clickable="false"
+                android:cursorVisible="false"
+                android:minLines="2" />
+
+            <!-- UX-R3: расшифровка флагов выводится ровно один раз -->
+            <TextView
+                android:id="@+id/strategy_preview_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/strategy_preview_empty" />
+
+            <TextView
+                android:id="@+id/validation_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/validation_error_empty" />
 
             <!-- STEP-I05-5.4 (UX-P1): секция 2б — домены, автосейв без кнопки сохранения -->
             <TextView
@@ -249,6 +248,27 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite" />
+
+            <!-- UX-R3: hostlist-поле переехало в секцию доменов и сворачивается по тапу -->
+            <TextView
+                android:id="@+id/hostlist_section_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:padding="8dp"
+                android:text="@string/hostlist_hint"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:background="?attr/selectableItemBackground" />
+
+            <EditText
+                android:id="@+id/hostlist_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|start"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:minLines="2"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/domain_editor_open_button"

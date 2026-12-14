@@ -34,7 +34,7 @@ class DpiConfigAcceptanceTest {
         testSeam.edit().clear().putString("fault", "last-good-persist").commit()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-            onView(withId(R.id.active_strategy_label))
+            onView(withId(R.id.strategy_preview_label))
                 .check(matches(withText(R.string.active_strategy_default)))
 
             InstrumentationRegistry.getInstrumentation().targetContext
@@ -50,7 +50,7 @@ class DpiConfigAcceptanceTest {
             assertTrue("The persist-failure path must surface its error", awaitError(scenario, "Не удалось сохранить активную конфигурацию"))
             onView(withId(R.id.validation_error))
                 .check(matches(withText(R.string.last_good_persist_failed)))
-            onView(withId(R.id.active_strategy_label))
+            onView(withId(R.id.strategy_preview_label))
                 .check(matches(withText(R.string.active_strategy_default)))
             assertTrue(
                 "Failed persistence must not partially write last-good arguments",
@@ -66,7 +66,7 @@ class DpiConfigAcceptanceTest {
             onView(withId(R.id.strategy_editor_add_clipboard_button)).perform(scrollTo(), click())
             onView(withId(R.id.strategy_editor_status))
                 .check(matches(withText(containsString("отклонена"))))
-            onView(withId(R.id.active_strategy_label))
+            onView(withId(R.id.strategy_preview_label))
                 .check(matches(withText(R.string.active_strategy_default)))
         }
     }

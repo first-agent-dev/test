@@ -73,6 +73,7 @@
     <string name="contour_notification_channel">ByeZapret: контуры</string>
     <string name="back_to_settings">К настройкам</string>
     <string name="settings_strategy_section">Стратегии обхода:</string>
+    <string name="selected_strategy_label">Выбранная стратегия</string>
     <string name="settings_domain_section">Что нужно разблокировать?</string>
     <string name="settings_configure">Настроить</string>
     <string name="strategy_editor_title">Редактор стратегий</string>

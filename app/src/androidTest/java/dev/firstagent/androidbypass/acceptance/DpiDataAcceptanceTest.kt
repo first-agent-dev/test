@@ -41,19 +41,20 @@ class DpiDataAcceptanceTest {
         val configuration = context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-            onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 3"), closeSoftKeyboard())
+            expandHostlist(scenario)
             onView(withId(R.id.hostlist_input)).perform(
                 replaceText("Example.COM\nBÜCHER.example\nexample.com"),
                 closeSoftKeyboard(),
             )
             tapFirstStrategy(scenario)
             assertTrue("Native validation must accept the typed domain composition", awaitActiveLabel(scenario, "hostlist 2 domain(s)"))
-            onView(withId(R.id.active_strategy_label)).check(matches(withText(containsString("hostlist 2 domain(s)"))))
+            onView(withId(R.id.strategy_preview_label)).check(matches(withText(containsString("hostlist 2 domain(s)"))))
 
             val priorLabel = readActiveLabel(scenario)
             val priorPersistedArgv = configuration.getString("last_good_argv_json", null)
             assertNotNull("Valid hostlist import must persist exact ordered last-good argv", priorPersistedArgv)
             listOf("example.com/24", "192.168.1.1", "https://example.com", "bad_label.example").forEach { invalid ->
+                expandHostlist(scenario)
                 onView(withId(R.id.hostlist_input)).perform(replaceText(invalid), closeSoftKeyboard())
                 tapFirstStrategy(scenario)
                 val validationMessage = readPoolStatus(scenario)
@@ -83,7 +84,7 @@ class DpiDataAcceptanceTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             try {
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-                onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 2"), closeSoftKeyboard())
+                expandHostlist(scenario)
                 onView(withId(R.id.hostlist_input)).perform(replaceText("baseline.example"), closeSoftKeyboard())
                 tapFirstStrategy(scenario)
                 assertTrue("Explicit baseline Import must persist the typed configuration", awaitActiveLabel(scenario, "hostlist 1 domain(s)"))
@@ -95,7 +96,7 @@ class DpiDataAcceptanceTest {
                 assertTrue("Baseline Proxy must reach a real SOCKS5 greeting", awaitSocks5Greeting())
 
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-                onView(withId(R.id.strategy_json_input)).perform(replaceText("-s 3"), closeSoftKeyboard())
+                expandHostlist(scenario)
                 onView(withId(R.id.hostlist_input)).perform(replaceText("example.com"), closeSoftKeyboard())
 
                 reportCandidateOutcome(
@@ -257,12 +258,22 @@ class DpiDataAcceptanceTest {
     private fun readActiveLabel(scenario: ActivityScenario<MainActivity>): String {
         var result = ""
         scenario.onActivity { activity ->
-            result = activity.findViewById<TextView>(R.id.active_strategy_label).text.toString()
+            result = activity.findViewById<TextView>(R.id.strategy_preview_label).text.toString()
         }
         return result
     }
 
     /** UX-L3: применение — тап по первой строке списка (вместо кнопки импорта). */
+    /** UX-R3: hostlist-поле свёрнуто — раскрываем по тапу на заголовок (идемпотентно). */
+    private fun expandHostlist(scenario: ActivityScenario<MainActivity>) {
+        scenario.onActivity { activity ->
+            val field = activity.findViewById<android.view.View>(R.id.hostlist_input)
+            if (field.visibility != android.view.View.VISIBLE) {
+                activity.findViewById<TextView>(R.id.hostlist_section_header).performClick()
+            }
+        }
+    }
+
     private fun tapFirstStrategy(scenario: ActivityScenario<MainActivity>) {
         scenario.onActivity { activity ->
             val container = activity.findViewById<LinearLayout>(R.id.settings_strategy_list)

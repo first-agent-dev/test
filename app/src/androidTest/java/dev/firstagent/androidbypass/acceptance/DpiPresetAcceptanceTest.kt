@@ -55,7 +55,7 @@ class DpiPresetAcceptanceTest {
                     ),
                 ),
             )
-            onView(withId(R.id.active_strategy_label))
+            onView(withId(R.id.strategy_preview_label))
                 .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
             onView(withId(R.id.validation_error)).check(
                 matches(
@@ -105,7 +105,7 @@ class DpiPresetAcceptanceTest {
                 val secondSplit = summary.indexOf("split(offset=8")
                 assertTrue("Repeated split operations must keep their order", firstSplit >= 0 && secondSplit > firstSplit)
             }
-            onView(withId(R.id.active_strategy_label))
+            onView(withId(R.id.strategy_preview_label))
                 .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
             val priorPersistedArgv = configuration.getString("last_good_argv_json", null)
             assertNotNull("Accepted typed preset must persist exact ordered last-good argv", priorPersistedArgv)
@@ -115,7 +115,7 @@ class DpiPresetAcceptanceTest {
                 submitFromEditor(scenario, invalidLine)
                 onView(withId(R.id.strategy_editor_status))
                     .check(matches(withText(containsString("отклонена"))))
-                onView(withId(R.id.active_strategy_label))
+                onView(withId(R.id.strategy_preview_label))
                     .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
                 onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
                     assertTrue("Rejected input must preserve the previous preview", noViewFoundException == null)
@@ -137,7 +137,7 @@ class DpiPresetAcceptanceTest {
         while (System.nanoTime() < deadline) {
             var current = ""
             scenario.onActivity { activity ->
-                current = activity.findViewById<TextView>(R.id.active_strategy_label).text.toString()
+                current = activity.findViewById<TextView>(R.id.strategy_preview_label).text.toString()
             }
             if (expected in current) return true
             Thread.sleep(50)

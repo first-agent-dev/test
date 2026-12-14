@@ -16,6 +16,7 @@ import android.os.ResultReceiver
 import android.graphics.Typeface
 import android.text.TextUtils
 import android.util.Log
+import android.util.TypedValue
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.widget.Button
@@ -182,6 +183,8 @@ class MainActivity : Activity() {
         })
         findViewById<EditText>(R.id.strategy_json_input).addTextChangedListener(previewInvalidatingWatcher)
         findViewById<EditText>(R.id.hostlist_input).addTextChangedListener(previewInvalidatingWatcher)
+        // UX-R3: hostlist-поле раскрывается по тапу на заголовок (не загромождает UI).
+        findViewById<TextView>(R.id.hostlist_section_header).setOnClickListener { toggleHostlistDetail() }
         domainSetStore = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
         loadLastGoodConfiguration()
         orchestrator?.attachListener(orchestratorListener)
@@ -200,7 +203,7 @@ class MainActivity : Activity() {
 
     private fun renderControllerState(state: DpiUiState) {
         if (state.activeStrategyLabel.isNotBlank()) {
-            findViewById<TextView>(R.id.active_strategy_label).text = state.activeStrategyLabel
+            findViewById<TextView>(R.id.strategy_preview_label).text = state.activeStrategyLabel
         }
         if (state.proxyPhase != lastRenderedProxyPhase) {
             val statusText = when (state.proxyPhase) {
@@ -478,7 +481,17 @@ class MainActivity : Activity() {
             if (row.number - 1 == active) {
                 view.setTypeface(null, Typeface.BOLD)
             }
-            view.setOnClickListener { onPoolRowTap(row.number - 1) }
+            // UX-R3: мгновенная обратная связь тапа — ripple-фон + короткая вспышка.
+            val ripple = TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+                view.setBackgroundResource(ripple.resourceId)
+            }
+            view.setOnClickListener { tapped ->
+                tapped.animate().cancel()
+                tapped.alpha = 0.55f
+                tapped.animate().alpha(1f).setDuration(160L).start()
+                onPoolRowTap(row.number - 1)
+            }
             container.addView(view)
         }
         renderStrategyPoolStatus()
@@ -710,6 +723,11 @@ class MainActivity : Activity() {
             row.addView(detail)
             container.addView(row)
         }
+    }
+
+    private fun toggleHostlistDetail() {
+        val field = findViewById<View>(R.id.hostlist_input)
+        field.visibility = if (field.visibility == View.VISIBLE) View.GONE else View.VISIBLE
     }
 
     private fun toggleGroupDetail(row: LinearLayout) {
@@ -999,7 +1017,6 @@ class MainActivity : Activity() {
         findViewById<EditText>(R.id.strategy_json_input).setText(strategyLine)
         findViewById<EditText>(R.id.hostlist_input).setText(hostlistText)
         findViewById<TextView>(R.id.strategy_preview_label).text = label
-        findViewById<TextView>(R.id.active_strategy_label).text = label
     }
 
     private fun invalidateLoadedSession(reason: String) {
@@ -1010,7 +1027,7 @@ class MainActivity : Activity() {
             validated = false,
             warning = reason,
         )
-        findViewById<TextView>(R.id.active_strategy_label).setText(R.string.active_strategy_default)
+        findViewById<TextView>(R.id.strategy_preview_label).setText(R.string.active_strategy_default)
         findViewById<TextView>(R.id.validation_error).text = reason
         activePreset = null
     }
