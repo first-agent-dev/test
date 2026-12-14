@@ -2,7 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
-import io.github.firstagentdev.byezapret.StrategyPoolPersistence
+import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.UserStrategyListStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,7 +13,7 @@ import org.junit.Test
  * STEP-I05-5.4: редактируемый список стратегий — persistence с fallback на пинned-стандарт.
  */
 class UserStrategyListStoreTest {
-    private class FakePersistence(var payload: String? = null) : StrategyPoolPersistence {
+    private class FakePersistence(var payload: String? = null) : JsonPayloadPersistence {
         var failWrites = false
         override fun read(): String? = payload
         override fun write(rawJson: String): Boolean {

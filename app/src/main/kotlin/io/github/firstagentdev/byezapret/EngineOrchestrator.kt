@@ -25,7 +25,8 @@ enum class VpnUiPhase {
 /**
  * SLICE-I05-6 (CT-I05-6.2): the one value every strategy view derives from — line, label
  * and argv are written together by a single commit site; partial writes are a contract
- * violation (tests pin the whole triple).
+ * violation (tests pin the whole triple). Exception: pre-promote validation refreshes
+ * argv only (review F3) — no consumer reads arguments before promote.
  */
 data class ActiveStrategy(
     val line: String? = null,
@@ -172,7 +173,7 @@ class EngineOrchestrator internal constructor(
     private val ladder: LadderPort = NoopLadderPort,
     private val sessionState: SessionStatePort = NoopSessionStatePort,
     private val runJournal: RunJournal? = null,
-    private val profileKeyProvider: () -> PoolProfileKey = { PoolProfileKey(NetworkType.OTHER, "", "") },
+    private val profileKeyProvider: (() -> PoolProfileKey)? = null,
 ) {
     private val listeners = LinkedHashSet<(DpiUiState) -> Unit>()
     private val startGate = LatestOnly()
@@ -189,6 +190,8 @@ class EngineOrchestrator internal constructor(
     private var activeRunId: Long = 0
     // CT-I05-6.4: engine-start stamp for the RunJournal entry of the run.
     private var runStartedAt: Long = 0L
+    // Review F2: profile sampled at engine start (the run's profile, not the terminal's).
+    private var runProfileKey: PoolProfileKey? = null
     private var terminalObserved: Boolean = false
     private var stopRequested: Boolean = false
     private var pendingStartArgs: List<String> = emptyList()
@@ -350,6 +353,8 @@ class EngineOrchestrator internal constructor(
             fail(error ?: "Ошибка валидации стратегии")
             return false
         }
+        // CT-I05-6.2 exception (review F3): the validation window refreshes argv only —
+        // nothing reads arguments before promote; line/label stay untouched.
         updateUi { it.copy(activeStrategy = it.activeStrategy.copy(arguments = pendingStartArgs), activeArgumentsValidated = true) }
         beginExitWait(requestGeneration)
         return true
@@ -421,11 +426,11 @@ class EngineOrchestrator internal constructor(
                 }
                 startGate.finish()
                 setOpState(EngineOpState.READY)
-                journalTerminal(RunResult.READY, uiState.activeStrategy.line)
+                if (queryId == null) journalTerminal(RunResult.READY, uiState.activeStrategy.line)
             }
             ByedpiEngineService.RESULT_STOPPING -> setOpState(EngineOpState.STOPPING)
             ByedpiEngineService.RESULT_STOPPED -> {
-                journalTerminal(RunResult.STOPPED, uiState.activeStrategy.line)
+                if (queryId == null) journalTerminal(RunResult.STOPPED, uiState.activeStrategy.line)
                 if (switchActive && !switchRollingBack) {
                     when {
                         // F-01 / matrix (6): terminal after READY while the switch is ACTIVE.
@@ -456,7 +461,7 @@ class EngineOrchestrator internal constructor(
                 setOpState(EngineOpState.IDLE)
             }
             ByedpiEngineService.RESULT_FAILED -> {
-                journalTerminal(RunResult.FAILED, attemptedLine())
+                if (queryId == null) journalTerminal(RunResult.FAILED, attemptedLine())
                 if (switchActive && switchRollingBack) {
                     // The bounded rollback restart also failed: engine down is final.
                     clearSwitchState()
@@ -507,6 +512,7 @@ class EngineOrchestrator internal constructor(
         }
         statusQueryId++ // invalidate in-flight status queries (today's engineStatusQueryId++)
         runStartedAt = System.currentTimeMillis()
+        runProfileKey = profileKeyProvider?.invoke()
         try {
             engineClient.start(pendingStartArgs)
         } catch (failure: RuntimeException) {
@@ -656,6 +662,7 @@ class EngineOrchestrator internal constructor(
         }
         statusQueryId++
         runStartedAt = System.currentTimeMillis()
+        runProfileKey = profileKeyProvider?.invoke()
         try {
             engineClient.start(target.arguments)
         } catch (failure: RuntimeException) {
@@ -693,14 +700,17 @@ class EngineOrchestrator internal constructor(
     /** CT-I05-6.4: single-writer append of an accepted engine terminal to the RunJournal. */
     private fun journalTerminal(result: RunResult, line: String?) {
         val journal = runJournal ?: return
+        val profile = runProfileKey ?: return
         if (line == null) return
-        val ok = journal.record(
-            runId = activeRunId,
-            line = line,
-            profileKey = profileKeyProvider(),
-            startedAt = runStartedAt,
-            result = result,
-        )
+        val ok = runCatching {
+            journal.record(
+                runId = activeRunId,
+                line = line,
+                profileKey = profile,
+                startedAt = runStartedAt,
+                result = result,
+            )
+        }.getOrDefault(false)
         if (!ok && result == RunResult.READY) {
             updateUi { it.copy(validationError = "Стратегия запущена, но журнал запуска не удалось сохранить") }
         }
@@ -767,6 +777,7 @@ class EngineOrchestrator internal constructor(
         }
         statusQueryId++
         runStartedAt = System.currentTimeMillis()
+        runProfileKey = profileKeyProvider?.invoke()
         try {
             engineClient.start(previousArgs)
         } catch (failure: RuntimeException) {

@@ -3,7 +3,7 @@ package dev.firstagent.androidbypass.acceptance
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.PoolProfileKey
 import io.github.firstagentdev.byezapret.RunJournal
-import io.github.firstagentdev.byezapret.RunJournalPersistence
+import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.RunResult
 import io.github.firstagentdev.byezapret.STRATEGY_ID_CUSTOM
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
@@ -24,7 +24,7 @@ class RunJournalTest {
     private class FakePersistence(
         var payload: String? = null,
         var failWrites: Boolean = false,
-    ) : RunJournalPersistence {
+    ) : JsonPayloadPersistence {
         override fun read(): String? = payload
 
         override fun write(rawJson: String): Boolean {

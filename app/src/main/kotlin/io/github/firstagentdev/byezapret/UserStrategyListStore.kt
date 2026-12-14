@@ -5,23 +5,23 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * STEP-I05-5.4 (UX-P1): редактируемый пользовательский список стратегий.
- * Отсутствующий/битый/чужой-version payload → пинned-стандарт [StrategyPool.entries].
- * Запись commit-checked; отказ записи возвращает false и не трогает прошлый payload.
+ * Raw JSON payload seam shared by the user-strategy list and the RunJournal
+ * (one interface, review F7): read + commit-checked write.
  */
-/**
- * Raw string persistence seam shared by the user-strategy list (the interface
- * survived the legacy stepping store; shape = read/commit-checked write).
- */
-internal interface StrategyPoolPersistence {
+internal interface JsonPayloadPersistence {
     fun read(): String?
 
     /** Commit-checked atomic write; `false` must leave prior state intact. */
     fun write(rawJson: String): Boolean
 }
 
+/**
+ * STEP-I05-5.4 (UX-P1): редактируемый пользовательский список стратегий.
+ * Отсутствующий/битый/чужой-version payload → пинned-стандарт [StrategyPool.entries].
+ * Запись commit-checked; отказ записи возвращает false и не трогает прошлый payload.
+ */
 internal class UserStrategyListStore(
-    private val persistence: StrategyPoolPersistence,
+    private val persistence: JsonPayloadPersistence,
 ) {
     fun load(): List<StrategyPoolEntry> {
         val raw = persistence.read()
@@ -73,7 +73,7 @@ internal class UserStrategyListStore(
 /** Commit-checked SharedPreferences-backed persistence для пользовательского списка. */
 internal class SharedPrefsUserStrategyListPersistence(
     private val prefs: SharedPreferences,
-) : StrategyPoolPersistence {
+) : JsonPayloadPersistence {
     override fun read(): String? = prefs.getString(KEY_USER_STRATEGY_LIST_JSON, null)
 
     override fun write(rawJson: String): Boolean =

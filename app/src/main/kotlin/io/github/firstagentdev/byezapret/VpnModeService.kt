@@ -635,7 +635,10 @@ class VpnModeService : VpnService() {
         UserStrategyListStore(SharedPrefsUserStrategyListPersistence(feedbackPrefs()))
     }
 
-    /** SLICE-I05-6 (CT-I05-6.1): the shade renders from the same snapshot seam as the Activity. */
+    /**
+ * SLICE-I05-6 (CT-I05-6.1): the shade renders from the same snapshot seam as the Activity.
+ * Assembly mirrored from MainActivity.strategySnapshot (review F5) — keep inputs in sync.
+ */
     private fun strategySnapshot(): StrategySnapshot? {
         val state = AppContainer.orchestrator?.uiState ?: return null
         val hostlistText = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {

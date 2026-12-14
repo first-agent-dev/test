@@ -47,7 +47,7 @@ class ByeZapretApplication : Application() {
         val combinedUserList = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs))
         // Phase C (CT-I05-6.4): one journal instance — the orchestrator writes, the ladder derives.
         val runJournal = RunJournal(
-            SharedPrefsRunJournalPersistence(prefs),
+            SharedPrefsJsonPayloadPersistence(prefs),
             strategyIdOf = { line ->
                 combinedUserList.load().firstOrNull { entry -> entry.sourceLine == line }?.id
                     ?: STRATEGY_ID_CUSTOM

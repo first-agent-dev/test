@@ -1025,6 +1025,8 @@ class MainActivity : Activity() {
      * SLICE-I05-6 (CT-I05-6.1): the ONE snapshot every strategy view renders from —
      * run truth from the orchestrator DTO, hostlist from one atomic session read,
      * catalog from the shared user list (same CONFIG_PREFS the ladder steps over).
+     * Host-local assembly is mirrored in VpnModeService.strategySnapshot (review F5) —
+     * keep the input list in sync when adding a snapshot field.
      */
     private fun strategySnapshot(): StrategySnapshot? {
         val state = orchestrator?.uiState ?: return null

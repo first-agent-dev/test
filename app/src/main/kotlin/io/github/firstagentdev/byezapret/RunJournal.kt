@@ -28,14 +28,6 @@ internal data class RunJournalEntry(
     val result: RunResult,
 )
 
-/** Raw string persistence (SharedPreferences-backed in production, fake on JVM). */
-internal interface RunJournalPersistence {
-    fun read(): String?
-
-    /** Commit-checked atomic write; `false` must leave prior state intact. */
-    fun write(rawJson: String): Boolean
-}
-
 /**
  * Append-only bounded run journal (CT-I05-6.4): cap [MAX_ENTRIES] with oldest-first
  * eviction, corrupt payloads fail closed to empty and recover on the next append.
@@ -43,12 +35,13 @@ internal interface RunJournalPersistence {
  * the stepping position (Q63 DECIDED = A — this journal absorbed the legacy stepping store).
  */
 internal class RunJournal(
-    private val persistence: RunJournalPersistence,
+    private val persistence: JsonPayloadPersistence,
     private val strategyIdOf: (String) -> String = { STRATEGY_ID_CUSTOM },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     companion object {
         const val MAX_ENTRIES = 100
+        const val PAYLOAD_VERSION = 1
     }
 
     /** Append one terminal run; `false` = persistence rejected the write (state intact). */
@@ -70,6 +63,10 @@ internal class RunJournal(
             result = result,
         )
         val all = entries().toMutableList()
+        val last = all.lastOrNull()
+        // Review F11: one terminal record per (runId, result) — a duplicated terminal
+        // callback must not append twice (append-only history stays unambiguous).
+        if (last != null && last.runId == entry.runId && last.result == entry.result) return true
         all += entry
         while (all.size > MAX_ENTRIES) all.removeAt(0)
         return persistence.write(encode(all))
@@ -112,13 +109,18 @@ internal class RunJournal(
                 },
             )
         }
-        return array.toString()
+        return JSONObject().apply {
+            put("schemaVersion", PAYLOAD_VERSION)
+            put("entries", array)
+        }.toString()
     }
 
     private fun decode(raw: String?): List<RunJournalEntry> {
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching {
-            val array = JSONArray(raw)
+            val root = JSONObject(raw)
+            if (root.optInt("schemaVersion", -1) != PAYLOAD_VERSION) return@runCatching emptyList<RunJournalEntry>()
+            val array = root.getJSONArray("entries")
             (0 until array.length()).map { index ->
                 val obj = array.getJSONObject(index)
                 val key = obj.getJSONObject("profileKey")
@@ -142,9 +144,9 @@ internal class RunJournal(
 }
 
 /** Commit-checked SharedPreferences payload storage for [RunJournal]. */
-internal class SharedPrefsRunJournalPersistence(
+internal class SharedPrefsJsonPayloadPersistence(
     private val prefs: SharedPreferences,
-) : RunJournalPersistence {
+) : JsonPayloadPersistence {
     override fun read(): String? = prefs.getString(KEY_RUN_JOURNAL_JSON, null)
 
     override fun write(rawJson: String): Boolean =

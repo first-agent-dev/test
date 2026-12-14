@@ -6,7 +6,7 @@ import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.PoolLadderPort
 import io.github.firstagentdev.byezapret.PoolProfileKey
 import io.github.firstagentdev.byezapret.RunJournal
-import io.github.firstagentdev.byezapret.RunJournalPersistence
+import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.RunResult
 import io.github.firstagentdev.byezapret.RuntimeScope
 import io.github.firstagentdev.byezapret.SessionState
@@ -28,7 +28,7 @@ import org.junit.Test
  */
 class PoolLadderPortTest {
 
-    private class FakeJournalPersistence : RunJournalPersistence {
+    private class FakeJournalPersistence : JsonPayloadPersistence {
         var raw: String? = null
         override fun read(): String? = raw
         override fun write(rawJson: String): Boolean {

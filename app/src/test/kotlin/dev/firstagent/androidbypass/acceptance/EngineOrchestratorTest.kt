@@ -3,7 +3,7 @@ package dev.firstagent.androidbypass.acceptance
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.PoolProfileKey
 import io.github.firstagentdev.byezapret.RunJournal
-import io.github.firstagentdev.byezapret.RunJournalPersistence
+import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.RunResult
 import io.github.firstagentdev.byezapret.ActiveStrategy
 import io.github.firstagentdev.byezapret.ByedpiEngineService
@@ -136,7 +136,7 @@ class EngineOrchestratorTest {
         }
     }
 
-    private class FakeJournalPersistence : RunJournalPersistence {
+    private class FakeJournalPersistence : JsonPayloadPersistence {
         var raw: String? = null
         var failWrites = false
         override fun read(): String? = raw
