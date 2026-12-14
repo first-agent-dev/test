@@ -21,19 +21,26 @@ internal object DpiStrategyLadder {
 
     /**
      * Next step target: forward (+1, wrapping) from the active pool index;
-     * an active strategy outside the pool steps to the persisted cursor
-     * (default pool[0]). [entries] lets the production port step over the same
-     * pool it persists (default = the global audited pool).
+     * an active strategy outside the list resumes at the persisted
+     * **line-keyed cursor** (`cursorLine` — reorder/delete safe, Q61), falling
+     * back to the legacy Int cursor when the line is absent or the state is
+     * pre-migration (default pool[0]). [entries] lets the production port step
+     * over the same combined list it persists (default = the global pool).
      */
     fun nextTarget(
         activeIndex: Int?,
         persistedCursor: Int,
         entries: List<StrategyPoolEntry> = StrategyPool.entries,
+        persistedCursorLine: String? = null,
     ): Int =
         if (activeIndex != null) {
             (activeIndex + 1) % entries.size
         } else {
-            persistedCursor.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
+            val lineIndex = persistedCursorLine?.let { line ->
+                entries.indexOfFirst { entry -> entry.sourceLine == line }
+                    .takeIf { index -> index >= 0 }
+            }
+            lineIndex ?: persistedCursor.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
         }
 
     /** Cursor persisted after a successful step to [target] (wraps). */

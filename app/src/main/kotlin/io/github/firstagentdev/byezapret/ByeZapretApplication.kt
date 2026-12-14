@@ -42,6 +42,12 @@ class ByeZapretApplication : Application() {
         val appContext = context.applicationContext
         val mainHandler = Handler(Looper.getMainLooper())
         val sessionState = AndroidSessionState(appContext)
+        // Q61 single combined list: standard pool seed + user additions/edits.
+        val combinedUserList = UserStrategyListStore(
+            SharedPrefsUserStrategyListPersistence(
+                appContext.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE),
+            ),
+        )
         return EngineOrchestrator(
             engineClient = AndroidEngineClient(appContext, mainHandler),
             validation = AndroidValidation(appContext, mainHandler),
@@ -50,8 +56,9 @@ class ByeZapretApplication : Application() {
             markers = AndroidCascadeMarkers(appContext),
             vpn = AndroidVpnCascade(appContext, mainHandler),
             sessionState = sessionState,
-            // Production LadderPort (STEP-I05-3.2): pool stepping with step-time
-            // scope/profile re-checks; requestNext rejects until READY as before.
+            // Production LadderPort (STEP-I05-3.2; Q61): steps over the combined
+            // user list (pinned pool seed + user edits), re-read per switch;
+            // step-time scope/profile re-checks; requestNext rejects until READY.
             ladder = PoolLadderPort(
                 sessionState = sessionState,
                 scopeProvider = { activeScope() },
@@ -63,6 +70,7 @@ class ByeZapretApplication : Application() {
                 ),
                 neutralArguments = ByedpiEngineClient.neutralDefaultArguments(),
                 engineRevision = ByedpiEngineClient.REVISION,
+                entriesProvider = { combinedUserList.load() },
             ),
         )
     }

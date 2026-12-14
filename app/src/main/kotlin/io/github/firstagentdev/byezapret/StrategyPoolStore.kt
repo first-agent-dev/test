@@ -99,15 +99,19 @@ internal data class PoolProfileKey(
 )
 
 /**
- * Stepping state for one profile. `cursor` is the next target for a
- * custom-line active strategy (default pool[0]); `lastGood*` reference the
- * strategy that last reached READY (rollback source, never overwritten by a
- * failed switch).
+ * Stepping state for one profile. `cursor` is the legacy Int next-target for
+ * a custom-line active strategy (default pool[0]); `cursorLine` (Q61,
+ * additive — pre-migration payloads stay readable without a schema bump so
+ * `lastGood*` survives the upgrade) names the SAME next target by its
+ * `sourceLine`, so combined-list reorder/delete never re-points stepping at a
+ * foreign strategy. `lastGood*` reference the strategy that last reached READY
+ * (rollback source, never overwritten by a failed switch).
  */
 internal data class PoolSteppingState(
     val cursor: Int = 0,
     val lastGoodId: String? = null,
     val lastGoodLine: String? = null,
+    val cursorLine: String? = null,
 )
 
 internal interface StrategyPoolPersistence {
@@ -143,6 +147,7 @@ internal class StrategyPoolStore(
             cursor = json.optInt("cursor", 0).coerceIn(0, (StrategyPool.entries.size - 1).coerceAtLeast(0)),
             lastGoodId = if (json.isNull("lastGoodId")) null else json.optString("lastGoodId", "").ifBlank { null },
             lastGoodLine = if (json.isNull("lastGoodLine")) null else json.optString("lastGoodLine", "").ifBlank { null },
+            cursorLine = if (json.isNull("cursorLine")) null else json.optString("cursorLine", "").ifBlank { null },
         )
     }
 
@@ -157,6 +162,7 @@ internal class StrategyPoolStore(
                     .put("engineRevision", profile.engineRevision),
             )
             .put("cursor", state.cursor)
+            .put("cursorLine", state.cursorLine)
             .put("lastGoodId", state.lastGoodId)
             .put("lastGoodLine", state.lastGoodLine)
             .toString()
