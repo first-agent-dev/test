@@ -46,6 +46,30 @@ class DomainSetStoreTest {
     }
 
     @Test
+    fun saveRejectsEmptyGroupListSelection() {
+        // Q62: сохранение пустого списка групп недостижимо через легальный UI
+        // (выключенные группы остаются в списке с enabled=false) — это всегда
+        // следствие неинициализированного черновика, поэтому save обязан отказать.
+        val store = tempStore().first
+        val result = store.save(DomainSetStore.selectionOf(emptyList()))
+        assertTrue("empty group list must be rejected, got $result", result is DomainSetSaveResult.Rejected)
+    }
+
+    @Test
+    fun emptyGroupPayloadLoadsAsCorrupt() {
+        // Q62: если на устройстве уже лежит payload с groups=[] (самопоследовательный
+        // хеш!) — лечить как Corrupt: built-in группы вернутся, поле hostlist очистится.
+        val (store, file) = tempStore()
+        val payload = JSONObject()
+            .put("schemaVersion", DomainSetStore.SCHEMA_VERSION)
+            .put("hash", DomainSetStore.hashOf(DomainSetStore.SCHEMA_VERSION, emptyList(), emptyList()))
+            .put("groups", org.json.JSONArray())
+            .put("customDomains", org.json.JSONArray())
+        file.writeText(payload.toString(), Charsets.UTF_8)
+        assertEquals("empty groups payload must recover as corrupt", DomainSetRead.Corrupt, store.load())
+    }
+
+    @Test
     fun normalizesEntriesLowercaseTrimTrailingDotsDedupeWithSuffixSemantics() {
         assertEquals(
             NormalizeResult.Normalized("example.com"),

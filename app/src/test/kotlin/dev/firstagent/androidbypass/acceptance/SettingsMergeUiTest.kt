@@ -112,6 +112,19 @@ class SettingsMergeUiTest {
     }
 
     @Test
+    fun autosaveSkipsDraftWithEmptyGroupList() {
+        // Q62: черновик без строк групп = неинициализированное состояние
+        // (восстановление view-state подсовывает текст в поле раньше, чем
+        // настройки отрисовались) — его нельзя сохранять поверх stored.
+        val stored = DomainSetStore.selectionOf(DomainSetDefaults.groups())
+        val draft = DomainSetStore.selectionOf(emptyList(), listOf("keep.example"))
+        assertEquals(
+            SettingsMergeUi.AutosaveAction.Skip,
+            SettingsMergeUi.autosaveAction(draft = draft, stored = stored, hasErrors = false, validationInFlight = false),
+        )
+    }
+
+    @Test
     fun autosaveFiresOnValidCheckboxChangeOnly() {
         val groups = DomainSetDefaults.groups()
         val stored = DomainSetStore.selectionOf(groups)
