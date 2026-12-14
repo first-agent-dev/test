@@ -91,13 +91,6 @@ internal object StrategyPool {
     )
 }
 
-/** Profile key for stepping state: network × domain-set hash × engine revision. */
-internal data class PoolProfileKey(
-    val networkType: NetworkType,
-    val activeDomainSetHash: String,
-    val engineRevision: String,
-)
-
 /**
  * Stepping state for one profile. `cursor` is the legacy Int next-target for
  * a custom-line active strategy (default pool[0]); `cursorLine` (Q61,

@@ -1,5 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.NetworkType
+import io.github.firstagentdev.byezapret.ImportResult
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.ByedpiCliImporter
 import io.github.firstagentdev.byezapret.ByedpiHostlist
@@ -138,4 +140,52 @@ class DpiStrategyLadderTest {
         // Monitor state stays consistent: counting continues after the window closes.
         assertEquals(VpnUpstreamHealthAction.UPSTREAM_LOST, tracker.recordProbe(false, tracker.currentEpoch))
     }
+
+    private fun curationBanned(token: String): Boolean = when {
+        token == "-A" || token.startsWith("-A") || token == "--auto" -> true
+        token == "-a" || Regex("-a\\d*").matches(token) || token.startsWith("--udp-fake") -> true
+        token == "-S" || token == "--md5sig" ||
+            token == "-u" || token == "-y" || token == "-L" ||
+            token == "-j" || token == "--ipset" -> true
+        else -> false
+    }
+
+    // ---------- CT-I05-3.1 (moved from the deleted StrategyPoolStoreTest) ----------
+
+    @Test
+    fun poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly() {
+        val entries = StrategyPool.entries
+        assertTrue("pool size must be 8..12, got ${entries.size}", entries.size in 8..12)
+        assertEquals("ids must be unique", entries.size, entries.map { it.id }.toSet().size)
+        assertEquals("lines must be unique", entries.size, entries.map { it.sourceLine }.toSet().size)
+        entries.forEachIndexed { index, entry ->
+            assertEquals("pool id must be pool-NN in order", "pool-%02d".format(index + 1), entry.id)
+            assertTrue("provenance required for ${entry.id}", entry.provenance.isNotBlank())
+            val banned = entry.sourceLine.split(Regex("\\s+")).filter(::curationBanned)
+            assertTrue("curation bans (TCP-only, single group) violated in ${entry.id}: $banned", banned.isEmpty())
+            when (val result = ByedpiCliImporter.parse(entry.sourceLine)) {
+                is ImportResult.Rejected ->
+                    throw AssertionError("pool ${entry.id} must import cleanly: ${result.message}")
+                is ImportResult.Accepted ->
+                    assertTrue(
+                        "pool ${entry.id} must import without cap warnings: ${result.preset.warnings}",
+                        result.preset.warnings.isEmpty(),
+                    )
+            }
+        }
+    }
+
+    @Test
+    fun networkTypeClassifiesTransportListsDeterministically() {
+        // Pure transport-list classification (CT-I05-3.1): wifi wins, else cellular, else OTHER.
+        assertEquals(NetworkType.WIFI, NetworkType.classify(listOf("wifi", "cellular")))
+        assertEquals(NetworkType.CELLULAR, NetworkType.classify(listOf("cellular")))
+        assertEquals(NetworkType.OTHER, NetworkType.classify(listOf("ethernet")))
+        assertEquals(NetworkType.OTHER, NetworkType.classify(emptyList()))
+        // VPN-active callers pass the *underlying* transports; the VPN transport
+        // itself never classifies — an unknown-only list falls back to OTHER.
+        assertEquals(NetworkType.WIFI, NetworkType.classify(listOf("vpn", "wifi")))
+        assertEquals(NetworkType.OTHER, NetworkType.classify(listOf("vpn")))
+    }
+}
 }

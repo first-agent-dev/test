@@ -1,5 +1,10 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.NetworkType
+import io.github.firstagentdev.byezapret.PoolProfileKey
+import io.github.firstagentdev.byezapret.RunJournal
+import io.github.firstagentdev.byezapret.RunJournalPersistence
+import io.github.firstagentdev.byezapret.RunResult
 import io.github.firstagentdev.byezapret.ActiveStrategy
 import io.github.firstagentdev.byezapret.ByedpiEngineService
 import io.github.firstagentdev.byezapret.CascadeMarkersPort
@@ -124,15 +129,20 @@ class EngineOrchestratorTest {
         val targets = ArrayDeque<SwitchTarget>()
         var exhausted = false
         val excludedSeen = mutableListOf<List<String>>()
-        var promotion: Pair<SessionState?, SwitchTarget?>? = null
         override fun nextTarget(excluded: List<String>): SwitchTarget? {
             excludedSeen += excluded
             if (exhausted) return null
             return targets.removeFirstOrNull()
         }
+    }
 
-        override fun recordPromotion(previousState: SessionState?, target: SwitchTarget): Boolean {
-            promotion = previousState to target
+    private class FakeJournalPersistence : RunJournalPersistence {
+        var raw: String? = null
+        var failWrites = false
+        override fun read(): String? = raw
+        override fun write(rawJson: String): Boolean {
+            if (failWrites) return false
+            raw = rawJson
             return true
         }
     }
@@ -163,6 +173,8 @@ class EngineOrchestratorTest {
         val args = FakeRuntimeArgs(order)
         val ladderFake = ladder
         val sessionFake = sessionState
+        val journalPersistence = FakeJournalPersistence()
+        val journal = RunJournal(journalPersistence)
         var validationFake: FakeValidation? = null
         val orchestrator: EngineOrchestrator
 
@@ -187,6 +199,8 @@ class EngineOrchestratorTest {
                 vpn = vpn,
                 ladder = ladder,
                 sessionState = sessionState,
+                runJournal = journal,
+                profileKeyProvider = { PoolProfileKey(NetworkType.WIFI, "scope-hash", "rev-test") },
             )
         }
 
@@ -560,7 +574,6 @@ class EngineOrchestratorTest {
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
         assertEquals(target.state, f.sessionFake.persisted.last())
-        assertEquals(previous to target, f.ladderFake.promotion)
         assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategy.label)
         assertEquals(target.arguments, f.orchestrator.uiState.activeStrategy.arguments)
         assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
@@ -588,7 +601,6 @@ class EngineOrchestratorTest {
         assertEquals(second.arguments, f.engine.lastArgs)
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
         assertEquals(second.state, f.sessionFake.persisted.last())
-        assertEquals(null to second, f.ladderFake.promotion)
     }
 
     @Test
@@ -751,4 +763,64 @@ class EngineOrchestratorTest {
         // Switch cleared: the normal FAILED-state recovery (requestStart) is admitted.
         assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
     }
+
+    // ---------- CT-I05-6.4 (STEP-I05-6.3 Phase C): RunJournal writes ----------
+
+    /** CT-I05-6.4: RESULT_READY appends the POST-promote line of the run. */
+    @Test
+    fun readyAppendsJournalEntryWithPromotedLine() {
+        val f = Fixture()
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        val entry = f.journal.entries().last()
+        assertEquals(RunResult.READY, entry.result)
+        assertEquals("new-line", entry.line)
+        assertEquals(2L, entry.runId)
+        assertTrue("startedAt must be stamped at engine start", entry.startedAt > 0L)
+        assertTrue("endedAt >= startedAt", entry.endedAt >= entry.startedAt)
+    }
+
+    /** CT-I05-6.4: RESULT_FAILED journals the ATTEMPTED line captured before rollback. */
+    @Test
+    fun failedAppendsEntryWithAttemptedLineBeforeRollback() {
+        val f = Fixture()
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        val entry = f.journal.entries().last()
+        assertEquals(RunResult.FAILED, entry.result)
+        assertEquals("new-line", entry.line)
+        assertEquals(2L, entry.runId)
+        // Rollback already republished the previous triple — entry stays pre-rollback.
+        assertEquals("old-line", f.orchestrator.uiState.activeStrategy.line)
+    }
+
+    /** CT-I05-6.4: a rejected journal write on the READY path surfaces a notice. */
+    @Test
+    fun journalWriteFailureSurfacesNotice() {
+        val f = Fixture()
+        f.journalPersistence.failWrites = true
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertEquals(
+            "Стратегия запущена, но журнал запуска не удалось сохранить",
+            f.orchestrator.uiState.validationError,
+        )
+    }
+}
 }
