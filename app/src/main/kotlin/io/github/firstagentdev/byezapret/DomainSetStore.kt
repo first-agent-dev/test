@@ -267,6 +267,12 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
                         controlDomains = group.getJSONArray("controlDomains").toStringList(),
                     )
                 }
+                if (groups.isEmpty()) {
+                    // Q62: groups=[] с самопоследовательным хешем — следствие автосейва
+                    // неинициализированного черновика; лечим как Corrupt, чтобы
+                    // вернулись built-in группы, а не «валидный» пустой список.
+                    return DomainSetRead.Corrupt
+                }
                 val custom = json.getJSONArray("customDomains").toStringList()
                 val storedHash = json.getString("hash")
                 val selection = DomainSetSelection(SCHEMA_VERSION, groups, custom, storedHash)

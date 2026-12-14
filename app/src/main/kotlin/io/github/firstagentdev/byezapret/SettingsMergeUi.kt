@@ -100,6 +100,9 @@ internal object SettingsMergeUi {
         hasErrors: Boolean,
         validationInFlight: Boolean,
     ): AutosaveAction = when {
+        // Q62: черновик без строк групп = неинициализированное состояние
+        // (восстановление view-state до первой отрисовки) — никогда не сохраняем.
+        draft.groups.isEmpty() -> AutosaveAction.Skip
         hasErrors -> AutosaveAction.Skip
         draft != stored -> AutosaveAction.Persist
         validationInFlight -> AutosaveAction.CancelPending
