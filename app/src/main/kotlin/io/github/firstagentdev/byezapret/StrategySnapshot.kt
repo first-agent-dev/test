@@ -44,7 +44,7 @@ internal data class StrategySnapshot(
             runId: Long,
             catalog: List<StrategyPoolEntry>,
         ): StrategySnapshot = StrategySnapshot(
-            line,
+            null, // MUT M1: line input dropped
             hostlistText,
             label,
             arguments,
