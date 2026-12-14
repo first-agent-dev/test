@@ -24,7 +24,7 @@ internal data class StrategySnapshot(
 ) {
     /** List rows in catalog order — one numbering for list AND shade anchor (D1). */
     val rows: List<StrategyPoolUi.Row>
-        get() = StrategyPoolUi.rowsFrom(catalog)
+        get() = StrategyPoolUi.rowsFrom(StrategyPool.entries) // MUT M4: seed pool
 
     /** 1-based catalog position of [line]; null when no line or line not in catalog. */
     val activeNumber: Int?
@@ -48,7 +48,7 @@ internal data class StrategySnapshot(
             hostlistText,
             label,
             arguments,
-            0L, // MUT M3: runId dropped
+            runId,
             catalog,
         )
     }
