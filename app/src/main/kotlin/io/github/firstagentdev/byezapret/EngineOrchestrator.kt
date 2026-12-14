@@ -219,7 +219,7 @@ class EngineOrchestrator(
     fun setPreset(strategy: ActiveStrategy, validated: Boolean, warning: String = "") {
         updateUi {
             it.copy(
-                activeStrategy = strategy,
+                activeStrategy = strategy.copy(line = it.activeStrategy.line),
                 activeArgumentsValidated = validated,
                 validationError = warning,
             )
