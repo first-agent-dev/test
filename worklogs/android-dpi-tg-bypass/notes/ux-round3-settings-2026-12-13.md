@@ -1,7 +1,7 @@
 # UX-R3: фидбек по странице «Настройки ByeDPI» (2026-12-13)
 
 Источник: пользовательский фидбек с фото (порядок задач задан пользователем).
-Статус: задачи 1–5 реализованы (STEP-I05-5.6); баг №6 открыт → **Q62**.
+Статус: задачи 1–5 реализованы (STEP-I05-5.6); баг №6 → **Q62 FIXED (STEP-I05-5.7)**.
 
 ## Обратная связь (verbatim, сжато)
 
@@ -49,16 +49,41 @@
 | D3 | Описание = `strategy_preview_label` ЕДИНСТВЕННЫЙ носитель summary; view `active_strategy_label` УДАЛЁН, все3 записи в MainActivity перенаправлены, androidTest репойнтованы (4 файла, прецедент 5.4). |
 | D4 | `strategy_json_input` — read-only (`inputType=none`, focusable/clickable=false), позиция = поле «Выбранная стратегия». Мёртвый ввод `-s 2/-s 3` удалён из DpiDataAcceptance. |
 | D5 | `hostlist_input` переехал в секцию доменов, `visibility=gone` по умолчанию; новый `hostlist_section_header` (тап → toggle, паттерн `toggleGroupDetail`); текст поля сохраняется при сворачивании (тап по строке пула читает его независимо от видимости). DpiData: +`expandHostlist()` перед4 интеракциями. |
-| D6 | Баг №6 → **Q62** (открыт, нужен репро/статус-сообщение с устройства). |
+| D6 | Баг №6 → **Q62 FIXED** (4 слоя, см. раздел ниже; recreate-сценарий — device-bulk). |
 
-## Q62 — Пропажа доменов в поле hostlist (OPEN)
+## Q62 — Пропажа доменов в поле hostlist (FIXED, STEP-I05-5.7)
 
-- **Affected:** UX-R3-6, автосейв доменов (5.4), `saveDomainSet`/`renderSessionState`.
-- **Status:** OPEN — нужны факты устройства (что было до/после, текст статуса).
-- **Вопросы:** (1) какое сообщение в статус-строке доменов было после исчезновения
-  («Домены обновлены: N» / «весь трафик» / «отклонены движком» / «Сначала
-  импортируйте стратегию» / другое)? (2) исчезло ли ПОЛЕ hostlist или группы
-  чекбоксов? (3) были ли на момент исчезновения группы отмечены?
-- **Default if forced:** считать триггером пустой-набор-автосейв (D6a) и
-  запретить стирать НЕПУСТОЙ hostlist пустым compile без явного статуса.
-- **Date:** 2026-12-13.
+**Корень (доказанная записывающая цепочка, без устройства):** в манифесте нет
+`configChanges` → Activity реконструируется при возврате из фона/повороте →
+framework восстанавливает текст `domain_set_custom_input` (view-state) → его
+TextWatcher (`MainActivity`) вызывает `maybeAutosaveDomainSet`, когда
+`domainSetDraftGroups` ещё `[]` (настройки не отрисовывались; init `=emptyList()`)
+→ `collectDomainSetDraft` = `selectionOf([], custom)` → `validate` пуст валиден →
+`autosaveAction`: draft≠stored → **Persist** → `saveDomainSet` →
+`DomainSetStore.save` пишет `groups:[]` с самопоследовательным хешем, а
+`persistSessionState` чистит hostlist → `load()` = Valid([]) → ноль строк групп,
+редактор без чекбоксов, «Итого доменов: 0», пустой hostlist. Переключение
+стратегий и редактирование — случайное совпадение окна реконструкции, а не
+связанные сущности.
+
+**Фикс — 4 слоя, стирание невозможно:**
+1. `MainActivity.onCreate` сразу после создания store:
+   `domainSetDraftGroups = storedDomainSelection().groups` — черновик существует
+   до первого TextWatcher-события;
+2. `SettingsMergeUi.autosaveAction`: первое правило
+   `draft.groups.isEmpty() → Skip` (неинициализированный черновик не персистится);
+3. `DomainSetStore.save`: `groups.isEmpty()` → `Rejected(EmptyGroups)` —
+   легальный UI не может создать такой набор (выключенные группы = `enabled=false`);
+4. `DomainSetStore.load`: `groups.isEmpty()` → `Corrupt` — уже стёртые устройства
+   лечатся: built-in группы возвращаются, статус «повреждён — группы по умолчанию».
+
+**Доказательство (CI, ветка arena/b475b162-test):** RED 3 JVM-теста
+(gates 124→127, run `49246657320` — gradle FAILED) → GREEN `e939686`+compile-фикс
+`76df102` (return в expression-body `load()` запрещён → block body), run
+`49249755799` **SUCCESS 127/127** → мутации: MB1 `49250891681`,
+MB2-соло `49252612490`, MB3-соло `49253214840` — каждая соло красная на
+gradle-шаге → полный restore `923cba6`, run `49253689103` **SUCCESS**.
+
+**Устройство (device-bulk):** сценарий — выбрать группы → свернуть/поворот →
+вернуться: группы и домены на месте; чистая установка → «Обрабатывается весь
+трафик» без ошибок.
