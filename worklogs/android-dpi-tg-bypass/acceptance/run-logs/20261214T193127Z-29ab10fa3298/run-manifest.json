@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-14T19:31:27.179299+00:00",
+  "finished_at_utc": "2026-12-14T19:31:27.482969+00:00",
+  "source_commit": "29ab10fa3298",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-14T19:31:27.351697+00:00",
+    "source_commit": "29ab10fa3298d460050502f6f3ba787b2d14f364",
+    "source_branch": "arena/b475b162-test",
+    "source_tree_clean": false,
+    "tracked_diff_sha256": "f7c8a7370fc3095e5a4560a31786c99880535f19c72d8ef2b487b8f407acf153",
+    "untracked_inputs": [
+      {
+        "path": "worklogs/android-dpi-tg-bypass/acceptance/run-logs/20261214T192753Z-29ab10fa3298/artifacts/test-gate-console/20261214T192753804970Z-3873.log",
+        "kind": "file",
+        "size_bytes": 100,
+        "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+      },
+      {
+        "path": "worklogs/android-dpi-tg-bypass/acceptance/run-logs/20261214T192753Z-29ab10fa3298/run-manifest.json",
+        "kind": "file",
+        "size_bytes": 1260,
+        "sha256": "236a207ef5c4e3a0cc911bb25ec50a792d64756f802751fb4a71cf6becdf793c"
+      },
+      {
+        "path": "worklogs/android-dpi-tg-bypass/acceptance/run-logs/20261214T192859Z-29ab10fa3298/artifacts/test-gate-console/20261214T192858912413Z-6037.log",
+        "kind": "file",
+        "size_bytes": 100,
+        "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+      },
+      {
+        "path": "worklogs/android-dpi-tg-bypass/acceptance/run-logs/20261214T192859Z-29ab10fa3298/run-manifest.json",
+        "kind": "file",
+        "size_bytes": 1849,
+        "sha256": "8703fe5228af734471f913d4dd173f240dbdcc331d0296521853364746e9add3"
+      }
+    ],
+    "source_tree_fingerprint_sha256": "d589d7794b0b8086901c69c7d89f0331ebdec4e454118c5f5c77d0a97436a49c"
+  },
+  "branch": "arena/b475b162-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 2,
+  "command": [
+    "bash",
+    "/home/user/test/.github/scripts/run_android_acceptance.sh"
+  ],
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/test-gate-console/20261214T193127179299Z-8190.log",
+      "size_bytes": 100,
+      "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+    }
+  ],
+  "omitted": []
+}
