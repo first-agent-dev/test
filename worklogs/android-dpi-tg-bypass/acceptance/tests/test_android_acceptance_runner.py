@@ -260,6 +260,11 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             env = os.environ.copy()
             env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic,full"
+            # E365: this negative test intentionally fails the real gate wrapper;
+            # without isolation run_test_with_logs publishes and PUSHES a failure
+            # log commit mid-discover, racing subsequent developer pushes.
+            env["GRADLE_AUTO_LOG_PUBLISH"] = "0"
+            env["ANDROID_LOG_BUNDLE_MANAGED"] = "1"
             completed = subprocess.run(
                 ["bash", str(RUNNER)],
                 cwd=temporary,

@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  checks: write # E365: publish failure diagnostics as a check-run (readable via api.github.com)
 
 jobs:
   verify-sign-and-publish:
@@ -207,6 +208,53 @@ jobs:
           if not found:
               print("::notice title=Instrumentation failure text::no TEST-*.xml failure elements found")
           EOF
+
+      # E365: durable diagnostics channel (kept permanently — user decision
+      # 2026-12-14). CI logs are unreachable from the sandbox (network
+      # allowlist), so failure tails are published as a check-run that is
+      # readable through api.github.com (the pattern used earlier for
+      # android-ci gradle failures).
+      - name: Publish failure diagnostics as a check-run
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "# Gradle tails (mutation phases)"
+            for f in artifacts/vpn-acceptance-mutations/*/gradle.log; do
+              [ -f "$f" ] || continue
+              echo "## $f"
+              tail -c 24000 "$f"
+            done
+            echo "# Host fixture log"
+            if [ -f artifacts/vpn-acceptance-mutations/vpn-http-fixture.log ]; then
+              tail -c 6000 artifacts/vpn-acceptance-mutations/vpn-http-fixture.log
+            else
+              echo "no vpn-http-fixture.log"
+            fi
+            echo "# Live device diagnostics"
+            for f in artifacts/vpn-acceptance-mutations/*/live-device-failure-diagnostics.txt; do
+              [ -f "$f" ] || continue
+              echo "## $f"
+              tail -c 6000 "$f"
+            done
+            echo "# Instrumentation XML failure excerpts"
+            find app/build/outputs/androidTest-results -name 'TEST-*.xml' 2>/dev/null | while read -r x; do
+              if grep -q '<failure' "$x" 2>/dev/null; then
+                echo "## $x"
+                tail -c 6000 "$x"
+              fi
+            done
+          } > /tmp/release-failure-diagnostics.txt 2>&1
+          SUMMARY=$(head -c 64000 /tmp/release-failure-diagnostics.txt)
+          if [ -z "$SUMMARY" ]; then SUMMARY="no diagnostics files captured"; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+            -f name='release-failure-diagnostics' \
+            -f head_sha="$GITHUB_SHA" \
+            -f status='completed' \
+            -f conclusion='neutral' \
+            -f 'output[title]=Release failure diagnostics' \
+            -f "output[summary]=$SUMMARY"
 
       - name: Strictly summarize exact Android test results
         if: always()
