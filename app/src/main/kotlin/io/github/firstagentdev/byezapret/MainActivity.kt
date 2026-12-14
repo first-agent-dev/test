@@ -63,7 +63,7 @@ class MainActivity : Activity() {
     private var committedHostlistText = ""
     // List rebuild gate: rows rebuild only when the catalog or the active row changes.
     private var renderedCatalog: List<StrategyPoolEntry>? = null
-    private var renderedActiveNumber: Int? = null""
+    private var renderedActiveNumber: Int? = null
     private val previewInvalidatingWatcher = object : TextWatcher {
         override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
         override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
