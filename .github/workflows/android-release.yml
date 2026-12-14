@@ -128,6 +128,16 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
           ls -l /dev/kvm
 
+      # E361: parity with the android-ci emulator job — a clean prebuild of both
+      # APKs before the emulator starts (the release job's prior JVM/lint steps
+      # otherwise leave incremental build state under app/build).
+      - name: Prebuild app and instrumentation APKs before emulator startup
+        env:
+          GRADLE_DIAGNOSTICS_LOG: artifacts/android-prebuild-gradle.log
+        run: >-
+          bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon
+          :app:clean :app:assembleDebug :app:assembleDebugAndroidTest
+
       - name: Run I02 mutation and exact Android acceptance gates
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -147,6 +157,28 @@ jobs:
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: bash .github/scripts/run_i02_hev_acceptance.sh
+
+      # E361: surface the real instrumentation/boot failure text as annotations
+      # (release runs previously only reported the wrapper's summary line).
+      - name: Capture emulator and instrumentation failure diagnostics
+        if: failure()
+        run: python3 .github/scripts/capture_emulator_boot_failure.py
+
+      - name: Surface emulator startup diagnostics
+        if: always()
+        shell: bash
+        run: |
+          found=false
+          for report in artifacts/emulator-runtime-diagnostics.txt artifacts/avd-disk-normalization.txt artifacts/runner-disk-diagnostics.txt artifacts/emulator-startup-diagnostics.txt artifacts/emulator-boot-failure.txt; do
+            if [[ -f "$report" ]]; then
+              found=true
+              cat "$report"
+              cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          if [[ "$found" != true ]]; then
+            echo "Emulator diagnostics were not produced; setup failed before the diagnostic script." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Strictly summarize exact Android test results
         if: always()
