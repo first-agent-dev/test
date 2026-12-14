@@ -188,4 +188,3 @@ class DpiStrategyLadderTest {
         assertEquals(NetworkType.OTHER, NetworkType.classify(listOf("vpn")))
     }
 }
-}
