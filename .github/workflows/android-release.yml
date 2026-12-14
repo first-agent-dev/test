@@ -229,10 +229,13 @@ jobs:
               print("no androidTest-results directory")
           for xml in sorted(out.glob("**/TEST-*.xml")):
               root = ET.parse(xml).getroot()
+              index = 0
               for tc in root.iter("testcase"):
+                  index += 1
                   status = "failed" if tc.find("failure") is not None else ("error" if tc.find("error") is not None else "passed")
+                  name = (tc.get("classname") or "").rsplit(".", 1)[-1] + "#" + (tc.get("name") or "")
+                  print(f"{index:02d} {status} {name} ({tc.get('time') or '?'}s)")
                   if status != "passed":
-                      print(f"{status} {tc.get('classname')}#{tc.get('name')}")
                       node = tc.find("failure") if status == "failed" else tc.find("error")
                       msg = ((node.get("message") or "") + " | " + (node.text or "")).strip()
                       print("    " + msg[:1500].replace("\n", "\n    "))
@@ -278,13 +281,17 @@ jobs:
                   print(clean[:1500])
                   print("----")
           PYEOF
-            echo "# Probe logcat lines"
-            grep -h "VpnAcceptanceProbe" artifacts/vpn-acceptance-mutations/*/live-device-failure-diagnostics.txt 2>/dev/null | tail -c 5000 || echo "no probe logcat lines captured"
+            echo "# Live-device focus/activity/probe markers (E370: mid-file evidence, not the tail)"
+            for f in artifacts/vpn-acceptance-mutations/*/live-device-failure-diagnostics.txt; do
+              [ -f "$f" ] || continue
+              echo "## $f"
+              grep -E "mCurrentFocus|mFocusedApp|ResumedActivity|topResumed|ActivityRecord|MainActivity|VpnTrafficProbe|VpnModeService|windowFocusChanged|probe-start|receiver-delivery|result-timeout|launch-request|launch-return|InputDispatcher|ANR in|am_anr" "$f" | tail -c 4000 || true
+            done
             echo "# Gradle tails (mutation phases)"
             for f in artifacts/vpn-acceptance-mutations/*/gradle.log; do
               [ -f "$f" ] || continue
               echo "## $f"
-              tail -c 12000 "$f"
+              tail -c 6000 "$f"
             done
             echo "# Host fixture log"
             if [ -f artifacts/vpn-acceptance-mutations/vpn-http-fixture.log ]; then
