@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.SessionStateStoreTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-14T09:40:11.309Z" hostname="SAR-16-4-403-1" time="0.03">
+  <properties/>
+  <testcase name="deriveFromLegacyExtractsStructuredStateFromFlattenedArgv" classname="dev.firstagent.androidbypass.acceptance.SessionStateStoreTest" time="0.014"/>
+  <testcase name="materializePrefersStrategyHostlistOverSessionSelection" classname="dev.firstagent.androidbypass.acceptance.SessionStateStoreTest" time="0.005"/>
+  <testcase name="legacyWithoutProvenanceNeverYieldsState" classname="dev.firstagent.androidbypass.acceptance.SessionStateStoreTest" time="0.0"/>
+  <testcase name="strategyScopeNeverEntersDomainSetStore" classname="dev.firstagent.androidbypass.acceptance.SessionStateStoreTest" time="0.004"/>
+  <testcase name="corruptSchemaAndUntrustedLinesNeverYieldWorkingState" classname="dev.firstagent.androidbypass.acceptance.SessionStateStoreTest" time="0.004"/>
+  <testcase name="roundTripsLineAndHostlistAndMaterializesDeterministicArgv" classname="dev.firstagent.androidbypass.acceptance.SessionStateStoreTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
