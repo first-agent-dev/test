@@ -8,6 +8,7 @@ import io.github.firstagentdev.byezapret.PoolProfileKey
 import io.github.firstagentdev.byezapret.RuntimeScope
 import io.github.firstagentdev.byezapret.SessionState
 import io.github.firstagentdev.byezapret.SessionStatePort
+import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.StrategyPoolPersistence
 import io.github.firstagentdev.byezapret.StrategyPoolStore
@@ -323,5 +324,38 @@ class PoolLadderPortTest {
             entriesProvider = { emptyList() },
         )
         assertNull(port.nextTarget(excluded = emptyList()))
+    }
+
+    @Test
+    fun cursorPastPoolSizeSurvivesReadForLinelessFallback() {
+        // Review R2: the combined list can be LONGER than the pinned pool, so a
+        // promoted position past the pool size must survive the store read —
+        // the line-less fallback resumes THERE, not at a pool-clamped index.
+        val poolSize = StrategyPool.entries.size
+        val cursorPos = poolSize + 4
+        val longList = (0..cursorPos).map { index ->
+            StrategyPoolEntry(
+                id = "extra-%02d".format(index),
+                name = "Extra $index",
+                sourceLine = if (index == cursorPos) "-d6 -s6+s" else "-d1 -s1+s",
+                provenance = "test",
+            )
+        }
+        val (port, persistence) = fixture(entries = longList, activeLine = "-custom -line -imported")
+        val seeded = StrategyPoolStore(persistence)
+        val profile = PoolProfileKey(
+            networkType = NetworkType.WIFI,
+            activeDomainSetHash = "scope-hash",
+            engineRevision = "rev-test",
+        )
+        assertTrue(
+            seeded.write(
+                profile,
+                seeded.read(profile).copy(cursor = cursorPos, cursorLine = "-removed -strategy -line"),
+            ),
+        )
+        val target = port.nextTarget(excluded = emptyList())
+        assertNotNull(target)
+        assertEquals(longList[cursorPos].sourceLine, target!!.state.strategyLine)
     }
 }

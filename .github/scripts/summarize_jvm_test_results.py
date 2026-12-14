@@ -131,6 +131,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "deletedCursorLineFallsBackToPersistedIntCursor"),
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "promotionPersistsCursorLineForNextStep"),
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "emptyEntriesProviderYieldsNullTarget"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "cursorPastPoolSizeSurvivesReadForLinelessFallback"),
 }
 
 

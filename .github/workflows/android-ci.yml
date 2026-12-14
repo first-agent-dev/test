@@ -259,6 +259,7 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.deletedCursorLineFallsBackToPersistedIntCursor'
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.promotionPersistsCursorLineForNextStep'
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.emptyEntriesProviderYieldsNullTarget'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.cursorPastPoolSizeSurvivesReadForLinelessFallback'
 
       - name: Compile instrumentation APKs
         env:
