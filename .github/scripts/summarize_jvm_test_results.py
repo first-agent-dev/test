@@ -140,6 +140,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "activeNumberAndEntryIdAreNullWithoutLine"),
     ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "rowsRenderFromCatalogNotSeed"),
     ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "entryIdResolvesFromCatalogForVoteProvenance"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "beginRollbackPublishesPreviousStrategyImmediatelyNotAtCompletion"),
 }
 
 

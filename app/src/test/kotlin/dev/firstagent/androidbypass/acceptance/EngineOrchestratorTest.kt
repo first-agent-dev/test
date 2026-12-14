@@ -501,6 +501,34 @@ class EngineOrchestratorTest {
     }
 
 
+    /**
+     * CT-I05-6.2 / TEST-I05-6.2 (RED): beginRollback must publish the previous strategy
+     * triple IMMEDIATELY — the async exit-wait window must never keep displaying the
+     * target (bug C3: old code only fixed label/args at completeRollback).
+     */
+    @Test
+    fun beginRollbackPublishesPreviousStrategyImmediatelyNotAtCompletion() {
+        val f = Fixture()
+        val previousArgs = listOf("--port", "1080")
+        val previous = SessionState("old-line", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.orchestrator.setPreset("prev-label", previousArgs, validated = true)
+        f.reachReady(arguments = previousArgs)
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        // Promote made the target live — the UI shows it right now.
+        assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategyLabel)
+        // FAILED after READY -> beginRollback: the previous triple must be visible at once.
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        assertEquals("prev-label", f.orchestrator.uiState.activeStrategyLabel)
+        assertEquals(previousArgs, f.orchestrator.uiState.activeArguments)
+        assertEquals(previous, f.sessionFake.persisted.last())
+    }
+
     private fun switchTarget(
         line: String = "new-line",
         arguments: List<String> = listOf("--fake", "-1"),
