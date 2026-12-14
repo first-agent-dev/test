@@ -251,7 +251,8 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
         }
     }
 
-    fun load(): DomainSetRead = when (val raw = persistence.read()) {
+    fun load(): DomainSetRead {
+        return when (val raw = persistence.read()) {
         DomainSetPersistenceRead.Missing -> DomainSetRead.Absent
         DomainSetPersistenceRead.Oversize -> DomainSetRead.Corrupt
         is DomainSetPersistenceRead.Text -> try {
@@ -289,6 +290,7 @@ internal class DomainSetStore(private val persistence: DomainSetPersistence) {
             }
         } catch (_: Exception) {
             DomainSetRead.Corrupt
+        }
         }
     }
 
