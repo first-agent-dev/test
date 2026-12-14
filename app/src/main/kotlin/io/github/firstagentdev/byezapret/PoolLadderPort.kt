@@ -66,8 +66,7 @@ internal class PoolLadderPort(
         val nextIndex = targetIndex?.let { index -> DpiStrategyLadder.cursorAfter(index, entries) }
         val next = current.copy(
             cursor = nextIndex ?: current.cursor,
-            cursorLine = nextIndex?.let { index -> entries.getOrNull(index)?.sourceLine }
-                ?: current.cursorLine,
+            cursorLine = current.cursorLine,
             lastGoodId = previousState?.let { previous ->
                 DpiStrategyLadder.poolIndexFor(previous.strategyLine, entries)
                     ?.let { index -> entries[index].id }

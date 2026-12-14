@@ -36,7 +36,11 @@ internal object DpiStrategyLadder {
         if (activeIndex != null) {
             (activeIndex + 1) % entries.size
         } else {
-            persistedCursor.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
+            val lineIndex = persistedCursorLine?.let { line ->
+                entries.indexOfFirst { entry -> entry.sourceLine == line }
+                    .takeIf { index -> index >= 0 }
+            }
+            lineIndex ?: persistedCursor.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
         }
 
     /** Cursor persisted after a successful step to [target] (wraps). */
