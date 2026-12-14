@@ -995,7 +995,13 @@ class MainActivity : Activity() {
                     invalidateLoadedSession(legacy.reason)
                     return
                 }
-                PresetLoadResult.Empty -> return
+                PresetLoadResult.Empty -> {
+                    // First-run seed (UX contract, user 2026-12-14): «first-run works
+                    // immediately» — a clean install selects the first catalog strategy
+                    // through the very same tap flow (persist + setPreset + render).
+                    onPoolRowTap(0)
+                    return
+                }
             }
         }
         when (val materialized = SessionStateStore.materialize(session, ByedpiEngineClient.neutralDefaultArguments())) {

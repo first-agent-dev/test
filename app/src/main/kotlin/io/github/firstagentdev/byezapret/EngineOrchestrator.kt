@@ -40,7 +40,9 @@ data class DpiUiState(
     val vpnPhase: VpnUiPhase = VpnUiPhase.UNKNOWN,
     val vpnError: String? = null,
     /** Atomic active-strategy triple (CT-I05-6.2): never split into independent fields. */
-    val activeStrategy: ActiveStrategy = ActiveStrategy(),
+    // First-run defense (E357): before any setPreset a start must validate the
+    // neutral argv (pre-slice field default), never an empty list the validator rejects.
+    val activeStrategy: ActiveStrategy = ActiveStrategy(arguments = ByedpiEngineClient.neutralDefaultArguments()),
     val activeArgumentsValidated: Boolean = false,
     val validationError: String = "",
     /** State-derived expected-gap window (CT-I05-3.2): true while a switch holds the guard. */
