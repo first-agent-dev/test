@@ -129,7 +129,10 @@ class DpiVpnAcceptanceTest {
 
     @Test
     fun startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke() {
+        val testStartedAt = android.os.SystemClock.elapsedRealtime()
         grantTestUidLocalNetworkPermission()
+        val afterGrantAt = android.os.SystemClock.elapsedRealtime()
+        Log.i("MainActivity", "baseline-grant done in ${afterGrantAt - testStartedAt}ms")
         val context = ApplicationProvider.getApplicationContext<Context>()
         @Suppress("DEPRECATION")
         val vpnService = context.packageManager
@@ -149,8 +152,35 @@ class DpiVpnAcceptanceTest {
             vpnService!!.serviceInfo.permission,
         )
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val launchStartedAt = android.os.SystemClock.elapsedRealtime()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            onView(withText("Запустить VPN")).check(matches(isDisplayed()))
+            val afterLaunchAt = android.os.SystemClock.elapsedRealtime()
+            Log.i("MainActivity", "baseline-scenario launch returned in ${afterLaunchAt - launchStartedAt}ms state=${scenario.state}")
+            try {
+                onView(withText("Запустить VPN")).check(matches(isDisplayed()))
+            } catch (failure: Throwable) {
+                // E371: the post-mortem phase capture runs after .use{} closes the
+                // scenario, so it only ever shows the launcher. Snapshot the live
+                // window/activity state here, at the failure moment, and carry it
+                // in the assertion message (XML/HTML/check-run all print it).
+                val windowState = runCatching {
+                    executeTestShellCommand(
+                        "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mAwake|isStatusBarKeyguard|mScreenOnEarly|screenState' | head -n 20",
+                    )
+                }.getOrDefault("<window dump unavailable>")
+                val activityState = runCatching {
+                    executeTestShellCommand(
+                        "dumpsys activity activities | grep -E 'Resumed:|topResumedActivity|Hist #' | head -n 30",
+                    )
+                }.getOrDefault("<activity dump unavailable>")
+                throw AssertionError(
+                    "Baseline first Espresso check failed at scenarioState=${scenario.state}; " +
+                        "window=[$windowState] activities=[$activityState] " +
+                        "timings: grant=${afterGrantAt - testStartedAt}ms launch=${afterLaunchAt - launchStartedAt}ms " +
+                        "check=${android.os.SystemClock.elapsedRealtime() - afterLaunchAt}ms",
+                    failure,
+                )
+            }
             // The two contours are deliberately started independently and remain active together.
             onView(withText("Запустить прокси")).perform(click())
             assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())

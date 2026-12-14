@@ -238,7 +238,7 @@ jobs:
                   if status != "passed":
                       node = tc.find("failure") if status == "failed" else tc.find("error")
                       msg = ((node.get("message") or "") + " | " + (node.text or "")).strip()
-                      print("    " + msg[:1500].replace("\n", "\n    "))
+                      print("    " + msg[:3000].replace("\n", "\n    "))
           PYEOF
             echo "# Instrumentation XML failure excerpts (kept by E368 when the suite fails)"
             python3 - <<'PYEOF'
