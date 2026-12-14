@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-14T19:28:58.912413+00:00",
+  "finished_at_utc": "2026-12-14T19:28:59.212258+00:00",
+  "source_commit": "29ab10fa3298",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-14T19:28:59.083376+00:00",
+    "source_commit": "29ab10fa3298d460050502f6f3ba787b2d14f364",
+    "source_branch": "arena/b475b162-test",
+    "source_tree_clean": false,
+    "tracked_diff_sha256": "9ec6ca35577a7f4c007c81819b5f38e36ff98550699881090f4427aa8166dca8",
+    "untracked_inputs": [
+      {
+        "path": "worklogs/android-dpi-tg-bypass/acceptance/run-logs/20261214T192753Z-29ab10fa3298/artifacts/test-gate-console/20261214T192753804970Z-3873.log",
+        "kind": "file",
+        "size_bytes": 100,
+        "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+      },
+      {
+        "path": "worklogs/android-dpi-tg-bypass/acceptance/run-logs/20261214T192753Z-29ab10fa3298/run-manifest.json",
+        "kind": "file",
+        "size_bytes": 1260,
+        "sha256": "236a207ef5c4e3a0cc911bb25ec50a792d64756f802751fb4a71cf6becdf793c"
+      }
+    ],
+    "source_tree_fingerprint_sha256": "4694099896b6da965dd1bbf41999b5b0035d8399bdb8462536ed62b8db121cbf"
+  },
+  "branch": "arena/b475b162-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 2,
+  "command": [
+    "bash",
+    "/home/user/test/.github/scripts/run_android_acceptance.sh"
+  ],
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/test-gate-console/20261214T192858912413Z-6037.log",
+      "size_bytes": 100,
+      "sha256": "8275c8a81c178ec05d4f2848c214bd4a6cc2464cbb51780d6b0bc35884999e6e"
+    }
+  ],
+  "omitted": []
+}
