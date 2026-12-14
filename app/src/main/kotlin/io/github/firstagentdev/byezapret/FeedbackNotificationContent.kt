@@ -44,7 +44,8 @@ internal object FeedbackNotificationContent {
      * 1-based Catalog position, bare flags otherwise (line outside the catalog).
      * Never the full summary.
      */
-    fun strategyAnchor(line: String, number: Int?): String = line
+    fun strategyAnchor(line: String, number: Int?): String =
+        number?.let { "#$it $line" } ?: line
 
     fun build(activeStrategy: String, rows: List<FeedbackRowSpec>): FeedbackNotificationModel {
         val visible = rows.take(MAX_ROWS)

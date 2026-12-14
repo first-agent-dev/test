@@ -61,7 +61,8 @@ internal data class StrategySnapshot(
  */
 internal fun presetForSession(session: SessionState?): ByeDpiPreset? {
     val current = session ?: return null
-    @Suppress("UNUSED_VARIABLE")
-    val unused = current
-    return null
+    return when (val result = SessionStateStore.materialize(current, ByedpiEngineClient.neutralDefaultArguments())) {
+        is SessionMaterializeResult.Materialized -> result.preset
+        is SessionMaterializeResult.Invalid -> null
+    }
 }
