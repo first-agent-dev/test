@@ -28,7 +28,7 @@ internal data class StrategySnapshot(
 
     /** 1-based catalog position of [line]; null when no line or line not in catalog. */
     val activeNumber: Int?
-        get() = StrategyPoolUi.activeRow(StrategyPool.entries, line) // MUT M2: seed pool?.plus(1)
+        get() = StrategyPoolUi.activeRow(catalog, line)?.plus(1)
 
     /** Catalog entry id for vote provenance (CT-I05-6.3); null = caller falls back to custom. */
     val entryId: String?
@@ -48,7 +48,7 @@ internal data class StrategySnapshot(
             hostlistText,
             label,
             arguments,
-            runId,
+            0L, // MUT M3: runId dropped
             catalog,
         )
     }
