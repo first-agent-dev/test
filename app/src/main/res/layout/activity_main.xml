@@ -259,7 +259,7 @@
                 android:text="@string/hostlist_hint"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:background="?attr/selectableItemBackground" />
+                android:background="?android:attr/selectableItemBackground" />
 
             <EditText
                 android:id="@+id/hostlist_input"
