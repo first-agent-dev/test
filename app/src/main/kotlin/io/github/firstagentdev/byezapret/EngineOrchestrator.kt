@@ -415,13 +415,13 @@ class EngineOrchestrator internal constructor(
         when (resultCode) {
             ByedpiEngineService.RESULT_STARTING -> setOpState(EngineOpState.STARTING)
             ByedpiEngineService.RESULT_READY -> {
-                journalTerminal(RunResult.READY, uiState.activeStrategy.line)
                 when {
                     switchActive && switchRollingBack -> completeRollback()
                     switchActive && !switchPromoted && switchTarget != null -> promoteSwitch()
                 }
                 startGate.finish()
                 setOpState(EngineOpState.READY)
+                journalTerminal(RunResult.READY, uiState.activeStrategy.line)
             }
             ByedpiEngineService.RESULT_STOPPING -> setOpState(EngineOpState.STOPPING)
             ByedpiEngineService.RESULT_STOPPED -> {
