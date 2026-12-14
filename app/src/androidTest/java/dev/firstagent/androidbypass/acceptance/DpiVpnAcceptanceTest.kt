@@ -325,12 +325,19 @@ class DpiVpnAcceptanceTest {
             "The androidTest APK must declare $permission",
             packageInfo.requestedPermissions?.contains(permission) == true,
         )
-        executeTestShellCommand("appops set ${testContext.packageName} ACCESS_LOCAL_NETWORK allow")
-        val appOp = executeTestShellCommand("appops get ${testContext.packageName} ACCESS_LOCAL_NETWORK")
-        assertTrue(
-            "The test UID needs ACCESS_LOCAL_NETWORK app-op allow before fixture traffic; got: $appOp",
-            appOp.contains("allow", ignoreCase = true),
-        )
+        // The ACCESS_LOCAL_NETWORK app-op only exists where the local-network
+        // gating exists (API 37+, per the E172-E174 harness evidence). On older
+        // images `appops get` returns an empty string and the allow-assert would
+        // fail before any probe runs; the fixture is reachable without a grant
+        // there (preflight passed without this harness on the API 35 gate).
+        if (Build.VERSION.SDK_INT >= 37) {
+            executeTestShellCommand("appops set ${testContext.packageName} ACCESS_LOCAL_NETWORK allow")
+            val appOp = executeTestShellCommand("appops get ${testContext.packageName} ACCESS_LOCAL_NETWORK")
+            assertTrue(
+                "The test UID needs ACCESS_LOCAL_NETWORK app-op allow before fixture traffic; got: $appOp",
+                appOp.contains("allow", ignoreCase = true),
+            )
+        }
 
         // The test socket is routed through HEV to ByeDPI, whose process belongs to the
         // target app UID. On API 37 that app-owned SOCKS egress also needs local-network
