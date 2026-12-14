@@ -25,10 +25,19 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: object) -> None:
         # The Android test-UID client sends this marker; the runner's host-side
         # preflight does not. Record only its presence, never the UUID itself.
+        # E374: send_error can fire before headers are parsed (malformed request
+        # line through the VPN chain) — reading self.headers then raised
+        # AttributeError, killed the connection with EOF instead of the 400, and
+        # masked the actual corruption; log the raw requestline either way.
         peer = self.client_address[0]
         source = "host-loopback" if peer in {"127.0.0.1", "::1"} else "non-loopback-client"
-        probe = "test-uid-probe" if self.headers.get("X-Arena-Probe-Id") else "no-probe-id"
-        print(f"vpn-fixture source={source} peer={peer} probe={probe} " + (fmt % args), flush=True)
+        headers = getattr(self, "headers", None)
+        probe = "test-uid-probe" if (headers is not None and headers.get("X-Arena-Probe-Id")) else "no-probe-id"
+        requestline = getattr(self, "requestline", None) or "<unparsed>"
+        print(
+            f"vpn-fixture source={source} peer={peer} probe={probe} requestline={requestline!r} " + (fmt % args),
+            flush=True,
+        )
 
 
 def main() -> int:
