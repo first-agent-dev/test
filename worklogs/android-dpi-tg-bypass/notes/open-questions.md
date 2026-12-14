@@ -665,12 +665,51 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 - **Verification if decided:** device pass starting/stopping engine and VPN in both orders — one notification at all times, no stuck/ghost content, no «Bad notification» crash, content converges after each transition; TG on/off never affects it; JVM test on the pure content function.
 - **Date:** 2026-12-13.
 
-### Q61 — Which strategy list drives auto-pick ladder & feedback (UI list vs pinned pool)
+### Q61 — Which list drives «Следующая»/auto-pick: user-edited list vs pinned audited pool
 
-- **Affected:** I05 slice4 adjacency and the UX-P1 editable list (STEP-I05-5.4): `DpiStrategyLadder`/`PoolLadderPort`/`DpiFeedbackStore` iterate the static `StrategyPool.entries`, while the settings UI now shows an editable `UserStrategyListStore` list; source: adversarial review round 2 (finding F3), 2026-12-13.
-- **Status:** OPEN — product decision required before any wiring (skill: do not guess product choices).
-- **Context:** today a user can add/remove/reorder strategies in «Настройки ByeDPI», and a tap applies the edited list — but the auto-pick ladder, shade «Следующая», and feedback vote attribution still walk the pinned audited pool (`StrategyPoolStore` doc: "The list is static"). Consequences: (a) auto-pick can switch to a strategy the user deleted from the UI list; (b) user-added strategies never participate in auto-pick; (c) `poolIndexFor`-style mappings use static indices, so edited-list order and ladder order diverge. The pinned pool exists for audit reasons (curation rules, INV4 caps, provenance) — user edits are not re-audited.
-- **Options:** (A) Ladder keeps the pinned pool; the UI list is explicitly a "favorites/manual-selection" surface (document the split in the UX doc; tap = manual override only). (B) Ladder consumes the user list, with safety: only entries that parse through `ByedpiCliImporter` under INV4 participate; reset restores audited behavior (weakest audit guarantee). (C) Hybrid: user list drives manual taps + shade order, auto-pick stays on the pinned pool, feedback votes stay line-keyed (they already are) and index-mappings switch to line-hash lookups.
-- **Recommendation:** (A) or (C) — keeps the audited pool as the auto-pick safety net while the editable list serves manual UX; requires an explicit UX-doc note so the split is intentional, not accidental.
-- **Verification if decided:** JVM tests asserting which `entries` source each consumer receives (ladder vs tap), plus a device pass: delete a strategy from the UI list → auto-pick still converges; add a strategy → tap works, ladder unaffected (or affected, per decision).
+- **Affected:** UX-P1 editable list (STEP-I05-5.4) vs auto-pick ladder (CT-I05-3.2) and feedback attribution (CT-I05-3.3); source: adversarial review round 2 finding F3, briefing 2026-12-13.
+- **Status:** OPEN — full context + recommendations delivered 2026-12-13; decision pending (user).
+
+#### Current wiring (verified facts, 2026-12-13)
+
+| Consumer | Source of entries today | Path |
+|---|---|---|
+| Settings list rows, tap-apply, active-highlight, status anchor | **User list** `UserStrategyListStore` | `MainActivity.renderStrategyPool` / `onPoolRowTap` (5.3/5.4) |
+| «Следующая стратегия» (shade button) | **Pinned pool** `StrategyPool.entries` | `VpnModeService:611` → `EngineOrchestrator.requestNext()` → `advanceSwitch()` → `PoolLadderPort.nextTarget()` |
+| Step-time skip loop (excluded / white-SNI / unmaterializable) | pinned pool (constructor default) | `PoolLadderPort` `entries` param, created at `ByeZapretApplication.kt:55` |
+| Stepping cursor + lastGood (`PoolSteppingState.cursor: Int`) | pinned pool **by INDEX** (profile-keyed: network × domain-hash × engine-rev) | `StrategyPoolStore.read/write`, `DpiStrategyLadder.poolIndexFor` |
+| Feedback votes | **line-keyed** (`strategyHashOf(line)`) — list-independent | `DpiFeedbackStore.votesForStrategy`, readers `MainActivity:568`, `VpnModeService:641` |
+| Feedback record `strategyId` | pinned-pool id, else `"custom"` (cosmetic) | `feedbackRecordFor` |
+| White-SNI conflict re-check, materialize | the line itself (list-independent) | `DpiStrategyLadder.whiteSniConflict`, `SessionStateStore.materialize` |
+
+- **Triggers today:** there is NO automatic vote/failure-based switching yet — the only production caller of `requestNext()` is the shade «Следующая» action; a rejected candidate just advances to the next one (step-time skip). «Auto-pick» as automatic behavior is the future increment goal — **the decision is cheap NOW and expensive later.**
+- **Seam readiness:** `PoolLadderPort(entries = …)` and every `DpiStrategyLadder` function already take an `entries` parameter (default = pinned pool) — wiring option B is one construction site (`ByeZapretApplication.kt:55`), but `entries` is a constructor `val`: live edits after list changes need a provider (`() -> List`).
+- **Audit asymmetry:** clipboard-added user lines pass `ByedpiCliImporter` (INV4 numeric caps, arity table, forbidden chars) but NOT the pool curation rules (StrategyPoolStore doc: no `-a`/udp-fake, no `-A` fallback groups, no `-u`/`-y`/`-L` auto-failover, no listener/file/cache options, provenance audit). A user line CAN contain flags the pool deliberately excludes and still parse cleanly.
+- **Cursor hazard for option B:** `cursor` is an `Int` index into the entries list. Any insert/delete/reorder in the user list silently re-points the cursor at a different strategy → B requires migrating stepping state to line-keyed cursors (`lastGoodLine` already exists; `schemaVersion` bump) before it is safe.
+
+#### Failure scenarios under the current split (what users would hit)
+
+1. User deletes strategy X from the settings list → shade «Следующая» still offers X (pinned pool) — «I deleted it, yet it comes back».
+2. User adds strategy Y → Y never appears in «Следующая»/step order — visible in the list, invisible to the ladder (asymmetric surprise).
+3. Active line is a user custom line → `poolIndexFor` returns null → next step starts from the persisted cursor, not from Y's position — already implemented behavior, but unpredictable from the user's viewpoint.
+
+#### Options (expanded)
+
+- **(A) Deliberate split, documented:** settings list = manual-selection surface (tap only); «Следующая»/future auto-pick = pinned audited pool. Code: essentially today's behavior; work = explicit UX-doc note + Q61 → DECIDED(A). Cost ~0, risk ~0; asymmetries 1–2 remain and become intentional, explained behavior.
+- **(B) Single world = user list:** pass user list into `PoolLadderPort`. Requires: (1) `entries` val → provider lambda; (2) **line-keyed cursor migration** (schemaVersion bump of `PoolSteppingState`); (3) re-read list per switch (mid-switch edits → bounded skip loop already tolerates); (4) accept non-audited lines in auto-step OR filter by an explicit "participates in auto-step" flag. Cost: medium (persistence migration + wiring + tests); risk: audit guarantee weakened, index→line semantics change.
+- **(C) Hybrid (recommended):** manual world (tap, list UI) = user list; auto-step world (shade «Следующая», future vote-driven auto-pick candidates) = pinned pool; feedback stays line-keyed (already is); record `strategyId` can be enriched via line-hash lookup so user lines are attributable. Same runtime behavior as (A) + cosmetic/attribution polish + explicit docs. Cost: small (docs + optional lookup helper + JVM tests pinning "which entries each consumer receives").
+
+#### Recommendation: **(C)** — with this reasoning
+
+1. **Decide now while cheap:** no automatic switching exists yet; after auto-pick lands, changing the candidate source means re-testing the whole switch machine.
+2. **The audit pool exists on purpose:** curation rules exclude flag families (udp-fake, fallback, auto-failover) that parse cleanly — putting them into an automatic loop silently weakens the safety net the increment was built on.
+3. **Option B's hidden cost is the index cursor:** without a line-keyed migration, B ships a "random jump after I edited my list" bug — worse than the asymmetry it fixes.
+4. **Feedback is already list-independent** (line-keyed hashes) — no variant requires vote rework; only cosmetic `strategyId` attribution differs.
+
+**Decision questions for the user:**
+1. Should shade «Следующая» (and future auto-pick) EVER offer user-added strategies? → No = (A)/(C); Yes = (B) with migration.
+2. Are non-audited (user) lines allowed in an AUTOMATIC switch loop? → No = (A)/(C) (auto-world stays pinned).
+3. Is the visible asymmetry (list shows Y, «Следующая» doesn't) acceptable if documented? → Yes = (A)/(C).
+
+**Verification if decided:** JVM test pinning which `entries` source each consumer receives (ladder vs tap vs feedback), plus device pass: delete from UI list → «Следующая» behavior per decision; add → tap works; votes remain attached to the line.
 - **Date:** 2026-12-13.
