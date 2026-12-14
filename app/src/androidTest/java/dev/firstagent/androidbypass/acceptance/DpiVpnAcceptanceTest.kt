@@ -454,8 +454,14 @@ class DpiVpnAcceptanceTest {
         try {
             val component = android.content.ComponentName(testContext, VpnTrafficProbeActivity::class.java).flattenToString()
             Log.i(PROBE_LOG_TAG, "launch-request id=$requestId path=$path resultPackage=${resultContext.packageName}")
+            // E369: the previous probe broadcasts its result just before its
+            // activity finishes, so an immediate next am start can hit the still
+            // top-most instance whose onNewIntent ignores the new request id
+            // (probeStarted is already true) and time out with resultPresent=false.
+            // -S force-stops the test package first: every probe cold-starts and
+            // onCreate always reads the fresh request extras.
             val launchOutput = executeTestShellCommand(
-                "am start -W -n $component --es ${VpnTrafficProbeActivity.EXTRA_REQUEST_ID} $requestId " +
+                "am start -S -W -n $component --es ${VpnTrafficProbeActivity.EXTRA_REQUEST_ID} $requestId " +
                     "--es ${VpnTrafficProbeActivity.EXTRA_PATH} $path",
             )
             Log.i(PROBE_LOG_TAG, "launch-return id=$requestId path=$path output=${launchOutput.replace('\n', ' ').trim()}")
