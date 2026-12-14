@@ -43,6 +43,13 @@ internal data class StrategySnapshot(
             arguments: List<String>,
             runId: Long,
             catalog: List<StrategyPoolEntry>,
-        ): StrategySnapshot = TODO("CT-I05-6.1 RED skeleton")
+        ): StrategySnapshot = StrategySnapshot(
+            line,
+            hostlistText,
+            label,
+            arguments,
+            runId,
+            catalog,
+        )
     }
 }
