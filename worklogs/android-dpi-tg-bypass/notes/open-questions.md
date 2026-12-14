@@ -668,7 +668,20 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 ### Q61 — Which list drives «Следующая»/auto-pick: user-edited list vs pinned audited pool
 
 - **Affected:** UX-P1 editable list (STEP-I05-5.4) vs auto-pick ladder (CT-I05-3.2) and feedback attribution (CT-I05-3.3); source: adversarial review round 2 finding F3, briefing 2026-12-13.
-- **Status:** OPEN — full context + recommendations delivered 2026-12-13; decision pending (user).
+- **Status:** DECIDED 2026-12-13 — **single combined list** (user's custom answer, overrides options A/B/C as framed; standard set = seed, user additions/edits/deletions apply everywhere).
+
+#### Decision (contract, 2026-12-13)
+
+> «Список стратегий — один. Он содержит стандартный набор + мои стратегии и правки, если я их добавляю. Кнопка переключения или тап по списку меняет стратегию из сборного списка, содержащего все стратегии.» — user, 2026-12-13
+
+**Binding implications:**
+
+1. **One source for ALL switching:** shade «Следующая», the step-time skip loop, and the future vote-driven auto-pick must iterate the **combined list** = `UserStrategyListStore` content (seeded with the standard `StrategyPool` set, plus user additions/edits; deletions apply everywhere coherently). Tap already reads this list.
+2. **Wiring change (implementation):** `PoolLadderPort` must consume the user list instead of static `StrategyPool.entries` — via a provider (`() -> List`, re-read or cached+invalidated) because the list is mutable; single construction site `ByeZapretApplication.kt:55`.
+3. **Cursor migration required:** `PoolSteppingState.cursor` is an `Int` index — reorder/delete in the combined list must not re-point stepping at a foreign strategy → migrate stepping state to a **line-keyed cursor** (`lastGoodLine` pattern; `schemaVersion` bump) before/with the wiring.
+4. **Audit stance:** user lines enter the auto-step **as-is** — they are already runnable manually via tap, and the step machinery's guards (white-SNI conflict, materialize, retry) are list-independent. The pool curation rules remain the **seed default**, not a gate on the combined list.
+5. **Feedback unchanged:** votes stay line-keyed (`strategyHashOf`) — already list-independent under any variant.
+6. **Sequencing:** implementation = dedicated step (candidate: STEP-I05-5.5, before 4.1 vote-driven auto-pick which builds on the candidate source) — pending user confirmation.
 
 #### Current wiring (verified facts, 2026-12-13)
 
