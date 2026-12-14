@@ -263,6 +263,11 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.promotionPersistsCursorLineForNextStep'
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.emptyEntriesProviderYieldsNullTarget'
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.cursorPastPoolSizeSurvivesReadForLinelessFallback'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.captureRoundTripsRunInputsAndRunId'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.activeNumberComesFromCatalogByLineNotSeed'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.activeNumberAndEntryIdAreNullWithoutLine'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.rowsRenderFromCatalogNotSeed'
+          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.entryIdResolvesFromCatalogForVoteProvenance'
 
       - name: Compile instrumentation APKs
         env:

@@ -135,6 +135,11 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "promotionPersistsCursorLineForNextStep"),
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "emptyEntriesProviderYieldsNullTarget"),
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "cursorPastPoolSizeSurvivesReadForLinelessFallback"),
+    ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "captureRoundTripsRunInputsAndRunId"),
+    ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "activeNumberComesFromCatalogByLineNotSeed"),
+    ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "activeNumberAndEntryIdAreNullWithoutLine"),
+    ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "rowsRenderFromCatalogNotSeed"),
+    ("dev.firstagent.androidbypass.acceptance.StrategySnapshotTest", "entryIdResolvesFromCatalogForVoteProvenance"),
 }
 
 
