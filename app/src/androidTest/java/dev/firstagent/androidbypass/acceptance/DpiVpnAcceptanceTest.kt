@@ -159,23 +159,43 @@ class DpiVpnAcceptanceTest {
             try {
                 onView(withText("Запустить VPN")).check(matches(isDisplayed()))
             } catch (failure: Throwable) {
-                // E371: the post-mortem phase capture runs after .use{} closes the
-                // scenario, so it only ever shows the launcher. Snapshot the live
-                // window/activity state here, at the failure moment, and carry it
-                // in the assertion message (XML/HTML/check-run all print it).
+                // E371/E372: the post-mortem phase capture runs after .use{} closes
+                // the scenario, so it only ever shows the launcher. Snapshot the live
+                // state here, at the failure moment. executeTestShellCommand does not
+                // run shell pipelines (dumpsys received the literal `|`), so filter
+                // the bounded raw output in Kotlin instead of piping.
                 val windowState = runCatching {
-                    executeTestShellCommand(
-                        "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mAwake|isStatusBarKeyguard|mScreenOnEarly|screenState' | head -n 20",
-                    )
+                    executeTestShellCommand("dumpsys window")
+                        .lines()
+                        .filter { line ->
+                            listOf(
+                                "mCurrentFocus", "mFocusedApp", "mAwake", "screenState",
+                                "isStatusBarKeyguard", "mKeyguardShowing", "mScreenOnEarly",
+                            ).any { marker -> line.contains(marker) }
+                        }
+                        .joinToString("\n")
+                        .take(1200)
                 }.getOrDefault("<window dump unavailable>")
-                val activityState = runCatching {
+                val topState = runCatching {
+                    executeTestShellCommand("dumpsys activity top").take(1500)
+                }.getOrDefault("<top activity dump unavailable>")
+                val trail = runCatching {
                     executeTestShellCommand(
-                        "dumpsys activity activities | grep -E 'Resumed:|topResumedActivity|Hist #' | head -n 30",
+                        "logcat -d -t 300 -s WindowManager ActivityTaskManager ActivityManager AndroidRuntime",
                     )
-                }.getOrDefault("<activity dump unavailable>")
+                        .lines()
+                        .filter { line ->
+                            listOf(
+                                "FATAL", "setFocused", "resumeTopActivity", "START u0",
+                                "Displayed", "Keyguard", "not resumed", "Pausing",
+                            ).any { marker -> line.contains(marker) }
+                        }
+                        .joinToString("\n")
+                        .take(1500)
+                }.getOrDefault("<logcat trail unavailable>")
                 throw AssertionError(
                     "Baseline first Espresso check failed at scenarioState=${scenario.state}; " +
-                        "window=[$windowState] activities=[$activityState] " +
+                        "window=[$windowState] top=[$topState] trail=[$trail] " +
                         "timings: grant=${afterGrantAt - testStartedAt}ms launch=${afterLaunchAt - launchStartedAt}ms " +
                         "check=${android.os.SystemClock.elapsedRealtime() - afterLaunchAt}ms",
                     failure,

@@ -238,7 +238,7 @@ jobs:
                   if status != "passed":
                       node = tc.find("failure") if status == "failed" else tc.find("error")
                       msg = ((node.get("message") or "") + " | " + (node.text or "")).strip()
-                      print("    " + msg[:3000].replace("\n", "\n    "))
+                      print("    " + msg[:5000].replace("\n", "\n    "))
           PYEOF
             echo "# Instrumentation XML failure excerpts (kept by E368 when the suite fails)"
             python3 - <<'PYEOF'
@@ -260,7 +260,7 @@ jobs:
                           break
                       text = ((node.get("message") or "") + "\n" + (node.text or "")).strip()
                       print(f"== {tc.get('classname')}#{tc.get('name')}")
-                      print(text[:4000])
+                      print(text[:6000])
           PYEOF
             echo "# Android HTML report failure excerpts (reports/ survive the XML wipe in the mutation suite finally)"
             python3 - <<'PYEOF'
