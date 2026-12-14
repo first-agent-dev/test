@@ -148,6 +148,7 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.RunJournalTest", "corruptPayloadFailsClosedAndAppendRecovers"),
     ("dev.firstagent.androidbypass.acceptance.RunJournalTest", "identityResolvedFromCatalogAtWriteWithCustomFallback"),
     ("dev.firstagent.androidbypass.acceptance.RunJournalTest", "writeFailureReturnsFalseAndKeepsEntries"),
+    ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "statusObservationDoesNotAppendJournalEntry"),
 }
 
 

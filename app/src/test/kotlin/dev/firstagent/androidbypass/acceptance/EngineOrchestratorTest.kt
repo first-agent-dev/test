@@ -822,4 +822,24 @@ class EngineOrchestratorTest {
             f.orchestrator.uiState.validationError,
         )
     }
+
+    // ---------- adversarial review F1 (CT-I05-6.4): status observations are not terminals ----------
+
+    /** F1: a fresh status-query READY with a live line must NOT append a journal entry. */
+    @Test
+    fun statusObservationDoesNotAppendJournalEntry() {
+        val f = Fixture()
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        f.orchestrator.setPreset(
+            ActiveStrategy(line = "new-line", label = "L", arguments = emptyList()),
+            validated = true,
+        )
+        val id = f.orchestrator.requestStatusQuery()
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, runId = 1L, queryId = id))
+        assertTrue(
+            "status-query observations must not append journal entries",
+            f.journal.entries().isEmpty(),
+        )
+    }
 }

@@ -276,6 +276,7 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.corruptPayloadFailsClosedAndAppendRecovers'
           --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.identityResolvedFromCatalogAtWriteWithCustomFallback'
           --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.writeFailureReturnsFalseAndKeepsEntries'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.statusObservationDoesNotAppendJournalEntry'
 
       - name: Compile instrumentation APKs
         env:
