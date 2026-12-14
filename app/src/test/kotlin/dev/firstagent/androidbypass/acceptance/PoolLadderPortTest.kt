@@ -98,7 +98,7 @@ class PoolLadderPortTest {
             stepping = StrategyPoolStore(persistence),
             neutralArguments = neutral,
             engineRevision = "rev-test",
-            entries = entries,
+            entriesProvider = { entries },
         )
         return port to persistence
     }
@@ -196,5 +196,132 @@ class PoolLadderPortTest {
         val previous = SessionState(baseEntries[0].sourceLine, listOf("keep.example"))
         val target = port.nextTarget(excluded = emptyList())!!
         assertFalse(port.recordPromotion(previous, target))
+    }
+
+    @Test
+    fun entriesProviderIsReadLiveOnEachStep() {
+        // Q61 contract: the ladder steps over the COMBINED user list, re-read on
+        // every switch — runtime edits (add/reorder) are visible to the next step.
+        var current = baseEntries
+        val session = FakeSessionState().also {
+            it.current = SessionState("-custom -line -imported", listOf("keep.example"))
+        }
+        val port = PoolLadderPort(
+            sessionState = session,
+            scopeProvider = { scopeWith("blocked.example") },
+            networkProvider = { NetworkType.WIFI },
+            stepping = StrategyPoolStore(FakePoolPersistence()),
+            neutralArguments = neutral,
+            engineRevision = "rev-test",
+            entriesProvider = { current },
+        )
+        assertEquals(
+            baseEntries[0].sourceLine,
+            port.nextTarget(excluded = emptyList())!!.state.strategyLine,
+        )
+        val replacement = listOf(
+            StrategyPoolEntry(
+                id = "user-01",
+                name = "User first",
+                sourceLine = "-d3 -s3+s",
+                provenance = "test",
+            ),
+            StrategyPoolEntry(
+                id = "user-02",
+                name = "User second",
+                sourceLine = "-d6 -s6+s",
+                provenance = "test",
+            ),
+        )
+        current = replacement
+        assertEquals(
+            replacement[0].sourceLine,
+            port.nextTarget(excluded = emptyList())!!.state.strategyLine,
+        )
+    }
+
+    @Test
+    fun customLineStepResumesAtCursorLineAfterReorder() {
+        // Line-keyed cursor: after the combined list is reordered, a custom-line
+        // active strategy resumes at the CURSOR LINE's new position — not the
+        // legacy Int index, which now names a foreign strategy.
+        val reversed = baseEntries.reversed()
+        val (port, persistence) = fixture(entries = reversed, activeLine = "-custom -line -imported")
+        val seeded = StrategyPoolStore(persistence)
+        val profile = PoolProfileKey(
+            networkType = NetworkType.WIFI,
+            activeDomainSetHash = "scope-hash",
+            engineRevision = "rev-test",
+        )
+        assertTrue(
+            seeded.write(
+                profile,
+                seeded.read(profile).copy(cursor = 2, cursorLine = baseEntries[2].sourceLine),
+            ),
+        )
+        val target = port.nextTarget(excluded = emptyList())
+        assertNotNull(target)
+        // base[2] sits at index 0 of the reversed list → line-based resume wins.
+        assertEquals(baseEntries[2].sourceLine, target!!.state.strategyLine)
+    }
+
+    @Test
+    fun deletedCursorLineFallsBackToPersistedIntCursor() {
+        // A cursor line the user deleted falls back to the legacy Int cursor —
+        // deterministic, never a crash and never an arbitrary jump to 0.
+        val (port, persistence) = fixture(activeLine = "-custom -line -imported")
+        val seeded = StrategyPoolStore(persistence)
+        val profile = PoolProfileKey(
+            networkType = NetworkType.WIFI,
+            activeDomainSetHash = "scope-hash",
+            engineRevision = "rev-test",
+        )
+        assertTrue(
+            seeded.write(
+                profile,
+                seeded.read(profile).copy(cursor = 1, cursorLine = "-removed -strategy -line"),
+            ),
+        )
+        val target = port.nextTarget(excluded = emptyList())
+        assertNotNull(target)
+        assertEquals(baseEntries[1].sourceLine, target!!.state.strategyLine)
+    }
+
+    @Test
+    fun promotionPersistsCursorLineForNextStep() {
+        // Promotion advances BOTH cursors: the Int index (legacy) and the
+        // line-keyed cursor naming the entry the next custom-line step must try.
+        val (port, persistence) = fixture(activeLine = baseEntries[0].sourceLine)
+        val previous = SessionState(baseEntries[0].sourceLine, listOf("keep.example"))
+        val target = port.nextTarget(excluded = emptyList())!!
+        assertTrue(port.recordPromotion(previous, target))
+        val stored = StrategyPoolStore(persistence).read(
+            PoolProfileKey(
+                networkType = NetworkType.WIFI,
+                activeDomainSetHash = "scope-hash",
+                engineRevision = "rev-test",
+            ),
+        )
+        assertEquals(2, stored.cursor)
+        assertEquals(baseEntries[2].sourceLine, stored.cursorLine)
+    }
+
+    @Test
+    fun emptyEntriesProviderYieldsNullTarget() {
+        // The user may delete every row: an empty combined list must yield a
+        // clean null target (no modulo-by-zero, no index crash).
+        val session = FakeSessionState().also {
+            it.current = SessionState("-custom -line -imported", listOf("keep.example"))
+        }
+        val port = PoolLadderPort(
+            sessionState = session,
+            scopeProvider = { scopeWith("blocked.example") },
+            networkProvider = { NetworkType.WIFI },
+            stepping = StrategyPoolStore(FakePoolPersistence()),
+            neutralArguments = neutral,
+            engineRevision = "rev-test",
+            entriesProvider = { emptyList() },
+        )
+        assertNull(port.nextTarget(excluded = emptyList()))
     }
 }

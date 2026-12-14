@@ -254,6 +254,11 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.exhaustedPoolYieldsNull'
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.recordPromotionPersistsCursorAndPreviousAsLastGood'
           --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.recordPromotionWriteFailureReturnsFalse'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.entriesProviderIsReadLiveOnEachStep'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.customLineStepResumesAtCursorLineAfterReorder'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.deletedCursorLineFallsBackToPersistedIntCursor'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.promotionPersistsCursorLineForNextStep'
+          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.emptyEntriesProviderYieldsNullTarget'
 
       - name: Compile instrumentation APKs
         env:

@@ -126,6 +126,11 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "exhaustedPoolYieldsNull"),
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "recordPromotionPersistsCursorAndPreviousAsLastGood"),
     ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "recordPromotionWriteFailureReturnsFalse"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "entriesProviderIsReadLiveOnEachStep"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "customLineStepResumesAtCursorLineAfterReorder"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "deletedCursorLineFallsBackToPersistedIntCursor"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "promotionPersistsCursorLineForNextStep"),
+    ("dev.firstagent.androidbypass.acceptance.PoolLadderPortTest", "emptyEntriesProviderYieldsNullTarget"),
 }
 
 
