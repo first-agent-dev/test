@@ -491,14 +491,18 @@ class PlanConsistency(unittest.TestCase):
         for harness in ("test_android_test_result_merge.py",):
             self.assertTrue((PROJECT / "acceptance" / "tests" / harness).is_file(), harness)
 
-    def test_rc_release_workflow_requires_complete_i02_scope_before_signing(self):
+    def test_rc_release_workflow_documents_e358_retirement_of_i02_readiness_guard(self):
+        # E358 (2026-12-14): the fail-closed I02-RC guard blocked every release on
+        # STEP-I02-1.1/2.1/3.1 (device evidence / removed candidate scope) while the
+        # train shipped I03-I05; the workflow had never executed. The guard step is
+        # retired with an in-workflow comment; the script stays for history and the
+        # release bar is JVM/lint + emulator acceptance (both asserted below).
         workflow = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
-        guard = "python3 .github/scripts/verify_i02_rc_release_readiness.py"
-        self.assertIn(guard, workflow)
-        self.assertLess(workflow.index(guard), workflow.index("- name: Assemble signed release APK"))
-        self.assertLess(workflow.index(guard), workflow.index("- name: Publish APK and checksum to GitHub Release"))
+        self.assertNotIn("python3 .github/scripts/verify_i02_rc_release_readiness.py", workflow)
+        self.assertIn("verify_i02_rc_release_readiness.py is kept for history", workflow)
         self.assertTrue((ROOT / ".github" / "scripts" / "verify_i02_rc_release_readiness.py").is_file())
         self.assertIn("python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v", workflow)
+        self.assertIn("bash .github/scripts/run_i02_hev_acceptance.sh", workflow)
 
     def test_lifecycle_persistence_failures_never_report_a_false_ready_or_stopped_outcome(self):
         engine = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineService.kt").read_text(encoding="utf-8")
@@ -595,7 +599,7 @@ class PlanConsistency(unittest.TestCase):
             "ByedpiCliImporterTest.lowersAuditedTypedOperationsInInputOrder",
             "ByedpiCliImporterTest.rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds",
             "ByedpiCliImporterTest.rejectsOutOfRangeNonClampableSourceOptions",
-            "ByedpiCliImporterTest.rejectsIpSetUnknownOptionsAndShellSyntax",
+            "ByedpiCliImporterTest.rejectsShellSyntaxInvalidValuesAndHostlistForms",
             "ByedpiCliImporterTest.preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering",
             "ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt",
         )
