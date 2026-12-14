@@ -21,19 +21,26 @@ jobs:
         id: run-start
         run: echo "started_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
 
-      - name: Require release signing secrets
+      # E359: signing is optional — without ANDROID_RELEASE_* secrets the run
+      # publishes the debug APK (the v0.5 precedent) as a prerelease; adding the
+      # secrets switches every run back to the signed app-release.apk path.
+      - name: Detect release signing secrets
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
+          missing=""
           for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing required repository secret for Android APK signing: ${name}"
-              exit 1
-            fi
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
+          if [ -n "$missing" ]; then
+            echo "::warning::Release signing secrets absent ($missing) — this run publishes the debug APK (v0.5 precedent) as a prerelease."
+            echo "signing=absent" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/byezapret-release.jks"
           chmod 600 "$RUNNER_TEMP/byezapret-release.jks"
           {
@@ -42,6 +49,7 @@ jobs:
             echo "ANDROID_RELEASE_KEY_ALIAS=$KEY_ALIAS"
             echo "ANDROID_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
+          echo "signing=present" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -145,26 +153,41 @@ jobs:
         run: python3 .github/scripts/summarize_android_test_results.py
 
       - name: Assemble signed release APK
+        if: steps.signing.outputs.signing == 'present'
         env:
           GRADLE_DIAGNOSTICS_LOG: artifacts/release-assemble-gradle.log
         run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleRelease
 
+      - name: Assemble debug APK (signing-secrets fallback)
+        if: steps.signing.outputs.signing == 'absent'
+        env:
+          GRADLE_DIAGNOSTICS_LOG: artifacts/release-assemble-gradle.log
+        run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleDebug
+
       - name: Verify signature and record checksum
+        if: steps.signing.outputs.signing == 'present'
         run: |
           mkdir -p artifacts
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk 2>&1 | tee artifacts/release-signature-check.txt
           sha256sum app/build/outputs/apk/release/app-release.apk > SHA256SUMS
           cat SHA256SUMS | tee artifacts/release-checksum.txt
 
+      - name: Record debug APK checksum (fallback)
+        if: steps.signing.outputs.signing == 'absent'
+        run: |
+          mkdir -p artifacts
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > SHA256SUMS
+          cat SHA256SUMS | tee artifacts/release-checksum.txt
+
       - name: Publish APK and checksum to GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: ${{ contains(github.ref_name, '-rc-i02') && 'ByeZapret-RC-I02' || format('ByeZapret {0}', github.ref_name) }}
-          prerelease: ${{ contains(github.ref_name, '-rc-i02') }}
+          prerelease: ${{ steps.signing.outputs.signing == 'absent' || contains(github.ref_name, '-rc-i02') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            app/build/outputs/apk/release/app-release.apk
+            ${{ steps.signing.outputs.signing == 'present' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
             SHA256SUMS
 
       - name: Collect release run logs with the shared publisher
