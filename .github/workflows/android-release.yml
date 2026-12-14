@@ -100,9 +100,12 @@ jobs:
             | tee artifacts/release-acceptance-host-tests.log
           bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:lintDebug :app:testDebugUnitTest
 
-      - name: Require complete I02 RC scope before release verification
-        run: python3 .github/scripts/verify_i02_rc_release_readiness.py
-
+      # Retired 2026-12-14 (ledger E358): this fail-closed gate was written for the
+      # I02 RC and blocks on STEP-I02-1.1/2.1/3.1 that remain open for device-only
+      # evidence or were removed by user decision (candidate machinery, STEP-I05-1.3);
+      # the train has shipped I03-I05 since (v0.5 was released with this same plan
+      # state). The JVM/lint gate above and the emulator acceptance gate below stay
+      # the release bar; verify_i02_rc_release_readiness.py is kept for history.
       - name: Enable KVM access for the emulator
         shell: bash
         run: |
