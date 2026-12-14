@@ -162,7 +162,7 @@ enum class EngineOpState {
  * validation). This class is single-threaded by contract; JVM tests assert transitions
  * and guards only, never Looper behavior.
  */
-class EngineOrchestrator(
+class EngineOrchestrator internal constructor(
     private val engineClient: EngineClientPort,
     private val validation: ValidationPort,
     private val exitWait: ExitWaitPort,
