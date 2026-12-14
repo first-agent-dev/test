@@ -15,7 +15,7 @@
 | **Cursor** | позиция шага профиля | `StrategyPoolStore` — временно; судьба = Q63 (lab) |
 
 **Производные (не сущности):** `label = f(line, argv, hostlist)`; `#N = позиция в Catalog`; `strategyHash = SHA-256(line)`.
-**Phase C (после Q63, внутри SLICE-I05-4):** append-only **RunJournal** `{runId, strategyId, hash, line, profileKey, startedAt, endedAt, result}` поглощает cursor/last-good и служит базой телеметрии (4.1/4.2).
+**Phase C:** append-only **RunJournal** `{runId, strategyId, hash, line, profileKey, startedAt, endedAt, result}` поглощает cursor/last-good и служит базой телеметрии (4.1/4.2). **Q63 DECIDED (A) 2026-12-14** → выполняется как `STEP-I05-6.3` (increment-05) ДО SLICE-I05-4; `lastGood*` уже удалены в Phase A/B (E354), `StrategyPoolStore` удаляется в Phase C.
 
 ## Инварианты SSOT (закреплены в increment-05)
 
@@ -51,7 +51,7 @@
 ## Фазы
 
 - **Phase A + B-пара = STEP-I05-6.1/6.2:** единый render-seam (снимок), derived label, catalog identity (#N/id), склейка пары line/runId в голосах, удаление мёртвого (`lastGood*`, pinned-runtime-дефолты, watcher-ветки read-only поля). Убивает причины 1–10. **0 миграций данных** (удаление полей обратно-совместимо: `optString` → default).
-- **Phase C = RunJournal:** поглощение cursor/last-good/телеметрии — только после Q63 (lab) и в рамках SLICE-I05-4 (4.1 исследование поглощает дизайн журнала). `LifecycleOutcomeStore` НЕ поглощает (write-ahead crash-safety — другой контракт).
+- **Phase C = RunJournal:** поглощение cursor/last-good — Q63 DECIDED (A) 2026-12-14 → **STEP-I05-6.3** (increment-05), выполняется ДО SLICE-I05-4 (user sequencing); 4.1/4.2 потребляет журнал как базу. `LifecycleOutcomeStore` НЕ поглощает (write-ahead crash-safety — другой контракт).
 
 ## Traceability
 

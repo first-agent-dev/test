@@ -731,7 +731,7 @@ The prior reading of `emulator-boot-failure.txt` was misleading: it is captured 
 ### Q63 — Нужен ли lab будущее `StrategyPoolStore` (судьба cursor-хранилища после RunJournal)?
 
 - **Affected:** SLICE-I05-6 Phase C / SLICE-I05-4 (RunJournal, 4.1–4.2); source: user feedback 2026-12-14 — «в зависимости от того, нужно ли нам это в будущем для lab».
-- **Status:** OPEN — **не блокирует** STEP-I05-6.1/6.2 (Phase A удаляет только write-only `lastGood*`; cursor-хранилище остаётся на месте).
+- **Status:** **DECIDED (A)** — user 2026-12-14 («закрываем Phase C — RunJournal + поглощение cursor/last-good; по второй части — удалить last good рефакторингом уменьшения поверхности, как в прошлом слайсе»): lab не требует независимого пер-профильного stepping → RunJournal поглощает cursor, `StrategyPoolStore` удаляется; выполняется как **STEP-I05-6.3 ДО SLICE-I05-4** (не при активации 4.1 — sequencing переопределён тем же решением).
 - **Context:** Phase C заменяет `PoolSteppingState` (cursor/cursorLine) на derivation из append-only RunJournal («позиция последнего READY-запуска профиля в Catalog», fallback line-keyed → legacy). Если lab-сценарии (автономные прогоны/эксперименты со стратегиями) требуют независимого пер-профильного stepping-состояния вне журнала — хранилище сохраняется как отдельная сущность.
 - **Options (senior):** (A) lab не нуждается → RunJournal поглощает cursor, `StrategyPoolStore` удаляется в конце Phase C; (B) lab нуждается в пер-профильном состоянии → оставить `StrategyPoolStore` пер-профильным сектором, журнал — только история/телеметрия; (C) гибрид — cursor в журнале, lab-прогоны отдельным profile-keyed namespace.
 - **Decision owner:** пользователь, при активации SLICE-I05-4 (шаг 4.1).
