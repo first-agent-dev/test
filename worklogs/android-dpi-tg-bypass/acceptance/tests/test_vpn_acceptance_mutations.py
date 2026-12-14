@@ -365,6 +365,19 @@ if args[:4] == ["shell", "pm", "list", "packages"]:
     if os.environ.get("VPN_MUTATION_PACKAGE_PREFIX_COLLISION") == "1":
         print("package:io.github.firstagentdev.byezapret.debug")
     raise SystemExit(0)
+if args[:1] == ["install"]:
+    if "-r" not in args:
+        raise SystemExit("unexpected fake adb install form: " + " ".join(args))
+    marker.write_text("yes", encoding="utf-8")
+    print("Success")
+    raise SystemExit(0)
+if args[:3] == ["shell", "pm", "grant"]:
+    if args[3:5] != ["io.github.firstagentdev.byezapret", "android.permission.POST_NOTIFICATIONS"]:
+        raise SystemExit("unexpected fake pm grant: " + " ".join(args))
+    if not marker.exists():
+        print("Unknown package: " + args[3], file=sys.stderr)
+        raise SystemExit(1)
+    raise SystemExit(0)
 if args[:1] == ["uninstall"]:
     marker.unlink(missing_ok=True)
     print("Success")
@@ -621,6 +634,28 @@ raise SystemExit("unexpected fake adb command: " + " ".join(args))
         self.assertIn("shell pm list packages io.github.firstagentdev.byezapret", commands)
         self.assertNotIn("uninstall io.github.firstagentdev.byezapret", commands)
         self.assertFalse((self.root / ".vpn-app-installed").exists())
+
+    def test_notification_pregrant_installs_prebuilt_apk_and_grants(self) -> None:
+        apk = self.root / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+        apk.parent.mkdir(parents=True, exist_ok=True)
+        apk.write_bytes(b"fake apk")
+        runner._pregrant_notification_permission(self.root, [str(self.adb)])
+
+        commands = (self.root / ".adb-command-log").read_text(encoding="utf-8")
+        self.assertIn("install -r", commands)
+        self.assertIn(
+            "shell pm grant io.github.firstagentdev.byezapret android.permission.POST_NOTIFICATIONS",
+            commands,
+        )
+        self.assertTrue((self.root / ".vpn-app-installed").exists())
+
+    def test_notification_pregrant_is_skipped_without_prebuilt_apk(self) -> None:
+        runner._pregrant_notification_permission(self.root, [str(self.adb)])
+
+        log_path = self.root / ".adb-command-log"
+        commands = log_path.read_text(encoding="utf-8") if log_path.exists() else ""
+        self.assertNotIn("install -r", commands)
+        self.assertNotIn("pm grant", commands)
 
     def test_only_exact_package_match_is_uninstalled(self) -> None:
         previous = os.environ.get("VPN_MUTATION_PACKAGE_PREFIX_COLLISION")

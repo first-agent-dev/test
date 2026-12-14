@@ -259,6 +259,18 @@ mkdir -p "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT"
 readonly CONNECTED_RESULTS_ROOT="$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected"
 mkdir -p "$CONNECTED_RESULTS_ROOT"
 
+# E373: MainActivity.onCreate requests POST_NOTIFICATIONS (I05-3.3); without a
+# pre-grant the GrantPermissionsActivity dialog stays resumed on top and every
+# Espresso check fails with NoActivityResumedException. The mutation suite's
+# last phase uninstalls the app, so install the prebuilt debug APK over that
+# fresh state and pre-grant here (best effort: a missing APK is left to Gradle's
+# own install, and a real permission problem surfaces as a test failure).
+prebuilt_apk="$REPOSITORY_ROOT/app/build/outputs/apk/debug/app-debug.apk"
+if [[ -f "$prebuilt_apk" ]]; then
+  "$ADB_EXECUTABLE" -s "$serial" install -r "$prebuilt_apk" >/dev/null 2>&1 || true
+  "$ADB_EXECUTABLE" -s "$serial" shell pm grant io.github.firstagentdev.byezapret android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+fi
+
 test_started_at=$SECONDS
 overall_status=0
 if [[ "$TEST_PROFILE" == "q29-diagnostic" ]]; then

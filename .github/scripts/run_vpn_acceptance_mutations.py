@@ -450,6 +450,55 @@ def _uninstall_app(root: Path, adb: Sequence[str]) -> None:
         )
 
 
+def _pregrant_notification_permission(root: Path, adb: Sequence[str]) -> None:
+    """Install the prebuilt debug APK and pre-grant POST_NOTIFICATIONS (E373).
+
+    MainActivity.onCreate requests POST_NOTIFICATIONS on API 33+ (I05-3.3); the
+    resulting GrantPermissionsActivity stays resumed on top, MainActivity sits
+    in STARTED, and every Espresso check fails with NoActivityResumedException.
+    The suite uninstalls before each phase (wiping runtime grants), so re-install
+    and re-grant here, right after _uninstall_app. Best effort only: a missing
+    prebuilt APK or a failed grant must never mask the phase's own result —
+    Gradle installs the APK itself and a real permission problem then surfaces
+    as the test failure.
+    """
+    target_adb = _adb_target(adb)
+    apk = root / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+    if not apk.is_file():
+        print(
+            f"::notice title=notification pre-grant::"
+            f"prebuilt APK missing at {apk.relative_to(root)}; skipping POST_NOTIFICATIONS pre-grant"
+        )
+        return
+    try:
+        install = subprocess.run(
+            [*target_adb, "install", "-r", str(apk)],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+            timeout=APP_UNINSTALL_TIMEOUT_SECONDS,
+        )
+        grant = subprocess.run(
+            [*target_adb, "shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+            timeout=APP_UNINSTALL_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"::warning title=notification pre-grant::best-effort install/grant failed: {exc}")
+        return
+    print(
+        f"::notice title=notification pre-grant::"
+        f"install exit={install.returncode} grant exit={grant.returncode} "
+        f"out={(grant.stdout + grant.stderr).strip()[:200]}"
+    )
+
+
 def _run_command(
     root: Path,
     command: Sequence[str],
@@ -543,6 +592,10 @@ def _run_phase(
     phase_dir = root / ARTIFACT_DIR / phase
     phase_dir.mkdir(parents=True, exist_ok=True)
     _uninstall_app(root, adb)
+    # E373: the uninstall above wiped runtime grants; pre-grant POST_NOTIFICATIONS
+    # so MainActivity's onCreate prompt never raises GrantPermissionsActivity
+    # over the Espresso-resumed activity during this phase.
+    _pregrant_notification_permission(root, adb)
     _clear_xml(root)
     fixture_offset = _fixture_log_offset(root) if expected == "pass" else None
 
