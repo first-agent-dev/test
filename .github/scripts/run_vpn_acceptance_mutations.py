@@ -756,7 +756,11 @@ def run_mutation_suite(root: Path, gradle: Sequence[str], adb: Sequence[str]) ->
             except (OSError, subprocess.TimeoutExpired) as exc:
                 restore_errors.append(f"could not stop VPN HTTP fixture: {exc}")
         try:
-            _clear_xml(root)
+            # E368: on failure the job never reaches the strict post-suite
+            # runner, so keep the failing XMLs — they are the authoritative
+            # source for the check-run/annotation diagnostics path.
+            if primary_failure is None:
+                _clear_xml(root)
             _uninstall_app(root, adb)
         except (OSError, MutationVerificationError) as exc:
             restore_errors.append(f"could not clear VPN mutation state: {exc}")

@@ -220,6 +220,45 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           {
+            echo "# Instrumentation test statuses (E368: XML kept when the suite fails)"
+            python3 - <<'PYEOF'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          out = Path("app/build/outputs/androidTest-results")
+          if not out.is_dir():
+              print("no androidTest-results directory")
+          for xml in sorted(out.glob("**/TEST-*.xml")):
+              root = ET.parse(xml).getroot()
+              for tc in root.iter("testcase"):
+                  status = "failed" if tc.find("failure") is not None else ("error" if tc.find("error") is not None else "passed")
+                  if status != "passed":
+                      print(f"{status} {tc.get('classname')}#{tc.get('name')}")
+                      node = tc.find("failure") if status == "failed" else tc.find("error")
+                      msg = ((node.get("message") or "") + " | " + (node.text or "")).strip()
+                      print("    " + msg[:1500].replace("\n", "\n    "))
+          PYEOF
+            echo "# Instrumentation XML failure excerpts (kept by E368 when the suite fails)"
+            python3 - <<'PYEOF'
+          from pathlib import Path
+          out = Path("app/build/outputs/androidTest-results")
+          shown = 0
+          if out.is_dir():
+              import xml.etree.ElementTree as ET
+              for xml in sorted(out.glob("**/TEST-*.xml")):
+                  root = ET.parse(xml).getroot()
+                  for tc in root.iter("testcase"):
+                      node = tc.find("failure")
+                      if node is None:
+                          node = tc.find("error")
+                      if node is None:
+                          continue
+                      shown += 1
+                      if shown > 8:
+                          break
+                      text = ((node.get("message") or "") + "\n" + (node.text or "")).strip()
+                      print(f"== {tc.get('classname')}#{tc.get('name')}")
+                      print(text[:4000])
+          PYEOF
             echo "# Android HTML report failure excerpts (reports/ survive the XML wipe in the mutation suite finally)"
             python3 - <<'PYEOF'
           import re
@@ -229,11 +268,15 @@ jobs:
               print("no app/build/reports/androidTests directory")
           for page in sorted(root.rglob("*.html")):
               text = page.read_text(encoding="utf-8", errors="replace")
+              shown = 0
               for block in re.findall(r"<pre>(.*?)</pre>", text, re.S):
-                  if any(key in block for key in ("AssertionError", "AssertionFailedError", "junit.framework", "preflight", "Probe", "must ")):
-                      clean = re.sub(r"<[^>]+>", "", block)
-                      print(f"## {page.relative_to(root)}")
-                      print(clean[:2000])
+                  shown += 1
+                  if shown > 6:
+                      break
+                  clean = re.sub(r"<[^>]+>", "", block)
+                  print(f"## {page.relative_to(root)}")
+                  print(clean[:1500])
+                  print("----")
           PYEOF
             echo "# Probe logcat lines"
             grep -h "VpnAcceptanceProbe" artifacts/vpn-acceptance-mutations/*/live-device-failure-diagnostics.txt 2>/dev/null | tail -c 5000 || echo "no probe logcat lines captured"
