@@ -1,0 +1,17 @@
+[
+{
+  "message": "Start JSON generation. Platform version: 29 min SDK version: x86_64",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "JSON \u0027D:\\Github\\test\\app\\.cxx\\Debug\\5b4h5ji4\\x86_64\\android_gradle_build.json\u0027 was up-to-date",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+},
+{
+  "message": "JSON generation completed without problems",
+  "file": "D:\\Github\\test\\app\\src\\main\\cpp\\CMakeLists.txt",
+  "tag": "debug|x86_64"
+}
+]
