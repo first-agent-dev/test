@@ -144,7 +144,7 @@ internal class StrategyPoolStore(
         )
         if (storedKey != profile) return PoolSteppingState()
         return PoolSteppingState(
-            cursor = json.optInt("cursor", 0).coerceIn(0, (StrategyPool.entries.size - 1).coerceAtLeast(0)),
+            cursor = json.optInt("cursor", 0).coerceAtLeast(0),
             lastGoodId = if (json.isNull("lastGoodId")) null else json.optString("lastGoodId", "").ifBlank { null },
             lastGoodLine = if (json.isNull("lastGoodLine")) null else json.optString("lastGoodLine", "").ifBlank { null },
             cursorLine = if (json.isNull("cursorLine")) null else json.optString("cursorLine", "").ifBlank { null },
