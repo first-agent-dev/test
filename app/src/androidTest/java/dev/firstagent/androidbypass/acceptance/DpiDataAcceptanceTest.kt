@@ -58,19 +58,49 @@ class DpiDataAcceptanceTest {
             listOf("example.com/24", "192.168.1.1", "https://example.com", "bad_label.example").forEach { invalid ->
                 expandHostlist(scenario)
                 onView(withId(R.id.hostlist_input)).perform(scrollTo(), replaceText(invalid), closeSoftKeyboard())
+                // The stale edit itself invalidates the preview (previewInvalidatingWatcher):
+                // the label must not claim the typed text before the tap is even evaluated.
+                val labelAfterEdit = readActiveLabel(scenario)
+                assertEquals(
+                    "A stale hostlist edit must invalidate the visible preview",
+                    context.getString(R.string.strategy_preview_empty),
+                    labelAfterEdit,
+                )
                 tapFirstStrategy(scenario)
                 val validationMessage = readPoolStatus(scenario)
                 assertTrue(
                     "Hostlist validation must reject unsupported entry: $invalid",
                     validationMessage.contains("Некорректный домен"),
                 )
-                assertEquals("Rejected hostlist must preserve the visible last-good label", priorLabel, readActiveLabel(scenario))
+                assertEquals(
+                    "A rejected hostlist must not mutate the visible preview: $invalid",
+                    labelAfterEdit,
+                    readActiveLabel(scenario),
+                )
                 assertEquals(
                     "Rejected hostlist must preserve exact persisted last-good argv: $invalid",
                     priorPersistedArgv,
                     readPersistedSessionArgv(context),
                 )
             }
+            // Rejection never destroyed the last-good composition: re-applying it restores
+            // the exact previous label (CT-I02-S3.1: rejection = no active-data replacement).
+            expandHostlist(scenario)
+            onView(withId(R.id.hostlist_input)).perform(
+                scrollTo(),
+                replaceText("Example.COM\nBÜCHER.example\nexample.com"),
+                closeSoftKeyboard(),
+            )
+            tapFirstStrategy(scenario)
+            assertTrue(
+                "Re-applying the last-good composition must restore its preview",
+                awaitActiveLabel(scenario, "hostlist 2 domain(s)"),
+            )
+            assertEquals(
+                "Re-applying the last-good composition must restore the exact label",
+                priorLabel,
+                readActiveLabel(scenario),
+            )
             assertTrue("Import preview must not start the engine listener", isListenerClosed())
         }
     }
