@@ -44,12 +44,53 @@ Do **not** fight fragile Espresso UI tests or run APK-rebuild mutation loops on 
 2. **Layer 2 — Headless Instrumentation (`:app:connectedDebugAndroidTest`) [~20% of tests]**
    - **Where:** Local Windows API 35 emulator or USB-attached device (and manual `workflow_dispatch` in CI).
    - **What lives here:** JNI `.so` loading, `:engine` process start/stop, SOCKS5 handshake, HEV config/TUN integration, `VpnService` lifecycle.
-   - **Rule:** Test services/bridges **directly (headless)** without clicking through Espresso UI. Keep Espresso to at most 1–2 launch smoke tests.
+   - **Rule:** Test services/bridges **directly (headless)** without clicking through Espresso UI. UI-interaction tests exist **only** where the user-visible path itself is the contract (journeys / Q34-style oracles) and must obey the Test-Writing Contract below. Pure launch smokes: at most 1–2.
 
 3. **Layer 3 — Real-Device USB Dogfooding (Nothing Phone 3a) [~5% of tests, 100% of real-world truth]**
    - **Rule (Tracer Bullet):** Install `app-debug.apk` via USB (`adb install -r`) as soon as a vertical slice compiles and passes Layer 1 JVM tests.
    - **What lives here:** Real Wi-Fi + cellular networks, Nothing OS background/Recents survival, Android VPN consent & Settings revoke, official Telegram messages/media, manual YouTube playback.
    - **Logging:** Capture bounded `logcat` + run summary and commit to the branch with `[skip ci]` when recording device runs.
+
+### Test-Writing Contract (anti-rot — added 2026-12-15 after the E383–E385 week)
+
+One day of CI was burned on poisoned shared state, dead storage pins, ghost
+selectors and geometry asserts. Every new or reworked test MUST obey this
+contract. Full rationale, assertion vocabulary and the migration matrix live in
+`worklogs/android-dpi-tg-bypass/notes/testing-methodology.md`.
+
+1. **Own a contract.** Every test cites its `CT-*` / `INV*` / `TEST-*` id in the
+   KDoc. No id → the test is a dump candidate. Contract with no test → backlog gap.
+2. **Assert behavior, not memory of implementation.**
+   - Allowed: `R.string` references (product and test share ONE copy source);
+     re-observe ("vote survived restart", "label restored after re-apply"); the
+     product's own SSOT read path; real effects (SOCKS greeting, port closed,
+     fixture received the request); contentDescription semantics; contract
+     negatives (Q34 regex); poll-await with a deadline.
+   - Forbidden: hardcoded copy literals; legacy/dead storage keys (vacuous
+     asserts); orchestrator/sentinel internals — except the documented
+     `onEngineResult` interposition seam, which MUST restore state in `finally`;
+     geometry (coverage %, positions — `scrollTo` is navigation, never an
+     assert); `findViewById != null` as a value; exact JSON/argv strings when
+     behavior proves the same thing; fixed sleeps; pins on test counts/names
+     inside the suite.
+3. **Isolate or it does not land.** No residue in shared singletons/prefs/stores;
+   restore in `finally`; the test must pass in any neighbor order (E383:
+   sentinel runIds bricked the shared orchestrator for every later test).
+4. **Ghosts die with their feature.** Before landing, grep every referenced copy/
+   seam against `app/src/main`. If the product no longer has it, rewrite or
+   delete the test in the SAME commit that removed the feature — STEP-I05-1.3
+   left 4 ghost selectors behind and the test lived on a corpse until analysis.
+5. **Prove sensitivity (adversarial self-check).** Before trusting a new or
+   rewritten test: temporarily break the producer / bypass the caller, confirm
+   the test goes RED, restore the exact source. A green test that cannot detect
+   a representative defect is weak evidence — improve the test before believing it.
+6. **Never weaken a gate to go green.** Changing an assert/pin is a
+   product-contract decision, recorded in the ledger. Meta-pins
+   (`test_plan_consistency.py`: selectors, counts, message literals) move in the
+   SAME commit as the test they pin.
+7. **Triage every failure in three buckets BEFORE editing anything:**
+   product bug → fix product; contract drift → contract and test change
+   together (3 sources of truth = bug); pin-rot → dump/rewrite.
 
 ### Platform Baseline
 - `minSdk = 29` (Android 10+ — matches HEV upstream floor; supports legacy devices for OSS).
@@ -146,6 +187,7 @@ Before Editing — Read the relevant source code first, then state concisely:
 
 After Editing — Verify the Step:
 - Run targeted JVM tests and static checks (:app:testDebugUnitTest, :app:lintDebug, :app:assembleDebug).
+- Adversarial check for new/changed tests: a producer-break mutation must turn them red; never weaken an assert, pin, or gate to go green without a contract decision recorded in the ledger (Test-Writing Contract §2).
 - Verify both positive behavior and negative proof (rejection, mismatch, error paths).
 - Run targeted JVM mutation check on the new logic to prove test sensitivity, then restore source.
 - Inspect git diff to confirm minimal, clean changes within Allowed Files.
