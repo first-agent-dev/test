@@ -1,0 +1,296 @@
+12-15 13:33:01.513  5988  6005 I TestRunner: started: rejectIpSetAndUnknownFlagsWithoutChangingActivePreset(dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest)
+12-15 13:33:01.521  5988  6005 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-15 13:33:01.522  1182  1182 I Surface : Creating surface for consumer unnamed-1182-11 with slotExpansion=1 for 64 slots
+12-15 13:33:01.522  1182  1182 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#11(BLAST Consumer)11 with slotExpansion=1 for 64 slots
+12-15 13:33:01.537  1087  1141 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=111 windowingMode=1 user=0 lastActiveTime=829516] null, [id=112 windowingMode=1 user=0 lastActiveTime=829802] null, [id=95 windowingMode=1 user=0 lastActiveTime=829853] null]
+12-15 13:33:01.543  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:01.574   691   704 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+12-15 13:33:01.580   691   704 W ParceledListSlice: Element #40 is 18408 bytes.
+12-15 13:33:01.580   691   704 W ParceledListSlice: Overly large reply size: 82680
+12-15 13:33:01.592  1182  6119 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-15 13:33:01.593  1182  6119 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-15 13:33:01.620  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:01.631  1087  1087 D RecentsView: onTaskRemoved: 111, not handling task stack changes
+12-15 13:33:01.632  1087  1087 D RecentsView: onTaskRemoved: 111, not handling task stack changes
+12-15 13:33:01.663   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:01.663   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:01.685   691   704 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10281, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-15 13:33:01.730   543   746 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x7d4016e562c0) with descriptor: '(not cached)'
+12-15 13:33:01.745   952  1074 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-15 13:33:01.750  6024  6024 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-15 13:33:01.765  1375  1375 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-15 13:33:01.770  1375  1375 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-15 13:33:01.785  1375  1375 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-15 13:33:01.786   952  1023 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-15 13:33:01.796  1375  1375 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-15 13:33:01.805  6024  6024 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-15 13:33:01.806   952  1076 D SplashScreenView: Build android.window.SplashScreenView{604f66a V.E...... ......ID 0,0-0,0}
+12-15 13:33:01.806   952  1076 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-15 13:33:01.806   952  1076 D SplashScreenView: Branding: view: android.view.View{32d675b G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-15 13:33:01.809  1375  1375 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-15 13:33:01.809   691   808 W InputChannel-JNI: Channel already disposed.
+12-15 13:33:01.812  5988  5988 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@4fa0382 in: PRE_ON_CREATE
+12-15 13:33:01.812  5988  5988 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+12-15 13:33:01.815   691  1634 W InputChannel-JNI: Channel already disposed.
+12-15 13:33:01.819   952  1074 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@5e9e8c2
+12-15 13:33:01.824  1375  1375 I ShortcutsDataManager: AbstractContentDataManager.startImportContentTask():241 startImportContentTask()
+12-15 13:33:01.825  6024  6024 D ViewRootImpl: Skipping stats log for color mode
+12-15 13:33:01.835  1375  1917 I ShortcutsDataManager: AbstractContentDataManager$ImportContentTask.doInBackground():257 doInBackground()
+12-15 13:33:01.836  1375  1917 I PersonalDictionaryDataHandler: PersonalDictionaryDataHandler.beginProcess():114 LanguageTags = [en-US]
+12-15 13:33:01.852  5988  5988 D AutofillManager: Fill dialog is enabled:false, hints=[]
+12-15 13:33:01.852   691  4461 W system_server: Long monitor contention with owner android.imms (808) at com.android.internal.inputmethod.InputBindResult com.android.server.inputmethod.InputMethodManagerService.startInputOrWindowGainedFocusWithResult(int, com.android.internal.inputmethod.IInputMethodClient, android.os.IBinder, int, int, int, android.view.inputmethod.EditorInfo, com.android.internal.inputmethod.IRemoteInputConnection, com.android.internal.inputmethod.IRemoteAccessibilityInputConnection, com.android.internal.inputmethod.IRemoteComputerControlInputConnection, int, int, android.os.ResultReceiver, boolean)(InputMethodManagerService.java:3985) waiters=0 in void com.android.server.inputmethod.InputMethodManagerService$InputMethodPrivilegedOperationsImpl.reportFullscreenModeAsync(boolean) for 108ms
+12-15 13:33:01.860  1087  1087 D RecentsView: onTaskDisplayChanged: 113, new displayId = 0
+12-15 13:33:01.866  1375  1917 I ShortcutsDataManager: AbstractContentDataManager.importRecords():348 importRecords() : Success : Count = 0
+12-15 13:33:01.872   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:01.881  5988  5988 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-15 13:33:01.881  5988  5988 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-15 13:33:01.888  1375  1917 I ShortcutsDataManager: AbstractContentDataManager.importContentData():297 importContentData() : Ending import process
+12-15 13:33:01.895   952  1074 I Surface : Creating surface for consumer unnamed-952-34 with slotExpansion=1 for 64 slots
+12-15 13:33:01.897   952  1074 I Surface : Creating surface for consumer VRI[byezapret]#29(BLAST Consumer)29 with slotExpansion=1 for 64 slots
+12-15 13:33:01.909  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:01.923  5988  5988 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@4fa0382 in: CREATED
+12-15 13:33:01.924  5988  5988 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@4fa0382
+12-15 13:33:01.925  5988  5988 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@4fa0382 in: STARTED
+12-15 13:33:01.925  5988  5988 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@4fa0382
+12-15 13:33:01.928  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:01.950  1375  1917 I PersonalLanguageModelUpdater: PersonalLanguageModelUpdater$UpdateOperation.performInternal():165 run() : Added 0 words and 0 shortcuts
+12-15 13:33:01.950  1375  1917 I DynamicLanguageModelOperation: DynamicLanguageModelOperation.perform():43 perform() : 4 : exo : Completed
+12-15 13:33:01.959  5988  5988 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@4fa0382 in: RESUMED
+12-15 13:33:01.959  5988  5988 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@4fa0382
+12-15 13:33:01.966  1375  1375 I ShortcutsDataManager: AbstractContentDataManager$ImportContentTask.onPostExecute():268 onPostExecute() : Result = [2,0]
+12-15 13:33:01.966  1375  1375 I ShortcutsDataManager: ShortcutsDataManager.onImportFinished():82 onImportFinished() : Result = 2 : Count = 0
+12-15 13:33:01.970   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:01.977   691   927 E ConsumerBase: [ImageReader-864x1536f1m1-691-37] abandonLocked: ConsumerBase is abandoned!
+12-15 13:33:01.996   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.006   691   761 W InputChannel-JNI: Channel already disposed.
+12-15 13:33:02.051  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:02.062  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:02.063  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:02.069  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:02.069  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:02.070  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:02.074  5988  5988 D VRI[MainActivity]: WindowInsets changed: 1080x1920 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-15 13:33:02.074  5988  5988 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@25a3024
+12-15 13:33:02.076   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.117  5988  5988 I Surface : Creating surface for consumer unnamed-5988-5 with slotExpansion=1 for 64 slots
+12-15 13:33:02.122  5988  5988 I Surface : Creating surface for consumer VRI[MainActivity]#5(BLAST Consumer)5 with slotExpansion=1 for 64 slots
+12-15 13:33:02.131  1087  1087 D RecentsView: onTaskRemoved: 112, not handling task stack changes
+12-15 13:33:02.136  1087  1087 D RecentsView: onTaskRemoved: 112, not handling task stack changes
+12-15 13:33:02.153  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:02.180  1182  1182 D VRI[Settings$VpnSettingsActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-15 13:33:02.188   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.207  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:02.230  1087  1141 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=112 windowingMode=1 user=0 lastActiveTime=829802] null, [id=95 windowingMode=1 user=0 lastActiveTime=830158] null, [id=113 windowingMode=1 user=0 lastActiveTime=830216] null]
+12-15 13:33:02.243   691   712 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret/.MainActivity for user 0: +616ms
+12-15 13:33:02.291   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.291   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.311   952  1074 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-15 13:33:02.339  1375  1375 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-15 13:33:02.340  1375  1375 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-15 13:33:02.352  1375  1375 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-15 13:33:02.354   691   808 W InputChannel-JNI: Channel already disposed.
+12-15 13:33:02.355  1375  1375 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-15 13:33:02.360  1375  1375 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-15 13:33:02.387  5988  5988 I ViewInteraction: Performing 'single click' action on view view.getContentDescription() is "Открыть настройки ByeDPI"
+12-15 13:33:02.402   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.419   691   927 I Surface : Creating surface for consumer unnamed-691-38 with slotExpansion=1 for 64 slots
+12-15 13:33:02.419   691   927 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-691-38 with slotExpansion=1 for 64 slots
+12-15 13:33:02.424   691   927 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-15 13:33:02.440   691   927 E ConsumerBase: [ImageReader-864x1536f1m1-691-38] abandonLocked: ConsumerBase is abandoned!
+12-15 13:33:02.451  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:02.452  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:02.461   691  4001 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:02.465   691  1608 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:02.503   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.605   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.672   537   577 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-15 13:33:02.698   691   927 I Surface : Creating surface for consumer unnamed-691-39 with slotExpansion=1 for 64 slots
+12-15 13:33:02.698   691   927 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-691-39 with slotExpansion=1 for 64 slots
+12-15 13:33:02.698   691   927 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-15 13:33:02.707   691   927 E ConsumerBase: [ImageReader-864x1536f1m1-691-39] abandonLocked: ConsumerBase is abandoned!
+12-15 13:33:02.738  5988  5988 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2130772010/io.github.firstagentdev.byezapret:id/strategy_editor_open_button>
+12-15 13:33:02.741  5988  5988 I ScrollToAction: View is already displayed. Returning.
+12-15 13:33:02.745  5988  5988 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130772010/io.github.firstagentdev.byezapret:id/strategy_editor_open_button>
+12-15 13:33:02.816  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:02.822   691  4001 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:02.822   691  4461 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:02.834   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:02.935   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:03.057   537   577 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-15 13:33:03.083   691  1608 D androidtc: Initializing SystemTextClassifier, type = System
+12-15 13:33:03.089  1474  1474 I AiAiTextClassifier: onCreateTextClassificationSession = TextClassificationSessionId {1ab8083a-2ac3-4786-8f48-6b31f97fd078}
+12-15 13:33:03.091   691   918 D androidtc: Initializing SystemTextClassifier, type = System
+12-15 13:33:03.098  5988  5988 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2130772008/io.github.firstagentdev.byezapret:id/strategy_editor_add_clipboard_button>
+12-15 13:33:03.099  1474  1474 I AiAiTextClassifier: onCreateTextClassificationSession = TextClassificationSessionId {1a2899a5-9579-42d6-91bc-119ae625db0b}
+12-15 13:33:03.100   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:03.102  5988  5988 I ScrollToAction: View is already displayed. Returning.
+12-15 13:33:03.102  1474  1758 I AiAiTranslate: C2T - not in a conversation
+12-15 13:33:03.104  5988  5988 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130772008/io.github.firstagentdev.byezapret:id/strategy_editor_add_clipboard_button>
+12-15 13:33:03.109   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:03.112  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:03.118  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:03.123  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:03.131   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:03.172   691  4461 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:03.173   691  4001 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:03.183   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:03.284   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:03.397   537   577 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-15 13:33:03.412  5988  5988 I ViewInteraction: Performing 'send keyCode: 4, metaState: 0 key event' action on view view.getRootView() to equal view
+12-15 13:33:03.417  1375  1375 I StylusModule: StylusModule.onUpdateToolType():774 Update tool type = 0
+12-15 13:33:03.424  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:03.453   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:03.552   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:03.603  5988  5988 I KeyEventActionBase: Back was pressed but there was no Activity stage transition in 150ms. Pressing back may trigger an activity stage transition if the activity is finished as a result. However, the activity may handle the back behavior in any number of other ways internally as well, such as popping the fragment back stack, dismissing a dialog, otherwise manually transacting fragments, etc.
+12-15 13:33:03.608   691  4461 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:03.609   691  1608 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:03.617  5988  5988 I ViewInteraction: Checking 'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest$$ExternalSyntheticLambda1@887737a' assertion on view view.getId() is <2130772016/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+12-15 13:33:03.619  5988  5988 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "e2684772fbda45f2ff4fc220922a010370534216"}' assertion on view view.getId() is <2130772016/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+12-15 13:33:03.622  5988  5988 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2130772010/io.github.firstagentdev.byezapret:id/strategy_editor_open_button>
+12-15 13:33:03.624  5988  5988 I ScrollToAction: View is already displayed. Returning.
+12-15 13:33:03.627  5988  5988 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130772010/io.github.firstagentdev.byezapret:id/strategy_editor_open_button>
+12-15 13:33:03.654   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:03.756   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:03.827   537   577 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-15 13:33:03.856   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:03.936  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:03.941   691  4461 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:03.943   691  1634 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:03.946   478   516 I netd    : tetherGetStats() -> {[]} <3.18ms>
+12-15 13:33:03.957   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:04.060   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:04.083   691   849 D WifiClientModeImpl[17493:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=1 freq=2437 RxLinkSpeed=2
+12-15 13:33:04.084   691   849 D WifiClientModeImpl[17493:wlan0]: reported txKbps 12000 rxKbps 30000
+12-15 13:33:04.086   691   849 D WifiDataStall: tx tput in kbps: 37000
+12-15 13:33:04.087   691   849 D WifiDataStall: rx tput in kbps: 37000
+12-15 13:33:04.087   691   849 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-15 13:33:04.090   691   849 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-15 13:33:04.090   691   849 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-15 13:33:04.090   691   849 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-15 13:33:04.090   691   849 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-15 13:33:04.090   691   849 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-15 13:33:04.090   691   849 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-15 13:33:04.090   691   849 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-15 13:33:04.090   691   849 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-15 13:33:04.098   691   849 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-15 13:33:04.101   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.102   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.102   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.104   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.106   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.106   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.106   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.106   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.106   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.106   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.107   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.107   691   855 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-15 13:33:04.107   691   849 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 1Mbps, Tx Link speed: 1Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-15 13:33:04.109   691  4461 I WifiService: getConnectionInfo uid=10212
+12-15 13:33:04.109   691  4461 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10212)
+12-15 13:33:04.111   691   849 D WifiScoreCard: txRate: 1 txSpeed: 1
+12-15 13:33:04.111   691   849 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-15 13:33:04.111   691   849 D WifiClientModeImpl[17493:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 2 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=1 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3033] from screen [on:0 period:2030854383] score=100
+12-15 13:33:04.114   691  4461 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10212 has app-op android:fine_location
+12-15 13:33:04.115   691  4461 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10212)
+12-15 13:33:04.117   691   761 I WifiService: getWifiEnabledState uid=10189 state=3
+12-15 13:33:04.122  1265  1857 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-15 13:33:04.122  1265  1857 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-15 13:33:04.129  1265  1265 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.common.telemetry.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-15 13:33:04.137   691  4461 W InputChannel-JNI: Channel already disposed.
+12-15 13:33:04.146   952   952 I Surface : Creating surface for consumer unnamed-952-35 with slotExpansion=1 for 64 slots
+12-15 13:33:04.147   952   952 I Surface : Creating surface for consumer VRI[Toast]#30(BLAST Consumer)30 with slotExpansion=1 for 64 slots
+12-15 13:33:04.172   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:04.173   537   577 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-15 13:33:04.186   691   761 D androidtc: Initializing SystemTextClassifier, type = System
+12-15 13:33:04.190  1474  1474 I AiAiTextClassifier: onCreateTextClassificationSession = TextClassificationSessionId {6dd37c6b-dcbf-470f-98d5-562ac03b9867}
+12-15 13:33:04.190   691   918 D androidtc: Initializing SystemTextClassifier, type = System
+12-15 13:33:04.197  5988  5988 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2130772008/io.github.firstagentdev.byezapret:id/strategy_editor_add_clipboard_button>
+12-15 13:33:04.201  5988  5988 I ScrollToAction: View is already displayed. Returning.
+12-15 13:33:04.201  1474  1474 I AiAiTextClassifier: onCreateTextClassificationSession = TextClassificationSessionId {f22d4fe1-5948-4ba0-ad60-dd1440b08f21}
+12-15 13:33:04.204  1474  1758 I AiAiTranslate: C2T - not in a conversation
+12-15 13:33:04.210  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:04.211  5988  5988 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130772008/io.github.firstagentdev.byezapret:id/strategy_editor_add_clipboard_button>
+12-15 13:33:04.214   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:04.221  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:04.225   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:04.229  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:04.236   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:04.271   691  1634 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:04.276   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:04.277   691   761 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:04.378   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:04.484   537   577 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-15 13:33:04.504  5988  5988 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "отклонена"}' assertion on view view.getId() is <2130772013/io.github.firstagentdev.byezapret:id/strategy_editor_status>
+12-15 13:33:04.510  5988  5988 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "e2684772fbda45f2ff4fc220922a010370534216"}' assertion on view view.getId() is <2130772016/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+12-15 13:33:04.513  5988  5988 I ViewInteraction: Checking 'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest$$ExternalSyntheticLambda2@8e79759' assertion on view view.getId() is <2130772016/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+12-15 13:33:04.517   691   761 D androidtc: Initializing SystemTextClassifier, type = System
+12-15 13:33:04.521   691   918 D androidtc: Initializing SystemTextClassifier, type = System
+12-15 13:33:04.526  5988  5988 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2130772008/io.github.firstagentdev.byezapret:id/strategy_editor_add_clipboard_button>
+12-15 13:33:04.529  1474  1474 I AiAiTextClassifier: onCreateTextClassificationSession = TextClassificationSessionId {bb5bb38f-5303-43c5-9901-eb834a133558}
+12-15 13:33:04.529  5988  5988 I ScrollToAction: View is already displayed. Returning.
+12-15 13:33:04.532  1474  1474 I AiAiTextClassifier: onCreateTextClassificationSession = TextClassificationSessionId {83a67d4b-d3f2-4b9f-8655-97606f46bd0c}
+12-15 13:33:04.532  1474  1758 I AiAiTranslate: C2T - not in a conversation
+12-15 13:33:04.533   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:04.538  5988  5988 I ViewInteraction: Performing 'single click' action on view view.getId() is <2130772008/io.github.firstagentdev.byezapret:id/strategy_editor_add_clipboard_button>
+12-15 13:33:04.539   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:04.546  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:04.551  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:04.558  1474  1791 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-15 13:33:04.565   952   952 I ClipboardListener: Clipboard overlay suppressed.
+12-15 13:33:04.603   691  4001 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:04.605   691  1608 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-15 13:33:04.618   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:04.718   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:04.825   537   577 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-15 13:33:04.835  5988  5988 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "отклонена"}' assertion on view view.getId() is <2130772013/io.github.firstagentdev.byezapret:id/strategy_editor_status>
+12-15 13:33:04.839  5988  5988 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "e2684772fbda45f2ff4fc220922a010370534216"}' assertion on view view.getId() is <2130772016/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+12-15 13:33:04.846  5988  5988 I ViewInteraction: Checking 'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest$$ExternalSyntheticLambda2@bf15015' assertion on view view.getId() is <2130772016/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+12-15 13:33:04.852   691  1634 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10282, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-15 13:33:04.858  1087  1087 D RecentsView: onTaskDisplayChanged: 114, new displayId = 0
+12-15 13:33:04.861   543   581 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x7d4016e4c4a0) with descriptor: '(not cached)'
+12-15 13:33:04.870   952  1023 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-15 13:33:04.876  5988  5988 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@4fa0382 in: PAUSED
+12-15 13:33:04.877  5988  5988 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@4fa0382
+12-15 13:33:04.884   952  1076 D SplashScreenView: Build android.window.SplashScreenView{4764e01 V.E...... ......ID 0,0-0,0}
+12-15 13:33:04.884   952  1076 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-15 13:33:04.884   952  1076 D SplashScreenView: Branding: view: android.view.View{7e9b4a6 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-15 13:33:04.888  6024  6038 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-15 13:33:04.890  6024  6038 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-15 13:33:04.894  6024  6038 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-15 13:33:04.908  6024  6038 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-15 13:33:04.909  6024  6038 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-15 13:33:04.937  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:04.940  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:04.945   691  4001 W InputChannel-JNI: Channel already disposed.
+12-15 13:33:04.947  6024  6024 D AutofillManager: Fill dialog is enabled:false, hints=[]
+12-15 13:33:04.954   952  1074 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@98f5283
+12-15 13:33:04.969   952  1074 I Surface : Creating surface for consumer unnamed-952-36 with slotExpansion=1 for 64 slots
+12-15 13:33:04.969   691  4001 W InputChannel-JNI: Channel already disposed.
+12-15 13:33:04.972   952  1074 I Surface : Creating surface for consumer VRI[test]#31(BLAST Consumer)31 with slotExpansion=1 for 64 slots
+12-15 13:33:05.003  6024  6024 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 1080x1920 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-15 13:33:05.003  6024  6024 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@95c1c1b
+12-15 13:33:05.017  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:05.032   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:05.056  6024  6024 I Surface : Creating surface for consumer unnamed-6024-5 with slotExpansion=1 for 64 slots
+12-15 13:33:05.058  6024  6024 I Surface : Creating surface for consumer VRI[InstrumentationActivityInvoker$EmptyActivity]#5(BLAST Consumer)5 with slotExpansion=1 for 64 slots
+12-15 13:33:05.058  1087  1141 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=95 windowingMode=1 user=0 lastActiveTime=830158] null, [id=113 windowingMode=1 user=0 lastActiveTime=833317] null, [id=114 windowingMode=1 user=0 lastActiveTime=833339] null]
+12-15 13:33:05.073   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:05.109  1087  1087 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 13:33:05.129   691   700 W system_server: Suspending all threads took: 12.198ms
+12-15 13:33:05.151  5988  5988 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-15 13:33:05.173   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 13:33:05.199   952  1023 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-15 13:33:05.202   543  1176 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x7d4016e5b490) with descriptor: '(not cached)'
+12-15 13:33:05.203   691   927 I Surface : Creating surface for consumer unnamed-691-40 with slotExpansion=1 for 64 slots
+12-15 13:33:05.203   691   927 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-691-40 with slotExpansion=1 for 64 slots
+12-15 13:33:05.207   691   927 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-15 13:33:05.216   691   712 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity for user 0: +361ms
+12-15 13:33:05.252   691   927 E ConsumerBase: [ImageReader-864x1536f1m1-691-40] abandonLocked: ConsumerBase is abandoned!
+12-15 13:33:05.260  5988  5988 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@4fa0382 in: STOPPED
+12-15 13:33:05.261  5988  5988 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@4fa0382
+12-15 13:33:05.267  5988  5988 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@4fa0382 in: DESTROYED
+12-15 13:33:05.267  5988  5988 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-15 13:33:05.267  5988  5988 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-15 13:33:05.267  5988  5988 D AutofillManager: view not autofillable - has multiline input type
+12-15 13:33:05.279  5988  6005 I TestRunner: finished: rejectIpSetAndUnknownFlagsWithoutChangingActivePreset(dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest)

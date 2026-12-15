@@ -1,0 +1,411 @@
+Android SDK visible to full gate: C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android
+PASS Android target preflight: only online device is emulator-5554
+Waiting up to 120s for Android boot broadcasts to become idle on emulator-5554
+Test idle passed
+All broadcast queues are idle!
+Android boot broadcast queues are idle; starting VPN mutation gate
+PASS VPN HTTP fixture: host preflight on port 18080
+PASS test-UID no-VPN preflight: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn collected and fixture logged both test-UID requests
+::notice title=notification pre-grant::install exit=0 grant exit=0 out=
+PASS baseline: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke collected and passed with test-UID fixture evidence
+::notice title=notification pre-grant::install exit=0 grant exit=0 out=
+KILLED vpn-producer-removed: exact selector failed for the targeted VPN edge
+::notice title=notification pre-grant::install exit=0 grant exit=0 out=
+KILLED vpn-start-caller-bypassed: exact selector failed for the targeted VPN edge
+::notice title=notification pre-grant::install exit=0 grant exit=0 out=
+PASS restored: exact dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke collected and passed with test-UID fixture evidence
+VPN acceptance mutation gate passed; app state and source mutations restored
+::notice title=Android test scope::FULL acceptance gate: 21 exact selectors.
+PASS Android target preflight: only online device is emulator-5554
+
+===== Android instrumentation phase: full =====
+Exact selectors (21): dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest,dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener,dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement,dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn,dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke,dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries,dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback
+::error title=Gradle build diagnostics::> Task :app:connectedDebugAndroidTest FAILED | FAILURE: Build failed with an exception. | * What went wrong: | Execution failed for task ':app:connectedDebugAndroidTest'. | BUILD FAILED in 2m 4s
+::error title=Android instrumentation phase failed::full exited 1
+Merged 21 exact Android testcase result(s) into C:\Users\r.kolomeichuk.ao\Documents\GitHub\test\app\build\outputs\androidTest-results\connected\i02-phased\TEST-i02-phased.xml
+::notice title=Android failure diagnostics::Non-PASS selectors: dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning=FAIL, dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit=FAIL, dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort=FAIL, dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement=FAIL, dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation=FAIL, dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL, dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback=FAIL, dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries=FAIL%0ARun-level logcat/window/fixture excerpts are bounded and are not time-correlated to individual selectors.%0Alogcat-lifecycle: V/WindowManager(  691): Sent Transition (#93) createdAt=12-15 13:34:14.704 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=136 effectiveUid=%0Alogcat-lifecycle: I/ActivityTaskManager(  691): Displayed io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity for user 0: +209ms%0Alogcat-lifecycle: V/WindowManagerShell(  952): Transition requested (#94): android.os.BinderProxy@118e778 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=136 effectiveUi%0Alogcat-lifecycle: V/WindowManager(  691): Sent Transition (#94) createdAt=12-15 13:34:14.941 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=136 effectiveUid%0Afixture GET /not-vpn-check -> 404%0Afixture GET /vpn-check -> 200
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName (2.13s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest (6.81s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest (3.68s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood (3.28s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener (3.22s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset (3.77s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups (3.33s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState (1.71s): 
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning (10.27s): java.lang.AssertionError: A conflicting listener must end in a visible start failure, never READY | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.occupiedPortAndStartupCancellationDoNotReportRunning(DpiNativeLifecycleAcceptanceTest.kt:161)
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit (6.20s): java.lang.AssertionError: Initial engine must become ready | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.immediateRestartAfterStopWaitsForOneShotProcessExit(DpiNativeLifecycleAcceptanceTest.kt:130)
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort (6.37s): java.lang.AssertionError: Start Proxy must complete a SOCKS5 greeting before reporting READY | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.engineReportsReadyAfterSocksGreetingAndStopReleasesPort(DpiNativeLifecycleAcceptanceTest.kt:103)
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted (0.29s): 
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement (6.53s): java.lang.AssertionError: Engine must be ready before Stop | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.repeatedStopAfterTerminalGetsFreshAcknowledgement(DpiNativeLifecycleAcceptanceTest.kt:239)
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation (6.08s): java.lang.AssertionError: Initial engine must become ready | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation(DpiNativeLifecycleAcceptanceTest.kt:194)
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener (3.67s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats (0.01s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn (3.21s): 
+::notice title=Android instrumentation result::PASS dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement (0.61s): 
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke (9.21s): java.lang.AssertionError: Proxy must remain independently available before VPN start | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(DpiVpnAcceptanceTest.kt:227)
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback (1.63s): java.lang.AssertionError: Manual reports need a persisted last-good baseline | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback(DpiDataAcceptanceTest.kt:94)
+::error title=Android instrumentation result::FAIL dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries (10.65s): java.lang.AssertionError: Native validation must accept the typed domain composition | at org.junit.Assert.fail(Assert.java:89) | at org.junit.Assert.assertTrue(Assert.java:42) | at dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.composeDomainsAndRejectUnsupportedEntries(DpiDataAcceptanceTest.kt:51)
+::error title=Android instrumentation summary::collected=21 pass=13 fail=8 error=0 skipped=0; missing=[]; unexpected=[]; selectors: dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName=PASS; dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest=PASS; dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest=PASS; dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood=PASS; dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener=PASS; dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset=PASS; dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning=FAIL; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit=FAIL; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort=FAIL; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted=PASS; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement=FAIL; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation=FAIL; dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener=PASS; dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats=PASS; dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn=PASS; dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement=PASS; dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL; dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback=FAIL; dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries=FAIL
+### Android instrumentation results
+**Test scope:** FULL acceptance gate: all 21 required selectors.
+Collected 21 tests: 13 passed, 8 failed, 0 errors, 0 skipped.
+Reported instrumentation test time: 92.7s total (sum of JUnit testcase durations; excludes emulator boot and Gradle setup).
+
+### Run-level Android failure diagnostics
+Non-PASS selectors: dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning=FAIL, dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit=FAIL, dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort=FAIL, dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement=FAIL, dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation=FAIL, dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL, dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback=FAIL, dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries=FAIL
+Run-level logcat/window/fixture excerpts are bounded and are not time-correlated to individual selectors.
+logcat-lifecycle: V/WindowManager(  691): Sent Transition (#93) createdAt=12-15 13:34:14.704 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=136 effectiveUid=
+logcat-lifecycle: I/ActivityTaskManager(  691): Displayed io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity for user 0: +209ms
+logcat-lifecycle: V/WindowManagerShell(  952): Transition requested (#94): android.os.BinderProxy@118e778 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=136 effectiveUi
+logcat-lifecycle: V/WindowManager(  691): Sent Transition (#94) createdAt=12-15 13:34:14.941 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=136 effectiveUid
+fixture GET /not-vpn-check -> 404
+fixture GET /vpn-check -> 200
+- **PASS** `dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName` (2.13s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest` (6.81s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest` (3.68s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood` (3.28s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener` (3.22s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset` (3.77s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups` (3.33s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState` (1.71s)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning` (10.27s)
+  - java.lang.AssertionError: A conflicting listener must end in a visible start failure, never READY
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.occupiedPortAndStartupCancellationDoNotReportRunning(DpiNativeLifecycleAcceptanceTest.kt:161)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit` (6.20s)
+  - java.lang.AssertionError: Initial engine must become ready
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.immediateRestartAfterStopWaitsForOneShotProcessExit(DpiNativeLifecycleAcceptanceTest.kt:130)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort` (6.37s)
+  - java.lang.AssertionError: Start Proxy must complete a SOCKS5 greeting before reporting READY
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.engineReportsReadyAfterSocksGreetingAndStopReleasesPort(DpiNativeLifecycleAcceptanceTest.kt:103)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted` (0.29s)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement` (6.53s)
+  - java.lang.AssertionError: Engine must be ready before Stop
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.repeatedStopAfterTerminalGetsFreshAcknowledgement(DpiNativeLifecycleAcceptanceTest.kt:239)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation` (6.08s)
+  - java.lang.AssertionError: Initial engine must become ready
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation(DpiNativeLifecycleAcceptanceTest.kt:194)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener` (3.67s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats` (0.01s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn` (3.21s)
+- **PASS** `dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement` (0.61s)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke` (9.21s)
+  - java.lang.AssertionError: Proxy must remain independently available before VPN start
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(DpiVpnAcceptanceTest.kt:227)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback` (1.63s)
+  - java.lang.AssertionError: Manual reports need a persisted last-good baseline
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback(DpiDataAcceptanceTest.kt:94)
+- **FAIL** `dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries` (10.65s)
+  - java.lang.AssertionError: Native validation must accept the typed domain composition
+  - at org.junit.Assert.fail(Assert.java:89)
+  - at org.junit.Assert.assertTrue(Assert.java:42)
+  - at dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.composeDomainsAndRejectUnsupportedEntries(DpiDataAcceptanceTest.kt:51)
+
+**CI gate:** 8 instrumentation test(s) failed.
+Android instrumentation phases wall time: 130s
+Bounded emulator ANR and CPU/memory/I/O pressure snapshot after instrumentation
+
+--- dumpsys activity lastanr ---
+ACTIVITY MANAGER LAST ANR (dumpsys activity lastanr)
+  <no ANR has occurred since boot>
+
+--- /proc/pressure/cpu ---
+cat: /proc/pressure/cpu: Permission denied
+
+--- /proc/pressure/memory ---
+cat: /proc/pressure/memory: Permission denied
+
+--- /proc/pressure/io ---
+some avg10=1.56 avg60=0.58 avg300=0.55 total=12649780
+full avg10=0.29 avg60=0.08 avg300=0.06 total=3333817
+
+--- dumpsys cpuinfo ---
+Load: 3.84 / 2.96 / 2.13
+CPU usage from 586596ms to 286578ms ago (2026-12-15 13:24:37.683 to 2026-12-15 13:29:37.702) with 99% awake:
+  12% 691/system_server: 2.2% user + 10% kernel / faults: 193469 minor 1036 major
+  2.8% 503/android.hardware.sensors-service.multihal: 0% user + 2.7% kernel
+  2.6% 543/surfaceflinger: 0.1% user + 2.5% kernel / faults: 885 minor
+  2.5% 507/android.hardware.graphics.composer3-service.ranchu: 0% user + 2.5% kernel / faults: 3 minor
+  2.1% 2079/com.google.android.apps.wellbeing: 0.4% user + 1.7% kernel / faults: 61898 minor 7657 major
+  1.6% 952/com.android.systemui: 0.5% user + 1% kernel / faults: 18112 minor 6 major
+  1.3% 1490/com.google.android.gms: 0.1% user + 1.1% kernel / faults: 9789 minor 31292 major
+  1.2% 551/adbd: 0% user + 1.2% kernel / faults: 67702 minor 1 major
+  1.1% 1265/com.google.android.gms.persistent: 0.2% user + 0.8% kernel / faults: 13366 minor 202 major
+  1% 318/logd: 0% user + 0.9% kernel / faults: 3146 minor
+  0.9% 598/logcat: 0% user + 0.9% kernel
+  0.7% 1087/com.google.android.apps.nexuslauncher: 0.2% user + 0.5% kernel / faults: 4783 minor
+  0.6% 1182/com.android.settings: 0.1% user + 0.5% kernel / faults: 10876 minor 1486 major
+  0.6% 1474/com.google.android.as: 0.2% user + 0.4% kernel / faults: 19482 minor
+  0.4% 1078/com.android.phone: 0% user + 0.3% kernel / faults: 5507 minor 1 major
+  0.3% 3239/kworker/1:3-virtio_vsock: 0% user + 0.3% kernel
+  0.2% 78/kworker/3:1-mm_percpu_wq: 0% user + 0.2% kernel
+  0.1% 491/android.hardware.audio.service: 0% user + 0.1% kernel / faults: 77 minor 2 major
+  0.2% 537/audioserver: 0% user + 0.2% kernel / faults: 45 minor 9 major
+  0.2% 479/statsd: 0% user + 0.2% kernel
+  0.2% 1375/com.google.android.inputmethod.latin: 0% user + 0.1% kernel / faults: 923 minor 1 major
+  0.1% 556/android.hardware.graphics.allocator-service.ranchu: 0% user + 0.1% kernel
+  0% 378/kworker/1:2-virtio_vsock: 0% user + 0% kernel
+  0.1% 1034/com.android.networkstack.process: 0% user + 0.1% kernel / faults: 1633 minor
+  0.1% 1617/com.google.android.permissioncontroller: 0% user + 0.1% kernel / faults: 1111 minor 3619 major
+  0.1% 1442/com.google.android.providers.media.module: 0% user + 0.1% kernel / faults: 1299 minor 2 major
+  0.1% 478/netd: 0% user + 0.1% kernel / faults: 355 minor
+  0.1% 383/jbd2/dm-6-8: 0% user + 0.1% kernel
+  0% 320/servicemanager: 0% user + 0% kernel / faults: 8 minor
+  0% 2172/com.google.android.apps.photos: 0% user + 0% kernel / faults: 381 minor 3739 major
+  0% 45/ksoftirqd/3: 0% user + 0% kernel
+  0% 88/khvcd: 0% user + 0% kernel
+  0% 897/android.hardware.biometrics.fingerprint-service.ranchu: 0% user + 0% kernel
+  0% 924/ot-daemon: 0% user + 0% kernel / faults: 9 minor 2 major
+  0% 68/kworker/1:1-virtio_vsock: 0% user + 0% kernel
+  0% 1053/com.google.android.bluetooth: 0% user + 0% kernel / faults: 222 minor
+  0% 1656/android.process.acore: 0% user + 0% kernel / faults: 310 minor 1152 major
+  0% 1728/com.android.keychain: 0% user + 0% kernel / faults: 503 minor 524 major
+  0% 2736/com.google.android.gms.unstable: 0% user + 0% kernel / faults: 870 minor 2384 major
+  0% 1111/com.google.android.ext.services: 0% user + 0% kernel / faults: 478 minor
+  0% 611/installd: 0% user + 0% kernel / faults: 22 minor
+  0% 3064/com.android.chrome: 0% user + 0% kernel / faults: 212 minor 1105 major
+  0% 1/init: 0% user + 0% kernel / faults: 328 minor
+  0% 505/android.hardware.wifi-service: 0% user + 0% kernel / faults: 1 minor
+  0% 344/android.system.suspend-service: 0% user + 0% kernel / faults: 8 minor
+  0% 483/zygote64: 0% user + 0% kernel / faults: 509 minor
+  0% 18/rcu_preempt: 0% user + 0% kernel
+  0% 286/kworker/u20:2-loop24: 0% user + 0% kernel
+  0% 803/vivid-000-tch-cap: 0% user + 0% kernel
+  0% 40/rcuog/2: 0% user + 0% kernel
+  0% 116/kworker/0:3H-kverityd: 0% user + 0% kernel
+  0% 119/kworker/2:7H-kverityd: 0% user + 0% kernel
+  0% 319/lmkd: 0% user + 0% kernel
+  0% 345/keystore2: 0% user + 0% kernel / faults: 82 minor
+  0% 19/rcuog/0: 0% user + 0% kernel
+  0% 38/kworker/2:0-mm_percpu_wq: 0% user + 0% kernel
+  0% 533/android.hardware.threadnetwork-service: 0% user + 0% kernel
+  0% 32/kworker/1:0H-events_highpri: 0% user + 0% kernel
+  0% 69/kworker/u19:1-loop0: 0% user + 0% kernel
+  0% 113/kworker/3:1H-kverityd: 0% user + 0% kernel
+  0% 938/wpa_supplicant: 0% user + 0% kernel
+  0% 991/android.hardware.gnss-service.ranchu: 0% user + 0% kernel / faults: 3 minor 2 major
+  0% 1389/mdnsd: 0% user + 0% kernel / faults: 2 minor
+  0% 1439/com.google.android.googlequicksearchbox:interactor: 0% user + 0% kernel / faults: 33 minor 14 major
+  0% 1502/android.process.media: 0% user + 0% kernel / faults: 61 minor 519 major
+  0% 2964/com.google.android.rkpdapp: 0% user + 0% kernel / faults: 160 minor 67 major
+  0% 2987/com.google.android.settings.intelligence: 0% user + 0% kernel / faults: 95 minor 657 major
+  0% 131/kworker/u20:1-loop22: 0% user + 0% kernel
+  0% 265/kworker/u17:2-kvfree_rcu_reclaim: 0% user + 0% kernel
+  0% 480/iptables-restore: 0% user + 0% kernel / faults: 8 minor
+  0% 1673/com.android.localtransport: 0% user + 0% kernel / faults: 20 minor 165 major
+  0% 3032/com.android.externalstorage: 0% user + 0% kernel / faults: 153 minor 393 major
+  0% 48/rcuop/3: 0% user + 0% kernel
+  0% 50/kworker/u18:0-loop19: 0% user + 0% kernel
+  0% 2899/com.google.android.packageinstaller: 0% user + 0% kernel / faults: 62 minor 291 major
+  0% 33/rcuop/1: 0% user + 0% kernel
+  0% 41/rcuop/2: 0% user + 0% kernel
+  0% 481/ip6tables-restore: 0% user + 0% kernel / faults: 2 minor
+
+--- top snapshot ---
+Tasks: 333 total,   1 running, 332 sleeping,   0 stopped,   0 zombie
+  Mem:  4006180K total,  3002720K used,  1003460K free,    46296K buffers
+ Swap:  3004628K total,   349176K used,  2655452K free,  1495584K cached
+400%cpu   0%user   0%nice  13%sys 387%idle   0%iow   0%irq   0%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 6688 shell        20   0  10G 5.3M 4.4M R  3.3   0.1   0:00.06 top -b -n 1
+  691 system       18  -2  18G 486M 291M S  3.3  12.4   3:18.43 system_server
+  507 system       -3   0  10G  16M  11M S  3.3   0.4   0:32.27 android.hardware.graphics.composer3-service.ranchu
+  503 system       20   0  10G 7.2M 6.5M S  3.3   0.1   0:36.21 android.hardware.sensors-service.multihal
+ 6671 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u23:1-fscrypt_read_queue]
+ 6670 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u24:1-fscrypt_read_queue]
+ 6311 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/2:1-virtio_vsock]
+ 6238 root         20   0    0    0    0 I  0.0   0.0   0:00.12 [kworker/3:1-virtio_vsock]
+ 5932 root         20   0    0    0    0 I  0.0   0.0   0:00.10 [kworker/0:2-mm_percpu_wq]
+ 5856 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u22:1-fscrypt_read_queue]
+ 5838 shell        20   0  10G 4.2M 3.9M S  0.0   0.1   0:01.41 logcat -b main -b system -b crash -v brief
+ 4872 root         20   0    0    0    0 I  0.0   0.0   0:00.10 [kworker/u17:0-events_unbound]
+ 4299 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/1:4-events]
+ 4154 u0_a107      20   0  16G 129M  87M S  0.0   3.3   0:00.94 com.android.vpndialogs
+ 4113 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u24:3-fscrypt_read_queue]
+ 3785 root         20   0    0    0    0 I  0.0   0.0   0:00.08 [kworker/2:2-virtio_vsock]
+ 3686 root         20   0    0    0    0 I  0.0   0.0   0:02.17 [kworker/1:0-virtio_vsock]
+ 3542 u0_a157      20   0  16G 108M  64M S  0.0   2.7   0:00.59 com.google.android.verifier
+ 3534 shell        20   0  10G 5.3M 4.6M S  0.0   0.1   0:00.06 abb
+ 3478 root         20   0    0    0    0 I  0.0   0.0   0:01.88 [kworker/3:0-events]
+ 3452 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u23:0-fscrypt_read_queue]
+ 3385 u0_a124      20   0  16G 123M  77M S  0.0   3.1   0:00.77 com.google.android.documentsui
+ 3368 artd         20   0  10G  17M  16M S  0.0   0.4   0:00.05 artd
+ 3354 root         20   0    0    0    0 I  0.0   0.0   0:00.19 [kworker/0:1-virtio_vsock]
+ 3327 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u22:0-fscrypt_read_queue]
+ 3302 root         20   0    0    0    0 I  0.0   0.0   0:00.05 [kworker/u17:3-events_unbound]
+ 3064 u0_a184      20   0  40G 118M  73M S  0.0   3.0   0:00.36 com.android.chrome
+ 3032 u0_a113      20   0  16G 104M  59M S  0.0   2.6   0:00.10 com.android.externalstorage
+ 2987 u0_a155      20   0  33G 123M  77M S  0.0   3.1   0:01.27 com.google.android.settings.intelligence
+ 2964 u0_a224      20   0  16G 114M  68M S  0.0   2.9   0:00.51 com.google.android.rkpdapp
+ 2936 u0_a152      20   0  16G 105M  61M S  0.0   2.6   0:00.12 com.google.android.projection.gearhead:car
+ 2916 u0_a150      20   0  16G 111M  67M S  0.0   2.8   0:00.30 com.google.android.partnersetup
+ 2899 u0_a120      20   0  16G 101M  56M S  0.0   2.5   0:00.14 com.google.android.packageinstaller
+ 2884 u0_a232      20   0  16G  99M  55M S  0.0   2.5   0:00.06 com.google.android.ondevicepersonalization.services
+ 2871 u0_a213      20   0  16G 101M  58M S  0.0   2.5   0:00.05 com.google.android.healthconnect.controller
+ 2841 u0_a233      20   0  16G  98M  55M S  0.0   2.5   0:00.06 com.google.android.federatedcompute
+ 2813 u0_a147      20   0  16G 107M  63M S  0.0   2.7   0:00.25 com.google.android.configupdater
+ 2772 u0_a158      20   0  16G 109M  66M S  0.0   2.7   0:00.32 com.google.android.apps.pulse
+ 2755 shell        20   0  16G  99M  55M S  0.0   2.5   0:00.06 com.android.shell
+ 2736 u0_a212      20   0  16G 184M 142M S  0.0   4.7   0:02.46 com.google.android.gms.unstable
+ 2713 u0_a110      20   0  16G 107M  63M S  0.0   2.7   0:00.10 com.android.providers.calendar
+ 2693 u0_a104      20   0  16G 101M  57M S  0.0   2.5   0:00.08 com.android.managedprovisioning
+ 2684 system       20   0  16G 102M  57M S  0.0   2.6   0:00.11 com.android.dynsystem:dynsystem
+ 2668 system       20   0  16G 100M  56M S  0.0   2.5   0:00.08 com.android.dynsystem
+ 2644 u0_a122      20   0  16G 100M  56M S  0.0   2.5   0:00.10 com.android.devicediagnostics
+ 2627 u0_a186      20   0  17G 101M  57M S  0.0   2.5   0:00.06 com.android.camera2
+ 2594 u0_a144      20   0  16G 101M  58M S  0.0   2.5   0:00.08 com.android.carrierdefaultapp
+ 2551 u0_a143      20   0  16G 101M  57M S  0.0   2.5   0:00.09 com.android.traceur
+ 2526 u0_a215      20   0  16G 102M  56M S  0.0   2.6   0:00.10 com.google.android.photopicker
+ 2472 u0_a156      20   0  16G 116M  72M S  0.0   2.9   0:00.53 com.google.android.deskclock
+ 2429 u0_a148      20   0  16G 102M  59M S  0.0   2.6   0:00.13 com.android.imsserviceentitlement
+ 2416 u0_a181      20   0  16G 123M  81M S  0.0   3.1   0:08.96 com.google.android.tts
+ 2320 u0_a228      20   0  16G 107M  63M S  0.0   2.7   0:00.25 com.google.android.cellbroadcastreceiver
+ 2172 u0_a182      20   0  17G 145M 103M S  0.0   3.7   0:02.09 com.google.android.apps.photos
+ 2152 u0_a162      20   0  17G 180M 137M S  0.0   4.6   0:05.23 com.google.android.googlequicksearchbox:search
+ 2134 u0_a159      20   0  16G 146M 103M S  0.0   3.7   0:09.13 com.google.android.dialer
+ 2079 u0_a160      20   0  16G 229M 167M S  0.0   5.8   0:22.61 com.google.android.apps.wellbeing
+ 2052 u0_a201      20   0  16G 119M  76M S  0.0   3.0   0:00.39 com.google.android.apps.wallpaper
+ 2030 u0_a163      20   0  16G 111M  67M S  0.0   2.8   0:00.52 com.google.android.as.oss
+ 1823 u0_a149      20   0  16G 110M  67M S  0.0   2.8   0:00.71 com.google.android.apps.restore
+ 1797 u0_a162      20   0  17G 211M 168M S  0.0   5.3   0:06.75 com.google.android.googlequicksearchbox:googleapp
+ 1728 system       20   0  16G 108M  62M S  0.0   2.7   0:00.66 com.android.keychain
+ 1673 system       20   0  16G 102M  58M S  0.0   2.6   0:00.21 com.android.localtransport
+ 1656 u0_a111      20   0  16G 121M  75M S  0.0   3.0   0:01.23 android.process.acore
+ 1617 u0_a227      20   0  16G 127M  82M S  0.0   3.2   0:02.47 com.google.android.permissioncontroller
+ 1582 u0_a130      20   0  16G 102M  58M S  0.0   2.6   0:00.15 com.android.printspooler
+ 1551 system       20   0  16G 104M  58M S  0.0   2.6   0:00.19 com.android.emulator.multidisplay
+ 1502 u0_a112      20   0  16G 111M  65M S  0.0   2.8   0:00.45 android.process.media
+ 1490 u0_a212      20   0  16G 256M 184M S  0.0   6.5   0:24.44 com.google.android.gms
+ 1474 u0_a161      20   0  16G 226M 140M S  0.0   5.7   0:12.75 com.google.android.as
+ 1442 u0_a216      20   0  16G 143M  90M S  0.0   3.6   0:03.22 com.google.android.providers.media.module
+ 1439 u0_a162      20   0  17G 188M 130M S  0.0   4.8   0:04.04 com.google.android.googlequicksearchbox:interactor
+ 1429 nobody       20   0  10G 7.3M 6.4M S  0.0   0.1   0:00.05 pmgd
+ 1389 mdnsr        20   0  10G 3.8M 3.2M S  0.0   0.0   0:00.27 mdnsd
+ 1375 u0_a179      10 -10  16G 234M 160M S  0.0   5.9   0:10.35 com.google.android.inputmethod.latin
+VPN HTTP fixture request log (host preflight plus any emulator requests):
+vpn-fixture listening on 0.0.0.0:18080
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=no-probe-id requestline='GET /vpn-check HTTP/1.1' "GET /vpn-check HTTP/1.1" 200 -
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' code 404, message Not Found
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' "GET /not-vpn-check HTTP/1.1" 404 -
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /vpn-check HTTP/1.1' "GET /vpn-check HTTP/1.1" 200 -
+::notice title=VPN HTTP fixture request log::vpn-fixture listening on 0.0.0.0:18080%0D vpn-fixture source=host-loopback peer=127.0.0.1 probe=no-probe-id requestline='GET /vpn-check HTTP/1.1' "GET /vpn-check HTTP/1.1" 200 -%0D vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' code 404, message Not Found%0D vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' "GET /not-vpn-check HTTP/1.1" 404 -%0D vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /vpn-check HTTP/1.1' "GET /vpn-check HTTP/1.1" 200 -%0D 
+Emulator shell route to fixture host: 10.0.2.2 dev wlan0 table 1016 src 10.0.2.16 uid 2000 
+    cache 
+Emulator shell TCP connect to 10.0.2.2:18080: exit=0 output=<no output>
+::notice title=Emulator fixture network diagnostic::route=10.0.2.2 dev wlan0 table 1016 src 10.0.2.16 uid 2000 %0D     cache ; tcp-exit=0; tcp-output=none
+Android activity/window focus snapshot before emulator teardown
+
+--- dumpsys window (focus/window state) ---
+      userId=0
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+    Looper state:
+--
+  mImeParent=ActivityRecord{247603448 u0 com.android.settings/.Settings$VpnSettingsActivity t95}
+  mRemoteInsetsControlTarget=RemoteInsetsControlTarget{e3d6461 displayId=0 requestedVisibleTypes=503 animatingTypes=0}
+  mCurrentFocus=Window{9403fc9 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+  mFocusedApp=ActivityRecord{247603448 u0 com.android.settings/.Settings$VpnSettingsActivity t95}
+  mFixedRotationLaunchingApp=null
+
+--
+    mRightGestureHost=Window{91c5a52 u0 Taskbar}
+    mBottomGestureHost=Window{91c5a52 u0 Taskbar}
+    mFocusedWindow=Window{9403fc9 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mTopFullscreenOpaqueWindowState=Window{9403fc9 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mSystemUiControllingWindow=Window{9403fc9 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+--
+
+  DisplayWindowSettingsProvider
+    SettingsEntry{mWindowingMode=0, mUserRotationMode=null, mUserRotation=null, mForcedWidth=0, mForcedHeight=0, mForcedDensity=0, mForcedDensityRatio=0.0, mForcedScalingMode=null, mRemoveContentMode=0, mShouldShowWithInsecureKeyguard=null, mShouldShowSystemDecors=null, mIsHomeSupported=null, mShouldShowIme=null, mFixedToUserRotation=null, mIgnoreOrientationRequest=null, mIgnoreDisplayCutout=null, mDontMoveToTop=null, mForceAppsUniversalResizable=null, mCanStealTopFocus=null}
+
+
+
+--- dumpsys activity activities (resumed/top activity) ---
+    mLastPausedActivity: ActivityRecord{247603448 u0 com.android.settings/.Settings$VpnSettingsActivity t95}
+    isSleeping=false
+    topResumedActivity=ActivityRecord{247603448 u0 com.android.settings/.Settings$VpnSettingsActivity t95}
+    * Hist  #0: ActivityRecord{247603448 u0 com.android.settings/.Settings$VpnSettingsActivity t95}
+      packageName=com.android.settings processName=com.android.settings
+--
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{247603448 u0 com.android.settings/.Settings$VpnSettingsActivity t95}
+
+  ResumedActivity: ActivityRecord{247603448 u0 com.android.settings/.Settings$VpnSettingsActivity t95}
+
+ActivityTaskSupervisor state:
+
+--- dumpsys input (focused input window) ---
+  InputFilterEnabled: false
+  FocusedDisplayId: 0
+  FocusedApplications:
+    displayId=0, name='ActivityRecord{247603448 u0 com.android.settings/.Settings$VpnSettingsActivity t95}', dispatchingTimeout=5000ms
+  FocusedWindows:
+    displayId=0, name='9403fc9 com.android.settings/com.android.settings.Settings$VpnSettingsActivity'
+  FocusRequests:
+--
+    KEYCODE_VOLUME_UP + KEYCODE_POWER
+  AppLaunchShortcutManager:
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Y, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=ComponentData{mPackageName='com.google.android.youtube', mClassName='com.google.android.youtube.app.honeycomb.Shell$HomeActivity'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_F, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_FILES'}], allowCaptureByFocusedWindow = true }
+  InputGestureManager:
+    System Shortcuts:
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_SPACE, mModifierState=65536}, action = Action[keyGestureType=5, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_A, mModifierState=65536}, action = Action[keyGestureType=85, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_LEFT, mModifierState=65536}, action = Action[keyGestureType=3, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_LEFT, mModifierState=69632}, action = Action[keyGestureType=27, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_UP, mModifierState=69632}, action = Action[keyGestureType=53, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_V, mModifierState=65538}, action = Action[keyGestureType=76, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_T, mModifierState=65538}, action = Action[keyGestureType=63, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_N, mModifierState=65536}, action = Action[keyGestureType=8, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_6, mModifierState=65538}, action = Action[keyGestureType=66, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_L, mModifierState=65536}, action = Action[keyGestureType=32, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_4, mModifierState=65538}, action = Action[keyGestureType=67, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_LEFT_BRACKET, mModifierState=65536}, action = Action[keyGestureType=68, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_LEFT_BRACKET, mModifierState=69632}, action = Action[keyGestureType=77, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_H, mModifierState=65536}, action = Action[keyGestureType=1, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_MINUS, mModifierState=65536}, action = Action[keyGestureType=70, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DEL, mModifierState=69632}, action = Action[keyGestureType=31, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_D, mModifierState=69632}, action = Action[keyGestureType=62, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_TAB, mModifierState=65536}, action = Action[keyGestureType=2, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_RIGHT, mModifierState=69632}, action = Action[keyGestureType=28, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_DOWN, mModifierState=69632}, action = Action[keyGestureType=52, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_W, mModifierState=69632}, action = Action[keyGestureType=81, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_F23, mModifierState=65537}, action = Action[keyGestureType=5, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=65536}, action = Action[keyGestureType=10, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_ESCAPE, mModifierState=65536}, action = Action[keyGestureType=3, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=69632}, action = Action[keyGestureType=83, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_SLASH, mModifierState=65536}, action = Action[keyGestureType=12, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=65538}, action = Action[keyGestureType=73, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Q, mModifierState=65536}, action = Action[keyGestureType=79, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_5, mModifierState=65538}, action = Action[keyGestureType=64, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_RIGHT_BRACKET, mModifierState=65536}, action = Action[keyGestureType=69, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_3, mModifierState=65538}, action = Action[keyGestureType=65, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_RIGHT_BRACKET, mModifierState=69632}, action = Action[keyGestureType=78, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_EQUALS, mModifierState=65536}, action = Action[keyGestureType=71, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65538}, action = Action[keyGestureType=72, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_I, mModifierState=65536}, action = Action[keyGestureType=7, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_ENTER, mModifierState=65536}, action = Action[keyGestureType=1, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_I, mModifierState=65538}, action = Action[keyGestureType=87, appLaunchData=null], allowCaptureByFocusedWindow = true }
+    Blocklisted Triggers:
+      KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}
