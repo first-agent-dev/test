@@ -6,6 +6,9 @@
 name: Publish release APK (manual)
 
 on:
+  push:
+    tags:
+      - "v0.5.*"
   workflow_dispatch:
     inputs:
       tag:
@@ -25,13 +28,13 @@ jobs:
       - name: Checkout tagged source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ inputs.tag || github.ref_name }}
 
       - name: Resolve commit and find a green Android CI run
         id: ci
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           sha="$(git rev-parse HEAD)"
@@ -75,7 +78,7 @@ jobs:
       - name: Create or update the GitHub release with the APK
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

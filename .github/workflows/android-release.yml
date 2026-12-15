@@ -4,6 +4,15 @@ on:
   push:
     tags:
       - "v*"
+  # E380: manual lane — attach a downloaded debug APK to an EXISTING tag's
+  # release. On dispatch only the packaging job below runs; the
+  # acceptance-gated job stays push-only, so no tag ever skips the gates.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag whose debug APK to publish (e.g. v0.5.1)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,6 +21,7 @@ permissions:
 jobs:
   verify-sign-and-publish:
     name: Verify, sign, and publish APK
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -375,3 +385,84 @@ jobs:
           path: ${{ steps.collect-release-logs.outputs.bundle }}
           if-no-files-found: error
           retention-days: 30
+
+  # E380 manual lane (workflow_dispatch only): package what a GREEN Android CI
+  # run already built for the tagged commit and attach it to the release
+  # (v0.5 precedent: prerelease + app-debug.apk). The sandbox cannot download
+  # CI artifacts (blob storage is outside the egress allowlist), so packaging
+  # happens here, on the runner.
+  publish-debug-apk:
+    name: Attach debug APK to an existing tag (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Resolve commit and find a green Android CI run
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          echo "Publishing tag ${TAG} at ${sha}"
+          runs_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/android-ci.yml/runs?head_sha=${sha}&per_page=20")"
+          run_id="$(printf '%s' "$runs_json" | jq -r '[.workflow_runs[] | select(.conclusion == "success")] | first | .id // empty')"
+          if [ -z "$run_id" ]; then
+            echo "::error::No successful Android CI run for ${TAG} (${sha}); cannot attach a debug APK."
+            exit 1
+          fi
+          echo "run_id=${run_id}" >> "$GITHUB_OUTPUT"
+          echo "Green Android CI run: ${run_id}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Download the debug APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.ci.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "android-jvm-and-debug-${RUN_ID}" \
+            --dir apk-bundle
+          apk="$(find apk-bundle -type f -path '*/apk/debug/*.apk' | head -n 1)"
+          if [ -z "$apk" ]; then
+            apk="$(find apk-bundle -type f -name '*.apk' | head -n 1)"
+          fi
+          if [ -z "$apk" ]; then
+            echo "::error::Artifact of run ${RUN_ID} contains no APK."
+            exit 1
+          fi
+          cp "$apk" app-debug.apk
+          size="$(stat -c%s app-debug.apk)"
+          if [ "$size" -lt 1000000 ]; then
+            echo "::error::APK suspiciously small (${size} bytes); refusing to publish."
+            exit 1
+          fi
+          unzip -l app-debug.apk | grep -q AndroidManifest.xml
+          echo "app-debug.apk: ${size} bytes" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create or update the GitHub release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" app-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" app-debug.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "ByeZapret ${TAG}" \
+              --prerelease \
+              --notes "Debug APK, собран зелёным Android CI на коммите этого тега (прецедент v0.5; подписи нет — release-секреты не настроены)."
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --json tagName,isPrerelease,assets \
+            --jq '{tag: .tagName, prerelease: .isPrerelease, assets: [.assets[] | {name, size}]}' \
+            >> "$GITHUB_STEP_SUMMARY"
