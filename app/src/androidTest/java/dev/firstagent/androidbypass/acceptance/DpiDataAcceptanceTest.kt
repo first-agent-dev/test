@@ -265,7 +265,12 @@ class DpiDataAcceptanceTest {
             "Manual confirmation must not claim measured connectivity or YouTube playback: $visibleSemantics",
             forbiddenClaims.any { it.containsMatchIn(visibleSemantics) },
         )
-        assertTrue("The result must identify the outcome as user-reported", "пользователь сообщил" in visibleSemantics)
+        // Q34 user-reported identification maps to the feedback evaluation panel —
+        // the candidate confirmation copy was removed with the machinery in I05-1.3.
+        assertTrue(
+            "The result must identify the outcome as user-reported (feedback evaluation panel)",
+            "оценка активной стратегии" in visibleSemantics,
+        )
     }
 
     private fun readVisibleSemantics(): List<String> {
