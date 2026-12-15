@@ -1260,12 +1260,16 @@ class MainActivity : Activity() {
     }
 
     private fun startProxy() {
-        if (presetValidationPending) return
+        if (presetValidationPending) {
+            Log.w("ByedpiEngineStart", "UI start ignored: preset validation pending")
+            return
+        }
         val engine = orchestrator ?: return
-        engine.requestStart(
+        val admitted = engine.requestStart(
             engine.uiState.activeStrategy.arguments,
             preValidated = engine.uiState.activeArgumentsValidated,
         )
+        if (!admitted) Log.w("ByedpiEngineStart", "UI start not admitted by orchestrator")
     }
 
     private fun stopProxy() {

@@ -1,6 +1,10 @@
 package io.github.firstagentdev.byezapret
 
+import android.util.Log
+
 // ---------- Render DTO (moved verbatim from DpiController.kt, STEP-I05-2.2) ----------
+
+private const val TAG = "ByedpiEngineOrchestrator"
 
 enum class ProxyUiPhase {
     UNKNOWN,
@@ -247,9 +251,19 @@ class EngineOrchestrator internal constructor(
     fun requestStart(arguments: List<String>, preValidated: Boolean = false): Boolean {
         // Today's startProxy gate: a persisted stop-cascade in flight rejects a start
         // (isProxyStopCascadePending) — the Activity keeps only its preset-import gate.
-        if (markers.isPending()) return false
-        if (opState != EngineOpState.IDLE && opState != EngineOpState.FAILED) return false
-        if (!startGate.tryBegin("start")) return false
+        if (markers.isPending()) {
+            Log.w(TAG, "start rejected: stop-cascade marker pending (enginePhase=${markers.isEnginePhase()})")
+            return false
+        }
+        if (opState != EngineOpState.IDLE && opState != EngineOpState.FAILED) {
+            Log.w(TAG, "start rejected: busy opState=$opState")
+            return false
+        }
+        if (!startGate.tryBegin("start")) {
+            Log.w(TAG, "start rejected: startGate busy opState=$opState")
+            return false
+        }
+        Log.i(TAG, "start admitted preValidated=$preValidated opState=$opState")
         generation++
         statusQueryId++ // invalidate in-flight status queries (today's engineStatusQueryId++ in startProxy)
         pendingStartArgs = arguments
@@ -322,7 +336,10 @@ class EngineOrchestrator internal constructor(
     /** Replaces the Activity onResume engine query (MainActivity.kt:1071-1077). */
     fun requestStatusQuery(): Long {
         // Today's `!validationPending` onResume gate: no status query mid start-validation.
-        if (opState == EngineOpState.VALIDATING) return statusQueryId
+        if (opState == EngineOpState.VALIDATING) {
+            Log.w(TAG, "status query skipped: opState=VALIDATING gen=$generation (absorbing state?)")
+            return statusQueryId
+        }
         val queryId = ++statusQueryId
         engineClient.queryStatus(queryId)
         return queryId
@@ -349,8 +366,15 @@ class EngineOrchestrator internal constructor(
 
     /** Result of an in-flight validation; stale generations are rejected. */
     fun onValidationResult(requestGeneration: Int, accepted: Boolean, error: String?): Boolean {
-        if (requestGeneration != generation) return false
-        if (opState != EngineOpState.VALIDATING) return false
+        if (requestGeneration != generation) {
+            Log.w(TAG, "validation dropped: stale generation req=$requestGeneration current=$generation opState=$opState")
+            return false
+        }
+        if (opState != EngineOpState.VALIDATING) {
+            Log.w(TAG, "validation dropped: opState=$opState (expected VALIDATING)")
+            return false
+        }
+        Log.i(TAG, "validation accepted=$accepted gen=$requestGeneration")
         if (!accepted) {
             fail(error ?: "Ошибка валидации стратегии")
             return false
