@@ -259,6 +259,13 @@ def _capture_live_device_diagnostics(root: Path, adb: Sequence[str], phase_dir: 
             "logcat",
             ["logcat", "-b", "main", "-b", "system", "-b", "crash", "-b", "events", "-d", "-t", "2000", "-v", "threadtime"],
         ),
+        (
+            # E381: engine service transitions (start accepted/rejected, readiness
+            # deadline, terminal outcomes) routinely get cut by the bounded full
+            # logcat excerpt above; keep a targeted, self-contained section.
+            "engine lifecycle logcat",
+            ["logcat", "-d", "-v", "brief", "-s", "ByedpiEngine:*"],
+        ),
         ("last ANR", ["shell", "dumpsys", "activity", "lastanr"]),
         ("window focus", ["shell", "dumpsys", "window"]),
         ("activity state", ["shell", "dumpsys", "activity", "activities"]),

@@ -297,6 +297,8 @@ jobs:
               echo "## $f"
               grep -E "mCurrentFocus|mFocusedApp|ResumedActivity|topResumed|ActivityRecord|MainActivity|VpnTrafficProbe|VpnModeService|windowFocusChanged|probe-start|receiver-delivery|result-timeout|launch-request|launch-return|InputDispatcher|ANR in|am_anr" "$f" | tail -c 4000 || true
             done
+            echo "# Engine lifecycle logcat (E381: ByedpiEngine service transitions)"
+            adb logcat -d -v brief -s 'ByedpiEngine:*' 2>&1 | tail -c 6000 || true
             echo "# Gradle tails (mutation phases)"
             for f in artifacts/vpn-acceptance-mutations/*/gradle.log; do
               [ -f "$f" ] || continue
