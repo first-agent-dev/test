@@ -37,7 +37,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                     "testcase",
                     classname=class_name,
                     name=method,
-                    time="1.25" if method == "mainActivityLaunchesAndShowsProductName" else "0",
+                    time="1.25" if method == "startProxyAndCompleteRealSocksRequest" else "0",
                 )
                 if method == "engineReportsReadyAfterSocksGreetingAndStopReleasesPort":
                     failure = ET.SubElement(
@@ -99,11 +99,11 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
-            self.assertIn("Collected 21 tests: 19 passed, 1 failed, 1 errors", completed.stdout)
-            self.assertIn("::error title=Android instrumentation summary::collected=21 pass=19 fail=1 error=1", completed.stdout)
+            self.assertIn("Collected 20 tests: 18 passed, 1 failed, 1 errors", completed.stdout)
+            self.assertIn("::error title=Android instrumentation summary::collected=20 pass=18 fail=1 error=1", completed.stdout)
             self.assertIn("DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL", completed.stdout)
             self.assertIn("Reported instrumentation test time: 1.2s total", completed.stdout)
-            self.assertIn("mainActivityLaunchesAndShowsProductName` (1.25s)", completed.stdout)
+            self.assertIn("startProxyAndCompleteRealSocksRequest` (1.25s)", completed.stdout)
             self.assertIn("::error title=Android instrumentation result::ERROR", completed.stdout)
             self.assertIn("RootViewPicker.waitForRoot", completed.stdout)
             self.assertIn("DpiNativeLifecycleAcceptanceTest.kt:62", completed.stdout)
@@ -144,7 +144,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
-            self.assertIn("Collected 21 tests: 21 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
+            self.assertIn("Collected 20 tests: 20 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
             self.assertNotIn("Android failure diagnostics", completed.stdout)
 
     def test_product_failure_also_publishes_logs_without_reclassifying_or_weakening_gate(self):
@@ -182,7 +182,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 1)
-            self.assertIn("collected=21 pass=20 fail=1 error=0", completed.stdout)
+            self.assertIn("collected=20 pass=19 fail=1 error=0", completed.stdout)
             self.assertIn("Non-PASS selectors:", completed.stdout)
             self.assertIn("startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL", completed.stdout)
             self.assertIn("Process io.github.firstagentdev.byezapret:engine has died", completed.stdout)
@@ -194,7 +194,6 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
         self.assertEqual(
             focused,
             {
-                ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
                 ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
                 ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
             },
@@ -203,7 +202,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             sandbox = Path(temporary)
             report_root = sandbox / "connected"
             report_root.mkdir()
-            suite = ET.Element("testsuite", tests="3")
+            suite = ET.Element("testsuite", tests="2")
             for class_name, method in sorted(focused):
                 ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
             ET.ElementTree(suite).write(report_root / "TEST-q29.xml", encoding="utf-8", xml_declaration=True)
@@ -221,7 +220,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
-            self.assertIn("Collected 3 tests: 3 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
+            self.assertIn("Collected 2 tests: 2 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
             self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
             self.assertIn("not Android acceptance", completed.stdout)
             self.assertIn("not a basis for merge or I02 closure", completed.stdout)

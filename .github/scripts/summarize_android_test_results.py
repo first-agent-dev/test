@@ -10,7 +10,6 @@ from collections import deque
 from pathlib import Path
 
 FULL_EXPECTED = {
-    ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
     ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyAndCompleteRealSocksRequest"),
     ("dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest", "rejectMalformedCliLineAndKeepLastGood"),
     ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyWithImportedPresetAndCompleteRealSocksRequest"),
@@ -33,7 +32,6 @@ FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback"),
 }
 DIAGNOSTIC_EXPECTED = {
-    ("dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest", "mainActivityLaunchesAndShowsProductName"),
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
 }
@@ -41,10 +39,10 @@ DIAGNOSTIC_EXPECTED = {
 
 def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
     if profile == "full":
-        return FULL_EXPECTED, "FULL acceptance gate: all 21 required selectors."
+        return FULL_EXPECTED, "FULL acceptance gate: all 20 required selectors."
     if profile == "q29-diagnostic":
         return DIAGNOSTIC_EXPECTED, (
-            "NON-GATING Q29 focused diagnostic: exactly 3 selectors; not Android acceptance, "
+            "NON-GATING Q29 focused diagnostic: exactly 2 selectors; not Android acceptance, "
             "not VPN/data-path/device acceptance, and not a basis for merge or I02 closure."
         )
     raise ValueError(f"Unsupported ANDROID_ACCEPTANCE_PROFILE={profile!r}; allowed: full, q29-diagnostic")

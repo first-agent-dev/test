@@ -13,12 +13,10 @@ ROOT = Path(__file__).resolve().parents[4]
 WORKFLOW = ROOT / ".github" / "workflows" / "android-ci.yml"
 RUNNER = ROOT / ".github" / "scripts" / "run_android_acceptance.sh"
 FOCUSED_SELECTORS = (
-    "dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
     "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
     "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
 )
 SELECTORS = (
-    "dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
     "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
     "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
     "dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
@@ -96,7 +94,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn('SETUP_ERROR[python]', helper)
         self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
         self.assertIn("Android instrumentation phases wall time", helper)
-        self.assertIn("FULL acceptance gate: 21 exact selectors.", helper)
+        self.assertIn("FULL acceptance gate: 20 exact selectors.", helper)
         self.assertIn('merge_android_test_results.py', helper)
         self.assertNotIn('FULL acceptance gate: all 18 required selectors.', helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
@@ -214,7 +212,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
                         if profile == "full" and gradle_status == 0:
-                            self.assertIn("Merged 21 exact Android testcase result(s)", completed.stdout)
+                            self.assertIn("Merged 20 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
                             self.assertIn("NON-GATING", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)

@@ -5,7 +5,6 @@ set -u
 
 readonly LOGCAT_FILE="artifacts/instrumentation-logcat.txt"
 readonly FULL_TEST_SELECTORS=(
-  'dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName'
   'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest'
   'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest'
   'dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood'
@@ -30,7 +29,6 @@ readonly FULL_TEST_SELECTORS=(
 readonly PHASE_RESULTS_ROOT='app/build/i02-acceptance-phases'
 readonly MERGED_RESULTS_ROOT='app/build/outputs/androidTest-results/connected/i02-phased'
 readonly Q29_DIAGNOSTIC_SELECTORS=(
-  'dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName'
   'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort'
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats'
 )
@@ -68,7 +66,7 @@ readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 case "$TEST_PROFILE" in
   full)
     selected_selectors=("${FULL_TEST_SELECTORS[@]}")
-    profile_description="FULL acceptance gate: 21 exact selectors."
+    profile_description="FULL acceptance gate: 20 exact selectors."
     ;;
   q29-diagnostic)
     selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")

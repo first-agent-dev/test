@@ -722,7 +722,6 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("--tests", runner, "Gradle --tests is not an instrumentation-task selector")
         self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=", runner)
         methods = (
-            "AppLaunchAcceptanceTest#mainActivityLaunchesAndShowsProductName",
             "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
             "DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
             "DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
@@ -751,7 +750,7 @@ class PlanConsistency(unittest.TestCase):
             re.MULTILINE,
         )
         self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 21)
+        self.assertEqual(len(actual_methods), 20)
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)

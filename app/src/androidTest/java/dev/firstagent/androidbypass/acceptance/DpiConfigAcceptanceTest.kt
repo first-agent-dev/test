@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
+import io.github.firstagentdev.byezapret.SessionStateStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -38,8 +39,8 @@ class DpiConfigAcceptanceTest {
     @Test
     fun rejectMalformedCliLineAndKeepLastGood() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        context.getSharedPreferences("byedpi.configuration", android.content.Context.MODE_PRIVATE)
-            .edit().clear().commit()
+        val configuration = context.getSharedPreferences("byedpi.configuration", android.content.Context.MODE_PRIVATE)
+        configuration.edit().clear().commit()
         val testSeam = context.getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)
         testSeam.edit().clear().putString("fault", "last-good-persist").commit()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -61,6 +62,7 @@ class DpiConfigAcceptanceTest {
             onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
             onView(withId(R.id.strategy_editor_add_clipboard_button)).perform(scrollTo(), click())
             pressBack()
+            val priorSessionState = configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)
             scenario.onActivity { activity ->
                 val container = activity.findViewById<LinearLayout>(R.id.settings_strategy_list)
                 (container.getChildAt(0) as TextView).performClick()
@@ -76,10 +78,10 @@ class DpiConfigAcceptanceTest {
                     (view as TextView).text.toString(),
                 )
             }
-            assertTrue(
-                "Failed persistence must not partially write last-good arguments",
-                context.getSharedPreferences("byedpi.configuration", android.content.Context.MODE_PRIVATE)
-                    .getStringSet("last_good_arguments", null).isNullOrEmpty(),
+            assertEquals(
+                "Failed persistence must not write the session state (SSOT key)",
+                priorSessionState,
+                configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null),
             )
 
             assertTrue("The injected persistence fault must be cleared before malformed syntax is tested", testSeam.edit().clear().commit())
