@@ -121,7 +121,11 @@ class DpiPresetAcceptanceTest {
             )
 
             onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
-            listOf(DpiPresetFixtures.FORBIDDEN_IPSET_CLI, "-s3 --unknown-option").forEach { invalidLine ->
+            // E379: CT-I05-5.1 (slot A) made unknown flags skip+warn instead of
+            // rejecting, and '-j :addr' is a pinned-engine option, so the old
+            // fixtures are accepted now. Drive the remaining parser-level hard
+            // rejects: '-H' (typed reject toward slot B) and shell metachar ';'.
+            listOf("-s3 -H", "-s3 ; -s8").forEach { invalidLine ->
                 submitFromEditor(scenario, invalidLine)
                 onView(withId(R.id.strategy_editor_status))
                     .check(matches(withText(containsString("отклонена"))))

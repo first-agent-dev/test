@@ -59,8 +59,14 @@ class DpiConfigAcceptanceTest {
             assertTrue("The persist-failure path must surface its error", awaitError(scenario, "Не удалось сохранить активную конфигурацию"))
             onView(withId(R.id.validation_error))
                 .check(matches(withText(R.string.last_good_persist_failed)))
-            onView(withId(R.id.strategy_preview_label))
-                .check(matches(withText(R.string.active_strategy_default)))
+            onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
+                assertTrue("Preview label must survive the persist fault", noViewFoundException == null)
+                assertEquals(
+                    "Persist fault must not change the preview label",
+                    baselinePreview,
+                    (view as TextView).text.toString(),
+                )
+            }
             assertTrue(
                 "Failed persistence must not partially write last-good arguments",
                 context.getSharedPreferences("byedpi.configuration", android.content.Context.MODE_PRIVATE)

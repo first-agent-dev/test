@@ -43,6 +43,7 @@ class DpiDataAcceptanceTest {
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             expandHostlist(scenario)
             onView(withId(R.id.hostlist_input)).perform(
+                scrollTo(),
                 replaceText("Example.COM\nBÜCHER.example\nexample.com"),
                 closeSoftKeyboard(),
             )
@@ -55,7 +56,7 @@ class DpiDataAcceptanceTest {
             assertNotNull("Valid hostlist import must persist exact ordered last-good argv", priorPersistedArgv)
             listOf("example.com/24", "192.168.1.1", "https://example.com", "bad_label.example").forEach { invalid ->
                 expandHostlist(scenario)
-                onView(withId(R.id.hostlist_input)).perform(replaceText(invalid), closeSoftKeyboard())
+                onView(withId(R.id.hostlist_input)).perform(scrollTo(), replaceText(invalid), closeSoftKeyboard())
                 tapFirstStrategy(scenario)
                 val validationMessage = readPoolStatus(scenario)
                 assertTrue(
@@ -85,7 +86,7 @@ class DpiDataAcceptanceTest {
             try {
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
                 expandHostlist(scenario)
-                onView(withId(R.id.hostlist_input)).perform(replaceText("baseline.example"), closeSoftKeyboard())
+                onView(withId(R.id.hostlist_input)).perform(scrollTo(), replaceText("baseline.example"), closeSoftKeyboard())
                 tapFirstStrategy(scenario)
                 assertTrue("Explicit baseline Import must persist the typed configuration", awaitActiveLabel(scenario, "hostlist 1 domain(s)"))
                 val baselineLabel = readActiveLabel(scenario)
@@ -97,7 +98,7 @@ class DpiDataAcceptanceTest {
 
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
                 expandHostlist(scenario)
-                onView(withId(R.id.hostlist_input)).perform(replaceText("example.com"), closeSoftKeyboard())
+                onView(withId(R.id.hostlist_input)).perform(scrollTo(), replaceText("example.com"), closeSoftKeyboard())
 
                 reportCandidateOutcome(
                     "Проверить кандидата",
