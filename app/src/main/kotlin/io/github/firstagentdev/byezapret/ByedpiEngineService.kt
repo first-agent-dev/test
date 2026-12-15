@@ -117,11 +117,13 @@ class ByedpiEngineService : Service() {
         if (receiver == null || arguments.isNullOrEmpty() || arguments.size > MAX_ARGUMENTS ||
             arguments.any { it.isEmpty() || '\u0000' in it } || arguments.sumOf(String::length) > MAX_ARGUMENT_CHARS
         ) {
+            Log.w(TAG, "start rejected: invalid arguments (receiver=${receiver != null}, args=${arguments?.size ?: 0})")
             sendResult(receiver, RESULT_FAILED, "Некорректные аргументы запуска ByeDPI")
             stopSelf(startId)
             return
         }
         if (!state.compareAndSet(EngineLifecycleState.IDLE, EngineLifecycleState.STARTING)) {
+            Log.w(TAG, "start rejected: CAS IDLE->STARTING failed, state=${state.get()}")
             sendResult(receiver, RESULT_FAILED, "Процесс ByeDPI уже запускался")
             return
         }
@@ -129,6 +131,7 @@ class ByedpiEngineService : Service() {
         val previous = outcomeStore.read()
         if (previous is LifecycleOutcomeRead.Corrupt) {
             state.set(EngineLifecycleState.IDLE)
+            Log.w(TAG, "start rejected: outcome store corrupt: ${previous.reason}")
             sendResult(receiver, RESULT_FAILED, "Сохранённое состояние ByeDPI повреждено: ${previous.reason}")
             stopSelf(startId)
             return
@@ -137,12 +140,14 @@ class ByedpiEngineService : Service() {
             LifecycleOutcomeCodec.nextRunId((previous as? LifecycleOutcomeRead.Found)?.record)
         } catch (failure: IOException) {
             state.set(EngineLifecycleState.IDLE)
+            Log.w(TAG, "start rejected: nextRunId failed: ${failure.message ?: failure.javaClass.simpleName}")
             sendResult(receiver, RESULT_FAILED, failure.message ?: "Не удалось создать номер запуска ByeDPI")
             stopSelf(startId)
             return
         }
         if (!persistOutcome(LifecycleOutcomePhase.STARTING)) {
             state.set(EngineLifecycleState.IDLE)
+            Log.w(TAG, "start rejected: persist STARTING failed (runId=$currentRunId, detail=$outcomePersistenceFailure)")
             sendResult(receiver, RESULT_FAILED, "Не удалось сохранить состояние запуска ByeDPI; запуск отменён")
             stopSelf(startId)
             return
