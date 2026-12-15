@@ -25,11 +25,14 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.allOf
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.startsWith
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import io.github.firstagentdev.byezapret.R
+import org.hamcrest.Matchers.containsString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -212,7 +215,11 @@ class DpiVpnAcceptanceTest {
             // Select the stream-safe pure split/disorder row (#2) through the product's
             // own tap flow so the data-path oracle validates traversal, not fake placement.
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-            onView(withText(POOL_STREAM_SAFE_ANCHOR)).perform(scrollTo(), click())
+            // E377: match the row by its distinctive line fragment, not the "#N "
+            // position prefix — earlier tests may prepend user entries to the
+            // combined catalog and shift every number.
+            onView(allOf(withText(containsString(POOL_STREAM_SAFE_LINE)), withText(startsWith("#"))))
+                .perform(scrollTo(), click())
             // Two back buttons share the "Назад" label; address the settings one by id.
             onView(withId(R.id.back_from_settings_button)).perform(click())
             // The two contours are deliberately started independently and remain active together.
@@ -711,9 +718,8 @@ class DpiVpnAcceptanceTest {
     private companion object {
         const val PROBE_LOG_TAG = "VpnAcceptanceProbe"
 
-        /** Pool row #2 anchor (pure split/disorder, no fake/OOB): stream-safe for the plain-HTTP fixture. */
-        const val POOL_STREAM_SAFE_ANCHOR =
-            "#2 -d1 -s1+s -d3+s -s6+s -d9+s -s12+s -s15+s -s20+s -s25+s -s30+s -s35+s"
+        /** Distinctive fragment of the pool-02 line (pure split/disorder, no fake/OOB): stream-safe for the plain-HTTP fixture. */
+        const val POOL_STREAM_SAFE_LINE = "-d1 -s1+s -d3+s -s6+s"
         const val APP_LABEL = "ByeZapret"
         const val CONSENT_TIMEOUT_MS = 10_000L
         const val SETTINGS_TIMEOUT_MS = 10_000L

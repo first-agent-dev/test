@@ -19,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,8 +35,16 @@ class DpiConfigAcceptanceTest {
         testSeam.edit().clear().putString("fault", "last-good-persist").commit()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-            onView(withId(R.id.strategy_preview_label))
-                .check(matches(withText(R.string.active_strategy_default)))
+            // E377: the active strategy lives in the Application-scoped orchestrator
+            // and survives this test's prefs clear (the activity instance may be
+            // reused), so the contract under test is "rejections leave the preview
+            // untouched" — capture the baseline instead of assuming the neutral default.
+            var baselinePreview = ""
+            onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
+                assertTrue("Preview label must exist before any rejection", noViewFoundException == null)
+                baselinePreview = (view as TextView).text.toString()
+            }
+            assertTrue("Baseline preview must not be empty", baselinePreview.isNotBlank())
 
             InstrumentationRegistry.getInstrumentation().targetContext
                 .getSystemService(ClipboardManager::class.java)
@@ -66,8 +75,14 @@ class DpiConfigAcceptanceTest {
             onView(withId(R.id.strategy_editor_add_clipboard_button)).perform(scrollTo(), click())
             onView(withId(R.id.strategy_editor_status))
                 .check(matches(withText(containsString("отклонена"))))
-            onView(withId(R.id.strategy_preview_label))
-                .check(matches(withText(R.string.active_strategy_default)))
+            onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
+                assertTrue("Preview label must survive the malformed rejection", noViewFoundException == null)
+                assertEquals(
+                    "Malformed rejection must not change the preview label",
+                    baselinePreview,
+                    (view as TextView).text.toString(),
+                )
+            }
         }
     }
 

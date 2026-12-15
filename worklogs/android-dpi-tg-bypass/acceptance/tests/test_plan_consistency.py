@@ -143,16 +143,19 @@ class PlanConsistency(unittest.TestCase):
         selector = source.split("fun rejectIpSetAndUnknownFlagsWithoutChangingActivePreset()", 1)[1].split("private fun awaitActiveStrategy", 1)[0]
 
         def checks_persisted_rejection(candidate: str) -> bool:
+            # E377: SessionStateStore.write() persists the accepted state as
+            # session_state_json and removes the legacy last_good_argv_json keys,
+            # so the before/after witness must read the live key.
             return (
-                'val priorPersistedArgv = configuration.getString("last_good_argv_json", null)' in candidate
-                and "assertNotNull(\"Accepted typed preset must persist exact ordered last-good argv\", priorPersistedArgv)" in candidate
-                and '"Rejected CLI must preserve exact persisted last-good argv: $invalidLine"' in candidate
-                and "priorPersistedArgv,\n                    configuration.getString(\"last_good_argv_json\", null)" in candidate
+                'val priorPersistedArgv = configuration.getString("session_state_json", null)' in candidate
+                and "assertNotNull(\"Accepted typed preset must persist exact ordered session state\", priorPersistedArgv)" in candidate
+                and '"Rejected CLI must preserve exact persisted session state: $invalidLine"' in candidate
+                and "priorPersistedArgv,\n                    configuration.getString(\"session_state_json\", null)" in candidate
             )
 
         self.assertTrue(checks_persisted_rejection(selector))
         mutant = selector.replace(
-            '"Rejected CLI must preserve exact persisted last-good argv: $invalidLine"',
+            '"Rejected CLI must preserve exact persisted session state: $invalidLine"',
             '"mutation: omitted persisted last-good assertion"',
             1,
         )

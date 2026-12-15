@@ -107,8 +107,18 @@ class DpiPresetAcceptanceTest {
             }
             onView(withId(R.id.strategy_preview_label))
                 .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
-            val priorPersistedArgv = configuration.getString("last_good_argv_json", null)
-            assertNotNull("Accepted typed preset must persist exact ordered last-good argv", priorPersistedArgv)
+            // E377: SessionStateStore.write() persists the accepted state as
+            // session_state_json and removes the legacy last_good_argv_json keys;
+            // the contract is that rejected input leaves that accepted state
+            // byte-identical (the ordered strategy line lives inside it).
+            val priorPersistedArgv = configuration.getString("session_state_json", null)
+            assertNotNull("Accepted typed preset must persist exact ordered session state", priorPersistedArgv)
+            val firstSplitOffset = priorPersistedArgv!!.indexOf("-s3")
+            val secondSplitOffset = priorPersistedArgv.indexOf("-s8")
+            assertTrue(
+                "Persisted session state must carry the accepted ordered line",
+                firstSplitOffset >= 0 && secondSplitOffset > firstSplitOffset,
+            )
 
             onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
             listOf(DpiPresetFixtures.FORBIDDEN_IPSET_CLI, "-s3 --unknown-option").forEach { invalidLine ->
@@ -123,9 +133,9 @@ class DpiPresetAcceptanceTest {
                     assertTrue(summary.contains("split(offset=3") && summary.contains("split(offset=8"))
                 }
                 assertEquals(
-                    "Rejected CLI must preserve exact persisted last-good argv: $invalidLine",
+                    "Rejected CLI must preserve exact persisted session state: $invalidLine",
                     priorPersistedArgv,
-                    configuration.getString("last_good_argv_json", null),
+                    configuration.getString("session_state_json", null),
                 )
                 assertTrue("Rejected preview must not start the listener", isListenerClosed())
             }
