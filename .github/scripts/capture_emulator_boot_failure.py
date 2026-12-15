@@ -186,13 +186,19 @@ def exception_context_file(path: Path) -> str:
         return f"<unavailable: {exc}>"
 
 
-def collect_engine_live(runner: Runner = run_command) -> str:
+def collect_engine_live(workspace: Path, runner: Runner = run_command) -> str:
     """E381: targeted, untailed ByedpiEngine lifecycle dump.
 
-    The generic paths scan a bounded tail (instrumentation-logcat.txt or
-    ``adb -t 1000``), which routinely cuts the very start/reject/readiness
-    transition lines needed to root-cause failed engine starts (#09).
+    Prefer the whole-file scan of instrumentation-logcat.txt (complete, no
+    adb round-trip); fall back to a live targeted dump whose failure detail
+    stays visible (the first version reported a bare exit 127 with the
+    cause dropped).
     """
+    logcat_file = workspace / "artifacts" / "instrumentation-logcat.txt"
+    if logcat_file.is_file():
+        section = engine_logcat_file(logcat_file)
+        if not section.startswith("<no "):
+            return section
     status, output = runner(
         ["adb", "-s", "emulator-5554", "logcat", "-d", "-v", "brief", "-s", "ByedpiEngine:*"]
     )
@@ -202,7 +208,8 @@ def collect_engine_live(runner: Runner = run_command) -> str:
         if line.strip()
     ]
     if status != 0 or not lines:
-        return f"<no ByedpiEngine lines captured (exit {status})>"
+        detail = " ".join(output.split())[:300]
+        return f"<no ByedpiEngine lines captured (exit {status}: {detail})>"
     return bounded_diagnostic_lines(lines, 60, 4_000, "engine-live")
 
 
@@ -239,7 +246,7 @@ def collect_report(
         )
 
     if engine_live is None:
-        engine_live = collect_engine_live(runner)
+        engine_live = collect_engine_live(workspace, runner)
     sections = [
         "Emulator boot/test failure diagnostics",
         "Engine lifecycle logcat (E381, targeted live dump):\n" + engine_live,
@@ -288,7 +295,7 @@ def github_annotation(report: str) -> str:
 def main() -> int:
     workspace = Path(os.environ.get("GITHUB_WORKSPACE", Path.cwd()))
     avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android" / "avd"))
-    engine_live = collect_engine_live()
+    engine_live = collect_engine_live(workspace)
     report = collect_report(workspace, avd_home, engine_live=engine_live)
     output_path = workspace / "artifacts" / "emulator-boot-failure.txt"
     output_path.parent.mkdir(parents=True, exist_ok=True)
