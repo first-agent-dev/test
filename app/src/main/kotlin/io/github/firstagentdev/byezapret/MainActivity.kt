@@ -25,6 +25,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
+import android.widget.ScrollView
 import android.view.View
 import android.text.Editable
 import android.text.TextWatcher
@@ -415,6 +416,10 @@ class MainActivity : Activity() {
     }
 
     private fun renderScreen() {
+        // Screen transitions re-enter from the top: the single shared ScrollView keeps the
+        // previous screen's offset, which otherwise lands Home mid-list with the start
+        // button clipped under the top edge (DpiData manualConfirmation click constraint).
+        findViewById<ScrollView>(R.id.root_scroll).scrollTo(0, 0)
         findViewById<View>(R.id.home_panel).visibility =
             if (settingsScreen == SettingsMergeUi.Screen.Home) View.VISIBLE else View.GONE
         findViewById<View>(R.id.byedpi_settings_panel).visibility =
