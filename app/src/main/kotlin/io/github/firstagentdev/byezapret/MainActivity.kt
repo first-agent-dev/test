@@ -1107,15 +1107,25 @@ class MainActivity : Activity() {
             if (s.label.isNotBlank()) {
                 findViewById<TextView>(R.id.strategy_preview_label).text = s.label
             }
-        } else if (fieldHostlist == s.hostlistText) {
+        } else if (fieldHostlist == s.hostlistText || canonicalHostlistText(fieldHostlist) == s.hostlistText) {
             // The commit came from this very input (tap persisted it) — adopt the baseline
             // and show the label; an external commit during an edit leaves the edit alone.
+            // The field may hold the raw typed form (case/IDN); it is this commit's source
+            // exactly when it canonicalizes to the committed text.
             committedHostlistText = s.hostlistText
+            if (fieldHostlist != s.hostlistText) {
+                hostlistInput.setText(s.hostlistText)
+            }
             if (s.label.isNotBlank()) {
                 findViewById<TextView>(R.id.strategy_preview_label).text = s.label
             }
         }
     }
+
+    /** Canonical form of raw hostlist input; unparseable input maps to itself (never adopts). */
+    private fun canonicalHostlistText(raw: String): String =
+        (ByedpiHostlist.parse(raw) as? HostlistResult.Accepted)
+            ?.hostlist?.domains?.joinToString("\n") ?: raw
 
     private fun invalidateLoadedSession(reason: String) {
         val neutral = ByedpiEngineClient.neutralDefaultArguments()
