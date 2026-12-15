@@ -20,6 +20,10 @@ import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.ByedpiEngineService
 import io.github.firstagentdev.byezapret.ByedpiValidatorClient
+import io.github.firstagentdev.byezapret.LifecycleContour
+import io.github.firstagentdev.byezapret.LifecycleOutcomePhase
+import io.github.firstagentdev.byezapret.LifecycleOutcomeRecord
+import io.github.firstagentdev.byezapret.LifecycleOutcomeStore
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import java.io.IOException
@@ -253,37 +257,60 @@ class DpiNativeLifecycleAcceptanceTest {
     @Test
     fun readyCallbackCannotOverwriteNewerStopState() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val stoppedRunId = Long.MAX_VALUE - 1L
-        val freshRunId = Long.MAX_VALUE
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            // Deliver explicit callback order on the Activity's main thread; do not depend on
-            // timing between the engine's independent readiness and terminal executors. Sentinel
-            // IDs also make any asynchronous initial STATUS result from the idle service stale.
-            scenario.onActivity { activity ->
-                dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPING, stoppedRunId)
-            }
-            onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopping))))
+        val orchestrator = AppContainer.orchestrator
+            ?: error("app-scoped orchestrator is required for this test")
+        // Bounded run ids above whatever the shared orchestrator has already observed.
+        // Long.MAX_VALUE used to brick this app-scoped singleton for every later test:
+        // activeRunId only moves up, so real run callbacks (runId < MAX) were dropped by
+        // shouldApplyEngineCallback and every subsequent start was rejected as busy.
+        val stoppedRunId = orchestrator.uiState.activeRunId + 1
+        val freshRunId = stoppedRunId + 1
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                // Deliver explicit callback order on the Activity's main thread; do not depend on
+                // timing between the engine's independent readiness and terminal executors.
+                // Bounded ids keep any asynchronous initial STATUS result (persisted run id
+                // <= activeRunId) stale without out-of-range sentinels.
+                scenario.onActivity { activity ->
+                    dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPING, stoppedRunId)
+                }
+                onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopping))))
 
-            scenario.onActivity { activity ->
-                dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)
-            }
-            onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopping))))
+                scenario.onActivity { activity ->
+                    dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)
+                }
+                onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopping))))
 
-            scenario.onActivity { activity ->
-                dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPED, stoppedRunId)
-            }
-            onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopped))))
+                scenario.onActivity { activity ->
+                    dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPED, stoppedRunId)
+                }
+                onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopped))))
 
-            scenario.onActivity { activity ->
-                dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)
-            }
-            onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopped))))
+                scenario.onActivity { activity ->
+                    dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)
+                }
+                onView(withId(R.id.proxy_status)).check(matches(withText(context.getString(R.string.proxy_stopped))))
 
-            scenario.onActivity { activity ->
-                dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, freshRunId)
+                scenario.onActivity { activity ->
+                    dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, freshRunId)
+                }
+                onView(withId(R.id.proxy_status)).check(
+                    matches(withText(context.getString(R.string.proxy_running, ByedpiEngineClient.REVISION))),
+                )
             }
+        } finally {
+            // Restore the sticky shared state so this test leaves no residue: opState -> IDLE
+            // (rendered STOPPED) and the persisted run counter advanced past the injected ids,
+            // so the next real start is adopted (runId > activeRunId), not dropped.
+            AppContainer.orchestrator?.onEngineResult(ByedpiEngineService.RESULT_STOPPED, freshRunId)
+            LifecycleOutcomeStore(context, LifecycleContour.BYEDPI_ENGINE).write(
+                LifecycleOutcomeRecord(freshRunId, LifecycleOutcomePhase.STOPPED),
+            )
+        }
+        // Isolation contract: a fresh scenario must already render the restored stopped state.
+        ActivityScenario.launch(MainActivity::class.java).use {
             onView(withId(R.id.proxy_status)).check(
-                matches(withText(context.getString(R.string.proxy_running, ByedpiEngineClient.REVISION))),
+                matches(withText(context.getString(R.string.proxy_stopped))),
             )
         }
     }
