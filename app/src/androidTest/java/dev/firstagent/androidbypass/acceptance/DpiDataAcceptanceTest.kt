@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import android.content.Context
 import android.os.ResultReceiver
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
@@ -20,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
+import io.github.firstagentdev.byezapret.KEY_FEEDBACK_RECORDS_JSON
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import io.github.firstagentdev.byezapret.SessionLoadResult
@@ -28,7 +30,9 @@ import io.github.firstagentdev.byezapret.SessionStateStore
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.hasSibling
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -109,17 +113,30 @@ class DpiDataAcceptanceTest {
      * CT-I02-S3.1 / TEST-I02-3.2 / INV4 + Q34/Q35.
      * Accessibility descriptions are the stable semantic seam; implementation may choose
      * any button layout/copy while preserving these user-facing actions and result meanings.
+     *
+     * The candidate-recovery machinery this test drove was removed in STEP-I05-1.3
+     * (user decision `full_now`); the user-reported outcome surface is now the per-group
+     * feedback vote (STEP-I05-3.2). Q34 is unchanged: a report is user-reported — the
+     * feedback evaluation panel — never measured connectivity or YouTube playback.
      */
     @Test
     fun manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // Explicit setup: toggle semantics clear a repeated vote, so stale records from
+        // a previous run would break the flow. Wipe only the feedback records — never the
+        // pool or session state the baseline Import needs.
+        context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
+            .edit().remove(KEY_FEEDBACK_RECORDS_JSON).commit()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             try {
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
                 expandHostlist(scenario)
                 onView(withId(R.id.hostlist_input)).perform(scrollTo(), replaceText("baseline.example"), closeSoftKeyboard())
                 tapFirstStrategy(scenario)
-                assertTrue("Explicit baseline Import must persist the typed configuration", awaitActiveLabel(scenario, "hostlist 1 domain(s)"))
+                assertTrue(
+                    "Explicit baseline Import must persist the typed configuration",
+                    awaitActiveLabel(scenario, "hostlist 1 domain(s)"),
+                )
                 val baselineLabel = readActiveLabel(scenario)
                 val baselineArguments = readLastGoodArguments(context)
                 assertTrue("Manual reports need a persisted last-good baseline", baselineArguments.isNotEmpty())
@@ -127,58 +144,41 @@ class DpiDataAcceptanceTest {
                 onView(withId(R.id.start_proxy_button)).perform(click())
                 assertTrue("Baseline Proxy must reach a real SOCKS5 greeting", awaitSocks5Greeting())
 
-                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-                expandHostlist(scenario)
-                onView(withId(R.id.hostlist_input)).perform(scrollTo(), replaceText("example.com"), closeSoftKeyboard())
-
-                reportCandidateOutcome(
-                    "Проверить кандидата",
-                    "Я проверил: сработало",
-                    "Пользователь сообщил: настройка сработала",
-                )
+                // The user-reported outcome surface. Rows exist only while a run is active,
+                // so this also proves the panel reflects the live engine state.
+                onView(withId(R.id.feedback_open_button)).perform(scrollTo(), click())
+                val group = firstFeedbackGroup(scenario)
+                assertTrue("Feedback rows must reflect the active run", group.isNotBlank())
                 assertTrue(
-                    "Manual success must complete recovery before the draft can be left behind",
-                    awaitVisibleSemantic("Предыдущая конфигурация восстановлена", 12_000),
+                    "The surface must identify the outcome as a user evaluation",
+                    readVisibleSemantics().any { "Оценка активной стратегии" in it },
                 )
-                assertNoMeasuredOrYoutubeClaims()
-                pressBack()
-                assertEquals("A manual success report must not promote the draft", baselineLabel, readActiveLabel(scenario))
-                assertEquals("Manual success must preserve persisted last-good argv", baselineArguments, readLastGoodArguments(context))
-                assertTrue("Manual success must restore the prior SOCKS runtime", awaitSocks5Greeting())
+                onView(withId(R.id.feedback_strategy_label))
+                    .check(matches(withText(containsString("hostlist 1 domain(s)"))))
+                assertEquals("A fresh surface starts with no vote", 0.45f, feedbackVoteAlpha(scenario, group, up = true), 0.01f)
 
-                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-                reportCandidateOutcome(
-                    "Проверить кандидата",
-                    "Не помогло",
-                    "Пользователь сообщил: результата нет",
-                )
-                assertTrue(
-                    "Manual no-success must complete recovery before the draft can be left behind",
-                    awaitVisibleSemantic("Предыдущая конфигурация восстановлена", 12_000),
-                )
+                // Vote "worked" — explicitly user-reported.
+                vote(group, up = true)
                 assertNoMeasuredOrYoutubeClaims()
-                pressBack()
-                assertEquals("A manual no-success report must not promote the draft", baselineLabel, readActiveLabel(scenario))
-                assertEquals("Manual no-success must preserve persisted last-good argv", baselineArguments, readLastGoodArguments(context))
-                assertTrue("Manual no-success must restore the prior SOCKS runtime", awaitSocks5Greeting())
 
-                // Exercise recovery when there was no Proxy before the candidate. Runtime
-                // argv must describe the stopped engine, not retain the temporary candidate.
-                onView(withId(R.id.stop_proxy_button)).perform(click())
-                assertTrue("The baseline Proxy must stop before a stopped-state candidate", awaitSocks5Stopped(scenario))
-                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-                onView(withContentDescription("Проверить кандидата")).perform(scrollTo(), click())
-                assertTrue("A candidate may be tested with the prior Proxy stopped", awaitVisibleSemantic("Временно запущен кандидат"))
-                onView(withContentDescription("Отменить тест кандидата")).perform(scrollTo(), click())
-                assertTrue("Stopped-state recovery must finish before dismissing the candidate", awaitVisibleSemantic("Предыдущая конфигурация восстановлена", 12_000))
-                assertTrue("Stopped-state recovery must leave the SOCKS listener closed", awaitListenerClosed())
-                assertFalse(
-                    "Stopped-state recovery must clear temporary runtime argv",
-                    context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
-                        .contains("runtime_arguments_json"),
-                )
+                // Re-observe: the vote is persisted truth and survives Activity recreation
+                // (STEP-I05-3.2 DoD: votes survive app restart).
+                scenario.recreate()
+                onView(withId(R.id.feedback_open_button)).perform(scrollTo(), click())
+                assertEquals("A confirmed vote must survive Activity recreation", 1f, feedbackVoteAlpha(scenario, group, up = true), 0.01f)
+
+                // Vote "did not work" — the user-reported negative outcome.
+                vote(group, up = false)
+                assertEquals("A rejected vote must replace the previous one", 1f, feedbackVoteAlpha(scenario, group, up = false), 0.01f)
+                assertNoMeasuredOrYoutubeClaims()
+
+                // Reporting must not promote or mutate the active session.
+                pressBack()
+                assertEquals("Voting must not change the active strategy label", baselineLabel, readActiveLabel(scenario))
+                assertEquals("Voting must preserve the persisted last-good argv", baselineArguments, readLastGoodArguments(context))
+                assertTrue("Voting must not disturb the running proxy", awaitSocks5Greeting())
             } finally {
-                // Cleanup is deliberately independent of the candidate/settings UI path.
+                // Cleanup is deliberately independent of the feedback/settings UI path.
                 runCatching {
                     scenario.onActivity { activity ->
                         ByedpiEngineClient.stop(activity, ResultReceiver(null))
@@ -189,21 +189,35 @@ class DpiDataAcceptanceTest {
         assertTrue("TEST-I02-3.2 must leave the Proxy listener stopped", awaitListenerClosed())
     }
 
-    private fun reportCandidateOutcome(
-        startAction: String,
-        outcomeAction: String,
-        expectedReportedState: String,
-    ) {
-        onView(withContentDescription(startAction)).perform(scrollTo(), click())
-        assertTrue(
-            "Candidate must be reported as temporarily active before the user responds",
-            awaitVisibleSemantic("Временно запущен кандидат"),
-        )
-        onView(withContentDescription(outcomeAction)).perform(scrollTo(), click())
-        assertTrue(
-            "Outcome must remain explicitly user-reported",
-            awaitVisibleSemantic(expectedReportedState),
-        )
+    private fun firstFeedbackGroup(scenario: ActivityScenario<MainActivity>): String {
+        var name = ""
+        scenario.onActivity { activity ->
+            val container = activity.findViewById<LinearLayout>(R.id.feedback_rows_container)
+            val row = container.getChildAt(0) as? LinearLayout
+            val label = row?.getChildAt(0) as? TextView
+            name = label?.text?.toString().orEmpty()
+        }
+        return name
+    }
+
+    private fun vote(group: String, up: Boolean) {
+        onView(allOf(withText(if (up) "\ud83d\udc4d" else "\ud83d\udc4e"), hasSibling(withText(group))))
+            .perform(scrollTo(), click())
+    }
+
+    private fun feedbackVoteAlpha(scenario: ActivityScenario<MainActivity>, group: String, up: Boolean): Float {
+        var alpha = -1f
+        scenario.onActivity { activity ->
+            val container = activity.findViewById<LinearLayout>(R.id.feedback_rows_container)
+            for (index in 0 until container.childCount) {
+                val row = container.getChildAt(index) as? LinearLayout ?: continue
+                val label = row.getChildAt(0) as? TextView ?: continue
+                if (label.text?.toString() != group) continue
+                val button = row.getChildAt(if (up) 1 else 2) as? Button ?: continue
+                alpha = button.alpha
+            }
+        }
+        return alpha
     }
 
     private fun assertNoMeasuredOrYoutubeClaims() {
@@ -221,34 +235,11 @@ class DpiDataAcceptanceTest {
         assertTrue("The result must identify the outcome as user-reported", "пользователь сообщил" in visibleSemantics)
     }
 
-    private fun awaitVisibleSemantic(expected: String, timeoutMs: Long = 8_000): Boolean {
-        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
-        while (System.nanoTime() < deadline) {
-            if (expected in readVisibleSemantics()) return true
-            Thread.sleep(50)
-        }
-        return false
-    }
-
     private fun readVisibleSemantics(): List<String> {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         return device.findObjects(By.pkg("io.github.firstagentdev.byezapret")).flatMap { node ->
             listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
         }
-    }
-
-    private fun awaitSocks5Stopped(scenario: ActivityScenario<MainActivity>, timeoutMs: Long = 5_000): Boolean {
-        val expected = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.proxy_stopped)
-        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
-        while (System.nanoTime() < deadline) {
-            var current = ""
-            scenario.onActivity { activity ->
-                current = activity.findViewById<TextView>(R.id.proxy_status).text.toString()
-            }
-            if (current == expected && isListenerClosed()) return true
-            Thread.sleep(50)
-        }
-        return false
     }
 
     private fun awaitSocks5Greeting(timeoutMs: Long = 5_000): Boolean {
