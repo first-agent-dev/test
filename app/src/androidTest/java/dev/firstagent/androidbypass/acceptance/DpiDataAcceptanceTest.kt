@@ -23,12 +23,17 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
+import io.github.firstagentdev.byezapret.DomainSetDefaults
+import io.github.firstagentdev.byezapret.DomainSetSaveResult
+import io.github.firstagentdev.byezapret.DomainSetStore
+import io.github.firstagentdev.byezapret.FileDomainSetPersistence
 import io.github.firstagentdev.byezapret.KEY_FEEDBACK_RECORDS_JSON
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
 import io.github.firstagentdev.byezapret.SessionLoadResult
 import io.github.firstagentdev.byezapret.SessionMaterializeResult
 import io.github.firstagentdev.byezapret.SessionStateStore
+import java.io.File
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -128,6 +133,19 @@ class DpiDataAcceptanceTest {
         // pool or session state the baseline Import needs.
         context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
             .edit().remove(KEY_FEEDBACK_RECORDS_JSON).commit()
+        // C6 setup: the feedback panel renders rows only for ENABLED domain groups and the
+        // default selection keeps them all disabled (empty selection = pre-I05 behaviour).
+        // Enable YouTube through the product store; the file is restored in finally.
+        val domainSetsFile = File(context.filesDir, "domain-sets.json")
+        val originalDomainSets = if (domainSetsFile.exists()) domainSetsFile.readBytes() else null
+        val domainStore = DomainSetStore(FileDomainSetPersistence(domainSetsFile))
+        val enabledGroups = DomainSetDefaults.groups().map { group ->
+            if (group.id == "youtube") group.copy(enabled = true) else group
+        }
+        assertTrue(
+            "Setup must persist an enabled domain group for the feedback row",
+            domainStore.save(DomainSetStore.selectionOf(enabledGroups)) is DomainSetSaveResult.Saved,
+        )
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             try {
                 onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
@@ -179,10 +197,19 @@ class DpiDataAcceptanceTest {
                 assertEquals("Voting must preserve the persisted last-good argv", baselineArguments, readLastGoodArguments(context))
                 assertTrue("Voting must not disturb the running proxy", awaitSocks5Greeting())
             } finally {
-                // Cleanup is deliberately independent of the feedback/settings UI path.
+                // Cleanup is deliberately independent of the feedback/settings UI path;
+                // the domain-set file is restored byte-for-byte so no neighbour inherits
+                // the enabled group this test needed for its row.
                 runCatching {
                     scenario.onActivity { activity ->
                         ByedpiEngineClient.stop(activity, ResultReceiver(null))
+                    }
+                }
+                runCatching {
+                    if (originalDomainSets != null) {
+                        domainSetsFile.writeBytes(originalDomainSets)
+                    } else {
+                        domainSetsFile.delete()
                     }
                 }
             }
