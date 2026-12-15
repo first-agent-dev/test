@@ -1,0 +1,23 @@
+12-15 14:06:31.681  9235  9248 I TestRunner: started: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-15 14:06:31.696   691  1737 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99003, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-15 14:06:31.708   483   483 D Zygote  : Forked child process 9499
+12-15 14:06:31.713  9499  9499 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99003
+12-15 14:06:31.720  9499  9499 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99003/pid_9499
+12-15 14:06:31.734  9499  9499 I Zygote  : Process 9499 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-15 14:06:31.734  9499  9499 I alidatorService: Late-enabling -Xcheck:jni
+12-15 14:06:31.753  9499  9499 I alidatorService: Using generational CollectorTypeCMC GC.
+12-15 14:06:31.754  9499  9499 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-15 14:06:31.754  9499  9499 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-15 14:06:31.762   551   588 I adbd    : jdwp connection from 9499
+12-15 14:06:31.774  9499  9499 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-15 14:06:31.863  9499  9499 D nativeloader: Configuring clns-9 for other apk /data/app/~~Y775anXRgiJ8wknutPunAQ==/io.github.firstagentdev.byezapret-cKQ5Q6DE_GbWhawwCyipwg==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~Y775anXRgiJ8wknutPunAQ==/io.github.firstagentdev.byezapret-cKQ5Q6DE_GbWhawwCyipwg==/lib/x86_64:/data/app/~~Y775anXRgiJ8wknutPunAQ==/io.github.firstagentdev.byezapret-cKQ5Q6DE_GbWhawwCyipwg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-15 14:06:31.865  9499  9499 D CompatChangeReporter: Compat change id reported: 202956589; UID 99003; state: ENABLED
+12-15 14:06:31.924   478  5661 I netd    : tetherGetStats() -> {[]} <0.52ms>
+12-15 14:06:31.929  9499  9499 I ByedpiValidator: Starting parse-only validation with 2 arguments
+12-15 14:06:31.932  9499  9511 I ByedpiValidator: Calling native parser
+12-15 14:06:31.979  9499  9511 D nativeloader: Load /data/app/~~Y775anXRgiJ8wknutPunAQ==/io.github.firstagentdev.byezapret-cKQ5Q6DE_GbWhawwCyipwg==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~Y775anXRgiJ8wknutPunAQ==/io.github.firstagentdev.byezapret-cKQ5Q6DE_GbWhawwCyipwg==/base.apk!classes3.dex): ok
+12-15 14:06:31.982  9499  9511 I ByedpiValidator: Native validation returned status=-1 failure=false; response=2
+12-15 14:06:31.988   543   590 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 14:06:31.976  9499  9499 W byedpi-validato: type=1400 audit(0.0:283): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-15 14:06:32.006  9499  9499 I ByedpiValidator: ResultReceiver send returned for response=2
+12-15 14:06:32.012  9235  9248 I TestRunner: finished: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
