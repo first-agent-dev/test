@@ -18,14 +18,23 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DpiConfigAcceptanceTest {
+    // Batch A fold (§11 #3): seam cleanup moves from a hand-rolled @After into the
+    // shared cleanup rule — one unconditional teardown mechanism across the suite.
+    @get:Rule
+    val persistenceFaultCleanup = AcceptanceServiceCleanupRule {
+        val testSeam = InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)
+        assertTrue("The injected persistence fault must not leak into later acceptance tests", testSeam.edit().clear().commit())
+    }
+
     @Test
     fun rejectMalformedCliLineAndKeepLastGood() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -90,13 +99,6 @@ class DpiConfigAcceptanceTest {
                 )
             }
         }
-    }
-
-    @After
-    fun clearPersistenceFault() {
-        val testSeam = InstrumentationRegistry.getInstrumentation().targetContext
-            .getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)
-        assertTrue("The injected persistence fault must not leak into later acceptance tests", testSeam.edit().clear().commit())
     }
 
     private fun awaitError(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {

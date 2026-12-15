@@ -214,7 +214,7 @@ class DpiVpnAcceptanceTest {
             // (fixture log: "GET /" + binary junk, then an orphaned clean delivery).
             // Select the stream-safe pure split/disorder row (#2) through the product's
             // own tap flow so the data-path oracle validates traversal, not fake placement.
-            onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
+            onView(withContentDescription(R.string.open_bye_dpi_settings)).perform(click())
             // E377: match the row by its distinctive line fragment, not the "#N "
             // position prefix — earlier tests may prepend user entries to the
             // combined catalog and shift every number.
@@ -223,10 +223,10 @@ class DpiVpnAcceptanceTest {
             // Two back buttons share the "Назад" label; address the settings one by id.
             onView(withId(R.id.back_from_settings_button)).perform(click())
             // The two contours are deliberately started independently and remain active together.
-            onView(withText("Запустить прокси")).perform(click())
+            onView(withText(R.string.start_proxy)).perform(click())
             assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
 
-            onView(withText("Запустить VPN")).perform(click())
+            onView(withText(R.string.start_vpn)).perform(click())
             approveSystemVpnConsent(device)
             assertTrue("User consent must establish an Android VPN network", awaitVpnNetwork(context, present = true))
             assertTrue(
@@ -297,27 +297,27 @@ class DpiVpnAcceptanceTest {
 
             // Q36: explicit Stop Proxy tears down the dependent VPN first, then the
             // SOCKS engine. The inverse order would leave a live TUN without upstream.
-            onView(withText("Остановить прокси")).perform(click())
+            onView(withText(R.string.stop_proxy)).perform(click())
             assertTrue("Stop Proxy must wait for the dependent VPN to leave Android's VPN slot",
                 awaitVpnNetwork(context, present = false))
             assertTrue("Stop Proxy must then release the ByeDPI SOCKS listener", awaitSocks5Stopped())
 
             // Re-establish both owners so system revoke still proves that Stop VPN alone
             // leaves Proxy running (the independent direction of the lifecycle contract).
-            onView(withText("Запустить прокси")).perform(click())
+            onView(withText(R.string.start_proxy)).perform(click())
             assertTrue("Proxy must restart after the completed cascade", awaitSocks5Greeting())
-            onView(withText("Запустить VPN")).perform(click())
+            onView(withText(R.string.start_vpn)).perform(click())
             approveSystemVpnConsentIfNeeded(device, context)
             assertTrue("VPN must be startable again after Stop Proxy completed", awaitVpnNetwork(context, present = true))
             assertTrue("Restarted HEV must report its truthful ready state",
                 awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
 
             // The inverse user action is deliberately independent: Stop VPN must not stop Proxy.
-            onView(withText("Остановить VPN")).perform(click())
+            onView(withText(R.string.stop_vpn)).perform(click())
             assertTrue("Explicit Stop VPN must release Android's VPN slot", awaitVpnNetwork(context, present = false))
             assertTrue("Explicit Stop VPN must leave the independent Proxy SOCKS listener available",
                 awaitSocks5Greeting())
-            onView(withText("Запустить VPN")).perform(click())
+            onView(withText(R.string.start_vpn)).perform(click())
             approveSystemVpnConsentIfNeeded(device, context)
             assertTrue("VPN must be restartable after independent Stop VPN", awaitVpnNetwork(context, present = true))
             assertTrue("Restarted VPN must reach truthful HEV-ready state",
@@ -327,7 +327,7 @@ class DpiVpnAcceptanceTest {
             assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
             launchMainActivity(device, "VPN остановлен")
             assertTrue("System revoke must not stop the independent Proxy listener", awaitSocks5Greeting())
-            onView(withText("Остановить прокси")).perform(click())
+            onView(withText(R.string.stop_proxy)).perform(click())
             assertTrue("Stopping Proxy must release the independent SOCKS listener", awaitSocks5Stopped())
         }
     }

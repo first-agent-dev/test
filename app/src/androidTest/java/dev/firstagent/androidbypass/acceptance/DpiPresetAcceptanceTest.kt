@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
+import io.github.firstagentdev.byezapret.SessionStateStore
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -111,7 +112,7 @@ class DpiPresetAcceptanceTest {
             // session_state_json and removes the legacy last_good_argv_json keys;
             // the contract is that rejected input leaves that accepted state
             // byte-identical (the ordered strategy line lives inside it).
-            val priorPersistedArgv = configuration.getString("session_state_json", null)
+            val priorPersistedArgv = configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)
             assertNotNull("Accepted typed preset must persist exact ordered session state", priorPersistedArgv)
             val firstSplitOffset = priorPersistedArgv!!.indexOf("-s3")
             val secondSplitOffset = priorPersistedArgv.indexOf("-s8")
@@ -139,7 +140,7 @@ class DpiPresetAcceptanceTest {
                 assertEquals(
                     "Rejected CLI must preserve exact persisted session state: $invalidLine",
                     priorPersistedArgv,
-                    configuration.getString("session_state_json", null),
+                    configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null),
                 )
                 assertTrue("Rejected preview must not start the listener", isListenerClosed())
             }

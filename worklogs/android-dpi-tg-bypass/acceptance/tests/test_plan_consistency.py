@@ -147,10 +147,10 @@ class PlanConsistency(unittest.TestCase):
             # session_state_json and removes the legacy last_good_argv_json keys,
             # so the before/after witness must read the live key.
             return (
-                'val priorPersistedArgv = configuration.getString("session_state_json", null)' in candidate
+                'val priorPersistedArgv = configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)' in candidate
                 and "assertNotNull(\"Accepted typed preset must persist exact ordered session state\", priorPersistedArgv)" in candidate
                 and '"Rejected CLI must preserve exact persisted session state: $invalidLine"' in candidate
-                and "priorPersistedArgv,\n                    configuration.getString(\"session_state_json\", null)" in candidate
+                and "priorPersistedArgv,\n                    configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)" in candidate
             )
 
         self.assertTrue(checks_persisted_rejection(selector))
@@ -176,18 +176,27 @@ class PlanConsistency(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         def cleanup_is_unconditional(candidate: str) -> bool:
-            if "@After\n    fun clearPersistenceFault()" not in candidate:
+            # Batch A fold: the seam cleanup lives in the shared cleanup rule and
+            # must stay unconditional; the hand-rolled after-each method is gone.
+            if "fun clearPersistenceFault" in candidate:
                 return False
-            cleanup = candidate.split("@After", 1)[1].split("private fun awaitError", 1)[0]
+            if "@get:Rule" not in candidate:
+                return False
+            cleanup = candidate.split("@get:Rule", 1)[1].split("private fun awaitError", 1)[0]
             return (
-                'getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)' in cleanup
+                "AcceptanceServiceCleanupRule" in cleanup
+                and 'getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)' in cleanup
                 and "testSeam.edit().clear().commit()" in cleanup
                 and "must not leak into later acceptance tests" in cleanup
             )
 
         self.assertIn('putString("fault", "last-good-persist")', source)
         self.assertTrue(cleanup_is_unconditional(source))
-        mutant = source.replace("@After\n    fun clearPersistenceFault()", "fun clearPersistenceFault()", 1)
+        mutant = source.replace(
+            "@get:Rule\n    val persistenceFaultCleanup",
+            "val persistenceFaultCleanup",
+            1,
+        )
         self.assertFalse(cleanup_is_unconditional(mutant))
 
     def test_hostlist_rejection_checks_persisted_last_good_arguments_with_mutant_witness(self):
@@ -574,7 +583,7 @@ class PlanConsistency(unittest.TestCase):
         selector = vpn_test.split("fun startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke()", 1)[1].split("private fun approveSystemVpnConsent", 1)[0]
         self.assertLess(
             selector.index("ActivityScenario.launch(MainActivity::class.java).use"),
-            selector.index("onView(withText(\"Запустить VPN\"))"),
+            selector.index("onView(withText(R.string.start_vpn))"),
             "Espresso must not query activity views before the test launches MainActivity",
         )
         self.assertIn("assertNotNull(", selector)
