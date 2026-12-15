@@ -196,7 +196,14 @@ def collect_engine_live(workspace: Path, runner: Runner = run_command) -> str:
     """
     logcat_file = workspace / "artifacts" / "instrumentation-logcat.txt"
     if logcat_file.is_file():
-        section = engine_logcat_file(logcat_file)
+        try:
+            with logcat_file.open(encoding="utf-8", errors="replace") as stream:
+                # Generous bounds: the first run kept only the last 28 engine
+                # lines (1.8k chars), cutting the "Starting isolated engine"
+                # head that the #09 root-cause hinges on.
+                section = engine_logcat(iter_capped_lines(stream), max_lines=400, max_chars=16_000)
+        except OSError as exc:
+            section = f"<unavailable: {exc}>"
         if not section.startswith("<no "):
             return section
     status, output = runner(
@@ -215,8 +222,8 @@ def collect_engine_live(workspace: Path, runner: Runner = run_command) -> str:
 
 def engine_annotation(engine_section: str) -> str:
     flattened = " | ".join(line.strip() for line in engine_section.splitlines() if line.strip())
-    if len(flattened) > 5000:
-        flattened = flattened[:4997] + "..."
+    if len(flattened) > 16_000:
+        flattened = flattened[:15_997] + "..."
     flattened = flattened.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
     return f"::error title=Engine lifecycle logcat (E381):: {flattened}"
 
