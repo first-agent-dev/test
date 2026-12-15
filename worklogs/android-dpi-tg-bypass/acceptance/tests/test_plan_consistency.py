@@ -214,12 +214,14 @@ class PlanConsistency(unittest.TestCase):
         ).read_text(encoding="utf-8")
         selector = source.split("fun composeDomainsAndRejectUnsupportedEntries()", 1)[1].split("\n    /**", 1)[0]
 
+            # E384: the witness reads through the SSOT helper readPersistedSessionArgv
+            # (session_state_json); the legacy last_good_argv_json key stays dead.
         def checks_persisted_rejection(candidate: str) -> bool:
             return (
-                'val priorPersistedArgv = configuration.getString("last_good_argv_json", null)' in candidate
-                and "assertNotNull(\"Valid hostlist import must persist exact ordered last-good argv\", priorPersistedArgv)" in candidate
+                "val priorPersistedArgv = readPersistedSessionArgv(context)" in candidate
+                and 'assertTrue("Valid hostlist import must persist exact ordered last-good argv", priorPersistedArgv.isNotEmpty())' in candidate
                 and '"Rejected hostlist must preserve exact persisted last-good argv: $invalid"' in candidate
-                and "priorPersistedArgv,\n                    configuration.getString(\"last_good_argv_json\", null)" in candidate
+                and "priorPersistedArgv,\n                    readPersistedSessionArgv(context)," in candidate
             )
 
         self.assertTrue(checks_persisted_rejection(selector))
@@ -439,8 +441,10 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("KEY_PROXY_STOP_ENGINE_PHASE", prefs_keys)
         self.assertIn("if (markers.isPending()) return false", orchestrator,
                       "a persisted stop-cascade must keep rejecting starts")
-        self.assertIn("if (presetValidationPending) return", activity,
+        self.assertIn("if (presetValidationPending) {", activity,
                       "the preset-import gate stays in the UI forwarder")
+        self.assertIn('Log.w("ByedpiEngineStart", "UI start ignored: preset validation pending")', activity,
+                      "the gate must log its rejection (E381d instrumentation)")
         self.assertIn("ByedpiEngineClient.stop(", app_graph)
         vpn_stop_caller = activity.split("private fun stopVpn()", 1)[1].split("private fun startProxy()", 1)[0]
         self.assertIn("VpnModeService.stop(this, vpnCallback)", vpn_stop_caller)
@@ -768,8 +772,10 @@ class PlanConsistency(unittest.TestCase):
         )
         self.assertIsNotNone(callback_selector, "TEST-I02-1.21 selector body must remain present")
         callback_body = callback_selector.group(1)
-        self.assertIn("val stoppedRunId = Long.MAX_VALUE - 1L", callback_body)
-        self.assertIn("val freshRunId = Long.MAX_VALUE", callback_body)
+        # E383: bounded ids above the shared orchestrator high-water mark —
+        # Long.MAX_VALUE sentinels bricked the singleton for every later test.
+        self.assertIn("val stoppedRunId = orchestrator.uiState.activeRunId + 1", callback_body)
+        self.assertIn("val freshRunId = stoppedRunId + 1", callback_body)
         self.assertIn("dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPING, stoppedRunId)", callback_body)
         self.assertGreaterEqual(
             callback_body.count("dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)"),
