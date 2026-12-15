@@ -186,7 +186,37 @@ def exception_context_file(path: Path) -> str:
         return f"<unavailable: {exc}>"
 
 
-def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command) -> str:
+def collect_engine_live(runner: Runner = run_command) -> str:
+    """E381: targeted, untailed ByedpiEngine lifecycle dump.
+
+    The generic paths scan a bounded tail (instrumentation-logcat.txt or
+    ``adb -t 1000``), which routinely cuts the very start/reject/readiness
+    transition lines needed to root-cause failed engine starts (#09).
+    """
+    status, output = runner(
+        ["adb", "-s", "emulator-5554", "logcat", "-d", "-v", "brief", "-s", "ByedpiEngine:*"]
+    )
+    lines = [
+        clip_diagnostic_line(redact_diagnostic_line(line.rstrip("\r\n")))
+        for line in output.splitlines()
+        if line.strip()
+    ]
+    if status != 0 or not lines:
+        return f"<no ByedpiEngine lines captured (exit {status})>"
+    return bounded_diagnostic_lines(lines, 60, 4_000, "engine-live")
+
+
+def engine_annotation(engine_section: str) -> str:
+    flattened = " | ".join(line.strip() for line in engine_section.splitlines() if line.strip())
+    if len(flattened) > 5000:
+        flattened = flattened[:4997] + "..."
+    flattened = flattened.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return f"::error title=Engine lifecycle logcat (E381):: {flattened}"
+
+
+def collect_report(
+    workspace: Path, avd_home: Path, runner: Runner = run_command, engine_live: str | None = None
+) -> str:
     logcat_file = workspace / "artifacts" / "instrumentation-logcat.txt"
     if logcat_file.is_file():
         logcat_output = tail(logcat_file, 1000)
@@ -208,8 +238,11 @@ def collect_report(workspace: Path, avd_home: Path, runner: Runner = run_command
             f"{relevant_logcat(logcat_output)}"
         )
 
+    if engine_live is None:
+        engine_live = collect_engine_live(runner)
     sections = [
         "Emulator boot/test failure diagnostics",
+        "Engine lifecycle logcat (E381, targeted live dump):\n" + engine_live,
         "Crash/exception and validator stack-frame context:\n" + exception_output,
         "Engine-specific stage/process evidence:\n" + engine_output,
         "Validator-specific stage/process evidence:\n" + validator_output,
@@ -255,12 +288,14 @@ def github_annotation(report: str) -> str:
 def main() -> int:
     workspace = Path(os.environ.get("GITHUB_WORKSPACE", Path.cwd()))
     avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android" / "avd"))
-    report = collect_report(workspace, avd_home)
+    engine_live = collect_engine_live()
+    report = collect_report(workspace, avd_home, engine_live=engine_live)
     output_path = workspace / "artifacts" / "emulator-boot-failure.txt"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(report + "\n", encoding="utf-8")
     print(report)
     print(github_annotation(report))
+    print(engine_annotation(engine_live))
     return 0
 
 
