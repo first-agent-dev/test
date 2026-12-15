@@ -22,13 +22,15 @@ import androidx.test.uiautomator.UiDevice
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.R
+import io.github.firstagentdev.byezapret.SessionLoadResult
+import io.github.firstagentdev.byezapret.SessionMaterializeResult
+import io.github.firstagentdev.byezapret.SessionStateStore
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,7 +40,6 @@ class DpiDataAcceptanceTest {
     @Test
     fun composeDomainsAndRejectUnsupportedEntries() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
             expandHostlist(scenario)
@@ -52,8 +53,8 @@ class DpiDataAcceptanceTest {
             onView(withId(R.id.strategy_preview_label)).check(matches(withText(containsString("hostlist 2 domain(s)"))))
 
             val priorLabel = readActiveLabel(scenario)
-            val priorPersistedArgv = configuration.getString("last_good_argv_json", null)
-            assertNotNull("Valid hostlist import must persist exact ordered last-good argv", priorPersistedArgv)
+            val priorPersistedArgv = readPersistedSessionArgv(context)
+            assertTrue("Valid hostlist import must persist exact ordered last-good argv", priorPersistedArgv.isNotEmpty())
             listOf("example.com/24", "192.168.1.1", "https://example.com", "bad_label.example").forEach { invalid ->
                 expandHostlist(scenario)
                 onView(withId(R.id.hostlist_input)).perform(scrollTo(), replaceText(invalid), closeSoftKeyboard())
@@ -67,7 +68,7 @@ class DpiDataAcceptanceTest {
                 assertEquals(
                     "Rejected hostlist must preserve exact persisted last-good argv: $invalid",
                     priorPersistedArgv,
-                    configuration.getString("last_good_argv_json", null),
+                    readPersistedSessionArgv(context),
                 )
             }
             assertTrue("Import preview must not start the engine listener", isListenerClosed())
@@ -299,10 +300,19 @@ class DpiDataAcceptanceTest {
     }
 
     private fun readLastGoodArguments(context: Context): Set<String> =
-        context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
-            .getStringSet("last_good_arguments", emptySet())
-            .orEmpty()
-            .toSet()
+        readPersistedSessionArgv(context).toSet()
+
+    /**
+     * The persisted last-good baseline is the session state (STEP-I05-3.1(d)): the legacy
+     * last_good_* keys are removed on every successful write and cannot answer this anymore.
+     */
+    private fun readPersistedSessionArgv(context: Context): List<String> {
+        val preferences = context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
+        val loaded = SessionStateStore.decode(preferences.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null))
+        val state = (loaded as? SessionLoadResult.Valid)?.state ?: return emptyList()
+        val materialized = SessionStateStore.materialize(state, ByedpiEngineClient.neutralDefaultArguments())
+        return (materialized as? SessionMaterializeResult.Materialized)?.argv ?: emptyList()
+    }
 
     private fun isListenerClosed(): Boolean = try {
         Socket().use { it.connect(InetSocketAddress("127.0.0.1", 1080), 150) }
