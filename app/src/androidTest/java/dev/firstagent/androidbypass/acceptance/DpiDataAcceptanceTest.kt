@@ -15,6 +15,8 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
+import androidx.test.espresso.matcher.ViewMatchers.withParent
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -32,7 +34,6 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
-import org.hamcrest.Matchers.hasSibling
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -201,7 +202,12 @@ class DpiDataAcceptanceTest {
     }
 
     private fun vote(group: String, up: Boolean) {
-        onView(allOf(withText(if (up) "\ud83d\udc4d" else "\ud83d\udc4e"), hasSibling(withText(group))))
+        onView(
+            allOf(
+                withText(if (up) "\ud83d\udc4d" else "\ud83d\udc4e"),
+                withParent(hasDescendant(withText(group))),
+            ),
+        )
             .perform(scrollTo(), click())
     }
 
