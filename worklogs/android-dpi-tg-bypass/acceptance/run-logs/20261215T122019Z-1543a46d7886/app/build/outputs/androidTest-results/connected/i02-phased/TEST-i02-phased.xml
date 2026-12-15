@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="i02-phased-instrumentation" tests="21" failures="2" errors="0" skipped="0" time="95.156"><testcase name="mainActivityLaunchesAndShowsProductName" classname="dev.firstagent.androidbypass.acceptance.AppLaunchAcceptanceTest" time="2.159" />
+  <testcase name="startProxyWithImportedPresetAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="6.042" />
+    <testcase name="startProxyAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="3.559" />
+  <testcase name="rejectMalformedCliLineAndKeepLastGood" classname="dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest" time="3.492" />
+  <testcase name="importPresetAndNativeDryValidateWithoutStartingListener" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="2.977" />
+    <testcase name="rejectIpSetAndUnknownFlagsWithoutChangingActivePreset" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="3.999" />
+    <testcase name="importBoundedCommunityLineAndShowTypedGroups" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="3.028" />
+  <testcase name="readyCallbackCannotOverwriteNewerStopState" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="2.371" />
+    <testcase name="occupiedPortAndStartupCancellationDoNotReportRunning" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="4.971" />
+    <testcase name="immediateRestartAfterStopWaitsForOneShotProcessExit" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="4.174" />
+    <testcase name="engineReportsReadyAfterSocksGreetingAndStopReleasesPort" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.133" />
+    <testcase name="invalidNativeArgumentsNeverReportAccepted" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="0.188" />
+    <testcase name="repeatedStopAfterTerminalGetsFreshAcknowledgement" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.588" />
+    <testcase name="statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.570" />
+    <testcase name="validateInFreshProcessWithoutBindingListener" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.382" />
+  <testcase name="hevNativeBridgeLoadsPinnedRevisionAndExposesStats" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.011" />
+    <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="2.747" />
+    <testcase name="repeatedStopAfterTerminalGetsFreshAcknowledgement" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.569" />
+    <testcase name="startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="30.271" />
+  <testcase name="manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="1.549">
+      <failure>java.lang.AssertionError: Manual reports need a persisted last-good baseline
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback(DpiDataAcceptanceTest.kt:94)
+</failure>
+    </testcase>
+    <testcase name="composeDomainsAndRejectUnsupportedEntries" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="9.376">
+      <failure>java.lang.AssertionError: Native validation must accept the typed domain composition
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest.composeDomainsAndRejectUnsupportedEntries(DpiDataAcceptanceTest.kt:51)
+</failure>
+    </testcase>
+  </testsuite>
