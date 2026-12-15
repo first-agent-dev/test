@@ -1,0 +1,38 @@
+12-15 16:50:20.123  9501  9517 I TestRunner: started: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-15 16:50:20.129   682  1768 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99003, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-15 16:50:20.135   476   476 D Zygote  : Forked child process 9842
+12-15 16:50:20.138  9842  9842 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99003
+12-15 16:50:20.140  9842  9842 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99003/pid_9842
+12-15 16:50:20.149  9842  9842 I Zygote  : Process 9842 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-15 16:50:20.150  9842  9842 I alidatorService: Late-enabling -Xcheck:jni
+12-15 16:50:20.161  9842  9842 I alidatorService: Using generational CollectorTypeCMC GC.
+12-15 16:50:20.162  9842  9842 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-15 16:50:20.162  9842  9842 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-15 16:50:20.166   543   576 I adbd    : jdwp connection from 9842
+12-15 16:50:20.175  9842  9842 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-15 16:50:20.180   682   847 D WifiClientModeImpl[16585:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=1 freq=2437 RxLinkSpeed=2
+12-15 16:50:20.181   682   847 D WifiDataStall: tx tput in kbps: 37000
+12-15 16:50:20.181   682   847 D WifiDataStall: rx tput in kbps: 37000
+12-15 16:50:20.181   682   847 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-15 16:50:20.181   682   847 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-15 16:50:20.181   682   847 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-15 16:50:20.181   682   847 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-15 16:50:20.181   682   847 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-15 16:50:20.181   682   847 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-15 16:50:20.181   682   847 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-15 16:50:20.181   682   847 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-15 16:50:20.181   682   847 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-15 16:50:20.186   682   847 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-15 16:50:20.186   682   847 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 1Mbps, Tx Link speed: 1Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-15 16:50:20.186   682   847 D WifiScoreCard: txRate: 1 txSpeed: 1
+12-15 16:50:20.186   682   847 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-15 16:50:20.187   682   847 D WifiClientModeImpl[16585:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=1 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3009] from screen [on:0 period:2042690459] score=100
+12-15 16:50:20.230  9842  9842 D nativeloader: Configuring clns-9 for other apk /data/app/~~PjfRzn5bRHHnfpjIzDTmtA==/io.github.firstagentdev.byezapret-8-P9gwtiFrSCmDVA36nVpQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~PjfRzn5bRHHnfpjIzDTmtA==/io.github.firstagentdev.byezapret-8-P9gwtiFrSCmDVA36nVpQ==/lib/x86_64:/data/app/~~PjfRzn5bRHHnfpjIzDTmtA==/io.github.firstagentdev.byezapret-8-P9gwtiFrSCmDVA36nVpQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-15 16:50:20.231  9842  9842 D CompatChangeReporter: Compat change id reported: 202956589; UID 99003; state: ENABLED
+12-15 16:50:20.264  9842  9842 I ByedpiValidator: Starting parse-only validation with 2 arguments
+12-15 16:50:20.266  9842  9855 I ByedpiValidator: Calling native parser
+12-15 16:50:20.290  9842  9855 D nativeloader: Load /data/app/~~PjfRzn5bRHHnfpjIzDTmtA==/io.github.firstagentdev.byezapret-8-P9gwtiFrSCmDVA36nVpQ==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~PjfRzn5bRHHnfpjIzDTmtA==/io.github.firstagentdev.byezapret-8-P9gwtiFrSCmDVA36nVpQ==/base.apk!classes3.dex): ok
+12-15 16:50:20.290  9842  9855 I ByedpiValidator: Native validation returned status=-1 failure=false; response=2
+12-15 16:50:20.291  9842  9842 I ByedpiValidator: ResultReceiver send returned for response=2
+12-15 16:50:20.288  9842  9842 W byedpi-validato: type=1400 audit(0.0:285): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-15 16:50:20.296  9501  9517 I TestRunner: finished: invalidNativeArgumentsNeverReportAccepted(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)

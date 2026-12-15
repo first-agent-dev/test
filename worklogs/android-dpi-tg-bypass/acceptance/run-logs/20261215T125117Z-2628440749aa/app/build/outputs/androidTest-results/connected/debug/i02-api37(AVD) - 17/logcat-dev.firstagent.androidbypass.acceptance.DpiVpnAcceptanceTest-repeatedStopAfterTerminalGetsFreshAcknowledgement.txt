@@ -1,0 +1,42 @@
+12-15 16:50:33.736  9501  9517 I TestRunner: started: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
+12-15 16:50:33.744   539   937 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x7dd537023330) with descriptor: '(not cached)'
+12-15 16:50:33.744 10064 10064 I VpnTrafficProbe: onPause requestId=8c8b856b-2d4c-4f49-9f17-fc02a979d67a path=/vpn-check
+12-15 16:50:33.754  1112  1112 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 16:50:33.766 10064 10064 I VpnTrafficProbe: windowFocusChanged requestId=8c8b856b-2d4c-4f49-9f17-fc02a979d67a path=/vpn-check focused=false resumed=false
+12-15 16:50:33.767   474   512 I netd    : tetherGetStats() -> {[]} <0.40ms>
+12-15 16:50:33.774  1177  1177 W PartnerConfigHelper: Method isSuwUseModalDialogEnabled is unknown
+12-15 16:50:33.783 10064 10069 I .byezapret.test: Compiler allocated 5239KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-15 16:50:33.790  1177  1177 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+12-15 16:50:33.796   682   853 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 1]
+12-15 16:50:33.796  1177  9791 D SettingsActivity: No enabled state changed, skipping updateCategory call
+12-15 16:50:33.801  1177  1177 I Surface : Creating surface for consumer unnamed-1177-54 with slotExpansion=1 for 64 slots
+12-15 16:50:33.802  1177  1177 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#54(BLAST Consumer)54 with slotExpansion=1 for 64 slots
+12-15 16:50:33.833   682  3783 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+12-15 16:50:33.833   682  3783 W ParceledListSlice: Element #40 is 18408 bytes.
+12-15 16:50:33.833   682  3783 W ParceledListSlice: Overly large reply size: 82680
+12-15 16:50:33.836  1177  9791 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-15 16:50:33.837  1177  9791 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-15 16:50:33.841   539   587 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 16:50:33.865   539   587 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 16:50:33.872 10064 10064 D VRI[VpnTrafficProbeActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-15 16:50:33.886   682   927 I Surface : Creating surface for consumer unnamed-682-155 with slotExpansion=1 for 64 slots
+12-15 16:50:33.886  1112  1112 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 16:50:33.886   682   927 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-682-155 with slotExpansion=1 for 64 slots
+12-15 16:50:33.887   682   927 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-15 16:50:33.901  1394  1394 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-15 16:50:33.902   682   808 W InputChannel-JNI: Channel already disposed.
+12-15 16:50:33.909  1394  1394 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-15 16:50:33.910  1394  1394 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-15 16:50:33.910  1394  1394 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-15 16:50:33.913  1394  1394 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-15 16:50:33.915   682   927 E ConsumerBase: [ImageReader-864x1536f1m1-682-155] abandonLocked: ConsumerBase is abandoned!
+12-15 16:50:33.916 10064 10064 I VpnTrafficProbe: onDestroy requestId=8c8b856b-2d4c-4f49-9f17-fc02a979d67a path=/vpn-check probeStarted=true
+12-15 16:50:33.917 10064 10064 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-15 16:50:33.918  1112  1172 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=189 windowingMode=1 user=0 lastActiveTime=7083537] null, [id=192 windowingMode=1 user=0 lastActiveTime=7091151] null, [id=101 windowingMode=1 user=0 lastActiveTime=7091170] null]
+12-15 16:50:33.921 10064 10064 D ViewRootImpl: Skipping stats log for color mode
+12-15 16:50:33.959  1112  1112 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-15 16:50:33.959  1112  1112 D RecentsView: onTaskRemoved: 192, not handling task stack changes
+12-15 16:50:33.959  1112  1112 D RecentsView: onTaskRemoved: 192, not handling task stack changes
+12-15 16:50:33.968   539   587 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 16:50:34.070   539   587 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-15 16:50:34.307  9501  9517 I TestRunner: finished: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
