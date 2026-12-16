@@ -51,10 +51,11 @@ internal class RunJournal(
         profileKey: PoolProfileKey,
         startedAt: Long,
         result: RunResult,
+        strategyId: String? = null,
     ): Boolean {
         val entry = RunJournalEntry(
             runId = runId,
-            strategyId = strategyIdOf(line),
+            strategyId = strategyId ?: strategyIdOf(line),
             strategyHash = strategyHashOf(line),
             line = line,
             profileKey = profileKey,

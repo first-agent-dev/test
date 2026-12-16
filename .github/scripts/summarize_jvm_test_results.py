@@ -149,6 +149,16 @@ EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.RunJournalTest", "identityResolvedFromCatalogAtWriteWithCustomFallback"),
     ("dev.firstagent.androidbypass.acceptance.RunJournalTest", "writeFailureReturnsFalseAndKeepsEntries"),
     ("dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest", "statusObservationDoesNotAppendJournalEntry"),
+    ("dev.firstagent.androidbypass.acceptance.NetworkSessionTrackerTest", "publishesCallbackOrderedBasicEpochAndClosesSegmentsOnNetworkChange"),
+    ("dev.firstagent.androidbypass.acceptance.HevTunnelAttributionTest", "rejectsStaleGapCallbacksAcrossTunnelAndProcessGenerations"),
+    ("dev.firstagent.androidbypass.acceptance.HevTelemetryDeltaTest", "rebasesEachAtomicCounterAcrossFiniResetAndEngineOnlySwitch"),
+    ("dev.firstagent.androidbypass.acceptance.EngineRunContextTest", "preservesImmutableAttributionAcrossSessionAndHostlistTransitions"),
+    ("dev.firstagent.androidbypass.acceptance.TelemetryAttributionCoordinatorTest", "neverMixesStartingRunOldLineOrSwitchGapVotes"),
+    ("dev.firstagent.androidbypass.acceptance.RxZeroWindowDetectorTest", "requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx"),
+    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest", "enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites"),
+    ("dev.firstagent.androidbypass.acceptance.DiagnosticReportExporterTest", "projectsOnlyAllowlistedAliasesWithinClipboardAndFileBudgets"),
+    ("dev.firstagent.androidbypass.acceptance.DiagnosticsUiReducerTest", "rendersFreshStaleIncompleteMemoryOnlyAndEngineLayerEvidenceHonestly"),
+    ("dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest", "correlatesTypedAttemptsWithoutFeedbackOrRuntimeControl"),
 }
 
 

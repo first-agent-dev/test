@@ -625,6 +625,72 @@ class TgAttemptTelemetryTest {
         }
     }
 
+    /**
+     * CT-I06-1.10 / TEST-I06-1.10: the real TG producer is the terminal-summary owner hop.
+     * Only allowlisted typed attempt/outcome fields reach the diagnostic sink; a stale
+     * relay generation is rejected; no raw host/exception escapes and no feedback or
+     * runtime-control path is touched.
+     */
+    @Test
+    fun correlatesTypedAttemptsWithoutFeedbackOrRuntimeControl() {
+        val summary = TgSessionSummary(
+            dcIdx = 2,
+            transportKind = TgTransportKind.DIRECT_WS,
+            bytesClientToUpstream = 1_024L,
+            bytesUpstreamToClient = 2_048L,
+            error = "CANARY-SECRET-EXCEPTION",
+            closedBy = TgSessionCloseCause.UPSTREAM_ERROR,
+            setupMs = 250L,
+            attempts = listOf(
+                TgTransportAttempt(
+                    kind = TgTransportKind.DIRECT_WS,
+                    succeeded = false,
+                    error = "CANARY-SECRET-EXCEPTION",
+                    elapsedMs = 2_501L,
+                    stage = TgAttemptStage.UNKNOWN,
+                    route = TgRouteClass.KWS_MEDIA_1,
+                ),
+                TgTransportAttempt(
+                    kind = TgTransportKind.CF_WS,
+                    succeeded = true,
+                    elapsedMs = 120L,
+                    stage = TgAttemptStage.READY,
+                    route = TgRouteClass.CF_TLS,
+                ),
+            ),
+        )
+        val event = io.github.firstagentdev.byezapret.tgAttemptOutcomeEvent(
+            summary = summary,
+            relayGeneration = 9,
+            expectedGeneration = 9,
+            timestampMs = 1_000L,
+        )
+        assertTrue(event != null)
+        assertEquals(io.github.firstagentdev.byezapret.TelemetryEventType.TG_ATTEMPT_OUTCOME, event!!.type)
+        assertEquals("2", event.payload["dcIdx"])
+        assertEquals("DIRECT_WS", event.payload["transportKind"])
+        assertEquals("UPSTREAM_ERROR", event.payload["closedBy"])
+        assertEquals("1024", event.payload["bytesUp"])
+        assertEquals("2048", event.payload["bytesDown"])
+        assertEquals("2", event.payload["attemptsCount"])
+        assertEquals("1", event.payload["succeededCount"])
+        assertEquals("UNKNOWN", event.payload["firstStage"])
+        assertEquals("KWS_MEDIA_1", event.payload["firstRoute"])
+        // No raw exception text, no host, no secret ever reaches the sink.
+        assertFalse(event.payload.values.any { it.contains("CANARY-SECRET") })
+        assertFalse(event.payload.values.any { it.contains("web.telegram.org") })
+
+        // Stale relay generation is rejected at the owner hop.
+        assertNull(
+            io.github.firstagentdev.byezapret.tgAttemptOutcomeEvent(
+                summary = summary,
+                relayGeneration = 8,
+                expectedGeneration = 9,
+                timestampMs = 1_000L,
+            ),
+        )
+    }
+
     // ---------------------------------------------------------------- loopback helpers
 
     /** Accepts loopback connections and hands each one to [onConnection] on a daemon thread. */

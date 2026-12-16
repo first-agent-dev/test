@@ -280,6 +280,16 @@ jobs:
           --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.identityResolvedFromCatalogAtWriteWithCustomFallback'
           --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.writeFailureReturnsFalseAndKeepsEntries'
           --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.statusObservationDoesNotAppendJournalEntry'
+          --tests 'dev.firstagent.androidbypass.acceptance.NetworkSessionTrackerTest.publishesCallbackOrderedBasicEpochAndClosesSegmentsOnNetworkChange'
+          --tests 'dev.firstagent.androidbypass.acceptance.HevTunnelAttributionTest.rejectsStaleGapCallbacksAcrossTunnelAndProcessGenerations'
+          --tests 'dev.firstagent.androidbypass.acceptance.HevTelemetryDeltaTest.rebasesEachAtomicCounterAcrossFiniResetAndEngineOnlySwitch'
+          --tests 'dev.firstagent.androidbypass.acceptance.EngineRunContextTest.preservesImmutableAttributionAcrossSessionAndHostlistTransitions'
+          --tests 'dev.firstagent.androidbypass.acceptance.TelemetryAttributionCoordinatorTest.neverMixesStartingRunOldLineOrSwitchGapVotes'
+          --tests 'dev.firstagent.androidbypass.acceptance.RxZeroWindowDetectorTest.requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx'
+          --tests 'dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest.enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites'
+          --tests 'dev.firstagent.androidbypass.acceptance.DiagnosticReportExporterTest.projectsOnlyAllowlistedAliasesWithinClipboardAndFileBudgets'
+          --tests 'dev.firstagent.androidbypass.acceptance.DiagnosticsUiReducerTest.rendersFreshStaleIncompleteMemoryOnlyAndEngineLayerEvidenceHonestly'
+          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.correlatesTypedAttemptsWithoutFeedbackOrRuntimeControl'
 
       - name: Compile instrumentation APKs
         env:

@@ -75,6 +75,142 @@ class PlanConsistency(unittest.TestCase):
             self.assertIn("Plan-Format: AI-NATIVE-PLAN-V2", text, path.name)
             self.assertIn("Roadmap-ID: RM-android-bypass", text, path.name)
 
+    def test_i06_active_roadmap_adr_and_mechanical_i07_outline_are_aligned(self):
+        roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
+        plan_path = PROJECT / "increments" / "increment-06-telemetry-lab-and-staged-apply.md"
+        former_path = PROJECT / "increments" / "increment-07-ux-automation-and-release.md"
+        adr_path = PROJECT / "notes" / "adr-0001-lab-strategy-search-and-telemetry.md"
+        self.assertTrue(plan_path.is_file())
+        self.assertTrue(former_path.is_file())
+        self.assertFalse((PROJECT / "increments" / "increment-06-ux-automation-and-release.md").exists())
+        plan = plan_path.read_text(encoding="utf-8")
+        former = former_path.read_text(encoding="utf-8")
+        adr = adr_path.read_text(encoding="utf-8")
+        self.assertIn("active-increment: RM-android-bypass-I06", roadmap)
+        self.assertIn("## Active increment: I06", roadmap)
+        self.assertNotIn("## Active increment: I05", roadmap)
+        self.assertIn("status: ACTIVE", plan.split("---", 2)[1])
+        self.assertIn("Increment-ID: RM-android-bypass-I07", former.split("---", 2)[1])
+        self.assertIn("status: OUTLINED", former.split("---", 2)[1])
+        self.assertIn("RM-android-bypass-I06", former.split("---", 2)[1])
+        self.assertIn("Mechanical rename notice", former)
+        for prefix in ("CT-I06-", "TEST-I06-", "STEP-I06-", "SLICE-I06-"):
+            self.assertNotIn(prefix, former, f"former outline retained active-I06 identifier {prefix}")
+        self.assertIn("**Версия ADR:** 1.2", adr)
+        self.assertIn("2026-12-16 (repository-effective date)", adr)
+        self.assertIn("increment-06-telemetry-lab-and-staged-apply.md", adr)
+        self.assertIn("increment-07-ux-automation-and-release.md", adr)
+        self.assertNotIn("increment-06-ux-automation-and-release.md", adr)
+        self.assertIn("canonical-adr: ../notes/adr-0001-lab-strategy-search-and-telemetry.md", plan)
+        root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("**Active increment I06:**", root_readme)
+        self.assertNotIn("**Active increment I02:**", root_readme)
+        questions = (PROJECT / "notes" / "open-questions.md").read_text(encoding="utf-8")
+        self.assertNotIn("I06 per-app routing CTs", questions)
+        self.assertIn("DEFERRED TO I07", questions)
+
+    def test_i06_contract_traceability_exact_selectors_and_mutations_are_complete(self):
+        plan = (PROJECT / "increments" / "increment-06-telemetry-lab-and-staged-apply.md").read_text(encoding="utf-8")
+        contracts = re.findall(
+            r"^- (CT-I06-([\d.]+)) \[(FUNCTIONAL|CONSTRAINT|PRESERVATION)\] INV: (INV\d) — .+$",
+            plan,
+            re.MULTILINE,
+        )
+        self.assertTrue(contracts, "no parseable I06 contracts")
+        primary_inv = {ct: inv for ct, _, _, inv in contracts}
+        self.assertEqual(len(primary_inv), len(contracts), "duplicate I06 CT definition")
+        self.assertEqual({number.split(".")[0] for _, number, _, _ in contracts}, {"1", "2", "3", "4"})
+
+        rows = re.findall(
+            r"^\| (CT-I06-[\d.]+) \| (INV\d) \| (TEST-I06-[^ |]+(?: / [^|]+)?) \| ([^|]+?) \| (.+) \|$",
+            plan,
+            re.MULTILINE,
+        )
+        self.assertTrue(rows, "no parseable I06 traceability rows")
+        test_ids = [test_cell.strip() for _, _, test_cell, _, _ in rows]
+        self.assertEqual(len(test_ids), len(set(test_ids)), "duplicate I06 TEST-ID")
+        primary_jvm = {}
+        for ct, inv, test_cell, layer, evidence in rows:
+            test_id = test_cell.strip()
+            self.assertIn(ct, primary_inv, f"{test_id} maps to unknown {ct}")
+            self.assertEqual(inv, primary_inv[ct], f"{ct} changed its primary INV across layers")
+            number = ct.removeprefix("CT-I06-")
+            base_id = test_id.split(" / ", 1)[0]
+            self.assertRegex(base_id, rf"^TEST-I06-{re.escape(number)}(?:-[AD])?$")
+            if layer.strip() == "JVM TDD":
+                self.assertEqual(base_id, f"TEST-I06-{number}")
+                self.assertNotIn(number, primary_jvm, f"multiple primary JVM tests for {ct}")
+                match = re.fullmatch(r"`([A-Za-z][A-Za-z0-9]*)#([A-Za-z][A-Za-z0-9_]*)`", evidence.strip())
+                self.assertIsNotNone(match, f"{test_id} must declare one exact Class#method selector")
+                primary_jvm[number] = match.groups()
+            elif base_id.endswith("-A"):
+                match = re.search(r"`([A-Za-z][A-Za-z0-9]*)#([A-Za-z][A-Za-z0-9_]*)`", evidence)
+                self.assertIsNotNone(match, f"{test_id} lacks exact Android Class#method selector")
+        self.assertEqual(set(primary_jvm), {number for _, number, _, _ in contracts}, "every I06 CT needs one primary JVM selector")
+        for slice_number in ("1", "2", "3", "4"):
+            self.assertIn(f"### SLICE-I06-{slice_number}", plan)
+            self.assertIn(f"**ALLOWED FILES (Slice {slice_number}", plan)
+        for token in (":app:testDebugUnitTest --tests", "summarize_jvm_test_results.py", "FULL_TEST_SELECTORS", "summarize_android_test_results.py"):
+            self.assertIn(token, plan)
+
+        mutations = re.findall(r"^- (CT-I06-[\d.]+) \| (TEST-I06-[^|]+) \| SITE: (.+) \| KILL: (.+)$", plan, re.MULTILINE)
+        mutation_cts = [row[0] for row in mutations]
+        self.assertEqual(len(mutation_cts), len(set(mutation_cts)), "duplicate I06 mutation row")
+        self.assertEqual(set(mutation_cts), set(primary_inv), "every I06 CT needs producer + caller/EDGE mutation target")
+
+    def test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers(self):
+        """CT-I06-1.3/1.5/1.7: protect the production caller edges behind pure owner tests."""
+        vpn = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt").read_text(encoding="utf-8")
+        telemetry = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/DpiTelemetry.kt").read_text(encoding="utf-8")
+        coordinator = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TelemetrySegmentCoordinator.kt").read_text(encoding="utf-8")
+        orchestrator = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt").read_text(encoding="utf-8")
+        # Guard the real caller edges in addition to the pure sampler/aggregator tests:
+        # accepted owner-stamped HEV deltas must survive tuple construction and close rows.
+        self.assertTrue("val telemetryDelta = telemetryDeltaAndEdge?.first" in vpn, "HEV sample delta is retained")
+        self.assertTrue("DpiTelemetry.recordHevDelta(telemetryDelta, telemetrySegmentAtProbeStart!!)" in vpn, "HEV delta is recorded with its source segment")
+        self.assertTrue("telemetrySegmentAtProbeStart == DpiTelemetry.currentSegmentId()" in vpn, "late segment callbacks are discarded")
+        for key in ("txPackets", "txBytes", "rxPackets", "rxBytes", "sampleCount"):
+            self.assertTrue(f'"{key}" to totals.' in telemetry, f"segment close carries {key}")
+        self.assertTrue("closedTotals[closed.segmentId] = currentTotals" in coordinator, "segment close seals accumulated totals")
+        # The journal event must be built from the accepted toggle result, not requested vote.
+        vote_caller = telemetry.split("fun recordAcceptedVote(", 1)[1].split("\n    }", 1)[0]
+        self.assertTrue("acceptedUserVoteEvent(" in vote_caller, "persisted vote result reaches telemetry builder")
+        self.assertTrue("if (!outcome.persisted) return" in vote_caller, "failed persistence emits no vote event")
+        self.assertTrue('"mutation" to outcome.kind.name' in telemetry, "vote mutation outcome is recorded")
+        self.assertTrue('if (outcome.kind == FeedbackToggleKind.CLEARED) "CLEARED" else vote.name' in telemetry, "clear is exported as CLEARED")
+        for filename in ("MainActivity.kt", "VpnModeService.kt"):
+            caller = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret" / filename).read_text(encoding="utf-8")
+            self.assertTrue("record.strategyHash.take(12)" in caller, f"{filename} forwards vote config alias")
+        # Switch lifecycle terminal events have one transaction identity and typed outcomes.
+        self.assertTrue('type = TelemetryEventType.SWITCH_TRANSITION' in orchestrator, "switch transitions enter the typed journal")
+        for phase in ("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED", "ROLLBACK_STARTED", "ROLLED_BACK"):
+            self.assertRegex(orchestrator, rf'recordSwitchTransition\(\s*"{phase}"', msg=f"missing switch phase {phase}")
+
+    def test_i05_is_frozen_and_transferred_telemetry_is_not_backmarked_pass(self):
+        i05_path = PROJECT / "increments" / "increment-05-auto-pick-and-autoswitch.md"
+        i05 = i05_path.read_text(encoding="utf-8")
+        # Product-owner freeze at I06 activation; change only after an explicit decision reversing that freeze.
+        self.assertEqual(hashlib.sha256(i05_path.read_bytes()).hexdigest(), "2200b6cc291554cb98feafc74391ee20240412629aead7111d79928a701dff03")
+        self.assertIn("- [ ] **STEP-I05-4.2:**", i05)
+        self.assertIn("- [ ] **STEP-I05-4.3:**", i05)
+        plan = (PROJECT / "increments" / "increment-06-telemetry-lab-and-staged-apply.md").read_text(encoding="utf-8")
+        adr = (PROJECT / "notes" / "adr-0001-lab-strategy-search-and-telemetry.md").read_text(encoding="utf-8")
+        for text in (plan, adr):
+            self.assertIn("TRANSFERRED / NOT RUN", text)
+            self.assertIn("CT-I05-4.1", text)
+            self.assertIn("STEP-I05-4.2", text)
+            self.assertIn("STEP-I05-4.3", text)
+        for finding in ("F1", "F2", "F3", "F4", "F5"):
+            self.assertRegex(adr, rf"\| \*\*{finding}\b")
+        self.assertIn("data class TunnelEpoch(", adr)
+        self.assertIn("sealed interface GroupActionRef", adr)
+        self.assertIn("REJECTED AS ADR DEFECT / VERDICT UPHELD", adr)
+        self.assertIn("не подменяются молчаливым решением архитектора", adr)
+        research = (PROJECT / "notes" / "research-nonroot-android-vpn-telemetry.md").read_text(encoding="utf-8")
+        self.assertNotIn("zeroed in `hev_socks5_tunnel_init`", research)
+        self.assertNotIn("Counters zero at `hev_socks5_tunnel_init`", research)
+        self.assertIn("hev_socks5_tunnel_fini()", research)
+
     def test_i02_ct_and_test_traceability_is_one_to_one(self):
         text = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
         ct_rows = re.findall(
@@ -746,6 +882,12 @@ class PlanConsistency(unittest.TestCase):
             "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
             "DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
             "DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
+            "DpiTelemetryAcceptanceTest#ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive",
+            "DpiTelemetryAcceptanceTest#hevCallbacksRejectStaleTunnelAndGapEpoch",
+            "DpiTelemetryAcceptanceTest#hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch",
+            "DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
+            "DpiTelemetryAcceptanceTest#boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully",
+            "DpiDiagnosticsAcceptanceTest#telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics",
         )
         full_selector_block = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
         actual_methods = re.findall(
@@ -754,7 +896,7 @@ class PlanConsistency(unittest.TestCase):
             re.MULTILINE,
         )
         self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 20)
+        self.assertEqual(len(actual_methods), 26)
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)
@@ -950,7 +1092,7 @@ class PlanConsistency(unittest.TestCase):
     def test_i02_rc_release_requires_same_mutation_and_strict_android_gates(self):
         release = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
         increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
-        later_increment = (PROJECT / "increments" / "increment-06-ux-automation-and-release.md").read_text(encoding="utf-8")
+        later_increment = (PROJECT / "increments" / "increment-07-ux-automation-and-release.md").read_text(encoding="utf-8")
         roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
         self.assertIn("script: bash .github/scripts/run_i02_hev_acceptance.sh", release)
         self.assertIn("summarize_android_test_results.py", release)

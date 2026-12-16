@@ -18,11 +18,22 @@ object ByedpiEngineClient {
         "--port", DEFAULT_LISTENER_PORT.toString(),
     )
 
-    fun start(context: Context, arguments: List<String>, callback: ResultReceiver) {
+    fun start(context: Context, arguments: List<String>, callback: ResultReceiver, dispatchTicketJson: String? = null) {
+        val ticket = dispatchTicketJson?.let(::decodeDispatchTicket)
+        if (dispatchTicketJson != null && ticket == null) {
+            throw IllegalArgumentException("Invalid pre-dispatch ticket")
+        }
+        if (ticket != null && !FileDispatchTicketStore(context.noBackupFilesDir).write(ticket)) {
+            throw IllegalStateException("Could not commit engine dispatch ticket")
+        }
         val intent = Intent(context, ByedpiEngineService::class.java)
             .setAction(ByedpiEngineService.ACTION_START)
             .putExtra(ByedpiEngineService.EXTRA_ARGUMENTS, arguments.toTypedArray())
             .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback)
+        if (ticket != null) {
+            intent.putExtra(ByedpiEngineService.EXTRA_DISPATCH_ID, ticket.dispatchId)
+            intent.putExtra(ByedpiEngineService.EXTRA_ARGS_DIGEST, ticket.argsDigest)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.startForegroundService(intent)
         } else {

@@ -81,4 +81,6 @@
     <string name="strategy_editor_reset">Сбросить до стандартных</string>
     <string name="domain_editor_title">Редактор доменов</string>
     <string name="strategy_pool_next">Следующая стратегия</string>
+    <string name="diagnostics_open">Диагностика</string>
+    <string name="diagnostics_clear_failed">Не удалось надёжно очистить сохранённую историю диагностики</string>
 </resources>

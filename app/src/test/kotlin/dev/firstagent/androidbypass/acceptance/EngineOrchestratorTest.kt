@@ -23,6 +23,12 @@ import io.github.firstagentdev.byezapret.ValidationPort
 import io.github.firstagentdev.byezapret.VpnCascadePort
 import io.github.firstagentdev.byezapret.VpnModeService
 import io.github.firstagentdev.byezapret.VpnUiPhase
+import io.github.firstagentdev.byezapret.decodeDispatchTicket
+import io.github.firstagentdev.byezapret.AttributionStatus
+import io.github.firstagentdev.byezapret.TelemetryEvent
+import io.github.firstagentdev.byezapret.TelemetryEventType
+import io.github.firstagentdev.byezapret.TelemetryOfferResult
+import io.github.firstagentdev.byezapret.TelemetrySink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,8 +47,13 @@ class EngineOrchestratorTest {
         val calls = mutableListOf<String>()
         var lastArgs: List<String> = emptyList()
         var lastQueryId: Long = -1L
+        var lastDispatchTicketJson: String? = null
         override fun start(arguments: List<String>) {
             calls += "start"; order += "start"; lastArgs = arguments
+        }
+        override fun start(arguments: List<String>, dispatchTicketJson: String?) {
+            start(arguments)
+            lastDispatchTicketJson = dispatchTicketJson
         }
         override fun stop() { calls += "stop"; order += "stop" }
         override fun queryStatus(queryId: Long) {
@@ -175,6 +186,13 @@ class EngineOrchestratorTest {
         val sessionFake = sessionState
         val journalPersistence = FakeJournalPersistence()
         val journal = RunJournal(journalPersistence)
+        val telemetryEvents = mutableListOf<TelemetryEvent>()
+        private val telemetrySink = object : TelemetrySink {
+            override fun offer(event: TelemetryEvent): TelemetryOfferResult {
+                telemetryEvents += event
+                return TelemetryOfferResult.ACCEPTED
+            }
+        }
         var validationFake: FakeValidation? = null
         val orchestrator: EngineOrchestrator
 
@@ -200,14 +218,29 @@ class EngineOrchestratorTest {
                 ladder = ladder,
                 sessionState = sessionState,
                 runJournal = journal,
+                telemetrySink = telemetrySink,
                 profileKeyProvider = { PoolProfileKey(NetworkType.WIFI, "scope-hash", "rev-test") },
             )
         }
 
         /** Drives the fixture to READY via the pre-validated start path. */
+        fun ready(runId: Long, queryId: Long? = null): Boolean = result(ByedpiEngineService.RESULT_READY, runId, queryId = queryId)
+
+        fun result(resultCode: Int, runId: Long, error: String? = null, queryId: Long? = null): Boolean {
+            val ticket = decodeDispatchTicket(engine.lastDispatchTicketJson)
+            return orchestrator.onEngineResult(
+                resultCode,
+                runId = runId,
+                error = error,
+                queryId = queryId,
+                dispatchId = ticket?.dispatchId,
+                argsDigest = ticket?.argsDigest,
+            )
+        }
+
         fun reachReady(runId: Long = 1L, arguments: List<String> = listOf("--port", "1080")) {
             require(orchestrator.requestStart(arguments, preValidated = true))
-            orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, runId)
+            ready(runId)
             check(orchestrator.opState == EngineOpState.READY) { "fixture not READY: ${orchestrator.opState}" }
         }
     }
@@ -222,6 +255,19 @@ class EngineOrchestratorTest {
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertEquals(ProxyUiPhase.STARTING, f.orchestrator.uiState.proxyPhase)
         assertEquals(listOf("--port", "1080"), f.engine.lastArgs)
+        assertEquals(AttributionStatus.PENDING, f.orchestrator.uiState.attributionStatus)
+        assertTrue(f.orchestrator.uiState.pendingTransition)
+        val ticket = decodeDispatchTicket(f.engine.lastDispatchTicketJson)
+        assertTrue("Each dispatched run must carry its frozen ticket", ticket != null)
+        assertTrue(f.orchestrator.onEngineResult(
+            ByedpiEngineService.RESULT_READY,
+            runId = 1L,
+            dispatchId = ticket!!.dispatchId,
+            argsDigest = ticket.argsDigest,
+        ))
+        assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertEquals(1L, f.orchestrator.uiState.stableRunId)
+        assertFalse(f.orchestrator.uiState.pendingTransition)
     }
 
     @Test
@@ -512,7 +558,7 @@ class EngineOrchestratorTest {
         assertEquals(0L, f.orchestrator.uiState.activeRunId)
         f.reachReady()
         assertEquals(1L, f.orchestrator.uiState.activeRunId)
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.ready(2L))
         assertEquals(2L, f.orchestrator.uiState.activeRunId)
     }
 
@@ -533,14 +579,14 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         // Promote made the target live — the UI shows it right now.
         assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategy.label)
         assertEquals("new-line", f.orchestrator.uiState.activeStrategy.line)
         // FAILED after READY -> beginRollback: the previous triple must be visible at once.
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        assertTrue(f.result(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
         assertEquals("prev-label", f.orchestrator.uiState.activeStrategy.label)
         assertEquals("old-line", f.orchestrator.uiState.activeStrategy.line)
         assertEquals(previousArgs, f.orchestrator.uiState.activeStrategy.arguments)
@@ -553,6 +599,7 @@ class EngineOrchestratorTest {
         label: String = "Fake(-1)",
     ) = SwitchTarget(arguments, label, SessionState(line, listOf("new.com")))
 
+    /** CT-I06-1.5 / TEST-I06-1.5: switch edges have typed tx outcomes and honest gap consistency. */
     @Test
     fun switchRunsValidateStopExitPersistStartAndPromotesOnReady() {
         val f = Fixture()
@@ -567,10 +614,10 @@ class EngineOrchestratorTest {
         // Guard window opens before engine stop (state-derived, matrix precondition).
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
         assertEquals(target.arguments, f.engine.lastArgs)
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.ready(2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
         assertEquals(target.state, f.sessionFake.persisted.last())
@@ -578,6 +625,13 @@ class EngineOrchestratorTest {
         assertEquals(target.arguments, f.orchestrator.uiState.activeStrategy.arguments)
         assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
         assertEquals(target.arguments, f.validationFake!!.calls.last())
+        val transitions = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }
+        assertEquals(listOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED"), transitions.map { it.phase })
+        assertEquals(1, transitions.map { it.txId }.distinct().size)
+        assertEquals("false", transitions.last().payload["expectedGapOpen"])
+        assertEquals("COMMITTED", transitions.last().payload["outcome"])
+        assertTrue(transitions.last().payload["fromAlias"].orEmpty().matches(Regex("[0-9a-f]{12}")))
+        assertTrue(transitions.last().payload["toAlias"].orEmpty().matches(Regex("[0-9a-f]{12}")))
     }
 
     @Test
@@ -596,10 +650,10 @@ class EngineOrchestratorTest {
         )
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertEquals(second.arguments, f.engine.lastArgs)
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.ready(2L))
         assertEquals(second.state, f.sessionFake.persisted.last())
     }
 
@@ -631,20 +685,24 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
 
         // F-01 / matrix (6): FAILED after READY while the switch operation is ACTIVE.
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        assertTrue(f.result(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        assertTrue("rollback restart must remain inside the expected-gap guard", f.orchestrator.uiState.expectedGapOpen)
         // Rollback: previous SessionState restored and previous argv restarted (bounded once).
         assertEquals(previous, f.sessionFake.persisted.last())
         assertEquals(previousArgs, f.engine.lastArgs)
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 3L))
+        assertTrue(f.ready(3L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
         assertEquals(previousArgs, f.orchestrator.uiState.activeStrategy.arguments)
+        val rollbackPhases = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.phase }
+        assertTrue(rollbackPhases.contains("ROLLBACK_STARTED"))
+        assertTrue(rollbackPhases.contains("ROLLED_BACK"))
         // Switch state fully cleared: the gate admits the next step again.
         f.ladderFake.targets += switchTarget(line = "third-line")
         assertTrue(f.orchestrator.requestNext())
@@ -659,13 +717,13 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
         // F-01 covers both terminal codes.
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 2L))
         assertEquals(previousArgs, f.engine.lastArgs)
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 3L))
+        assertTrue(f.ready(3L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
     }
@@ -679,7 +737,7 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
         // Stop terminal clears the old runtime args, continues into exit-wait →
         // persist target → start (NOT the IDLE path).
         assertEquals(
@@ -689,7 +747,7 @@ class EngineOrchestratorTest {
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertEquals(target.arguments, f.engine.lastArgs)
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.ready(2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
     }
@@ -752,11 +810,11 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
         // The single bounded rollback restart also fails → engine down + visible error.
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 3L, "rollback failed"))
+        assertTrue(f.result(ByedpiEngineService.RESULT_FAILED, 3L, "rollback failed"))
         assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
         assertTrue(f.orchestrator.uiState.validationError.contains("rollback failed"))
@@ -775,8 +833,8 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
         val entry = f.journal.entries().last()
         assertEquals(RunResult.READY, entry.result)
         assertEquals("new-line", entry.line)
@@ -794,9 +852,9 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_FAILED, 2L, "boom"))
         val entry = f.journal.entries().last()
         assertEquals(RunResult.FAILED, entry.result)
         assertEquals("new-line", entry.line)
@@ -815,8 +873,8 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, 1L))
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, 2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
         assertEquals(
             "Стратегия запущена, но журнал запуска не удалось сохранить",
             f.orchestrator.uiState.validationError,
@@ -831,15 +889,17 @@ class EngineOrchestratorTest {
         val f = Fixture()
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady()
+        val journalCountBeforeObservation = f.journal.entries().size
         f.orchestrator.setPreset(
             ActiveStrategy(line = "new-line", label = "L", arguments = emptyList()),
             validated = true,
         )
         val id = f.orchestrator.requestStatusQuery()
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, runId = 1L, queryId = id))
-        assertTrue(
+        assertEquals(
             "status-query observations must not append journal entries",
-            f.journal.entries().isEmpty(),
+            journalCountBeforeObservation,
+            f.journal.entries().size,
         )
     }
 }

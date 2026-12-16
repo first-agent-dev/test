@@ -7,6 +7,14 @@ import org.json.JSONObject
 /** CT-I05-3.3 vote kinds: 👍 = confirmed, 👍 = rejected; absence = UNTESTED. */
 internal enum class FeedbackVote { CONFIRMED, REJECTED }
 
+/** CT-I06-1.5: typed accepted-mutation result of one toggle. */
+internal enum class FeedbackToggleKind { SET, REPLACED, CLEARED }
+
+internal data class FeedbackToggleOutcome(
+    val kind: FeedbackToggleKind,
+    val persisted: Boolean,
+)
+
 /**
  * One 👍/👎 binding. Display/toggle key = `(strategyHash, group)`
  * (CT-I05-3.3 amendment 2026-12-13, BUG-F1); `sessionRunId` := the engine
@@ -45,17 +53,32 @@ internal class DpiFeedbackStore(
     private val persistence: FeedbackPersistence,
 ) {
     /** Toggle semantics: same vote again clears; a different vote replaces. Returns persistence success. */
-    fun toggle(record: FeedbackRecord): Boolean {
+    fun toggle(record: FeedbackRecord): Boolean = toggleTyped(record).persisted
+
+    /**
+     * CT-I06-1.5: typed accepted-mutation result. Telemetry records only an accepted
+     * mutation; persistence failure is reported truthfully via [FeedbackToggleOutcome.persisted].
+     */
+    fun toggleTyped(record: FeedbackRecord): FeedbackToggleOutcome {
         val records = load()
         val index = records.indexOfFirst { existing ->
             existing.strategyHash == record.strategyHash && existing.group == record.group
         }
-        when {
-            index < 0 -> records.add(record)
-            records[index].vote == record.vote -> records.removeAt(index)
-            else -> records[index] = record
+        val kind = when {
+            index < 0 -> {
+                records.add(record)
+                FeedbackToggleKind.SET
+            }
+            records[index].vote == record.vote -> {
+                records.removeAt(index)
+                FeedbackToggleKind.CLEARED
+            }
+            else -> {
+                records[index] = record
+                FeedbackToggleKind.REPLACED
+            }
         }
-        return persistence.write(encode(records))
+        return FeedbackToggleOutcome(kind = kind, persisted = persistence.write(encode(records)))
     }
 
     fun votesForStrategy(strategyHash: String): Map<String, FeedbackVote> =

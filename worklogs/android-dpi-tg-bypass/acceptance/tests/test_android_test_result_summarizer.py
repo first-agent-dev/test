@@ -99,8 +99,8 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
-            self.assertIn("Collected 20 tests: 18 passed, 1 failed, 1 errors", completed.stdout)
-            self.assertIn("::error title=Android instrumentation summary::collected=20 pass=18 fail=1 error=1", completed.stdout)
+            self.assertIn("Collected 26 tests: 24 passed, 1 failed, 1 errors", completed.stdout)
+            self.assertIn("::error title=Android instrumentation summary::collected=26 pass=24 fail=1 error=1", completed.stdout)
             self.assertIn("DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL", completed.stdout)
             self.assertIn("Reported instrumentation test time: 1.2s total", completed.stdout)
             self.assertIn("startProxyAndCompleteRealSocksRequest` (1.25s)", completed.stdout)
@@ -144,7 +144,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
-            self.assertIn("Collected 20 tests: 20 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
+            self.assertIn("Collected 26 tests: 26 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
             self.assertNotIn("Android failure diagnostics", completed.stdout)
 
     def test_product_failure_also_publishes_logs_without_reclassifying_or_weakening_gate(self):
@@ -182,7 +182,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(completed.returncode, 1)
-            self.assertIn("collected=20 pass=19 fail=1 error=0", completed.stdout)
+            self.assertIn("collected=26 pass=25 fail=1 error=0", completed.stdout)
             self.assertIn("Non-PASS selectors:", completed.stdout)
             self.assertIn("startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke=FAIL", completed.stdout)
             self.assertIn("Process io.github.firstagentdev.byezapret:engine has died", completed.stdout)

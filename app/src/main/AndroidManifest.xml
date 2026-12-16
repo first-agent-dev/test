@@ -27,6 +27,14 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
         <activity
+            android:name=".DiagnosticsActivity"
+            android:exported="false" />
+        <provider
+            android:name=".DiagnosticsShareProvider"
+            android:authorities="${applicationId}.diagnostics.provider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>

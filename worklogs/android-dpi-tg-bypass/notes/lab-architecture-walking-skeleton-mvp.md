@@ -1,10 +1,10 @@
 # ByeZapret Lab: архитектура от walking skeleton к MVP
 
-**Дата:** 2026-12-14 (v1.1); **v1.2 — 2026-12-15**  
-**Статус:** design proposal **v1.2** для детализации I06; **не авторизация production-кода**. Синхронизировано с `lab-architecture-adversarial-review.md` (AR-01…AR-20); V-01…V-09 — самопроверка вердикта, disposition в §18.  
-**Baseline:** `first-agent-dev/test @ b2d7b5445d67c469d0a6d1b1ee14c1fe0e77913a`.  
+**Дата:** 2026-12-14 (v1.1); **v1.2 — 2026-12-15**; **v1.3 — 2026-12-16 (repository-effective, pass #3 amendments)**<br>
+**Статус:** **DESIGN APPENDIX v1.3** к каноническому [ADR-0001](adr-0001-lab-strategy-search-and-telemetry.md) v1.2; при расхождении приоритет имеет ADR. Документ сохраняет подробные расчёты/примеры для детализации I06 и **не является авторизацией production-кода**. Синхронизировано с `lab-architecture-adversarial-review.md` (AR-01…AR-20); V-01…V-09 — самопроверка вердикта, disposition в §18.<br>
+**Baseline:** `first-agent-dev/test @ b2d7b5445d67c469d0a6d1b1ee14c1fe0e77913a`; production tree повторно сверен без изменений с `5eae740f986f102c7a622b8d1561d7cfbc7236ec`.<br>
 **Pinned engine:** `hufrea/byedpi @ e2684772fbda45f2ff4fc220922a010370534216`, JNI shared library `libbyedpi.so`.  
-**Входные материалы:** `I05-slice4-android-telemetry-research.md`, `dpimech-autostrategy-code-review.md`, INV1–INV8, Q50–Q55, `increment-06-ux-automation-and-release.md`.
+**Входные материалы:** `I05-slice4-android-telemetry-research.md`, `dpimech-autostrategy-code-review.md`, INV1–INV8, Q50–Q55, `increment-07-ux-automation-and-release.md`.
 
 > **Целевая формулировка продукта для MVP**  
 > Пользователь выбирает **одну включённую Domain Group**, явно запускает ограниченную проверку на текущей сети и получает честный результат об **HTTPS-reachability конкретных catalog probes**. Production `1080` во время поиска не меняется. Если текущая стратегия не проходит, а кандидат воспроизводимо проходит paired trials и полную multi-group проверку, пользователь может явно нажать **Apply**. Только тогда выполняется отдельная транзакция `last-good → target canary → commit | rollback`.  
@@ -53,7 +53,7 @@
 - Фактические transport limits сегодня рассогласованы: `ByedpiConfiguration` допускает `320 / 24_576`, а validator/client/engine/JNI — `128 / 4096`. Единый runtime SSOT обязан использовать фактический fail-closed минимум **128 args / 4096 chars**.
 - Статический расчёт на текущем каталоге: даже 5 встроенных groups с 5 самыми тяжёлыми разными pool-пресетами занимают около **63 args / 2,4 тыс. chars**. Повышать JNI limit для MVP не требуется; JVM test обязан пересчитывать это из реального каталога.
 - [`EngineOrchestrator.requestNext()`](https://github.com/first-agent-dev/test/blob/b2d7b5445d67c469d0a6d1b1ee14c1fe0e77913a/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt#L668-L714) делает promote на `RESULT_READY`. Для Lab Apply этот путь нельзя переиспользовать без новой staged state machine.
-- `currentNetworkType()` перебирает non-VPN `allNetworks`; `TgNetworkGenerationTracker` имеет 1500 ms debounce и in-memory counter. Ни один из них напрямую не является Lab underlay proof.
+- `currentNetworkType()` перебирает non-VPN `allNetworks`; `TgNetworkGenerationTracker` имеет 1500 ms debounce и in-memory counter. Ни один из них напрямую не является Lab underlay proof. **v1.3:** по AOSP `android-15.0.0_r1` собственный UID, исключённый `addDisallowedApplication(packageName)`, не входит в VPN ranges (`Vpn.addUserToRanges` 1916–1930, `appliesToUid` 2272–2282), и `getDefaultNetworkForUid` (ConnectivityService 8762–8781) отдаёт физический default; javadoc `ConnectivityManager` 5009–5031 прямо допускает такой per-app default. Поэтому own-UID `registerDefaultNetworkCallback` корректен при активном собственном VPN, а telemetry BASIC_V1 остаётся telemetry-only (не production admission gate и не замена `PoolProfileKey`).
 
 ---
 
@@ -233,7 +233,7 @@ data class ProductionSnapshot(
 
 ### 6.2. Захват и наблюдение сети
 
-1. Main-process `NetworkSessionTracker` регистрирует `registerDefaultNetworkCallback(callback, mainHandler)` для собственного UID и живёт в `AppContainer`; main никогда не bind-ится к captured Network.
+1. Main-process `NetworkSessionTracker` регистрирует `registerDefaultNetworkCallback(callback, mainHandler)` для собственного UID и живёт в `AppContainer`; main никогда не bind-ится к captured Network. **v1.3:** в telemetry-режиме (`BASIC_V1`, SLICE-I06-1) отсутствие ordered initial callback не блокирует Start/Next: tracker честно публикует `PENDING/UNKNOWN` coverage, а не выдуманный epoch; admission-семантика этого §6.2 остаётся LAB_STRICT_V2 (SLICE-I06-2).
 2. При Start делается синхронный snapshot `activeNetwork + capabilities + linkProperties`, но admission завершается только после initial ordered `onCapabilitiesChanged + onLinkPropertiesChanged (+ onBlockedStatusChanged)` для того же handle (гарантировано на поддерживаемом API 29+). **Внутри callback sync getters не вызываются**: tracker хранит именно callback arguments и их sequence, чтобы не смешать stale/current snapshots; расхождение initial snapshot и callback инвалидирует/перезапускает admission до worker.
 3. Допуск PolicyV1: `INTERNET`, `VALIDATED`, нет `TRANSPORT_VPN`, нет `CAPTIVE_PORTAL`, `bindProcessToNetwork` поддерживается и возвращает `true`.
 4. `onLost(capturedHandle)`, потеря `INTERNET/VALIDATED`, появление VPN/captive, смена transport, `routeFingerprint`, metered status (`NETWORK_POLICY_CHANGED`) или blocked status **немедленно** увеличивают `epoch` и отменяют run. Signal/bandwidth-only jitter и безвлияющая на выбранный source ротация IPv6 privacy addresses не увеличивают epoch.
@@ -691,7 +691,7 @@ COMMITTED + optional manual official-app check / fingerprint-guarded Revert as n
   - storage по-прежнему degraded/unreadable → target останавливается, engine остаётся down в `STORAGE_DEGRADED/CONFIG_CORRUPT`, без ложного «восстановлено».
 - **Rollback-storage failure:** target всё равно останавливается, чтобы не осталась неучтённая активная конфигурация; restart без durable receipt не объявляется восстановлением. Сохранённый incumbent не перезаписывается; cold recovery повторяет scan, когда storage доступен.
 - **User Stop:** токен инвалидируется синхронно до любого I/O, поэтому поздний canary/commit callback уже не может победить. Durable `USER_STOP_REQUESTED` и cascade stop инициируются немедленно; storage failure не задерживает stop и никогда не вызывает restart. Pending очищается только после authoritative terminal + checked stopped envelope.
-- `expectedGapOpen=true` непрерывно удерживается от первого stop incumbent до `COMMIT`, `ROLLED_BACK(READY)` либо truthful terminal `ROLLBACK_FAILED/STOPPED`; `VpnModeService` не трактует canary/rollback restart как неожиданный outage. Смена VPN mode отменяет canary по generation; старый callback не закрывает новую transaction window. Обычный `requestNext()` и новый Lab заблокированы shared gate.
+- `expectedGapOpen=true` непрерывно удерживается от первого stop incumbent до `COMMIT`, `ROLLED_BACK(READY)` либо truthful terminal `ROLLBACK_FAILED/STOPPED`; `VpnModeService` не трактует canary/rollback restart как неожиданный outage. **v1.3 (F-01):** тот же gap owner обязан переоткрывать gap на post-READY rollback restart и в текущем обычном switch-пути: на HEAD `promoteSwitch` (`EngineOrchestrator.kt:693–714`) оставляет `switchActive=true` и снимает `expectedGapOpen`, а `beginRollback` (:748–785) gap не открывает, поэтому monitor может принять rollback restart за outage. SLICE-I06-1 вводит state-derived gap owner и явную rollback-arm semantics, не меняя закреплённое поведение `stoppedAfterReadyDuringActiveSwitchAlsoRollsBack`. `attemptedLine`/`journalTerminal` (:716–745) перестают читать `DpiUiState.activeStrategy` как атрибуцию run. Смена VPN mode отменяет canary по generation; старый callback не закрывает новую transaction window. Обычный `requestNext()` и новый Lab заблокированы shared gate.
 - Canary через `1080` доказывает **новый production process + exact argv + runtime target/control path**. При включённом VPN он не доказывает synthetic путь app→TUN→HEV, потому что собственный UID excluded; HEV config при этом не меняется. Official-app check остаётся отдельным.
 - Каждый decisive negative target в canary проверяется alternate post-control в пределах общих `≤6 attempts`; если fallback/post-control не помещается, canary завершается `ABORTED_INCONCLUSIVE`, не обвиняет стратегию и не коммитит target. Control/provider/network failure обрабатывается так же.
 - Если единственный bounded rollback сам падает, состояние `ROLLBACK_FAILED / engine down` показывается честно; бесконечный restart/neutral loop запрещён. После rollback на новой сети UI говорит «предыдущая конфигурация восстановлена; bypass на новой сети не подтверждён», а не «сеть здорова».
@@ -735,7 +735,7 @@ COMMITTED + optional manual official-app check / fingerprint-guarded Revert as n
 Запрещены: raw `strategyLine` и materialized `-H`, custom domains, unsalted hashes маленьких custom sets, full URLs/query strings, resolved/local/public IPs, DNS server IPs, SSID/BSSID/MCC/MNC/cell IDs, certificate details, payload, arbitrary exception/native log text, Android IDs.
 
 - Для custom base/export identity используется `CUSTOM` + keyed локальным random secret token либо случайный local config UUID; dictionary-guessable SHA256 custom scope не экспортируется.
-- Clipboard/export запускается только пользователем; на поддерживаемых API clip помечается sensitive.
+- Clipboard/export запускается только пользователем; на поддерживаемых API clip помечается sensitive. **v1.3:** полный JSON через Share идёт через `FileProvider` `content://` (pinned `androidx.core:core`, `res/xml/diagnostics_share_paths.xml`, cache-only файл, transient read grant, очистка на Clear/next export); при отсутствии provider/grant export fail-closed, `file://`/world-readable не используется. Save — SAF `ACTION_CREATE_DOCUMENT`. Diagnostic journal использует opaque config refs (`cfg-N`), а не raw/unsalted hashes custom strategy lines/domain sets.
 - Android native tag `proxy` может писать debug диагностику upstream. Lab worker в release не включает дополнительный verbose logging и не копирует logcat в export; локальный composer fixture использует только `.test` names.
 
 ---
@@ -919,7 +919,7 @@ adb logcat -s ByedpiEngine:V ByedpiLab:V AndroidRuntime:E
 
 ---
 
-## 18. История версий и disposition V-findings (v1.2, 2026-12-15)
+## 18. История версий и disposition V-findings (v1.2, 2026-12-15; v1.3 addendum 2026-12-16)
 
 V-01…V-09 — находки собственного вердикта по v1.1, проверенные по первоисточникам (AOSP `android-10.0.0_r1` = API 29, наш baseline `b2d7b54` — код не менялся, hygiene-коммиты только docs/logs).
 
@@ -935,3 +935,9 @@ V-01…V-09 — находки собственного вердикта по v1
 - **V-06 → §15.1:** fault-injection матрица persistence/Apply закреплена за JVM-слоем как method-level CI-гейты (injectable FS), не device-only.
 - **V-07 → §14:** релизная нарезка — S1 независимо релизабелен; S2+S3+S4 только вместе.
 - **V-09 → §7.1:** rationale выбора `dataSync` против `shortService` (3-мин лимит < 300-s hard cap) — защита от будущего «упрощения» типа FGS.
+
+**v1.3 (2026-12-16, code/AOSP-verified pass #3):**
+- §2.1/§6.1/§6.2 — own-UID `registerDefaultNetworkCallback` при собственном VPN корректен по AOSP (`Vpn.addUserToRanges` 1916–1930, `appliesToUid` 2272–2282, `getDefaultNetworkForUid` ConnectivityService 8762–8781, javadoc `ConnectivityManager` 5009–5031); telemetry `BASIC_V1` — telemetry-only, отсутствие initial callback → `PENDING/UNKNOWN`, не admission-блокировка.
+- §11.2 — F-01: gap owner переоткрывает gap на post-READY rollback (HEAD `promoteSwitch` :693–714 снимает `expectedGapOpen`, `beginRollback` :748–785 его не открывает; `requestStart` не проверяет `switchActive`).
+- §12.2 — Share только через `FileProvider` (`androidx.core`, `res/xml`, cache + transient grant); diagnostic journal хранит opaque `cfg-N`, не raw/unsalted hashes.
+- Все эти пункты — design amendments, не evidence; новые selectors остаются NOT RUN. Канонический ADR — v1.2 (§2.1 pass #3).

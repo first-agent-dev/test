@@ -1267,3 +1267,143 @@ E329  I05-STEP-2.2-ENGINE-OWNERSHIP-MOVED-HOST-GREEN  STEP-I05-2.2 executed (use
 - E393 — **Инцидент: песочница пересоздана между сессиями; восстановление без потерь.** Свежий shallow-clone (reflog: clone → checkout на base `6ea83a6`), `.git` пересоздан, рабочее дерево = старый снапшот (ledger обрывался на E384, research-note и testing-methodology отсутствовали,627 расхождений). Наши коммиты целы на origin (`origin/arena/b475b162-test` = `b2d7b54`). Восстановление по ref-reset-рецепту: `git fetch` → `git reset --mixed b2d7b54` → `git restore --worktree .` → верификация (пин-шаг ✓, E392 в ledger ✓, note ✓); untracked-остатки снапшота разобраны в E394.
 - E394 — **Гигиена: старые логи удалены из репо (side-task пользователя).** Удалено из трека **3794 файла**: `worklogs/.../acceptance/run-logs/**` (3793 файла, 253 МБ: logcat-txt, junit-xml, html-отчёты, gradle-log, json, bat/bin/pb) + корневой `logs_133129383290.zip` (100 КБ); затронуто58 исторических коммитов (`test logs: … [skip ci]` — канал publish_android_test_logs + ручные лог-коммиты). Плюс untracked-мусор: корневой `artifacts/` (39 файлов) и `AppLaunchAcceptanceTest.kt` (cat-file-доказательства: absent в `b2d7b54`). `.gitignore`: `/artifacts/gradle-console/*.log` → `/artifacts/` + `/logs_*.zip`. **Канал логов-при-падении НЕ тронут** (standing «только при падении»): `publish_android_test_logs.py` PASS-skip + CI `--no-push` + локальный private-index push; `run-logs/` в gitignore НЕ добавлен (сломал бы `git add` канала). Ссылки скриптов/тестов на `run-logs` проверены до удаления: только запись/публикация новых бандлов, чтения закоммиченных нет (F2). Санити: мета-сьют **150/OK**. Лимиты: история в Git-объектах сохранена (полная зачистка истории = отдельное решение с force-push); локальный clone — shallow (`.git` 19M).
 - E394a — **Верификация удалённого (по запросу пользователя: «проверь, что удаляешь именно логи»).** Коммит `1485670` разобран поимённо: 3794 D + 1 M (`.gitignore`), **строгий путь: ни одного удалённого файла вне `worklogs/.../acceptance/run-logs/**` и корневого `logs_133129383290.zip`**. Внутри бандлов (156 шт.): `app/**` = копии выходов сборки (2951: test-results, lint-reports, cxx-интермедиаты, androidTest-выводы), `artifacts/**` (684) = мутационные прогоны (gradle.log/junit-xml), `run-manifest.json` (156 = по одному на бандл), `logcat.txt`, `build/**`. Типы: txt/xml/html/log/json = отчёты и логи; `.bat` = сгенерированные `build_command_targets.bat` ninja (в т.ч. локальные пути юзера); `.bin` = Gradle `output-events.bin`; `.pb` = `device-info.pb` метаданные девайса; `.sarif` = `lint-results-debug.sarif`; `.css/.js` = ассеты HTML-отчёта; `.png` = `view-op-error-*.png` скрины упавших view-операций androidTest; зип = пошаговые логи CI-джоба («JVM tests, lint, debug APK/*.txt»). **Удалённых kt/py/sh/md/yml — ноль.** Механика создания/пуша логов не тронута: `git diff b2d7b54..HEAD -- .github/scripts/ .github/workflows/` = пусто (publish_android_test_logs.py PASS-skip + CI `--no-push` + локальный private-index push intact). Договорённость: механизм остаётся; при накоплении новых — чистим так же (tree-level, без rewrite истории).
+E395  DECIDED  I06 activated on frozen-I05 baseline; ADR-0001 amended to v1.1 after external F1–F5 review.
+    Product-owner boundary: I05 is CLOSED and byte-frozen (SHA-256
+    2200b6cc291554cb98feafc74391ee20240412629aead7111d79928a701dff03, identical to HEAD);
+    unfinished CT-I05-4.1 / STEP-I05-4.2/4.3 + formal E2E-13/14/15 move to I06 as
+    TRANSFERRED / NOT RUN, never retroactive PASS. Former I06 UX/release outline was
+    mechanically renamed to increment-07-ux-automation-and-release.md (I06→I07 IDs/links,
+    dependency/active-pointer sync + rename notice only; reverse-transform equals HEAD blob
+    742a8eeebfbf83fa11d3edf134da640bb544ac687e0efaa0b9390d9f98d8a768).
+    ADR v1.1 uses repository-effective 2026-12-16 (HEAD 5eae740f timestamp
+    2026-12-16T08:30:06Z; original draft 2026-12-14 retained): F1 P0 deadlock replaced by
+    P0-A→P0-TEL→P0-LAB/R2/R3; F2 chronology fixed; F3 canonical
+    TunnelEpoch(serviceInstanceId,tunnelGeneration) separated from startupGeneration,
+    gapEpoch, network/config generations; F4 closed GroupActionRef↔GroupAction mapping added;
+    F5 rejected as an ADR defect because source proves reset in hev_socks5_tunnel_fini()
+    (hev-socks5-tunnel.c:850,867–870). Research note erratum and historical SSOT/API-35/I07
+    ownership hygiene landed in the worktree; Q3/Q50-M/Q50-B/INV5 and ADR §13 items 7–10
+    remain explicit product gates, not silently decided. New active I06 plan defines 4 serial
+    vertical slices (LAB-S0 is one-time STEP-I06-2.0 RED→GREEN), 42 CTs, exact JVM/Android/
+    device selectors, Allowed Files and producer+caller mutation targets; roadmap points only
+    to I06 Active and I07 Outlined. No commit/push and no production-code change performed.
+    [RM-android-bypass-I06; 2026-12-16 repository-effective; supersedes: E392 (only the
+    factual HEV reset location and dependent sampling semantics); verified: HEAD source,
+    ADR-0001 v1.1 §§7–16, increment-06-telemetry-lab-and-staged-apply.md, roadmap.md]
+E396  FACT  P0-A worktree verification is STATIC/HOST ONLY; implementation and device gates remain NOT RUN.
+    Commands/evidence after the I06/ADR edits: (1) `PYTHONPATH=worklogs/android-dpi-tg-bypass/
+    acceptance/tests python3 -m unittest test_plan_consistency` = 33/33 OK (includes new active
+    roadmap/I07 rename, CT↔TEST/INV/selector/mutation and frozen-I05 pins); (2) `python3 -m
+    unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests` = 153 tests in
+    14.778 s, OK; (3) post-E395 ledger/type/tail gate OK and post-E396 full plan-consistency
+    rerun required/recorded below in the same worktree verification; (4) structural audit of
+    12 live Markdown files = local links/tables/fences/ADR subsection refs clean, 42 typed
+    I06 CT definitions + 42 producer/caller mutation rows, 73 trace rows = 63 unique exact
+    selectors (42 JVM + 21 Android) + 10 device-only rows, all test files in Allowed Files;
+    (5) I07 reverse mechanical transform == old I06 HEAD blob; (6) `git diff --check` clean;
+    production/Gradle/workflow/scripts/skills diff = 0; I05 diff = 0; HEAD ==
+    origin/arena/b475b162-test == 5eae740f986f102c7a622b8d1561d7cfbc7236ec.
+    NOT RUN: all new app JVM selectors, :app Android instrumentation, hosted JDK 17/SDK CI for
+    this uncommitted worktree, LAB-S0, R1/R2/R3, TEL-D01…03/LAB-D01…11 and Nothing Phone Wi-Fi/
+    LTE/official-app cohorts. STEP-I06-0.1 stays unchecked until the single P0-A commit and
+    named review exist; host Python PASS is not Android/device PASS.
+    [verified: local Python 3 unittest + source/Markdown/git checks; 2026-12-16 repository-effective]
+E397  FACT  Post-E396 verification loop closed: `test_plan_consistency` rerun = 33/33 OK and
+    `git diff --check` clean after the ledger append. Typed tail E395→E396→E397 is monotonic;
+    no app/JVM/Android/device execution was added by this bookkeeping check.
+    [verified: local Python unittest + git; RM-android-bypass-I06; 2026-12-16 repository-effective]
+E398  DECIDED  Adversarial review pass #3 (P3-01…P3-10) dispositioned: ADR-0001 amended to v1.2,
+    appendix to v1.3, I06 plan and E2E runbook amended; all findings CONFIRMED by source/AOSP, none
+    accepted on reviewer authority alone. Code-verified amendments: (P3-01) DpiUiState.activeStrategy
+    is selection (setPreset from pool tap/domain edit/load without runId) and expectedGapOpen is a
+    plain flag (EngineOrchestrator.kt:51,614,325/643/705) — ADR D-21/§8.3 separate selectedConfig
+    from stableAttribution; (P3-02) cold-start oracle needs identity: DispatchTicket(dispatchId,
+    operationId, configIdentity, argsDigest) + :engine echo, fail-closed ATTRIBUTION_UNVERIFIED
+    after main death without matching commit-checked ticket (currently :engine allocates runId and
+    sendResult carries no digest); (P3-03) F-01: promoteSwitch (:693–714) leaves switchActive and
+    clears expectedGapOpen, beginRollback (:748–785) does not reopen it — D-22 requires one
+    state-derived gap owner covering post-READY rollback without breaking
+    stoppedAfterReadyDuringActiveSwitchAlsoRollsBack; (P3-04) Allowed Files use actual hev_jni.c
+    (:28–37 nativeStats), add TgRelayService.kt, pinned androidx.core + res/xml FileProvider for
+    Share, upstream hev-jni.c anchors corrected in research/ADR; (P3-05) dispatch event before
+    runId + idempotency keys with dispatchId/operationId; (P3-06) shared pure vote guard + typed
+    SET|REPLACED|CLEARED toggle outcome (Activity ignores result today, ShadeActionRouter checks
+    only runId); (P3-07) real TG producer = TgRelayService terminal summary owner-hop with relay-
+    generation guard; (P3-08) offer is admission-only with async PERSISTED|MEMORY_ONLY|REJECTED,
+    ≤2 KiB/event, droppedCritical/historyComplete, OperationGate moved to Slice 2, minimal tracer
+    first; (P3-09) currentNetworkType() is not default proof; (P3-10) AOSP android-15.0.0_r1
+    confirms own-UID registerDefaultNetworkCallback returns physical default for a disallowed UID,
+    so BASIC_V1 is telemetry-only and never a production admission gate. Plan deltas: 42 JVM + 22
+    exact Android selectors (added TEST-I06-1.1-A own-UID physical callback selector, 74 trace
+    rows), §2.1 pass #3 table, §13 P0-TEL scope, §15 anchors, D-21…D-24; guard updated to
+    "**Версия ADR:** 1.2"; new runbook e2e/i06-telemetry-and-lab.md (all NOT RUN);
+    README/roadmap/notes refs re-synced to v1.2/v1.3; SVG/PNG regenerated with ADR-0001 v1.2.
+    Q3/Q50-M/Q50-B/INV5 and §13 items 7–10 remain explicit product gates; frozen I05 untouched
+    (sha256 2200b6cc…). No production code changed, no commit/push.
+    [RM-android-bypass-I06; 2026-12-16 repository-effective; verified: HEAD 5eae740f source, AOSP
+    android-15.0.0_r1 Vpn.java/ConnectivityService.java/ConnectivityManager.java, test_plan_consistency]
+E399  FACT  Post-E398 verification is STATIC/HOST ONLY: `test_plan_consistency` 33/33 OK and
+    `python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests` 153 tests OK
+    in 14.846 s after all pass #3 edits; structural audit: 42 CT definitions, 42 producer/caller
+    mutation rows, 74 trace rows = 64 unique exact selectors (42 JVM + 22 Android: 15 headless,
+    4 UI journey, 3 Android+Device) + 10 device-only rows; `git diff --check` clean (appendix
+    header trailing-space fixed via <br>); production/Gradle/workflow/scripts/skills diff = 0;
+    I05 diff = 0, sha256 2200b6cc291554cb98feafc74391ee20240412629aead7111d79928a701dff03;
+    HEAD == origin/arena/b475b162-test == 5eae740f986f102c7a622b8d1561d7cfbc7236ec; new untracked
+    file e2e/i06-telemetry-and-lab.md; SVG XML valid, PNG 1800x1600 shows "ADR-0001 v1.2" /
+    "appendix v1.3". NOT RUN: all 42 new JVM selectors, 22 Android selectors, hosted JDK 17/SDK
+    CI, TEL-D01…03/LAB-D01…11, LAB-S0, R1/R2/R3, Nothing Phone Wi-Fi/LTE/official-app cohorts.
+    [verified: local Python 3 unittest + Markdown/source/git checks; RM-android-bypass-I06;
+    2026-12-16 repository-effective]
+E400  FACT  I06 Slice 1 implementation batch verified on the host worktree: `/home/user/tools/
+    i06_build.sh compile` = ERROR_COUNT=0; all 151 exact selectors from
+    `.github/scripts/summarize_jvm_test_results.py` emitted PASS (harness summary reports
+    `tests=151 run`, `failed=0`; suite counter is 0); Python acceptance discovery = 153 tests OK;
+    focused `test_plan_consistency.py` = 33 tests + 5 subtests OK. `git diff --check` clean.
+    One test adaptation corrected a stale empty-journal expectation to assert no change from the
+    pre-observation count (the fixture's initial READY correctly already journals). `./gradlew
+    :app:assembleDebug :app:lintDebug :app:testDebugUnitTest --no-daemon` BLOCKED before task
+    execution: Android SDK location absent (`ANDROID_HOME`/`local.properties`); log publisher also
+    could not authenticate, so its bundle remains local. NOT RUN: Android instrumentation/device,
+    native toolchain build, hosted CI and telemetry/lab cohorts. No product commit created; preserve
+    delivery as a patch. [verified: host compile/JVM/Python; 2026-12-14 local; RM-android-bypass-I06]
+E401  FACT  Final post-E400 regression after retaining the status-query acceptance assertion:
+    compile = ERROR_COUNT=0; EngineOrchestratorTest = 32/32 PASS; exact JVM batch = 151 PASS,
+    0 FAIL; focused plan consistency = 33 tests + 5 subtests PASS; full Python acceptance suite
+    = 153 tests PASS. Patch `/home/user/I06-Slice1.patch` contains the complete HEAD-to-worktree
+    delta including staged baseline plus untracked source/tests (67 paths; run-logs excluded);
+    validated with `git apply --check` and `git apply` against a clean `git archive HEAD` tree.
+    `git diff --check` clean. Android SDK absent; Android/native/CI/device/lab gates remain NOT RUN.
+    No commit created. [verified: local host gates + clean-base patch apply; 2026-12-14 local;
+    RM-android-bypass-I06]
+E402  REVIEW  Adversarial review-only of the staged/unstaged/untracked I06 Slice-1 delta vs
+    HEAD 5eae740 on `arena/b475b162-test`; detailed findings in
+    `acceptance/i06-slice1-adversarial-review.md`. Confirmed: (AR-01) ShadeActionRouter skips
+    VoteGuard when attribution is NONE and can persist a stale vote; (AR-02) DpiTelemetryJournal
+    Clear ignores persistence failure and races async writer; (AR-03) HEV deltas are sampled but
+    discarded and no self-contained segment/switch summaries reach the journal; (AR-04) vote
+    telemetry records requested vote, not SET/REPLACED/CLEARED; (AR-05) rx-zero trigger also
+    requires zero packets, not only zero bytes. AR-06 and store/UI architecture deviations are
+    detailed as P3/non-security deviations. Targeted JVM batch 9/9 PASS but does not guard these
+    cases; prior compile 0 errors / 151 JVM / 153 Python remain host-only. P0-TEL remains OPEN;
+    mutation RED/restore, Android/native/device/CI NOT RUN or blocked by missing SDK. Review-only:
+    no production source changed. [verified: source/call-path audit + host JVM; 2026-12-14 local;
+    RM-android-bypass-I06]
+E403  FIX  Implemented and verified I06 Slice-1 confirmed runtime defects from E402; detailed
+    scope/results in `acceptance/i06-slice1-fix-followup.md`, RED/GREEN in
+    `acceptance/run-logs/i06-runtime-fix-red-green.md`, and 8 restored producer/caller mutation
+    kills in `acceptance/run-logs/i06-runtime-fix-mutations.log`. Changes: ShadeActionRouter
+    always invokes VoteGuard for votes, including NONE; journal Clear is a serialized durable
+    fence with explicit persistence result/degraded truth; HEV deltas flow from the existing
+    upstream monitor into owner-stamped segment totals and self-contained close rows; switch
+    transactions emit typed outcomes and post-READY rollback reopens the guard gap; accepted
+    vote telemetry records SET/REPLACED/CLEARED and a safe config alias; RX-zero triggers on
+    rxBytes only. RED observed before behavior changes, then GREEN. Host compile harness completed;
+    all 151 exact JVM selectors PASS; Python acceptance suite 154 PASS + 18 subtests; focused plan
+    consistency 34 PASS + 5 subtests; `git diff --check` and cached check clean. Producer and
+    caller mutations for guard, clear, RX, HEV aggregation, vote mapping, switch events, HEV
+    caller and vote caller all KILLED; sources restored before final suite. No Android SDK tasks,
+    instrumentation, native build, hosted CI, USB/device cohort, or pre-implementation P0-TEL
+    gate claimed; P3 provider/UI/storage architecture deviations remain unchanged. Staged
+    baseline/user work preserved; no `git add -A`, commit, or push. [verified: host JVM/Python/git;
+    RM-android-bypass-I06; 2026-12-14 local]

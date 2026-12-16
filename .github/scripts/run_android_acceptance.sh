@@ -25,6 +25,12 @@ readonly FULL_TEST_SELECTORS=(
   'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke'
   'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries'
   'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback'
+  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive'
+  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#hevCallbacksRejectStaleTunnelAndGapEpoch'
+  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch'
+  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes'
+  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully'
+  'dev.firstagent.androidbypass.acceptance.DpiDiagnosticsAcceptanceTest#telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics'
 )
 readonly PHASE_RESULTS_ROOT='app/build/i02-acceptance-phases'
 readonly MERGED_RESULTS_ROOT='app/build/outputs/androidTest-results/connected/i02-phased'
@@ -66,7 +72,7 @@ readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 case "$TEST_PROFILE" in
   full)
     selected_selectors=("${FULL_TEST_SELECTORS[@]}")
-    profile_description="FULL acceptance gate: 20 exact selectors."
+    profile_description="FULL acceptance gate: 26 exact selectors."
     ;;
   q29-diagnostic)
     selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")

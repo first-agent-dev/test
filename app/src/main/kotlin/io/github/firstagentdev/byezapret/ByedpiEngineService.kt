@@ -45,6 +45,8 @@ class ByedpiEngineService : Service() {
     @Volatile private var callback: ResultReceiver? = null
     @Volatile private var startIdForStop = 0
     @Volatile private var currentRunId = 0L
+    @Volatile private var currentDispatchId: String? = null
+    @Volatile private var currentArgsDigest: String? = null
     @Volatile private var terminalCode: Int? = null
     @Volatile private var terminalError: String? = null
     @Volatile private var outcomePersistenceFailure: String? = null
@@ -122,6 +124,23 @@ class ByedpiEngineService : Service() {
             stopSelf(startId)
             return
         }
+        val dispatchId = intent.getStringExtra(EXTRA_DISPATCH_ID)
+        val argsDigest = intent.getStringExtra(EXTRA_ARGS_DIGEST)
+        if ((dispatchId == null) != (argsDigest == null)) {
+            sendResult(receiver, RESULT_FAILED, "Неполная атрибуция запуска ByeDPI")
+            stopSelf(startId)
+            return
+        }
+        if (dispatchId != null) {
+            val ticket = FileDispatchTicketStore(noBackupFilesDir).read()
+            if (ticket == null || ticket.dispatchId != dispatchId || ticket.argsDigest != argsDigest ||
+                argsDigestOf(arguments.toList()) != argsDigest
+            ) {
+                sendResult(receiver, RESULT_FAILED, "Не удалось подтвердить билет запуска ByeDPI")
+                stopSelf(startId)
+                return
+            }
+        }
         if (!state.compareAndSet(EngineLifecycleState.IDLE, EngineLifecycleState.STARTING)) {
             Log.w(TAG, "start rejected: CAS IDLE->STARTING failed, state=${state.get()}")
             sendResult(receiver, RESULT_FAILED, "Процесс ByeDPI уже запускался")
@@ -152,10 +171,13 @@ class ByedpiEngineService : Service() {
             stopSelf(startId)
             return
         }
+        currentDispatchId = dispatchId
+        currentArgsDigest = argsDigest
         terminalCode = null
         terminalError = null
         outcomePersistenceFailure = null
         callback = receiver
+        sendResult(receiver, RESULT_STARTING, null)
         startIdForStop = startId
         Log.i(TAG, "Starting isolated engine run=$currentRunId with ${arguments.size} native arguments")
         createNotificationChannel()
@@ -355,6 +377,8 @@ class ByedpiEngineService : Service() {
             if (error != null) putString(EXTRA_ERROR, error)
             if (queryId != null && queryId >= 0L) putLong(EXTRA_STATUS_QUERY_ID, queryId)
             putLong(EXTRA_RUN_ID, runId)
+            currentDispatchId?.let { putString(EXTRA_DISPATCH_ID, it) }
+            currentArgsDigest?.let { putString(EXTRA_ARGS_DIGEST, it) }
         }
         runCatching { receiver.send(code, data) }
             .onFailure { Log.w(TAG, "Engine state callback failed", it) }
@@ -508,6 +532,8 @@ class ByedpiEngineService : Service() {
         const val EXTRA_ARGUMENTS = "byedpi.arguments"
         const val EXTRA_CALLBACK = "byedpi.callback"
         const val EXTRA_ERROR = "byedpi.error"
+        const val EXTRA_DISPATCH_ID = "byedpi.dispatch_id"
+        const val EXTRA_ARGS_DIGEST = "byedpi.args_digest"
         const val RESULT_READY = 1
         const val RESULT_FAILED = 2
         const val RESULT_STOPPED = 3

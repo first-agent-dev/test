@@ -64,10 +64,11 @@ static int session_count;
 static int evicted_count;
 static int event_fds[2] = { -1, -1 };
 
-static size_t stat_tx_packets;
-static size_t stat_rx_packets;
-static size_t stat_tx_bytes;
-static size_t stat_rx_bytes;
+/* JNI telemetry samples these counters concurrently with the lwIP task. */
+static atomic_size_t stat_tx_packets;
+static atomic_size_t stat_rx_packets;
+static atomic_size_t stat_tx_bytes;
+static atomic_size_t stat_rx_bytes;
 
 static struct netif *netif;
 static struct tcp_pcb *tcp;
@@ -103,8 +104,8 @@ netif_output_handler (struct netif *netif, struct pbuf *p)
         return ERR_IF;
     }
 
-    stat_rx_packets++;
-    stat_rx_bytes += s;
+    atomic_fetch_add_explicit (&stat_rx_packets, 1, memory_order_relaxed);
+    atomic_fetch_add_explicit (&stat_rx_bytes, s, memory_order_relaxed);
 
     return ERR_OK;
 }
@@ -437,8 +438,8 @@ lwip_io_task_entry (void *data)
         if (!buf)
             continue;
 
-        stat_tx_packets++;
-        stat_tx_bytes += buf->tot_len;
+        atomic_fetch_add_explicit (&stat_tx_packets, 1, memory_order_relaxed);
+        atomic_fetch_add_explicit (&stat_tx_bytes, buf->tot_len, memory_order_relaxed);
 
         buf = tunnel_compact_pbuf (buf);
 
@@ -864,10 +865,12 @@ retry:
     gateway_fini ();
     tunnel_fini ();
 
-    stat_tx_packets = 0;
-    stat_rx_packets = 0;
-    stat_tx_bytes = 0;
-    stat_rx_bytes = 0;
+    /* All producer tasks were joined above; reset atomics only after that barrier.
+     * The next nativeRun baseline sees a lower counter and rebases that field. */
+    atomic_store_explicit (&stat_tx_packets, 0, memory_order_relaxed);
+    atomic_store_explicit (&stat_rx_packets, 0, memory_order_relaxed);
+    atomic_store_explicit (&stat_tx_bytes, 0, memory_order_relaxed);
+    atomic_store_explicit (&stat_rx_bytes, 0, memory_order_relaxed);
 }
 
 int
@@ -928,14 +931,14 @@ hev_socks5_tunnel_stats (size_t *tx_packets, size_t *tx_bytes,
     LOG_D ("socks5 tunnel stats");
 
     if (tx_packets)
-        *tx_packets = stat_tx_packets;
+        *tx_packets = atomic_load_explicit (&stat_tx_packets, memory_order_relaxed);
 
     if (tx_bytes)
-        *tx_bytes = stat_tx_bytes;
+        *tx_bytes = atomic_load_explicit (&stat_tx_bytes, memory_order_relaxed);
 
     if (rx_packets)
-        *rx_packets = stat_rx_packets;
+        *rx_packets = atomic_load_explicit (&stat_rx_packets, memory_order_relaxed);
 
     if (rx_bytes)
-        *rx_bytes = stat_rx_bytes;
+        *rx_bytes = atomic_load_explicit (&stat_rx_bytes, memory_order_relaxed);
 }

@@ -1,7 +1,9 @@
 # Research: Non-root Android VPN/proxy telemetry (STEP-I05-4.1)
 
-**Date:** 2026-12-15 · **Slice:** SLICE-I05-4 (Shadow-Mode Non-Root Telemetry & 1-Tap Clipboard Export)
-**Consumers:** STEP-I05-4.2 (journal + sampler + F-07 implementation), CT-I05-4.1, INV3.
+**Original research date:** 2026-12-15 · **Erratum/amendment:** 2026-12-16 (repository-effective), governed by [ADR-0001 v1.2 §8](adr-0001-lab-strategy-search-and-telemetry.md).
+**Current consumers:** active `SLICE-I06-1`, `CT-I06-1.1…1.10`, INV3/INV5/INV7. I05 is a frozen closed baseline; its unfinished `CT-I05-4.1` / `STEP-I05-4.2/4.3` are TRANSFERRED / NOT RUN, not PASS.
+
+> **Supersedes E392 only on factual reset/attribution semantics.** Source inspection at HEAD `5eae740f…` proves the four counters reset in `hev_socks5_tunnel_fini()` (`hev-socks5-tunnel.c:850,867–870`), not `init()`. An engine-only ByeDPI switch does not reset HEV statics while TUN stays alive and therefore needs a new Kotlin segment/baseline. E392 itself remains append-only history; the ledger carries a new superseding entry.
 **Base:** RunJournal (STEP-I05-6.3) + DpiFeedbackStore `(strategyHash, group)` votes.
 
 Purpose: audit the exact non-root signals available to the journal, pin the
@@ -13,17 +15,20 @@ implements against this note instead of rediscovering the constraints.
 ## 1. Signal audit (what exists today, with sources)
 
 ### 1.1 HEV JNI — tunnel byte/packet counters
-- `HevNativeBridge.nativeStats(): LongArray` → `hev-jni.c:194-210` packs
+- `HevNativeBridge.nativeStats(): LongArray` → **наш JNI** `app/src/main/cpp/hev_jni.c:28–37` packs
   `[tx_packets, tx_bytes, rx_packets, rx_bytes]` from
-  `hev_socks5_tunnel_stats()` (`hev-main.h:83`).
+  `hev_socks5_tunnel_stats()` (`hev-main.h:83`). Upstream HEV `hev-jni.c:194–210`/`native_get_stats` — не наш файл; эта нумерация к нашему tree не применима (исправлено pass #3, P3-04).
 - Backing storage: **four plain `static size_t`** (`hev-socks5-tunnel.c:67-70`),
   incremented in the data path — rx at `:106-107`, tx at `:440-441`.
 - **No lock anywhere on the copy path** (F-07): the reader gets whatever four
   words happen to be there; fields are written by the tunnel thread(s).
-- **Reset semantics:** all four are zeroed in `hev_socks5_tunnel_init`
-  (`:867-870`) — every TUN start restarts the counters from 0; a process death
-  also resets them (statics). Reader-side deltas across either event go
-  negative and must rebase (§3).
+- **Reset semantics (ERRATUM):** all four are zeroed in
+  `hev_socks5_tunnel_fini()` (`hev-socks5-tunnel.c:850,867–870`), **not** in
+  `init()`. Every confirmed tunnel establish starts a new baseline because the
+  preceding fini/process death reset the statics. An engine-only switch with the
+  same live TUN does **not** reset them and must open a new attributed segment
+  and baseline explicitly (ADR §8.3). Any observed field decrease is
+  `COUNTER_RESET` → rebase, never a negative rate.
 - Only caller today: `DpiVpnAcceptanceTest:79` — there is **no production
   sampler yet**.
 
@@ -39,12 +44,12 @@ implements against this note instead of rediscovering the constraints.
   lifetime), `onRevoke`.
 
 ### 1.3 ConnectivityManager — network context
-- `currentNetworkType(context)` (`ByeZapretApplication.kt:295-305`) →
+- `currentNetworkType(context)` (`ByeZapretApplication.kt:295–307`) →
   `NetworkType.classify(transports)` (`NetworkType.kt:9`) — WIFI / CELLULAR /
-  OTHER, sampled on demand (no persistent default-network callback today).
+  OTHER, sampled on demand via a synchronous `allNetworks` scan (no persistent default-network callback today); it is **not** a default-network proof and is used by `profileKeyProvider`/`PoolLadderPort`.
 - The journal samples it at entry/vote time (as `DpiFeedbackStore` already
   does with `networkType`); a continuous network-change generation is NOT
-  available without adding a callback — out of scope unless 4.2 needs it.
+  available without adding a callback — SLICE-I06-1 adds BASIC_V1 `NetworkSessionTracker` (`registerDefaultNetworkCallback` for own UID; AOSP `Vpn.addUserToRanges` excludes disallowed apps and `getDefaultNetworkForUid` returns the physical default; see ADR §8.5).
 
 ### 1.4 ByeDPI engine — runs, switching, outcomes
 - **RunJournal** (`RunJournal.kt:20-28`, STEP-I05-6.3): `runId, strategyId,
@@ -52,8 +57,10 @@ implements against this note instead of rediscovering the constraints.
   of CT-I05-4.1 (one `sessionRunId` = engine `runId`, no second identifier).
 - `LifecycleOutcomeStore` stays a separate write-ahead crash-safety record
   (explicitly NOT absorbed by RunJournal).
-- Engine switch latency ≈ `startedAt → endedAt` for switch runs (plus READY
-  observed by the orchestrator); exit/result = `RunResult` + lifecycle phase.
+- For a `READY` RunJournal row, `endedAt` is the accepted `RESULT_READY` instant,
+  not the end of the user session. Dispatch→READY/switch latency and session
+  duration therefore come from immutable `EngineRunContext` + typed telemetry
+  events, not from treating `endedAt` as session end.
 - `engineRevision` available from `ByedpiEngineClient.REVISION`.
 
 ### 1.5 Votes — user judgment
@@ -63,11 +70,12 @@ implements against this note instead of rediscovering the constraints.
   `(strategyHash, group)` (CT-I05-3.3).
 
 ### 1.6 Derived signals (journal-computed, no new OS access)
-- **rx==0 stall windows:** consecutive READY samples with `Δrx_bytes == 0`
-  while the tunnel is up (approximation-tolerant, §3).
+- **rx-zero / silence windows (not proven stalls):** after baseline, three
+  consecutive valid intervals with `Δrx_bytes == 0`, classified as
+  `NO_TRAFFIC | TX_WITHOUT_RX | OTHER_QUIESCENT` (ADR §8.4).
 - Byte/packet **deltas** per sample window; cumulative counters per run.
-- Correlation row per run: network type, scope hash, engine revision, votes,
-  switch latency, stall count — the degradation fingerprint slice4 exists to
+- Correlation row per run: report-local network/config aliases, engine revision, votes,
+  switch latency, rx-zero windows by activity class — the degradation fingerprint slice4 exists to
   collect (shadow mode: never triggers restarts).
 
 ## 2. Sampling cadence (PINNED for STEP-I05-4.2)
@@ -80,18 +88,19 @@ implements against this note instead of rediscovering the constraints.
      tunnel is up".
 2. **The journal does NOT append per tick.** The sampler keeps the last sample
    in memory and appends a journal entry only on: run start/terminal (merged
-   with RunJournal), a vote, a **stall transition** (Δrx == 0 for ≥ 3
-   consecutive ticks = a 15 s window → one entry, not one per tick), or a
+   with RunJournal), a vote, an **rx-zero transition** (after baseline, Δrx == 0 for 3 consecutive
+   valid intervals — normally 4 samples / ~15 s, using actual elapsed time →
+   one start/end transition, never a claim of proven DPI stall), or a
    switch completion.
-3. **Bounds:** in-memory sample = O(1); journal ring **≤ 256 entries** with
-   oldest-eviction (asserted by `DpiTelemetryJournalTest`); export reads the
+3. **Bounds:** in-memory sample = O(1); journal ring **≤ 256 events AND ≤ 256 KiB AND ≤ 30 days** with
+   oldest-eviction, plus a bounded 64+8-slot async writer queue (asserted by `DpiTelemetryJournalTest`); export reads the
    ring only. Battery budget: ≤ 12 JNI calls/minute while VPN is up, 0
    otherwise, export on demand (1-tap), never periodic upload.
 
 ## 3. F-07 snapshot protocol (PROPOSAL — implemented in STEP-I05-4.2)
 
 F-07: counters are plain `static size_t`, copied without a lock
-(`hev-socks5-tunnel.c:67-70`, copy `hev-jni.c:201`); a concurrent increment
+(`hev-socks5-tunnel.c:67-70`, copy `hev_jni.c:37` — наш JNI; upstream `hev-jni.c:201` — не наш файл); a concurrent increment
 can tear a 64-bit read on 32-bit ABI and can always produce a mid-update
 mixed view across the four fields.
 
@@ -104,30 +113,33 @@ mixed view across the four fields.
    approximate cumulative counters; all derived signals use per-field deltas
    only (stall = Δrx, throughput = Δbytes), which are robust to a mixed
    view.
-3. **Rebase on tunnel-up.** Counters zero at `hev_socks5_tunnel_init` and on
-   process death: the Kotlin sampler rebases its baseline on every
-   tunnel-up/first-sample — a negative delta means "counter reset", never a
-   reported value.
-4. **Read only while READY** (§2.1) — no reads during STARTING/STOPPING, so
-   init/fini races are out of the sampling window.
-5. **INV3 holds at the export boundary:** the journal stores numbers only
-   (ids, hashes, counts, timestamps) — no URLs, payloads, credentials,
-   SSID, IMEI, or cell IDs ever enter the ring; the clipboard export runs
-   the same censors as the store.
+3. **Rebase on every clean attribution boundary.** Counters zero at
+   `hev_socks5_tunnel_fini()` and on process death; they do not zero on an
+   engine-only switch with live TUN. The sampler starts a new
+   `TunnelSegmentKey`/baseline on confirmed tunnel-up, engine switch, network or
+   scheduling gap. Each field rebases independently on decrease; a negative
+   delta is never published.
+4. **READY + owner token before and after read.** Sampling is requested only
+   for a stable READY `(TunnelEpoch, gapEpoch, runId)` and accepted only if the
+   same owner is still READY after the JNI call. Atomics make an unavoidable
+   terminal-reset race memory-safe; READY pre-gating alone does not eliminate
+   that race.
+5. **INV3 holds at the export boundary:** internal typed journals still exclude
+   URLs, payloads, credentials, SSID, IMEI, cell IDs and raw exception text.
+   Export is a manual allowlist projection with fresh per-report aliases —
+   internal `strategyHash`/`activeDomainSetHash` and small-set unsalted hashes do
+   not leave the sandbox. Clipboard ≤64 KiB and complete JSON file ≤512 KiB.
 
-## 4. What STEP-I05-4.2 must build against this note
+## 4. Implementation handoff to SLICE-I06-1
 
-- `DpiTelemetryJournal.kt` (pure Kotlin): bounded ring (≤256), stall
-  transition detector (3-tick rule), rebase rule, join with RunJournal +
-  votes on `sessionRunId`/`(strategyHash, group)`.
-- `DpiTelemetryJournalTest` (RED first): INV3 censorship, ring eviction,
-  stall transition (incl. rebase-after-restart producing no false stall),
-  vote/time-to-vote correlation, write-failure fail-closed.
-- Native: apply the §3.1 atomic change to the four counters (same commit as
-  enabling the sampler), document it back into this note.
-- Wiring: sample on the upstream-monitor tick; 1-tap «Скопировать лог»
-  (`Copied to clipboard`) exporting the censored ring.
+This research does not authorize implementation by itself. Active executable
+contracts, Allowed Files, exact JVM/Android selectors and mutation targets are
+`CT-I06-1.1…1.10` in `../increments/increment-06-telemetry-lab-and-staged-apply.md`.
+They include BASIC_V1 continuous `NetworkSessionTracker`, immutable
+`EngineRunContext`/stable attribution and vote guards, canonical `TunnelEpoch`
+vs in-memory `gapEpoch`, per-field rebase, 3-interval rx-zero silence classes,
+bounded async persistence/degraded-state reporting and pseudonymous export.
 
-**Open for device (STEP-I05-4.3):** E2E-13/14/15 on Wi-Fi + LTE; battery and
-ring-size sanity on Nothing Phone (3a); measured evidence appended to
-`ledger.md`.
+**Transferred device gate:** `TEL-D01…03` + formal E2E-13/14/15 on Nothing Phone
+(3a), Wi-Fi and LTE separately. Until those runs and the new I06 RED→GREEN /
+mutation records exist, their state is **NOT RUN**.

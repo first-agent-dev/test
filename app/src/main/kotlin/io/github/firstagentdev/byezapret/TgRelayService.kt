@@ -229,6 +229,15 @@ class TgRelayService : Service() {
                                     )
                                 }
                             }
+                            val telemetryEvent = tgAttemptOutcomeEvent(
+                                summary = summary,
+                                relayGeneration = generation,
+                                expectedGeneration = activeGeneration,
+                                timestampMs = System.currentTimeMillis(),
+                            )
+                            if (telemetryEvent != null) {
+                                DpiTelemetry.sink(applicationContext).offer(telemetryEvent)
+                            }
                             val line = TgSessionLog.formatLine(
                                 summary = summary,
                                 durationMs = (System.nanoTime() - sessionStartNs) / 1_000_000,

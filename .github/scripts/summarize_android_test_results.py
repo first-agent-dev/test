@@ -30,6 +30,12 @@ FULL_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke"),
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "composeDomainsAndRejectUnsupportedEntries"),
     ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback"),
+    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive"),
+    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "hevCallbacksRejectStaleTunnelAndGapEpoch"),
+    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch"),
+    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "recreatedShadeAndActivityRejectStaleRunAndGapVotes"),
+    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully"),
+    ("dev.firstagent.androidbypass.acceptance.DpiDiagnosticsAcceptanceTest", "telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics"),
 }
 DIAGNOSTIC_EXPECTED = {
     ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
@@ -39,7 +45,7 @@ DIAGNOSTIC_EXPECTED = {
 
 def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
     if profile == "full":
-        return FULL_EXPECTED, "FULL acceptance gate: all 20 required selectors."
+        return FULL_EXPECTED, "FULL acceptance gate: all 26 required selectors."
     if profile == "q29-diagnostic":
         return DIAGNOSTIC_EXPECTED, (
             "NON-GATING Q29 focused diagnostic: exactly 2 selectors; not Android acceptance, "

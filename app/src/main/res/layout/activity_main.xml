@@ -64,6 +64,19 @@
                 android:contentDescription="@string/feedback_open"
                 android:text="@string/feedback_open" />
 
+            <Button
+                android:id="@+id/diagnostics_open_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_open" />
+
+            <TextView
+                android:id="@+id/diagnostics_summary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="dpi_diagnostics_home_summary"
+                android:text="Диагностика: NOT RUN" />
+
             <TextView
                 android:id="@+id/vpn_title"
                 android:layout_width="match_parent"

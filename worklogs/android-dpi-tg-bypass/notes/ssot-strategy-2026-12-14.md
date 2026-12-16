@@ -1,6 +1,6 @@
 # SSOT стратегий — контракт рефакторинга (SLICE-I05-6)
 
-Статус: **контракт зафиксирован** (решения пользователя 2026-12-14); реализация — STEP-I05-6.1/6.2, не начата.
+Статус: **HISTORICAL POINT-IN-TIME CONTRACT (2026-12-14)**. Фразы ниже «реализация не начата», «Q63 OPEN», «STEP-I05-6.3 выполняется» и временный `StrategyPoolStore` описывают момент принятия решения, а не текущее состояние HEAD. Актуальные факты — frozen I05 + append-only ledger; дальнейшая телеметрия/Plan v2 — активный I06 и [ADR-0001 v1.1](adr-0001-lab-strategy-search-and-telemetry.md). После I06 Slice 3 runtime plan SSOT — `EnginePlanStore`; одного `DpiUiState.activeRunId` недостаточно для run attribution, обязательны immutable `EngineRunContext` + `stableAttribution`.
 Источник: скриншоты-фидбек 2026-12-14 — уведомление и настройки одновременно показали **4 разных «активных» стратегии** (поле «Выбранная» = #5, bold-строка = #6, якорь шторки = #6, «Активна: #7») → 3 раунда анализа кода (senior-SWE, surface reduction).
 
 ## Модель: 6 сущностей + производные

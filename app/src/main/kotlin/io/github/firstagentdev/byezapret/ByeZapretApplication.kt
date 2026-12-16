@@ -62,6 +62,13 @@ class ByeZapretApplication : Application() {
             vpn = AndroidVpnCascade(appContext, mainHandler),
             sessionState = sessionState,
             runJournal = runJournal,
+            strategyIdProvider = { line ->
+                combinedUserList.load().firstOrNull { entry -> entry.sourceLine == line }?.id
+                    ?: STRATEGY_ID_CUSTOM
+            },
+            telemetrySink = DpiTelemetry.sink(appContext),
+            telemetryRuntime = DpiTelemetry,
+            dispatchTicketStore = FileDispatchTicketStore(appContext.noBackupFilesDir),
             profileKeyProvider = {
                 PoolProfileKey(
                     networkType = currentNetworkType(appContext),
@@ -134,12 +141,18 @@ private class AndroidEngineClient(
                 ?.getLong(ByedpiEngineService.EXTRA_STATUS_QUERY_ID)
             val runId = resultData?.getLong(ByedpiEngineService.EXTRA_RUN_ID, 0L) ?: 0L
             val error = resultData?.getString(ByedpiEngineService.EXTRA_ERROR)
-            AppContainer.orchestrator?.onEngineResult(resultCode, runId, error, queryId)
+            val dispatchId = resultData?.getString(ByedpiEngineService.EXTRA_DISPATCH_ID)
+            val argsDigest = resultData?.getString(ByedpiEngineService.EXTRA_ARGS_DIGEST)
+            AppContainer.orchestrator?.onEngineResult(resultCode, runId, error, queryId, dispatchId, argsDigest)
         }
     }
 
     override fun start(arguments: List<String>) {
         ByedpiEngineClient.start(context, arguments, receiver)
+    }
+
+    override fun start(arguments: List<String>, dispatchTicketJson: String?) {
+        ByedpiEngineClient.start(context, arguments, receiver, dispatchTicketJson)
     }
 
     override fun stop() {

@@ -9,6 +9,7 @@ import io.github.firstagentdev.byezapret.FeedbackPersistence
 import io.github.firstagentdev.byezapret.FeedbackRecord
 import io.github.firstagentdev.byezapret.FeedbackRowSpec
 import io.github.firstagentdev.byezapret.FeedbackVote
+import io.github.firstagentdev.byezapret.acceptedUserVoteEvent
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.strategyHashOf
 import org.junit.Assert.assertEquals
@@ -71,15 +72,21 @@ class DpiFeedbackStoreTest {
         assertTrue(reloaded.votesForStrategy(strategyHashOf("-f-1")).isEmpty())
     }
 
+    /** CT-I06-1.5 / TEST-I06-1.5: telemetry uses persisted SET/REPLACED/CLEARED, never requested vote. */
     @Test
     fun togglingSameVoteClearsAndSwitchingReplaces() {
         val persistence = FakePersistence()
         val store = DpiFeedbackStore(persistence)
-        store.toggle(record(FeedbackVote.CONFIRMED))
-        store.toggle(record(FeedbackVote.CONFIRMED)) // same vote again → back to UNTESTED
+        val set = store.toggleTyped(record(FeedbackVote.CONFIRMED))
+        val setEvent = acceptedUserVoteEvent(42L, "youtube", FeedbackVote.CONFIRMED, set, "abcdef012345", 1_100L, "tx-set")
+        assertEquals("SET", setEvent.payload["mutation"])
+        assertEquals("abcdef012345", setEvent.payload["configAlias"])
+        val cleared = store.toggleTyped(record(FeedbackVote.CONFIRMED)) // same vote again → back to UNTESTED
+        assertEquals("CLEARED", acceptedUserVoteEvent(42L, "youtube", FeedbackVote.CONFIRMED, cleared, "abcdef012345", 1_200L, "tx-clear").payload["voteKind"])
         assertTrue(store.votesForStrategy(strategyHashOf("-f-1 -Qr")).isEmpty())
-        store.toggle(record(FeedbackVote.CONFIRMED))
-        store.toggle(record(FeedbackVote.REJECTED)) // switching replaces in place
+        store.toggleTyped(record(FeedbackVote.CONFIRMED))
+        val replaced = store.toggleTyped(record(FeedbackVote.REJECTED)) // switching replaces in place
+        assertEquals("REPLACED", acceptedUserVoteEvent(42L, "youtube", FeedbackVote.REJECTED, replaced, "abcdef012345", 1_300L, "tx-replace").payload["mutation"])
         assertEquals(
             mapOf("youtube" to FeedbackVote.REJECTED),
             store.votesForStrategy(strategyHashOf("-f-1 -Qr")),

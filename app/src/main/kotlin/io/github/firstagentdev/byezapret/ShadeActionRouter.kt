@@ -14,6 +14,7 @@ internal object ShadeActionRouter {
     const val EXTRA_VOTE_GROUP = "feedback.group"
     const val EXTRA_VOTE_KIND = "feedback.vote_kind"
     const val EXTRA_RENDERED_RUN_ID = "feedback.rendered_run_id"
+    const val EXTRA_RENDERED_CONFIG_TOKEN = "feedback.rendered_config_token"
 
     sealed interface Decision {
         /** Stale runId, no active run, unknown action, or malformed vote. */
@@ -31,12 +32,32 @@ internal object ShadeActionRouter {
         activeRunId: Long,
         group: String?,
         vote: String?,
+        stableAttribution: StableAttribution? = null,
+        attributionStatus: AttributionStatus = AttributionStatus.NONE,
+        expectedGapOpen: Boolean = false,
+        pendingTransition: Boolean = false,
+        renderedConfigToken: String? = null,
     ): Decision {
+        if (action == ACTION_FEEDBACK_VOTE) {
+            val guard = VoteGuard.decide(
+                VoteGuardInput(
+                    renderedRunId = renderedRunId,
+                    renderedConfigToken = renderedConfigToken,
+                    stableAttribution = stableAttribution,
+                    attributionStatus = attributionStatus,
+                    expectedGapOpen = expectedGapOpen,
+                    pendingTransition = pendingTransition,
+                ),
+            )
+            if (guard is VoteGuardDecision.Reject) return Decision.Drop
+        }
         if (activeRunId <= 0L) return Decision.Drop
         if (renderedRunId != activeRunId) return Decision.Drop
         return when (action) {
             ACTION_NEXT_STRATEGY -> Decision.NextStrategy
             ACTION_FEEDBACK_VOTE -> {
+                // Guard has already run above in the required pending → gap →
+                // attribution → run → config order for stateful production callers.
                 val voteGroup = group?.takeIf { candidate -> candidate.isNotBlank() }
                     ?: return Decision.Drop
                 val voteKind = runCatching { FeedbackVote.valueOf(vote ?: "") }.getOrNull()

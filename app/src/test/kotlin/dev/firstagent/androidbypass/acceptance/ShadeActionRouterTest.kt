@@ -1,7 +1,14 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.AttributionStatus
+import io.github.firstagentdev.byezapret.ConfigIdentity
+import io.github.firstagentdev.byezapret.EngineAttribution
 import io.github.firstagentdev.byezapret.FeedbackVote
+import io.github.firstagentdev.byezapret.PoolProfileKey
+import io.github.firstagentdev.byezapret.RunRole
 import io.github.firstagentdev.byezapret.ShadeActionRouter
+import io.github.firstagentdev.byezapret.StableAttribution
+import io.github.firstagentdev.byezapret.voteConfigToken
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -65,8 +72,14 @@ class ShadeActionRouterTest {
         )
     }
 
+    /** CT-I06-1.5 / TEST-I06-1.5 regression: positive votes use a verified READY owner. */
     @Test
     fun freshVoteIsRoutedWithGroupAndKind() {
+        val config = ConfigIdentity.LegacyV1("strategy", "a".repeat(64), null)
+        val stable = StableAttribution(
+            EngineAttribution(7L, RunRole.NORMAL, config, "b".repeat(64)),
+            "dispatch-7",
+        )
         assertEquals(
             ShadeActionRouter.Decision.Vote("youtube", FeedbackVote.REJECTED),
             ShadeActionRouter.decide(
@@ -75,6 +88,22 @@ class ShadeActionRouterTest {
                 activeRunId = 7L,
                 group = "youtube",
                 vote = "REJECTED",
+                stableAttribution = stable,
+                attributionStatus = AttributionStatus.VERIFIED,
+                renderedConfigToken = voteConfigToken(config),
+            ),
+        )
+        // Missing attribution must fail closed, never bypass VoteGuard on a matching runId.
+        assertEquals(
+            ShadeActionRouter.Decision.Drop,
+            ShadeActionRouter.decide(
+                action = ShadeActionRouter.ACTION_FEEDBACK_VOTE,
+                renderedRunId = 7L,
+                activeRunId = 7L,
+                group = "youtube",
+                vote = "CONFIRMED",
+                stableAttribution = null,
+                attributionStatus = AttributionStatus.NONE,
             ),
         )
     }

@@ -25,6 +25,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
+import android.widget.Toast
 import android.widget.ScrollView
 import android.view.View
 import android.text.Editable
@@ -43,6 +44,7 @@ class MainActivity : Activity() {
     private val orchestratorListener: (DpiUiState) -> Unit = { state ->
         syncVpnFlagsFromState(state)
         renderControllerState(state)
+        renderDiagnosticsSummary()
     }
     private var lastRenderedProxyPhase: ProxyUiPhase? = null
     private var lastRenderedValidationError: String? = null
@@ -176,6 +178,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.strategy_editor_add_clipboard_button).setOnClickListener { addStrategyFromClipboard() }
         findViewById<Button>(R.id.strategy_editor_reset_button).setOnClickListener { confirmResetStrategies() }
         findViewById<Button>(R.id.feedback_open_button).setOnClickListener { showFeedback() }
+        findViewById<Button>(R.id.diagnostics_open_button).setOnClickListener {
+            startActivity(Intent(this, DiagnosticsActivity::class.java))
+        }
         findViewById<Button>(R.id.back_from_feedback_button).setOnClickListener { showHome() }
         findViewById<EditText>(R.id.domain_set_custom_input).addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -610,6 +615,20 @@ class MainActivity : Activity() {
 
     private fun toggleFeedback(group: String, vote: FeedbackVote, s: StrategySnapshot) {
         val line = s.line ?: return
+        val state = orchestrator?.uiState ?: return
+        val stable = stableAttributionFromUi(state)
+        val renderedConfig = voteConfigToken(s.entryId ?: STRATEGY_ID_CUSTOM, strategyHashOf(line))
+        if (VoteGuard.decide(
+                VoteGuardInput(
+                    renderedRunId = s.runId,
+                    renderedConfigToken = renderedConfig,
+                    stableAttribution = stable,
+                    attributionStatus = state.attributionStatus,
+                    expectedGapOpen = state.expectedGapOpen,
+                    pendingTransition = state.pendingTransition,
+                ),
+            ) !is VoteGuardDecision.Accept
+        ) return
         val record = feedbackRecordFor(
             sessionRunId = s.runId,
             timestamp = System.currentTimeMillis(),
@@ -624,7 +643,12 @@ class MainActivity : Activity() {
             ),
             engineRevision = ByedpiEngineClient.REVISION,
         )
-        feedbackStore().toggle(record)
+        val outcome = feedbackStore().toggleTyped(record)
+        if (outcome.persisted) {
+            DpiTelemetry.recordAcceptedVote(this, s.runId, group, vote, outcome, record.strategyHash.take(12))
+        } else {
+            Toast.makeText(this, "Не удалось сохранить голос", Toast.LENGTH_SHORT).show()
+        }
         renderFeedback(s)
     }
 
@@ -1300,8 +1324,16 @@ class MainActivity : Activity() {
     }
 
     /** Explicit Import validates the typed configuration before promoting it to persisted last-good. */
+    private fun renderDiagnosticsSummary() {
+        val summary = findViewById<TextView?>(R.id.diagnostics_summary) ?: return
+        val journal = DpiTelemetry.sink(this)
+        val state = DiagnosticsUiReducer.reduce(journal.events(), journal.health(), System.currentTimeMillis())
+        summary.text = "Диагностика: ${state.evidenceState} · ${state.eventCount} событий · возможности ${state.capabilityState}"
+    }
+
     override fun onResume() {
         super.onResume()
+        renderDiagnosticsSummary()
         if (!presetValidationPending) {
             runCatching { orchestrator?.requestStatusQuery() }
                 .onFailure {

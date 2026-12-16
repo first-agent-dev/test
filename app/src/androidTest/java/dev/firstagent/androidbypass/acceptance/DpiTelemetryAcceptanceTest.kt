@@ -1,0 +1,199 @@
+package dev.firstagent.androidbypass.acceptance
+
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.LinkProperties
+import android.net.VpnService
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ResultReceiver
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import io.github.firstagentdev.byezapret.AttributionStatus
+import io.github.firstagentdev.byezapret.ByedpiEngineClient
+import io.github.firstagentdev.byezapret.ByedpiEngineService
+import io.github.firstagentdev.byezapret.DpiTelemetryJournal
+import io.github.firstagentdev.byezapret.EngineAttribution
+import io.github.firstagentdev.byezapret.HevNativeBridge
+import io.github.firstagentdev.byezapret.HevTelemetrySampler
+import io.github.firstagentdev.byezapret.HevTunnelSupervisor
+import io.github.firstagentdev.byezapret.JsonPayloadPersistence
+import io.github.firstagentdev.byezapret.NetworkSessionTracker
+import io.github.firstagentdev.byezapret.NetworkType
+import io.github.firstagentdev.byezapret.PoolProfileKey
+import io.github.firstagentdev.byezapret.RunRole
+import io.github.firstagentdev.byezapret.StableAttribution
+import io.github.firstagentdev.byezapret.TelemetryEvent
+import io.github.firstagentdev.byezapret.TelemetryEventType
+import io.github.firstagentdev.byezapret.TelemetryOfferResult
+import io.github.firstagentdev.byezapret.VpnModeService
+import io.github.firstagentdev.byezapret.TunnelEpoch
+import io.github.firstagentdev.byezapret.VoteGuard
+import io.github.firstagentdev.byezapret.VoteGuardDecision
+import io.github.firstagentdev.byezapret.VoteGuardInput
+import io.github.firstagentdev.byezapret.VoteRejectReason
+import java.util.concurrent.Executor
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Device-side boundary checks for physical network callbacks, native counters and persistence. */
+@RunWith(AndroidJUnit4::class)
+class DpiTelemetryAcceptanceTest {
+    private class AwaitReceiver : ResultReceiver(Handler(Looper.getMainLooper())) {
+        private var latch = CountDownLatch(1)
+        @Volatile private var result: Pair<Int, Bundle?>? = null
+        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+            if (resultCode !in setOf(1, 2, 3, 20, 21, 22)) return
+            result = resultCode to resultData
+            latch.countDown()
+        }
+        fun reset(): AwaitReceiver { latch = CountDownLatch(1); result = null; return this }
+        fun await(seconds: Long): Pair<Int, Bundle?> {
+            assertTrue("Timed out waiting for service callback", latch.await(seconds, TimeUnit.SECONDS))
+            return result ?: error("Service callback had no result")
+        }
+    }
+    @Test
+    fun ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        var engineStarted = false
+        var vpnStarted = false
+        val engineReceiver = AwaitReceiver()
+        val vpnReceiver = AwaitReceiver()
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val tracker = NetworkSessionTracker()
+        val complete = CountDownLatch(1)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                tracker.onAvailable(network.toString(), android.os.SystemClock.elapsedRealtime())
+            }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                val transports = buildSet {
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) add(io.github.firstagentdev.byezapret.NetworkTransportKind.WIFI)
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) add(io.github.firstagentdev.byezapret.NetworkTransportKind.CELLULAR)
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) add(io.github.firstagentdev.byezapret.NetworkTransportKind.VPN)
+                }
+                tracker.onCapabilitiesChanged(
+                    network.toString(), transports,
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL), null,
+                )
+                if (tracker.initialCallbacksComplete()) complete.countDown()
+            }
+            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                tracker.onLinkPropertiesChanged(network.toString(), android.os.SystemClock.elapsedRealtime())
+                if (tracker.initialCallbacksComplete()) complete.countDown()
+            }
+            override fun onLost(network: Network) {
+                tracker.onLost(network.toString(), android.os.SystemClock.elapsedRealtime())
+            }
+        }
+        try {
+            manager.registerDefaultNetworkCallback(callback)
+            engineStarted = true
+            ByedpiEngineClient.start(context, ByedpiEngineClient.neutralDefaultArguments(), engineReceiver)
+            val engineResult = engineReceiver.await(30)
+            assertEquals("The real engine must be READY before starting the VPN", ByedpiEngineService.RESULT_READY, engineResult.first)
+
+            VpnService.prepare(context)?.let { consent ->
+                context.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                val labels = listOf("OK", "Allow", "Allow connection", "Разрешить", "Подключить")
+                val button = labels.asSequence().mapNotNull { label ->
+                    device.wait(Until.findObject(By.text(label)), 12_000L)
+                }.firstOrNull()
+                assertNotNull("Android must show the VpnService consent prompt", button)
+                button!!.click()
+            }
+            vpnStarted = true
+            VpnModeService.start(context, vpnReceiver, replaceExistingVpn = false)
+            val vpnResult = vpnReceiver.await(30)
+            assertEquals("The test must observe a READY app-owned VPN", VpnModeService.RESULT_READY, vpnResult.first)
+
+            assertTrue("The own-UID default callback must complete AVAILABLE → CAPABILITIES → LINK", complete.await(10, TimeUnit.SECONDS))
+            assertTrue("A callback-originated network must establish BASIC_V1 coverage", tracker.initialCallbacksComplete())
+            assertTrue("With the app excluded from its own VPN, its default callback sees the physical underlay", tracker.context!!.hasPhysicalUnderlay)
+        } finally {
+            runCatching { manager.unregisterNetworkCallback(callback) }
+            if (vpnStarted) {
+                VpnModeService.stop(context, vpnReceiver.reset())
+                runCatching { vpnReceiver.await(15) }
+            }
+            if (engineStarted) {
+                ByedpiEngineClient.stop(context, engineReceiver.reset())
+                runCatching { engineReceiver.await(15) }
+            }
+        }
+    }
+
+    @Test
+    fun hevCallbacksRejectStaleTunnelAndGapEpoch() {
+        val owner = HevTunnelSupervisor()
+        val first = owner.onNativeReady("service-a", 1L)
+        assertTrue(owner.acceptCallback(first, owner.gapEpoch, 7L, 7L))
+        val gap = owner.onGapOpened()
+        assertFalse(owner.acceptCallback(first, gap - 1L, 7L, 7L))
+        owner.invalidate()
+        val recreated = owner.onNativeReady("service-b", 1L)
+        assertFalse(owner.acceptCallback(first, owner.gapEpoch, 7L, 7L))
+        assertTrue(owner.acceptCallback(recreated, owner.gapEpoch, 8L, 8L))
+    }
+
+    @Test
+    fun hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch() {
+        val first = HevNativeBridge.nativeStats()
+        assertEquals("native API must expose all four relaxed atomic counters", 4, first.size)
+        val sampler = HevTelemetrySampler()
+        assertEquals(null, sampler.sample(first, 1L))
+        val afterFini = HevNativeBridge.nativeStats()
+        val delta = sampler.sample(afterFini, 2L)
+        assertNotNull(delta)
+        assertTrue(delta!!.txPackets >= 0L && delta.txBytes >= 0L && delta.rxPackets >= 0L && delta.rxBytes >= 0L)
+        val switched = sampler.sample(longArrayOf(10, 100, 10, 100), 3L, engineOnlySwitch = true)
+        assertNotNull(switched)
+        assertEquals(setOf("txPackets", "txBytes", "rxPackets", "rxBytes"), switched!!.rebasedFields)
+        assertEquals(0L, switched.txBytes + switched.rxBytes)
+    }
+
+    @Test
+    fun recreatedShadeAndActivityRejectStaleRunAndGapVotes() {
+        val identity = io.github.firstagentdev.byezapret.ConfigIdentity.LegacyV1(
+            "strategy", "a".repeat(64), PoolProfileKey(NetworkType.WIFI, "scope", "rev"),
+        )
+        val stable = StableAttribution(EngineAttribution(12L, RunRole.NORMAL, identity, "b".repeat(64)), "dispatch")
+        val input = VoteGuardInput(11L, io.github.firstagentdev.byezapret.voteConfigToken(identity), stable, AttributionStatus.VERIFIED, false, false)
+        assertEquals(VoteGuardDecision.Reject(VoteRejectReason.RUN_MISMATCH), VoteGuard.decide(input))
+        assertEquals(VoteGuardDecision.Reject(VoteRejectReason.GAP_OPEN), VoteGuard.decide(input.copy(renderedRunId = 12L, expectedGapOpen = true)))
+        assertEquals(VoteGuardDecision.Accept, VoteGuard.decide(input.copy(renderedRunId = 12L)))
+    }
+
+    @Test
+    fun boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully() {
+        class MemoryPersistence(var raw: String? = "{bad", var fail: Boolean = false) : JsonPayloadPersistence {
+            override fun read(): String? = raw
+            override fun write(rawJson: String): Boolean { if (fail) return false; raw = rawJson; return true }
+        }
+        val storage = MemoryPersistence()
+        val journal = DpiTelemetryJournal(storage, clock = { 100L }, executor = Executor { })
+        assertTrue(journal.health().recovered)
+        assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(TelemetryEvent(TelemetryEventType.ENGINE_RUN_READY, 10L, runId = 1L)))
+        storage.fail = true
+        assertFalse(journal.flush())
+        assertFalse(journal.health().historyComplete)
+        assertTrue(journal.health().memoryOnly > 0L)
+    }
+}

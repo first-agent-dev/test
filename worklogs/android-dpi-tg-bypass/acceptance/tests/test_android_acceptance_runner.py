@@ -37,6 +37,12 @@ SELECTORS = (
     "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
     "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
     "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
+    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive",
+    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#hevCallbacksRejectStaleTunnelAndGapEpoch",
+    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch",
+    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
+    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully",
+    "dev.firstagent.androidbypass.acceptance.DpiDiagnosticsAcceptanceTest#telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics",
 )
 class AndroidAcceptanceRunnerTest(unittest.TestCase):
     def test_workflow_helper_preserves_selectors_logcat_and_exit_status(self):
@@ -94,7 +100,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn('SETUP_ERROR[python]', helper)
         self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
         self.assertIn("Android instrumentation phases wall time", helper)
-        self.assertIn("FULL acceptance gate: 20 exact selectors.", helper)
+        self.assertIn("FULL acceptance gate: 26 exact selectors.", helper)
         self.assertIn('merge_android_test_results.py', helper)
         self.assertNotIn('FULL acceptance gate: all 18 required selectors.', helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
@@ -212,7 +218,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
                         if profile == "full" and gradle_status == 0:
-                            self.assertIn("Merged 20 exact Android testcase result(s)", completed.stdout)
+                            self.assertIn("Merged 26 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
                             self.assertIn("NON-GATING", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)
