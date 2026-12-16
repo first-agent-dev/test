@@ -5,8 +5,9 @@ package io.github.firstagentdev.byezapret
  *
  * Owns the telemetry view of `stableAttribution` + clean segments: STARTING never
  * publishes, committed READY publishes, switch/network/scheduling gaps close the
- * segment, and a rollback run gets a fresh segment. The vote guard input is derived
- * here so Activity, shade and telemetry share one pure decision.
+ * segment, and a rollback run gets a fresh segment. [voteInput] mirrors the production
+ * guard input (Activity/shade build the same fields from `DpiUiState`) for telemetry-side
+ * checks and JVM tests; [VoteGuard.decide] is the single shared pure decision.
  */
 internal data class HevSegmentTotals(
     val txPackets: Long,
@@ -80,19 +81,43 @@ internal class TelemetrySegmentCoordinator {
         return closed
     }
 
-    /** Committed READY with a matching dispatch receipt publishes + opens a segment. */
+    /**
+     * Committed READY with a matching dispatch receipt publishes attribution
+     * unconditionally (ADR §8.3 — identity comes from ticket/receipt, not from the
+     * network view). The clean segment opens only when both [tunnelEpoch] and
+     * [networkEpoch] are present (context already clean); otherwise the open is
+     * deferred to [onNetworkSettled] / tunnel-ready settle.
+     *
+     * Segment boundaries (CT-I06-1.5): a repeated READY for the already-open
+     * run/epochs is idempotent — READY is not a boundary and must never re-open or
+     * silently drop accumulated totals. A different run/epoch replaces the open
+     * segment and returns it so the caller can seal it with a close row.
+     *
+     * @return the segment closed by this call (replace edge), or null.
+     */
     @Synchronized
     fun onRunReady(
         attribution: EngineAttribution,
         dispatchId: String,
-        tunnelEpoch: TunnelEpoch,
-        networkEpoch: Long,
+        tunnelEpoch: TunnelEpoch?,
+        networkEpoch: Long?,
         nowMs: Long,
-    ) {
+    ): TunnelSegmentKey? {
         pendingTransition = false
         expectedGapOpen = false
         stableAttribution = StableAttribution(engine = attribution, dispatchId = dispatchId)
         attributionStatus = AttributionStatus.VERIFIED
+        val open = currentKey
+        val sameRun = open?.engine?.runId == attribution.runId
+        if (tunnelEpoch == null || networkEpoch == null) {
+            // Deferred commit: an already-open segment of this run stays; any other
+            // open run's window is sealed because its attribution just lost.
+            return if (open != null && !sameRun) closeCurrent() else null
+        }
+        if (open != null && sameRun && open.tunnelEpoch == tunnelEpoch && open.networkEpoch == networkEpoch) {
+            return null
+        }
+        val closed = if (open != null) closeCurrent() else null
         segmentSeq += 1L
         currentTotals = HevSegmentTotals.EMPTY
         currentKey = TunnelSegmentKey(
@@ -101,6 +126,7 @@ internal class TelemetrySegmentCoordinator {
             segmentId = segmentSeq,
             engine = attribution,
         )
+        return closed
     }
 
     @Synchronized

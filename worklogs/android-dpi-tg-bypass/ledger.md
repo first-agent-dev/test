@@ -1434,3 +1434,36 @@ E404  REVIEW  Adversarial code review of the I06 Slice-1 code delta `5eae740..3e
     sandbox; device gate is the user's stated next step). No production code changed.
     [RM-android-bypass-I06; 2026-12-16 local; verified: source trace, gh CI runs, grep call
     sites]
+E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
+    (review+fix pass, skill android-increment-workflow). F1: a repeated committed READY
+    for the already-open run/epochs is now idempotent in
+    `TelemetrySegmentCoordinator.onRunReady` — READY is not a segment boundary; it can
+    no longer re-open the clean segment or drop accumulated totals (reachable via every
+    MainActivity.onResume → requestStatusQuery → RESULT_READY echo). F2: attribution
+    commits unconditionally on every committed READY (ADR §8.3 ticket/receipt identity);
+    the clean-segment open is deferred via nullable tunnel/network epochs and opened by
+    onNetworkSettled/onTunnelReady — closing the silent telemetry gap when engine READY
+    precedes the tunnel epoch or lands during an incomplete network window (the common
+    engine-before-VPN path). Replace edge returns the sealed segment; DpiTelemetry
+    emits its close row with new allowlisted reason ENGINE_READY (exporter set +1).
+    F3 doc debt: coordinator KDoc no longer claims it derives the production vote
+    input (voteInput is the telemetry-side mirror; VoteGuard.decide stays the single
+    shared decision). Plan CT-I06-1.5 row extended with both boundary clauses; selector
+    unchanged (still one primary JVM test per CT), no gate-list edits. Test: extended
+    `TelemetryAttributionCoordinatorTest#neverMixesStartingRunOldLineOrSwitchGapVotes`
+    with F1 idempotency/totals and F2 deferred-commit/settle/terminal assertions.
+    RED transcripts: F1 behavioral against pre-fix source (assertion at the repeated-
+    READY id check); F2 compile-gate (null epochs not expressible on the old non-null
+    API). GREEN after fix; mutations M1 (idempotency branch disabled) and M2
+    (pendingTransition not cleared at commit) both KILLED, source restored, final PASS.
+    Local harness (temp, /tmp only, nothing committed): npm registry
+    `kotlin-compiler@2.5.0` (official JetBrains, kotlinc-jvm) + jdk4py Temurin JRE 25
+    + Kotlin-only stubs for org.junit/org.json/android.content/DpiUiState — GitHub
+    release-assets and Maven Central are blocked in this sandbox. `test_plan_consistency`
+    34/34 OK locally; `git diff --check` clean; parse-check of DpiTelemetry/Exporter
+    shows only android.jar-unresolved errors (edit zone type-checks). NOT RUN locally:
+    full 151-selector JVM suite, lint/assemble, instrumentation 26-selector gate,
+    mutation outside the targeted two, device — CI push-ран is the next evidence.
+    No string-pins added to the Python meta suite (E404 F3 direction honored).
+    [RM-android-bypass-I06; 2026-12-16 local; verified: local JVM RED/GREEN/mutation,
+    python meta, source diff]

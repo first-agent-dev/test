@@ -16,6 +16,7 @@ import io.github.firstagentdev.byezapret.strategyHashOf
 import io.github.firstagentdev.byezapret.voteConfigToken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -111,5 +112,63 @@ class TelemetryAttributionCoordinatorTest {
         coordinator.onRunReady(rollback, dispatchId = "dispatch-3", tunnelEpoch = tunnel, networkEpoch = 6L, nowMs = 4_100L)
         assertEquals(6L, coordinator.currentKey!!.networkEpoch)
         assertNotEquals(rollbackSegment.segmentId, coordinator.currentKey!!.segmentId)
+
+        // CT-I06-1.5 (adversarial F1): a repeated committed READY for the already-open
+        // run/epochs is NOT a segment boundary — it must keep the open segment and its
+        // accumulated totals intact (no re-open, no silent total loss).
+        val openSegment = coordinator.currentKey!!
+        coordinator.onRunReady(rollback, dispatchId = "dispatch-3", tunnelEpoch = tunnel, networkEpoch = 6L, nowMs = 4_500L)
+        assertEquals(
+            "repeated READY for the same run must not re-open the clean segment",
+            openSegment.segmentId,
+            coordinator.currentKey!!.segmentId,
+        )
+        coordinator.recordHevDelta(
+            HevTelemetryDelta(4L, 400L, 2L, 200L, 5_000L, emptySet()),
+            expectedSegmentId = openSegment.segmentId,
+        )
+        coordinator.onSwitchGap(open = true, nowMs = 4_600L)
+        val totalsAfterRepeat = coordinator.takeClosedTotals(openSegment)
+        assertEquals(
+            "totals accumulated before and after the repeated READY seal into the same segment",
+            4L,
+            totalsAfterRepeat.txPackets,
+        )
+        assertEquals(400L, totalsAfterRepeat.txBytes)
+        assertEquals(1, totalsAfterRepeat.sampleCount)
+
+        // CT-I06-1.5 (adversarial F2): READY before a clean network/tunnel context must
+        // still commit attribution (ADR §8.3 — ticket/receipt only) and DEFER the clean
+        // segment; the settle path then opens it with the settled network epoch.
+        val deferred = TelemetrySegmentCoordinator()
+        deferred.onRunStarting(newLine)
+        val deferredClosed = deferred.onRunReady(
+            newLine,
+            dispatchId = "dispatch-4",
+            tunnelEpoch = null,
+            networkEpoch = null,
+            nowMs = 5_000L,
+        )
+        assertNull("deferred READY replaces no open segment", deferredClosed)
+        assertEquals(AttributionStatus.VERIFIED, deferred.attributionStatus)
+        assertNull("no clean segment may open before the context settles", deferred.currentKey)
+        assertEquals(
+            "the committed run stays votable while the segment is deferred (mirrors production uiState input)",
+            VoteGuardDecision.Accept,
+            VoteGuard.decide(deferred.voteInput(renderedRunId = 2L, renderedConfigToken = voteConfigToken(newLine.config))),
+        )
+        val settledSegment = deferred.onNetworkSettled(tunnelEpoch = tunnel, networkEpoch = 9L)
+        assertNotNull("settle must open the deferred clean segment", settledSegment)
+        assertEquals(9L, deferred.currentKey!!.networkEpoch)
+        assertEquals(2L, deferred.currentKey!!.engine!!.runId)
+        assertEquals(settledSegment, deferred.currentKey)
+        // A later repeated READY for the settled run keeps that same segment (F1 holds on the deferred path too).
+        deferred.onRunReady(newLine, dispatchId = "dispatch-4", tunnelEpoch = tunnel, networkEpoch = 9L, nowMs = 5_500L)
+        assertEquals(settledSegment, deferred.currentKey)
+        // Terminal for the committed run closes the settled segment exactly once.
+        val terminalClose = deferred.onRunTerminal(runId = 2L)
+        assertEquals(settledSegment, terminalClose)
+        assertNull(deferred.currentKey)
+        assertEquals(AttributionStatus.NONE, deferred.attributionStatus)
     }
 }

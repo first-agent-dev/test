@@ -135,9 +135,18 @@ internal object DpiTelemetry : TelemetryRuntimePort {
     override fun onEngineReady(attribution: StableAttribution) {
         val network = networkTracker.context
         val tunnel = tunnelEpoch
-        if (network?.isComplete == true && network.hasPhysicalUnderlay && tunnel != null) {
-            segments.onRunReady(attribution.engine, attribution.dispatchId, tunnel, networkTracker.epoch, System.currentTimeMillis())
-        }
+        // Attribution commits on every committed READY (ADR §8.3); the clean segment
+        // opens only with a complete physical network context AND a live tunnel epoch —
+        // otherwise onNetworkSettled/onTunnelReady opens it once the context settles.
+        val clean = network?.isComplete == true && network.hasPhysicalUnderlay && tunnel != null
+        val closed = segments.onRunReady(
+            attribution.engine,
+            attribution.dispatchId,
+            tunnelEpoch = if (clean) tunnel else null,
+            networkEpoch = if (clean) networkTracker.epoch else null,
+            nowMs = System.currentTimeMillis(),
+        )
+        emitClosed(closed, "ENGINE_READY")
     }
 
     override fun onEngineTerminal(runId: Long, result: String) {

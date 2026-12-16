@@ -42,7 +42,7 @@ internal object DiagnosticReportExporter {
         "firstRoute" to setOf("KWS_MAIN", "KWS_MAIN_FRONTED", "KWS_MEDIA_1", "KWS_MEDIA", "KWS_MEDIA_FRONTED", "CF_TLS", "CF_PLAIN", "DC_TCP"),
         "coverage" to setOf("PENDING", "ACTIVE", "LOST", "UNKNOWN"),
         "role" to setOf("NORMAL", "MANUAL_TARGET", "LAB_APPLY_TARGET", "ROLLBACK"),
-        "result" to setOf("STOPPED", "FAILED", "NETWORK_CHANGE", "ENGINE_STARTING", "SWITCH_GAP", "SWITCH_GAP_CLOSED", "ENGINE_TERMINAL", "TUNNEL_LOST"),
+        "result" to setOf("STOPPED", "FAILED", "NETWORK_CHANGE", "ENGINE_STARTING", "ENGINE_READY", "SWITCH_GAP", "SWITCH_GAP_CLOSED", "ENGINE_TERMINAL", "TUNNEL_LOST"),
         "outcome" to setOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED", "ROLLBACK_STARTED", "ROLLED_BACK", "ABORTED", "FAILED", "CANCELLED"),
     )
     private val NUMERIC_KEYS = setOf("dcIdx", "bytesUp", "bytesDown", "setupMs", "attemptsCount", "succeededCount", "intervalCount", "latencyMs", "txPackets", "txBytes", "rxPackets", "rxBytes", "sampleCount")
