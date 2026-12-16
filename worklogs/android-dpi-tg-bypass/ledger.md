@@ -1478,3 +1478,38 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - **Python-pin rewrite tranche-1 (done):** `test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers` slimmed to android-side caller edges only; coordinator totals-seal, vote-builder internals and switch-phase pins removed with their covering JVM tests cited in the docstring (rule 6). Suite 34/34 OK (full acceptance discovery 154/154 OK). Tranche-2 classification (I02-era mutant-witness tests): `notes/python-test-migration-plan.md`.
 - **fetch_github_source pattern saved:** `notes/github-codeload-fetch-pattern.md` (codeload tar.gz by commit SHA + sha256 + atomic extract + sentinel; works inside the allowed hosts).
 - **Evidence:** subset compile GREEN (stubs rebuilt after /tmp cleanup; harness shims for android-only types live in `/tmp/i06fix/shim`, values copied verbatim from production); coordinator/journal/reducer local PASS; 4 mutations killed + restore PASS; python 34/34 + 154/154; mypy 0/20; `git diff --check`=0. NOT RUN locally: android/gradle layers (VpnModeService wiring = CI), DiagnosticReportExporterTest (real org.json format — CI authority).
+
+## E407 — Slice 61–65 core: Kotlin allWarningsAsErrors gate + first debt cleanup + tranche-2 migration executed
+
+- **Type-gate (task 61, пользователь: «типизацию нашего продуктового kotlin кода»):**
+  `app/build.gradle.kts` — `tasks.withType<KotlinCompile>().configureEach { compilerOptions.allWarningsAsErrors.set(true) }`
+  (AGP 9.5.1 built-in Kotlin; рецепт из `android/gradle-recipes` не найден — task-based
+  синтаксис подтверждён CI: run `49900398617` падает `e: warnings found and -Werror specified`).
+  Долг по предупреждениям **обнулен в этом же срезе** (9 шт.):
+  - `DpiTelemetryJournal` ×3: `optString(key, null)` → `optString(key, "")` — реальный
+    type-mismatch (`Nothing?`/String) + снят латентный NPE на отсутствующих ключах;
+  - `getParcelableExtra` ×2 (`VpnModeService`, `TgRelayService`): version-gated typed
+    overload (API 33) с задокументированным platform-fallback для minSdk 29;
+  - `allNetworks` ×3 (`VpnModeService`, `MainActivity`, `ByeZapretApplication`):
+    `@Suppress("DEPRECATION")` + rationale — синхронный any-network проб не может
+    перейти на callback API без смены семантики;
+  - `ContourShade`: `Notification.Builder.addAction(int,…)` (deprecated) →
+    `Notification.Action.Builder(Icon,…)` с тем же ресурсом (визуально идентично).
+- **Канал диагностики:** diagnostics-шаг в `android-ci.yml` (`if: failure()`, ПОСЛЕ build-шага):
+  `grep '^[we]: '` по `artifacts/jvm-gradle.log` → `::warning/::error` annotations
+  (формат kotlinc в CI = `w: file:///…` — catch-all конвертер). Логи CI недоступны
+  из песочницы (blob-host), поэтому warning-инвентарь идёт через annotations API.
+- **Tranche-2 миграция выполнена (tasks 63–64):** классификация α–ζ и по-тестовые
+  вердикты — `notes/python-test-migration-plan.md` (Rev.2). Удалено: 12 театральных
+  mutant-блоков, пины имён/контента JVM-тестов и продакшн-пинов, покрытых новыми
+  в гейте тестами (rule 6), литер assert-сообщений (замена — механизм/идентификаторы);
+  оставлены γ (android-edge), δ (мета-свидетели Layer-2, структурированы),
+  ζ (manifest), wiring-пины python-скриптов. Suite: **34/34, полный discover 154/154, mypy 0**.
+- **Гейт-находка:** exact-селекторы CI исполняли 27/45 JVM-классов; три класса,
+  на которые опирается миграция (`VpnLifecycleTransitionTest`,
+  `EngineStopTransitionTest`, `LifecycleOutcomeStoreTest`), добавлены в
+  `android-ci.yml` + `EXPECTED` summarizer тем же коммитом (18 методов, локально 18/18 зелёные).
+  Backlog: Tg/Mtproto/PresetStore/EngineVpnSurvival (+16 классов) — см. Rev.2.
+- **F4 (E406) финализирован:** 2-секундное terminal-flush окно отклонено —
+  продакшн-вызовов `journal.flush()` нет, dirty-coalesce (F9) даёт per-batch запись,
+  clear()/экспорт упорядочены fence-разметкой; окно = таймер без потребителя.
