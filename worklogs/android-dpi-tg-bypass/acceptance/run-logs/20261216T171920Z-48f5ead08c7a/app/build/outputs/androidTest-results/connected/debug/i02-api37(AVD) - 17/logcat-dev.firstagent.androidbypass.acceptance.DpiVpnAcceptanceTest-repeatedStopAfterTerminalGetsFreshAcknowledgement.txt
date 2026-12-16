@@ -1,0 +1,83 @@
+12-16 21:17:24.509 10452 10466 I TestRunner: started: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
+12-16 21:17:24.512 11064 11064 I VpnTrafficProbe: onPause requestId=2a656936-5fa5-4048-b27b-a1ffd086a8fc path=/vpn-check
+12-16 21:17:24.540  1137  1137 W PartnerConfigHelper: Method isSuwUseModalDialogEnabled is unknown
+12-16 21:17:24.541   458   504 I netd    : tetherGetStats() -> {[]} <2.34ms>
+12-16 21:17:24.543  2111  2111 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-16 21:17:24.548  1137  1137 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+12-16 21:17:24.564 11064 11064 I VpnTrafficProbe: windowFocusChanged requestId=2a656936-5fa5-4048-b27b-a1ffd086a8fc path=/vpn-check focused=false resumed=false
+12-16 21:17:24.573  1137  1137 I Surface : Creating surface for consumer unnamed-1137-52 with slotExpansion=1 for 64 slots
+12-16 21:17:24.574  1137  1137 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#52(BLAST Consumer)52 with slotExpansion=1 for 64 slots
+12-16 21:17:24.595   678   837 D ConnectivityService: NetReassign [no changes] [c 10] [a 12] [i 2]
+12-16 21:17:24.603  1137 11062 D SettingsActivity: No enabled state changed, skipping updateCategory call
+12-16 21:17:24.629   678  1588 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+12-16 21:17:24.630   678  1588 W ParceledListSlice: Element #40 is 18408 bytes.
+12-16 21:17:24.631   678  1588 W ParceledListSlice: Overly large reply size: 82680
+12-16 21:17:24.635  1137 10864 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-16 21:17:24.636  1137 10864 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-16 21:17:24.641  2111  2111 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-16 21:17:24.653  2111  2154 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=706 windowingMode=1 user=0 lastActiveTime=1504119] null, [id=709 windowingMode=1 user=0 lastActiveTime=1515145] null, [id=620 windowingMode=1 user=0 lastActiveTime=1515169] null]
+12-16 21:17:24.727   520   615 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-16 21:17:24.738 11064 11064 D VRI[VpnTrafficProbeActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-16 21:17:24.775   678   910 I Surface : Creating surface for consumer unnamed-678-141 with slotExpansion=1 for 64 slots
+12-16 21:17:24.775   678   910 I Surface : Creating surface for consumer ImageReader-256x512f1m1-678-139 with slotExpansion=1 for 64 slots
+12-16 21:17:24.775   678   910 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-16 21:17:24.821  1320  1320 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-16 21:17:24.823   678   790 W InputChannel-JNI: Channel already disposed.
+12-16 21:17:24.835  1320  1320 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-16 21:17:24.836  1320  1320 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-16 21:17:24.836  1320  1320 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-16 21:17:24.842 11064 11064 I VpnTrafficProbe: onDestroy requestId=2a656936-5fa5-4048-b27b-a1ffd086a8fc path=/vpn-check probeStarted=true
+12-16 21:17:24.848   678   910 E ConsumerBase: [ImageReader-256x512f1m1-678-139] abandonLocked: ConsumerBase is abandoned!
+12-16 21:17:24.848 11064 11064 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-16 21:17:24.861  1320  1320 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-16 21:17:24.861  1320  1320 W NotificationCenter: NotificationCenter$NotificationQueue.notifyPendingNotificationsOnExecutor():877 Heavy notify work detected on UI thread: [nky->kzx, nky->njz, nky->kzx, nky->ils, nky->kzx, nky->kzx, nky->eqa, nky->kzx, nky->huf, nky->pdq, nky->kzx, nky->gsc, nky->kzx, nky->kzx, nky->kzx, nky->gva, nky->kzx, nky->kzx, nky->kzx, nky->njq, nky->kzx, nky->lcs, nky->kxf, nky->psy, nky->mju] takes 25ms
+12-16 21:17:24.870 11064 11064 D ViewRootImpl: Skipping stats log for color mode
+12-16 21:17:24.932  2111  2111 D RecentsView: onTaskRemoved: 709, not handling task stack changes
+12-16 21:17:24.935  2111  2111 D RecentsView: onTaskRemoved: 709, not handling task stack changes
+12-16 21:17:24.936  2111  2111 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-16 21:17:24.948 11064 11068 I .byezapret.test: Compiler allocated 5239KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-16 21:17:25.112   678   827 D WifiClientModeImpl[30373:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=1 freq=2437 RxLinkSpeed=2
+12-16 21:17:25.113   678   827 D WifiClientModeImpl[30373:wlan0]: reported txKbps 12000 rxKbps 30000
+12-16 21:17:25.113   678   827 D WifiDataStall: tx tput in kbps: 37000
+12-16 21:17:25.113   678   827 D WifiDataStall: rx tput in kbps: 37000
+12-16 21:17:25.113   678   827 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-16 21:17:25.113   678   827 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-16 21:17:25.113   678   827 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-16 21:17:25.113   678   827 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-16 21:17:25.113   678   827 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-16 21:17:25.113   678   827 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-16 21:17:25.113   678   827 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-16 21:17:25.113   678   827 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-16 21:17:25.113   678   827 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-16 21:17:25.115   678   827 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-16 21:17:25.115   458   504 I netd    : setProcSysNet(4, 2, wlan0, retrans_time_ms, 750) <0.07ms>
+12-16 21:17:25.115   458   504 I netd    : setProcSysNet(4, 2, wlan0, ucast_solicit, 5) <0.01ms>
+12-16 21:17:25.115   458   504 I netd    : setProcSysNet(6, 2, wlan0, retrans_time_ms, 750) <0.03ms>
+12-16 21:17:25.117   458   504 I netd    : setProcSysNet(6, 2, wlan0, ucast_solicit, 5) <0.05ms>
+12-16 21:17:25.119   678   827 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 1Mbps, Tx Link speed: 1Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-16 21:17:25.119   678   827 D WifiScoreCard: txRate: 2 txSpeed: 1
+12-16 21:17:25.120   678   827 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+12-16 21:17:25.120   678   827 D WifiClientModeImpl[30373:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 2 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=1 tx=1.4, 0.0, 0.0 rx=1.4 bcn=0 [on:0 tx:0 rx:0 period:3009] from screen [on:0 period:2145115392] score=100
+12-16 21:17:25.128   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.128   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.128   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.129   678   802 I WifiService: getWifiEnabledState uid=10189 state=3
+12-16 21:17:25.129   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.130   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.130   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.130   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.130   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.131   678   837 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-16 21:17:25.136  2227  2243 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-16 21:17:25.136  2227  2243 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-16 21:17:25.138   678   802 I WifiService: getConnectionInfo uid=10210
+12-16 21:17:25.139   678   802 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10210)
+12-16 21:17:25.140   678   802 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10210 has app-op android:fine_location
+12-16 21:17:25.140   678   802 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10210)
+12-16 21:17:25.144  1011  1134 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 16 up
+12-16 21:17:25.147   458   504 I netd    : setProcSysNet(4, 2, wlan0, retrans_time_ms, 750) <0.05ms>
+12-16 21:17:25.150   458   504 I netd    : setProcSysNet(4, 2, wlan0, ucast_solicit, 10) <0.07ms>
+12-16 21:17:25.151   458   504 I netd    : setProcSysNet(6, 2, wlan0, retrans_time_ms, 750) <0.06ms>
+12-16 21:17:25.153   458   504 I netd    : setProcSysNet(6, 2, wlan0, ucast_solicit, 10) <0.04ms>
+12-16 21:17:25.154  1011  1134 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 16 up
+12-16 21:17:25.168 10452 10466 I TestRunner: finished: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)

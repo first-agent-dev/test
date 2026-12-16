@@ -1,0 +1,2 @@
+12-16 21:18:56.466 10452 10466 I TestRunner: started: recreatedShadeAndActivityRejectStaleRunAndGapVotes(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
+12-16 21:18:56.468 10452 10466 I TestRunner: finished: recreatedShadeAndActivityRejectStaleRunAndGapVotes(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
