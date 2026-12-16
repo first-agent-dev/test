@@ -1,3 +1,0 @@
-12-16 21:18:11.183 10452 10466 I TestRunner: started: boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
-12-16 21:18:11.190  2111  2154 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=716 windowingMode=1 user=0 lastActiveTime=1561091] null, [id=717 windowingMode=1 user=0 lastActiveTime=1561487] null, [id=620 windowingMode=1 user=0 lastActiveTime=1561674] null]
-12-16 21:18:11.277 10452 10466 I TestRunner: finished: boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
