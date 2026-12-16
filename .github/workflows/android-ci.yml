@@ -138,6 +138,19 @@ jobs:
       - name: Ensure compile and native SDK packages
         run: bash .github/scripts/ensure_android_sdk_packages.sh
 
+      # Diagnostics channel: the sandbox cannot read job logs (blob storage is
+      # outside the egress allowlist), so when the build fails (e.g. the Kotlin
+      # allWarningsAsErrors gate) re-emit compiler `w:`/`e:` lines as annotations.
+      - name: Surface Kotlin compiler warnings as annotations
+        if: failure()
+        run: |
+          test -f artifacts/jvm-gradle.log || exit 0
+          grep -E '^[we]: ' artifacts/jvm-gradle.log | sed -E \
+            -e "s#^w: ${GITHUB_WORKSPACE}/([^:]+):([0-9]+):[0-9]+: #::warning file=\1,line=\2,title=Kotlin warning::#" \
+            -e "s#^w: ${GITHUB_WORKSPACE}/([^:]+): \(([0-9]+), [0-9]+\): #::warning file=\1,line=\2,title=Kotlin warning::#" \
+            -e "s#^e: #::error title=Kotlin error::#" \
+            || true
+
       - name: Lint, build, and run exact JVM unit selectors
         env:
           GRADLE_DIAGNOSTICS_LOG: artifacts/jvm-gradle.log
