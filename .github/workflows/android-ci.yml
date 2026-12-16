@@ -89,6 +89,11 @@ jobs:
       - name: Test plan-consistency pins
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_plan_consistency
 
+      - name: Type-check Python gate scripts (mypy)
+        run: |
+          python3 -m pip install --quiet mypy==2.5.0
+          python3 -m mypy --config-file mypy.ini
+
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:

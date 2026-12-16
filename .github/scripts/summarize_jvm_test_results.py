@@ -178,13 +178,13 @@ def main() -> int:
             key = (case.attrib.get("classname", ""), case.attrib.get("name", ""))
             failure = case.find("failure")
             error = case.find("error")
-            skipped = case.find("skipped")
+            skipped_case = case.find("skipped")
             if failure is not None:
                 outcome, detail = "FAIL", failure.attrib.get("message", "") or (failure.text or "").strip()
             elif error is not None:
                 outcome, detail = "ERROR", error.attrib.get("message", "") or (error.text or "").strip()
-            elif skipped is not None:
-                outcome, detail = "SKIPPED", skipped.attrib.get("message", "")
+            elif skipped_case is not None:
+                outcome, detail = "SKIPPED", skipped_case.attrib.get("message", "")
             else:
                 outcome, detail = "PASS", ""
             outcomes.append((key, outcome, detail))

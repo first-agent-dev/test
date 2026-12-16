@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Sequence
+from typing import Mapping, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import publish_android_test_logs
@@ -55,7 +55,7 @@ def _probe(command: list[str], *, timeout: float = 15.0) -> subprocess.Completed
         return None
 
 
-def _resolve_java(environ: dict[str, str]) -> tuple[Path, Path]:
+def _resolve_java(environ: Mapping[str, str]) -> tuple[Path, Path]:
     """Find and execute-probe a Java 17+ runtime; never trust JAVA_HOME or PATH presence alone."""
     executable_name = "java.exe" if os.name == "nt" else "java"
     candidates: list[Path] = []
@@ -95,7 +95,7 @@ def _resolve_java(environ: dict[str, str]) -> tuple[Path, Path]:
     raise ValueError(f"Java/JDK setup error: {details}. Install/select JDK 17+ and set JAVA_HOME.")
 
 
-def _resolve_adb(args: argparse.Namespace, sdk_root: Path, environ: dict[str, str]) -> Path:
+def _resolve_adb(args: argparse.Namespace, sdk_root: Path, environ: Mapping[str, str]) -> Path:
     """Select a concrete executable ADB, preferring the selected SDK over PATH aliases."""
     name = "adb.exe" if os.name == "nt" else "adb"
     requested = str(args.adb)
@@ -156,9 +156,10 @@ def _sdk_root_from_adb(adb: str) -> Path | None:
     return adb_path.parent.parent
 
 
-def _resolve_sdk_root(args: argparse.Namespace, environ: dict[str, str]) -> Path:
+def _resolve_sdk_root(args: argparse.Namespace, environ: Mapping[str, str]) -> Path:
     """Select one existing SDK root and fail before launching a partial acceptance run."""
     requested = args.sdk
+    candidate: Path | None
     if requested:
         candidate = Path(requested).expanduser()
         source = "--sdk"
@@ -182,7 +183,7 @@ def _resolve_sdk_root(args: argparse.Namespace, environ: dict[str, str]) -> Path
 
 def _gate_environment(
     args: argparse.Namespace,
-    environ: dict[str, str],
+    environ: Mapping[str, str],
     sdk_root: Path,
     *,
     adb: Path | None = None,
@@ -190,7 +191,7 @@ def _gate_environment(
     python: Path | None = None,
 ) -> dict[str, str]:
     """Explicitly hand probed tool executables and the same SDK root to all child phases."""
-    result = environ.copy()
+    result = dict(environ)
     sdk = _windows_friendly_path(str(sdk_root))
     result["ANDROID_HOME"] = sdk
     result["ANDROID_SDK_ROOT"] = sdk
@@ -258,7 +259,7 @@ def _restore_artifacts(backup: Path, existed_before: bool) -> None:
         shutil.copytree(backup, artifacts, symlinks=True)
 
 
-def _preflight_local_toolchain(args: argparse.Namespace, environ: dict[str, str]) -> tuple[str, Path, Path, Path, Path]:
+def _preflight_local_toolchain(args: argparse.Namespace, environ: Mapping[str, str]) -> tuple[str, Path, Path, Path, Path]:
     """Resolve/probe every runtime before the shell gate can inspect or mutate a device."""
     python_executable = Path(sys.executable).resolve()
     if "windowsapps" in str(python_executable).casefold() or not _probe([str(python_executable), "-c", "import sys"]):

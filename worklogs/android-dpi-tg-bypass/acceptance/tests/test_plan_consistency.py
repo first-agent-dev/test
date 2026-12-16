@@ -159,11 +159,19 @@ class PlanConsistency(unittest.TestCase):
         self.assertEqual(set(mutation_cts), set(primary_inv), "every I06 CT needs producer + caller/EDGE mutation target")
 
     def test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers(self):
-        """CT-I06-1.3/1.5/1.7: protect the production caller edges behind pure owner tests."""
+        """CT-I06-1.3/1.5/1.7: android-side caller edges only.
+
+        Pure-owner behavior is covered by real JVM tests (rule 6: behavior first,
+        pins removed with the covering test in the same change):
+          - segment totals seal + scheduling-gap close: TelemetryAttributionCoordinatorTest
+            (neverMixesStartingRunOldLineOrSwitchGapVotes);
+          - vote builder mutation/CLEARED mapping: DpiFeedbackStoreTest (acceptedUserVoteEvent);
+          - switch lifecycle phases incl. ROLLBACK_STARTED: EngineOrchestratorTest.
+        String pins remain only for VpnModeService/MainActivity caller edges that have
+        no JVM layer yet (instrumentation candidates).
+        """
         vpn = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt").read_text(encoding="utf-8")
         telemetry = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/DpiTelemetry.kt").read_text(encoding="utf-8")
-        coordinator = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TelemetrySegmentCoordinator.kt").read_text(encoding="utf-8")
-        orchestrator = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt").read_text(encoding="utf-8")
         # Guard the real caller edges in addition to the pure sampler/aggregator tests:
         # accepted owner-stamped HEV deltas must survive tuple construction and close rows.
         self.assertTrue("val telemetryDelta = telemetryDeltaAndEdge?.first" in vpn, "HEV sample delta is retained")
@@ -171,20 +179,13 @@ class PlanConsistency(unittest.TestCase):
         self.assertTrue("telemetrySegmentAtProbeStart == DpiTelemetry.currentSegmentId()" in vpn, "late segment callbacks are discarded")
         for key in ("txPackets", "txBytes", "rxPackets", "rxBytes", "sampleCount"):
             self.assertTrue(f'"{key}" to totals.' in telemetry, f"segment close carries {key}")
-        self.assertTrue("closedTotals[closed.segmentId] = currentTotals" in coordinator, "segment close seals accumulated totals")
         # The journal event must be built from the accepted toggle result, not requested vote.
         vote_caller = telemetry.split("fun recordAcceptedVote(", 1)[1].split("\n    }", 1)[0]
         self.assertTrue("acceptedUserVoteEvent(" in vote_caller, "persisted vote result reaches telemetry builder")
         self.assertTrue("if (!outcome.persisted) return" in vote_caller, "failed persistence emits no vote event")
-        self.assertTrue('"mutation" to outcome.kind.name' in telemetry, "vote mutation outcome is recorded")
-        self.assertTrue('if (outcome.kind == FeedbackToggleKind.CLEARED) "CLEARED" else vote.name' in telemetry, "clear is exported as CLEARED")
         for filename in ("MainActivity.kt", "VpnModeService.kt"):
             caller = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret" / filename).read_text(encoding="utf-8")
             self.assertTrue("record.strategyHash.take(12)" in caller, f"{filename} forwards vote config alias")
-        # Switch lifecycle terminal events have one transaction identity and typed outcomes.
-        self.assertTrue('type = TelemetryEventType.SWITCH_TRANSITION' in orchestrator, "switch transitions enter the typed journal")
-        for phase in ("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED", "ROLLBACK_STARTED", "ROLLED_BACK"):
-            self.assertRegex(orchestrator, rf'recordSwitchTransition\(\s*"{phase}"', msg=f"missing switch phase {phase}")
 
     def test_i05_is_frozen_and_transferred_telemetry_is_not_backmarked_pass(self):
         i05_path = PROJECT / "increments" / "increment-05-auto-pick-and-autoswitch.md"

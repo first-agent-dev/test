@@ -230,7 +230,7 @@ def snapshot_source_provenance(root: Path = ROOT) -> dict[str, object]:
         # Lightweight harnesses and source archives may not carry .git metadata.
         # Preserve the run instead of failing before execution; production Git
         # checkouts still record the full commit/diff/untracked-input provenance.
-        unavailable = {
+        unavailable: dict[str, object] = {
             "captured_at_utc": datetime.now(timezone.utc).isoformat(),
             "source_commit": "unknown",
             "source_branch": os.environ.get("GITHUB_REF_NAME", "unknown"),
@@ -587,7 +587,8 @@ def _try_fast_forward_after_publish(root: Path, bundle_relative: Path) -> str:
             detail = merge.stderr.strip() or merge.stdout.strip() or f"exit {merge.returncode}"
             if moved_bundle and backup_bundle is not None and backup_bundle.exists() and not bundle.exists():
                 shutil.move(str(backup_bundle), str(bundle))
-                shutil.rmtree(backup_dir, ignore_errors=True)
+                if backup_dir is not None:
+                    shutil.rmtree(backup_dir, ignore_errors=True)
                 moved_bundle = False
             return f"remote push succeeded; local fast-forward failed safely: {detail}"
 
