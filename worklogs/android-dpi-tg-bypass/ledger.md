@@ -1407,3 +1407,30 @@ E403  FIX  Implemented and verified I06 Slice-1 confirmed runtime defects from E
     gate claimed; P3 provider/UI/storage architecture deviations remain unchanged. Staged
     baseline/user work preserved; no `git add -A`, commit, or push. [verified: host JVM/Python/git;
     RM-android-bypass-I06; 2026-12-14 local]
+E404  REVIEW  Adversarial code review of the I06 Slice-1 code delta `5eae740..3ebadc4`
+    (51 code files, +4275/−103; commits 4532d60 slice1, 4d7686c acceptance-ResultReceiver
+    parceling fix, 3ebadc4 prune+notes), review-only, ranked ledger in
+    notes/i06-slice1-adversarial-code-review-2026-12-16.md. Findings: F1 P2 CONFIRMED —
+    status-query READY re-invokes onEngineReady and onRunReady overwrites an open segment
+    without closeCurrent (totals lost, no CLOSED row; reachable via every onResume→
+    requestStatusQuery); F2 P2 CONFIRMED — READY during incomplete/unphysical network is
+    skipped by DpiTelemetry.onEngineReady and onNetworkSettled is blocked by sticky
+    pendingTransition, so no clean segment opens until another READY (silent telemetry gap);
+    F3 P3 clarification — coordinator.voteInput is test-only while production builds
+    VoteGuardInput from DpiUiState (dual sources can diverge under F1/F2); F4 P3 — CT-I06-1.7
+    "≤2 s coalesce/no disk tick" vs per-offer full-snapshot commit; F5 P3 — TELEMETRY_HEALTH
+    idempotency key coalesces all later rows of the same phase (stale first row kept);
+    F6 P4 — gap/rebase closes an open rx-zero window without ENDED; F7–F11 P4 hardening
+    (unreachable ENGINE_LAYER_ONLY + test-oracle comment, dead params/onSchedulingGap caller,
+    journal write amplification, sticky memoryOnly→MEMORY_ONLY). Gate integrity: selectors
+    only added (android 20→26, JVM +10), four gate lists consistent, nothing weakened.
+    Verified-OK: stdatomic/reset-after-join, two-sided ticket fail-closed (file write before
+    dispatch + service recompute of argsDigestOf(arguments) + partial-echo reject), stale
+    callbacks fail to UNVERIFIED, journal fences/clear-generation/critical-eviction honesty,
+    vote-guard order + config-token extras, share provider regex/canonical/read-only,
+    exporter allowlist/budgets, toggleTyped persistence honesty, manifest exported=false.
+    Evidence: CI 49867597022 (3ebadc4) and 49856091595 (4532d60) SUCCESS; local JVM,
+    instrumentation 26-selector gate, mutation checks and full-lane NOT RUN (no JDK in
+    sandbox; device gate is the user's stated next step). No production code changed.
+    [RM-android-bypass-I06; 2026-12-16 local; verified: source trace, gh CI runs, grep call
+    sites]
