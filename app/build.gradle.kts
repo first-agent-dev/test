@@ -65,6 +65,13 @@ android {
     }
 }
 
+// Kotlin type-hygiene gate: the compiler already type-checks; this promotes every
+// remaining warning (unchecked casts, deprecated/unsafe API usage, suspicious
+// overrides) to a build failure so type-unsafe code cannot land silently.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions.allWarningsAsErrors.set(true)
+}
+
 tasks.withType<Test>().configureEach {
     filter {
         isFailOnNoMatchingTests = true
