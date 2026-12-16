@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Icon
 import android.widget.RemoteViews
 
 /**
@@ -156,7 +157,7 @@ internal object ContourShadeRenderer {
             .setOngoing(ongoing)
         if (stepIntent != null) {
             builder.addAction(
-                android.graphics.Icon.createWithResource(context, android.R.drawable.ic_media_next),
+                Icon.createWithResource(context, android.R.drawable.ic_media_next),
                 context.getString(R.string.strategy_pool_next),
                 stepIntent,
             )
