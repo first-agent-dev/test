@@ -1513,3 +1513,18 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - **F4 (E406) финализирован:** 2-секундное terminal-flush окно отклонено —
   продакшн-вызовов `journal.flush()` нет, dirty-coalesce (F9) даёт per-batch запись,
   clear()/экспорт упорядочены fence-разметкой; окно = таймер без потребителя.
+
+## E408 — Release app-debug.apk v0.6.0 published
+
+- Version bump: `app/build.gradle.kts` versionName `0.1.0` → `0.6.0`, versionCode `1` → `2`
+  (пинов версии в тестах/скриптах нет — проверено). Release commit `be34170`,
+  android-ci run `49913725579` = **success** на этом sha (гейты зелёные: JVM 151+18
+  exact-селекторов, lint, APK, mypy, python 154).
+- Tag `v0.6.0` → push-лана `android-release.yml` (полный emulator-бар) отменена по
+  E380 (run `49915006963` cancelled). Dispatch-лана: `gh workflow run android-release.yml
+  --ref arena/b475b162-test -f tag=v0.6.0` → run `49915313138` **success**
+  (NB: на main нет `.github/workflows/` — dispatch без `--ref` даёт 422;
+  триггер-схема берётся из default-ветки, `--ref` обходит это).
+- Sanity: artifact `android-jvm-and-debug-49913725579` → app-debug.apk 6 101 496 B
+  (>1MB, AndroidManifest.xml present) → prerelease **ByeZapret v0.6.0** создан,
+  asset `app-debug.apk` подтверждён `gh release view`.
