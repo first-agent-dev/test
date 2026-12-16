@@ -6,7 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Icon
+import android.graphics.drawable.Icon
 import android.widget.RemoteViews
 
 /**
