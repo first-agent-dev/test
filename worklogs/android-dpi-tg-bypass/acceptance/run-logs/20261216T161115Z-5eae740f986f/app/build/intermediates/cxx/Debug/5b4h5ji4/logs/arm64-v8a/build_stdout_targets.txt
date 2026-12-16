@@ -1,0 +1,60 @@
+ninja: Entering directory `D:\Github\test\app\.cxx\Debug\5b4h5ji4\arm64-v8a'
+[0/2] Re-checking globbed directories...
+[1/2] Building C object hev/CMakeFiles/hev_socks5_tunnel.dir/src/hev-socks5-tunnel.c.o
+In file included from D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:38:
+D:/Github/test/app/src/main/cpp/hev/src/misc/hev-utils.h:28:38: warning: unused parameter 'type' [-Wunused-parameter]
+   28 | hev_task_io_nowait (HevTaskYieldType type, void *data)
+      |                                      ^
+D:/Github/test/app/src/main/cpp/hev/src/misc/hev-utils.h:28:50: warning: unused parameter 'data' [-Wunused-parameter]
+   28 | hev_task_io_nowait (HevTaskYieldType type, void *data)
+      |                                                  ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:84:47: warning: unused parameter 'data' [-Wunused-parameter]
+   84 | task_io_yielder (HevTaskYieldType type, void *data)
+      |                                               ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:92:37: warning: unused parameter 'netif' [-Wunused-parameter]
+   92 | netif_output_handler (struct netif *netif, struct pbuf *p)
+      |                                     ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:115:44: warning: unused parameter 'ipaddr' [-Wunused-parameter]
+  115 |                          const ip4_addr_t *ipaddr)
+      |                                            ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:122:44: warning: unused parameter 'ipaddr' [-Wunused-parameter]
+  122 |                          const ip6_addr_t *ipaddr)
+      |                                            ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:241:27: warning: unused parameter 'arg' [-Wunused-parameter]
+  241 | tcp_accept_handler (void *arg, struct tcp_pcb *pcb, err_t err)
+      |                           ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:284:36: warning: unused parameter 'addr' [-Wunused-parameter]
+  284 |                   const ip_addr_t *addr, u16_t port)
+      |                                    ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:284:48: warning: unused parameter 'port' [-Wunused-parameter]
+  284 |                   const ip_addr_t *addr, u16_t port)
+      |                                                ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:317:25: warning: unused parameter 'arg' [-Wunused-parameter]
+  317 | udp_drop_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+      |                         ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:318:36: warning: unused parameter 'addr' [-Wunused-parameter]
+  318 |                   const ip_addr_t *addr, u16_t port)
+      |                                    ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:318:48: warning: unused parameter 'port' [-Wunused-parameter]
+  318 |                   const ip_addr_t *addr, u16_t port)
+      |                                                ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:326:25: warning: unused parameter 'arg' [-Wunused-parameter]
+  326 | udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+      |                         ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:326:64: warning: unused parameter 'p' [-Wunused-parameter]
+  326 | udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+      |                                                                ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:344:36: warning: comparison of integers of different signs: 'int' and 'const u32_t' (aka 'const unsigned int') [-Wsign-compare]
+  344 |         if (fport == port && faddr == ip_2_ip4 (addr)->addr) {
+      |                              ~~~~~ ^  ~~~~~~~~~~~~~~~~~~~~~
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:373:25: warning: unused parameter 'data' [-Wunused-parameter]
+  373 | event_task_entry (void *data)
+      |                         ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:424:27: warning: unused parameter 'data' [-Wunused-parameter]
+  424 | lwip_io_task_entry (void *data)
+      |                           ^
+D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:470:30: warning: unused parameter 'data' [-Wunused-parameter]
+  470 | lwip_timer_task_entry (void *data)
+      |                              ^
+18 warnings generated.
+[2/2] Linking C shared library D:\Github\test\app\build\intermediates\cxx\Debug\5b4h5ji4\obj\arm64-v8a\libhev_socks5_tunnel.so

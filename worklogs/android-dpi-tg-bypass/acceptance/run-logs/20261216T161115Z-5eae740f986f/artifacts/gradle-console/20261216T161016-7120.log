@@ -1,0 +1,427 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:generateDebugRFile
+> Task :app:processDebugMainManifest
+> Task :app:mergeDebugResources
+> Task :app:processDebugManifest
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:processDebugResources
+> Task :app:configureCMakeDebug[arm64-v8a]
+
+> Task :app:buildCMakeDebug[arm64-v8a]
+C/C++: ninja: Entering directory `D:\Github\test\app\.cxx\Debug\5b4h5ji4\arm64-v8a'
+C/C++: In file included from D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:38:
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/misc/hev-utils.h:28:38: warning: unused parameter 'type' [-Wunused-parameter]
+C/C++:    28 | hev_task_io_nowait (HevTaskYieldType type, void *data)
+C/C++:       |                                      ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/misc/hev-utils.h:28:50: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:    28 | hev_task_io_nowait (HevTaskYieldType type, void *data)
+C/C++:       |                                                  ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:84:47: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:    84 | task_io_yielder (HevTaskYieldType type, void *data)
+C/C++:       |                                               ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:92:37: warning: unused parameter 'netif' [-Wunused-parameter]
+C/C++:    92 | netif_output_handler (struct netif *netif, struct pbuf *p)
+C/C++:       |                                     ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:115:44: warning: unused parameter 'ipaddr' [-Wunused-parameter]
+C/C++:   115 |                          const ip4_addr_t *ipaddr)
+C/C++:       |                                            ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:122:44: warning: unused parameter 'ipaddr' [-Wunused-parameter]
+C/C++:   122 |                          const ip6_addr_t *ipaddr)
+C/C++:       |                                            ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:241:27: warning: unused parameter 'arg' [-Wunused-parameter]
+C/C++:   241 | tcp_accept_handler (void *arg, struct tcp_pcb *pcb, err_t err)
+C/C++:       |                           ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:284:36: warning: unused parameter 'addr' [-Wunused-parameter]
+C/C++:   284 |                   const ip_addr_t *addr, u16_t port)
+C/C++:       |                                    ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:284:48: warning: unused parameter 'port' [-Wunused-parameter]
+C/C++:   284 |                   const ip_addr_t *addr, u16_t port)
+C/C++:       |                                                ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:317:25: warning: unused parameter 'arg' [-Wunused-parameter]
+C/C++:   317 | udp_drop_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+C/C++:       |                         ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:318:36: warning: unused parameter 'addr' [-Wunused-parameter]
+C/C++:   318 |                   const ip_addr_t *addr, u16_t port)
+C/C++:       |                                    ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:318:48: warning: unused parameter 'port' [-Wunused-parameter]
+C/C++:   318 |                   const ip_addr_t *addr, u16_t port)
+C/C++:       |                                                ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:326:25: warning: unused parameter 'arg' [-Wunused-parameter]
+C/C++:   326 | udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+C/C++:       |                         ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:326:64: warning: unused parameter 'p' [-Wunused-parameter]
+C/C++:   326 | udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+C/C++:       |                                                                ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:344:36: warning: comparison of integers of different signs: 'int' and 'const u32_t' (aka 'const unsigned int') [-Wsign-compare]
+C/C++:   344 |         if (fport == port && faddr == ip_2_ip4 (addr)->addr) {
+C/C++:       |                              ~~~~~ ^  ~~~~~~~~~~~~~~~~~~~~~
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:373:25: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:   373 | event_task_entry (void *data)
+C/C++:       |                         ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:424:27: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:   424 | lwip_io_task_entry (void *data)
+C/C++:       |                           ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:470:30: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:   470 | lwip_timer_task_entry (void *data)
+C/C++:       |                              ^
+C/C++: 18 warnings generated.
+
+> Task :app:configureCMakeDebug[x86_64]
+
+> Task :app:buildCMakeDebug[x86_64]
+C/C++: ninja: Entering directory `D:\Github\test\app\.cxx\Debug\5b4h5ji4\x86_64'
+C/C++: In file included from D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:38:
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/misc/hev-utils.h:28:38: warning: unused parameter 'type' [-Wunused-parameter]
+C/C++:    28 | hev_task_io_nowait (HevTaskYieldType type, void *data)
+C/C++:       |                                      ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/misc/hev-utils.h:28:50: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:    28 | hev_task_io_nowait (HevTaskYieldType type, void *data)
+C/C++:       |                                                  ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:84:47: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:    84 | task_io_yielder (HevTaskYieldType type, void *data)
+C/C++:       |                                               ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:92:37: warning: unused parameter 'netif' [-Wunused-parameter]
+C/C++:    92 | netif_output_handler (struct netif *netif, struct pbuf *p)
+C/C++:       |                                     ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:115:44: warning: unused parameter 'ipaddr' [-Wunused-parameter]
+C/C++:   115 |                          const ip4_addr_t *ipaddr)
+C/C++:       |                                            ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:122:44: warning: unused parameter 'ipaddr' [-Wunused-parameter]
+C/C++:   122 |                          const ip6_addr_t *ipaddr)
+C/C++:       |                                            ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:241:27: warning: unused parameter 'arg' [-Wunused-parameter]
+C/C++:   241 | tcp_accept_handler (void *arg, struct tcp_pcb *pcb, err_t err)
+C/C++:       |                           ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:284:36: warning: unused parameter 'addr' [-Wunused-parameter]
+C/C++:   284 |                   const ip_addr_t *addr, u16_t port)
+C/C++:       |                                    ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:284:48: warning: unused parameter 'port' [-Wunused-parameter]
+C/C++:   284 |                   const ip_addr_t *addr, u16_t port)
+C/C++:       |                                                ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:317:25: warning: unused parameter 'arg' [-Wunused-parameter]
+C/C++:   317 | udp_drop_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+C/C++:       |                         ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:318:36: warning: unused parameter 'addr' [-Wunused-parameter]
+C/C++:   318 |                   const ip_addr_t *addr, u16_t port)
+C/C++:       |                                    ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:318:48: warning: unused parameter 'port' [-Wunused-parameter]
+C/C++:   318 |                   const ip_addr_t *addr, u16_t port)
+C/C++:       |                                                ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:326:25: warning: unused parameter 'arg' [-Wunused-parameter]
+C/C++:   326 | udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+C/C++:       |                         ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:326:64: warning: unused parameter 'p' [-Wunused-parameter]
+C/C++:   326 | udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+C/C++:       |                                                                ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:344:36: warning: comparison of integers of different signs: 'int' and 'const u32_t' (aka 'const unsigned int') [-Wsign-compare]
+C/C++:   344 |         if (fport == port && faddr == ip_2_ip4 (addr)->addr) {
+C/C++:       |                              ~~~~~ ^  ~~~~~~~~~~~~~~~~~~~~~
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:373:25: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:   373 | event_task_entry (void *data)
+C/C++:       |                         ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:424:27: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:   424 | lwip_io_task_entry (void *data)
+C/C++:       |                           ^
+C/C++: D:/Github/test/app/src/main/cpp/hev/src/hev-socks5-tunnel.c:470:30: warning: unused parameter 'data' [-Wunused-parameter]
+C/C++:   470 | lwip_timer_task_entry (void *data)
+C/C++:       |                              ^
+C/C++: 18 warnings generated.
+
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:mergeDebugNativeLibs
+> Task :app:mergeDebugAndroidTestManifest UP-TO-DATE
+> Task :app:processDebugAndroidTestManifest UP-TO-DATE
+> Task :app:generateDebugAndroidTestBuildConfig UP-TO-DATE
+> Task :app:generateDebugAndroidTestResources UP-TO-DATE
+> Task :app:packageDebugAndroidTestResources UP-TO-DATE
+> Task :app:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :app:parseDebugAndroidTestLocalResources UP-TO-DATE
+> Task :app:generateDebugAndroidTestRFile UP-TO-DATE
+> Task :app:javaPreCompileDebugAndroidTest UP-TO-DATE
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :app:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :app:generateDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :app:stripDebugDebugSymbols
+> Task :app:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :app:compileDebugKotlin
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByeZapretApplication.kt:69:29 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByeZapretApplication.kt:70:32 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByeZapretApplication.kt:71:35 Unresolved reference 'FileDispatchTicketStore'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineClient.kt:22:42 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineClient.kt:22:48 Unresolved reference 'decodeDispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineClient.kt:26:32 Unresolved reference 'FileDispatchTicketStore'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineClient.kt:34:75 Unresolved reference 'dispatchId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineClient.kt:35:75 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineService.kt:135:26 Unresolved reference 'FileDispatchTicketStore'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineService.kt:136:42 Unresolved reference 'dispatchId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineService.kt:136:77 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiEngineService.kt:137:17 Unresolved reference 'argsDigestOf'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:64:28 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:64:48 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:201:32 Unresolved reference 'TelemetrySink'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:202:35 Unresolved reference 'TelemetryRuntimePort'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:203:38 Unresolved reference 'DispatchTicketStore'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:225:36 Unresolved reference 'EngineRunContext'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:226:40 Unresolved reference 'DispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:230:43 Unresolved reference 'EngineRunContext'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:231:47 Unresolved reference 'DispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:232:36 Unresolved reference 'StableAttribution'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:233:36 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:233:56 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:305:29 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:307:115 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:371:47 Unresolved reference 'engine'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:371:66 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:371:92 Unresolved reference 'strategyHash'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:411:47 Unresolved reference 'read'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:412:35 Unresolved reference 'isHexDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:412:54 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:414:37 Unresolved reference 'EngineRunContext'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:415:37 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:416:56 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:421:37 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:422:102 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:514:52 Unresolved reference 'copy'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:520:31 Unresolved reference 'onEngineTerminal'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:521:28 Unresolved reference 'offer'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:522:17 Unresolved reference 'TelemetryEvent'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:523:28 Unresolved reference 'TelemetryEventType'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:535:60 Unresolved reference 'copy'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:536:40 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:536:40 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun <T, R> T.let(block: (T) -> R): R
+    [R|Contract description]
+     <
+        CallsInPlace(block, EXACTLY_ONCE)
+    >
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:536:46 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:536:75 Unresolved reference 'onEngineStarting'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:536:100 Unresolved reference 'toAttribution'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:537:36 Unresolved reference 'offer'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:538:25 Unresolved reference 'TelemetryEvent'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:539:36 Unresolved reference 'TelemetryEventType'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:547:41 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:548:60 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:555:65 Unresolved reference 'dispatchId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:556:28 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:556:63 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:556:85 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:558:50 Unresolved reference 'copy'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:561:41 Unresolved reference 'StableAttribution'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:561:74 Unresolved reference 'dispatchId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:562:41 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:563:39 Unresolved reference 'onEngineReady'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:563:53 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:564:36 Unresolved reference 'offer'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:565:25 Unresolved reference 'TelemetryEvent'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:566:36 Unresolved reference 'TelemetryEventType'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:568:49 Unresolved reference 'dispatchId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:571:39 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:571:52 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:571:62 Unresolved reference 'role'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:577:49 Unresolved reference 'configIdentityToken'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:578:49 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:584:41 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:585:106 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:602:41 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:605:106 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:607:40 Unresolved reference 'engine'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:609:41 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:610:106 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:643:40 Unresolved reference 'engine'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:645:41 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:646:106 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:681:34 Unresolved reference 'dispatchId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:681:69 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:682:35 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:685:41 Unresolved reference 'DispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:686:24 Unresolved reference 'offer'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:687:13 Unresolved reference 'TelemetryEvent'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:688:24 Unresolved reference 'TelemetryEventType'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:689:38 Unresolved reference 'createdAtMs'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:690:37 Unresolved reference 'dispatchId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:692:27 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:692:40 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:692:50 Unresolved reference 'role'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:701:15 Unresolved reference 'RunRole'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:704:25 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:705:8 Unresolved reference 'DispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:707:40 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:713:16 Unresolved reference 'DispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:718:26 Unresolved reference 'argsDigestOf'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:751:13 Unresolved reference 'RunRole'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:757:29 Unresolved reference 'EngineRunContext'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:759:27 Unresolved reference 'role'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:761:33 Unresolved reference 'config'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:761:40 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:761:44 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:761:53 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:761:78 Unresolved reference 'strategyId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:767:50 Unresolved reference 'encodeDispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:800:60 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:805:30 Argument type mismatch: actual type is 'ProxyUiPhase', but 'ProxyUiPhase' was expected.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:806:30 Argument type mismatch: actual type is 'String', but 'String?' was expected.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:807:35 Argument type mismatch: actual type is 'String', but 'String' was expected.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:809:50 Unresolved reference 'engine'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:810:37 Argument type mismatch: actual type is 'R? (of fun <T, R> T.let)', but 'String?' was expected.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:810:56 Unresolved reference 'engine'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:810:72 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:810:78 Unresolved reference 'configIdentityToken'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:811:37 Argument type mismatch: actual type is 'Boolean', but 'Boolean' was expected.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:947:13 Unresolved reference 'RunRole'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:953:29 Unresolved reference 'EngineRunContext'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:955:27 Unresolved reference 'role'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:957:33 Unresolved reference 'config'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:957:40 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:957:44 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:957:53 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:957:78 Unresolved reference 'strategyId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:963:50 Unresolved reference 'encodeDispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1005:21 Unresolved reference 'runId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1006:28 Unresolved reference 'strategyLine'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1007:31 Unresolved reference 'profileKey'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1008:35 Unresolved reference 'config'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1008:46 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1008:72 Unresolved reference 'strategyId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1011:33 Unresolved reference 'runId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1014:37 Unresolved reference 'startedAtMs'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1083:47 Unresolved reference 'config'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1083:73 Unresolved reference 'config'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1084:45 Unresolved reference 'strategyLine'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1085:47 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1086:71 Unresolved reference 'strategyHash'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1088:42 Unresolved reference 'profileKey'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1088:76 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1088:102 Unresolved reference 'profileKey'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1089:46 Unresolved reference 'ConfigIdentity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1089:72 Unresolved reference 'strategyId'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1095:13 Unresolved reference 'RunRole'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1102:29 Unresolved reference 'EngineRunContext'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1104:20 Unresolved reference 'RunRole'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1105:29 Unresolved reference 'config'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1106:33 Unresolved reference 'argsDigest'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1112:46 Unresolved reference 'encodeDispatchTicket'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1154:24 Unresolved reference 'offer'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1155:13 Unresolved reference 'TelemetryEvent'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1156:24 Unresolved reference 'TelemetryEventType'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineOrchestrator.kt:1159:44 Unresolved reference 'engine'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:182:40 Unresolved reference 'DiagnosticsActivity'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:182:67 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:182:67 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+val <T> KClass<T>.java: Class<T>
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:619:22 Unresolved reference 'stableAttributionFromUi'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:620:30 Unresolved reference 'voteConfigToken'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:621:13 Unresolved reference 'VoteGuard'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:622:17 Unresolved reference 'VoteGuardInput'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:630:19 Unresolved reference 'VoteGuardDecision'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:648:13 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:1329:23 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:1330:21 Unresolved reference 'DiagnosticsUiReducer'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:1331:46 Unresolved reference 'evidenceState'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:1331:71 Unresolved reference 'eventCount'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt:1331:113 Unresolved reference 'capabilityState'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ShadeActionRouter.kt:35:28 Unresolved reference 'StableAttribution'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ShadeActionRouter.kt:36:28 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ShadeActionRouter.kt:36:48 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ShadeActionRouter.kt:42:25 Unresolved reference 'VoteGuard'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ShadeActionRouter.kt:43:17 Unresolved reference 'VoteGuardInput'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/ShadeActionRouter.kt:52:26 Unresolved reference 'VoteGuardDecision'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/TgAttemptTelemetry.kt:243:4 Unresolved reference 'TelemetryEvent'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/TgAttemptTelemetry.kt:246:12 Unresolved reference 'TelemetryEvent'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/TgAttemptTelemetry.kt:247:16 Unresolved reference 'TelemetryEventType'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt:239:33 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:52:36 Unresolved reference 'HevTunnelSupervisor'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:53:36 Unresolved reference 'HevTelemetrySampler'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:54:34 Unresolved reference 'RxZeroWindowDetector'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:57:40 Unresolved reference 'TunnelEpoch'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:77:9 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:347:13 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:347:40 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:389:9 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:464:17 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:473:17 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:494:52 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:502:78 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:504:21 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:504:21 Not enough information to infer type argument for 'R'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:512:42 Unresolved reference 'intervalMs'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:518:31 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:518:31 Not enough information to infer type argument for 'B'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:532:86 Unresolved reference 'AttributionStatus'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:541:57 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:542:65 Function invocation 'first()' expected.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:544:40 Unresolved reference 'intervalMs'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:544:113 Unresolved reference 'rebasedFields'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:546:25 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:548:64 Unresolved reference 'second'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:548:71 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:548:78 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:550:25 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:551:29 Unresolved reference 'TelemetryEvent'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:552:58 Unresolved reference 'phase'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:552:67 Unresolved reference 'RxZeroPhase'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:553:37 Unresolved reference 'TelemetryEventType'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:555:37 Unresolved reference 'TelemetryEventType'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:559:45 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:560:55 Unresolved reference 'phase'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:562:69 Unresolved reference 'silenceClass'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:563:70 Unresolved reference 'zeroIntervals'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:603:9 Unresolved reference 'DpiTelemetry'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:722:33 Unresolved reference 'stableAttributionFromUi'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:727:19 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:727:25 Unresolved reference 'parseConfigIdentityToken'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:727:52 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:727:52 Not enough information to infer type argument for 'T'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:727:58 Unresolved reference 'voteConfigToken'.
+e: file:///D:/Github/test/app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt:752:13 Unresolved reference 'DpiTelemetry'.
+
+> Task :app:compileDebugKotlin FAILED
+> Task :app:mergeExtDexDebugAndroidTest UP-TO-DATE
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 57s
+52 actionable tasks: 18 executed, 34 up-to-date
