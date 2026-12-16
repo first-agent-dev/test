@@ -10,6 +10,7 @@ import android.net.VpnService
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Parcel
 import android.os.ResultReceiver
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -62,6 +63,23 @@ class DpiTelemetryAcceptanceTest {
             latch.countDown()
         }
         fun reset(): AwaitReceiver { latch = CountDownLatch(1); result = null; return this }
+
+        /**
+         * Intent unparcelling happens in the target app process, which cannot load
+         * this androidTest-only subclass. Parcel through ResultReceiver.CREATOR so
+         * the Intent carries the framework ResultReceiver proxy plus our Binder.
+         */
+        fun asTargetProcessReceiver(): ResultReceiver {
+            val parcel = Parcel.obtain()
+            return try {
+                writeToParcel(parcel, 0)
+                parcel.setDataPosition(0)
+                ResultReceiver.CREATOR.createFromParcel(parcel)
+            } finally {
+                parcel.recycle()
+            }
+        }
+
         fun await(seconds: Long): Pair<Int, Bundle?> {
             assertTrue("Timed out waiting for service callback", latch.await(seconds, TimeUnit.SECONDS))
             return result ?: error("Service callback had no result")
@@ -106,7 +124,9 @@ class DpiTelemetryAcceptanceTest {
         try {
             manager.registerDefaultNetworkCallback(callback)
             engineStarted = true
-            ByedpiEngineClient.start(context, ByedpiEngineClient.neutralDefaultArguments(), engineReceiver)
+            ByedpiEngineClient.start(
+                context, ByedpiEngineClient.neutralDefaultArguments(), engineReceiver.asTargetProcessReceiver(),
+            )
             val engineResult = engineReceiver.await(30)
             assertEquals("The real engine must be READY before starting the VPN", ByedpiEngineService.RESULT_READY, engineResult.first)
 
@@ -120,7 +140,7 @@ class DpiTelemetryAcceptanceTest {
                 button!!.click()
             }
             vpnStarted = true
-            VpnModeService.start(context, vpnReceiver, replaceExistingVpn = false)
+            VpnModeService.start(context, vpnReceiver.asTargetProcessReceiver(), replaceExistingVpn = false)
             val vpnResult = vpnReceiver.await(30)
             assertEquals("The test must observe a READY app-owned VPN", VpnModeService.RESULT_READY, vpnResult.first)
 
@@ -130,11 +150,11 @@ class DpiTelemetryAcceptanceTest {
         } finally {
             runCatching { manager.unregisterNetworkCallback(callback) }
             if (vpnStarted) {
-                VpnModeService.stop(context, vpnReceiver.reset())
+                VpnModeService.stop(context, vpnReceiver.reset().asTargetProcessReceiver())
                 runCatching { vpnReceiver.await(15) }
             }
             if (engineStarted) {
-                ByedpiEngineClient.stop(context, engineReceiver.reset())
+                ByedpiEngineClient.stop(context, engineReceiver.reset().asTargetProcessReceiver())
                 runCatching { engineReceiver.await(15) }
             }
         }
