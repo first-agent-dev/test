@@ -1,3 +1,0 @@
-12-15 14:06:48.286  9235  9248 I TestRunner: started: hevNativeBridgeLoadsPinnedRevisionAndExposesStats(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
-12-15 14:06:48.297  9235  9248 D nativeloader: Load /data/app/~~Y775anXRgiJ8wknutPunAQ==/io.github.firstagentdev.byezapret-cKQ5Q6DE_GbWhawwCyipwg==/base.apk!/lib/x86_64/libhev_socks5_tunnel.so using class loader ns clns-9 (caller=/data/app/~~Y775anXRgiJ8wknutPunAQ==/io.github.firstagentdev.byezapret-cKQ5Q6DE_GbWhawwCyipwg==/base.apk!classes3.dex): ok
-12-15 14:06:48.297  9235  9248 I TestRunner: finished: hevNativeBridgeLoadsPinnedRevisionAndExposesStats(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)

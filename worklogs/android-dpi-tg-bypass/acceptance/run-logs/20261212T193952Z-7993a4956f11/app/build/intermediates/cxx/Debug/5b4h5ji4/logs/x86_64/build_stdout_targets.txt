@@ -1,3 +1,0 @@
-ninja: Entering directory `D:\Github\test\app\.cxx\Debug\5b4h5ji4\x86_64'
-[0/2] Re-checking globbed directories...
-ninja: no work to do.

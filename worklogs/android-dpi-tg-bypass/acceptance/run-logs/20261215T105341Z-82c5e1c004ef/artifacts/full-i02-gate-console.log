@@ -1,2 +1,0 @@
-Android SDK visible to full gate: C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android
-::error title=Android target-device preflight::Gradle connected tests require exactly the selected online device 'emulator-5554'; found online devices: ['10.16.2.53:5555', '10.16.2.56:5555', '10.16.2.57:5555', '10.16.2.80:5555', 'emulator-5554']

@@ -9,4 +9,5 @@ local.properties
 __pycache__/
 *.py[cod]
 /app/hs_err_pid*.log
-/artifacts/gradle-console/*.log
+/artifacts/
+/logs_*.zip
