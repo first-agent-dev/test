@@ -157,9 +157,11 @@ internal object ContourShadeRenderer {
             .setOngoing(ongoing)
         if (stepIntent != null) {
             builder.addAction(
-                Icon.createWithResource(context, android.R.drawable.ic_media_next),
-                context.getString(R.string.strategy_pool_next),
-                stepIntent,
+                Notification.Action.Builder(
+                    Icon.createWithResource(context, android.R.drawable.ic_media_next),
+                    context.getString(R.string.strategy_pool_next),
+                    stepIntent,
+                ).build(),
             )
         }
         if (content.anchor != null || content.rows.isNotEmpty()) {
