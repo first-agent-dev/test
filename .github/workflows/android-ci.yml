@@ -304,8 +304,9 @@ jobs:
         run: |
           test -f artifacts/jvm-gradle.log || exit 0
           grep -E '^[we]: ' artifacts/jvm-gradle.log | sed -E \
-            -e "s#^w: ${GITHUB_WORKSPACE}/([^:]+):([0-9]+):[0-9]+: #::warning file=\1,line=\2,title=Kotlin warning::#" \
-            -e "s#^w: ${GITHUB_WORKSPACE}/([^:]+): \(([0-9]+), [0-9]+\): #::warning file=\1,line=\2,title=Kotlin warning::#" \
+            -e "s#^w: (file://)?${GITHUB_WORKSPACE}/([^:]+):([0-9]+):[0-9]+: #::warning file=\2,line=\3,title=Kotlin warning::#" \
+            -e "s#^w: (file://)?${GITHUB_WORKSPACE}/([^:]+): \(([0-9]+), [0-9]+\): #::warning file=\2,line=\3,title=Kotlin warning::#" \
+            -e "s#^w: #::warning title=Kotlin warning::#" \
             -e "s#^e: #::error title=Kotlin error::#" \
             || true
 
