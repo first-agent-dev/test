@@ -55,7 +55,12 @@ class TgRelayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        receiver = intent?.getParcelableExtra(EXTRA_RECEIVER)
+        receiver = if (Build.VERSION.SDK_INT >= 33) {
+            intent?.getParcelableExtra(EXTRA_RECEIVER, ResultReceiver::class.java)
+        } else {
+            @Suppress("DEPRECATION") // typed overload requires API 33; minSdk 29 keeps the platform fallback
+            intent?.getParcelableExtra(EXTRA_RECEIVER)
+        }
         val gen = intent?.getIntExtra(EXTRA_GENERATION, 0) ?: 0
         when (intent?.action) {
             ACTION_START -> {

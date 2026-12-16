@@ -1225,7 +1225,11 @@ class MainActivity : Activity() {
 
     private fun hasActiveVpnNetwork(): Boolean {
         val connectivity = getSystemService(ConnectivityManager::class.java)
-        return connectivity.allNetworks.any { network ->
+        // allNetworks is deprecated (API 31, racy snapshot advisory); the synchronous
+        // any-network VPN probe cannot use the callback API without changing semantics.
+        @Suppress("DEPRECATION")
+        val allNetworks = connectivity.allNetworks
+        return allNetworks.any { network ->
             connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         } || connectivity.activeNetwork?.let { active ->
             connectivity.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true

@@ -290,11 +290,11 @@ internal class DpiTelemetryJournal(
                 TelemetryEvent(
                     type = TelemetryEventType.valueOf(obj.getString("type")),
                     timestampMs = obj.getLong("timestampMs"),
-                    dispatchId = obj.optString("dispatchId", null).takeIf { it.isNotEmpty() },
+                    dispatchId = obj.optString("dispatchId", "").takeIf { it.isNotEmpty() },
                     runId = if (obj.isNull("runId")) null else obj.getLong("runId"),
-                    txId = obj.optString("txId", null).takeIf { it.isNotEmpty() },
+                    txId = obj.optString("txId", "").takeIf { it.isNotEmpty() },
                     segmentId = if (obj.isNull("segmentId")) null else obj.getLong("segmentId"),
-                    phase = obj.optString("phase", null).takeIf { it.isNotEmpty() },
+                    phase = obj.optString("phase", "").takeIf { it.isNotEmpty() },
                     payload = payload,
                 )
             }

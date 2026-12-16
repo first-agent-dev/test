@@ -309,7 +309,11 @@ internal fun currentNetworkType(context: Context): NetworkType {
     val connectivity = context.getSystemService(ConnectivityManager::class.java)
         ?: return NetworkType.OTHER
     val transports = mutableListOf<String>()
-    for (network in connectivity.allNetworks) {
+    // allNetworks is deprecated (API 31, racy snapshot advisory); synchronous profile
+    // classification cannot use the callback API without changing semantics.
+    @Suppress("DEPRECATION")
+    val allNetworks = connectivity.allNetworks
+    for (network in allNetworks) {
         val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
         if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
         if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports += "wifi"

@@ -118,7 +118,12 @@ class VpnModeService : VpnService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        receiver = intent?.getParcelableExtra(EXTRA_RECEIVER)
+        receiver = if (Build.VERSION.SDK_INT >= 33) {
+            intent?.getParcelableExtra(EXTRA_RECEIVER, ResultReceiver::class.java)
+        } else {
+            @Suppress("DEPRECATION") // typed overload requires API 33; minSdk 29 keeps the platform fallback
+            intent?.getParcelableExtra(EXTRA_RECEIVER)
+        }
         when (intent?.action) {
             ACTION_START -> startTunnel(intent?.getBooleanExtra(EXTRA_REPLACE_EXISTING, false) == true)
             ACTION_STOP -> stopTunnel(RESULT_STOPPED, null, startId)
@@ -287,7 +292,11 @@ class VpnModeService : VpnService() {
 
     private fun hasActiveVpnNetwork(): Boolean {
         val connectivity = getSystemService(ConnectivityManager::class.java)
-        return connectivity.allNetworks.any { network ->
+        // allNetworks is deprecated (API 31, racy snapshot advisory); the synchronous
+        // any-network VPN probe cannot use the callback API without changing semantics.
+        @Suppress("DEPRECATION")
+        val allNetworks = connectivity.allNetworks
+        return allNetworks.any { network ->
             connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         } || connectivity.activeNetwork?.let { active ->
             connectivity.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
