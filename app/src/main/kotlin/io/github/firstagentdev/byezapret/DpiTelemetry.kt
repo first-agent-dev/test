@@ -111,7 +111,7 @@ internal object DpiTelemetry : TelemetryRuntimePort {
             callbackRegistered.set(false)
             // Telemetry is optional. Failure is made visible as degraded coverage, not a
             // production-path failure or a fallback synchronous getter.
-            offerHealth("NETWORK_CALLBACK_UNAVAILABLE")
+            offerHealth("NETWORK_CALLBACK_UNAVAILABLE", networkTracker.epoch)
         }
     }
 
@@ -121,7 +121,7 @@ internal object DpiTelemetry : TelemetryRuntimePort {
         }
         val context = result.context
         if (context?.isComplete == true) {
-            offerHealth("NETWORK_${result.coverage.name}", mapOf("coverage" to result.coverage.name))
+            offerHealth("NETWORK_${result.coverage.name}", result.epoch, mapOf("coverage" to result.coverage.name))
             if (result.coverage == NetworkCoverage.ACTIVE) {
                 tunnelEpoch?.let { segments.onNetworkSettled(it, result.epoch) }
             }
@@ -155,6 +155,11 @@ internal object DpiTelemetry : TelemetryRuntimePort {
 
     override fun onSwitchGap(open: Boolean) {
         emitClosed(segments.onSwitchGap(open, System.currentTimeMillis()), if (open) "SWITCH_GAP" else "SWITCH_GAP_CLOSED")
+    }
+
+    /** CT-I06-1.5: out-of-band sampler interval (suspend/scheduling gap) seals the open clean segment. */
+    fun onSchedulingGap() {
+        emitClosed(segments.onSchedulingGap(System.currentTimeMillis()), "SCHEDULING_GAP")
     }
 
     override fun onTunnelReady(epoch: TunnelEpoch) {
@@ -199,17 +204,11 @@ internal object DpiTelemetry : TelemetryRuntimePort {
         )
     }
 
-    private fun offerHealth(phase: String, payload: Map<String, String> = emptyMap()) {
-        journal?.offer(
-            TelemetryEvent(
-                type = TelemetryEventType.TELEMETRY_HEALTH,
-                timestampMs = System.currentTimeMillis(),
-                phase = phase.takeIf {
-                    it in setOf("READY", "FAILED", "STARTING", "JOURNAL_RECOVERED", "NETWORK_ACTIVE", "NETWORK_PENDING", "NETWORK_LOST", "NETWORK_UNKNOWN", "NETWORK_CALLBACK_UNAVAILABLE")
-                } ?: "FAILED",
-                payload = payload,
-            ),
-        )
+    private fun offerHealth(phase: String, networkEpoch: Long, payload: Map<String, String> = emptyMap()) {
+        val safePhase = phase.takeIf {
+            it in setOf("READY", "FAILED", "STARTING", "JOURNAL_RECOVERED", "NETWORK_ACTIVE", "NETWORK_PENDING", "NETWORK_LOST", "NETWORK_UNKNOWN", "NETWORK_CALLBACK_UNAVAILABLE")
+        } ?: "FAILED"
+        journal?.offer(networkCoverageEvent(safePhase, networkEpoch, System.currentTimeMillis(), payload))
     }
 
     fun recordAcceptedVote(

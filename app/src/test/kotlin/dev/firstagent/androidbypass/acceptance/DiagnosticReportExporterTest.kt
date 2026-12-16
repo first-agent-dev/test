@@ -58,6 +58,14 @@ class DiagnosticReportExporterTest {
                     "fromAlias" to "112233445566", "toAlias" to "ffeeddccbbaa",
                 ),
             ),
+            TelemetryEvent(
+                type = TelemetryEventType.TUNNEL_SEGMENT_CLOSED,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                segmentId = 8L,
+                phase = "CLOSED",
+                payload = mapOf("result" to "SCHEDULING_GAP", "txBytes" to "700", "sampleCount" to "3"),
+            ),
         )
         val report = DiagnosticReportExporter.build(
             events = events,
@@ -77,6 +85,7 @@ class DiagnosticReportExporterTest {
         assertTrue(report.fileJson.contains("\"configAlias\":\"cfg-2\""))
         assertFalse(report.fileJson.contains("aabbccddeeff"))
         assertTrue(report.fileJson.contains("\"txBytes\":\"500\""))
+        assertTrue("scheduling-gap close rows survive the allowlist", report.fileJson.contains("SCHEDULING_GAP"))
         assertTrue(report.fileJson.contains("\"sampleCount\":\"2\""))
         assertTrue(report.fileJson.contains("ROLLED_BACK"))
         assertTrue(report.fileJson.contains("\"fromAlias\":\"cfg-3\""))

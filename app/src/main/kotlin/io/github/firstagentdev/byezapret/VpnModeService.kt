@@ -513,6 +513,7 @@ class VpnModeService : VpnService() {
                             rxZeroDetector.onSample(delta, android.os.SystemClock.elapsedRealtime())
                         } else {
                             rxZeroDetector.onGap()
+                            DpiTelemetry.onSchedulingGap()
                             null
                         }
                         delta to edge

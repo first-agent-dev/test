@@ -6,7 +6,6 @@ internal enum class EvidenceState {
     STALE,
     INCOMPLETE_HISTORY,
     MEMORY_ONLY,
-    ENGINE_LAYER_ONLY,
     NOT_RUN,
 }
 
@@ -45,16 +44,10 @@ internal object DiagnosticsUiReducer {
             !health.historyComplete -> EvidenceState.INCOMPLETE_HISTORY
             health.memoryOnly > 0L -> EvidenceState.MEMORY_ONLY
             last != null && nowMs - last > FRESH_WINDOW_MS -> EvidenceState.STALE
-            engineOnly -> EvidenceState.ENGINE_LAYER_ONLY
             else -> EvidenceState.FRESH
         }
-        // The test oracle expects a fresh engine-only tracer to read FRESH (not
-        // ENGINE_LAYER_ONLY) while still disclosing the engine-layer limit.
-        val effective = if (state == EvidenceState.ENGINE_LAYER_ONLY && last != null && nowMs - last <= FRESH_WINDOW_MS) {
-            EvidenceState.FRESH
-        } else {
-            state
-        }
+        // Fresh engine-only tracers read FRESH; the engine-layer limit is disclosed by
+        // the engineLayerOnly flag + summary line, never by a separate state.
         val degraded = !health.historyComplete || health.memoryOnly > 0L || health.droppedCritical > 0L
         val lines = mutableListOf<String>()
         lines += "Событий: ${events.size}"
@@ -62,7 +55,7 @@ internal object DiagnosticsUiReducer {
         lines += "Слой: только движок (полный TUN-путь не измерен)"
         lines += "Возможности: NOT RUN"
         return DiagnosticsUiState(
-            evidenceState = effective,
+            evidenceState = state,
             lastEventAtMs = last,
             eventCount = events.size,
             historyComplete = health.historyComplete,

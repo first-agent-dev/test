@@ -1,6 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.DpiTelemetryJournal
+import io.github.firstagentdev.byezapret.networkCoverageEvent
 import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.TelemetryEvent
 import io.github.firstagentdev.byezapret.TelemetryEventType
@@ -22,9 +23,11 @@ import org.junit.Test
 class DpiTelemetryJournalTest {
 
     private class FakePersistence(var payload: String? = null, var failWrites: Boolean = false) : JsonPayloadPersistence {
+        var writes = 0
         override fun read(): String? = payload
         override fun write(rawJson: String): Boolean {
             if (failWrites) return false
+            writes += 1
             payload = rawJson
             return true
         }
@@ -108,6 +111,26 @@ class DpiTelemetryJournalTest {
             assertEquals(TelemetryOfferResult.COALESCED, journal.offer(terminal))
             assertTrue(journal.flush())
             assertEquals(2, journal.events().size)
+
+            // F5 (CT-I06-1.7): coverage health rows carry the network-session identity —
+            // a later session never coalesces into an earlier session's first row, while
+            // a duplicate within the same session still coalesces.
+            assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(networkCoverageEvent("NETWORK_ACTIVE", networkEpoch = 1L, nowMs = 2_000L)))
+            assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(networkCoverageEvent("NETWORK_ACTIVE", networkEpoch = 2L, nowMs = 3_000L)))
+            assertEquals(TelemetryOfferResult.COALESCED, journal.offer(networkCoverageEvent("NETWORK_ACTIVE", networkEpoch = 1L, nowMs = 4_000L)))
+            assertTrue(journal.flush())
+
+            // F9 (CT-I06-1.7): accepted offers coalesce into ONE scheduled persist —
+            // queued offers never enqueue redundant disk ticks.
+            val queuedTasks = ArrayDeque<Runnable>()
+            val counting = FakePersistence()
+            val coalesceJournal = DpiTelemetryJournal(counting, clock = { 1_000L }, executor = Executor { task -> queuedTasks.add(task) })
+            coalesceJournal.offer(event(501))
+            coalesceJournal.offer(event(502))
+            assertEquals("one persist task covers both queued offers", 1, queuedTasks.size)
+            queuedTasks.removeFirst().run()
+            assertEquals("one disk tick for both accepted events", 1, counting.writes)
+            assertEquals(2, coalesceJournal.events().size)
 
             // Per-event byte cap: an oversized event is rejected, never truncated mid-string.
             val oversized = TelemetryEvent(

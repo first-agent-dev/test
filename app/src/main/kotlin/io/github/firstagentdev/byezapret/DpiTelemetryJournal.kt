@@ -53,6 +53,15 @@ internal class DpiTelemetryJournal(
     private var recovered = false
     /** Invalidates snapshots captured before a successful or failed Clear attempt. */
     private var clearGeneration = 0L
+    /**
+     * Accepted changes not yet durably written (guarded by [lock]): a persist task skips
+     * work while clean, so queued offers coalesce into ONE scheduled disk tick instead of
+     * one per offer. A failed persist sets it again (the next offer re-schedules);
+     * [flush] and [clear] still write immediately.
+     */
+    private var dirty = false
+    /** One persist task queued or in flight (guarded by [lock]). */
+    private var persistScheduled = false
 
     init {
         val loaded = decode(persistence.read())
@@ -99,10 +108,33 @@ internal class DpiTelemetryJournal(
             pending.addLast(event)
             seenKeys += key
             accepted += 1
+            dirty = true
         }
-        executor.execute {
-            drain()
-            persistSnapshot()
+        // F9 (CT-I06-1.7): coalesce accepted offers into one scheduled persist —
+        // while a task is queued/in flight, further offers only mark the state dirty.
+        val shouldSchedule = synchronized(lock) {
+            if (persistScheduled) {
+                false
+            } else {
+                persistScheduled = true
+                true
+            }
+        }
+        if (shouldSchedule) {
+            executor.execute {
+                synchronized(lock) { persistScheduled = false }
+                drain()
+                val needsPersist = synchronized(lock) {
+                    val wasDirty = dirty
+                    if (wasDirty) dirty = false
+                    wasDirty
+                }
+                if (needsPersist && !persistSnapshot()) {
+                    // Failed write: memoryOnly truth is set inside persistSnapshot; stay
+                    // dirty so the next accepted offer re-schedules a write attempt.
+                    synchronized(lock) { dirty = true }
+                }
+            }
         }
         return TelemetryOfferResult.ACCEPTED
     }
@@ -110,7 +142,9 @@ internal class DpiTelemetryJournal(
     /** Bounded fence: drains and persists the current ring; `false` = memory-only truth. */
     fun flush(): Boolean {
         drain()
-        return persistSnapshot()
+        val ok = persistSnapshot()
+        if (ok) synchronized(lock) { dirty = false }
+        return ok
     }
 
     fun events(): List<TelemetryEvent> = synchronized(lock) { ring.toList() }
@@ -140,6 +174,7 @@ internal class DpiTelemetryJournal(
             ring.clear()
             seenKeys.clear()
             historyComplete = true
+            dirty = true
         }
         val ok = runCatching { persistence.write(encode(emptyList())) }.getOrDefault(false)
         synchronized(lock) {
@@ -152,6 +187,7 @@ internal class DpiTelemetryJournal(
                 memoryOnly = 0L
                 recovered = false
                 historyComplete = true
+                dirty = false
             } else {
                 memoryOnly += 1L
                 historyComplete = false

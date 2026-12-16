@@ -20,6 +20,26 @@ internal enum class TelemetryEventType {
 }
 
 /**
+ * CT-I06-1.7: coverage health row keyed by the network session — `txId = net-<epoch>`
+ * keeps later sessions from coalescing into an earlier session's first row (the
+ * idempotency key is `(type, identity, phase)`; health rows have no run/dispatch id).
+ * Phase must already be normalized to the exporter allowlist by the caller.
+ */
+internal fun networkCoverageEvent(
+    phase: String,
+    networkEpoch: Long,
+    nowMs: Long,
+    payload: Map<String, String> = emptyMap(),
+): TelemetryEvent = TelemetryEvent(
+    type = TelemetryEventType.TELEMETRY_HEALTH,
+    timestampMs = nowMs,
+    txId = "net-$networkEpoch",
+    phase = phase,
+    payload = payload,
+)
+
+
+/**
  * One self-contained telemetry event. `payload` carries only allowlisted, typed fields
  * (enum names, counts, opaque aliases) — never raw argv/lines/hostlists/domains/IPs/
  * exception text. Terminal/segment summaries are self-contained: they carry their own

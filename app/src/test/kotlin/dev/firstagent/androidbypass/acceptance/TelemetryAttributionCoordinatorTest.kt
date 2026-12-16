@@ -170,5 +170,22 @@ class TelemetryAttributionCoordinatorTest {
         assertEquals(settledSegment, terminalClose)
         assertNull(deferred.currentKey)
         assertEquals(AttributionStatus.NONE, deferred.attributionStatus)
+
+        // CT-I06-1.5: a scheduling/suspend gap (out-of-band sampler interval) seals the
+        // clean segment with its totals — the window is never extrapolated across the gap.
+        val scheduled = TelemetrySegmentCoordinator()
+        scheduled.onRunStarting(newLine)
+        scheduled.onRunReady(newLine, dispatchId = "dispatch-5", tunnelEpoch = tunnel, networkEpoch = 7L, nowMs = 6_000L)
+        val schedSegment = scheduled.currentKey!!
+        scheduled.recordHevDelta(
+            HevTelemetryDelta(1L, 50L, 1L, 25L, 5_000L, emptySet()),
+            expectedSegmentId = schedSegment.segmentId,
+        )
+        val schedulingClose = scheduled.onSchedulingGap(nowMs = 6_500L)
+        assertEquals("the out-of-band probe closes exactly the open segment", schedSegment, schedulingClose)
+        assertNull(scheduled.currentKey)
+        assertEquals("closed totals seal into the row, never extrapolated", 1, scheduled.takeClosedTotals(schedSegment).sampleCount)
+        assertEquals("a scheduling gap is not a switch gap: attribution stays votable", AttributionStatus.VERIFIED, scheduled.attributionStatus)
+        assertNull("repeated scheduling gaps close nothing", scheduled.onSchedulingGap(nowMs = 7_000L))
     }
 }
