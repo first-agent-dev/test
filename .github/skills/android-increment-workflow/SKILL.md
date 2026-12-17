@@ -362,81 +362,105 @@ The user's local machine runs **Windows VS Code PowerShell**. Always provide cop
 
 ## 6. Standard Ops: env restore → CI → results → mutations
 
-Single entry points live in `scripts/` and are branch-agnostic (auto-detect
-`git rev-parse --abbrev-ref HEAD`). Prefer them over hand-rolled commands.
+The five documented agent entrypoints are `restore.sh`, `test_local.sh`,
+`git_actions_ci.sh`, `gate_add.py`, and `mutate.py`. Underscore-prefixed
+`_setup_local_jvm_env.sh` and `_local_jvm_run.py` are implementation helpers;
+invoke them through the public wrappers below. Keep the user's Gradle wrapper,
+VS Code tasks, and PowerShell/USB workflow separate and untouched.
 
 ### 3-turn cold start (clean context → env → gate → analysis)
 1. `./scripts/restore.sh` — fetch + rescue-anchor + `reset --mixed origin/<branch>`
-   (ABORTS if you have unpushed commits — push first, never reset them away),
-   materializes origin content (tracked edits are stashed, never lost), then
-   rebuilds the local toolchain in `/tmp` (kotlinc/JDK/stubs/mypy — assume `/tmp`
-   is wiped on every session reset).
-2. `./scripts/test_local.sh` — local gate in one command: python
-   `unittest discover` (154), `mypy --config-file mypy.ini`, JVM subset tests.
-   Verdict line: `LOCAL GATE OK`.
-3. `./scripts/ci.sh` — standard full CI for the current HEAD: pushes the branch
-   if needed, waits for the android-ci run, prints
+   when needed (ABORTS if you have unpushed commits — push first, never reset
+   them away), materializes origin content (tracked edits are stashed, never
+   lost), then rebuilds the local toolchain in `/tmp` (kotlinc/JDK/stubs/mypy —
+   assume `/tmp` is wiped on every session reset). `./scripts/restore.sh
+   --env-only` rebuilds only that toolchain and performs no Git operation; use it
+   when `/tmp` needs repair but Git recovery/synchronization is not wanted.
+   Arguments are strict: unknown combinations fail before Git is touched.
+2. `./scripts/test_local.sh` — full local gate: Python `unittest discover`,
+   `mypy --config-file mypy.ini`, and the exact journal JVM subset. Only this
+   default mode prints `LOCAL GATE OK`.
+3. `./scripts/git_actions_ci.sh` — standard full CI for the current committed
+   HEAD: pushes the branch if needed, waits for the android-ci run, prints
    `CI <conclusion> | run <id> | sha <short> | branch <br>` and, on failure, the
-   failed-job annotations (the only readable detail channel).
+   failed-job annotations. It ignores the non-gating Q29 diagnostic run and fails
+   if gate-relevant changes produce no full run; only path-filtered commits may
+   report `NOT TRIGGERED`. Uncommitted working-tree changes are not sent.
 
-### Reading results (all channels, 1–2 calls)
-- Local: `test_local.sh` verdict line; one class: `python3 scripts/local_jvm_run.py
-  <TestClass>` (auto dependency closure via kotlinc unresolved-reference errors +
-  all `@Test` methods); journal-only: `scripts/run_local_journal_tests.sh`.
-- CI: `scripts/ci.sh` = conclusion + failure annotations. Manual equivalents:
-  `gh run watch <id> --exit-status` → `gh api repos/<repo>/actions/runs/<id>` →
-  `gh api .../actions/runs/<id>/jobs` → `gh api .../check-runs/<job>/annotations`.
-  The JVM summarizer emits every non-PASS case and gate error as `::error`
-  annotations — `missing=[…]` and failed `Class#method` details come from there.
-  When branch writes are safe, `scripts/ci.sh` also prints repository URLs for
-  the durable failure bundles; PR/open-PR or denied-push runs keep the workflow
-  artifacts as fallback. `GITHUB_STEP_SUMMARY` holds the full report (UI only).
-  `gh run view --log` and
-  artifact downloads (`gh run download`) are NOT usable from the sandbox
-  (blob storage outside the egress allowlist).
+### Local test modes and results
+- Full local gate: `./scripts/test_local.sh`.
+- Journal-only subset: `./scripts/test_local.sh --jvm-journal`. This runs the
+  same fixed three methods and pinned compile subset used inside the full gate;
+  it does not claim the Python or mypy gates passed.
+- One or more JVM test classes:
+  `./scripts/test_local.sh --jvm-class <TestClass...>`. This is a best-effort
+  diagnostic closure and runs every discovered `@Test` in those classes; it is
+  not the full local gate. The command validates arguments and reports a
+  diagnostic verdict distinct from `LOCAL GATE OK`.
+- CI: `scripts/git_actions_ci.sh` = conclusion + failure annotations. Manual
+  equivalents: `gh run watch <id> --exit-status` →
+  `gh api repos/<repo>/actions/runs/<id>` →
+  `gh api .../actions/runs/<id>/jobs` →
+  `gh api .../check-runs/<job>/annotations`. The JVM summarizer emits every
+  non-PASS case and gate error as `::error` annotations — `missing=[…]` and
+  failed `Class#method` details come from there. When branch writes are safe,
+  `git_actions_ci.sh` also prints repository URLs for durable failure bundles;
+  PR/open-PR or denied-push runs keep workflow artifacts as fallback.
+  `GITHUB_STEP_SUMMARY` holds the full report (UI only). `gh run view --log` and
+  artifact downloads (`gh run download`) are NOT usable from the sandbox (blob
+  storage outside the egress allowlist).
 
-### New tests: register in the exact-gate (mandatory)
+### New tests: register in the exact gate (mandatory)
 The CI JVM gate is an EXACT three-way set: `--tests` selectors in
 `.github/workflows/android-ci.yml` == `@Test` methods under `app/src/test` ==
-the `EXPECTED` set in `.github/scripts/summarize_jvm_test_results.py` (288 as of
-E414). A `@Test` that is not registered NEVER runs in CI. Register each new one
-in a single idempotent command (validates the method exists, updates both files
-in lockstep, refuses half-registration):
+the `EXPECTED` set in `.github/scripts/summarize_jvm_test_results.py`. A `@Test`
+that is not registered NEVER runs in CI. Register each new one with the single
+idempotent command (validates the method exists, updates both files in lockstep,
+refuses half-registration):
 
 ```bash
 python3 scripts/gate_add.py 'ClassName#method'   # or 'pkg.ClassName.method'
 ```
 
-then `./scripts/test_local.sh` → `./scripts/ci.sh`. The summarizer fails the
-build with `::error` on any tree/selector/EXPECTED mismatch — that is the
-detector, not a reason to edit EXPECTED by hand.
+Then run `./scripts/test_local.sh` → `./scripts/git_actions_ci.sh`. The
+summarizer fails the build with `::error` on any tree/selector/EXPECTED mismatch
+— that is the detector, not a reason to edit EXPECTED by hand.
 
-### local_jvm_run scope (what it can and cannot prove)
-`python3 scripts/local_jvm_run.py <TestClass...>` resolves the transitive Kotlin
-closure via kotlinc unresolved-reference feedback and runs every `@Test` method
-against compile-only stubs (`scripts/local_jvm/stubs/`: android, org.json,
-junit, okhttp3/okio). This is the fast local loop for pure/JVM classes —
-including the tg transports (okhttp surface is stubbed at compile level; the
-tests themselves never touch okhttp). Classes whose closure reaches the android
-framework (Service/Intent/…) or whose tests drive a REAL okhttp runtime
-(loopback HTTP) are CI-only: stubs may make them compile, never run faithfully.
-Proof for those = `./scripts/ci.sh`.
+### JVM diagnostic scope (what it can and cannot prove)
+`./scripts/test_local.sh --jvm-class <TestClass...>` resolves a transitive Kotlin
+closure via kotlinc unresolved-reference feedback and runs all discovered `@Test`
+methods against compile-only stubs (`scripts/local_jvm/stubs/`: Android,
+org.json, JUnit, okhttp3/okio). This is the fast local loop for pure/JVM classes.
+The closure is heuristic and can fail to compile a class; that is not proof of a
+product failure. Classes whose closure reaches Android framework types
+(Service/Intent/…) or whose tests drive a REAL OkHttp runtime (loopback HTTP)
+are CI-only: stubs may make them compile, never run faithfully. Proof for those
+= `./scripts/git_actions_ci.sh`.
 
 ### Mutation testing on demand (Test-Writing Contract rule 5)
+Built-in F4/CT-I06-1.7 preset (M1–M3):
+
 ```bash
-python3 scripts/mutate.py --cmd './scripts/run_local_journal_tests.sh' \
+python3 scripts/mutate.py --preset journal-f4
+```
+
+Custom mutation mode remains available:
+
+```bash
+python3 scripts/mutate.py --cmd './scripts/test_local.sh --jvm-journal' \
     --mut 'path/File.kt|||exact old text|||replacement' [--mut ...]
 ```
+
 The engine first verifies the baseline is GREEN (a red baseline would make every
 mutation look killed), requires git-tracked targets (crash recovery = git), then
 each mutation must go RED; a final run must be GREEN; exit 0 = all killed.
-Preset example: `python3 scripts/mutate_journal_f4.py` (F4/CT-I06-1.7, M1–M3).
 
 ### Rules
-- Standard full CI on every big commit = `scripts/ci.sh`; do not invent a new
-  observation path per commit.
-- Never touch the user's VS Code / USB workflow (Section 4: `run_usb_dogfood.ps1`,
-  device log publishing) — it has its own logic and its own log-commit flow.
+- Standard full CI on every big commit = `scripts/git_actions_ci.sh`; do not
+  invent a new observation path per commit.
+- Never touch the user's VS Code / USB workflow (Section 4:
+  `run_usb_dogfood.ps1`, device log publishing) — it has its own logic and its
+  own log-commit flow.
 - `restore.sh` never `--hard`/force-pushes; untracked superseded-file dedup stays
   manual per Section 5 step 4 (proof via `git show origin/... | diff`, >10
   candidates → STOP).

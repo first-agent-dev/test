@@ -77,6 +77,7 @@ def main(argv: list[str]) -> int:
     sm_text = "".join(sm_lines)
 
     added, skipped, failures = [], [], []
+    pending: set[tuple[str, str]] = set()
     for raw in argv:
         try:
             fqc, method = parse_selector(raw)
@@ -93,6 +94,10 @@ def main(argv: list[str]) -> int:
             continue
         yml_sel = f"--tests '{fqc}.{method}'"
         sm_sel = f'("{fqc}", "{method}"),'
+        key = (fqc, method)
+        if key in pending:
+            skipped.append(f"{fqc.rsplit('.', 1)[-1]}#{method}")
+            continue
         if yml_sel in wf_text and sm_sel in sm_text:
             skipped.append(f"{fqc.rsplit('.', 1)[-1]}#{method}")
             continue
@@ -100,6 +105,7 @@ def main(argv: list[str]) -> int:
             failures.append(f"half-registered (present in only one file): {fqc}.{method}")
             continue
         added.append((fqc, method))
+        pending.add(key)
 
     if failures:
         for f in failures:

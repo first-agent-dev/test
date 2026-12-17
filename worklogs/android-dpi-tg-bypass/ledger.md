@@ -1774,3 +1774,72 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - Standard CI run `50072046665` on `07011220c50e0deb9caec99ccca1ddbb03af6540`: success. Manual `lane=full` run `50072780940` on the same SHA: JVM/lint/debug-APK job PASS; API 35 emulator job PASS; exact Android acceptance step and strict summarizer PASS. The runner and summarizer sets were rechecked equal at 26 selectors; the Diagnostics journey passed as part of the strict exact-set gate. Q29 diagnostic job was skipped as expected for `lane=full`.
 - Uploaded artifacts exist: `android-emulator-reports-50072780940` (1,854,041 bytes) and `android-jvm-and-debug-50072780940` (3,736,706 bytes); no download was needed after the strict gate passed.
 - This is API 35 emulator acceptance only. Nothing Phone (3a) USB/device evidence, `TEST-I06-1.10-D`, TEL-D01…03 and formal device E2E remain NOT RUN. CT-I06 and Slice 1 remain open; no device or product-efficacy claim is inferred.
+
+## E422 — Consolidate agent-facing script entrypoints
+
+- Public agent commands are now `restore.sh`, `test_local.sh`,
+  `git_actions_ci.sh`, `gate_add.py`, and `mutate.py`. The environment bootstrap
+  and JVM implementations are underscore-prefixed internal helpers. Historical
+  entries above retain the command names used at the time; current instructions
+  are in `.github/skills/android-increment-workflow/SKILL.md` §6.
+- `restore.sh` preserves its default branch-safe recovery flow and adds strict
+  `--env-only`; that mode rebuilds `/tmp` tools without invoking Git. Unknown or
+  mixed arguments fail before Git. `test_local.sh` defaults to the full local
+  gate and exposes explicit `--jvm-journal` and `--jvm-class` diagnostics; only
+  the default full gate emits `LOCAL GATE OK`.
+- The fixed journal compiler recipe and its three exact selectors were moved into
+  the internal JVM backend; the separate generic dependency-closure runner
+  remains available through the class mode. `mutate.py --preset journal-f4`
+  replaces the F4 wrapper while preserving the generic `--cmd`/`--mut` mode.
+  `ci.sh` was renamed to `git_actions_ci.sh`; `gate_add.py` remains separate.
+- Validation: shell syntax, Python compilation, targeted mypy (2 files), strict
+  argument smoke tests, fake-Git verification of env-only isolation and the
+  unchanged-HEAD default restore path, journal subset **3/3**, generic
+  `MtprotoMsgSplitterTest` **7/7**, full local gate (**159 unittest tests**, mypy
+  21 files, JVM **3/3**), F4 mutation preset **M1–M3 RED / RESTORE GREEN**, and
+  `gate_add.py` already-registered/idempotence check all passed. `git diff
+  --check` passed and the mutation target was restored.
+- No hosted CI was run: edits are uncommitted, and the CI script observes the
+  committed HEAD. The repository Gradle wrapper and user VS Code/PowerShell
+  scripts were not modified.
+
+## E423 — Adversarial review of agent entrypoints and hosted-CI selection
+
+- Confirmed `restore.sh` defects: `git branch rescue <timestamp>-<sha>` treated
+  the timestamp/hash as a start-point for the fixed branch name `rescue`, then
+  swallowed the failure; a failed `git stash push` was also ignored before
+  `git checkout -- .`, which could discard tracked edits. It now creates a
+  timestamped rescue ref at the old local SHA and aborts if anchor creation or
+  stashing fails, before checking out tracked files.
+- Confirmed `gate_add.py` defect: the advertised multi-selector invocation could
+  register the same new selector twice because the loop only checked the initial
+  on-disk text. A per-invocation pending set now deduplicates normalized
+  `Class#method` and fully-qualified forms.
+- Confirmed `git_actions_ci.sh` false-green risks: it could select the successful
+  non-gating Q29 diagnostic by SHA alone, and it returned success with a
+  “no gate impact” message even after waiting for a missing run on gate-relevant
+  commits. It now selects only runs named `Android CI`, classifies against the
+  latest full run, matches the workflow's path filters (including the run-log
+  exclusion), fails closed when a gated run is missing, and rejects an
+  uncomputable commit diff.
+- Reproductions in isolated temporary repositories: injected stash failure now
+  exits nonzero while retaining the local edit and rescue ref; normal restore
+  materializes remote content and keeps the edit in the stash. Duplicate
+  `gate_add.py` arguments create one selector in each file. A fake GitHub list
+  with Q29 success ahead of a full-run failure selects the full run and returns
+  failure; a missing full run for an app change also fails; unrelated
+  `worklogs/other/**` changes correctly return NOT TRIGGERED.
+- Rejected candidates: the configured Kotlin 2.5.0 compiler emits quoted
+  `unresolved reference 'Name'` diagnostics, which `_local_jvm_run.py` matches;
+  `MtprotoMsgSplitterTest` ran 7/7. The Android-heavy `EngineOrchestratorTest`
+  probe reached framework types and stopped within the documented best-effort
+  stub limitations, not due to selector parsing. `git_actions_ci.sh` intentionally
+  tests committed HEAD only per the skill, so no dirty-worktree check was added.
+  Whether top-level `scripts/**` should trigger the Android app workflow remains a
+  policy question; the workflow and classifier currently both exclude it.
+- Verification: full local gate **159 unittest tests**, mypy **21 files**, JVM
+  journal **3/3**; targeted class diagnostic **7/7**; shell syntax, Python
+  compilation, `git diff --check HEAD`, and the scratch regressions passed. No
+  hosted CI was run because all changes remain uncommitted; HEAD is still
+  `b5d3a3c`. No Kotlin product code, Gradle wrapper, or user PowerShell/VS Code
+  workflow was modified.

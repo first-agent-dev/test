@@ -1,9 +1,40 @@
 #!/usr/bin/env bash
-# One-shot recovery after a ref-reset incident and/or /tmp wipe (SKILL §5 Recovery).
-# Never --hard, never force-push. Sequence: fetch → rescue anchor → reset --mixed
-# → materialize origin content (tracked edits stashed as insurance) → local env.
+# Safe worktree recovery plus local toolchain bootstrap.
+# --env-only rebuilds /tmp tools without fetching or changing Git state.
+# Never --hard, never force-push.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+WS="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./scripts/restore.sh             Recover/synchronize the current worktree, then rebuild local tools.
+  ./scripts/restore.sh --env-only  Rebuild local tools only; do not run Git commands.
+USAGE
+}
+
+MODE=restore
+case "$#:${1-}" in
+  0:) ;;
+  1:--env-only) MODE=env-only ;;
+  1:--help|1:-h) usage; exit 0 ;;
+  *)
+    echo "ERROR: unsupported restore arguments: $*" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+
+cd "$WS"
+if [ "$MODE" = "env-only" ]; then
+  echo "== rebuilding local toolchain only (Git state will not be inspected or changed)"
+  bash "$SCRIPT_DIR/_setup_local_jvm_env.sh"
+  echo "ENV RESTORE DONE"
+  exit 0
+fi
+
 BR="$(git rev-parse --abbrev-ref HEAD)"
 if [ "$BR" = "HEAD" ]; then
   echo "ABORT: detached HEAD — checkout a branch first (never reset from HEAD)."
@@ -21,15 +52,25 @@ if [ "$LOCAL" != "$REMOTE" ]; then
     exit 1
   fi
   BEHIND=$(git rev-list --count "HEAD..origin/$BR")
-  git branch rescue "$(date +%Y%m%d%H%M%S)-$LOCAL" 2>/dev/null || true
+  RESCUE_BRANCH="rescue-$(date -u +%Y%m%d%H%M%S)-${LOCAL:0:12}"
+  if ! git branch "$RESCUE_BRANCH" "$LOCAL"; then
+    echo "ABORT: could not create rescue anchor $RESCUE_BRANCH; refusing to move HEAD." >&2
+    exit 1
+  fi
+  echo "== rescue anchor: $RESCUE_BRANCH ($LOCAL)"
   echo "== behind $BEHIND commit(s): git reset --mixed origin/$BR"
   git reset --mixed "$REMOTE" >/dev/null
   # Worktree may be stale (reset-to-base) or already carry origin content.
   # Stash tracked diffs as insurance (a copy always survives), then materialize.
   if ! git diff --quiet || ! git diff --cached --quiet; then
-    git stash push -q -m "restore.sh pre-materialize $(date -u +%Y%m%d%H%M%S)" || true
+    STASH_MESSAGE="restore.sh pre-materialize $(date -u +%Y%m%d%H%M%S)"
+    if ! git stash push -q -m "$STASH_MESSAGE"; then
+      echo "ABORT: could not stash tracked edits; refusing to checkout and discard them." >&2
+      echo "Tracked edits remain in the worktree; HEAD may already be at origin/$BR." >&2
+      exit 1
+    fi
     git checkout -- .
-    echo "== tracked edits (if any) preserved in: $(git stash list -1 --format='%gd')"
+    echo "== tracked edits preserved in: $(git stash list -1 --format='%gd')"
   fi
 fi
 
@@ -42,5 +83,5 @@ if [ "$UNTRACKED_SUP" -gt 0 ]; then
   echo "   (git show origin/<br>:<path> | diff - <path>); >10 candidates → STOP, index is corrupt."
 fi
 
-./scripts/setup_local_jvm_env.sh
-echo "RESTORE DONE → next: scripts/test_local.sh | scripts/ci.sh | scripts/mutate.py --help"
+bash "$SCRIPT_DIR/_setup_local_jvm_env.sh"
+echo "RESTORE DONE → next: scripts/test_local.sh | scripts/git_actions_ci.sh | scripts/mutate.py --help"

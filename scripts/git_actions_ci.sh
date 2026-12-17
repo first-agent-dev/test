@@ -19,44 +19,57 @@ if [ "$(git rev-parse "origin/$BR")" != "$HEAD_SHA" ]; then
 fi
 
 RID=""
+RUN_LIMIT=100
 for _ in $(seq 1 30); do
-  RID=$(gh run list --branch "$BR" --workflow android-ci.yml --limit 5 \
-    --json databaseId,headSha \
-    --jq "[.[] | select(.headSha==\"$HEAD_SHA\")][0].databaseId // empty")
+  # The workflow's Q29 dispatch is explicitly non-gating and has a distinct run-name.
+  RID=$(gh run list --branch "$BR" --workflow android-ci.yml --limit "$RUN_LIMIT" \
+    --json databaseId,headSha,displayTitle \
+    --jq "[.[] | select(.headSha==\"$HEAD_SHA\" and .displayTitle==\"Android CI\")][0].databaseId // empty")
   [ -n "$RID" ] && break
   sleep 2
 done
 if [ -z "$RID" ]; then
-  LAST_JSON=$(gh run list --branch "$BR" --workflow android-ci.yml --limit 1 \
-    --json databaseId,headSha,conclusion)
-  LAST_SHA=$(echo "$LAST_JSON" | jq -r '.[0].headSha // empty')
-  # Classify: if commits since the last run touch on.push.paths, the run is just
-  # slow to appear (retry) — only a genuinely out-of-filter push is NOT TRIGGERED.
+  LAST_JSON=$(gh run list --branch "$BR" --workflow android-ci.yml --limit "$RUN_LIMIT" \
+    --json databaseId,headSha,conclusion,displayTitle)
+  LAST_SHA=$(echo "$LAST_JSON" | jq -r '[.[] | select(.displayTitle=="Android CI")][0].headSha // empty')
+  # Compare only against the latest full run. Keep this classifier aligned with
+  # on.push.paths in android-ci.yml; Q29 diagnostic runs are non-gating.
   GATED=0
   if [ -n "$LAST_SHA" ] && [ "$LAST_SHA" != "$HEAD_SHA" ]; then
+    if ! CHANGED_FILES=$(git diff --name-only "$LAST_SHA..$HEAD_SHA"); then
+      echo "ERROR: cannot compare $LAST_SHA with $HEAD_SHA; refusing to classify CI as unnecessary." >&2
+      exit 1
+    fi
     while IFS= read -r f; do
       case "$f" in
         worklogs/android-dpi-tg-bypass/acceptance/run-logs/*) ;;
-        app/*|gradle/*|gradlew|gradlew.bat|build.gradle.kts|settings.gradle.kts|gradle.properties|worklogs/*|.github/workflows/*|.github/scripts/*|.github/actions/*) GATED=1; break;;
+        app/*|gradle/*|gradlew|gradlew.bat|build.gradle.kts|settings.gradle.kts|gradle.properties|worklogs/android-dpi-tg-bypass/*|.github/workflows/*|.github/scripts/*|.github/actions/*) GATED=1; break;;
       esac
-    done < <(git diff --name-only "$LAST_SHA..$HEAD_SHA" 2>/dev/null || true)
+    done <<< "$CHANGED_FILES"
   else
-    GATED=1  # first run ever — assume gated, keep waiting
+    GATED=1  # no prior full run, or its SHA is current but no matching run was found
   fi
   if [ "$GATED" = "1" ]; then
     # second, longer acquisition window (GitHub can lag >60s creating runs)
     for _ in $(seq 1 45); do
-      RID=$(gh run list --branch "$BR" --workflow android-ci.yml --limit 5 \
-        --json databaseId,headSha --jq "[.[] | select(.headSha==\"$HEAD_SHA\")][0].databaseId // empty")
+      RID=$(gh run list --branch "$BR" --workflow android-ci.yml --limit "$RUN_LIMIT" \
+        --json databaseId,headSha,displayTitle \
+        --jq "[.[] | select(.headSha==\"$HEAD_SHA\" and .displayTitle==\"Android CI\")][0].databaseId // empty")
       [ -n "$RID" ] && break
       sleep 2
     done
   fi
 fi
 if [ -z "$RID" ]; then
-  LAST=$(echo "$LAST_JSON" | jq -r '.[0] | "\(.databaseId) \(.headSha[0:7]) \(.conclusion)"')
-  echo "CI: NOT TRIGGERED (commits since last run touch no on.push.paths; no gate impact)"
-  echo "last android-ci on branch: $LAST"
+  LAST=$(echo "$LAST_JSON" | jq -r '[.[] | select(.displayTitle=="Android CI")][0] // {} | if .databaseId then ([.databaseId, .headSha[0:7], (.conclusion // "in_progress")] | map(tostring) | join(" ")) else "none" end')
+  if [ "$GATED" = "1" ]; then
+    echo "CI: MISSING (gate-relevant changes or no prior full run, but no full Android CI run was observed)"
+    echo "last full android-ci on branch: $LAST"
+    echo "This is not a passing CI result; inspect GitHub Actions and workflow triggers."
+    exit 1
+  fi
+  echo "CI: NOT TRIGGERED (changes since last full run touch no on.push.paths; no gate impact)"
+  echo "last full android-ci on branch: $LAST"
   echo "gate evidence for gated paths → run scripts/test_local.sh or push a gated file"
   exit 0
 fi

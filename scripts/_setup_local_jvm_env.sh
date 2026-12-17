@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Пересоздание локального JVM-тулчейна (kotlinc + JDK + стабы) после отката /tmp.
-# Идемпотентен: повторный запуск только досылает недостающее. Воркспейс = SSOT для стабов.
+# Internal implementation for restore.sh (public mode: --env-only).
+# Rebuilds the local JVM toolchain after /tmp is wiped; idempotent, workspace is SSOT for stubs.
 set -euo pipefail
 WS="$(cd "$(dirname "$0")/.." && pwd)"
 STUBS_SRC="$WS/scripts/local_jvm/stubs"
