@@ -55,8 +55,9 @@ Do **not** fight fragile Espresso UI tests or run APK-rebuild mutation loops on 
 
 One day of CI was burned on poisoned shared state, dead storage pins, ghost
 selectors and geometry asserts. Every new or reworked test MUST obey this
-contract. Full rationale, assertion vocabulary and the migration matrix live in
-`worklogs/android-dpi-tg-bypass/notes/testing-methodology.md`.
+contract. Background, assertion vocabulary and the migration matrix live in
+`worklogs/android-dpi-tg-bypass/notes/testing-methodology.md` (PROPOSED); this
+Skill is normative and wins if the note differs.
 
 1. **Own a contract.** Every test cites its `CT-*` / `INV*` / `TEST-*` id in the
    KDoc. No id → the test is a dump candidate. Contract with no test → backlog gap.
@@ -64,19 +65,90 @@ contract. Full rationale, assertion vocabulary and the migration matrix live in
    - Allowed: `R.string` references (product and test share ONE copy source);
      re-observe ("vote survived restart", "label restored after re-apply"); the
      product's own SSOT read path; real effects (SOCKS greeting, port closed,
-     fixture received the request); contentDescription semantics; contract
-     negatives (Q34 regex); poll-await with a deadline; `isDisplayed()` on a
-   semantic target.
+     fixture received the request); accessibility semantics; contract negatives
+     (Q34 regex); poll-await with a deadline; `isDisplayed()` when visibility is
+     itself part of the contract.
    - Storage reads only through the product's exported constants
      (`SessionStateStore.KEY_*`), never string literals — a rename must break
      compilation, not the run.
    - Forbidden: hardcoded copy literals; legacy/dead storage keys (vacuous
      asserts); orchestrator/sentinel internals — except a documented
      interposition seam, which MUST restore state in `finally`; geometry
-     (coverage %, coordinates — `scrollTo` is navigation, never an assert);
-     `findViewById != null` as a value; exact JSON/argv strings when behavior
-     proves the same thing; fixed sleeps; pins on test counts/names inside the
-     suite.
+     (coverage %, coordinates, scroll offsets — `scrollTo` is navigation, never
+     an assert); `findViewById != null` as a value; exact JSON/argv strings when
+     behavior proves the same thing; fixed sleeps; pins on test counts/names
+     inside the suite.
+
+### UI Journey Gate (mandatory for every Espresso/Compose UI test)
+
+A UI test is a **thin boundary check**, not a second implementation of the
+feature. Before writing or changing one, put this in its KDoc (in addition to
+the contract ID):
+
+```text
+UI boundary: the UI-specific behavior this test proves
+Actions: the shortest user path needed to reach it
+Oracle: the observable result the user gets
+Seeded/bypassed edges: producer/caller paths not exercised, or NONE
+```
+
+- **Justify the layer.** If no user-visible interaction, accessibility
+  semantics, rendering, lifecycle, or Android system boundary is part of the
+  contract, test at the lowest layer instead. Put reducer/state matrices,
+  exporter rules, storage mutations, and intent construction in JVM/headless
+  tests when those layers can prove them. Do not combine them into a long UI
+  journey just to accumulate coverage.
+- **Keep one primary user task and the shortest path to its outcome.** Every
+  extra UI action and behavior assertion must map to a planned invariant or
+  contract clause; otherwise remove it or move it to a lower-layer test. Direct
+  helper/API calls may seed input through a documented seam, but MUST be named
+  in `Seeded/bypassed edges` and must not replace the UI action under test.
+  Cross-contract journeys require explicit ownership in the plan. A test that
+  seeds data past a producer edge proves only the downstream UI boundary, not
+  the full end-to-end path.
+- **Select actions by accessible semantics, not layout.** For a text-labelled
+  View, match its localized visible/accessibility name (`withText(R.string…)`),
+  adding a clickable-role matcher if that name is not unique; for an icon-only
+  View, use its localized, human-meaningful `contentDescription`
+  (`withContentDescription(R.string…)`). In Compose, prefer semantics matchers
+  for role/action plus text or content description. Never add a fake
+  `contentDescription` solely as a test ID — it is an accessibility
+  promise to users. Use a stable View ID or Compose `testTag` only as a last
+  resort when no suitable user-facing semantic selector exists, and document
+  why. Do not select by coordinates, child index, parent/sibling chain, or
+  incidental view-class/layout structure; the semantic selector must identify
+  exactly one actionable target.
+- **Navigate; do not assert geometry.** Espresso `click()` does not guarantee
+  that an off-screen target was brought into view. If needed, explicitly use
+  `scrollTo()`/a user-equivalent gesture before clicking; this is navigation
+  only. Never assert position, dimensions, scroll offset, or that a particular
+  layout container exists merely to reach the control. For a dialog contract,
+  scope title/action to the dialog root and assert the confirmation outcome;
+  do not use a dialog-root matcher as a generic way to find duplicate text.
+- **Assert the user outcome, not that a control exists.** `isDisplayed()` is
+  sufficient only when visibility is itself the contract. Otherwise re-observe
+  the resulting state or real effect (for example, the updated semantic status,
+  clipboard contents, or persisted state through the product SSOT path). No
+  screenshot/pixel/layout snapshot is a substitute for a behavioral oracle.
+
+Concise View/Espresso pattern (resource names are illustrative):
+
+```kotlin
+onView(withText(R.string.clear_diagnostics)) // unique actionable control
+    .perform(scrollTo(), click()) // only when needed to reach an off-screen control
+onView(withText(R.string.clear_confirmation_title))
+    .inRoot(isDialog())
+    .check(matches(isDisplayed()))
+onView(withText(R.string.confirm_clear))
+    .inRoot(isDialog())           // only because confirmation is in the contract
+    .perform(click())
+onView(withText(R.string.diagnostics_empty_state))
+    .check(matches(isDisplayed())) // assert the user-visible result
+
+// For an icon-only action, select its real, localized accessibility label instead:
+onView(withContentDescription(R.string.copy_report)).perform(click())
+```
+
 3. **Isolate or it does not land.** No residue in shared singletons/prefs/stores;
    restore in `finally`; no UNDOCUMENTED order dependence (explicit setup inside
    a test is fine — undocumented residue is not). E383: sentinel runIds bricked
@@ -100,10 +172,14 @@ contract. Full rationale, assertion vocabulary and the migration matrix live in
    Outcome: product assertion vs infrastructure/setup (preflight, AVD, adb
    devices) vs instrumentation (focus/window/geometry) vs skipped/missing
    selector (always gate-failure, never PASS) vs not-run (say "not run").
-   Instrumentation/geometry failures are not product evidence until a concrete
-   linkage is shown (screenshot, state trace — E385a linkage was proven by the
-   failure screenshot). Then the bucket: product bug → fix product; contract
-   drift → contract and test change together (3 sources of truth = bug);
+   A completed `perform(click())` is not proof that the intended control was
+   visible or that its listener ran. For interaction/window failures, record
+   the exact action and matcher/root and inspect available hierarchy/screenshot/
+   logs to establish linkage before changing product code or broadening a
+   selector. Instrumentation/geometry failures are not product evidence until a
+   concrete linkage is shown (screenshot, state trace — E385a linkage was proven
+   by the failure screenshot). Then the bucket: product bug → fix product;
+   contract drift → contract and test change together (3 sources of truth = bug);
    pin-rot → dump/rewrite.
 8. **Walking-skeleton lifecycle.** Spike/exploratory tests are JVM-only, clearly
    named or marked, and must be promoted to a CT-owned test or deleted when the
@@ -199,8 +275,10 @@ Execution Loop (Repeat for Each Step):
 Before Editing — Read the relevant source code first, then state concisely:
 - Traceability: Increment ID, Invariant(s), Contract(s), TEST-ID(s).
 - Tests: for anything you write or change — its contract id and which Test-Writing
-  Contract rules apply; grep every selector/copy you touch against `app/src/main`
-  (ghosts die with their feature).
+  Contract rules apply; for Espresso/Compose tests include the UI boundary, shortest
+  actions, user-visible oracle, and seeded/bypassed edges required by the UI Journey
+  Gate; grep every selector/copy you touch against `app/src/main` (ghosts die with
+  their feature).
 - Allowed Files: Exact files permitted to change (existing and new).
 - Concrete Intent & Behavior Delta: Current behavior vs. target behavior.
 - Code Mechanism & Production Safeguards: Key edge cases and failure behavior.
