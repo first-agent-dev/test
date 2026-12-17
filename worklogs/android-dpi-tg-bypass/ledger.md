@@ -1571,3 +1571,27 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
   immutable release` (asset уже загружен успешным dispatch-лана).
   Санкционированный путь публикации = dispatch (E380/E408); релиз не задет.
   На будущее: при dispatch-запуске отменять tag-push run того же тега.
+
+## E411 — Test debt closed: 18 недогейтированных JVM-классов (99 методов) в exact-гейте
+
+- Backlog Rev.2 (python-test-migration-plan) закрыт: в `android-ci.yml` добавлены
+  exact-селекторы, в `EXPECTED` `summarize_jvm_test_results.py` — 99 методов
+  18 классов (Tg-контур ×13, Mtproto ×2, PresetStore, EngineVpnSurvival,
+  ByedpiConfiguration, HevVpnConfig); селекторы и EXPECTED тем же коммитом
+  `65d2098` (F6/DoD). Синхронность: **268 selectors = 268 EXPECTED**,
+  CI run `50001451687` (`170d31d`) = **success** — все 99 выполнены и зелёные;
+  покрытие классов `app/src/test` гейтом: **48/48**.
+- **Находка (почему не матчилось):** `TgSessionOutcomeTest` имел опечатку в
+  пакете `dev.firstagentdev.androidbypass.acceptance` (лишняя `dev`) —
+  селектор не находил класс, все его 8 методов падали в `missing`.
+  Исправлено в `170d31d` (ссылок на старый FQN нигде не было).
+- **Диагностика гейта:** логи джоб уходят в blob-хранилище (вне egress-allowlist
+  песочницы), поэтому `summarize_jvm_test_results.py` теперь печатает
+  каждый non-PASS кейс и gate-ошибку как `::error`-аннотацию
+  (`d776287`+`f855a1a`); обрезка аннотаций — 1500 символов.
+- Нюанс гейта: `skipped` тоже валид проверку — `assumeTrue`
+  (`TgRouteHealthIsolationTest`) в CI-раннере проходит (assumption true).
+- Локальный proof: `scripts/local_jvm_run.py` (замыкание по unresolved-ошибкам
+  kotlinc + все @Test) — рабочий инструмент; для android-веток
+  (ByedpiEngineClient→Service, okhttp) доказательством стал сам CI-прогон,
+  что прямо допускает план («после локального/CI прогона»).

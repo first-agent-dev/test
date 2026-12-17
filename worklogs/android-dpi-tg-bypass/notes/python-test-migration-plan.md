@@ -94,6 +94,7 @@ Exact-селекторы CI покрывали 27 из 45 классов `app/sr
 `summarize_jvm_test_results.py` тем же коммитом (правило F6/DoD).
 **Backlog (не в этом срезе):** Tg/Mtproto/PresetStore/EngineVpnSurvival —
 добавить в exact-гейт после локального/CI прогона их зелёного состояния.
+*(Закрыто: E411 — все 18 классов/99 методов в exact-гейте, CI success.)*
 
 ### Финализация F4 (E406, решение принято мной)
 
