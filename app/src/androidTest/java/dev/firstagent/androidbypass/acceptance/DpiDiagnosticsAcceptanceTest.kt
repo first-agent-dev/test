@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -195,7 +196,12 @@ class DpiDiagnosticsAcceptanceTest {
                 assertTrue("a final report is available before Clear", canReadContentUri(context, finalUri))
 
                 onView(withId(R.id.diagnostics_clear_button)).perform(click())
-                onView(withText(R.string.diagnostics_clear_confirm)).perform(click())
+                onView(withText(R.string.diagnostics_clear_title))
+                    .inRoot(isDialog())
+                    .check(matches(isDisplayed()))
+                onView(withText(R.string.diagnostics_clear_confirm))
+                    .inRoot(isDialog())
+                    .perform(click())
                 assertTrue("Clear removes only telemetry rows", journal.events().isEmpty())
                 assertEquals(
                     "the user's vote survives Clear",

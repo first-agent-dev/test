@@ -1747,3 +1747,15 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - This was not the manual `lane=full` API-35 emulator run and is not device evidence.
   `TEST-I06-1.10-D`, TEL-D01…03, and formal device E2E rows remain NOT RUN; no
   CT-I06 or Slice-1 completion is inferred.
+
+## E418 — API 35 full acceptance: one Diagnostics confirmation assertion failed
+
+- Manual `workflow_dispatch` full run `50054811158` tested pushed SHA `22cb0a91b5e762d62de22f5320aa61c0c0822031` on `arena/a2930438-test` (API 35, Google APIs, x86_64). The JVM/lint/debug-APK job passed. The emulator collected the exact 26 selectors: **25 PASS, 1 FAIL, 0 ERROR, 0 skipped; no missing/unexpected selectors**. The Q29 diagnostic job was skipped as expected for `lane=full`.
+- The sole JUnit failure was `DpiDiagnosticsAcceptanceTest#telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics`: after clicking the product Clear button, Espresso could not find the positive confirmation text `diagnostics_clear_confirm` (`Очистить`). This is a test-time UI assertion failure, not emulator setup/collection. The available Check annotation does not distinguish a missing product dialog from Espresso selecting the wrong root; do not classify either cause as confirmed yet.
+- Android acceptance artifact `android-emulator-reports-50054811158` (2,091,654 bytes) and JVM artifact `android-jvm-and-debug-50054811158` (3,736,506 bytes) exist. Per runner guidance, no ZIP was downloaded because the Check annotation identifies the exact failing action and the next experiment can disambiguate dialog-root matching.
+- No CT-I06 or Slice-1 completion is inferred. Physical device, `TEST-I06-1.10-D`, TEL-D01…03 and formal device E2E remain NOT RUN.
+
+## E419 — Diagnostics confirmation matcher targets the platform dialog root
+
+- Tightened the existing `TEST-I06-1.9-A` journey without changing its selector or behavioral oracle: after the real Clear-button click, it now requires the confirmation title to be displayed in an `isDialog()` root, then clicks the resource-backed positive confirmation text in that same root. This preserves confirmation and diagnostics-only Clear assertions while distinguishing a missing dialog from an unrelated Activity-window search.
+- Local verification after the change: `./scripts/test_local.sh` passed (155 Python tests, mypy 20 files, local JVM subset 3/3; `LOCAL GATE OK`); plan consistency 35/35 and `git diff --check` passed. This sandbox cannot compile/run Android instrumentation locally; hosted API 35 verification is pending.
