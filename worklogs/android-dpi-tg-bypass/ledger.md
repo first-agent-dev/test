@@ -1682,3 +1682,57 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - SKILL §6 дополнен: «New tests → gate_add (mandatory)» + scope local_jvm_run.
 - Регрессии: `gate_add` идемпотентен, py_compile обоих файлов, bash -n,
   LOCAL GATE OK, journal 2/2, окна стабов.
+
+## E415 — Slice 1: rx-zero pairing + window identity закрыты (CT-I06-1.6/1.7, F6 + новый дефект)
+
+- **Два дефекта телеметрии тишины исправлены** (срез выбран без пересечения с
+  параллельным агентом, которому принадлежат storage `noBackupFilesDir`, FileProvider
+  Share и R.string/thin-Activity):
+  1. **F6 (E404, P4) — висячий `RX_ZERO_WINDOW_STARTED`:** `RxZeroWindowDetector.onGap()`
+     и rebase-ветка `onSample` закрывали открытое окно без `ENDED`, а 9 teardown-точек
+     в `VpnModeService` игнорировали результат `onGap()`/`reset()`. Теперь
+     `onGap(nowMs)`/`reset(nowMs)`/rebase возвращают ровно один voided ENDED- edge
+     (`RxZeroVoidReason.GAP|REBASE`, `endedAtMs` = переданный monotonic timestamp), а
+     `VpnModeService.voidRxZeroWindow` публикует его в журнал на всех 9 точках
+     (gap-timeout, startTunnel, READY, stopTunnel, switch-gap open/close, смена
+     сегмента, невалидный interval, onDestroy). Журнал/экспорт больше не содержат
+     STARTED без пары; typed payload `voided` добавлен в allowlist экспортера
+     (одна строка `ENUM_VALUES` — единственный заход в файл CT-I06-1.8).
+  2. **Новый дефект (класс F5, найден при разборе):** ключ идемпотентности rx-строк был
+     `(type, segmentId, phase)` → **второе и последующие rx-zero окна внутри одного
+     сегмента не записывались вовсе** (STARTED и ENDED склеивались с первым окном).
+     Ключ теперь предпочитает window identity `txId = rxz-<startedAt>` (ставится на
+     обоих реальных offer-сайтах: monitor-edge и void-хелпер); re-offer того же edge
+     по-прежнему COALESCED. Сегмент/runId остаются в полях строки для атрибуции.
+- **TDD:** RED наблюдался до изменения поведения — (1) NPE на `gapEnded!!`
+  (voided-поведение отсутствовало), (2) `expected <ACCEPTED> but was <COALESCED>` для
+  второго окна; затем GREEN. Обе ассерты сложены в зарегистрированный селектор
+  `RxZeroWindowDetectorTest#requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx`
+  (без правки списков гейтов); KDoc теста цитирует CT-I06-1.6 + idempotency-клаузу
+  CT-I06-1.7.
+- **Мутации (rule 5), все убиты, restore GREEN:** M1 `closeOpenWindow → return null`
+  (producer F6) → RED; M2 ключ RX → `segmentId?...` (producer identity) → RED;
+  M3 удаление одной teardown-точки `voidRxZeroWindow(...)` (caller/EDGE) → RED в
+  пине `test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers`
+  (пин расширен секцией CT-I06-1.6: helper-def, ≥10 call-site, `rxz-` на обоих
+  offer-сайтах, `voided` payload, тип ENDED).
+- **Evidence:** локальный гейт `LOCAL GATE OK` (python discover **154/154**, mypy 0,
+  JVM subset **3/3** — `scripts/run_local_journal_tests.sh` расширен на rx-селектор,
+  теперь покрыт и `test_local.sh`); push-ран CI **50042003183 = success** на `efc6911`
+  (JVM/lint/debug APK); dispatch полного лана `lane=full` **50043019156 = success**
+  (JVM job + **API 35 emulator acceptance 9m8s**, strict exact-селекторы собраны и
+  зелёные; Q29-лан — skipped by design). `git diff --check` чист.
+- **NOT RUN / вне этого шага:** TEL-D02 (device Wi-Fi/LTE idle/screen-off) —
+  Nothing Phone (3a), USB-лист пользователя; **F5** (replace-on-duplicate для
+  `TELEMETRY_HEALTH` внутри сессии — ложный STALE при живой сети) осознанно **не**
+  взят: правка живёт в `DpiTelemetryJournal.offer()` и в том же тест-методе
+  `DpiTelemetryJournalTest#enforcesBounded…`, который переписывает параллельный
+  агент (storage-срез) — прямая коллизия; передать/вернуть по координации.
+- **Файлы шага:** `RxZeroWindowDetector.kt`, `TelemetryEvent.kt`, `VpnModeService.kt`,
+  `DiagnosticReportExporter.kt` (+1 allowlist-строка), `RxZeroWindowDetectorTest.kt`,
+  `test_plan_consistency.py`, `scripts/run_local_journal_tests.sh`.
+  Не трогались (срез параллельного агента): `DpiTelemetryJournal*/DpiTelemetry.kt`,
+  `DiagnosticsActivity/DiagnosticsUiReducer/strings.xml`, манифест/build.gradle/
+  FileProvider, `DpiDiagnosticsAcceptanceTest`.
+  [RM-android-bypass-I06; commit `efc6911`; verified: local RED/GREEN + 3 mutations +
+  local gate + CI 50042003183 + full lane 50043019156; 2026-12-17]
