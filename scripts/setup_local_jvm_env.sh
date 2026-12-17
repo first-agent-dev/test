@@ -30,9 +30,13 @@ mkdir -p "$STUBS/classes" "$STUBS/out"
 if [ ! -f "$STUBS/classes/org/json/JSONObject.class" ] || [ -n "$(find "$STUBS_SRC" -name '*.kt' -newer "$STUBS/classes/org/json/JSONObject.class" 2>/dev/null)" ]; then
   rm -rf "$STUBS/classes" && mkdir -p "$STUBS/classes"
   "$KC_DIR/npmkc/package/bin/kotlinc-jvm" -nowarn -d "$STUBS/classes" \
-    "$STUBS_SRC/android/content/SharedPreferences.kt" \
-    "$STUBS_SRC/org/json/JSON.kt" \
-    "$STUBS_SRC/org/junit/Stub.kt"
+    $(find "$STUBS_SRC" -name '*.kt' | sort)
+fi
+
+# 4) mypy venv (пин как в CI: mypy==2.5.0)
+if ! /tmp/mypyenv/bin/python -c "import mypy" 2>/dev/null; then
+  python3 -m venv /tmp/mypyenv
+  /tmp/mypyenv/bin/pip install --quiet mypy==2.5.0
 fi
 
 "$JAVA_HOME/bin/java" -version 2>&1 | head -1

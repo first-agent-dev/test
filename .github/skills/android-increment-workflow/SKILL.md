@@ -274,10 +274,59 @@ The user's local machine runs **Windows VS Code PowerShell**. Always provide cop
 
   The branch is auto-detected from the checked-out session branch — the branch name changes every session, so this block (and any future git instruction you write) must stay branch-agnostic. Covers both shapes: (a) an unpushed local commit — its content stays in the working tree after the reset, so re-stage and re-commit it (same message, new SHA is fine); (b) uncommitted edits with HEAD already on origin's old tip — just stage and commit. If `HEAD..origin/$BR` is empty the push failed for another reason (auth/hook): diagnose, do not run this block. Never `--hard`, never force-push.
 - **Ref-reset incident (Arena, happens always):** local HEAD intermittently drops back to the base commit (mixed — working tree keeps your content; committed work reappears as modified/deleted) while remote keeps the pushed history and may lag your unpushed commits.
-- **Recovery (never --hard, never force-push):** (1) `git reflog -10` → `git branch rescue <last-good-sha>`; (2) `git fetch` + `git rev-list --left-right --count HEAD...origin/<branch>` → behind: `git reset --mixed origin/<branch>`; ahead/diverged (unpushed commits): `git rebase origin/<branch>` — never reset those away; (3) `git status` must show only the current step's edits → commit/push; (4) untracked files duplicating remote ones: `rm` only after `git show origin/<branch>:<path> | diff - <path>` proves identical or disposable (run-logs) — **and if the candidate set exceeds ~10 files, STOP: your HEAD/index is corrupt (the tracked-vs-untracked check lies), re-run step 1 instead of removing** (2026-12-11: a corrupt index made step 4 delete47 tracked files — all restorable via `git diff --diff-filter=D | xargs git checkout --`, but the cap prevents it); (5) re-verify pin anchors, continue — `git reset --hard rescue` is the undo.
+- **Recovery (never --hard, never force-push):** prefer `./scripts/restore.sh` (Section 6) — it automates steps (1)–(2) plus the local env rebuild; the manual procedure below is the fallback. (1) `git reflog -10` → `git branch rescue <last-good-sha>`; (2) `git fetch` + `git rev-list --left-right --count HEAD...origin/<branch>` → behind: `git reset --mixed origin/<branch>`; ahead/diverged (unpushed commits): `git rebase origin/<branch>` — never reset those away; (3) `git status` must show only the current step's edits → commit/push; (4) untracked files duplicating remote ones: `rm` only after `git show origin/<branch>:<path> | diff - <path>` proves identical or disposable (run-logs) — **and if the candidate set exceeds ~10 files, STOP: your HEAD/index is corrupt (the tracked-vs-untracked check lies), re-run step 1 instead of removing** (2026-12-11: a corrupt index made step 4 delete47 tracked files — all restorable via `git diff --diff-filter=D | xargs git checkout --`, but the cap prevents it); (5) re-verify pin anchors, continue — `git reset --hard rescue` is the undo.
 - **No binary log bloat in root:** Keep `.zip` archives out of the repository root; structured run logs belong under `worklogs/android-dpi-tg-bypass/acceptance/run-logs/`.
 - **Honest reporting:** Every handoff report must clearly separate:
   1. What changed (files + commit SHA).
   2. Exact PASS/FAIL evidence by layer (JVM / Instrumentation / Device).
   3. Gates still open (never claim Device/Carrier/Telegram/YouTube from JVM or emulator).
   4. Exact next copy/paste PowerShell command for the user.
+
+## 6. Standard Ops: env restore → CI → results → mutations
+
+Single entry points live in `scripts/` and are branch-agnostic (auto-detect
+`git rev-parse --abbrev-ref HEAD`). Prefer them over hand-rolled commands.
+
+### 3-turn cold start (clean context → env → gate → analysis)
+1. `./scripts/restore.sh` — fetch + rescue-anchor + `reset --mixed origin/<branch>`
+   (ABORTS if you have unpushed commits — push first, never reset them away),
+   materializes origin content (tracked edits are stashed, never lost), then
+   rebuilds the local toolchain in `/tmp` (kotlinc/JDK/stubs/mypy — assume `/tmp`
+   is wiped on every session reset).
+2. `./scripts/test_local.sh` — local gate in one command: python
+   `unittest discover` (154), `mypy --config-file mypy.ini`, JVM subset tests.
+   Verdict line: `LOCAL GATE OK`.
+3. `./scripts/ci.sh` — standard full CI for the current HEAD: pushes the branch
+   if needed, waits for the android-ci run, prints
+   `CI <conclusion> | run <id> | sha <short> | branch <br>` and, on failure, the
+   failed-job annotations (the only readable detail channel).
+
+### Reading results (all channels, 1–2 calls)
+- Local: `test_local.sh` verdict line; one class: `python3 scripts/local_jvm_run.py
+  <TestClass>` (auto dependency closure via kotlinc unresolved-reference errors +
+  all `@Test` methods); journal-only: `scripts/run_local_journal_tests.sh`.
+- CI: `scripts/ci.sh` = conclusion + failure annotations. Manual equivalents:
+  `gh run watch <id> --exit-status` → `gh api repos/<repo>/actions/runs/<id>` →
+  `gh api .../actions/runs/<id>/jobs` → `gh api .../check-runs/<job>/annotations`.
+  The JVM summarizer emits every non-PASS case and gate error as `::error`
+  annotations — `missing=[…]` and failed `Class#method` details come from there.
+  `GITHUB_STEP_SUMMARY` holds the full report (UI only). `gh run view --log` and
+  artifact downloads (`gh run download`) are NOT usable from the sandbox
+  (blob storage outside the egress allowlist).
+
+### Mutation testing on demand (Test-Writing Contract rule 5)
+```bash
+python3 scripts/mutate.py --cmd './scripts/run_local_journal_tests.sh' \
+    --mut 'path/File.kt|||exact old text|||replacement' [--mut ...]
+```
+Each mutation must go RED; a final run must be GREEN; exit 0 = all killed.
+Preset example: `python3 scripts/mutate_journal_f4.py` (F4/CT-I06-1.7, M1–M3).
+
+### Rules
+- Standard full CI on every big commit = `scripts/ci.sh`; do not invent a new
+  observation path per commit.
+- Never touch the user's VS Code / USB workflow (Section 4: `run_usb_dogfood.ps1`,
+  device log publishing) — it has its own logic and its own log-commit flow.
+- `restore.sh` never `--hard`/force-pushes; untracked superseded-file dedup stays
+  manual per Section 5 step 4 (proof via `git show origin/... | diff`, >10
+  candidates → STOP).
