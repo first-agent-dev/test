@@ -5,6 +5,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BR="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$BR" = "HEAD" ]; then
+  echo "ABORT: detached HEAD — checkout a branch first (never reset from HEAD)."
+  exit 1
+fi
 echo "== restore: branch=$BR head=$(git rev-parse --short HEAD)"
 
 git fetch origin -q
@@ -30,7 +34,8 @@ if [ "$LOCAL" != "$REMOTE" ]; then
 fi
 
 echo "== git status:"
-git status -sb | head -15
+# sed consumes all input (no SIGPIPE): incident-scale untracked lists must not kill the script
+git status -sb | sed -n '1,15p' || true
 UNTRACKED_SUP=$(git status --porcelain | grep '^??' | grep -v 'run-logs\|artifacts/\|logs_\|scripts/' | wc -l || true)
 if [ "$UNTRACKED_SUP" -gt 0 ]; then
   echo "== NOTE: $UNTRACKED_SUP untracked file(s) — remove ONLY with SKILL §5 step-4 proof"

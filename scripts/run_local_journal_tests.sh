@@ -3,6 +3,10 @@
 # Предусловие: scripts/setup_local_jvm_env.sh уже выполнялся (тулчейн в /tmp).
 set -euo pipefail
 WS="$(cd "$(dirname "$0")/.." && pwd)"
+if [ ! -x /tmp/ktdl/npmkc/package/bin/kotlinc-jvm ] || [ ! -d /tmp/f4stubs/classes ]; then
+  echo "TOOLCHAIN MISSING — run ./scripts/restore.sh first (it rebuilds /tmp env)."
+  exit 2
+fi
 export JAVA_HOME=/tmp/jdkdl/jdk4py_ex/jdk4py/java-runtime
 export PATH="$JAVA_HOME/bin:$PATH"
 KC=/tmp/ktdl/npmkc/package/bin/kotlinc-jvm

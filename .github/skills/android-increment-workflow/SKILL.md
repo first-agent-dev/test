@@ -319,7 +319,9 @@ Single entry points live in `scripts/` and are branch-agnostic (auto-detect
 python3 scripts/mutate.py --cmd './scripts/run_local_journal_tests.sh' \
     --mut 'path/File.kt|||exact old text|||replacement' [--mut ...]
 ```
-Each mutation must go RED; a final run must be GREEN; exit 0 = all killed.
+The engine first verifies the baseline is GREEN (a red baseline would make every
+mutation look killed), requires git-tracked targets (crash recovery = git), then
+each mutation must go RED; a final run must be GREEN; exit 0 = all killed.
 Preset example: `python3 scripts/mutate_journal_f4.py` (F4/CT-I06-1.7, M1–M3).
 
 ### Rules

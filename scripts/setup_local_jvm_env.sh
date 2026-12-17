@@ -40,4 +40,9 @@ if ! /tmp/mypyenv/bin/python -c "import mypy" 2>/dev/null; then
 fi
 
 "$JAVA_HOME/bin/java" -version 2>&1 | head -1
+if ! "$KC_DIR/npmkc/package/bin/kotlinc-jvm" -version >/dev/null 2>&1; then
+  echo "kotlinc probe FAILED — removing broken extraction; re-run setup to re-download."
+  rm -rf "$KC_DIR/npmkc"
+  exit 1
+fi
 echo "TOOLCHAIN OK: kotlinc=$KC_DIR/npmkc/package/bin/kotlinc-jvm stubs=$STUBS/classes"

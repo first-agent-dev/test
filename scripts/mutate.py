@@ -43,7 +43,20 @@ def main() -> int:
             print(f"anchor in {path} occurs {text.count(old)}x (need exactly 1): {old[:80]!r}",
                   file=sys.stderr)
             return 2
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", path],
+                                 cwd=pathlib.Path(__file__).resolve().parent.parent,
+                                 capture_output=True)
+        if tracked.returncode != 0:
+            print(f"mutation target is NOT git-tracked: {path} — crash recovery impossible, "
+                  "commit it first (or restore manually).", file=sys.stderr)
+            return 2
         mutations.append((p, text, old, new))
+
+    if not run_cmd(args.cmd):
+        print("BASELINE RED: tests already fail before any mutation — fix first "
+              "(a red baseline makes every mutation look 'killed').", file=sys.stderr)
+        return 1
+    print("baseline GREEN")
 
     survivors = []
     try:

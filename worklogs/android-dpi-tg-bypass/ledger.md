@@ -1616,3 +1616,38 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
   (§4) не трогается. Кросс-ссылка из recovery-бюллетя на `restore.sh`.
 - Наблюдение: корень `scripts/` и `.github/skills/` не входят в `on.push.paths`
   — такие коммиты гейт не запускают (ci.sh это объясняет, а не падает).
+
+## E413 — Adversarial review of the standard-ops script set (7 real defects fixed)
+
+- **Реальные дефекты (исправлены сразу):**
+  1. `restore.sh`: `git status | head` → SIGPIPE при сотнях untracked (масштаб
+     инцидента) ронял скрипт до сборки env — заменено на `sed -n` (полное чтение).
+  2. `restore.sh`: detached HEAD → `BR=HEAD` и `reset origin/HEAD` (default branch)
+     — добавлен ABORT-guard.
+  3. `ci.sh`: run, появившийся позже 60 s, классифицировался как NOT TRIGGERED —
+     теперь классификация через diff от последнего run-ша по `on.push.paths`
+     (gated → второе окно ожидания 90 s; не-gated → NOT TRIGGERED).
+  4. `ci.sh`: при падении читались только failure-annotations — Werror-гейт живёт
+     в warnings → теперь failure+warning.
+  5. `ci.sh`: push rejected (log-publisher FAST PATH) — явная подсказка SKILL §5.
+  6. `local_jvm_run.py`: stale `.class` прошлого closure в OUT (ложные проходы) —
+     rmtree перед компиляцией; класс без обнаруженных @Test = fail loud (раньше —
+     молчаливый ноль прогонов).
+  7. `mutate.py`: без baseline-прогона «RED as required» ложный при уже красных
+     тестах — теперь baseline обязан быть GREEN; цель мутации обязана быть
+     git-tracked (восстановление после SIGKILL = git). Плюс: guard'ы тулчейна с
+     подсказкой `restore.sh` в `test_local.sh`/`run_local_journal_tests.sh`,
+     probe kotlinc в setup (битая частичная распаковка → fail loud).
+- **Подозрения (НЕ дефекты, оставлено как есть):** рост rescue-веток (refs дешёвые);
+  stash после restore может требовать ручного pop (печатается — безопасность выше);
+  эвристика замыкания `local_jvm_run.py` может тянуть не тот файл (CI — арбитр);
+  локальный discover — строже CI (24 сьюта против 8 — superset, это плюс);
+  стабы org.json/junit могут расходиться с реальными библиотеками (CI компилирует
+  против настоящих — принятый трейдоф для локальных прогонов).
+- **Инвентарь для шага удаления старого (следующий шаг):** к удалению —
+  `run_gradle_with_logs.py` (нигде не референсится); НЕЛЬЗЯ просто так —
+  `run_test_with_logs.py` (пин в `test_plan_consistency`), `summarize_gradle_failure.py`
+  (пин в `test_android_acceptance_runner`) — пины снимаются тем же коммитом (rule 6);
+  НЕ трогать — CI-внутренности (`run_gradle_with_diagnostics.sh`,
+  `capture_emulator_boot_failure.py`, acceptance/summarize-харнесс) и VS Code/USB
+  воркфлоу; шум run-logs (224M, untracked) — кандидат на чистку отдельно.
