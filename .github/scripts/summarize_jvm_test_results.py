@@ -350,8 +350,8 @@ def main() -> int:
     for (classname, method), outcome, detail in outcomes:
         if outcome != "PASS":
             print(f"::error title=JVM test {outcome}::{classname}#{method} {_one_line(detail)}")
-    for error in errors:
-        print(f"::error title=JVM gate::{_one_line(error)}")
+    for gate_error in errors:
+        print(f"::error title=JVM gate::{_one_line(gate_error)}")
     return 1 if errors else 0
 
 
