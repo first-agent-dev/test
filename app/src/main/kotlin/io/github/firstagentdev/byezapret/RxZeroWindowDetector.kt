@@ -5,6 +5,13 @@ internal enum class SilenceClass { NO_TRAFFIC, TX_WITHOUT_RX, OTHER_QUIESCENT }
 
 internal enum class RxZeroPhase { STARTED, ENDED }
 
+/**
+ * Why an open rx-zero window was closed without traffic resuming (F6, CT-I06-1.6):
+ * `GAP` = sampler torn down by a switch/scheduling/segment/stop gap or lifecycle reset,
+ * `REBASE` = HEV counter rebase (fini() / engine-only switch).
+ */
+internal enum class RxZeroVoidReason { GAP, REBASE }
+
 /** Edge-only rx-zero window event: one STARTED, one ENDED, never a per-tick repeat. */
 internal data class RxZeroWindowEvent(
     val phase: RxZeroPhase,
@@ -12,6 +19,8 @@ internal data class RxZeroWindowEvent(
     val startedAtMs: Long,
     val endedAtMs: Long? = null,
     val zeroIntervals: Int,
+    /** Non-null only on a voided close — pairs a STARTED that never saw traffic resume. */
+    val voided: RxZeroVoidReason? = null,
 )
 
 /**
@@ -43,8 +52,8 @@ internal class RxZeroWindowDetector {
         if (delta.rebasedFields.isNotEmpty()) {
             baselined = true
             zeroStreak = 0
-            windowOpen = false
-            return null
+            val voided = closeOpenWindow(nowMs, RxZeroVoidReason.REBASE)
+            return voided
         }
         if (!baselined) {
             baselined = true
@@ -80,19 +89,41 @@ internal class RxZeroWindowDetector {
         )
     }
 
-    /** Switch/scheduling gap: the streak is void; samples in the gap are never counted. */
+    /**
+     * Switch/scheduling/segment/stop gap: the streak is void; samples in the gap are
+     * never counted. An OPEN window is closed with a voided ENDED edge (F6).
+     */
     @Synchronized
-    fun onGap() {
+    fun onGap(nowMs: Long): RxZeroWindowEvent? {
         zeroStreak = 0
-        windowOpen = false
         baselined = false
+        return closeOpenWindow(nowMs, RxZeroVoidReason.GAP)
     }
 
     @Synchronized
-    fun reset() {
+    fun reset(nowMs: Long): RxZeroWindowEvent? {
+        val voided = closeOpenWindow(nowMs, RxZeroVoidReason.GAP)
         baselined = false
         zeroStreak = 0
         windowOpen = false
+        return voided
+    }
+
+    /**
+     * Closes an open window without traffic resuming and returns its single voided
+     * ENDED edge; `null` when no window was open (never a per-tick repeat).
+     */
+    private fun closeOpenWindow(nowMs: Long, reason: RxZeroVoidReason): RxZeroWindowEvent? {
+        if (!windowOpen) return null
+        windowOpen = false
+        return RxZeroWindowEvent(
+            phase = RxZeroPhase.ENDED,
+            silenceClass = windowClass,
+            startedAtMs = windowStartedAtMs,
+            endedAtMs = nowMs,
+            zeroIntervals = 0,
+            voided = reason,
+        )
     }
 
     private fun classify(delta: HevTelemetryDelta): SilenceClass = when {

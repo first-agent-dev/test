@@ -165,7 +165,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("journal.flush()", report_block, "CT-I06-1.7 prompt export flush must be wired before the report is built")
 
     def test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers(self):
-        """CT-I06-1.3/1.5/1.7: android-side caller edges only.
+        """CT-I06-1.3/1.5/1.6/1.7: android-side caller edges only.
 
         Pure-owner behavior is covered by real JVM tests (rule 6: behavior first,
         pins removed with the covering test in the same change):
@@ -192,6 +192,40 @@ class PlanConsistency(unittest.TestCase):
         for filename in ("MainActivity.kt", "VpnModeService.kt"):
             caller = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret" / filename).read_text(encoding="utf-8")
             self.assertTrue("record.strategyHash.take(12)" in caller, f"{filename} forwards vote config alias")
+        # F6 + rx-window identity (CT-I06-1.6): pure pairing/identity behavior is covered
+        # by RxZeroWindowDetectorTest; these pins guard the REAL caller edge — every
+        # sampler teardown must void an open window, and the journal offer must carry the
+        # window id (`rxz-<startedAt>`) plus the typed voided reason.
+        self.assertIn(
+            "private fun voidRxZeroWindow(edge: RxZeroWindowEvent?)",
+            vpn,
+            "VpnModeService owns the voided-ENDED publisher",
+        )
+        self.assertGreaterEqual(
+            vpn.count("voidRxZeroWindow("),
+            10,
+            "helper definition plus every teardown site (gap/reset/segment/stop) must be wired",
+        )
+        self.assertIn(
+            'txId = "rxz-${telemetryEdge.startedAtMs}"',
+            vpn,
+            "rx rows carry window identity at the real offer site",
+        )
+        self.assertGreaterEqual(
+            vpn.count('txId = "rxz-'),
+            2,
+            "both the monitor offer and the void helper stamp window identity",
+        )
+        self.assertIn(
+            'put("voided", it.name)',
+            vpn,
+            "the typed voided reason reaches the journal payload",
+        )
+        self.assertIn(
+            "type = TelemetryEventType.RX_ZERO_WINDOW_ENDED",
+            vpn,
+            "voided closes are published as ENDED rows",
+        )
 
     def test_i05_is_frozen_and_transferred_telemetry_is_not_backmarked_pass(self):
         i05_path = PROJECT / "increments" / "increment-05-auto-pick-and-autoswitch.md"

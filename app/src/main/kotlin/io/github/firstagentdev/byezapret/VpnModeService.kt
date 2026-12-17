@@ -76,7 +76,7 @@ class VpnModeService : VpnService() {
         tunnelSupervisor.onGapClosed()
         DpiTelemetry.onSwitchGap(open = false)
         telemetrySampler.reset()
-        rxZeroDetector.onGap()
+        voidRxZeroWindow(rxZeroDetector.onGap(android.os.SystemClock.elapsedRealtime()))
     }
 
     private val stateListener: (DpiUiState) -> Unit = { state ->
@@ -195,7 +195,7 @@ class VpnModeService : VpnService() {
         tunnelSupervisor.invalidate()
         tunnelEpoch = null
         telemetrySampler.reset()
-        rxZeroDetector.reset()
+        voidRxZeroWindow(rxZeroDetector.reset(android.os.SystemClock.elapsedRealtime()))
         val generation = ++startupGeneration
         try {
             startForeground(
@@ -356,7 +356,7 @@ class VpnModeService : VpnService() {
             DpiTelemetry.onTunnelReady(requireNotNull(tunnelEpoch))
             telemetrySampler.reset()
             telemetrySampler.sample(HevNativeBridge.nativeStats(), android.os.SystemClock.elapsedRealtime())
-            rxZeroDetector.reset()
+            voidRxZeroWindow(rxZeroDetector.reset(android.os.SystemClock.elapsedRealtime()))
             rxZeroDetector.onBaseline()
             sendResult(RESULT_READY)
             updateNotification("VPN активен; HEV инициализирован")
@@ -398,7 +398,7 @@ class VpnModeService : VpnService() {
         DpiTelemetry.onTunnelLost()
         tunnelEpoch = null
         telemetrySampler.reset()
-        rxZeroDetector.reset()
+        voidRxZeroWindow(rxZeroDetector.reset(android.os.SystemClock.elapsedRealtime()))
         stopUpstreamMonitor()
         val decision = vpnStopDecision(lifecyclePhase)
         when (decision) {
@@ -472,7 +472,7 @@ class VpnModeService : VpnService() {
                 tunnelSupervisor.onGapOpened()
                 DpiTelemetry.onSwitchGap(open = true)
                 telemetrySampler.reset()
-                rxZeroDetector.onGap()
+                voidRxZeroWindow(rxZeroDetector.onGap(android.os.SystemClock.elapsedRealtime()))
                 mainHandler.postDelayed(gapTimeoutTask, SWITCH_GAP_TIMEOUT_MS)
             }
             !open && current != null -> {
@@ -481,10 +481,36 @@ class VpnModeService : VpnService() {
                 tunnelSupervisor.onGapClosed()
                 DpiTelemetry.onSwitchGap(open = false)
                 telemetrySampler.reset()
-                rxZeroDetector.onGap()
+                voidRxZeroWindow(rxZeroDetector.onGap(android.os.SystemClock.elapsedRealtime()))
                 gapWindowOpId = null
             }
         }
+    }
+
+    /**
+     * CT-I06-1.6 (F6): every sampler teardown (switch/scheduling/segment gap, stop,
+     * lifecycle reset) voids an OPEN rx-zero window with exactly one voided ENDED row,
+     * so the journal/export never keeps a dangling STARTED. The row is keyed by window
+     * id (`rxz-<startedAt>`); run/segment attribution is best-effort at teardown time
+     * and may legitimately be absent — pairing never depends on it.
+     */
+    private fun voidRxZeroWindow(edge: RxZeroWindowEvent?) {
+        if (edge == null) return
+        DpiTelemetry.sink(applicationContext).offer(
+            TelemetryEvent(
+                type = TelemetryEventType.RX_ZERO_WINDOW_ENDED,
+                timestampMs = System.currentTimeMillis(),
+                runId = AppContainer.orchestrator?.uiState?.stableRunId,
+                txId = "rxz-${edge.startedAtMs}",
+                segmentId = DpiTelemetry.currentSegmentId(),
+                phase = edge.phase.name,
+                payload = buildMap {
+                    put("silenceClass", edge.silenceClass.name)
+                    put("intervalCount", edge.zeroIntervals.toString())
+                    edge.voided?.let { put("voided", it.name) }
+                },
+            ),
+        )
     }
 
     private fun startUpstreamMonitor(generation: Int) {
@@ -503,7 +529,7 @@ class VpnModeService : VpnService() {
                 val telemetrySegmentAtProbeStart = DpiTelemetry.currentSegmentId()
                 if (telemetrySegmentAtProbeStart != telemetrySampleSegmentId) {
                     telemetrySampler.reset()
-                    rxZeroDetector.onGap()
+                    voidRxZeroWindow(rxZeroDetector.onGap(android.os.SystemClock.elapsedRealtime()))
                     telemetrySampleSegmentId = telemetrySegmentAtProbeStart
                 }
                 val telemetryDeltaAndEdge = if (
@@ -521,7 +547,7 @@ class VpnModeService : VpnService() {
                         } else if (delta.intervalMs in MIN_VALID_SAMPLE_MS..MAX_VALID_SAMPLE_MS) {
                             rxZeroDetector.onSample(delta, android.os.SystemClock.elapsedRealtime())
                         } else {
-                            rxZeroDetector.onGap()
+                            voidRxZeroWindow(rxZeroDetector.onGap(android.os.SystemClock.elapsedRealtime()))
                             DpiTelemetry.onSchedulingGap()
                             null
                         }
@@ -566,12 +592,17 @@ class VpnModeService : VpnService() {
                                 },
                                 timestampMs = System.currentTimeMillis(),
                                 runId = engineRunAtProbeStart,
+                                // Window identity (CT-I06-1.6/1.7): rx rows key on
+                                // `rxz-<startedAt>` so every silence window in a segment
+                                // is recorded instead of coalescing into the first one.
+                                txId = "rxz-${telemetryEdge.startedAtMs}",
                                 segmentId = DpiTelemetry.currentSegmentId(),
                                 phase = telemetryEdge.phase.name,
-                                payload = mapOf(
-                                    "silenceClass" to telemetryEdge.silenceClass.name,
-                                    "intervalCount" to telemetryEdge.zeroIntervals.toString(),
-                                ),
+                                payload = buildMap {
+                                    put("silenceClass", telemetryEdge.silenceClass.name)
+                                    put("intervalCount", telemetryEdge.zeroIntervals.toString())
+                                    telemetryEdge.voided?.let { put("voided", it.name) }
+                                },
                             ),
                         )
                     }
@@ -606,7 +637,7 @@ class VpnModeService : VpnService() {
             upstreamHealthTracker.closeExpectedGap(opId)
             tunnelSupervisor.onGapClosed()
             telemetrySampler.reset()
-            rxZeroDetector.onGap()
+            voidRxZeroWindow(rxZeroDetector.onGap(android.os.SystemClock.elapsedRealtime()))
             gapWindowOpId = null
         }
         tunnelSupervisor.invalidate()
