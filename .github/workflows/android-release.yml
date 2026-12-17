@@ -166,11 +166,14 @@ jobs:
           (cd "$(dirname "$APK_PATH")" && sha256sum --check "$GITHUB_WORKSPACE/SHA256SUMS")
           cat SHA256SUMS | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Publish APK and checksum to GitHub Release
+      # Immutable releases reject assets after publication: stage both files as a draft,
+      # verify them, then promote the draft in the following step.
+      - name: Stage APK and checksum in a draft GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ steps.release.outputs.tag }}
           name: ${{ format('ByeZapret {0}', steps.release.outputs.tag) }}
+          draft: true
           prerelease: ${{ steps.signing.outputs.signing == 'absent' || contains(steps.release.outputs.tag, '-rc') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
@@ -178,24 +181,36 @@ jobs:
             ${{ steps.assemble-release.outputs.apk_path || steps.assemble-debug.outputs.apk_path }}
             SHA256SUMS
 
-      - name: Verify published APK and checksum assets
+      - name: Verify staged assets, publish release, and check downloaded checksum
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
           APK_NAME: ${{ steps.assemble-release.outputs.apk_name || steps.assemble-debug.outputs.apk_name }}
         run: |
           set -euo pipefail
-          release_json="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets)"
+          repo="$GITHUB_REPOSITORY"
+          draft_json="$(gh release view "$TAG" --repo "$repo" --json tagName,isDraft,assets)"
           if ! jq -e --arg tag "$TAG" --arg apk "$APK_NAME" \
-            '.tagName == $tag and any(.assets[]; .name == $apk and .size > 0) and any(.assets[]; .name == "SHA256SUMS" and .size > 0)' \
-            <<< "$release_json" >/dev/null; then
-            echo "::error::Release $TAG is missing a non-empty $APK_NAME or SHA256SUMS asset."
-            jq '{tagName, assets: [.assets[] | {name, size}]}' <<< "$release_json"
+            '.tagName == $tag and .isDraft == true and any(.assets[]; .name == $apk and .size > 0) and any(.assets[]; .name == "SHA256SUMS" and .size > 0)' \
+            <<< "$draft_json" >/dev/null; then
+            echo "::error::Draft release $TAG is missing a non-empty $APK_NAME or SHA256SUMS asset."
+            jq '{tagName, isDraft, assets: [.assets[] | {name, size}]}' <<< "$draft_json"
             exit 1
           fi
-          jq '{tagName, assets: [.assets[] | {name, size}]}' <<< "$release_json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          gh release edit "$TAG" --repo "$repo" --draft=false
+
+          published_json="$(gh release view "$TAG" --repo "$repo" --json tagName,isDraft,assets)"
+          if ! jq -e --arg tag "$TAG" --arg apk "$APK_NAME" \
+            '.tagName == $tag and .isDraft == false and any(.assets[]; .name == $apk and .size > 0) and any(.assets[]; .name == "SHA256SUMS" and .size > 0)' \
+            <<< "$published_json" >/dev/null; then
+            echo "::error::Release $TAG was not published with both non-empty assets."
+            jq '{tagName, isDraft, assets: [.assets[] | {name, size}]}' <<< "$published_json"
+            exit 1
+          fi
+          jq '{tagName, isDraft, assets: [.assets[] | {name, size}]}' <<< "$published_json" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p artifacts/published-release
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+          gh release download "$TAG" --repo "$repo" \
             --pattern "$APK_NAME" --pattern SHA256SUMS \
             --dir artifacts/published-release
           (cd artifacts/published-release && sha256sum --check SHA256SUMS)
