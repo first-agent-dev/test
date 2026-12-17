@@ -161,28 +161,120 @@ class PlanConsistency(unittest.TestCase):
         # F4 close-out (CT-I06-1.7 prompt export flush): the durable snapshot is
         # flushed before a report is built — android caller edge (JVM covers flush()).
         diagnostics = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "DiagnosticsActivity.kt").read_text(encoding="utf-8")
-        report_block = diagnostics.split("private fun report()", 1)[1].split("private fun render", 1)[0]
+        controller_block = diagnostics.split("internal class DiagnosticsController", 1)[1].split("/** Android-only", 1)[0]
+        report_block = controller_block.split("fun report()", 1)[1].split("fun clear()", 1)[0]
         self.assertIn("journal.flush()", report_block, "CT-I06-1.7 prompt export flush must be wired before the report is built")
+        self.assertLess(report_block.index("journal.flush()"), report_block.index("DiagnosticReportExporter.build"))
+
+    def test_i06_diagnostics_storage_share_and_view_use_adr_paths(self):
+        """CT-I06-1.7/1.8/1.9: mechanically guard the selected Android boundary contracts."""
+        kotlin = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        telemetry = (kotlin / "DpiTelemetry.kt").read_text(encoding="utf-8")
+        journal = (kotlin / "DpiTelemetryJournal.kt").read_text(encoding="utf-8")
+        activity = (kotlin / "DiagnosticsActivity.kt").read_text(encoding="utf-8")
+        reducer = (kotlin / "DiagnosticsUiReducer.kt").read_text(encoding="utf-8")
+        manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        paths_file = ROOT / "app/src/main/res/xml/diagnostics_share_paths.xml"
+        layout_file = ROOT / "app/src/main/res/layout/activity_diagnostics.xml"
+        strings = (ROOT / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+        journey = (ROOT / "app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiDiagnosticsAcceptanceTest.kt").read_text(encoding="utf-8")
+
+        self.assertIn("FileTelemetryPersistence", telemetry)
+        self.assertIn("noBackupFilesDir", telemetry)
+        self.assertNotIn("TelemetryPrefsPersistence", journal)
+        self.assertNotIn("getSharedPreferences", telemetry)
+        self.assertIn('implementation("androidx.core:core:1.15.0")', gradle)
+        self.assertIn('android:name="androidx.core.content.FileProvider"', manifest)
+        self.assertIn('android:authorities="${applicationId}.diagnostics"', manifest)
+        self.assertIn('android:exported="false"', manifest.split('android:name="androidx.core.content.FileProvider"', 1)[1].split("</provider>", 1)[0])
+        self.assertIn('android:grantUriPermissions="true"', manifest.split('android:name="androidx.core.content.FileProvider"', 1)[1].split("</provider>", 1)[0])
+        self.assertIn('android:name="android.support.FILE_PROVIDER_PATHS"', manifest)
+        self.assertNotIn(".DiagnosticsShareProvider", manifest)
+        self.assertFalse((kotlin / "DiagnosticsShareProvider.kt").exists(), "the bespoke content provider is retired")
+        self.assertTrue(paths_file.is_file(), "FileProvider must have an explicit XML path allowlist")
+        paths = paths_file.read_text(encoding="utf-8")
+        self.assertRegex(paths, r'<cache-path\s+name="diagnostics"\s+path="diagnostic_reports/"')
+        self.assertIn("FileProvider.getUriForFile", activity)
+        self.assertIn("FLAG_GRANT_READ_URI_PERMISSION", activity)
+        self.assertIn("Intent.ACTION_CREATE_DOCUMENT", activity)
+        self.assertNotIn('scheme("content")', activity, "content URIs must be issued by AndroidX FileProvider")
+        self.assertNotIn("file://", activity)
+        self.assertTrue(layout_file.is_file(), "Diagnostics renders from its resource layout")
+        activity_view = activity.split("class DiagnosticsActivity", 1)[1].split("/** Report orchestration", 1)[0]
+        for name in (
+            "diagnostics_preview_button", "diagnostics_copy_button", "diagnostics_save_button",
+            "diagnostics_share_button", "diagnostics_clear_button", "diagnostics_body",
+        ):
+            self.assertIn(f'@+id/{name}', layout_file.read_text(encoding="utf-8"))
+        for name in (
+            "diagnostics_export_disclosure", "diagnostics_preview_button", "diagnostics_copy_button",
+            "diagnostics_save_button", "diagnostics_share_button", "diagnostics_clear_button",
+            "diagnostics_clear_title", "diagnostics_clear_message", "diagnostics_clear_confirm",
+        ):
+            self.assertRegex(strings, rf'<string name="{re.escape(name)}">')
+        self.assertLessEqual(len(activity_view.splitlines()), 250, "DiagnosticsActivity stays within the Views-layer cap")
+        self.assertNotIn('text = "', activity_view, "Diagnostics display copy belongs in resources")
+        self.assertNotIn("FileOutputStream", activity_view, "cache/file writes belong to the export action seam")
+        self.assertNotIn("journal.flush()", activity_view, "the Activity delegates report fencing to its controller")
+        self.assertIn("journal.flush()", activity, "controller must fence pending telemetry before projection")
+        for behavior in (
+            "FLAG_GRANT_READ_URI_PERMISSION", "ACTION_CREATE_DOCUMENT", "primaryClip",
+            "CANARY-SECRET", "votesForStrategy", "SessionStateStore.KEY_SESSION_STATE_JSON",
+            "previousClip", "Copy preserves the user's vote", "the user's vote survives Clear",
+            "restorePreferences", "restoreVote", "clearReportCache",
+        ):
+            self.assertIn(behavior, journey, f"Android journey must behaviorally cover {behavior}")
 
     def test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers(self):
-        """CT-I06-1.3/1.5/1.7: android-side caller edges only.
+        """CT-I06-1.3/1.5/1.6/1.7: android-side caller edges only.
 
         Pure-owner behavior is covered by real JVM tests (rule 6: behavior first,
         pins removed with the covering test in the same change):
           - segment totals seal + scheduling-gap close: TelemetryAttributionCoordinatorTest
             (neverMixesStartingRunOldLineOrSwitchGapVotes);
           - vote builder mutation/CLEARED mapping: DpiFeedbackStoreTest (acceptedUserVoteEvent);
-          - switch lifecycle phases incl. ROLLBACK_STARTED: EngineOrchestratorTest.
+          - switch lifecycle phases incl. ROLLBACK_STARTED: EngineOrchestratorTest;
+          - rx-zero pairing/idempotency: RxZeroWindowDetectorTest (same-segment windows).
         String pins remain only for VpnModeService/MainActivity caller edges that have
         no JVM layer yet (instrumentation candidates).
         """
         vpn = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt").read_text(encoding="utf-8")
         telemetry = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/DpiTelemetry.kt").read_text(encoding="utf-8")
+        detector = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/RxZeroWindowDetector.kt").read_text(encoding="utf-8")
+        event_identity = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TelemetryEvent.kt").read_text(encoding="utf-8")
+        exporter = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/DiagnosticReportExporter.kt").read_text(encoding="utf-8")
+        detector_test = (ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/RxZeroWindowDetectorTest.kt").read_text(encoding="utf-8")
+        exporter_test = (ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/DiagnosticReportExporterTest.kt").read_text(encoding="utf-8")
         # Guard the real caller edges in addition to the pure sampler/aggregator tests:
         # accepted owner-stamped HEV deltas must survive tuple construction and close rows.
-        self.assertTrue("val telemetryDelta = telemetryDeltaAndEdge?.first" in vpn, "HEV sample delta is retained")
+        self.assertTrue("val telemetryDelta = telemetryProbeSample?.delta" in vpn, "HEV sample delta is retained")
         self.assertTrue("DpiTelemetry.recordHevDelta(telemetryDelta, telemetrySegmentAtProbeStart!!)" in vpn, "HEV delta is recorded with its source segment")
         self.assertTrue("telemetrySegmentAtProbeStart == DpiTelemetry.currentSegmentId()" in vpn, "late segment callbacks are discarded")
+        # CT-I06-1.6: gaps/rebases/reset pair an open window with a voided ENDED edge;
+        # per-window txIds keep distinct same-segment observations from coalescing.
+        self.assertIn("closeWindow(nowMs, RxZeroWindowVoidReason.REBASE)", detector)
+        self.assertIn("closeWindow(nowMs, RxZeroWindowVoidReason.GAP)", detector)
+        self.assertIn("private fun closeRxZeroWindowForGap", vpn)
+        self.assertIn("recordRxZeroEdge(rxZeroDetector.onGap(nowMs)", vpn)
+        self.assertIn("private fun resetRxZeroWindow", vpn)
+        self.assertIn("recordRxZeroEdge(rxZeroDetector.reset(nowMs)", vpn)
+        self.assertIn("rxZeroWindowTelemetryEvent(", vpn)
+        self.assertIn("rxZeroWindowTxId(edgeRunId, edgeSegmentId, event.startedAtMs)", vpn)
+        self.assertIn("RxZeroPhase.ENDED -> rxZeroWindowContext ?: return", vpn)
+        self.assertIn("txId = window.txId", vpn)
+        self.assertIn("RxZeroPhase.STARTED -> rxZeroWindowContext = window", vpn)
+        self.assertIn("put(\"voided\", it.name)", detector)
+        self.assertIn("rx-zero window has its own txId", event_identity)
+        self.assertIn("\"voided\" to setOf(\"GAP\", \"REBASE\", \"RESET\")", exporter)
+        for contract in (
+            "RxZeroWindowVoidReason.GAP", "RxZeroWindowVoidReason.REBASE", "RxZeroWindowVoidReason.RESET",
+            "replayed edge of one window coalesces", "a second window in the same segment remains observable",
+        ):
+            self.assertIn(contract, detector_test, f"RX-zero JVM coverage must pin {contract}")
+        self.assertIn("\"voided\" to \"GAP\"", exporter_test)
+        self.assertIn("\"voided\" to \"REBASE\"", exporter_test)
+        self.assertIn("\"voided\" to \"RESET\"", exporter_test)
         for key in ("txPackets", "txBytes", "rxPackets", "rxBytes", "sampleCount"):
             self.assertTrue(f'"{key}" to totals.' in telemetry, f"segment close carries {key}")
         # The journal event must be built from the accepted toggle result, not requested vote.

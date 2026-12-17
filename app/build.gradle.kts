@@ -79,6 +79,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    implementation("androidx.core:core:1.15.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation("junit:junit:4.13.2")

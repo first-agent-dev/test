@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.DiagnosticsCoverage
 import io.github.firstagentdev.byezapret.DiagnosticsUiReducer
 import io.github.firstagentdev.byezapret.EvidenceState
 import io.github.firstagentdev.byezapret.TelemetryEvent
@@ -19,16 +20,18 @@ class DiagnosticsUiReducerTest {
     private fun health(
         historyComplete: Boolean = true,
         memoryOnly: Long = 0L,
+        rejected: Long = 0L,
         droppedCritical: Long = 0L,
+        recovered: Boolean = false,
     ) = TelemetryHealth(
         accepted = 10L,
         coalesced = 0L,
-        rejected = 0L,
+        rejected = rejected,
         droppedCritical = droppedCritical,
         historyComplete = historyComplete,
         persisted = 10L,
         memoryOnly = memoryOnly,
-        recovered = false,
+        recovered = recovered,
     )
 
     private fun event(type: TelemetryEventType, atMs: Long) = TelemetryEvent(type = type, timestampMs = atMs)
@@ -40,6 +43,16 @@ class DiagnosticsUiReducerTest {
         val empty = DiagnosticsUiReducer.reduce(emptyList(), health(), nowMs = now)
         assertEquals(EvidenceState.NOT_RUN, empty.evidenceState)
         assertEquals("NOT_RUN", empty.capabilityState)
+        assertFalse("an empty journal has no engine-layer evidence", empty.engineLayerOnly)
+        assertEquals(DiagnosticsCoverage.NOT_RUN, empty.networkCoverage)
+
+        val recoveredEmpty = DiagnosticsUiReducer.reduce(
+            emptyList(),
+            health(historyComplete = true, recovered = true),
+            nowMs = now,
+        )
+        assertEquals("corrupt history is not disguised as a clean first run", EvidenceState.INCOMPLETE_HISTORY, recoveredEmpty.evidenceState)
+        assertTrue(recoveredEmpty.storageDegraded)
 
         // Fresh engine events: FRESH, engine-layer only, capability still NOT_RUN.
         val fresh = DiagnosticsUiReducer.reduce(
@@ -51,6 +64,21 @@ class DiagnosticsUiReducerTest {
         assertTrue(fresh.engineLayerOnly)
         assertEquals("NOT_RUN", fresh.capabilityState)
         assertFalse(fresh.storageDegraded)
+        val activeCoverage = DiagnosticsUiReducer.reduce(
+            listOf(
+                event(TelemetryEventType.ENGINE_RUN_READY, now - 1_000L),
+                TelemetryEvent(
+                    type = TelemetryEventType.TELEMETRY_HEALTH,
+                    timestampMs = now,
+                    phase = "NETWORK_ACTIVE",
+                    payload = mapOf("coverage" to "ACTIVE"),
+                ),
+            ),
+            health(),
+            nowMs = now,
+        )
+        assertEquals(DiagnosticsCoverage.ACTIVE, activeCoverage.networkCoverage)
+        assertTrue("physical-network coverage is not an app full-path verdict", activeCoverage.engineLayerOnly)
 
         // Old events: STALE, never shown as fresh.
         val stale = DiagnosticsUiReducer.reduce(
@@ -77,5 +105,13 @@ class DiagnosticsUiReducerTest {
         )
         assertEquals(EvidenceState.MEMORY_ONLY, memoryOnly.evidenceState)
         assertTrue(memoryOnly.storageDegraded)
+
+        val rejected = DiagnosticsUiReducer.reduce(
+            listOf(event(TelemetryEventType.ENGINE_RUN_READY, now - 1_000L)),
+            health(historyComplete = true, rejected = 1L),
+            nowMs = now,
+        )
+        assertEquals(EvidenceState.INCOMPLETE_HISTORY, rejected.evidenceState)
+        assertTrue("a rejected telemetry row is disclosed as degraded history", rejected.storageDegraded)
     }
 }

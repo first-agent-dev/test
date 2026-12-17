@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Parcel
 import android.os.ResultReceiver
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import androidx.test.core.app.ApplicationProvider
@@ -23,7 +24,10 @@ import androidx.test.uiautomator.Until
 import io.github.firstagentdev.byezapret.AttributionStatus
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.ByedpiEngineService
+import io.github.firstagentdev.byezapret.DPI_TELEMETRY_FILE_NAME
+import io.github.firstagentdev.byezapret.DpiTelemetry
 import io.github.firstagentdev.byezapret.DpiTelemetryJournal
+import io.github.firstagentdev.byezapret.FileTelemetryPersistence
 import io.github.firstagentdev.byezapret.EngineAttribution
 import io.github.firstagentdev.byezapret.HevNativeBridge
 import io.github.firstagentdev.byezapret.HevTelemetrySampler
@@ -222,5 +226,32 @@ class DpiTelemetryAcceptanceTest {
         assertFalse(journal.flush())
         assertFalse(journal.health().historyComplete)
         assertTrue(journal.health().memoryOnly > 0L)
+
+        val context = ApplicationProvider.getApplicationContext<Context>().applicationContext
+        val appJournal = DpiTelemetry.sink(context)
+        val journalFile = File(context.noBackupFilesDir, DPI_TELEMETRY_FILE_NAME)
+        val marker = "android-file-adapter-${System.nanoTime()}"
+        try {
+            assertTrue("clear prior local telemetry before this acceptance run", appJournal.clear())
+            assertEquals(
+                TelemetryOfferResult.ACCEPTED,
+                appJournal.offer(
+                    TelemetryEvent(
+                        type = TelemetryEventType.ENGINE_RUN_READY,
+                        timestampMs = System.currentTimeMillis(),
+                        runId = 991L,
+                        txId = marker,
+                        phase = "READY",
+                    ),
+                ),
+            )
+            assertTrue("the real app journal must flush to its configured persistence", appJournal.flush())
+            assertTrue("production telemetry is stored as a private file", journalFile.isFile)
+            assertEquals(context.noBackupFilesDir.canonicalFile, journalFile.parentFile?.canonicalFile)
+            val durable = FileTelemetryPersistence(journalFile).read()
+            assertTrue("a separate reader observes the accepted marker", durable?.contains(marker) == true)
+        } finally {
+            assertTrue("the acceptance run leaves the app journal durably empty", appJournal.clear())
+        }
     }
 }

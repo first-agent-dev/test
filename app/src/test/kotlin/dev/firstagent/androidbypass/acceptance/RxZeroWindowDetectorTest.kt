@@ -3,8 +3,15 @@ package dev.firstagent.androidbypass.acceptance
 import io.github.firstagentdev.byezapret.HevTelemetryDelta
 import io.github.firstagentdev.byezapret.RxZeroPhase
 import io.github.firstagentdev.byezapret.RxZeroWindowDetector
+import io.github.firstagentdev.byezapret.RxZeroWindowEvent
+import io.github.firstagentdev.byezapret.RxZeroWindowVoidReason
 import io.github.firstagentdev.byezapret.SilenceClass
+import io.github.firstagentdev.byezapret.TelemetryEvent
+import io.github.firstagentdev.byezapret.TelemetryEventType
+import io.github.firstagentdev.byezapret.rxZeroWindowTelemetryEvent
+import io.github.firstagentdev.byezapret.rxZeroWindowTxId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -43,6 +50,7 @@ class RxZeroWindowDetectorTest {
         val ended = detector.onSample(delta(1, 100, 1, 100), nowMs = 25_000L)
         assertEquals(RxZeroPhase.ENDED, ended!!.phase)
         assertEquals(SilenceClass.NO_TRAFFIC, ended.silenceClass)
+        assertEquals(4, ended.zeroIntervals)
 
         // TX without RX is a different silence class.
         val txDetector = RxZeroWindowDetector()
@@ -75,8 +83,91 @@ class RxZeroWindowDetectorTest {
         assertNull(gapDetector.onSample(delta(5, 500, 5, 500), nowMs = 0L))
         assertNull(gapDetector.onSample(delta(0, 0, 0, 0), nowMs = 5_000L))
         assertNull(gapDetector.onSample(delta(0, 0, 0, 0), nowMs = 10_000L))
-        gapDetector.onGap()
+        gapDetector.onGap(nowMs = 15_000L)
         assertNull(gapDetector.onSample(delta(0, 0, 0, 0), nowMs = 20_000L))
         assertNull(gapDetector.onSample(delta(0, 0, 0, 0), nowMs = 25_000L))
+
+        // F6: an open observation is closed explicitly when continuity is lost.
+        val voidedByGap = RxZeroWindowDetector()
+        assertNull(voidedByGap.onSample(delta(5, 500, 5, 500), nowMs = 0L))
+        repeat(3) { index ->
+            voidedByGap.onSample(delta(0, 0, 0, 0), nowMs = 5_000L * (index + 1))
+        }
+        val gapEnd = voidedByGap.onGap(nowMs = 20_000L)
+        assertEquals(RxZeroPhase.ENDED, gapEnd!!.phase)
+        assertEquals(RxZeroWindowVoidReason.GAP, gapEnd.voided)
+        assertEquals(15_000L, gapEnd.startedAtMs)
+        assertEquals(20_000L, gapEnd.endedAtMs)
+        assertEquals(3, gapEnd.zeroIntervals)
+        assertNull("one gap closes an open window only once", voidedByGap.onGap(nowMs = 25_000L))
+
+        // Rebase also terminates the prior window; it never fabricates a traffic recovery.
+        val voidedByRebase = RxZeroWindowDetector()
+        assertNull(voidedByRebase.onSample(delta(5, 500, 5, 500), nowMs = 0L))
+        repeat(3) { index ->
+            voidedByRebase.onSample(delta(0, 0, 0, 0), nowMs = 5_000L * (index + 1))
+        }
+        val rebaseEnd = voidedByRebase.onSample(
+            delta(0, 0, 0, 0).copy(rebasedFields = setOf("rxBytes")),
+            nowMs = 20_000L,
+        )
+        assertEquals(RxZeroPhase.ENDED, rebaseEnd!!.phase)
+        assertEquals(RxZeroWindowVoidReason.REBASE, rebaseEnd.voided)
+        assertEquals(20_000L, rebaseEnd.endedAtMs)
+
+        val voidedByReset = RxZeroWindowDetector()
+        assertNull(voidedByReset.onSample(delta(5, 500, 5, 500), nowMs = 0L))
+        repeat(3) { index ->
+            voidedByReset.onSample(delta(0, 0, 0, 0), nowMs = 5_000L * (index + 1))
+        }
+        assertEquals(RxZeroWindowVoidReason.RESET, voidedByReset.reset(nowMs = 20_000L)!!.voided)
+
+        val voidedByBaseline = RxZeroWindowDetector()
+        assertNull(voidedByBaseline.onSample(delta(5, 500, 5, 500), nowMs = 0L))
+        repeat(3) { index ->
+            voidedByBaseline.onSample(delta(0, 0, 0, 0), nowMs = 5_000L * (index + 1))
+        }
+        assertEquals(
+            RxZeroWindowVoidReason.RESET,
+            voidedByBaseline.onBaseline(nowMs = 20_000L)!!.voided,
+        )
+
+        // Distinct windows in one clean segment need distinct idempotency identities.
+        // Exercise the same producer mapping used by VpnModeService, not hand-built rows.
+        val firstWindowId = rxZeroWindowTxId(runId = 42L, segmentId = 7L, startedAtMs = 15_000L)
+        val secondWindowId = rxZeroWindowTxId(runId = 42L, segmentId = 7L, startedAtMs = 35_000L)
+        val firstStart = rxZeroWindowTelemetryEvent(
+            event = requireNotNull(started),
+            runId = 42L,
+            segmentId = 7L,
+            txId = firstWindowId,
+            timestampMs = 15_000L,
+        )
+        val firstEnd = rxZeroWindowTelemetryEvent(
+            event = requireNotNull(gapEnd),
+            runId = 42L,
+            segmentId = 7L,
+            txId = firstWindowId,
+            timestampMs = 20_000L,
+        )
+        val secondStart = rxZeroWindowTelemetryEvent(
+            event = RxZeroWindowEvent(
+                phase = RxZeroPhase.STARTED,
+                silenceClass = SilenceClass.NO_TRAFFIC,
+                startedAtMs = 35_000L,
+                zeroIntervals = 3,
+            ),
+            runId = 42L,
+            segmentId = 7L,
+            txId = secondWindowId,
+            timestampMs = 35_000L,
+        )
+        assertEquals(TelemetryEventType.RX_ZERO_WINDOW_STARTED, firstStart.type)
+        assertEquals(TelemetryEventType.RX_ZERO_WINDOW_ENDED, firstEnd.type)
+        assertEquals("GAP", firstEnd.payload["voided"])
+        assertEquals("replayed edge of one window coalesces", firstStart.idempotencyKey(), firstStart.copy(timestampMs = 16_000L).idempotencyKey())
+        assertNotEquals("a second window in the same segment remains observable", firstStart.idempotencyKey(), secondStart.idempotencyKey())
+        assertNotEquals("paired edge types do not collide", firstStart.idempotencyKey(), firstEnd.idempotencyKey())
+        assertEquals("one start/end pair shares its opaque window id", firstStart.txId, firstEnd.txId)
     }
 }

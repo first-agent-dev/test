@@ -1,22 +1,91 @@
 package io.github.firstagentdev.byezapret
 
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.ArrayDeque
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.json.JSONObject
-import android.content.SharedPreferences
 
-/** Separate telemetry key: diagnostic history never shares/overwrites RunJournal storage. */
-internal class TelemetryPrefsPersistence(
-    private val prefs: SharedPreferences,
+/** Private no-backup filename; diagnostic history is not part of backed-up configuration. */
+internal const val DPI_TELEMETRY_FILE_NAME = "dpi-telemetry-journal-v1.json"
+
+/**
+ * Bounded, same-directory atomic file persistence for the diagnostic ring. Reads never
+ * allocate beyond the journal payload cap; missing data is a clean first run, while an
+ * unreadable/oversized/empty existing file is returned as invalid JSON so the journal
+ * surfaces recovered + incomplete-history truth. A failed sync/atomic rename is false.
+ */
+internal class FileTelemetryPersistence(
+    private val file: File,
 ) : JsonPayloadPersistence {
-    override fun read(): String? = prefs.getString(KEY_DPI_TELEMETRY_JSON, null)
-    override fun write(rawJson: String): Boolean = prefs.edit().putString(KEY_DPI_TELEMETRY_JSON, rawJson).commit()
-}
+    override fun read(): String? {
+        return try {
+            if (!file.exists()) return null
+            if (!file.isFile || file.length() <= 0L || file.length() > DpiTelemetryJournal.MAX_PAYLOAD_BYTES) {
+                return CORRUPT_PAYLOAD
+            }
+            FileInputStream(file).use { input ->
+                val bytes = ByteArrayOutputStream()
+                val buffer = ByteArray(8 * 1024)
+                var total = 0
+                while (total <= DpiTelemetryJournal.MAX_PAYLOAD_BYTES) {
+                    val allowed = minOf(buffer.size, DpiTelemetryJournal.MAX_PAYLOAD_BYTES + 1 - total)
+                    val count = input.read(buffer, 0, allowed)
+                    if (count < 0) break
+                    total += count
+                    if (total > DpiTelemetryJournal.MAX_PAYLOAD_BYTES) return CORRUPT_PAYLOAD
+                    bytes.write(buffer, 0, count)
+                }
+                val raw = String(bytes.toByteArray(), Charsets.UTF_8)
+                raw.takeUnless(String::isBlank) ?: CORRUPT_PAYLOAD
+            }
+        } catch (_: IOException) {
+            CORRUPT_PAYLOAD
+        } catch (_: SecurityException) {
+            CORRUPT_PAYLOAD
+        }
+    }
 
-internal const val KEY_DPI_TELEMETRY_JSON = "dpi_telemetry_json"
+    override fun write(rawJson: String): Boolean {
+        val payload = rawJson.toByteArray(Charsets.UTF_8)
+        if (payload.size > DpiTelemetryJournal.MAX_PAYLOAD_BYTES) return false
+        val parent = file.absoluteFile.parentFile ?: return false
+        if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) return false
+        var temporary: File? = null
+        return try {
+            val temp = File.createTempFile("dpi-telemetry-", ".tmp", parent)
+            temporary = temp
+            FileOutputStream(temp).use { output ->
+                output.write(payload)
+                output.flush()
+                output.fd.sync()
+            }
+            Files.move(
+                temp.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            temporary?.delete()
+        }
+    }
+
+    private companion object {
+        const val CORRUPT_PAYLOAD = "{invalid-telemetry-journal"
+    }
+}
 
 /**
  * F4 (CT-I06-1.7) persist schedule: accepted offers coalesce into ONE disk tick inside
@@ -109,7 +178,10 @@ internal class DpiTelemetryJournal(
 
     override fun offer(event: TelemetryEvent): TelemetryOfferResult {
         if (event.serializedBytes() > MAX_EVENT_BYTES) {
-            synchronized(lock) { rejected += 1 }
+            synchronized(lock) {
+                rejected += 1
+                historyComplete = false
+            }
             return TelemetryOfferResult.REJECTED
         }
         val key = event.idempotencyKey()
@@ -120,6 +192,7 @@ internal class DpiTelemetryJournal(
             }
             if (!event.isCritical && pending.count { !it.isCritical } >= ORDINARY_QUEUE_SLOTS) {
                 rejected += 1
+                historyComplete = false
                 return TelemetryOfferResult.REJECTED
             }
             if (pending.size >= MAX_QUEUE_SLOTS) {

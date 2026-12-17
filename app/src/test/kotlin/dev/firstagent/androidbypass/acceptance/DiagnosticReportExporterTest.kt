@@ -48,6 +48,69 @@ class DiagnosticReportExporterTest {
                 payload = mapOf("result" to "SWITCH_GAP", "txBytes" to "500", "rxBytes" to "350", "sampleCount" to "2"),
             ),
             TelemetryEvent(
+                type = TelemetryEventType.RX_ZERO_WINDOW_STARTED,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                txId = "rx-42-7-15000",
+                segmentId = 7L,
+                phase = "STARTED",
+                payload = mapOf("silenceClass" to "TX_WITHOUT_RX", "intervalCount" to "3"),
+            ),
+            TelemetryEvent(
+                type = TelemetryEventType.RX_ZERO_WINDOW_ENDED,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                txId = "rx-42-7-15000",
+                segmentId = 7L,
+                phase = "ENDED",
+                payload = mapOf("silenceClass" to "TX_WITHOUT_RX", "intervalCount" to "3", "voided" to "GAP"),
+            ),
+            TelemetryEvent(
+                type = TelemetryEventType.RX_ZERO_WINDOW_STARTED,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                txId = "rx-42-7-35000",
+                segmentId = 7L,
+                phase = "STARTED",
+                payload = mapOf("silenceClass" to "OTHER_QUIESCENT", "intervalCount" to "3"),
+            ),
+            TelemetryEvent(
+                type = TelemetryEventType.RX_ZERO_WINDOW_ENDED,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                txId = "rx-42-7-35000",
+                segmentId = 7L,
+                phase = "ENDED",
+                payload = mapOf("silenceClass" to "OTHER_QUIESCENT", "voided" to "REBASE"),
+            ),
+            TelemetryEvent(
+                type = TelemetryEventType.RX_ZERO_WINDOW_STARTED,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                txId = "rx-42-7-55000",
+                segmentId = 7L,
+                phase = "STARTED",
+                payload = mapOf("silenceClass" to "NO_TRAFFIC", "intervalCount" to "3"),
+            ),
+            TelemetryEvent(
+                type = TelemetryEventType.RX_ZERO_WINDOW_ENDED,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                txId = "rx-42-7-55000",
+                segmentId = 7L,
+                phase = "ENDED",
+                payload = mapOf("silenceClass" to "NO_TRAFFIC", "voided" to "RESET"),
+            ),
+            TelemetryEvent(
+                type = TelemetryEventType.RX_ZERO_WINDOW_ENDED,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                txId = "rx-42-7-65000",
+                segmentId = 7L,
+                phase = "ENDED",
+                payload = mapOf("voided" to "SNEAKY_REASON"),
+            ),
+            TelemetryEvent(
                 type = TelemetryEventType.SWITCH_TRANSITION,
                 timestampMs = 7_200_000L,
                 runId = 42L,
@@ -81,6 +144,10 @@ class DiagnosticReportExporterTest {
         assertFalse(report.fileJson.contains("3723456"))
         // Allowlisted fields survive; planted/unknown fields are dropped fail-closed.
         assertTrue(report.fileJson.contains("NO_TRAFFIC"))
+        assertTrue(report.fileJson.contains("\"voided\":\"GAP\""))
+        assertTrue(report.fileJson.contains("\"voided\":\"REBASE\""))
+        assertTrue(report.fileJson.contains("\"voided\":\"RESET\""))
+        assertFalse(report.fileJson.contains("SNEAKY_REASON"))
         assertTrue(report.fileJson.contains("CLEARED"))
         assertTrue(report.fileJson.contains("\"configAlias\":\"cfg-2\""))
         assertFalse(report.fileJson.contains("aabbccddeeff"))

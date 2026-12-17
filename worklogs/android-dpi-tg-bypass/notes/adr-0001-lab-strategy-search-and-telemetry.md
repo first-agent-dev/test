@@ -518,7 +518,7 @@ invalid array / stale epoch / phase / attribution → DISCARD; no baseline advan
 
 Reset любого counter сбрасывает `rxZeroStreak`; отрицательные bytes/rate никогда не публикуются. Если monotonic interval выходит за calibrated valid band (стартовый policy band `4–10 s`) или обнаружен suspend/scheduling gap, текущий clean segment закрывается `SCHEDULING_GAP`; следующий sample — новый baseline. Segment summary содержит `cleanCoverageMs` и excluded/reset counts; пропущенное время не экстраполируется.
 
-**RX-zero правило:** после baseline требуется **3 подряд валидных интервала** с `Δrx_bytes == 0` (то есть обычно 4 samples и ~15 s, не 3 samples/~10 s). Генерируется один переход `RX_ZERO_WINDOW_STARTED`; при следующем `Δrx_bytes>0` — один `RX_ZERO_WINDOW_ENDED` с duration и aggregate `txBytesDuringWindow`.
+**RX-zero правило:** после baseline требуется **3 подряд валидных интервала** с `Δrx_bytes == 0` (то есть обычно 4 samples и ~15 s, не 3 samples/~10 s). Генерируется один переход `RX_ZERO_WINDOW_STARTED`; при следующем `Δrx_bytes>0` — один обычный `RX_ZERO_WINDOW_ENDED`. Если continuity теряется раньше (switch/scheduling gap, counter rebase или lifecycle reset), открытое окно всё равно закрывается ровно одним paired `ENDED`, помеченным typed `voided=GAP|REBASE|RESET`, а не маскируется под traffic recovery. STARTED/ENDED используют один opaque per-window `txId`, полученный из run + segment + start elapsed time; следующий window в том же segment получает другой identity.
 
 - Событие называется **rx-zero/silence window**, а не доказанным stall стратегии.
 - Оно несёт `activityClass=NO_TRAFFIC | TX_WITHOUT_RX | OTHER_QUIESCENT`: полное отсутствие трафика и `tx>0/rx=0` имеют разную диагностическую ценность.
@@ -545,12 +545,12 @@ Reset любого counter сбрасывает `rxZeroStreak`; отрицате
 | `ENGINE_RUN_TERMINAL` | Принят terminal | result, duration, self-contained segment totals/coverage, cleanup outcome |
 | `SWITCH_TRANSITION` | Gap open, canary/rollback/commit terminal | txId, from/to aliases, phase/outcome, latency, expected-gap consistency |
 | `TUNNEL_SEGMENT_CLOSED` | VPN down, switch gap, scheduling/network break | clean deltas/coverage, reset/discard counts, close reason |
-| `RX_ZERO_WINDOW_STARTED/ENDED` | Только переходы состояния | activityClass, duration, tx bytes, sample count |
+| `RX_ZERO_WINDOW_STARTED/ENDED` | Только переходы состояния | activityClass, duration, tx bytes, sample count; `ENDED` may include allowlisted `voided=GAP|REBASE|RESET` |
 | `USER_VOTE` | Принятый стабильный toggle (typed mutation result `SET/REPLACED/CLEARED`) | group/action key, vote or CLEARED, run/config provenance, time-to-vote |
 | `USER_CAPABILITY_VERDICT` | Явный official-app checklist | built-in group/capability ID, PASS/FAIL, plan/network alias |
 | `TELEMETRY_HEALTH` | Recovery/overflow/write degradation | dropped/evicted counts, typed persistence status; no free text |
 
-Идемпотентность обеспечивается `(type, dispatchId/operationId/runId/txId/segmentId, phase)` keys; duplicate callbacks не плодят записи. Terminal/segment summaries самодостаточны, поэтому eviction старого START не обнуляет уже посчитанные totals. Если начало run/segment всё же вытеснено, export ставит `historyComplete=false` и `oldestAvailableSeq`, а агрегаты согласованности считаются только по complete items.
+Идемпотентность обеспечивается `(type, dispatchId/operationId/runId/txId/segmentId, phase)` keys; RX-zero edges MUST use one opaque per-window `txId` derived from run + segment + start elapsed time (not only segment), shared by STARTED/ENDED, so replayed edges coalesce but repeated windows in one segment remain distinct. Duplicate callbacks не плодят записи. Terminal/segment summaries самодостаточны, поэтому eviction старого START не обнуляет уже посчитанные totals. Если начало run/segment всё же вытеснено, export ставит `historyComplete=false` и `oldestAvailableSeq`, а агрегаты согласованности считаются только по complete items.
 
 ### 8.7 Асинхронная запись и отказ storage
 
