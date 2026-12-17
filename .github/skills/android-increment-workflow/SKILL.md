@@ -315,16 +315,12 @@ The user's local machine runs **Windows VS Code PowerShell**. Always provide cop
 
 ### USB Dogfooding on Nothing Phone (3a) (Layer 3)
 ```powershell
-& {
-    $ErrorActionPreference = 'Stop'
-    .\gradlew.bat :app:assembleDebug
-    if ($LASTEXITCODE -ne 0) { throw "assembleDebug failed with exit code $LASTEXITCODE" }
-    & "D:\Android\Sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
-    if ($LASTEXITCODE -ne 0) { throw "adb install failed with exit code $LASTEXITCODE" }
-}
+$Adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
+.\.github\scripts\run_usb_dogfood.ps1 -Adb $Adb -Launch
 ```
+The existing PowerShell entrypoint builds the APK by default, validates/pins the USB device, installs and optionally launches the app, records source/APK provenance, and captures bounded logcat. Pass `-Serial <id>` when device selection is ambiguous. `-CommitLogs` is opt-in and commits/pushes the log bundle only; it does not commit source changes. See the script's help/examples before using `-CleanInstall`, which wipes app data.
+
 *(Never use `exit $LASTEXITCODE` inside interactive `& { ... }` blocks — in PowerShell `exit` terminates the entire VS Code `pwsh.exe` terminal. Always use `throw` instead.)*
-*(Once `.github/scripts/run_usb_dogfood.ps1` is added in I03-R1, prefer invoking that script for automated install + logcat capture + `[skip ci]` log commit.)*
 
 ---
 

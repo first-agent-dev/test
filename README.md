@@ -28,29 +28,38 @@
 - Safe test/search settings are editable in-app from V1 without APK rebuild; typed/validated settings are allowed, arbitrary executable remote configuration is not.
 - Android build decisions: minSdk 29 (Android 10+; supersedes the earlier API 28 choice to match HEV's upstream AAR floor), release arm64-v8a, x86_64 CI/emulator, compileSdk/targetSdk 35 (Android 15 OSS/GitHub-APK baseline); applicationId is `io.github.firstagentdev.byezapret`. API 28/Android 9 is out of scope.
 
-## Local Windows / VS Code build (no Android Studio required)
+## Local Windows / VS Code gates (no Android Studio required)
 
-The repository includes the official Gradle Wrapper pinned to Gradle 9.6.0. Install JDK 17, Python 3.11+, and Android SDK command-line tools; set `ANDROID_HOME`/`ANDROID_SDK_ROOT`, accept SDK licenses, and install `platforms;android-35`, `build-tools;36.0.0`, `platform-tools`, `ndk;27.2.12479018`, `cmake;3.22.1`, plus an API 35 Google APIs x86_64 system image for emulator tests. Android Studio is optional; it is only a convenient SDK/AVD UI.
+For the user's VS Code workflow, use `gradlew.bat` for the local build/JVM/lint gate, `.github/scripts/run_i02_hev_acceptance.ps1` for the full local I02 acceptance gate, and `.github/scripts/run_usb_dogfood.ps1` for USB dogfooding. The I02 PowerShell bootstrap orchestrates its Python and Git Bash child processes. The app compiles against SDK 35, while the documented full local I02 acceptance gate uses a booted API 37 emulator. See [WINDOWS_ANDROID_TEST_ENVIRONMENT.md](WINDOWS_ANDROID_TEST_ENVIRONMENT.md) for the exact JDK, Python, SDK, AVD and PowerShell setup. Android Studio is optional.
 
-From PowerShell at the repository root, run the Windows local debug build and JVM/lint gates:
+From a VS Code PowerShell terminal at the repository root, run the local Gradle build/JVM/lint gate:
 
 ```powershell
 .\gradlew.bat --no-daemon :app:lintDebug :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
 ```
 
-This Gradle command does not need a running emulator: it builds APKs and runs JVM unit tests. The host-side Python acceptance-runner suite invokes Bash and Unix-style executable fixtures, so do not run it with native Windows Python. If WSL2 is installed and the repository is available at `/mnt/d/Github/test`, run that suite from its Linux environment:
+This builds the debug and instrumentation APKs, runs JVM unit tests and lint, but does not start an emulator or execute instrumentation tests.
+
+For the **full local I02 acceptance gate**, start the API 37 AVD as described in `WINDOWS_ANDROID_TEST_ENVIRONMENT.md`, then run its PowerShell entrypoint:
 
 ```powershell
-wsl bash -lc "cd /mnt/d/Github/test && python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v"
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ".github/scripts/run_i02_hev_acceptance.ps1"
 ```
 
-After the Gradle gates pass, boot the API 35 emulator and confirm it is `device` in `adb devices -l`. Then run the Android VPN baseline and mutation gates from PowerShell, explicitly using the SDK's Windows ADB executable:
+The bootstrap discovers and probes Python 3.10+, JDK 17+, the Android SDK/ADB and Git Bash, then runs the host fixture, VPN preflight/mutations, restored baseline and strict set of 26 instrumentation selectors. Git Bash is an internal dependency discovered by the PowerShell bootstrap; invoke the `.ps1` entrypoint rather than its internal `.sh` phases. By default the run publishes only a sanitized log bundle to the current branch, not source changes. Add `--no-publish-logs` to keep the bundle local:
 
 ```powershell
-python .github/scripts/run_vpn_acceptance_mutations.py --adb "D:\Android\Sdk\platform-tools\adb.exe"
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ".github/scripts/run_i02_hev_acceptance.ps1" --no-publish-logs
 ```
 
-The mutation runner uses the running emulator and automatically selects `gradlew.bat` on Windows. Debug APK: `app\build\outputs\apk\debug\app-debug.apk`. Android reports are under `app\build\reports` and `app\build\outputs\androidTest-results`. The full strict Android acceptance script additionally needs Bash/Unix command-line tools; it prefers installed Gradle if present and otherwise uses the repository wrapper.
+For a separate physical-phone USB install/launch/logcat session, use the existing PowerShell dogfood script (this is not the I02 acceptance gate):
+
+```powershell
+$Adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
+.\.github\scripts\run_usb_dogfood.ps1 -Adb $Adb -Launch
+```
+
+It builds by default, validates the selected device, installs the APK and captures bounded logs. Pass `-Serial <id>` if multiple devices are ready; `-CommitLogs` is an explicit opt-in to commit/push the log bundle only. The debug APK is `app\build\outputs\apk\debug\app-debug.apk`. The Python-only host test command is documented in `WINDOWS_ANDROID_TEST_ENVIRONMENT.md` §6 and runs from native PowerShell.
 
 ## Current status
 

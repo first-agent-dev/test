@@ -12,7 +12,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Parcel
 import android.os.ResultReceiver
+import android.util.Log
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import androidx.test.core.app.ApplicationProvider
@@ -33,7 +35,9 @@ import io.github.firstagentdev.byezapret.HevNativeBridge
 import io.github.firstagentdev.byezapret.HevTelemetrySampler
 import io.github.firstagentdev.byezapret.HevTunnelSupervisor
 import io.github.firstagentdev.byezapret.JsonPayloadPersistence
+import io.github.firstagentdev.byezapret.NetworkSessionResult
 import io.github.firstagentdev.byezapret.NetworkSessionTracker
+import io.github.firstagentdev.byezapret.NetworkTransportKind
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.PoolProfileKey
 import io.github.firstagentdev.byezapret.RunRole
@@ -54,6 +58,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private const val OWN_UID_NETWORK_CALLBACK_TAG = "I02OwnUidCallback"
 
 /** Device-side boundary checks for physical network callbacks, native counters and persistence. */
 @RunWith(AndroidJUnit4::class)
@@ -100,33 +106,97 @@ class DpiTelemetryAcceptanceTest {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val tracker = NetworkSessionTracker()
         val complete = CountDownLatch(1)
+        val callbackTrace = CopyOnWriteArrayList<String>()
+
+        fun recordCallback(event: String, network: Network, details: String, result: NetworkSessionResult) {
+            val line = "elapsedMs=${android.os.SystemClock.elapsedRealtime()} event=$event network=$network " +
+                "$details epoch=${result.epoch} transition=${result.transition} coverage=${result.coverage} " +
+                "context=${result.context}"
+            callbackTrace += line
+            Log.i(OWN_UID_NETWORK_CALLBACK_TAG, line)
+        }
+
+        fun callbackTraceSummary(): String = callbackTrace.takeLast(60).joinToString(" | ")
+
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                tracker.onAvailable(network.toString(), android.os.SystemClock.elapsedRealtime())
+                val result = tracker.onAvailable(network.toString(), android.os.SystemClock.elapsedRealtime())
+                recordCallback("AVAILABLE", network, "", result)
             }
+
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                val transports = buildSet {
-                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) add(io.github.firstagentdev.byezapret.NetworkTransportKind.WIFI)
-                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) add(io.github.firstagentdev.byezapret.NetworkTransportKind.CELLULAR)
-                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) add(io.github.firstagentdev.byezapret.NetworkTransportKind.VPN)
+                val trackedTransports = buildSet {
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) add(NetworkTransportKind.WIFI)
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) add(NetworkTransportKind.CELLULAR)
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) add(NetworkTransportKind.VPN)
                 }
-                tracker.onCapabilitiesChanged(
-                    network.toString(), transports,
+                val reportedTransports = buildList {
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) add("WIFI")
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) add("CELLULAR")
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) add("VPN")
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) add("ETHERNET")
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) add("BLUETOOTH")
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI_AWARE)) add("WIFI_AWARE")
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_LOWPAN)) add("LOWPAN")
+                }
+                val capabilityFlags = buildList {
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) add("INTERNET")
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) add("VALIDATED")
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) add("CAPTIVE_PORTAL")
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)) add("NOT_RESTRICTED")
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) add("NOT_METERED")
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) add("NOT_VPN")
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)) add("NOT_SUSPENDED")
+                }
+                val result = tracker.onCapabilitiesChanged(
+                    network.toString(),
+                    trackedTransports,
                     caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
-                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL), null,
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL),
+                    null,
+                )
+                recordCallback(
+                    "CAPABILITIES",
+                    network,
+                    "transports=$reportedTransports capabilities=$capabilityFlags",
+                    result,
                 )
                 if (tracker.initialCallbacksComplete()) complete.countDown()
             }
+
             override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
-                tracker.onLinkPropertiesChanged(network.toString(), android.os.SystemClock.elapsedRealtime())
+                val result = tracker.onLinkPropertiesChanged(
+                    network.toString(),
+                    android.os.SystemClock.elapsedRealtime(),
+                )
+                recordCallback(
+                    "LINK_PROPERTIES",
+                    network,
+                    "interfacePresent=${linkProperties.interfaceName != null} " +
+                        "addresses=${linkProperties.linkAddresses.size} routes=${linkProperties.routes.size} " +
+                        "dnsServers=${linkProperties.dnsServers.size}",
+                    result,
+                )
                 if (tracker.initialCallbacksComplete()) complete.countDown()
             }
+
+            override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+                val result = tracker.onBlockedStatusChanged(network.toString(), blocked)
+                recordCallback("BLOCKED_STATUS", network, "blocked=$blocked", result)
+            }
+
             override fun onLost(network: Network) {
-                tracker.onLost(network.toString(), android.os.SystemClock.elapsedRealtime())
+                val result = tracker.onLost(network.toString(), android.os.SystemClock.elapsedRealtime())
+                recordCallback("LOST", network, "", result)
             }
         }
         try {
-            manager.registerDefaultNetworkCallback(callback)
+            Log.i(
+                OWN_UID_NETWORK_CALLBACK_TAG,
+                "registerDefaultNetworkCallback uid=${context.applicationInfo.uid} " +
+                    "package=${context.packageName} handler=main",
+            )
+            manager.registerDefaultNetworkCallback(callback, Handler(Looper.getMainLooper()))
             engineStarted = true
             ByedpiEngineClient.start(
                 context, ByedpiEngineClient.neutralDefaultArguments(), engineReceiver.asTargetProcessReceiver(),
@@ -148,9 +218,29 @@ class DpiTelemetryAcceptanceTest {
             val vpnResult = vpnReceiver.await(30)
             assertEquals("The test must observe a READY app-owned VPN", VpnModeService.RESULT_READY, vpnResult.first)
 
-            assertTrue("The own-UID default callback must complete AVAILABLE → CAPABILITIES → LINK", complete.await(10, TimeUnit.SECONDS))
-            assertTrue("A callback-originated network must establish BASIC_V1 coverage", tracker.initialCallbacksComplete())
-            assertTrue("With the app excluded from its own VPN, its default callback sees the physical underlay", tracker.context!!.hasPhysicalUnderlay)
+            assertTrue(
+                "The own-UID default callback must complete AVAILABLE → CAPABILITIES → LINK; " +
+                    "callbackTrace=${callbackTraceSummary()}",
+                complete.await(10, TimeUnit.SECONDS),
+            )
+            val finalContext = tracker.context
+            val trace = callbackTraceSummary()
+            Log.i(
+                OWN_UID_NETWORK_CALLBACK_TAG,
+                "assertion checkpoint callbackOrder=${tracker.callbackOrder} " +
+                    "coverage=${tracker.coverage} epoch=${tracker.epoch} context=$finalContext",
+            )
+            assertTrue(
+                "A callback-originated network must establish BASIC_V1 coverage; " +
+                    "callbackOrder=${tracker.callbackOrder}; callbackTrace=$trace",
+                tracker.initialCallbacksComplete(),
+            )
+            assertTrue(
+                "With the app excluded from its own VPN, its own-UID default callback should " +
+                    "retain a physical underlay; finalContext=$finalContext; " +
+                    "callbackOrder=${tracker.callbackOrder}; callbackTrace=$trace",
+                finalContext?.hasPhysicalUnderlay == true,
+            )
         } finally {
             runCatching { manager.unregisterNetworkCallback(callback) }
             if (vpnStarted) {

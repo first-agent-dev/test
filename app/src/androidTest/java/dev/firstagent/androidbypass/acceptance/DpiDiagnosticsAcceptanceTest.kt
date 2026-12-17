@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
@@ -7,6 +8,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
@@ -47,6 +49,15 @@ import org.junit.runner.RunWith
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 
+private const val DIAGNOSTICS_ACCEPTANCE_TAG = "DpiDiagnosticsAcceptance"
+
+private fun sensitivityMarkerSummary(description: ClipDescription?): String {
+    val extras = description?.extras
+    val keys = extras?.keySet()?.sorted().orEmpty()
+    val sensitive = extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
+    return "descriptionPresent=${description != null}, extrasPresent=${extras != null}, keys=$keys, sensitive=$sensitive"
+}
+
 /** CT-I06-1.8/1.9: user-visible Diagnostics export, evidence and diagnostics-only Clear. */
 @RunWith(AndroidJUnit4::class)
 class DpiDiagnosticsAcceptanceTest {
@@ -85,6 +96,7 @@ class DpiDiagnosticsAcceptanceTest {
         )
         val previousVote = feedbackStore.votesForStrategy(vote.strategyHash)[vote.group]
         val reportNonce = "0123456789abcdef0123456789abcdef"
+        val clipboardProbeNonce = "11112222333344445555666677778888"
         val nextReportNonce = "fedcba9876543210fedcba9876543210"
         val finalReportNonce = "00112233445566778899aabbccddeeff"
         var testFailure: Throwable? = null
@@ -119,16 +131,46 @@ class DpiDiagnosticsAcceptanceTest {
                 onView(withId(R.id.diagnostics_save_button)).check(matches(isDisplayed()))
 
                 clipboardChanged = true
+                val probeReport = DiagnosticReportExporter.build(journal.events(), clipboardProbeNonce)
+                val preparedClip = DiagnosticsExportActions.createClipboardClip(
+                    probeReport.clipboardJson,
+                    context.getString(R.string.diagnostics_clip_label),
+                )
+                val sensitiveBeforeWrite = preparedClip.description.extras
+                    ?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
+                Log.i(
+                    DIAGNOSTICS_ACCEPTANCE_TAG,
+                    "prepared clipboard clip before setPrimaryClip: ${sensitivityMarkerSummary(preparedClip.description)}",
+                )
+                clipboard.setPrimaryClip(preparedClip)
+                val directRoundTripClip = clipboard.primaryClip
+                val sensitiveAfterDirectRead = directRoundTripClip?.description?.extras
+                    ?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
+                Log.i(
+                    DIAGNOSTICS_ACCEPTANCE_TAG,
+                    "clipboard immediately after direct read: ${sensitivityMarkerSummary(directRoundTripClip?.description)}",
+                )
+
                 onView(withId(R.id.diagnostics_copy_button)).perform(click())
                 val clip = clipboard.primaryClip
                 assertNotNull("Copy places a report on the system clipboard", clip)
                 val copied = clip!!.getItemAt(0).text.toString()
                 assertTrue("the allowlisted event remains useful", copied.contains("NO_TRAFFIC"))
                 assertFalse("planted fields never leave through Copy", copied.contains("CANARY-SECRET"))
+                val sensitiveAfterUiCopy = clip.description.extras
+                    ?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
+                Log.i(
+                    DIAGNOSTICS_ACCEPTANCE_TAG,
+                    "clipboard read after Diagnostics Copy: ${sensitivityMarkerSummary(clip.description)}",
+                )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     assertTrue(
-                        "the clipboard marks diagnostic content sensitive on supported Android versions",
-                        clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true,
+                        "the clipboard marks diagnostic content sensitive on supported Android versions; " +
+                            "beforeWrite=$sensitiveBeforeWrite, directRead=$sensitiveAfterDirectRead, " +
+                            "uiRead=$sensitiveAfterUiCopy; prepared=${sensitivityMarkerSummary(preparedClip.description)}, " +
+                            "direct=${sensitivityMarkerSummary(directRoundTripClip?.description)}, " +
+                            "ui=${sensitivityMarkerSummary(clip.description)}",
+                        sensitiveBeforeWrite && sensitiveAfterDirectRead && sensitiveAfterUiCopy,
                     )
                 }
                 assertEquals(

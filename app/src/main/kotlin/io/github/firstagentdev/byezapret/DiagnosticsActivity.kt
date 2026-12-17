@@ -197,17 +197,21 @@ internal object DiagnosticsExportActions {
     private const val CACHE_DIRECTORY = "diagnostic_reports"
     private val REPORT_NAME = Regex("report-[0-9a-f]{32}\\.json")
 
+    /** Build the exact clip used by Copy, keeping sensitivity metadata on its description. */
+    internal fun createClipboardClip(text: String, label: String): ClipData =
+        ClipData.newPlainText(label, text).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                description.extras = PersistableBundle().apply {
+                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
+        }
+
     fun copyToClipboard(context: Context, text: String, label: String): Boolean {
         if (text.toByteArray(Charsets.UTF_8).size > DiagnosticReportExporter.MAX_CLIPBOARD_BYTES) return false
         return runCatching {
             val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
-            val clip = ClipData.newPlainText(label, text)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                clip.description.extras = PersistableBundle().apply {
-                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-                }
-            }
-            clipboard.setPrimaryClip(clip)
+            clipboard.setPrimaryClip(createClipboardClip(text, label))
         }.isSuccess
     }
 
