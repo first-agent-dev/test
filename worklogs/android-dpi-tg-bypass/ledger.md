@@ -1737,3 +1737,13 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - Status: no cherry-pick was performed; useful behavior/test/gate deltas were applied
   selectively. CT-I06 and Slice 1 remain open; device `TEST-I06-1.10-D` and subsequent
   I06 gates are still NOT RUN.
+
+## E417 — Current-branch Android CI after selective RX-zero integration
+
+- `./scripts/ci.sh` pushed `e8ad424` on `arena/a2930438-test` and verified
+  Android CI run `50054219827`: **success** (standard JVM/lint/debug-APK gate).
+  This is evidence for the integrated journal-coalescing regression and CT-I06-1.10
+  caller pin on the current branch, unlike source-branch runs recorded in E416.
+- This was not the manual `lane=full` API-35 emulator run and is not device evidence.
+  `TEST-I06-1.10-D`, TEL-D01…03, and formal device E2E rows remain NOT RUN; no
+  CT-I06 or Slice-1 completion is inferred.
