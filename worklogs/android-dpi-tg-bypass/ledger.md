@@ -1556,3 +1556,18 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
   (тот же коммит, правило 6). Suite: **34/34**.
 - Тулчейн воссоздаётся скриптами `scripts/setup_local_jvm_env.sh` +
   `scripts/run_local_journal_tests.sh` (стабы в `scripts/local_jvm/stubs/` — SSOT).
+
+## E410 — Release app-debug.apk v0.6.0-rc2 published
+
+- Version bump: `app/build.gradle.kts` versionName `0.6.0` → `0.6.0-rc2`,
+  versionCode `2` → `3` (пинов версии в тестах/скриптах нет — проверено).
+  Release commit `8b37075`, android-ci run `49991080751` = **success** на этом sha.
+- Tag `v0.6.0-rc2` → dispatch `gh workflow run android-release.yml
+  --ref arena/b475b162-test -f tag=v0.6.0-rc2` → run `49991757388` **success**
+  → prerelease **ByeZapret v0.6.0-rc2**, asset `app-debug.apk` **6 117 888 B**
+  подтверждён `gh release view`.
+- Двойной лан: tag-push триггер поднял параллельный run `49991758727` (failure) —
+  обе ланы гонялись за один тег, push-лана упала на `Cannot delete asset from an
+  immutable release` (asset уже загружен успешным dispatch-лана).
+  Санкционированный путь публикации = dispatch (E380/E408); релиз не задет.
+  На будущее: при dispatch-запуске отменять tag-push run того же тега.
