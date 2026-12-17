@@ -713,18 +713,33 @@ class PlanConsistency(unittest.TestCase):
         for harness in ("test_android_test_result_merge.py",):
             self.assertTrue((PROJECT / "acceptance" / "tests" / harness).is_file(), harness)
 
-    def test_rc_release_workflow_documents_e358_retirement_of_i02_readiness_guard(self):
-        # E358 (2026-12-14): the fail-closed I02-RC guard blocked every release on
-        # STEP-I02-1.1/2.1/3.1 (device evidence / removed candidate scope) while the
-        # train shipped I03-I05; the workflow had never executed. The guard step is
-        # retired with an in-workflow comment; the script stays for history and the
-        # release bar is JVM/lint + emulator acceptance (both asserted below).
+    def test_release_workflow_is_jvm_only_and_builds_a_version_matched_tag(self):
         workflow = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
-        self.assertNotIn("python3 .github/scripts/verify_i02_rc_release_readiness.py", workflow)
-        self.assertIn("verify_i02_rc_release_readiness.py is kept for history", workflow)
+        android_ci = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
+        self.assertIn(":app:testDebugUnitTest", workflow)
+        self.assertIn("summarize_jvm_test_results.py", workflow)
+        self.assertNotIn("--tests", workflow, "release runs the complete unfiltered Gradle JVM suite")
+        summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
+        expected = re.findall(r'^\s*\("(dev\.firstagent\.androidbypass\.acceptance\.[^"]+)", "([^"]+)"\),$', summarizer, re.MULTILINE)
+        jvm_test_sources = list((ROOT / "app" / "src" / "test").rglob("*.kt")) + list((ROOT / "app" / "src" / "test").rglob("*.java"))
+        declared_tests = sum(len(re.findall(r"@Test\b", source.read_text(encoding="utf-8"))) for source in jvm_test_sources)
+        self.assertEqual(declared_tests, len(expected), "the release's full JVM task and strict summarizer must cover the same test inventory")
+        self.assertEqual(len(expected), len(set(expected)), "duplicate expected JVM selector")
+        self.assertIn(":app:assembleRelease", workflow)
+        self.assertIn(":app:assembleDebug", workflow)
+        self.assertIn("SHA256SUMS", workflow)
+        self.assertIn("sha256sum --check", workflow)
+        self.assertIn("Verify published APK and checksum assets", workflow)
+        self.assertIn("gh release download", workflow)
+        self.assertIn("does not match app versionName", workflow)
+        self.assertIn("workflow_dispatch", workflow)
+        self.assertNotIn("run_i02_hev_acceptance.sh", workflow)
+        self.assertNotIn("run_android_acceptance.sh", workflow)
+        self.assertNotIn("run_vpn_acceptance_mutations.py", workflow)
+        self.assertNotIn("summarize_android_test_results.py", workflow)
+        self.assertIn("inputs.lane == 'full'", android_ci)
+        self.assertIn("summarize_android_test_results.py", android_ci)
         self.assertTrue((ROOT / ".github" / "scripts" / "verify_i02_rc_release_readiness.py").is_file())
-        self.assertIn("python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v", workflow)
-        self.assertIn("bash .github/scripts/run_i02_hev_acceptance.sh", workflow)
 
     def test_lifecycle_persistence_failures_never_report_a_false_ready_or_stopped_outcome(self):
         engine = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "ByedpiEngineService.kt").read_text(encoding="utf-8")
@@ -852,7 +867,6 @@ class PlanConsistency(unittest.TestCase):
     def test_local_and_hosted_test_runs_use_the_shared_log_collector(self):
         workflows = (
             ROOT / ".github" / "workflows" / "android-ci.yml",
-            ROOT / ".github" / "workflows" / "android-release.yml",
         )
         for workflow_path in workflows:
             workflow = workflow_path.read_text(encoding="utf-8")
@@ -1124,20 +1138,23 @@ class PlanConsistency(unittest.TestCase):
             self.assertIn("--require-only-online-device", script)
             self.assertIn("android_target_state.py", script)
 
-    def test_i02_rc_release_requires_same_mutation_and_strict_android_gates(self):
+    def test_release_and_i02_acceptance_evidence_are_kept_separate(self):
         release = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
         increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
         later_increment = (PROJECT / "increments" / "increment-07-ux-automation-and-release.md").read_text(encoding="utf-8")
         roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
-        self.assertIn("script: bash .github/scripts/run_i02_hev_acceptance.sh", release)
-        self.assertIn("summarize_android_test_results.py", release)
-        self.assertIn("assembleRelease", release)
+        test_step = release.index("      - name: Run Gradle JVM unit tests")
+        summary_step = release.index("      - name: Strictly summarize exact JVM test results")
+        assemble_step = release.index("      - name: Assemble signed release APK")
+        publish_step = release.index("      - name: Publish APK and checksum to GitHub Release")
+        self.assertLess(test_step, summary_step)
+        self.assertLess(summary_step, assemble_step)
+        self.assertLess(assemble_step, publish_step)
+        self.assertIn("run_gradle_with_diagnostics.sh --no-daemon :app:testDebugUnitTest", release)
         self.assertIn('apksigner" verify', release)
         self.assertIn("SHA256SUMS", release)
-        self.assertIn("ByeZapret-RC-I02", release)
         self.assertIn("prerelease:", release)
-        self.assertLess(release.index("Run I02 mutation and exact Android acceptance gates"), release.index("Assemble signed release APK"))
-        self.assertLess(release.index("Assemble signed release APK"), release.index("Publish APK and checksum to GitHub Release"))
+        self.assertIn("release workflow is distribution-only", increment)
         for phrase in ("ByeZapret-RC-I02", "Nothing Phone (3a)", "install that exact checksum", "all planned I02 device tests"):
             self.assertIn(phrase, increment)
         self.assertIn("final non-RC OSS APK", later_increment)

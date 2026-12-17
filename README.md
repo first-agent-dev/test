@@ -17,8 +17,8 @@
 - **Device E2E:** [e2e/parallel-contours.md](worklogs/android-dpi-tg-bypass/e2e/parallel-contours.md)
 - **Append-only ledger:** [ledger.md](worklogs/android-dpi-tg-bypass/ledger.md)
 - **GitHub runner skill:** [.github/skills/github-actions-runners/SKILL.md](.github/skills/github-actions-runners/SKILL.md) — exact process for dispatching CI, inspecting conclusions/logs, retrieving reports and safely editing runner configuration.
-- **Android CI:** [.github/workflows/android-ci.yml](.github/workflows/android-ci.yml) — pinned JDK 17/Gradle/SDK 35 JVM + emulator checks on push/PR.
-- **Release/CD:** [.github/workflows/android-release.yml](.github/workflows/android-release.yml) — version tags only; requires repo secrets `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`; runs tests, verifies signature and publishes APK + SHA256 to GitHub Releases. Never put keystore contents or passwords in git/chat.
+- **Android CI:** [.github/workflows/android-ci.yml](.github/workflows/android-ci.yml) — JVM checks run on push/PR; the full API 35 emulator acceptance gate is a separate manual `workflow_dispatch` run with `lane=full`. A skipped emulator job on push/PR is not an acceptance PASS.
+- **Release/CD:** [.github/workflows/android-release.yml](.github/workflows/android-release.yml) — version-tag push or manual dispatch for an existing tag; verifies tag/versionName, runs the Gradle JVM unit-test task with exact-result summarization, then builds and publishes the APK plus `SHA256SUMS`. With all release signing secrets configured it verifies the signed release APK; otherwise it publishes the debug APK as a prerelease. Full Android acceptance is separate and is not implied by a successful release. Never put keystore contents or passwords in git/chat.
 
 ## Product constraints to preserve
 

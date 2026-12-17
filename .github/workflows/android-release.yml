@@ -1,40 +1,57 @@
 name: Android release
 
+# Distribution is intentionally fast: strict Gradle JVM unit tests + APK build +
+# GitHub Release. Full API 35 Android acceptance remains a separate lane in
+# android-ci.yml (lane=full); a successful release does not claim acceptance.
 on:
   push:
     tags:
       - "v*"
-  # E380: manual lane — attach a downloaded debug APK to an EXISTING tag's
-  # release. On dispatch only the packaging job below runs; the
-  # acceptance-gated job stays push-only, so no tag ever skips the gates.
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag whose debug APK to publish (e.g. v0.5.1)"
+        description: "Existing version tag to build and publish (e.g. v0.6.1)"
         required: true
         type: string
 
 permissions:
   contents: write
-  checks: write # E365: publish failure diagnostics as a check-run (readable via api.github.com)
 
 jobs:
-  verify-sign-and-publish:
-    name: Verify, sign, and publish APK
-    if: github.event_name == 'push'
+  test-build-publish:
+    name: JVM tests, APK build, and publish
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - name: Checkout tagged source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
-      - name: Record run start time
-        id: run-start
-        run: echo "started_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
+      - name: Resolve release tag and verify app version
+        id: release
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag="$RELEASE_TAG"
+          if [[ ! "$tag" =~ ^v[0-9]+(\.[0-9]+){1,2}(-[A-Za-z0-9.-]+)?$ ]]; then
+            echo "::error::Unsupported release tag format: $tag"
+            exit 1
+          fi
+          version_name="$(awk -F '\"' '/^[[:space:]]*versionName[[:space:]]*=/ { print $2; exit }' app/build.gradle.kts)"
+          if [[ -z "$version_name" || "$tag" != "v${version_name}" ]]; then
+            echo "::error::Tag ${tag} does not match app versionName ${version_name:-<missing>}"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          {
+            echo "### APK distribution"
+            echo "Source tag: \`${tag}\` (versionName ${version_name})."
+            echo "This workflow runs Gradle JVM tests and packages an APK only. Full Android acceptance is a separate Android CI run."
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      # E359: signing is optional — without ANDROID_RELEASE_* secrets the run
-      # publishes the debug APK (the v0.5 precedent) as a prerelease; adding the
-      # secrets switches every run back to the signed app-release.apk path.
       - name: Detect release signing secrets
         id: signing
         env:
@@ -43,12 +60,13 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           missing=""
           for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+            if [[ -z "${!name}" ]]; then missing="$missing $name"; fi
           done
-          if [ -n "$missing" ]; then
-            echo "::warning::Release signing secrets absent ($missing) — this run publishes the debug APK (v0.5 precedent) as a prerelease."
+          if [[ -n "$missing" ]]; then
+            echo "::warning::Release signing secrets absent ($missing) — publishing app-debug.apk as a prerelease."
             echo "signing=absent" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -73,16 +91,16 @@ jobs:
         with:
           gradle-version: "9.6.0"
           cache-provider: basic
+          cache-read-only: false
 
       - name: Configure Android SDK
         shell: bash
         run: |
+          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          echo "Android SDK root: $SDK_ROOT"
           if [[ ! -x "$SDKMANAGER" ]]; then
             echo "::error::sdkmanager not found or not executable: $SDKMANAGER"
-            ls -la "$SDK_ROOT/cmdline-tools" || true
             exit 1
           fi
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
@@ -99,372 +117,85 @@ jobs:
             exit "$sdkmanager_status"
           fi
 
-      - name: Cache API 35 Google APIs emulator image
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ env.ANDROID_HOME }}/system-images/android-35/google_apis/x86_64
-          key: android-api35-google-apis-x86_64-${{ runner.os }}-v1
-
       - name: Ensure compile and native SDK packages
         run: bash .github/scripts/ensure_android_sdk_packages.sh
 
-      - name: Run JVM and acceptance tooling tests
+      # Keep this as a separate Gradle invocation: any JVM failure stops before APK assembly.
+      - name: Run Gradle JVM unit tests
         env:
-          GRADLE_DIAGNOSTICS_LOG: artifacts/release-jvm-gradle.log
-        run: |
-          set -o pipefail
-          mkdir -p artifacts
-          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests \
-            python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests -v 2>&1 \
-            | tee artifacts/release-acceptance-host-tests.log
-          bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:lintDebug :app:testDebugUnitTest
+          GRADLE_DIAGNOSTICS_LOG: artifacts/release-jvm-tests-gradle.log
+        run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:testDebugUnitTest
 
-      # Retired 2026-12-14 (ledger E358): this fail-closed gate was written for the
-      # I02 RC and blocks on STEP-I02-1.1/2.1/3.1 that remain open for device-only
-      # evidence or were removed by user decision (candidate machinery, STEP-I05-1.3);
-      # the train has shipped I03-I05 since (v0.5 was released with this same plan
-      # state). The JVM/lint gate above and the emulator acceptance gate below stay
-      # the release bar; verify_i02_rc_release_readiness.py is kept for history.
-      - name: Enable KVM access for the emulator
-        shell: bash
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          if [[ ! -e /dev/kvm ]]; then
-            echo "::error::/dev/kvm is unavailable on this GitHub-hosted runner"
-            exit 1
-          fi
-          sudo chmod 0666 /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
-          ls -l /dev/kvm
-
-      # E361: parity with the android-ci emulator job — a clean prebuild of both
-      # APKs before the emulator starts (the release job's prior JVM/lint steps
-      # otherwise leave incremental build state under app/build).
-      - name: Prebuild app and instrumentation APKs before emulator startup
-        env:
-          GRADLE_DIAGNOSTICS_LOG: artifacts/android-prebuild-gradle.log
-        run: >-
-          bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon
-          :app:clean :app:assembleDebug :app:assembleDebugAndroidTest
-
-      - name: Run I02 mutation and exact Android acceptance gates
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          cores: 2
-          disk-size: 4G
-          pre-emulator-launch-script: |
-            python3 .github/scripts/ensure_emulator_runtime.py
-            python3 .github/scripts/normalize_avd_userdata_size.py
-            python3 .github/scripts/free_emulator_runner_space.py
-            python3 .github/scripts/capture_emulator_setup.py
-            python3 .github/scripts/install_emulator_log_wrapper.py
-          disable-animations: true
-          disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: bash .github/scripts/run_i02_hev_acceptance.sh
-
-      # E361: surface the real instrumentation/boot failure text as annotations
-      # (release runs previously only reported the wrapper's summary line).
-      - name: Capture emulator and instrumentation failure diagnostics
-        if: failure()
-        run: python3 .github/scripts/capture_emulator_boot_failure.py
-
-      - name: Surface emulator startup diagnostics
-        if: always()
-        shell: bash
-        run: |
-          found=false
-          for report in artifacts/emulator-runtime-diagnostics.txt artifacts/avd-disk-normalization.txt artifacts/runner-disk-diagnostics.txt artifacts/emulator-startup-diagnostics.txt artifacts/emulator-boot-failure.txt; do
-            if [[ -f "$report" ]]; then
-              found=true
-              cat "$report"
-              cat "$report" >> "$GITHUB_STEP_SUMMARY"
-            fi
-          done
-          if [[ "$found" != true ]]; then
-            echo "Emulator diagnostics were not produced; setup failed before the diagnostic script." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-
-      # E362: print the actual instrumentation <failure> message/text as annotations —
-      # wrapper summaries only report gradle exit + failure=True, which is not enough
-      # to diagnose a deterministic preflight assertion failure.
-      - name: Surface instrumentation failure text
-        if: failure()
-        shell: bash
-        run: |
-          python3 - <<'EOF'
-          import glob
-          import xml.etree.ElementTree as ET
-          found = False
-          for path in sorted(glob.glob("app/build/outputs/androidTest-results/**/TEST-*.xml", recursive=True)):
-              try:
-                  tree = ET.parse(path)
-              except ET.ParseError:
-                  continue
-              for case in tree.iter("testcase"):
-                  failure = case.find("failure")
-                  if failure is None:
-                      continue
-                  found = True
-                  message = (failure.get("message") or "") + " " + (failure.text or "")
-                  identity = f'{case.get("classname")}#{case.get("name")}'
-                  print(f"::error title=Instrumentation failure::{identity}: {message[:1500]}")
-          if not found:
-              print("::notice title=Instrumentation failure text::no TEST-*.xml failure elements found")
-          EOF
-
-      # E365: durable diagnostics channel (kept permanently — user decision
-      # 2026-12-14). CI logs are unreachable from the sandbox (network
-      # allowlist), so failure tails are published as a check-run that is
-      # readable through api.github.com (the pattern used earlier for
-      # android-ci gradle failures).
-      - name: Publish failure diagnostics as a check-run
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          {
-            echo "# Instrumentation test statuses (E368: XML kept when the suite fails)"
-            python3 - <<'PYEOF'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-          out = Path("app/build/outputs/androidTest-results")
-          if not out.is_dir():
-              print("no androidTest-results directory")
-          for xml in sorted(out.glob("**/TEST-*.xml")):
-              root = ET.parse(xml).getroot()
-              index = 0
-              for tc in root.iter("testcase"):
-                  index += 1
-                  status = "failed" if tc.find("failure") is not None else ("error" if tc.find("error") is not None else "passed")
-                  name = (tc.get("classname") or "").rsplit(".", 1)[-1] + "#" + (tc.get("name") or "")
-                  print(f"{index:02d} {status} {name} ({tc.get('time') or '?'}s)")
-                  if status != "passed":
-                      node = tc.find("failure") if status == "failed" else tc.find("error")
-                      msg = ((node.get("message") or "") + " | " + (node.text or "")).strip()
-                      print("    " + msg[:5000].replace("\n", "\n    "))
-          PYEOF
-            echo "# Instrumentation XML failure excerpts (kept by E368 when the suite fails)"
-            python3 - <<'PYEOF'
-          from pathlib import Path
-          out = Path("app/build/outputs/androidTest-results")
-          shown = 0
-          if out.is_dir():
-              import xml.etree.ElementTree as ET
-              for xml in sorted(out.glob("**/TEST-*.xml")):
-                  root = ET.parse(xml).getroot()
-                  for tc in root.iter("testcase"):
-                      node = tc.find("failure")
-                      if node is None:
-                          node = tc.find("error")
-                      if node is None:
-                          continue
-                      shown += 1
-                      if shown > 8:
-                          break
-                      text = ((node.get("message") or "") + "\n" + (node.text or "")).strip()
-                      print(f"== {tc.get('classname')}#{tc.get('name')}")
-                      print(text[:6000])
-          PYEOF
-            echo "# Android HTML report failure excerpts (reports/ survive the XML wipe in the mutation suite finally)"
-            python3 - <<'PYEOF'
-          import re
-          from pathlib import Path
-          root = Path("app/build/reports/androidTests")
-          if not root.is_dir():
-              print("no app/build/reports/androidTests directory")
-          for page in sorted(root.rglob("*.html")):
-              text = page.read_text(encoding="utf-8", errors="replace")
-              shown = 0
-              for block in re.findall(r"<pre>(.*?)</pre>", text, re.S):
-                  shown += 1
-                  if shown > 6:
-                      break
-                  clean = re.sub(r"<[^>]+>", "", block)
-                  print(f"## {page.relative_to(root)}")
-                  print(clean[:1500])
-                  print("----")
-          PYEOF
-            echo "# Live-device focus/activity/probe markers (E370: mid-file evidence, not the tail)"
-            for f in artifacts/vpn-acceptance-mutations/*/live-device-failure-diagnostics.txt; do
-              [ -f "$f" ] || continue
-              echo "## $f"
-              grep -E "mCurrentFocus|mFocusedApp|ResumedActivity|topResumed|ActivityRecord|MainActivity|VpnTrafficProbe|VpnModeService|windowFocusChanged|probe-start|receiver-delivery|result-timeout|launch-request|launch-return|InputDispatcher|ANR in|am_anr" "$f" | tail -c 4000 || true
-            done
-            echo "# Engine lifecycle logcat (E381: ByedpiEngine service transitions)"
-            adb logcat -d -v brief -s 'ByedpiEngine:*' 2>&1 | tail -c 6000 || true
-            echo "# Gradle tails (mutation phases)"
-            for f in artifacts/vpn-acceptance-mutations/*/gradle.log; do
-              [ -f "$f" ] || continue
-              echo "## $f"
-              tail -c 6000 "$f"
-            done
-            echo "# Host fixture log"
-            if [ -f artifacts/vpn-acceptance-mutations/vpn-http-fixture.log ]; then
-              tail -c 6000 artifacts/vpn-acceptance-mutations/vpn-http-fixture.log
-            else
-              echo "no vpn-http-fixture.log"
-            fi
-            echo "# Live device diagnostics"
-            for f in artifacts/vpn-acceptance-mutations/*/live-device-failure-diagnostics.txt; do
-              [ -f "$f" ] || continue
-              echo "## $f"
-              tail -c 6000 "$f"
-            done
-          } > /tmp/release-failure-diagnostics.txt 2>&1
-          SUMMARY=$(head -c 64000 /tmp/release-failure-diagnostics.txt)
-          if [ -z "$SUMMARY" ]; then SUMMARY="no diagnostics files captured"; fi
-          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
-            -f name='release-failure-diagnostics' \
-            -f head_sha="$GITHUB_SHA" \
-            -f status='completed' \
-            -f conclusion='neutral' \
-            -f 'output[title]=Release failure diagnostics' \
-            -f "output[summary]=$SUMMARY"
-
-      - name: Strictly summarize exact Android test results
-        if: always()
-        run: python3 .github/scripts/summarize_android_test_results.py
+      - name: Strictly summarize exact JVM test results
+        run: python3 .github/scripts/summarize_jvm_test_results.py
 
       - name: Assemble signed release APK
+        id: assemble-release
         if: steps.signing.outputs.signing == 'present'
         env:
           GRADLE_DIAGNOSTICS_LOG: artifacts/release-assemble-gradle.log
-        run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleRelease
+        run: |
+          set -euo pipefail
+          bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleRelease
+          echo "apk_path=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+          echo "apk_name=app-release.apk" >> "$GITHUB_OUTPUT"
 
       - name: Assemble debug APK (signing-secrets fallback)
+        id: assemble-debug
         if: steps.signing.outputs.signing == 'absent'
         env:
           GRADLE_DIAGNOSTICS_LOG: artifacts/release-assemble-gradle.log
-        run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleDebug
-
-      - name: Verify signature and record checksum
-        if: steps.signing.outputs.signing == 'present'
         run: |
-          mkdir -p artifacts
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk 2>&1 | tee artifacts/release-signature-check.txt
-          sha256sum app/build/outputs/apk/release/app-release.apk > SHA256SUMS
-          cat SHA256SUMS | tee artifacts/release-checksum.txt
+          set -euo pipefail
+          bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleDebug
+          echo "apk_path=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
+          echo "apk_name=app-debug.apk" >> "$GITHUB_OUTPUT"
 
-      - name: Record debug APK checksum (fallback)
-        if: steps.signing.outputs.signing == 'absent'
+      - name: Verify APK and write SHA-256 checksum
+        env:
+          APK_PATH: ${{ steps.assemble-release.outputs.apk_path || steps.assemble-debug.outputs.apk_path }}
+          SIGNING: ${{ steps.signing.outputs.signing }}
         run: |
-          mkdir -p artifacts
-          sha256sum app/build/outputs/apk/debug/app-debug.apk > SHA256SUMS
-          cat SHA256SUMS | tee artifacts/release-checksum.txt
+          set -euo pipefail
+          test -s "$APK_PATH"
+          if [[ "$SIGNING" == "present" ]]; then
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK_PATH"
+          fi
+          apk_name="$(basename "$APK_PATH")"
+          (cd "$(dirname "$APK_PATH")" && sha256sum "$apk_name") > "$GITHUB_WORKSPACE/SHA256SUMS"
+          (cd "$(dirname "$APK_PATH")" && sha256sum --check "$GITHUB_WORKSPACE/SHA256SUMS")
+          cat SHA256SUMS | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Publish APK and checksum to GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          name: ${{ contains(github.ref_name, '-rc-i02') && 'ByeZapret-RC-I02' || format('ByeZapret {0}', github.ref_name) }}
-          prerelease: ${{ steps.signing.outputs.signing == 'absent' || contains(github.ref_name, '-rc-i02') }}
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: ${{ format('ByeZapret {0}', steps.release.outputs.tag) }}
+          prerelease: ${{ steps.signing.outputs.signing == 'absent' || contains(steps.release.outputs.tag, '-rc') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            ${{ steps.signing.outputs.signing == 'present' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
+            ${{ steps.assemble-release.outputs.apk_path || steps.assemble-debug.outputs.apk_path }}
             SHA256SUMS
 
-      - name: Collect release run logs with the shared publisher
-        if: always()
-        id: collect-release-logs
-        env:
-          GITHUB_JOB_STATUS: ${{ job.status }}
-        run: |
-          if [[ "$GITHUB_JOB_STATUS" == "success" ]]; then exit_code=0; else exit_code=1; fi
-          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
-
-      - name: Upload sanitized release run bundle
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: android-release-run-${{ github.run_id }}
-          path: ${{ steps.collect-release-logs.outputs.bundle }}
-          if-no-files-found: error
-          retention-days: 30
-
-  # E380 manual lane (workflow_dispatch only): package what a GREEN Android CI
-  # run already built for the tagged commit and attach it to the release
-  # (v0.5 precedent: prerelease + app-debug.apk). The sandbox cannot download
-  # CI artifacts (blob storage is outside the egress allowlist), so packaging
-  # happens here, on the runner.
-  publish-debug-apk:
-    name: Attach debug APK to an existing tag (manual)
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout tagged source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ inputs.tag }}
-
-      - name: Resolve commit and find a green Android CI run
-        id: ci
+      - name: Verify published APK and checksum assets
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ steps.release.outputs.tag }}
+          APK_NAME: ${{ steps.assemble-release.outputs.apk_name || steps.assemble-debug.outputs.apk_name }}
         run: |
           set -euo pipefail
-          sha="$(git rev-parse HEAD)"
-          echo "Publishing tag ${TAG} at ${sha}"
-          runs_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/android-ci.yml/runs?head_sha=${sha}&per_page=20")"
-          run_id="$(printf '%s' "$runs_json" | jq -r '[.workflow_runs[] | select(.conclusion == "success")] | first | .id // empty')"
-          if [ -z "$run_id" ]; then
-            echo "::error::No successful Android CI run for ${TAG} (${sha}); cannot attach a debug APK."
+          release_json="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets)"
+          if ! jq -e --arg tag "$TAG" --arg apk "$APK_NAME" \
+            '.tagName == $tag and any(.assets[]; .name == $apk and .size > 0) and any(.assets[]; .name == "SHA256SUMS" and .size > 0)' \
+            <<< "$release_json" >/dev/null; then
+            echo "::error::Release $TAG is missing a non-empty $APK_NAME or SHA256SUMS asset."
+            jq '{tagName, assets: [.assets[] | {name, size}]}' <<< "$release_json"
             exit 1
           fi
-          echo "run_id=${run_id}" >> "$GITHUB_OUTPUT"
-          echo "Green Android CI run: ${run_id}" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Download the debug APK artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ steps.ci.outputs.run_id }}
-        run: |
-          set -euo pipefail
-          gh run download "$RUN_ID" \
-            --repo "$GITHUB_REPOSITORY" \
-            --name "android-jvm-and-debug-${RUN_ID}" \
-            --dir apk-bundle
-          apk="$(find apk-bundle -type f -path '*/apk/debug/*.apk' | head -n 1)"
-          if [ -z "$apk" ]; then
-            apk="$(find apk-bundle -type f -name '*.apk' | head -n 1)"
-          fi
-          if [ -z "$apk" ]; then
-            echo "::error::Artifact of run ${RUN_ID} contains no APK."
-            exit 1
-          fi
-          cp "$apk" app-debug.apk
-          size="$(stat -c%s app-debug.apk)"
-          if [ "$size" -lt 1000000 ]; then
-            echo "::error::APK suspiciously small (${size} bytes); refusing to publish."
-            exit 1
-          fi
-          unzip -l app-debug.apk | grep -q AndroidManifest.xml
-          echo "app-debug.apk: ${size} bytes" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Create or update the GitHub release with the APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-        run: |
-          set -euo pipefail
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" app-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$TAG" app-debug.apk \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "ByeZapret ${TAG}" \
-              --prerelease \
-              --notes "Debug APK, собран зелёным Android CI на коммите этого тега (прецедент v0.5; подписи нет — release-секреты не настроены)."
-          fi
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" \
-            --json tagName,isPrerelease,assets \
-            --jq '{tag: .tagName, prerelease: .isPrerelease, assets: [.assets[] | {name, size}]}' \
-            >> "$GITHUB_STEP_SUMMARY"
+          jq '{tagName, assets: [.assets[] | {name, size}]}' <<< "$release_json" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p artifacts/published-release
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$APK_NAME" --pattern SHA256SUMS \
+            --dir artifacts/published-release
+          (cd artifacts/published-release && sha256sum --check SHA256SUMS)

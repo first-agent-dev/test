@@ -14,7 +14,7 @@ dependencies: [RM-android-bypass-I01]
 
 Provide the first real DPI user path: choose a validated built-in strategy, start either SOCKS-only Proxy mode or VPN/TUN mode, send traffic through the chosen path, inspect state, and safely return to the previous/neutral state. Include domain-only hostlist composition and a manual candidate test with durable snapshot/restore. I02 does **not** implement autonomous search or Telegram; it must not break a TG owner when one is added later.
 
-I02 is complete only when every CT below passes its named acceptance test through its real UI/service caller, test sensitivity and bypass-edge checks pass, and the required device/integration evidence is recorded. The signed `ByeZapret-RC-I02` GitHub Release APK is part of this increment: build/release it from the gate-passing source, install that exact checksum on Nothing Phone (3a), and pass all planned I02 device tests before closing I02. Unit tests, emulator acceptance, or an APK build alone do not close a slice.
+I02 is complete only when every CT below passes its named acceptance test through its real UI/service caller, test sensitivity and bypass-edge checks pass, and the required device/integration evidence is recorded. The signed `ByeZapret-RC-I02` GitHub Release APK remains a required artifact: install that exact checksum on Nothing Phone (3a) and pass all planned I02 device tests before closing I02. The release workflow is distribution-only (Gradle JVM tests, APK build, checksum and publication); full Android acceptance runs separately in Android CI `lane=full`. A successful release, JVM suite or emulator run alone does not close I02 or an acceptance slice.
 
 ## Scope
 
@@ -76,7 +76,7 @@ EVIDENCE: TEST_REQUIRED
 
 ### INV8 — CI is deterministic and release is gated
 
-TEXT: The PR CI executes concrete JVM and emulator tests using the approved JDK/Gradle/Android SDK; test-selector mismatch or zero collected tests blocks the check. CI claims only the environment it actually ran.
+TEXT: Android CI executes concrete JVM tests on push/PR and the full API 35 emulator acceptance suite only in its separate `workflow_dispatch` `lane=full`; the release workflow independently requires the Gradle JVM unit-test task to pass before building or publishing an APK. Test-selector mismatch, skipped/missing acceptance work, setup error or zero collected tests blocks the corresponding check. CI and release report only the evidence their own lanes actually ran; release success is not Android acceptance.
 EVIDENCE: TEST_REQUIRED
 
 ## Scenarios
