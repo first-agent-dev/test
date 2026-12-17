@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/diagnostics_disclosure"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_export_disclosure" />
+
+        <TextView
+            android:id="@+id/diagnostics_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:contentDescription="@string/diagnostics_body_content_description_default"
+            android:textIsSelectable="true" />
+
+        <Button
+            android:id="@+id/diagnostics_preview_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_preview_button" />
+
+        <Button
+            android:id="@+id/diagnostics_copy_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_copy_button" />
+
+        <Button
+            android:id="@+id/diagnostics_save_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_save_button" />
+
+        <Button
+            android:id="@+id/diagnostics_share_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_share_button" />
+
+        <Button
+            android:id="@+id/diagnostics_clear_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_clear_button" />
+    </LinearLayout>
+</ScrollView>

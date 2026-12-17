@@ -2,154 +2,265 @@ package io.github.firstagentdev.byezapret
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import android.view.View
+import android.os.PersistableBundle
 import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileOutputStream
 import java.security.SecureRandom
 
-/** Thin telemetry-only diagnostics surface. Clear never touches plans, votes or lifecycle state. */
+/** Thin telemetry-only Diagnostics view. The controller and export actions own the work. */
 class DiagnosticsActivity : Activity() {
-    private lateinit var journal: DpiTelemetryJournal
+    private lateinit var controller: DiagnosticsController
     private lateinit var body: TextView
-    private var preview = false
+    private var previewJson: String? = null
     private var pendingSaveJson: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        journal = DpiTelemetry.sink(this)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24) }
-        body = TextView(this)
-        root.addView(TextView(this).apply {
-            text = "Отчёт по allowlist: без исходных строк, адресов и текста ошибок. Копирование помещает диагностические данные в буфер обмена."
-        })
-        root.addView(body)
-        root.addView(button("Предпросмотр / скрыть отчёт") { preview = !preview; render() })
-        root.addView(button("Копировать отчёт") { copyReport() })
-        root.addView(button("Сохранить отчёт") { saveReport() })
-        root.addView(button("Поделиться отчётом") { shareReport() })
-        root.addView(button("Очистить диагностику") { confirmClear() })
-        setContentView(ScrollView(this).apply { addView(root) })
+        controller = DiagnosticsController(DpiTelemetry.sink(this))
+        setContentView(R.layout.activity_diagnostics)
+        body = findViewById(R.id.diagnostics_body)
+        findViewById<Button>(R.id.diagnostics_preview_button).setOnClickListener {
+            previewJson = if (previewJson == null) controller.report().clipboardJson else null
+            render()
+        }
+        findViewById<Button>(R.id.diagnostics_copy_button).setOnClickListener { copyReport() }
+        findViewById<Button>(R.id.diagnostics_save_button).setOnClickListener { saveReport() }
+        findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { shareReport() }
+        findViewById<Button>(R.id.diagnostics_clear_button).setOnClickListener { confirmClear() }
         render()
     }
 
-    private fun button(label: String, action: () -> Unit): Button = Button(this).apply {
-        text = label
-        setOnClickListener { action() }
-    }
-
-    private fun report(): DiagnosticReport {
-        // F4 (CT-I06-1.7) prompt export flush: the durable snapshot is current before
-        // the report is built (JVM covers flush(); this is the android caller edge).
-        journal.flush()
-        val nonce = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-        return DiagnosticReportExporter.build(journal.events(), nonce)
-    }
-
     private fun render() {
-        val state = DiagnosticsUiReducer.reduce(journal.events(), journal.health(), System.currentTimeMillis())
-        body.text = buildString {
-            appendLine("Диагностика DPI — evidence ${state.evidenceState}")
-            state.summaryLines.forEach(::appendLine)
-            appendLine("История: ${if (state.historyComplete) "полная" else "неполная"}")
-            appendLine("Деградация хранилища: ${state.storageDegraded}")
-            appendLine("Capability verdict: ${state.capabilityState}")
-            if (preview) append(report().clipboardJson)
+        val state = controller.state()
+        val coverageText = when (state.networkCoverage) {
+            DiagnosticsCoverage.ACTIVE -> getString(R.string.diagnostics_coverage_active)
+            DiagnosticsCoverage.PENDING -> getString(R.string.diagnostics_coverage_pending)
+            DiagnosticsCoverage.LOST -> getString(R.string.diagnostics_coverage_lost)
+            DiagnosticsCoverage.UNKNOWN -> getString(R.string.diagnostics_coverage_unknown)
+            DiagnosticsCoverage.NOT_RUN -> getString(R.string.diagnostics_coverage_not_run)
         }
-        body.contentDescription = "dpi_diagnostics_state_${state.evidenceState.name.lowercase()}"
-    }
-
-    private fun confirmClear() {
-        AlertDialog.Builder(this)
-            .setTitle("Очистить диагностику?")
-            .setMessage("Будут удалены только локальная телеметрия и кэш отчётов. Стратегии, голоса и состояние Proxy/VPN не изменятся.")
-            .setNegativeButton("Отмена", null)
-            .setPositiveButton("Очистить") { _, _ ->
-                val durableClear = journal.clear()
-                clearReportCache()
-                if (!durableClear) {
-                    Toast.makeText(this, R.string.diagnostics_clear_failed, Toast.LENGTH_LONG).show()
-                }
-                preview = false
-                render()
-            }
-            .show()
+        val layerDisclosure = if (state.engineLayerOnly) {
+            R.string.diagnostics_engine_layer_only
+        } else {
+            R.string.diagnostics_full_path_unverified
+        }
+        val historyDisclosure = when {
+            state.evidenceState == EvidenceState.NOT_RUN -> R.string.diagnostics_history_not_run
+            state.historyComplete -> R.string.diagnostics_history_complete
+            else -> R.string.diagnostics_history_incomplete
+        }
+        val lines = mutableListOf(
+            getString(R.string.diagnostics_state_title, state.evidenceState.name),
+            getString(R.string.diagnostics_event_count, state.eventCount),
+            getString(R.string.diagnostics_network_coverage, coverageText),
+            getString(historyDisclosure),
+            getString(if (state.storageDegraded) R.string.diagnostics_storage_degraded else R.string.diagnostics_storage_healthy),
+            getString(layerDisclosure),
+            getString(R.string.diagnostics_capability_verdict, state.capabilityState),
+        )
+        previewJson?.let(lines::add)
+        body.text = lines.joinToString(separator = "\n")
+        body.contentDescription = getString(R.string.diagnostics_body_content_description, state.evidenceState.name.lowercase())
     }
 
     private fun copyReport() {
-        val report = report()
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(
-            ClipData.newPlainText("DPI diagnostics", report.clipboardJson),
+        if (!DiagnosticsExportActions.clearReportCache(this)) {
+            Toast.makeText(this, R.string.diagnostics_copy_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        val report = controller.report()
+        val copied = DiagnosticsExportActions.copyToClipboard(
+            this,
+            report.clipboardJson,
+            getString(R.string.diagnostics_clip_label),
         )
+        render()
+        Toast.makeText(
+            this,
+            if (copied) R.string.diagnostics_copy_complete else R.string.diagnostics_copy_failed,
+            Toast.LENGTH_LONG,
+        ).show()
     }
 
-    /** Save only through SAF; no direct public-storage paths. */
     @Suppress("DEPRECATION")
     private fun saveReport() {
-        val report = report()
-        pendingSaveJson = report.fileJson
-        startActivityForResult(
-            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, "dpi-diagnostics.json")
-            },
-            REQUEST_CREATE_DOCUMENT,
-        )
+        if (!DiagnosticsExportActions.clearReportCache(this)) {
+            Toast.makeText(this, R.string.diagnostics_save_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        pendingSaveJson = controller.report().fileJson
+        render()
+        try {
+            startActivityForResult(
+                DiagnosticsExportActions.createSaveIntent(getString(R.string.diagnostics_export_file_name)),
+                REQUEST_CREATE_DOCUMENT,
+            )
+        } catch (_: ActivityNotFoundException) {
+            pendingSaveJson = null
+            Toast.makeText(this, R.string.diagnostics_save_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
-    @Deprecated("SAF result callback")
+    @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_CREATE_DOCUMENT) return
         val json = pendingSaveJson
         pendingSaveJson = null
-        val uri: Uri = data?.data ?: return
+        val uri = data?.data ?: return
         if (resultCode != RESULT_OK || json == null) return
-        runCatching { contentResolver.openOutputStream(uri, "w")?.bufferedWriter(Charsets.UTF_8)?.use { it.write(json) } }
-    }
-
-    private fun reportCacheDir(): File = File(cacheDir, "diagnostic_reports").apply { mkdirs() }
-
-    private fun clearReportCache() {
-        reportCacheDir().listFiles()?.forEach { file ->
-            if (file.isFile && file.name.matches(Regex("report-[0-9a-f]{32}\\.json"))) file.delete()
+        if (!DiagnosticsExportActions.writeSaveResult(contentResolver, uri, json)) {
+            Toast.makeText(this, R.string.diagnostics_save_failed, Toast.LENGTH_LONG).show()
         }
     }
 
-    /** Share a private cache file via a transient-grant read-only content URI. */
     private fun shareReport() {
-        val report = report()
-        val dir = reportCacheDir()
-        dir.listFiles()?.filter { it.isFile && it.name.matches(Regex("report-[0-9a-f]{32}\\.json")) }
-            ?.sortedByDescending(File::lastModified)
-            ?.drop(3)
-            ?.forEach(File::delete)
-        val file = File(dir, "report-${report.reportNonceHex}.json")
-        file.writeText(report.fileJson, Charsets.UTF_8)
-        val uri = Uri.Builder()
-            .scheme("content")
-            .authority("$packageName.diagnostics.provider")
-            .appendPath(file.name)
-            .build()
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newUri(contentResolver, "DPI diagnostics", uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val report = controller.report()
+        val send = DiagnosticsExportActions.createShareIntent(
+            this,
+            report,
+            getString(R.string.diagnostics_clip_label),
+        )
+        render()
+        if (send == null) {
+            Toast.makeText(this, R.string.diagnostics_share_failed, Toast.LENGTH_LONG).show()
+            return
         }
-        startActivity(Intent.createChooser(send, "Поделиться отчётом"))
+        try {
+            startActivity(Intent.createChooser(send, getString(R.string.diagnostics_share_chooser_title)))
+        } catch (_: ActivityNotFoundException) {
+            DiagnosticsExportActions.clearReportCache(this)
+            Toast.makeText(this, R.string.diagnostics_share_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun confirmClear() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.diagnostics_clear_title)
+            .setMessage(R.string.diagnostics_clear_message)
+            .setNegativeButton(R.string.diagnostics_clear_cancel, null)
+            .setPositiveButton(R.string.diagnostics_clear_confirm) { _, _ ->
+                val journalCleared = controller.clear()
+                val cacheCleared = DiagnosticsExportActions.clearReportCache(this)
+                previewJson = null
+                if (!journalCleared || !cacheCleared) {
+                    Toast.makeText(this, R.string.diagnostics_clear_failed, Toast.LENGTH_LONG).show()
+                }
+                render()
+            }
+            .show()
     }
 
     companion object {
         private const val REQUEST_CREATE_DOCUMENT = 6201
     }
+}
+
+/** Report orchestration stays outside the Activity; nonce generation is per report. */
+internal class DiagnosticsController(
+    private val journal: DpiTelemetryJournal,
+    private val nonceSource: () -> ByteArray = { ByteArray(16).also(SecureRandom()::nextBytes) },
+) {
+    fun state(): DiagnosticsUiState = DiagnosticsUiReducer.reduce(
+        events = journal.events(),
+        health = journal.health(),
+        nowMs = System.currentTimeMillis(),
+    )
+
+    fun report(): DiagnosticReport {
+        journal.flush()
+        val nonce = nonceSource()
+        require(nonce.size == 16) { "report nonce must be 128-bit" }
+        val nonceHex = nonce.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        return DiagnosticReportExporter.build(journal.events(), nonceHex)
+    }
+
+    fun clear(): Boolean = journal.clear()
+}
+
+/** Android-only egress boundary: SAF Save and cache-only FileProvider Share. */
+internal object DiagnosticsExportActions {
+    private const val CACHE_DIRECTORY = "diagnostic_reports"
+    private val REPORT_NAME = Regex("report-[0-9a-f]{32}\\.json")
+
+    fun copyToClipboard(context: Context, text: String, label: String): Boolean {
+        if (text.toByteArray(Charsets.UTF_8).size > DiagnosticReportExporter.MAX_CLIPBOARD_BYTES) return false
+        return runCatching {
+            val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
+            val clip = ClipData.newPlainText(label, text)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                clip.description.extras = PersistableBundle().apply {
+                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
+            clipboard.setPrimaryClip(clip)
+        }.isSuccess
+    }
+
+    fun createSaveIntent(title: String): Intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "application/json"
+        putExtra(Intent.EXTRA_TITLE, title)
+    }
+
+    fun writeSaveResult(resolver: ContentResolver, uri: Uri, json: String): Boolean {
+        if (json.toByteArray(Charsets.UTF_8).size > DiagnosticReportExporter.MAX_FILE_BYTES) return false
+        return runCatching {
+            val output = resolver.openOutputStream(uri, "w") ?: return false
+            output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+        }.isSuccess
+    }
+
+    fun createShareIntent(context: Context, report: DiagnosticReport, clipLabel: String): Intent? {
+        if (!clearReportCache(context)) return null
+        if (report.fileJson.toByteArray(Charsets.UTF_8).size > DiagnosticReportExporter.MAX_FILE_BYTES) return null
+        if (!report.reportNonceHex.matches(Regex("[0-9a-f]{32}"))) return null
+        val directory = File(context.cacheDir, CACHE_DIRECTORY)
+        if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) return null
+        val file = File(directory, "report-${report.reportNonceHex}.json")
+        return try {
+            FileOutputStream(file).use { output ->
+                output.write(report.fileJson.toByteArray(Charsets.UTF_8))
+                output.flush()
+                output.fd.sync()
+            }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.diagnostics", file)
+            if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
+                file.delete()
+                return null
+            }
+            Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newUri(context.contentResolver, clipLabel, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } catch (_: Exception) {
+            file.delete()
+            null
+        }
+    }
+
+    fun clearReportCache(context: Context): Boolean = runCatching {
+        val directory = File(context.cacheDir, CACHE_DIRECTORY)
+        if (!directory.exists()) return true
+        if (!directory.isDirectory) return false
+        val files = directory.listFiles() ?: return false
+        files.filter { REPORT_NAME.matches(it.name) }
+            .all { it.isFile && (it.delete() || !it.exists()) }
+    }.getOrDefault(false)
 }

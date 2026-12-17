@@ -1,8 +1,11 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.DpiTelemetryJournal
+import io.github.firstagentdev.byezapret.FileTelemetryPersistence
 import io.github.firstagentdev.byezapret.networkCoverageEvent
 import io.github.firstagentdev.byezapret.JsonPayloadPersistence
+import java.io.File
+import java.nio.file.Files
 import io.github.firstagentdev.byezapret.TelemetryEvent
 import io.github.firstagentdev.byezapret.TelemetryEventType
 import io.github.firstagentdev.byezapret.TelemetryOfferResult
@@ -113,6 +116,7 @@ class DpiTelemetryJournalTest {
     @Test
     fun enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites() {
         clearWaitsForInFlightWriterAndLeavesDurableJournalEmpty()
+        verifyFileBackedPersistenceBehavior()
         assertTrue(event(90, TelemetryEventType.SWITCH_TRANSITION).isCritical)
         assertTrue(event(91, TelemetryEventType.USER_VOTE).isCritical)
         val persistence = FakePersistence()
@@ -157,6 +161,18 @@ class DpiTelemetryJournalTest {
                 payload = mapOf("blob" to "x".repeat(3_000)),
             )
             assertEquals(TelemetryOfferResult.REJECTED, journal.offer(oversized))
+            assertFalse("a rejected event makes diagnostic history incomplete", journal.health().historyComplete)
+
+            val boundedQueue = DpiTelemetryJournal(
+                FakePersistence(),
+                clock = { 1_000L },
+                scheduler = ManualScheduler(),
+            )
+            repeat(DpiTelemetryJournal.ORDINARY_QUEUE_SLOTS) { index ->
+                assertEquals(TelemetryOfferResult.ACCEPTED, boundedQueue.offer(event(800 + index)))
+            }
+            assertEquals(TelemetryOfferResult.REJECTED, boundedQueue.offer(event(900)))
+            assertFalse("ordinary queue overflow is disclosed as incomplete history", boundedQueue.health().historyComplete)
 
             // Ring bound: 300 events keep only the newest 256.
             repeat(5) { batch ->
@@ -205,6 +221,67 @@ class DpiTelemetryJournalTest {
             assertTrue(corrupt.events().isEmpty())
             assertTrue(corrupt.health().recovered)
             assertFalse(corrupt.health().historyComplete)
+        }
+    }
+
+    /** CT-I06-1.7: the production file adapter is bounded, atomic and fail-closed. */
+    private fun verifyFileBackedPersistenceBehavior() {
+        val root = Files.createTempDirectory("dpi-telemetry-journal").toFile()
+        try {
+            val journalFile = File(root, "journal.json")
+            val persistence = FileTelemetryPersistence(journalFile)
+            val journal = DpiTelemetryJournal(persistence, clock = { 1_000L }, scheduler = ManualScheduler())
+            assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(event(700, atMs = 1_000L)))
+            assertTrue("file-backed flush must report durable success", journal.flush())
+            assertTrue("journal is written under the supplied private directory", journalFile.isFile)
+            assertTrue(journalFile.length() <= DpiTelemetryJournal.MAX_PAYLOAD_BYTES)
+            assertEquals(
+                "unique temporary files are removed after atomic replacement",
+                listOf("journal.json"),
+                root.listFiles()?.map(File::getName)?.sorted(),
+            )
+
+            val reopened = DpiTelemetryJournal(
+                FileTelemetryPersistence(journalFile),
+                clock = { 1_000L },
+                scheduler = ManualScheduler(),
+            )
+            assertEquals("a fresh journal instance re-observes the durable event", 1, reopened.events().size)
+            assertEquals("event-700", reopened.events().single().payload["note"])
+            assertTrue("Clear atomically replaces the existing file with an empty journal", reopened.clear())
+            assertTrue(
+                "the empty journal remains empty after reopening",
+                DpiTelemetryJournal(
+                    FileTelemetryPersistence(journalFile),
+                    clock = { 1_000L },
+                    scheduler = ManualScheduler(),
+                ).events().isEmpty(),
+            )
+
+            journalFile.writeText("{broken", Charsets.UTF_8)
+            val corrupt = DpiTelemetryJournal(
+                FileTelemetryPersistence(journalFile),
+                clock = { 1_000L },
+                scheduler = ManualScheduler(),
+            )
+            assertTrue("corrupt on-disk data is not treated as an empty healthy journal", corrupt.health().recovered)
+            assertFalse(corrupt.health().historyComplete)
+
+            journalFile.writeText("x".repeat(DpiTelemetryJournal.MAX_PAYLOAD_BYTES + 1), Charsets.UTF_8)
+            val oversized = DpiTelemetryJournal(
+                FileTelemetryPersistence(journalFile),
+                clock = { 1_000L },
+                scheduler = ManualScheduler(),
+            )
+            assertTrue("oversized disk input recovers fail-closed", oversized.health().recovered)
+            assertTrue("oversized disk input yields no partial rows", oversized.events().isEmpty())
+
+            val blocker = File(root, "not-a-directory")
+            blocker.writeText("occupied", Charsets.UTF_8)
+            val unwritable = FileTelemetryPersistence(File(blocker, "journal.json"))
+            assertFalse("failed file creation must be reported, never claimed persisted", unwritable.write("{}"))
+        } finally {
+            root.deleteRecursively()
         }
     }
 

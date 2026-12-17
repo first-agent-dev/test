@@ -33,13 +33,17 @@ rm -rf "$OUT/classes" && mkdir -p "$OUT/classes"
   "$WS/$M/StrategyPool.kt" \
   "$WS/$M/RxZeroWindowDetector.kt" \
   "$WS/$M/HevTelemetrySampler.kt" \
+  "$WS/$M/DiagnosticReportExporter.kt" \
   "$WS/$T/DpiTelemetryJournalTest.kt" \
   "$WS/$T/RxZeroWindowDetectorTest.kt" \
+  "$WS/$T/DiagnosticReportExporterTest.kt" \
   "$WS/scripts/local_jvm/stubs/TestRunner.kt"
 
 CLS=dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest
 RXCLS=dev.firstagent.androidbypass.acceptance.RxZeroWindowDetectorTest
+EXCLS=dev.firstagent.androidbypass.acceptance.DiagnosticReportExporterTest
 java -cp "$OUT/classes:$STUBS:$STDLIB" dev.firstagent.androidbypass.acceptance.TestRunnerKt \
   "$CLS#enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites" \
   "$CLS#coalescesPersistsIntoTheWindowAndFlushesTerminalRowsPromptly" \
-  "$RXCLS#requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx"
+  "$RXCLS#requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx" \
+  "$EXCLS#projectsOnlyAllowlistedAliasesWithinClipboardAndFileBudgets"

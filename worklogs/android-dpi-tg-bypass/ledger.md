@@ -1736,3 +1736,32 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
   FileProvider, `DpiDiagnosticsAcceptanceTest`.
   [RM-android-bypass-I06; commit `efc6911`; verified: local RED/GREEN + 3 mutations +
   local gate + CI 50042003183 + full lane 50043019156; 2026-12-17]
+
+## E416 — RX-zero edge integrity: paired voided close + per-window identity
+
+_Переведена из E415 ветки-источника `arena/a2930438-test` при интеграции: в этой
+ветке E415 уже занят (выше). Содержание сохранено без изменений._
+
+- Закрыта узкая F6-дыра: открытое RX-zero окно теперь отдаёт ровно один `ENDED`
+  с typed `voided=GAP|REBASE|RESET` при switch/scheduling gap, counter rebase,
+  baseline/lifecycle reset и stop. `VpnModeService` хранит run/segment/per-window
+  context, подаёт обе границы в telemetry одним `txId` и больше не мутирует
+  detector из sampler executor до main-looper admission.
+- `TelemetryEvent.idempotencyKey()` для RX-zero теперь предпочитает этот per-window
+  `txId`; `rxZeroWindowTxId(run, segment, startedAtMs)` различает повторные окна
+  одного сегмента, сохраняя replay coalescing пары. `DiagnosticReportExporter`
+  allowlist-ит только `GAP|REBASE|RESET` для `voided`.
+- RED/GREEN: `RxZeroWindowDetectorTest` покрывает gap/rebase/reset/baseline close,
+  exactly-once closure, producer payload/pairing, replay identity и разные window ids;
+  exporter test принимает три reasons и отбрасывает unknown reason. `mutate.py`:
+  gap reason→RESET RED, remove start-time from window ID RED, remove exporter
+  allowlist RED; все три после restore GREEN.
+- Plan/ADR: CT-I06-1.6 / TEST-I06-1.6 producer-caller pins, §8.4/§8.6 reason and
+  identity contract, and test-plan consistency assertions updated. No selector or
+  CI registration was needed; existing exact selector is unchanged.
+- Local proof: `./scripts/test_local.sh` — 155 Python tests, mypy 20 files,
+  2 journal JVM tests, **LOCAL GATE OK**; focused JVM selectors
+  `RxZeroWindowDetectorTest` and `DiagnosticReportExporterTest` each 1/1 PASS;
+  `test_plan_consistency.py` 35/35 PASS; `git diff --check` clean.
+- Scope/status: Android Gradle/instrumentation, hosted CI, and USB/device proof remain
+  NOT RUN. This is only the RX-zero tranche; CT-I06 and Slice 1 remain open.

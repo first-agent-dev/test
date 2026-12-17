@@ -38,6 +38,9 @@ internal fun networkCoverageEvent(
     payload = payload,
 )
 
+/** Opaque identity shared by both edges of one rx-zero window, distinct within a segment. */
+internal fun rxZeroWindowTxId(runId: Long, segmentId: Long, startedAtMs: Long): String =
+    "rx-$runId-$segmentId-$startedAtMs"
 
 /**
  * One self-contained telemetry event. `payload` carries only allowlisted, typed fields
@@ -55,7 +58,7 @@ internal data class TelemetryEvent(
     val phase: String? = null,
     val payload: Map<String, String> = emptyMap(),
 ) {
-    /** Idempotency key: `(type, dispatchId/runId/txId/segmentId, phase)`. */
+    /** Idempotency key: `(type, dispatchId/runId/txId/segmentId, phase)`; each rx-zero window has its own txId. */
     fun idempotencyKey(): String {
         val identity = when (type) {
             TelemetryEventType.ENGINE_RUN_DISPATCHED,
@@ -64,9 +67,6 @@ internal data class TelemetryEvent(
             TelemetryEventType.ENGINE_RUN_TERMINAL -> dispatchId ?: runId?.toString()
             TelemetryEventType.SWITCH_TRANSITION -> txId ?: dispatchId ?: runId?.toString()
             TelemetryEventType.TUNNEL_SEGMENT_CLOSED -> segmentId?.toString() ?: txId ?: runId?.toString()
-            // RX windows are keyed by WINDOW identity (`txId = rxz-<startedAt>`), not by
-            // the segment: every silence window inside one segment must be recorded,
-            // while a re-offer of the same window edge still coalesces (CT-I06-1.6/1.7).
             TelemetryEventType.RX_ZERO_WINDOW_STARTED,
             TelemetryEventType.RX_ZERO_WINDOW_ENDED -> txId ?: segmentId?.toString() ?: runId?.toString()
             TelemetryEventType.USER_VOTE,

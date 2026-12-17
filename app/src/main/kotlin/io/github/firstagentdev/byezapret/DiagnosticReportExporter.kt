@@ -45,6 +45,7 @@ internal object DiagnosticReportExporter {
         "role" to setOf("NORMAL", "MANUAL_TARGET", "LAB_APPLY_TARGET", "ROLLBACK"),
         "result" to setOf("STOPPED", "FAILED", "NETWORK_CHANGE", "ENGINE_STARTING", "ENGINE_READY", "SCHEDULING_GAP", "SWITCH_GAP", "SWITCH_GAP_CLOSED", "ENGINE_TERMINAL", "TUNNEL_LOST"),
         "outcome" to setOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED", "ROLLBACK_STARTED", "ROLLED_BACK", "ABORTED", "FAILED", "CANCELLED"),
+        "voided" to setOf("GAP", "REBASE", "RESET"),
     )
     private val NUMERIC_KEYS = setOf("dcIdx", "bytesUp", "bytesDown", "setupMs", "attemptsCount", "succeededCount", "intervalCount", "latencyMs", "txPackets", "txBytes", "rxPackets", "rxBytes", "sampleCount")
     private val SAFE_GROUPS = setOf("youtube", "instagram", "discord", "cloudflare", "general", "custom")

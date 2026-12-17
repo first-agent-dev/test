@@ -7,6 +7,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -49,8 +50,8 @@ internal object DpiTelemetry : TelemetryRuntimePort {
         journal?.let { ensureNetworkCallback(context); return it }
         val created = synchronized(this) {
             journal ?: DpiTelemetryJournal(
-                persistence = TelemetryPrefsPersistence(
-                    context.applicationContext.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE),
+                persistence = FileTelemetryPersistence(
+                    File(context.applicationContext.noBackupFilesDir, DPI_TELEMETRY_FILE_NAME),
                 ),
             ).also { journal = it }
         }
