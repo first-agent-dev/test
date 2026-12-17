@@ -1,8 +1,9 @@
 package io.github.firstagentdev.byezapret
 
 import java.util.ArrayDeque
-import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.json.JSONObject
 import android.content.SharedPreferences
@@ -18,6 +19,35 @@ internal class TelemetryPrefsPersistence(
 internal const val KEY_DPI_TELEMETRY_JSON = "dpi_telemetry_json"
 
 /**
+ * F4 (CT-I06-1.7) persist schedule: accepted offers coalesce into ONE disk tick inside
+ * a ≤2 s window (no per-offer fsync); terminal rows take the prompt lane so a durable
+ * snapshot lands without waiting for the window ("prompt terminal/export flush").
+ */
+internal interface TelemetryPersistScheduler {
+    /** Queue [task] to run after [delayMs] — the coalesce window. */
+    fun scheduleCoalesced(delayMs: Long, task: Runnable)
+
+    /** Run [task] as soon as the writer lane is free — prompt terminal flush. */
+    fun executePromptly(task: Runnable)
+}
+
+/** Default lane: one daemon writer thread serving both the delayed and prompt queues. */
+internal class ExecutorTelemetryPersistScheduler(
+    private val writer: ScheduledExecutorService =
+        Executors.newSingleThreadScheduledExecutor { task ->
+            Thread(task, "dpi-telemetry-writer").apply { isDaemon = true }
+        },
+) : TelemetryPersistScheduler {
+    override fun scheduleCoalesced(delayMs: Long, task: Runnable) {
+        writer.schedule(task, delayMs, TimeUnit.MILLISECONDS)
+    }
+
+    override fun executePromptly(task: Runnable) {
+        writer.execute(task)
+    }
+}
+
+/**
  * CT-I06-1.7: bounded async telemetry journal.
  *
  * - `offer` is nonblocking and returns admission only (`ACCEPTED|COALESCED|REJECTED`).
@@ -29,11 +59,13 @@ internal const val KEY_DPI_TELEMETRY_JSON = "dpi_telemetry_json"
  *   a reserved terminal is never promised always-delivered.
  * - `PERSISTED|MEMORY_ONLY|REJECTED` truth arrives in [health] after flush; corruption
  *   recovers to an empty ring with `JOURNAL_RECOVERED` truth.
+ * - F4 (CT-I06-1.7): accepted offers coalesce into one durable write inside a ≤2 s
+ *   window — no per-offer disk tick; `ENGINE_RUN_TERMINAL` and [flush] persist promptly.
  */
 internal class DpiTelemetryJournal(
     private val persistence: JsonPayloadPersistence,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val executor: Executor = Executors.newSingleThreadExecutor { task -> Thread(task, "dpi-telemetry-writer").apply { isDaemon = true } },
+    private val scheduler: TelemetryPersistScheduler = ExecutorTelemetryPersistScheduler(),
 ) : TelemetrySink {
 
     private val lock = Any()
@@ -55,8 +87,8 @@ internal class DpiTelemetryJournal(
     private var clearGeneration = 0L
     /**
      * Accepted changes not yet durably written (guarded by [lock]): a persist task skips
-     * work while clean, so queued offers coalesce into ONE scheduled disk tick instead of
-     * one per offer. A failed persist sets it again (the next offer re-schedules);
+     * work while clean, so queued offers coalesce into ONE scheduled disk tick (inside
+     * the ≤2 s window) instead of one per offer. A failed persist sets it again (the next offer re-schedules);
      * [flush] and [clear] still write immediately.
      */
     private var dirty = false
@@ -110,34 +142,47 @@ internal class DpiTelemetryJournal(
             accepted += 1
             dirty = true
         }
-        // F9 (CT-I06-1.7): coalesce accepted offers into one scheduled persist —
-        // while a task is queued/in flight, further offers only mark the state dirty.
-        val shouldSchedule = synchronized(lock) {
-            if (persistScheduled) {
-                false
-            } else {
-                persistScheduled = true
-                true
+        // F4 (CT-I06-1.7): accepted offers coalesce into ONE disk tick inside the ≤2 s
+        // window — no per-offer fsync. ENGINE_RUN_TERMINAL takes the prompt lane so the
+        // durable snapshot never waits out the window ("prompt terminal flush").
+        val lane = synchronized(lock) {
+            when {
+                event.type == TelemetryEventType.ENGINE_RUN_TERMINAL -> {
+                    persistScheduled = true
+                    Lane.PROMPT
+                }
+                !persistScheduled -> {
+                    persistScheduled = true
+                    Lane.COALESCED
+                }
+                else -> Lane.NONE
             }
         }
-        if (shouldSchedule) {
-            executor.execute {
-                synchronized(lock) { persistScheduled = false }
-                drain()
-                val needsPersist = synchronized(lock) {
-                    val wasDirty = dirty
-                    if (wasDirty) dirty = false
-                    wasDirty
-                }
-                if (needsPersist && !persistSnapshot()) {
-                    // Failed write: memoryOnly truth is set inside persistSnapshot; stay
-                    // dirty so the next accepted offer re-schedules a write attempt.
-                    synchronized(lock) { dirty = true }
-                }
-            }
+        when (lane) {
+            Lane.PROMPT -> scheduler.executePromptly(persistTask)
+            Lane.COALESCED -> scheduler.scheduleCoalesced(PERSIST_COALESCE_WINDOW_MS, persistTask)
+            Lane.NONE -> Unit
         }
         return TelemetryOfferResult.ACCEPTED
     }
+
+    /** Single persist body shared by the coalesce and prompt lanes (single-writer). */
+    private val persistTask = Runnable {
+        synchronized(lock) { persistScheduled = false }
+        drain()
+        val needsPersist = synchronized(lock) {
+            val wasDirty = dirty
+            if (wasDirty) dirty = false
+            wasDirty
+        }
+        if (needsPersist && !persistSnapshot()) {
+            // Failed write: memoryOnly truth is set inside persistSnapshot; stay
+            // dirty so the next accepted offer re-schedules a write attempt.
+            synchronized(lock) { dirty = true }
+        }
+    }
+
+    private enum class Lane { NONE, COALESCED, PROMPT }
 
     /** Bounded fence: drains and persists the current ring; `false` = memory-only truth. */
     fun flush(): Boolean {
@@ -310,5 +355,7 @@ internal class DpiTelemetryJournal(
         const val MAX_PAYLOAD_BYTES = 384 * 1024
         const val MAX_AGE_MS = 30L * 24L * 60L * 60L * 1000L
         const val PAYLOAD_VERSION = 1
+        /** F4 (CT-I06-1.7): coalesce window — one disk tick per burst, ≤2 s durability. */
+        const val PERSIST_COALESCE_WINDOW_MS = 1_000L
     }
 }

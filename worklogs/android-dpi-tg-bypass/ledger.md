@@ -1528,3 +1528,31 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - Sanity: artifact `android-jvm-and-debug-49913725579` → app-debug.apk 6 101 496 B
   (>1MB, AndroidManifest.xml present) → prerelease **ByeZapret v0.6.0** создан,
   asset `app-debug.apk` подтверждён `gh release view`.
+
+## E409 — F4 реализован по CT-I06-1.7: coalesce-окно ≤2s + prompt terminal/export flush (исправляет E407)
+
+- Вердикт E407 по F4 давался на пересказ, а не на дословный контракт: CT-I06-1.7 требует
+  «≤2 s coalesce/no disk tick, prompt terminal/export flush». Гэп был реален — каждый
+  accepted offer немедленно fsync-ит через `SharedPreferences.commit`, и `journal.flush()`
+  не имел ни одного продакшн-вызова. Строка E407 про F4 отменяется этим entry.
+- `DpiTelemetryJournal`: параметр `executor: Executor` → `scheduler: TelemetryPersistScheduler`
+  (`scheduleCoalesced`/`executePromptly`), дефолт — single-thread daemon
+  `ScheduledExecutorService` (`dpi-telemetry-writer`). `offer()`: coalesced-окно
+  `PERSIST_COALESCE_WINDOW_MS = 1_000L` (граница контракта 2000) для обычных событий,
+  prompt-лента для `ENGINE_RUN_TERMINAL`. Общий `persistTask`: сброс флага → drain →
+  dirty-guard → persist; устаревшие задачи окна — no-op через `needsPersist`.
+- Экспорт-проводка: `journal.flush()` перед `DiagnosticReportExporter.build(...)`
+  в `DiagnosticsActivity.report()` (best-effort, android caller edge).
+- Тесты: `ManualScheduler`-фейк (очередь coalesced с delay + очередь prompt); новый
+  `coalescesPersistsIntoTheWindowAndFlushesTerminalRowsPromptly` (всплеск → 1 задача,
+  delay 1..2000, 0 записей до окна, ровно 1 после; spaced → новое окно и запись 2;
+  терминал → prompt-запись без закрытия окна, устаревшая оконная задача → без доп. записи);
+  F9-блок переведён на ManualScheduler с бонус-ассертом delay ≤2000;
+  androidTest `Executor {}` → no-op scheduler; `DpiTelemetry.kt` — default-конструктор.
+- Мутации (`scripts/mutate_journal_f4.py`, локально): M1 нет задержки → RED,
+  M2 окно=5000 → RED, M3 терминал без prompt-ветки → RED; откат → GREEN (2/2 тестов).
+- Пин export-flush: meta-пин `journal.flush()` в report()-блоке
+  `test_i06_contract_traceability_exact_selectors_and_mutations_are_complete`
+  (тот же коммит, правило 6). Suite: **34/34**.
+- Тулчейн воссоздаётся скриптами `scripts/setup_local_jvm_env.sh` +
+  `scripts/run_local_journal_tests.sh` (стабы в `scripts/local_jvm/stubs/` — SSOT).

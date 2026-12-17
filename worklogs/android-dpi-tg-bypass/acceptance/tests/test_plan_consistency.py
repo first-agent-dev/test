@@ -158,6 +158,12 @@ class PlanConsistency(unittest.TestCase):
         self.assertEqual(len(mutation_cts), len(set(mutation_cts)), "duplicate I06 mutation row")
         self.assertEqual(set(mutation_cts), set(primary_inv), "every I06 CT needs producer + caller/EDGE mutation target")
 
+        # F4 close-out (CT-I06-1.7 prompt export flush): the durable snapshot is
+        # flushed before a report is built — android caller edge (JVM covers flush()).
+        diagnostics = (ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "DiagnosticsActivity.kt").read_text(encoding="utf-8")
+        report_block = diagnostics.split("private fun report()", 1)[1].split("private fun render", 1)[0]
+        self.assertIn("journal.flush()", report_block, "CT-I06-1.7 prompt export flush must be wired before the report is built")
+
     def test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers(self):
         """CT-I06-1.3/1.5/1.7: android-side caller edges only.
 

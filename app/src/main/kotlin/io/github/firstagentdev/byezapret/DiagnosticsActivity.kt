@@ -47,6 +47,9 @@ class DiagnosticsActivity : Activity() {
     }
 
     private fun report(): DiagnosticReport {
+        // F4 (CT-I06-1.7) prompt export flush: the durable snapshot is current before
+        // the report is built (JVM covers flush(); this is the android caller edge).
+        journal.flush()
         val nonce = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         return DiagnosticReportExporter.build(journal.events(), nonce)
     }

@@ -37,13 +37,13 @@ import io.github.firstagentdev.byezapret.StableAttribution
 import io.github.firstagentdev.byezapret.TelemetryEvent
 import io.github.firstagentdev.byezapret.TelemetryEventType
 import io.github.firstagentdev.byezapret.TelemetryOfferResult
+import io.github.firstagentdev.byezapret.TelemetryPersistScheduler
 import io.github.firstagentdev.byezapret.VpnModeService
 import io.github.firstagentdev.byezapret.TunnelEpoch
 import io.github.firstagentdev.byezapret.VoteGuard
 import io.github.firstagentdev.byezapret.VoteGuardDecision
 import io.github.firstagentdev.byezapret.VoteGuardInput
 import io.github.firstagentdev.byezapret.VoteRejectReason
-import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -208,7 +208,14 @@ class DpiTelemetryAcceptanceTest {
             override fun write(rawJson: String): Boolean { if (fail) return false; raw = rawJson; return true }
         }
         val storage = MemoryPersistence()
-        val journal = DpiTelemetryJournal(storage, clock = { 100L }, executor = Executor { })
+        val journal = DpiTelemetryJournal(
+            storage,
+            clock = { 100L },
+            scheduler = object : TelemetryPersistScheduler {
+                override fun scheduleCoalesced(delayMs: Long, task: Runnable) = Unit
+                override fun executePromptly(task: Runnable) = Unit
+            },
+        )
         assertTrue(journal.health().recovered)
         assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(TelemetryEvent(TelemetryEventType.ENGINE_RUN_READY, 10L, runId = 1L)))
         storage.fail = true
