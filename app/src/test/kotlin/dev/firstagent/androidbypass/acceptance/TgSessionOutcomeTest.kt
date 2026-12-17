@@ -1,5 +1,4 @@
-package dev.firstagentdev.androidbypass.acceptance
-
+package dev.firstagent.androidbypass.acceptance
 import io.github.firstagentdev.byezapret.H2MediaSlotTimeoutException
 import io.github.firstagentdev.byezapret.MtprotoObf2
 import io.github.firstagentdev.byezapret.MtprotoProtocolTag

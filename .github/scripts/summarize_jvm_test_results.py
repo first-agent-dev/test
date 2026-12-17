@@ -345,7 +345,7 @@ def main() -> int:
     # outside the egress allowlist), so surface every non-PASS case and gate
     # error as a workflow annotation.
     def _one_line(s: str) -> str:
-        return s.replace("%", "%25").replace("\r", "").replace("\n", "%0A")[:300]
+        return s.replace("%", "%25").replace("\r", "").replace("\n", "%0A")[:1500]
 
     for (classname, method), outcome, detail in outcomes:
         if outcome != "PASS":
