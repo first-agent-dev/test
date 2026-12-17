@@ -28,6 +28,9 @@ class DiagnosticsActivity : Activity() {
     private var previewJson: String? = null
     private var pendingSaveJson: String? = null
 
+    /** Instrumentation seam for observing the exact clip immediately before system write. */
+    internal var clipboardPreWriteObserverForTest: ((ClipData) -> Unit)? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         controller = DiagnosticsController(DpiTelemetry.sink(this))
@@ -87,6 +90,7 @@ class DiagnosticsActivity : Activity() {
             this,
             report.clipboardJson,
             getString(R.string.diagnostics_clip_label),
+            beforeSystemWrite = clipboardPreWriteObserverForTest,
         )
         render()
         Toast.makeText(
@@ -207,11 +211,19 @@ internal object DiagnosticsExportActions {
             }
         }
 
-    fun copyToClipboard(context: Context, text: String, label: String): Boolean {
+    /** [beforeSystemWrite] observes the exact outgoing clip immediately before the system API. */
+    fun copyToClipboard(
+        context: Context,
+        text: String,
+        label: String,
+        beforeSystemWrite: ((ClipData) -> Unit)? = null,
+    ): Boolean {
         if (text.toByteArray(Charsets.UTF_8).size > DiagnosticReportExporter.MAX_CLIPBOARD_BYTES) return false
         return runCatching {
             val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
-            clipboard.setPrimaryClip(createClipboardClip(text, label))
+            val clip = createClipboardClip(text, label)
+            beforeSystemWrite?.invoke(clip)
+            clipboard.setPrimaryClip(clip)
         }.isSuccess
     }
 

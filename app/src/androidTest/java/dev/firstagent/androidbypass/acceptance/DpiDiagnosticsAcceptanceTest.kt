@@ -40,6 +40,7 @@ import io.github.firstagentdev.byezapret.TelemetryEvent
 import io.github.firstagentdev.byezapret.TelemetryEventType
 import io.github.firstagentdev.byezapret.strategyHashOf
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -96,7 +97,6 @@ class DpiDiagnosticsAcceptanceTest {
         )
         val previousVote = feedbackStore.votesForStrategy(vote.strategyHash)[vote.group]
         val reportNonce = "0123456789abcdef0123456789abcdef"
-        val clipboardProbeNonce = "11112222333344445555666677778888"
         val nextReportNonce = "fedcba9876543210fedcba9876543210"
         val finalReportNonce = "00112233445566778899aabbccddeeff"
         var testFailure: Throwable? = null
@@ -124,55 +124,51 @@ class DpiDiagnosticsAcceptanceTest {
             )
             assertTrue("journey starts only after the telemetry row is durable", journal.flush())
 
-            ActivityScenario.launch(DiagnosticsActivity::class.java).use {
+            ActivityScenario.launch(DiagnosticsActivity::class.java).use { scenario ->
                 onView(withId(R.id.diagnostics_body))
                     .check(matches(withText(containsString(EvidenceState.FRESH.name))))
                 onView(withId(R.id.diagnostics_share_button)).check(matches(isDisplayed()))
                 onView(withId(R.id.diagnostics_save_button)).check(matches(isDisplayed()))
 
+                val clipAtSystemWrite = AtomicReference<ClipData?>()
+                scenario.onActivity { activity ->
+                    activity.clipboardPreWriteObserverForTest = { clip -> clipAtSystemWrite.set(clip) }
+                }
                 clipboardChanged = true
-                val probeReport = DiagnosticReportExporter.build(journal.events(), clipboardProbeNonce)
-                val preparedClip = DiagnosticsExportActions.createClipboardClip(
-                    probeReport.clipboardJson,
-                    context.getString(R.string.diagnostics_clip_label),
-                )
-                val sensitiveBeforeWrite = preparedClip.description.extras
-                    ?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
-                Log.i(
-                    DIAGNOSTICS_ACCEPTANCE_TAG,
-                    "prepared clipboard clip before setPrimaryClip: ${sensitivityMarkerSummary(preparedClip.description)}",
-                )
-                clipboard.setPrimaryClip(preparedClip)
-                val directRoundTripClip = clipboard.primaryClip
-                val sensitiveAfterDirectRead = directRoundTripClip?.description?.extras
-                    ?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
-                Log.i(
-                    DIAGNOSTICS_ACCEPTANCE_TAG,
-                    "clipboard immediately after direct read: ${sensitivityMarkerSummary(directRoundTripClip?.description)}",
-                )
-
                 onView(withId(R.id.diagnostics_copy_button)).perform(click())
-                val clip = clipboard.primaryClip
-                assertNotNull("Copy places a report on the system clipboard", clip)
-                val copied = clip!!.getItemAt(0).text.toString()
-                assertTrue("the allowlisted event remains useful", copied.contains("NO_TRAFFIC"))
-                assertFalse("planted fields never leave through Copy", copied.contains("CANARY-SECRET"))
-                val sensitiveAfterUiCopy = clip.description.extras
+
+                assertNotNull("Copy reaches the actual ClipboardManager write boundary", clipAtSystemWrite.get())
+                val outgoingClip = requireNotNull(clipAtSystemWrite.get())
+                val outgoingText = outgoingClip.getItemAt(0).text.toString()
+                assertTrue("the outgoing clip keeps the allowlisted event", outgoingText.contains("NO_TRAFFIC"))
+                assertFalse("planted fields never reach the ClipboardManager", outgoingText.contains("CANARY-SECRET"))
+                val sensitiveBeforeWrite = outgoingClip.description.extras
                     ?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
                 Log.i(
                     DIAGNOSTICS_ACCEPTANCE_TAG,
-                    "clipboard read after Diagnostics Copy: ${sensitivityMarkerSummary(clip.description)}",
+                    "clip observed immediately before ClipboardManager.setPrimaryClip: " +
+                        sensitivityMarkerSummary(outgoingClip.description),
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     assertTrue(
-                        "the clipboard marks diagnostic content sensitive on supported Android versions; " +
-                            "beforeWrite=$sensitiveBeforeWrite, directRead=$sensitiveAfterDirectRead, " +
-                            "uiRead=$sensitiveAfterUiCopy; prepared=${sensitivityMarkerSummary(preparedClip.description)}, " +
-                            "direct=${sensitivityMarkerSummary(directRoundTripClip?.description)}, " +
-                            "ui=${sensitivityMarkerSummary(clip.description)}",
-                        sensitiveBeforeWrite && sensitiveAfterDirectRead && sensitiveAfterUiCopy,
+                        "Diagnostics Copy must pass a sensitive clip to ClipboardManager before " +
+                            "the emulator/system clipboard bridge can replace or normalize it; " +
+                            sensitivityMarkerSummary(outgoingClip.description),
+                        sensitiveBeforeWrite,
                     )
                 }
+
+                // The AVD may echo host clipboard text into a new guest ClipData with different
+                // extras. Marker correctness is asserted at the exact setter boundary above.
+                val clip = clipboard.primaryClip
+                assertNotNull("Copy places a report on the system clipboard", clip)
+                val copied = clip!!.getItemAt(0).text.toString()
+                assertTrue("the allowlisted event remains useful after the system clipboard round-trip", copied.contains("NO_TRAFFIC"))
+                assertFalse("planted fields never leave through the system clipboard", copied.contains("CANARY-SECRET"))
+                Log.i(
+                    DIAGNOSTICS_ACCEPTANCE_TAG,
+                    "system clipboard readback after Diagnostics Copy: ${sensitivityMarkerSummary(clip.description)}",
+                )
                 assertEquals(
                     "Copy preserves the user's vote",
                     FeedbackVote.CONFIRMED,
