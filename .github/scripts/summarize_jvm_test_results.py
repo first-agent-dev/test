@@ -341,6 +341,17 @@ def main() -> int:
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as output:
             output.write(text)
+    # Diagnostics channel: the sandbox cannot read job logs (blob storage is
+    # outside the egress allowlist), so surface every non-PASS case and gate
+    # error as a workflow annotation.
+    def _one_line(s: str) -> str:
+        return s.replace("%", "%25").replace("\r", "").replace("\n", "%0A")[:300]
+
+    for (classname, method), outcome, detail in outcomes:
+        if outcome != "PASS":
+            print(f"::error title=JVM test {outcome}::{classname}#{method} {_one_line(detail)}")
+    for error in errors:
+        print(f"::error title=JVM gate::{_one_line(error)}")
     return 1 if errors else 0
 
 
