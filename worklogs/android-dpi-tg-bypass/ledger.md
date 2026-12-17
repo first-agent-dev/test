@@ -1595,3 +1595,24 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
   kotlinc + все @Test) — рабочий инструмент; для android-веток
   (ByedpiEngineClient→Service, okhttp) доказательством стал сам CI-прогон,
   что прямо допускает план («после локального/CI прогона»).
+
+## E412 — Standard ops: restore/ci/test_local/mutate scripts + SKILL §6
+
+- `scripts/restore.sh` — one-shot после ref-reset/отката /tmp: fetch → rescue-якорь →
+  `reset --mixed origin/<ветка>` (ABORT при не запушенных коммитах) → materialize
+  origin-контента (tracked-правки в stash, не теряются) → пересборка env
+  (kotlinc/JDK/stubs/mypy). Untracked-дедуп остаётся ручным по SKILL §5 шаг 4.
+- `scripts/ci.sh` — стандартный полный CI на большой коммит: push при необходимости →
+  ожидание run → `CI <conclusion> | run | sha` + failure-annotations (единственный
+  читаемый канал деталей); коммит вне `on.push.paths` → честный
+  `CI: NOT TRIGGERED` + последний зелёный run.
+- `scripts/test_local.sh` — локальный гейт одной командой: python discover (154) +
+  mypy (как в CI) + JVM subset → `LOCAL GATE OK`.
+- `scripts/mutate.py` — generic mutation engine (`--cmd` + `--mut path|||old|||new`):
+  каждый мутант обязан дать RED, финальный restore — GREEN; `mutate_journal_f4.py`
+  переписан как пресет F4 (M1–M3, прогнан: RED/RED/RED + RESTORE GREEN).
+- Скилл дополнен **§6 Standard Ops**: 3-х-ходовой cold start (restore → test_local →
+  ci.sh), все каналы чтения результатов, mutation-on-demand; VS Code/USB-воркфлоу
+  (§4) не трогается. Кросс-ссылка из recovery-бюллетя на `restore.sh`.
+- Наблюдение: корень `scripts/` и `.github/skills/` не входят в `on.push.paths`
+  — такие коммиты гейт не запускают (ci.sh это объясняет, а не падает).

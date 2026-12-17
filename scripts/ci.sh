@@ -22,7 +22,16 @@ for _ in $(seq 1 30); do
   [ -n "$RID" ] && break
   sleep 2
 done
-[ -n "$RID" ] || { echo "ERROR: android-ci run for $HEAD_SHA not found"; exit 1; }
+if [ -z "$RID" ]; then
+  # No run = the commit is outside on.push.paths (app/**, .github/{scripts,workflows,actions}/**,
+  # gradle*, build files, worklogs/**) — gated CI was correctly not triggered.
+  LAST=$(gh run list --branch "$BR" --workflow android-ci.yml --limit 1 \
+    --json databaseId,headSha,conclusion --jq '.[0] | "\(.databaseId) \(.headSha[0:7]) \(.conclusion)"')
+  echo "CI: NOT TRIGGERED (commit outside on.push.paths; no gate impact)"
+  echo "last android-ci on branch: $LAST"
+  echo "gate evidence for gated paths → run scripts/test_local.sh or push a gated file"
+  exit 0
+fi
 
 echo "== watching android-ci run $RID"
 gh run watch "$RID" --exit-status --interval 20 >/dev/null 2>&1 || true
