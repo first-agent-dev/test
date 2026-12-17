@@ -227,7 +227,7 @@ class PlanConsistency(unittest.TestCase):
             self.assertIn(behavior, journey, f"Android journey must behaviorally cover {behavior}")
 
     def test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers(self):
-        """CT-I06-1.3/1.5/1.6/1.7: android-side caller edges only.
+        """CT-I06-1.3/1.5/1.6/1.7/1.10: android-side caller edges only.
 
         Pure-owner behavior is covered by real JVM tests (rule 6: behavior first,
         pins removed with the covering test in the same change):
@@ -235,11 +235,13 @@ class PlanConsistency(unittest.TestCase):
             (neverMixesStartingRunOldLineOrSwitchGapVotes);
           - vote builder mutation/CLEARED mapping: DpiFeedbackStoreTest (acceptedUserVoteEvent);
           - switch lifecycle phases incl. ROLLBACK_STARTED: EngineOrchestratorTest;
+          - TG outcome privacy/stale-generation mapping: TgAttemptTelemetryTest;
           - rx-zero pairing/idempotency: RxZeroWindowDetectorTest (same-segment windows).
         String pins remain only for VpnModeService/MainActivity caller edges that have
         no JVM layer yet (instrumentation candidates).
         """
         vpn = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/VpnModeService.kt").read_text(encoding="utf-8")
+        tg_relay = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
         telemetry = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/DpiTelemetry.kt").read_text(encoding="utf-8")
         detector = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/RxZeroWindowDetector.kt").read_text(encoding="utf-8")
         event_identity = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TelemetryEvent.kt").read_text(encoding="utf-8")
@@ -270,11 +272,24 @@ class PlanConsistency(unittest.TestCase):
         for contract in (
             "RxZeroWindowVoidReason.GAP", "RxZeroWindowVoidReason.REBASE", "RxZeroWindowVoidReason.RESET",
             "replayed edge of one window coalesces", "a second window in the same segment remains observable",
+            "replay of one window edge coalesces in the journal", "two paired windows remain in the journal",
         ):
             self.assertIn(contract, detector_test, f"RX-zero JVM coverage must pin {contract}")
         self.assertIn("\"voided\" to \"GAP\"", exporter_test)
         self.assertIn("\"voided\" to \"REBASE\"", exporter_test)
         self.assertIn("\"voided\" to \"RESET\"", exporter_test)
+        # CT-I06-1.10: the real TG terminal-summary callback must fence the pure mapper
+        # with the current relay generation before offering typed telemetry.
+        tg_summary_hop = tg_relay.split("val summary = relaySession.handle(client)", 1)[1].split(
+            "val line = TgSessionLog.formatLine(", 1
+        )[0]
+        self.assertIn("tgAttemptOutcomeEvent(", tg_summary_hop)
+        self.assertIn("relayGeneration = generation", tg_summary_hop)
+        self.assertIn("expectedGeneration = activeGeneration", tg_summary_hop)
+        self.assertIn("if (telemetryEvent != null)", tg_summary_hop)
+        self.assertIn("DpiTelemetry.sink(applicationContext).offer(telemetryEvent)", tg_summary_hop)
+        self.assertNotIn("DpiFeedbackStore", tg_summary_hop)
+        self.assertNotIn("DpiStrategyLadder", tg_summary_hop)
         for key in ("txPackets", "txBytes", "rxPackets", "rxBytes", "sampleCount"):
             self.assertTrue(f'"{key}" to totals.' in telemetry, f"segment close carries {key}")
         # The journal event must be built from the accepted toggle result, not requested vote.

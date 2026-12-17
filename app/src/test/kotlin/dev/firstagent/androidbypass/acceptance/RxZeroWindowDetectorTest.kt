@@ -1,6 +1,8 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.DpiTelemetryJournal
 import io.github.firstagentdev.byezapret.HevTelemetryDelta
+import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.RxZeroPhase
 import io.github.firstagentdev.byezapret.RxZeroWindowDetector
 import io.github.firstagentdev.byezapret.RxZeroWindowEvent
@@ -8,9 +10,12 @@ import io.github.firstagentdev.byezapret.RxZeroWindowVoidReason
 import io.github.firstagentdev.byezapret.SilenceClass
 import io.github.firstagentdev.byezapret.TelemetryEvent
 import io.github.firstagentdev.byezapret.TelemetryEventType
+import io.github.firstagentdev.byezapret.TelemetryOfferResult
+import io.github.firstagentdev.byezapret.TelemetryPersistScheduler
 import io.github.firstagentdev.byezapret.rxZeroWindowTelemetryEvent
 import io.github.firstagentdev.byezapret.rxZeroWindowTxId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -166,8 +171,34 @@ class RxZeroWindowDetectorTest {
         assertEquals(TelemetryEventType.RX_ZERO_WINDOW_ENDED, firstEnd.type)
         assertEquals("GAP", firstEnd.payload["voided"])
         assertEquals("replayed edge of one window coalesces", firstStart.idempotencyKey(), firstStart.copy(timestampMs = 16_000L).idempotencyKey())
-        assertNotEquals("a second window in the same segment remains observable", firstStart.idempotencyKey(), secondStart.idempotencyKey())
         assertNotEquals("paired edge types do not collide", firstStart.idempotencyKey(), firstEnd.idempotencyKey())
         assertEquals("one start/end pair shares its opaque window id", firstStart.txId, firstEnd.txId)
+
+        // Prove the actual journal coalescer records a second same-segment window and
+        // still deduplicates a replay of the first edge.
+        val secondEnd = firstEnd.copy(timestampMs = 45_000L, txId = secondWindowId)
+        val journal = DpiTelemetryJournal(
+            persistence = object : JsonPayloadPersistence {
+                override fun read(): String? = null
+                override fun write(rawJson: String): Boolean = true
+            },
+            clock = { 1_000L },
+            scheduler = object : TelemetryPersistScheduler {
+                override fun scheduleCoalesced(delayMs: Long, task: Runnable) = Unit
+                override fun executePromptly(task: Runnable) = Unit
+            },
+        )
+        assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(firstStart))
+        assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(firstEnd))
+        assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(secondStart))
+        assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(secondEnd))
+        assertEquals(
+            "replay of one window edge coalesces in the journal",
+            TelemetryOfferResult.COALESCED,
+            journal.offer(firstStart.copy(timestampMs = 16_000L)),
+        )
+        assertTrue(journal.flush())
+        assertNotEquals("a second window in the same segment remains observable", firstStart.idempotencyKey(), secondStart.idempotencyKey())
+        assertEquals("two paired windows remain in the journal", 4, journal.events().size)
     }
 }

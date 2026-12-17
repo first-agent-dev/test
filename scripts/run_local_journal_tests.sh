@@ -31,10 +31,15 @@ rm -rf "$OUT/classes" && mkdir -p "$OUT/classes"
   "$OUT/TelemetrySink.filtered.kt" \
   "$WS/$M/UserStrategyListStore.kt" \
   "$WS/$M/StrategyPool.kt" \
+  "$WS/$M/HevTelemetrySampler.kt" \
+  "$WS/$M/RxZeroWindowDetector.kt" \
   "$WS/$T/DpiTelemetryJournalTest.kt" \
+  "$WS/$T/RxZeroWindowDetectorTest.kt" \
   "$WS/scripts/local_jvm/stubs/TestRunner.kt"
 
 CLS=dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest
+RXCLS=dev.firstagent.androidbypass.acceptance.RxZeroWindowDetectorTest
 java -cp "$OUT/classes:$STUBS:$STDLIB" dev.firstagent.androidbypass.acceptance.TestRunnerKt \
   "$CLS#enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites" \
-  "$CLS#coalescesPersistsIntoTheWindowAndFlushesTerminalRowsPromptly"
+  "$CLS#coalescesPersistsIntoTheWindowAndFlushesTerminalRowsPromptly" \
+  "$RXCLS#requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx"

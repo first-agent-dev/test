@@ -1708,3 +1708,32 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
   `test_plan_consistency.py` 35/35 PASS; `git diff --check` clean.
 - Scope/status: Android Gradle/instrumentation, hosted CI, and USB/device proof remain
   NOT RUN. This is only the RX-zero tranche; CT-I06 and Slice 1 remain open.
+
+## E416 — Selective integration of `arena/66d69748-test`; continue CT-I06-1.10 caller gate
+
+- Fetched `arena/66d69748-test` (`efc6911` implementation + `f7d19c0` evidence) and
+  compared it to current `ba15cfc`. The core F6 fix is already present here with a
+  stronger per-window identity (run + segment + monotonic start) and explicit `RESET`;
+  did not cherry-pick the duplicate implementation or source branch's older tree, which
+  lacks this branch's Diagnostics/Slice-1 changes.
+- Integrated the useful delta: `RxZeroWindowDetectorTest` now sends two same-segment
+  STARTED/ENDED pairs through the actual `DpiTelemetryJournal.offer()` path, asserts
+  both windows are `ACCEPTED`, and asserts replay of the same edge is `COALESCED`.
+  `scripts/run_local_journal_tests.sh` now compiles/runs this selector, so the default
+  local JVM subset exercises the coalescer contract as well.
+- Continued CT-I06-1.10 with a plan-consistency caller pin for the real
+  `TgRelayService` terminal-summary → generation-checked `tgAttemptOutcomeEvent` →
+  `DpiTelemetry.sink.offer` path. Mutation removing the TG offer: RED, restore GREEN.
+  Existing product path was already present; no TG transport code changed.
+- Mutation against window identity using the actual journal: second-window offer changed
+  from `ACCEPTED` to `COALESCED` (RED); restore GREEN. Source-branch Android CI runs
+  `50042003183` and `50043019156` were independently checked as success on `efc6911`;
+  they are not evidence for the current branch tip.
+- Validation: `./scripts/test_local.sh` — 155 Python, mypy 20, JVM subset 3/3,
+  **LOCAL GATE OK**; plan consistency 35/35; `bash -n` and `git diff --check` clean.
+  `local_jvm_run.py TgAttemptTelemetryTest` did not reach tests: its local compile
+  closure lacks `okhttp3.OkHttpClient.Builder`/`socketFactory` APIs. The current TG test
+  remains hosted-CI-only; no device proof inferred.
+- Status: no cherry-pick was performed; useful behavior/test/gate deltas were applied
+  selectively. CT-I06 and Slice 1 remain open; device `TEST-I06-1.10-D` and subsequent
+  I06 gates are still NOT RUN.
