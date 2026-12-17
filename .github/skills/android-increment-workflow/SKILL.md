@@ -388,7 +388,10 @@ Single entry points live in `scripts/` and are branch-agnostic (auto-detect
   `gh api .../actions/runs/<id>/jobs` → `gh api .../check-runs/<job>/annotations`.
   The JVM summarizer emits every non-PASS case and gate error as `::error`
   annotations — `missing=[…]` and failed `Class#method` details come from there.
-  `GITHUB_STEP_SUMMARY` holds the full report (UI only). `gh run view --log` and
+  When branch writes are safe, `scripts/ci.sh` also prints repository URLs for
+  the durable failure bundles; PR/open-PR or denied-push runs keep the workflow
+  artifacts as fallback. `GITHUB_STEP_SUMMARY` holds the full report (UI only).
+  `gh run view --log` and
   artifact downloads (`gh run download`) are NOT usable from the sandbox
   (blob storage outside the egress allowlist).
 

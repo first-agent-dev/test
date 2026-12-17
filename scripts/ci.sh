@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Standard full CI for the current HEAD: push if needed → wait for the run →
-# print conclusion + failure annotations (the only readable detail channel —
-# job logs live in blob storage outside the sandbox egress allowlist).
+# print conclusion, API annotations, and durable repository log-bundle URLs;
+# raw job logs still live in blob storage outside the sandbox egress allowlist.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BR="$(git rev-parse --abbrev-ref HEAD)"
@@ -36,6 +36,7 @@ if [ -z "$RID" ]; then
   if [ -n "$LAST_SHA" ] && [ "$LAST_SHA" != "$HEAD_SHA" ]; then
     while IFS= read -r f; do
       case "$f" in
+        worklogs/android-dpi-tg-bypass/acceptance/run-logs/*) ;;
         app/*|gradle/*|gradlew|gradlew.bat|build.gradle.kts|settings.gradle.kts|gradle.properties|worklogs/*|.github/workflows/*|.github/scripts/*|.github/actions/*) GATED=1; break;;
       esac
     done < <(git diff --name-only "$LAST_SHA..$HEAD_SHA" 2>/dev/null || true)
@@ -72,6 +73,15 @@ if [ "$CONC" != "success" ]; then
     gh api "repos/$REPO/check-runs/$JID/annotations" --paginate \
       --jq '.[] | select(.annotation_level=="failure" or .annotation_level=="warning") | "   [\(.annotation_level)] \(.message)"'
   done
+  BUNDLE_ROOT="worklogs/android-dpi-tg-bypass/acceptance/run-logs"
+  BUNDLE_URLS=$(gh api "repos/$REPO/contents/$BUNDLE_ROOT" -f "ref=$BR" \
+    --jq ".[] | select(.name | startswith(\"ci${RID}-attempt-\")) | .html_url" 2>/dev/null || true)
+  if [ -n "$BUNDLE_URLS" ]; then
+    echo "-- durable repository failure bundles for run $RID:"
+    while IFS= read -r URL; do echo "   $URL"; done <<< "$BUNDLE_URLS"
+  else
+    echo "-- no durable repository bundle found (PR/open-PR/push unavailable); use the run's Android workflow artifacts if available."
+  fi
   exit 1
 fi
 echo "CI GATE GREEN"

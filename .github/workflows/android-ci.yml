@@ -18,6 +18,7 @@ on:
       - "settings.gradle.kts"
       - "gradle.properties"
       - "worklogs/android-dpi-tg-bypass/**"
+      - "!worklogs/android-dpi-tg-bypass/acceptance/run-logs/**"
   pull_request:
     branches:
       - main
@@ -33,6 +34,7 @@ on:
       - "settings.gradle.kts"
       - "gradle.properties"
       - "worklogs/android-dpi-tg-bypass/**"
+      - "!worklogs/android-dpi-tg-bypass/acceptance/run-logs/**"
   workflow_dispatch:
     inputs:
       lane:
@@ -85,6 +87,9 @@ jobs:
 
       - name: Test local Android test-log publisher
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_log_publisher
+
+      - name: Test CI failure-log publication
+        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_ci_failure_logs
 
       - name: Test plan-consistency pins
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_plan_consistency
@@ -751,3 +756,102 @@ jobs:
           path: ${{ steps.collect-q29-logs.outputs.bundle }}
           if-no-files-found: error
           retention-days: 14
+
+  publish-failed-logs:
+    name: Publish failed Android diagnostics to repository
+    needs:
+      - jvm-and-build
+      - emulator-acceptance
+      - q29-diagnostic
+    # Never rewrite a PR head (or a tag); those runs keep the existing artifact fallback.
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref_type == 'branch' && (needs.jvm-and-build.result == 'failure' || needs.jvm-and-build.result == 'cancelled' || needs.emulator-acceptance.result == 'failure' || needs.emulator-acceptance.result == 'cancelled' || needs.q29-diagnostic.result == 'failure' || needs.q29-diagnostic.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Checkout the failed run's branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Avoid commits to branches with an open pull request
+        id: branch-guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha="$(git rev-parse HEAD)"
+          if ! pull_requests="$(gh api "repos/${REPOSITORY}/commits/${source_sha}/pulls?per_page=100")"; then
+            echo "::warning::Could not check for an open pull request; the workflow artifacts remain the fallback."
+            {
+              echo "## Repository copy of Android CI failure logs"
+              echo
+              echo "Durable branch publication was skipped because the open-PR check failed; use the producing jobs' workflow artifacts (14-day retention)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! jq -e 'type == "array"' <<< "$pull_requests" >/dev/null; then
+            echo "::warning::The open-PR check returned an unexpected response; the workflow artifacts remain the fallback."
+            {
+              echo "## Repository copy of Android CI failure logs"
+              echo
+              echo "Durable branch publication was skipped because the open-PR check response was invalid; use the producing jobs' workflow artifacts (14-day retention)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if jq -e 'any(.[]; .state == "open")' <<< "$pull_requests" >/dev/null; then
+            echo "::notice::Skipping a repository log commit for an open pull request; its workflow artifacts remain available."
+            {
+              echo "## Repository copy of Android CI failure logs"
+              echo
+              echo "Durable branch publication was skipped for an open pull request to avoid rewriting the PR head. Use the producing jobs' workflow artifacts (14-day retention)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare artifact download directory
+        if: steps.branch-guard.outputs.publish == 'true'
+        run: mkdir -p downloaded-android-artifacts
+
+      - name: Download this run's Android CI artifacts
+        id: download
+        if: steps.branch-guard.outputs.publish == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: android-*-${{ github.run_id }}
+          path: downloaded-android-artifacts
+          merge-multiple: false
+
+      - name: Publish failed bundles only
+        id: publish
+        if: steps.branch-guard.outputs.publish == 'true'
+        continue-on-error: true
+        env:
+          PYTHONPATH: .github/scripts
+        run: >-
+          python3 .github/scripts/publish_ci_failure_logs.py
+          --artifact-root downloaded-android-artifacts
+          --run-id "${{ github.run_id }}"
+          --attempt "${{ github.run_attempt }}"
+
+      - name: Report artifact fallback
+        if: steps.download.outcome == 'failure' || steps.publish.outcome == 'failure'
+        run: |
+          echo "::warning::Failed to publish repository log bundles. The original Android CI artifacts remain available for this run."
+          {
+            echo "## Repository copy of Android CI failure logs"
+            echo
+            echo "Repository publication or artifact download was unavailable. The producing jobs' workflow artifacts remain the fallback (14-day retention)."
+            echo
+            echo "This best-effort job does not change the original test-job result."
+          } >> "$GITHUB_STEP_SUMMARY"
