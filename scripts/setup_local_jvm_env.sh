@@ -18,7 +18,7 @@ fi
 # 2) JDK (pypi jdk4py, JRE-рантайм — javac не нужен, стабы на Kotlin)
 if [ ! -x "$JDK_DIR/jdk4py_ex/jdk4py/java-runtime/bin/java" ]; then
   mkdir -p "$JDK_DIR"
-  [ -n "$(ls "$JDK_DIR"/*.whl 2>/dev/null)" ] || pip download jdk4py -d "$JDK_DIR" --no-deps -q
+  [ -n "$(ls "$JDK_DIR"/*.whl 2>/dev/null)" ] || pip download "jdk4py==25.0.5.1" -d "$JDK_DIR" --no-deps -q
   python3 -c "import zipfile,glob; zipfile.ZipFile(glob.glob('$JDK_DIR/*.whl')[0]).extractall('$JDK_DIR/jdk4py_ex')"
   find "$JDK_DIR/jdk4py_ex" -type f \( -name java -o -name keytool -o -name '*.so' \) -exec chmod +x {} +
 fi

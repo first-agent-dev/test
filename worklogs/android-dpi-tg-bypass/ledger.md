@@ -1651,3 +1651,34 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
   НЕ трогать — CI-внутренности (`run_gradle_with_diagnostics.sh`,
   `capture_emulator_boot_failure.py`, acceptance/summarize-харнесс) и VS Code/USB
   воркфлоу; шум run-logs (224M, untracked) — кандидат на чистку отдельно.
+
+## E414 — Production-grade аудит ops-набора: дыра exact-гейта закрыта (gate_add), стабы okhttp, пин jdk4py
+
+- **Дыра exact-гейта (главная находка):** 20 `@Test`-методов существовали в дереве,
+  но не были зарегистрированы в CI (`ByedpiHostlistTest` ×4, `TgAttemptTelemetryTest`
+  ×15, `DpiTelemetryJournalTest.coalesces…` ×1) — т.е. никогда не выполнялись в CI.
+  Причина: после E411 классы регистрировались частично, а механизма регистрации
+  новых методов не было. Создан `scripts/gate_add.py` — идемпотентная вставка
+  селектора сразу в обе точки (`android-ci.yml` `--tests` + `EXPECTED` в
+  summarizer), с валидацией существования метода в файле класса, отказом при
+  half-registration и fail-loud при отсутствии якорей. Применён на 20 →
+  **tree == yml == EXPECTED == 288**, повторный запуск = skipped=20.
+- **generic-путь `local_jvm_run.py` доказан:** `MtprotoMsgSplitterTest` 7/7 PASS
+  после compile-only стабов `okhttp3`/`okio`/`okhttp3.internal.tls` (поверхность
+  из 4 tg-транспорт-файлов; сами тесты okhttp не импортируют — проверено).
+  Ограничение задокументировано в SKILL §6: замыкание на android-фреймворк
+  (Service/Intent) или реальный okhttp-рантайм (loopback HTTP, `newCall`) —
+  CI-only, стабы дают компиляцию, не верность рантайма.
+- **Пин тулчейна:** `setup_local_jvm_env.sh` → `pip download jdk4py==25.0.5.1`
+  (kotlinc и так запинен на 2.5.0).
+- **Коррекция E413-инвентаря:** `run_gradle_with_logs.py` НЕ кандидат на удаление —
+  его вызывают корневые `gradlew`/`gradlew.bat` (grep E413 не захватил корень
+  репо) = пользовательский механизм публикации логов для VS Code. Итог честной
+  очистки: удалять фактически нечего — весь `.github/scripts` (26 файлов) либо
+  CI-механика, либо грейд-пины в тестах; `scripts/` = основной набор агента.
+- **Эмуляторные скрипты (ответ пользователю):** L2 = `run_android_acceptance.sh`
+  (android-ci.yml:705) + `run_i02_hev_acceptance.{sh,py,ps1}` (HEV/full-gate) —
+  это CI-внутренности (остаются); для агента L2 = `gh workflow run … lane=full`.
+- SKILL §6 дополнен: «New tests → gate_add (mandatory)» + scope local_jvm_run.
+- Регрессии: `gate_add` идемпотентен, py_compile обоих файлов, bash -n,
+  LOCAL GATE OK, journal 2/2, окна стабов.

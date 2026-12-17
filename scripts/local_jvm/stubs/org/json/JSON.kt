@@ -3,10 +3,22 @@ package org.json
 /** Functional mini org.json for local JVM runs (encode/decode roundtrip + fail-closed parse). */
 class JSONArray {
     internal val items = mutableListOf<Any?>()
+
+    constructor()
+
+    constructor(source: Collection<*>) { source.forEach { put(it) } }
+
+    constructor(source: Array<*>) { source.forEach { put(it) } }
+
     fun put(value: Any?): JSONArray { items.add(value ?: JSONObject.NULL); return this }
     fun length(): Int = items.size
     fun getJSONObject(index: Int): JSONObject = items[index] as JSONObject
     fun optJSONObject(index: Int): JSONObject? = items.getOrNull(index) as? JSONObject
+    fun optString(index: Int, fallback: String): String = when (val v = items.getOrNull(index)) {
+        null, JSONObject.NULL -> fallback
+        is String -> v
+        else -> v.toString()
+    }
     override fun toString(): String = items.joinToString(",", "[", "]") { ser(it) }
 }
 
@@ -54,6 +66,17 @@ class JSONObject {
         else -> fallback
     }
     fun isNull(name: String): Boolean = map[name] === NULL || (map[name] == null && map.containsKey(name))
+    fun opt(name: String): Any? = map[name]?.takeIf { it !== NULL }
+    fun optLong(name: String): Long = optLong(name, 0L)
+    fun optLong(name: String, fallback: Long): Long = when (val v = map[name]) {
+        is Number -> v.toLong()
+        else -> fallback
+    }
+    fun optBoolean(name: String): Boolean = optBoolean(name, false)
+    fun optBoolean(name: String, fallback: Boolean): Boolean = when (val v = map[name]) {
+        is Boolean -> v
+        else -> fallback
+    }
     fun keys(): Iterator<String> = map.keys.iterator()
     override fun toString(): String = map.entries.joinToString(",", "{", "}") { (k, v) -> "${ser(k)}:${ser(v)}" }
 }

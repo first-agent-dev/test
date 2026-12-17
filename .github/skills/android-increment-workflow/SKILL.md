@@ -314,6 +314,33 @@ Single entry points live in `scripts/` and are branch-agnostic (auto-detect
   artifact downloads (`gh run download`) are NOT usable from the sandbox
   (blob storage outside the egress allowlist).
 
+### New tests: register in the exact-gate (mandatory)
+The CI JVM gate is an EXACT three-way set: `--tests` selectors in
+`.github/workflows/android-ci.yml` == `@Test` methods under `app/src/test` ==
+the `EXPECTED` set in `.github/scripts/summarize_jvm_test_results.py` (288 as of
+E414). A `@Test` that is not registered NEVER runs in CI. Register each new one
+in a single idempotent command (validates the method exists, updates both files
+in lockstep, refuses half-registration):
+
+```bash
+python3 scripts/gate_add.py 'ClassName#method'   # or 'pkg.ClassName.method'
+```
+
+then `./scripts/test_local.sh` → `./scripts/ci.sh`. The summarizer fails the
+build with `::error` on any tree/selector/EXPECTED mismatch — that is the
+detector, not a reason to edit EXPECTED by hand.
+
+### local_jvm_run scope (what it can and cannot prove)
+`python3 scripts/local_jvm_run.py <TestClass...>` resolves the transitive Kotlin
+closure via kotlinc unresolved-reference feedback and runs every `@Test` method
+against compile-only stubs (`scripts/local_jvm/stubs/`: android, org.json,
+junit, okhttp3/okio). This is the fast local loop for pure/JVM classes —
+including the tg transports (okhttp surface is stubbed at compile level; the
+tests themselves never touch okhttp). Classes whose closure reaches the android
+framework (Service/Intent/…) or whose tests drive a REAL okhttp runtime
+(loopback HTTP) are CI-only: stubs may make them compile, never run faithfully.
+Proof for those = `./scripts/ci.sh`.
+
 ### Mutation testing on demand (Test-Writing Contract rule 5)
 ```bash
 python3 scripts/mutate.py --cmd './scripts/run_local_journal_tests.sh' \
