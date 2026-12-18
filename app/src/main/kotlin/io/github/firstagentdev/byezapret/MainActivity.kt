@@ -95,7 +95,11 @@ class MainActivity : Activity() {
     private fun handleVpnResult(resultCode: Int, resultData: Bundle?) {
         val queryId = resultData?.takeIf { it.containsKey(VpnModeService.EXTRA_STATUS_QUERY_ID) }
             ?.getLong(VpnModeService.EXTRA_STATUS_QUERY_ID)
-        if (queryId != null && queryId != vpnStatusQueryId) return
+        if (queryId != null) {
+            if (queryId != vpnStatusQueryId) return
+            renderVpnStatusSnapshot(resultCode, resultData)
+            return
+        }
         val resultRunId = resultData?.getLong(VpnModeService.EXTRA_RUN_ID, 0L) ?: 0L
         val callbackPhase = when (resultCode) {
             VpnModeService.RESULT_READY -> VpnLifecyclePhase.READY
@@ -145,14 +149,66 @@ class MainActivity : Activity() {
                 )
             }
         }
-        // A user-flow query re-registers this receiver over the cascade's slot
-        // (VpnModeService keeps a single last-wins callback), so a VPN terminal can
-        // land here mid stop-cascade — forward it; onVpnCascadeResult is state-guarded
-        // (AWAITING_VPN_TERMINAL/RESUMING_CASCADE only), so AndroidVpnCascade delivery
-        // stays idempotent (first terminal dispatches, the rest are no-ops).
+        // Lifecycle callbacks may feed the explicit stop cascade; status snapshots
+        // return above and never replay a lifecycle edge.
         if (isProxyStopCascadePending()) {
             orchestrator?.onVpnCascadeResult(resultCode)
         }
+    }
+
+    /** Reconcile local view flags from a read-only snapshot without replaying a cascade edge. */
+    private fun renderVpnStatusSnapshot(resultCode: Int, resultData: Bundle?) {
+        val phase = when (resultCode) {
+            VpnModeService.RESULT_READY -> VpnLifecyclePhase.READY
+            VpnModeService.RESULT_STARTING -> VpnLifecyclePhase.STARTING
+            VpnModeService.RESULT_STOPPING -> VpnLifecyclePhase.STOPPING
+            VpnModeService.RESULT_STOPPED -> VpnLifecyclePhase.STOPPED
+            VpnModeService.RESULT_FAILED -> VpnLifecyclePhase.TERMINAL
+            else -> return
+        }
+        val resultRunId = resultData?.getLong(VpnModeService.EXTRA_RUN_ID, 0L) ?: 0L
+        if (!shouldApplyVpnCallback(vpnRunId, vpnTerminalObserved, vpnStopRequested, resultRunId, phase)) return
+        if (resultRunId > vpnRunId) {
+            vpnRunId = resultRunId
+            vpnTerminalObserved = false
+            vpnStopRequested = false
+        }
+        val statusResource = when (phase) {
+            VpnLifecyclePhase.READY -> R.string.vpn_running.also {
+                vpnConsentPending = false
+                vpnStartRequested = true
+                vpnStopRequested = false
+            }
+            VpnLifecyclePhase.STARTING -> R.string.vpn_starting.also {
+                vpnConsentPending = false
+                vpnStartRequested = true
+                vpnStopRequested = false
+            }
+            VpnLifecyclePhase.STOPPING -> R.string.vpn_stopping.also {
+                vpnStopRequested = true
+                vpnStartRequested = true
+            }
+            VpnLifecyclePhase.STOPPED -> R.string.vpn_stopped.also {
+                vpnTerminalObserved = true
+                vpnStopRequested = false
+                vpnConsentPending = false
+                vpnStartRequested = false
+            }
+            VpnLifecyclePhase.TERMINAL -> {
+                vpnTerminalObserved = true
+                vpnStopRequested = false
+                vpnConsentPending = false
+                vpnStartRequested = false
+                findViewById<TextView>(R.id.vpn_status).text = getString(
+                    R.string.vpn_failed,
+                    resultData?.getString(VpnModeService.EXTRA_ERROR) ?: "Неизвестная ошибка",
+                )
+                lastRenderedVpnPhase = 0
+                return
+            }
+        }
+        findViewById<TextView>(R.id.vpn_status).setText(statusResource)
+        lastRenderedVpnPhase = statusResource
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -231,7 +287,14 @@ class MainActivity : Activity() {
             }
             lastRenderedProxyPhase = state.proxyPhase
         }
-        val error = state.validationError.ifBlank { state.proxyError ?: "" }
+        val nextNotice = state.nextActionAdmission?.let { ContourShadeRenderer.nextAdmissionNotice(this, it) }
+        val error = nextNotice ?: state.validationError.ifBlank {
+            if (state.attributionStatus == AttributionStatus.UNVERIFIED) {
+                getString(R.string.proxy_attribution_unverified)
+            } else {
+                state.proxyError ?: ""
+            }
+        }
         if (error != lastRenderedValidationError) {
             findViewById<TextView>(R.id.validation_error).text = error
             lastRenderedValidationError = error

@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -17,15 +18,26 @@ import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.AttributionStatus
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.ByedpiEngineService
+import io.github.firstagentdev.byezapret.EngineOpState
+import io.github.firstagentdev.byezapret.EngineOrchestrator
+import io.github.firstagentdev.byezapret.FileDispatchTicketStore
+import io.github.firstagentdev.byezapret.MainActivity
+import io.github.firstagentdev.byezapret.R
 import io.github.firstagentdev.byezapret.DPI_TELEMETRY_FILE_NAME
 import io.github.firstagentdev.byezapret.DpiTelemetry
 import io.github.firstagentdev.byezapret.DpiTelemetryJournal
@@ -52,6 +64,7 @@ import io.github.firstagentdev.byezapret.VoteGuard
 import io.github.firstagentdev.byezapret.VoteGuardDecision
 import io.github.firstagentdev.byezapret.VoteGuardInput
 import io.github.firstagentdev.byezapret.VoteRejectReason
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -295,6 +308,148 @@ class DpiTelemetryAcceptanceTest {
         assertEquals(VoteGuardDecision.Accept, VoteGuard.decide(input.copy(renderedRunId = 12L)))
     }
 
+    /**
+     * TEST-I06-1.4-A: verifies the reconciliation reducer and durable marker against a live engine.
+     * This reuses the app-scoped owner; it deliberately does not claim main-process-death coverage.
+     */
+    @Test
+    fun coldStartReconciliationAdoptsOnlyCommittedDispatchReceipt() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val orchestrator = AppContainer.orchestrator ?: error("app-scoped orchestrator is required")
+        val ticketFile = File(context.noBackupFilesDir, FileDispatchTicketStore.FILE_NAME)
+        val previousTicketBytes = if (ticketFile.isFile) ticketFile.readBytes() else null
+        val journal = DpiTelemetry.sink(context)
+
+        try {
+            assertTrue("clear prior local telemetry before this acceptance run", journal.clear())
+            val shouldStopExistingRun = awaitEngineProcessId(context) != null ||
+                orchestrator.opState !in setOf(EngineOpState.IDLE, EngineOpState.FAILED)
+            if (shouldStopExistingRun) {
+                var stopAccepted = false
+                scenario.onActivity { stopAccepted = orchestrator.requestStop() }
+                assertTrue("cleanup must admit Stop before the recovery scenario", stopAccepted)
+                assertTrue("cleanup must finish the prior engine process", awaitEngineProcessStopped(context))
+            }
+            assertTrue(
+                "the app owner must settle before the recovery scenario",
+                awaitOrchestratorState(scenario) { it.opState in setOf(EngineOpState.IDLE, EngineOpState.FAILED) },
+            )
+
+            var startAccepted = false
+            scenario.onActivity {
+                startAccepted = orchestrator.requestStart(
+                    ByedpiEngineClient.neutralDefaultArguments(),
+                    preValidated = true,
+                )
+            }
+            assertTrue("an explicit neutral Start must be admitted", startAccepted)
+            assertTrue("the real isolated engine must complete SOCKS5 readiness", awaitSocks5Greeting("127.0.0.1", 1080))
+            assertTrue(
+                "matching READY must publish stable attribution only after its receipt commits",
+                awaitOrchestratorState(scenario) {
+                    it.uiState.attributionStatus == AttributionStatus.VERIFIED && it.uiState.activeRunId > 0L
+                },
+            )
+
+            val store = FileDispatchTicketStore(context.noBackupFilesDir)
+            val ticket = requireNotNull(store.read()) { "production Start must persist a dispatch ticket" }
+            val committedRaw = ticketFile.readText(Charsets.UTF_8)
+            val committed = JSONObject(committedRaw)
+            assertEquals("COMMITTED", committed.optString("commitState"))
+            val committedRunId = committed.optLong("committedRunId", -1L)
+            assertEquals("the marker must bind the exact READY run", orchestrator.uiState.activeRunId, committedRunId)
+            val initialReadyEvents = journal.events().count {
+                it.type == TelemetryEventType.ENGINE_RUN_READY && it.dispatchId == ticket.dispatchId
+            }
+
+            fun writeMarker(state: String, runId: Long? = null) {
+                val marker = JSONObject(committedRaw).put("commitState", state)
+                marker.put("committedRunId", runId ?: JSONObject.NULL)
+                ticketFile.writeText(marker.toString(), Charsets.UTF_8)
+            }
+
+            val invalidProofs = listOf<Pair<String, () -> Unit>>(
+                "PREPARED marker" to { writeMarker("PREPARED") },
+                "missing marker" to { assertTrue("ticket file must be removable for the missing-proof case", ticketFile.delete()) },
+                "corrupt marker" to { ticketFile.writeText("{corrupt", Charsets.UTF_8) },
+                "wrong committed run" to { writeMarker("COMMITTED", committedRunId + 1L) },
+            )
+            invalidProofs.forEachIndexed { index, (label, corruptProof) ->
+                corruptProof()
+                scenario.onActivity { orchestrator.coldStart() }
+                assertTrue(
+                    "$label plus a matching live engine echo must remain UNVERIFIED",
+                    awaitOrchestratorState(scenario) {
+                        it.uiState.attributionStatus == AttributionStatus.UNVERIFIED &&
+                            !it.uiState.pendingTransition && it.uiState.stableRunId == null
+                    },
+                )
+                if (index == 0) {
+                    onView(withId(R.id.validation_error)).check(
+                        matches(withText(context.getString(R.string.proxy_attribution_unverified))),
+                    )
+                    var nextAccepted = true
+                    scenario.onActivity { nextAccepted = orchestrator.requestNext() }
+                    assertFalse("Next cannot select or start a target with unverified attribution", nextAccepted)
+                }
+                assertEquals(
+                    "$label must not fabricate another stable run-ready telemetry event",
+                    initialReadyEvents,
+                    journal.events().count {
+                        it.type == TelemetryEventType.ENGINE_RUN_READY && it.dispatchId == ticket.dispatchId
+                    },
+                )
+            }
+
+            ticketFile.writeText(committedRaw, Charsets.UTF_8)
+            scenario.onActivity { orchestrator.coldStart() }
+            assertTrue(
+                "only a matching committed receipt may be adopted from a fresh owner reconciliation",
+                awaitOrchestratorState(scenario) {
+                    it.uiState.attributionStatus == AttributionStatus.VERIFIED &&
+                        it.uiState.stableRunId == committedRunId
+                },
+            )
+
+            var stopAccepted = false
+            scenario.onActivity { stopAccepted = orchestrator.requestStop() }
+            assertTrue("explicit Stop must recover from unverified attribution", stopAccepted)
+            assertTrue("explicit Stop must release the engine process", awaitEngineProcessStopped(context))
+            assertTrue(
+                "Stop must settle before the explicit fresh Start",
+                awaitOrchestratorState(scenario) { it.opState == EngineOpState.IDLE },
+            )
+            startAccepted = false
+            scenario.onActivity {
+                startAccepted = orchestrator.requestStart(
+                    ByedpiEngineClient.neutralDefaultArguments(),
+                    preValidated = true,
+                )
+            }
+            assertTrue("a new explicit Start must be admitted after Stop", startAccepted)
+            assertTrue("fresh Start must reach real SOCKS5 readiness", awaitSocks5Greeting("127.0.0.1", 1080))
+            assertTrue(
+                "a new matching READY and checked commit must restore verified attribution",
+                awaitOrchestratorState(scenario) {
+                    it.uiState.attributionStatus == AttributionStatus.VERIFIED &&
+                        it.uiState.activeRunId > committedRunId
+                },
+            )
+        } finally {
+            runCatching {
+                val shouldStop = awaitEngineProcessId(context) != null ||
+                    orchestrator.opState !in setOf(EngineOpState.IDLE, EngineOpState.FAILED)
+                if (shouldStop) scenario.onActivity { orchestrator.requestStop() }
+                awaitEngineProcessStopped(context)
+            }
+            scenario.close()
+            if (previousTicketBytes == null) ticketFile.delete()
+            else ticketFile.writeBytes(previousTicketBytes)
+            journal.clear()
+        }
+    }
+
     @Test
     fun boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully() {
         class MemoryPersistence(var raw: String? = "{bad", var fail: Boolean = false) : JsonPayloadPersistence {
@@ -343,5 +498,69 @@ class DpiTelemetryAcceptanceTest {
         } finally {
             assertTrue("the acceptance run leaves the app journal durably empty", appJournal.clear())
         }
+    }
+
+    private fun awaitOrchestratorState(
+        scenario: ActivityScenario<MainActivity>,
+        timeoutMs: Long = 8_000L,
+        predicate: (EngineOrchestrator) -> Boolean,
+    ): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            var matched = false
+            scenario.onActivity {
+                AppContainer.orchestrator?.let { orchestrator -> matched = predicate(orchestrator) }
+            }
+            if (matched) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitSocks5Greeting(host: String, port: Int): Boolean {
+        val deadline = System.nanoTime() + 6_000_000_000L
+        while (System.nanoTime() < deadline) {
+            val socket = java.net.Socket()
+            try {
+                socket.connect(java.net.InetSocketAddress(host, port), 250)
+                socket.soTimeout = 500
+                socket.getOutputStream().apply {
+                    write(byteArrayOf(0x05, 0x01, 0x00))
+                    flush()
+                }
+                val input = socket.getInputStream()
+                if (input.read() == 0x05 && input.read() == 0x00) return true
+            } catch (_: IOException) {
+                // The listener is not ready yet; retry within the bounded deadline.
+            } finally {
+                runCatching { socket.close() }
+            }
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    private fun awaitEngineProcessId(context: Context): Int? {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val expectedName = "${context.packageName}:engine"
+        val deadline = System.nanoTime() + 3_000_000_000L
+        while (System.nanoTime() < deadline) {
+            manager.runningAppProcesses
+                ?.firstOrNull { it.processName == expectedName }
+                ?.let { return it.pid }
+            Thread.sleep(50)
+        }
+        return null
+    }
+
+    private fun awaitEngineProcessStopped(context: Context): Boolean {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val expectedName = "${context.packageName}:engine"
+        val deadline = System.nanoTime() + 8_000_000_000L
+        while (System.nanoTime() < deadline) {
+            if (manager.runningAppProcesses?.none { it.processName == expectedName } == true) return true
+            Thread.sleep(50)
+        }
+        return false
     }
 }

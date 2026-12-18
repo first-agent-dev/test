@@ -35,9 +35,9 @@ class ShadeActionRouterTest {
     }
 
     @Test
-    fun staleRenderedRunIdIsDroppedForStepAndVote() {
+    fun staleRenderedRunIdIsTypedForNextAndDroppedForVote() {
         assertEquals(
-            ShadeActionRouter.Decision.Drop,
+            ShadeActionRouter.Decision.StaleAction,
             ShadeActionRouter.decide(
                 action = ShadeActionRouter.ACTION_NEXT_STRATEGY,
                 renderedRunId = 6L,

@@ -19,8 +19,8 @@ import org.junit.Test
 
 /**
  * CT-I06-1.7 / TEST-I06-1.7: nonblocking offer, 64+8 bounded queue, per-event byte cap,
- * idempotent keys, 256-event/256-KiB/30-day ring, self-contained summaries, honest
- * degraded writes (droppedCritical + historyComplete=false, never a false PERSISTED),
+ * idempotent keys, 1000-event/2-MiB/30-day ring and payload, self-contained summaries,
+ * honest degraded writes (droppedCritical + historyComplete=false, never a false PERSISTED),
  * and F4 (CT-I06-1.7): ≤2 s coalesce window with a prompt terminal lane.
  */
 class DpiTelemetryJournalTest {
@@ -174,16 +174,62 @@ class DpiTelemetryJournalTest {
             assertEquals(TelemetryOfferResult.REJECTED, boundedQueue.offer(event(900)))
             assertFalse("ordinary queue overflow is disclosed as incomplete history", boundedQueue.health().historyComplete)
 
-            // Ring bound: 300 events keep only the newest 256.
-            repeat(5) { batch ->
-                repeat(60) { offset ->
-                    val index = batch * 60 + offset
-                    assertEquals(TelemetryOfferResult.ACCEPTED, journal.offer(event(100 + index, atMs = 1_000L + index)))
+            // Q65 age bound: expiry is exact at the advertised retention floor.
+            val ageFloorMs = 10_000L
+            val ageJournal = DpiTelemetryJournal(
+                FakePersistence(),
+                clock = { ageFloorMs + DpiTelemetryJournal.MAX_AGE_MS },
+                scheduler = ManualScheduler(),
+            )
+            assertEquals(TelemetryOfferResult.ACCEPTED, ageJournal.offer(event(11, atMs = ageFloorMs - 1L)))
+            assertEquals(TelemetryOfferResult.ACCEPTED, ageJournal.offer(event(12, atMs = ageFloorMs)))
+            assertEquals(TelemetryOfferResult.ACCEPTED, ageJournal.offer(event(13, atMs = ageFloorMs + 1L)))
+            assertTrue(ageJournal.flush())
+            assertEquals(listOf(12L, 13L), ageJournal.events().mapNotNull(TelemetryEvent::runId))
+
+            // Q65 count+byte contract: >1000 near-2-KiB rows retain the newest 1000,
+            // and the complete versioned payload (including its JSON envelope) stays ≤2 MiB.
+            assertEquals(1_000, DpiTelemetryJournal.MAX_EVENTS)
+            assertEquals(2 * 1024 * 1024, DpiTelemetryJournal.MAX_RING_BYTES)
+            assertEquals(2 * 1024 * 1024, DpiTelemetryJournal.MAX_PAYLOAD_BYTES)
+            val capacityPersistence = FakePersistence()
+            val capacityScheduler = ManualScheduler()
+            val capacityJournal = DpiTelemetryJournal(
+                capacityPersistence,
+                clock = { 1_000L },
+                scheduler = capacityScheduler,
+            )
+            repeat(1_100) { index ->
+                val candidate = TelemetryEvent(
+                    type = TelemetryEventType.TELEMETRY_HEALTH,
+                    timestampMs = 1_000L + index,
+                    runId = index.toLong() + 1L,
+                    payload = mapOf("note" to "x".repeat(1_800)),
+                )
+                val eventBytes = candidate.serializedBytes()
+                assertTrue("near-cap fixture exercises the row byte budget", eventBytes in 1_800..DpiTelemetryJournal.MAX_EVENT_BYTES)
+                assertEquals(TelemetryOfferResult.ACCEPTED, capacityJournal.offer(candidate))
+                if ((index + 1) % DpiTelemetryJournal.ORDINARY_QUEUE_SLOTS == 0 || index == 1_099) {
+                    assertTrue("bounded retained payload persists", capacityJournal.flush())
                 }
-                assertTrue(journal.flush())
             }
-            assertEquals(256, journal.events().size)
-            assertEquals(399L, journal.events().last().runId)
+            assertEquals("ring keeps exactly the newest 1000 rows", 1_000, capacityJournal.events().size)
+            assertEquals(101L, capacityJournal.events().first().runId)
+            assertEquals(1_100L, capacityJournal.events().last().runId)
+            val retainedRingBytes = capacityJournal.events().sumOf(TelemetryEvent::serializedBytes)
+            assertTrue("retained near-cap rows exercise the ring byte budget", retainedRingBytes > 1_700_000)
+            assertTrue("serialized ring rows stay within 2 MiB", retainedRingBytes <= DpiTelemetryJournal.MAX_RING_BYTES)
+            val encodedCapacityPayload = requireNotNull(capacityPersistence.payload)
+            val encodedCapacityBytes = encodedCapacityPayload.toByteArray(Charsets.UTF_8).size
+            assertTrue("near-cap fixture proves a large retained payload", encodedCapacityBytes > 1_700_000)
+            assertTrue("payload including JSON envelope remains within 2 MiB", encodedCapacityBytes <= DpiTelemetryJournal.MAX_PAYLOAD_BYTES)
+            val capacityReopened = DpiTelemetryJournal(
+                FakePersistence(payload = encodedCapacityPayload),
+                clock = { 1_000L },
+                scheduler = ManualScheduler(),
+            )
+            assertEquals("reopen restores all retained near-cap rows", 1_000, capacityReopened.events().size)
+            assertEquals(1_100L, capacityReopened.events().last().runId)
 
             // Degraded write: persistence failure is reported, never claimed PERSISTED.
             persistence.failWrites = true

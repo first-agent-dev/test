@@ -2,6 +2,9 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.CascadeMarkersPort
+import io.github.firstagentdev.byezapret.DispatchCommitState
+import io.github.firstagentdev.byezapret.DispatchTicket
+import io.github.firstagentdev.byezapret.DispatchTicketStore
 import io.github.firstagentdev.byezapret.EngineClientPort
 import io.github.firstagentdev.byezapret.EngineOrchestrator
 import io.github.firstagentdev.byezapret.ExitWaitPort
@@ -19,6 +22,21 @@ import org.junit.Test
 
 /** CT-I05-2.4: pure container factory — process guard, lazy single instance, reset. */
 class AppContainerTest {
+
+    private class MemoryDispatchTicketStore : DispatchTicketStore {
+        private var current: DispatchTicket? = null
+        override fun read(): DispatchTicket? = current
+        override fun write(ticket: DispatchTicket): Boolean {
+            current = ticket
+            return true
+        }
+        override fun commit(dispatchId: String, runId: Long): Boolean {
+            val ticket = current ?: return false
+            if (ticket.dispatchId != dispatchId || runId <= 0L) return false
+            current = ticket.copy(commitState = DispatchCommitState.COMMITTED, committedRunId = runId)
+            return true
+        }
+    }
 
     private class NoopPorts {
         val engine = object : EngineClientPort {
@@ -49,7 +67,15 @@ class AppContainerTest {
             override fun stop() = Unit
         }
         fun build(): EngineOrchestrator =
-            EngineOrchestrator(engine, validation, exitWait, args, markers, vpn)
+            EngineOrchestrator(
+                engineClient = engine,
+                validation = validation,
+                exitWait = exitWait,
+                runtimeArgs = args,
+                markers = markers,
+                vpn = vpn,
+                dispatchTicketStore = MemoryDispatchTicketStore(),
+            )
     }
 
     @After

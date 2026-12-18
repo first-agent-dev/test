@@ -120,6 +120,24 @@ internal object ContourShadeRenderer {
     const val SHARED_NOTIFICATION_ID = 3108
     const val SHARED_CHANNEL = "byezapret_contours"
 
+    /** One safe, localized notice is shared by the Activity and the existing shade render. */
+    fun nextAdmissionNotice(context: Context, admission: NextAdmission): String = when (admission) {
+        is NextAdmission.Accepted -> context.getString(R.string.next_admission_accepted)
+        is NextAdmission.Busy -> when (admission.reason) {
+            NextBusyReason.OPERATION_IN_PROGRESS -> context.getString(R.string.next_admission_busy)
+            NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE ->
+                context.getString(R.string.next_admission_rollback_watch)
+            NextBusyReason.STOP_CLEANUP_PENDING -> context.getString(R.string.next_admission_stop_pending)
+        }
+        is NextAdmission.NotReady -> when (admission.reason) {
+            NextNotReadyReason.NO_VERIFIED_RUN -> context.getString(R.string.next_admission_no_verified_run)
+            NextNotReadyReason.COLD_START_REQUIRES_EXPLICIT_START ->
+                context.getString(R.string.next_admission_cold_start)
+            NextNotReadyReason.ENGINE_NOT_READY -> context.getString(R.string.next_admission_not_ready)
+        }
+        NextAdmission.StaleAction -> context.getString(R.string.next_admission_stale)
+    }
+
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(SHARED_CHANNEL) == null) {

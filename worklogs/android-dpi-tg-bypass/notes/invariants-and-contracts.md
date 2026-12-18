@@ -44,7 +44,9 @@ Catches: hidden telemetry/data relay or misleading “VPN server” claims.
 
 Secrets, complete URLs including query strings, sensitive domain lists and user hostlists do not appear in logs, notifications, diagnostics exports or crash artifacts. No TLS/QUIC payload inspection or decrypted-payload retention.
 
-Catches: secret/domain leakage and invasive payload-based video claims.
+**Diagnostics report bounds (Q65, 2026-12-17):** full Save/Share JSON contains at most 1000 whole events and is strictly smaller than 256 KiB (262,144 UTF-8 bytes); the compact clipboard is independently capped at 64 KiB. Each variant reports exact included/omitted event counts; byte/count truncation never cuts a row or claims source-history completeness.
+
+Catches: secret/domain leakage, invasive payload-based video claims, unbounded report export or misleading completeness.
 
 ### INV4 — Configuration is validated structured data
 
@@ -73,6 +75,12 @@ VPN start requires Android consent; revoke and process/lifecycle interruptions a
 Catches: zombie TUN, silent restart, unconsented autostart or stale health display.
 
 **Lifecycle retention (normative):** Assign a monotonically increasing run ID when a START is accepted. Persist STARTING before launching native work; persist READY before publishing READY; persist the terminal outcome before sending its terminal callback or retiring the owner process. Retain the latest terminal STOPPED/FAILED outcome per contour until a later START is accepted. A corrupt/unreadable/oversized record or a nonterminal record with no live owner is an explicit FAILED outcome; never infer STOPPED from missing service memory. Bound reads before allocating record-sized buffers. Keep per-contour state isolated and serialize cross-process reads/writes and run-ID allocation.
+
+**Post-READY rollback watch (Q64, normative):** a matching target READY promotes the switch but does not settle its owner; `startGate` release or READY phase alone cannot admit another Next. While that same owner still holds the promoted rollback watch, Next returns typed `Busy(POST_READY_ROLLBACK_WATCH_ACTIVE)` with no queue or replay. Close only when that owner is cleared by matching rollback READY, explicit user Stop cancellation, or truthful terminal rollback failure. After failure/process death Next stays NotReady until an explicit Start establishes verified READY; elapsed time, `onResume`/status snapshots and stale callbacks do not close/adopt the watch. No timeout or supersession.
+
+**Next request telemetry (Q66, normative):** record distinct `NEXT_REQUESTED` (only an action received at app ingress) and `NEXT_ADMISSION` (one owner decision) rows linked by an opaque process-local request ID. Use only closed source/outcome/reason values and a report-local alias; never log raw Intent/extras, target strategy/config, user text or stable cross-process identity. Existing async offer/fence durability applies; Accepted means admission only, not dispatch/durable write. A process death may leave a request unresolved; never fabricate its admission. Version/migrate the schema without discarding prior rows or incomplete health.
+
+**Telemetry resource bounds (Q65, normative):** journal retention is conjunctive: ≤1000 events, ≤2 MiB serialized ring rows and ≤30 days; each event ≤2 KiB; persisted JSON/read cap ≤2 MiB including envelope. Full file export remains strictly <256 KiB and clipboard ≤64 KiB, with exact per-variant counts (INV3). Count/byte limits never block runtime or cut rows.
 
 **Callback lifecycle (normative):** Every asynchronous lifecycle callback must carry the owning run ID or startup generation, plus its request/query ID where applicable. State owners must reject callbacks from an older/invalidated run and must not let same-run READY/STARTING supersede a newer STOPPING/terminal state. Serialize state transitions on the documented owner thread/lock. Propagate each status through the real caller/UI, including process recreation and Stop Proxy's VPN-terminal-before-engine cascade. Every explicit Stop caller receives a fresh acknowledgement; native stop/cleanup itself remains one-shot/idempotent.
 

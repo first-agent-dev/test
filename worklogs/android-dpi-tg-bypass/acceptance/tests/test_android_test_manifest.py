@@ -54,14 +54,14 @@ class AndroidTestManifestTest(unittest.TestCase):
         full = profile_for(manifest, "full")
         diagnostic = profile_for(manifest, "q29-diagnostic")
 
-        self.assertEqual(len(full.selectors), 26)
+        self.assertEqual(len(full.selectors), 27)
         self.assertTrue(full.gating)
         self.assertEqual(len(diagnostic.selectors), 2)
         self.assertFalse(diagnostic.gating)
         self.assertTrue({entry.selector_id for entry in diagnostic.selectors}.issubset(
             {entry.selector_id for entry in full.selectors}
         ))
-        self.assertEqual(len(manifest.selectors), 26)
+        self.assertEqual(len(manifest.selectors), 27)
         self.assertEqual(
             {entry.selector for entry in diagnostic.selectors},
             {SELECTOR_TWO, "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats"},

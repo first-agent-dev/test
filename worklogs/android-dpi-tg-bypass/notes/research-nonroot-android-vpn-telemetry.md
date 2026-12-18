@@ -1,6 +1,6 @@
 # Research: Non-root Android VPN/proxy telemetry (STEP-I05-4.1)
 
-**Original research date:** 2026-12-15 · **Erratum/amendment:** 2026-12-16 (repository-effective), governed by [ADR-0001 v1.2 §8](adr-0001-lab-strategy-search-and-telemetry.md).
+**Original research date:** 2026-12-15 · **Errata/amendments:** 2026-12-16 and 2026-12-17 (repository-effective), governed by [ADR-0001 v1.3 §8](adr-0001-lab-strategy-search-and-telemetry.md). The original 256-event/512-KiB report proposal below is historical and superseded by Q65 as explicitly recorded.
 **Current consumers:** active `SLICE-I06-1`, `CT-I06-1.1…1.10`, INV3/INV5/INV7. I05 is a frozen closed baseline; its unfinished `CT-I05-4.1` / `STEP-I05-4.2/4.3` are TRANSFERRED / NOT RUN, not PASS.
 
 > **Supersedes E392 only on factual reset/attribution semantics.** Source inspection at HEAD `5eae740f…` proves the four counters reset in `hev_socks5_tunnel_fini()` (`hev-socks5-tunnel.c:850,867–870`), not `init()`. An engine-only ByeDPI switch does not reset HEV statics while TUN stays alive and therefore needs a new Kotlin segment/baseline. E392 itself remains append-only history; the ledger carries a new superseding entry.
@@ -92,10 +92,7 @@ implements against this note instead of rediscovering the constraints.
    valid intervals — normally 4 samples / ~15 s, using actual elapsed time →
    one start/end transition, never a claim of proven DPI stall), or a
    switch completion.
-3. **Bounds:** in-memory sample = O(1); journal ring **≤ 256 events AND ≤ 256 KiB AND ≤ 30 days** with
-   oldest-eviction, plus a bounded 64+8-slot async writer queue (asserted by `DpiTelemetryJournalTest`); export reads the
-   ring only. Battery budget: ≤ 12 JNI calls/minute while VPN is up, 0
-   otherwise, export on demand (1-tap), never periodic upload.
+3. **Bounds (Q65, 2026-12-17; replaces the original proposal):** in-memory sample = O(1); retain ≤1000 events, ≤2 MiB serialized ring rows and ≤30 days, with each event ≤2 KiB and persisted JSON/read capped at ≤2 MiB including envelope. Save/Share JSON contains ≤1000 whole rows and is strictly <262,144 UTF-8 bytes; clipboard is independently ≤65,536 bytes. Each export variant reports exact included/omitted counts. A bounded 64+8-slot async writer queue remains required; export is on demand (1-tap), never periodic upload. Battery budget: ≤12 JNI calls/minute while VPN is up, 0 otherwise. The former ≤256 events/≤256 KiB ring and ≤512 KiB file proposal is historical, not an active bound.
 
 ## 3. F-07 snapshot protocol (PROPOSAL — implemented in STEP-I05-4.2)
 
@@ -128,7 +125,11 @@ mixed view across the four fields.
    URLs, payloads, credentials, SSID, IMEI, cell IDs and raw exception text.
    Export is a manual allowlist projection with fresh per-report aliases —
    internal `strategyHash`/`activeDomainSetHash` and small-set unsalted hashes do
-   not leave the sandbox. Clipboard ≤64 KiB and complete JSON file ≤512 KiB.
+   not leave the sandbox. Q65 caps each clipboard projection at ≤65,536 UTF-8
+   bytes and each full Save/Share JSON at ≤1000 whole events and strictly
+   <262,144 UTF-8 bytes. File and clipboard have independent exact included /
+   omitted counts; final encoded JSON is measured, rows are never split, and an
+   empty export-omissions list does not prove complete source history.
 
 ## 4. Implementation handoff to SLICE-I06-1
 

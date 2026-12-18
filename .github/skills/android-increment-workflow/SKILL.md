@@ -473,12 +473,12 @@ normal source file; do not edit a manual Gradle selector list or a maintained
 `EXPECTED` selector set. `scripts/gate_add.py` is now a read-only compatibility
 validator: it checks a selector against that same source inventory and makes no
 changes. The two source-count meta-pins in `test_plan_consistency.py` currently
-expect 288 JVM tests; when the source inventory intentionally changes, review
+expect 303 JVM tests; when the source inventory intentionally changes, review
 and update those pins in the same commit (they are inventory sentinels, not
 per-test registration).
 
 Android instrumentation is a separate exact manifest gate. The single source of
-truth is `.github/android-acceptance-manifest.json` (current full profile: 26
+truth is `.github/android-acceptance-manifest.json` (current full profile: 27
 selectors; Q29 diagnostic: 2). Add each new instrumentation selector to the
 manifest and correct profile, map it to its plan contract/test ID, and update the
 manifest/plan host tests in the same change. The Android summarizer derives its

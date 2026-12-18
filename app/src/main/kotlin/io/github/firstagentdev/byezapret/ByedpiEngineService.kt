@@ -133,7 +133,8 @@ class ByedpiEngineService : Service() {
         }
         if (dispatchId != null) {
             val ticket = FileDispatchTicketStore(noBackupFilesDir).read()
-            if (ticket == null || ticket.dispatchId != dispatchId || ticket.argsDigest != argsDigest ||
+            if (ticket == null || ticket.commitState != DispatchCommitState.PREPARED ||
+                ticket.dispatchId != dispatchId || ticket.argsDigest != argsDigest ||
                 argsDigestOf(arguments.toList()) != argsDigest
             ) {
                 sendResult(receiver, RESULT_FAILED, "Не удалось подтвердить билет запуска ByeDPI")
@@ -408,7 +409,12 @@ class ByedpiEngineService : Service() {
                 if (intent.hasExtra(ContourShadeSync.EXTRA_RENDERER)) {
                     val was = mainRendererAlive
                     mainRendererAlive = intent.getBooleanExtra(ContourShadeSync.EXTRA_RENDERER, false)
-                    if (was && !mainRendererAlive) {
+                    if (!was && mainRendererAlive) {
+                        // A fresh :engine process may have posted its fallback notification
+                        // before the main renderer's first reply. Re-request a merged render
+                        // after learning who owns the shared shade, closing that handoff race.
+                        broadcastShadeSync(line = ownLine, request = true)
+                    } else if (was && !mainRendererAlive) {
                         // The last main renderer left: take the shared notification back.
                         ownLine?.let { line ->
                             if (Build.VERSION.SDK_INT < 33 ||

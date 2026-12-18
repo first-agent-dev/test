@@ -121,19 +121,26 @@ class VpnModeService : VpnService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        receiver = if (Build.VERSION.SDK_INT >= 33) {
-            intent?.getParcelableExtra(EXTRA_RECEIVER, ResultReceiver::class.java)
-        } else {
-            @Suppress("DEPRECATION") // typed overload requires API 33; minSdk 29 keeps the platform fallback
-            intent?.getParcelableExtra(EXTRA_RECEIVER)
-        }
+        val commandReceiver = intent.resultReceiverOrNull()
         when (intent?.action) {
-            ACTION_START -> startTunnel(intent?.getBooleanExtra(EXTRA_REPLACE_EXISTING, false) == true)
-            ACTION_STOP -> stopTunnel(RESULT_STOPPED, null, startId)
-            ACTION_STATUS -> reportStatus(intent?.getLongExtra(EXTRA_STATUS_QUERY_ID, -1L) ?: -1L, startId)
+            ACTION_START -> {
+                // Only lifecycle commands own the long-lived callback slot.
+                receiver = commandReceiver
+                startTunnel(intent?.getBooleanExtra(EXTRA_REPLACE_EXISTING, false) == true)
+            }
+            ACTION_STOP -> {
+                receiver = commandReceiver
+                stopTunnel(RESULT_STOPPED, null, startId)
+            }
+            ACTION_STATUS -> reportStatus(
+                queryId = intent?.getLongExtra(EXTRA_STATUS_QUERY_ID, -1L) ?: -1L,
+                startId = startId,
+                resultReceiver = commandReceiver,
+            )
             ShadeActionRouter.ACTION_NEXT_STRATEGY,
             ShadeActionRouter.ACTION_FEEDBACK_VOTE -> relayShadeAction(intent)
             else -> {
+                receiver = commandReceiver
                 finishFailure("Некорректная команда VPN")
                 stopSelf(startId)
             }
@@ -141,7 +148,14 @@ class VpnModeService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun reportStatus(queryId: Long, startId: Int) {
+    private fun Intent?.resultReceiverOrNull(): ResultReceiver? = if (Build.VERSION.SDK_INT >= 33) {
+        this?.getParcelableExtra(EXTRA_RECEIVER, ResultReceiver::class.java)
+    } else {
+        @Suppress("DEPRECATION") // typed overload requires API 33; minSdk 29 keeps the platform fallback
+        this?.getParcelableExtra(EXTRA_RECEIVER)
+    }
+
+    private fun reportStatus(queryId: Long, startId: Int, resultReceiver: ResultReceiver?) {
         val result = when (lifecyclePhase) {
             VpnLifecyclePhase.STOPPING -> RESULT_STOPPING
             VpnLifecyclePhase.READY -> RESULT_READY
@@ -149,7 +163,15 @@ class VpnModeService : VpnService() {
             VpnLifecyclePhase.STOPPED -> RESULT_STOPPED
             VpnLifecyclePhase.TERMINAL -> if (terminalFailure == null) RESULT_STOPPED else RESULT_FAILED
         }
-        sendResult(result, message = terminalFailure.takeIf { result == RESULT_FAILED }, queryId = queryId)
+        // A query is an isolated read-only snapshot: it neither changes the active
+        // lifecycle receiver nor feeds a duplicate phase edge back into the orchestrator.
+        sendResultTo(
+            target = resultReceiver,
+            code = result,
+            message = terminalFailure.takeIf { result == RESULT_FAILED },
+            queryId = queryId,
+            publishLifecyclePhase = false,
+        )
         if (result == RESULT_STOPPED || result == RESULT_FAILED) stopSelf(startId)
     }
 
@@ -731,15 +753,33 @@ class VpnModeService : VpnService() {
     }
 
     private fun sendResult(code: Int, message: String? = null, queryId: Long? = null) {
+        sendResultTo(
+            target = receiver,
+            code = code,
+            message = message,
+            queryId = queryId,
+            publishLifecyclePhase = true,
+        )
+    }
+
+    private fun sendResultTo(
+        target: ResultReceiver?,
+        code: Int,
+        message: String? = null,
+        queryId: Long? = null,
+        publishLifecyclePhase: Boolean,
+    ) {
         val data = android.os.Bundle().apply {
             if (message != null) putString(EXTRA_ERROR, message)
             if (queryId != null && queryId >= 0L) putLong(EXTRA_STATUS_QUERY_ID, queryId)
             putLong(EXTRA_RUN_ID, currentRunId)
         }
-        // STEP-I05-2.2: every delivered result publishes the service-owned phase so the
-        // orchestrator's DTO (and every observer of it) tracks the truth before callbacks run.
-        vpnPhaseForResult(code)?.let { phase -> AppContainer.orchestrator?.onVpnPhase(phase) }
-        runCatching { receiver?.send(code, data) }
+        if (publishLifecyclePhase) {
+            // A real lifecycle edge publishes before the callback; a status snapshot
+            // deliberately does not re-enter the lifecycle reducer.
+            vpnPhaseForResult(code)?.let { phase -> AppContainer.orchestrator?.onVpnPhase(phase) }
+        }
+        runCatching { target?.send(code, data) }
             .onFailure { Log.w(TAG, "VPN state callback failed", it) }
     }
 
@@ -755,9 +795,10 @@ class VpnModeService : VpnService() {
     /** Single shade-entry relay: stale/malformed actions are dropped (CT-I05-3.2/3.3). */
     private fun relayShadeAction(intent: Intent?) {
         val orchestrator = AppContainer.orchestrator ?: return
+        val renderedRunId = intent?.getLongExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, -1L) ?: -1L
         val decision = ShadeActionRouter.decide(
             action = intent?.action,
-            renderedRunId = intent?.getLongExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, -1L) ?: -1L,
+            renderedRunId = renderedRunId,
             activeRunId = orchestrator.uiState.activeRunId,
             group = intent?.getStringExtra(ShadeActionRouter.EXTRA_VOTE_GROUP),
             vote = intent?.getStringExtra(ShadeActionRouter.EXTRA_VOTE_KIND),
@@ -769,7 +810,12 @@ class VpnModeService : VpnService() {
                 ?.let(::parseConfigIdentityToken)?.let(::voteConfigToken),
         )
         when (decision) {
-            ShadeActionRouter.Decision.NextStrategy -> orchestrator.requestNext()
+            ShadeActionRouter.Decision.NextStrategy -> {
+                val admission = orchestrator.requestNextFromShade(renderedRunId)
+                orchestrator.reportShadeNextAdmission(admission)
+            }
+            ShadeActionRouter.Decision.StaleAction ->
+                orchestrator.reportShadeNextAdmission(NextAdmission.StaleAction)
             is ShadeActionRouter.Decision.Vote -> recordShadeVote(decision)
             ShadeActionRouter.Decision.Drop -> Unit
         }
@@ -850,6 +896,9 @@ class VpnModeService : VpnService() {
     private fun nextStrategyPendingIntent(runId: Long): PendingIntent {
         val nextIntent = Intent(this, VpnModeService::class.java)
             .setAction(ShadeActionRouter.ACTION_NEXT_STRATEGY)
+            // Intent extras do not participate in PendingIntent identity. Include the
+            // rendered run in data so an old notification keeps its old, rejectable token.
+            .setData(android.net.Uri.parse("byezapret://shade/next/$runId"))
             .putExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, runId)
         return PendingIntent.getService(
             this,
@@ -859,17 +908,28 @@ class VpnModeService : VpnService() {
         )
     }
 
-    /** Notification content derived from the orchestrator DTO (DoD iv: text tracks state). */
+    /** Notification content derived from sticky app state plus the service-owned start edge. */
     private fun renderNotificationFromState(state: DpiUiState) {
         if (!notificationVisible) return
-        val content = when (state.vpnPhase) {
+        val phase = when (state.vpnPhase) {
+            VpnUiPhase.STARTING, VpnUiPhase.RUNNING, VpnUiPhase.STOPPING, VpnUiPhase.FAILED -> state.vpnPhase
+            VpnUiPhase.UNKNOWN, VpnUiPhase.STOPPED, VpnUiPhase.CONSENT_PENDING -> when (lifecyclePhase) {
+                VpnLifecyclePhase.STARTING -> VpnUiPhase.STARTING
+                VpnLifecyclePhase.READY -> VpnUiPhase.RUNNING
+                VpnLifecyclePhase.STOPPING -> VpnUiPhase.STOPPING
+                VpnLifecyclePhase.TERMINAL -> VpnUiPhase.FAILED
+                VpnLifecyclePhase.STOPPED -> return
+            }
+        }
+        val content = when (phase) {
             VpnUiPhase.STARTING -> getString(R.string.vpn_notification_starting)
             VpnUiPhase.RUNNING -> "VPN активен; HEV инициализирован"
             VpnUiPhase.STOPPING -> "HEV ещё освобождает туннель; ожидание завершения"
             VpnUiPhase.FAILED -> "VPN остановлен из-за ошибки"
             else -> return
         }
-        updateNotification(content)
+        val notice = state.nextActionAdmission?.let { ContourShadeRenderer.nextAdmissionNotice(this, it) }
+        updateNotification(if (notice == null) content else "$content · $notice")
     }
 
     /** CT-I05-3.5 N1: build the merged notification from the shared sections. */
