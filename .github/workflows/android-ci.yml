@@ -10,6 +10,9 @@ on:
       - ".github/workflows/**"
       - ".github/scripts/**"
       - ".github/actions/**"
+      - ".github/skills/**"
+      - "scripts/**"
+      - "mypy.ini"
       - "app/**"
       - "gradle/**"
       - "gradlew"
@@ -26,6 +29,9 @@ on:
       - ".github/workflows/**"
       - ".github/scripts/**"
       - ".github/actions/**"
+      - ".github/skills/**"
+      - "scripts/**"
+      - "mypy.ini"
       - "app/**"
       - "gradle/**"
       - "gradlew"
@@ -76,6 +82,15 @@ jobs:
       - name: Test strict Android result summarizer
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_test_result_summarizer
 
+      - name: Test strict JVM Gradle XML summarizer
+        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_jvm_test_result_summarizer
+
+      - name: Test Android acceptance manifest and plan consistency
+        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_test_manifest test_plan_consistency_android_manifest test_i02_rc_release_readiness
+
+      - name: Test same-SHA release acceptance prerequisite
+        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_same_sha_android_acceptance
+
       - name: Test Android SDK package bootstrap
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_sdk_packages
 
@@ -91,8 +106,11 @@ jobs:
       - name: Test CI failure-log publication
         run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_ci_failure_logs
 
+      - name: Test agent workflow entrypoints and recovery
+        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_agent_workflow_scripts
+
       - name: Test plan-consistency pins
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_plan_consistency
+        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_plan_consistency
 
       - name: Type-check Python gate scripts (mypy)
         run: |
@@ -143,300 +161,12 @@ jobs:
       - name: Ensure compile and native SDK packages
         run: bash .github/scripts/ensure_android_sdk_packages.sh
 
-      - name: Lint, build, and run exact JVM unit selectors
+      - name: Lint, build, and run full JVM unit-test discovery
         env:
           GRADLE_DIAGNOSTICS_LOG: artifacts/jvm-gradle.log
         run: >-
           bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon
           :app:lintDebug :app:assembleDebug :app:testDebugUnitTest
-          --tests 'dev.firstagent.androidbypass.acceptance.ApplicationIdentityTest.applicationIdMatchesApprovedIdentity'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.lowersAuditedTypedOperationsInInputOrder'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsOutOfRangeNonClampableSourceOptions'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsShellSyntaxInvalidValuesAndHostlistForms'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.skipsUnknownValueOptionPairsAttachedAndDetached'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.skipsNoValueUnknownsWithoutEatingNeighbours'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.recordsSkippedFlagsAndJunkInWarningsChannel'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.groupsQuotedTokensAndJoinsBackslashContinuations'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.skipsJunkAndCommentTokensWhereOptionExpected'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.unionsStrategyHostlistAcrossFormsAndNoticesScope'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsHostlistPathsMalformedInlineAndBareFlag'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.admitsLiteralWhiteSniPoolAsRepeatedFlagsWithNormalization'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest.rejectsInvalidWhiteSniLiteralsAtomically'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.trailingDotsAreStrippedInsteadOfRejected'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.hostlistTextFromArgvRestoresInlineHostsForRestartFieldRestore'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.normalizesEntriesLowercaseTrimTrailingDotsDedupeWithSuffixSemantics'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.rejectsIpCidrUrlWildcardAndInvalidEntriesWithTypedReasons'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.suffixCoveredExcludeFailsValidationWithExplanationNeverSilentlyDropped'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.compileUnionsEnabledGroupsMinusExcludesAndKeepsProbeTargetsOutOfHostlist'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.toggleChangesActiveDomainSetHashWhileOrderAndCasingDoNot'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.emptySelectionCompilesToLegalEmptyHostlistForAllTrafficWarning'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.builtInDefaultsPersistAndReloadVersionedJsonWithTypedCorruptRead'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.importDiffClassifiesAddedRemovedInvalidEntries'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.maxCapacitySelectionComposesWithinRaisedNativeCaps'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.composeRejectsOversizeAsTypedErrorAndKeepsLastGood'
-          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.roundTripsLineAndHostlistAndMaterializesDeterministicArgv'
-          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.deriveFromLegacyExtractsStructuredStateFromFlattenedArgv'
-          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.legacyWithoutProvenanceNeverYieldsState'
-          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.materializePrefersStrategyHostlistOverSessionSelection'
-          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.strategyScopeNeverEntersDomainSetStore'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest.numbersRowsFromOneAndAnchorsSourceLines'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest.marksExactlyTheActiveRowAndAnchorsItsStatus'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest.unknownOrAbsentActiveLineLeavesNoHighlightAndBlankStatus'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest.tapBuildsSessionStateCarryingCurrentHostlistAndBoundsIndex'
-          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.homeOnlyOpensSettingsAndRejectsDirectSectionEntries'
-          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.editorBackReturnsToSettingsAndSettingsBackReturnsHome'
-          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.clipboardStrategyInsertsAtFirstPositionAndRejectsGarbage'
-          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.resetRestoresPinnedStandardList'
-          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.rowTapOpensPopupOutsideDismissesAndChangeDeleteApply'
-          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.autosaveFiresOnValidCheckboxChangeOnly'
-          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.autosaveSkipsDraftWithEmptyGroupList'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.saveRejectsEmptyGroupListSelection'
-          --tests 'dev.firstagent.androidbypass.acceptance.DomainSetStoreTest.emptyGroupPayloadLoadsAsCorrupt'
-          --tests 'dev.firstagent.androidbypass.acceptance.UserStrategyListStoreTest.userListRoundtripRestoresEntriesInOrder'
-          --tests 'dev.firstagent.androidbypass.acceptance.UserStrategyListStoreTest.absentOrCorruptPayloadFallsBackToPinnedDefaults'
-          --tests 'dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest.replaceSelectedRejectsInvalidLineAndKeepsPopupOpen'
-          --tests 'dev.firstagent.androidbypass.acceptance.SessionStateStoreTest.corruptSchemaAndUntrustedLinesNeverYieldWorkingState'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.startSequenceValidatesPersistsAndStartsInOrder'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.startWithPreValidatedArgumentsSkipsValidation'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.validationFailureAbortsBeforeStopWithTypedReason'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.staleValidationAfterNewerStopIsRejected'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.staleRunIdAndStatusQueryCallbacksAreRejected'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.startingNeverOverwritesActiveStopCascade'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.stopCascadeStopsVpnBeforeEngineAndClearsMarkers'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.stopCascadeSkipsVpnStopWhenVpnAlreadyDown'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.failurePathsSurfaceVerbatimErrors'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.busyStartIsRejectedNotQueued'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.stickyStateReplaysToNewSubscriber'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.setPresetAndVpnPhaseUpdateRenderState'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.coldStartAdoptsRunningEngineFromQueryStatus'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.coldStartReportsDeadProcessAsNotRunning'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.coldStartWithPendingCascadeMarkersResumesCascade'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.nextRequestedWithoutLadderIsIgnored'
-          --tests 'dev.firstagent.androidbypass.acceptance.AppContainerTest.installRejectedOutsideMainProcessWithoutInvokingFactory'
-          --tests 'dev.firstagent.androidbypass.acceptance.AppContainerTest.factoryInvokedLazilyOnFirstAccessOnly'
-          --tests 'dev.firstagent.androidbypass.acceptance.AppContainerTest.resetClearsInstalledFactoryAndInstance'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.poolIndexMatchesExactLineAndNullForCustom'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.nextTargetStepsForwardWrapsAndCustomUsesPersistedCursor'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.cursorAdvanceWrapsWithinPool'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.whiteSniConflictRejectsScopeBlockedHostsOnly'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.guardWindowListenerGapNeverStopsVpn'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.staleEpochProbeIsDiscardedAndFreshProbesCountAfterClose'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.outsideWindowTwoRealMissesStopVpn'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.closeExpectedGapIgnoresForeignOpIdAndLeavesMonitorConsistent'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.voteRoundTripsAcrossStoreInstancesThroughPersistence'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.togglingSameVoteClearsAndSwitchingReplaces'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.recordBindsSessionRunIdStrategyIdentityAndProfileFields'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.strategyHashIsDeterministicSha256HexOfLine'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.corruptPersistenceYieldsEmptyStore'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.notificationContentCapsRowsAtSixWithOverflowMessage'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.votesRemainVisibleWhenStrategyRepeatsUnderNewRunId'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.feedbackRowsExposeSelectedSidesForVoteState'
-          --tests 'dev.firstagent.androidbypass.acceptance.ContourShadePolicyTest.engineRendersOwnLineOnlyWithoutMainRenderer'
-          --tests 'dev.firstagent.androidbypass.acceptance.ContourShadePolicyTest.engineIdlesWhileMainRendererOwnsNotification'
-          --tests 'dev.firstagent.androidbypass.acceptance.ContourShadePolicyTest.mergedLinesDropNullsAndKeepContourOrder'
-          --tests 'dev.firstagent.androidbypass.acceptance.ContourShadePolicyTest.lastContourStopCancelsSharedNotification'
-          --tests 'dev.firstagent.androidbypass.acceptance.ContourShadePolicyTest.survivingContourStopDetachesInsteadOfRemoving'
-          --tests 'dev.firstagent.androidbypass.acceptance.ContourShadePolicyTest.feedbackSectionRidesIntoMergedContent'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchRunsValidateStopExitPersistStartAndPromotesOnReady'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchValidationRejectSkipsToNextCandidateWithNotice'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchAdmissionRejectsWhenNotReadyBusyOrCascadePending'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.failedAfterReadyDuringActiveSwitchRollsBackToLastGoodImmediately'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.stoppedAfterReadyDuringActiveSwitchAlsoRollsBack'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchStopTerminalProceedsThroughExitWaitToTargetStart'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.guardWindowEdgesFollowSwitchLifecycleAndCancel'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.switchWithNoUsableCandidateAbortsBackToReadyWithNotice'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.staleSwitchValidationAfterCancelIsRejectedWithoutEngineStop'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.rollbackFailureEndsEngineDownWithVisibleErrorAndClearsSwitch'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.stickyStateCarriesActiveRunIdForSessionBinding'
-          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.freshNextStrategyIsAdmitted'
-          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.staleRenderedRunIdIsDroppedForStepAndVote'
-          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.voteWithoutActiveRunIsDropped'
-          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.freshVoteIsRoutedWithGroupAndKind'
-          --tests 'dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest.malformedVoteAndUnknownActionAreDropped'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.nextPoolStepMovesForwardFromActiveLine'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.poolStepWrapsPastLastEntry'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.excludedCandidatesAreSkippedNotReturned'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.whiteSniConflictCandidateIsSkippedAtStepTime'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.exhaustedPoolYieldsNull'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.entriesProviderIsReadLiveOnEachStep'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.emptyEntriesProviderYieldsNullTarget'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.captureRoundTripsRunInputsAndRunId'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.activeNumberComesFromCatalogByLineNotSeed'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.activeNumberAndEntryIdAreNullWithoutLine'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.rowsRenderFromCatalogNotSeed'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.entryIdResolvesFromCatalogForVoteProvenance'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.beginRollbackPublishesPreviousStrategyImmediatelyNotAtCompletion'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.strategyAnchorShowsCatalogNumberAndLeavesCustomBare'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.strategyIdComesFromProvidedCatalogEntryNotPinnedPool'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest.strategyIdFallsBackToCustomWithoutCatalogEntry'
-          --tests 'dev.firstagent.androidbypass.acceptance.StrategySnapshotTest.composePresetComesFromCurrentSessionNotCache'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest.networkTypeClassifiesTransportListsDeterministically'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.customActiveStrategyStepsToLastReadyPosition'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.customLineStepResumesAtLastReadyLineAfterReorder'
-          --tests 'dev.firstagent.androidbypass.acceptance.PoolLadderPortTest.deletedLastReadyLineFallsBackToPoolStart'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.readyAppendsJournalEntryWithPromotedLine'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.failedAppendsEntryWithAttemptedLineBeforeRollback'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.journalWriteFailureSurfacesNotice'
-          --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.journalAppendsAndDerivesLastReadyCatalogLine'
-          --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.derivationMatchesCurrentProfileOnly'
-          --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.derivationSkipsFailedResultsAndLinesOutsideCatalog'
-          --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.journalEvictsOldestBeyondBound'
-          --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.corruptPayloadFailsClosedAndAppendRecovers'
-          --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.identityResolvedFromCatalogAtWriteWithCustomFallback'
-          --tests 'dev.firstagent.androidbypass.acceptance.RunJournalTest.writeFailureReturnsFalseAndKeepsEntries'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineOrchestratorTest.statusObservationDoesNotAppendJournalEntry'
-          --tests 'dev.firstagent.androidbypass.acceptance.NetworkSessionTrackerTest.publishesCallbackOrderedBasicEpochAndClosesSegmentsOnNetworkChange'
-          --tests 'dev.firstagent.androidbypass.acceptance.HevTunnelAttributionTest.rejectsStaleGapCallbacksAcrossTunnelAndProcessGenerations'
-          --tests 'dev.firstagent.androidbypass.acceptance.HevTelemetryDeltaTest.rebasesEachAtomicCounterAcrossFiniResetAndEngineOnlySwitch'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineRunContextTest.preservesImmutableAttributionAcrossSessionAndHostlistTransitions'
-          --tests 'dev.firstagent.androidbypass.acceptance.TelemetryAttributionCoordinatorTest.neverMixesStartingRunOldLineOrSwitchGapVotes'
-          --tests 'dev.firstagent.androidbypass.acceptance.RxZeroWindowDetectorTest.requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest.enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites'
-          --tests 'dev.firstagent.androidbypass.acceptance.DiagnosticReportExporterTest.projectsOnlyAllowlistedAliasesWithinClipboardAndFileBudgets'
-          --tests 'dev.firstagent.androidbypass.acceptance.DiagnosticsUiReducerTest.rendersFreshStaleIncompleteMemoryOnlyAndEngineLayerEvidenceHonestly'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.correlatesTypedAttemptsWithoutFeedbackOrRuntimeControl'
-          --tests 'dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.firstStopDuringStartupOrReadyRequestsNativeStop'
-          --tests 'dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.repeatedStopWhileStoppingOnlyWaitsForExistingTerminalCallback'
-          --tests 'dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.stoppedOrTerminalLifecycleDoesNotIssueNativeStop'
-          --tests 'dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.callbacksFromInvalidatedVpnRunCannotReviveNewLifecycle'
-          --tests 'dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.delayedStoppingCannotOverwriteTerminalVpnState'
-          --tests 'dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.stopIntentDoesNotHideNativeCleanupFailure'
-          --tests 'dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.everyStopGetsAResultWhileTerminalRepeatsNeverRepeatNativeCleanup'
-          --tests 'dev.firstagent.androidbypass.acceptance.VpnLifecycleTransitionTest.proxyCascadeNeverStopsEngineBeforeVpnIsTerminal'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest.retriesStopWhenReadinessWinsTheInitialCompareAndSet'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest.readinessTimeoutRemainsFailureButOnlyAsTerminalOutcome'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest.staleReadyCannotSupersedeStopOrTerminalButFreshRunCanBecomeReady'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest.delayedStoppingCannotOverwriteTerminalEngineState'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineStopTransitionTest.stopAgainstAlreadyStoppingStateDoesNotAttemptAnotherTransition'
-          --tests 'dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest.codecRoundTripsEveryPhaseAndPreservesBoundedFailureDetail'
-          --tests 'dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest.codecRejectsTruncatedCorruptUnknownVersionAndTrailingBytes'
-          --tests 'dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest.nextRunIdIsMonotonicAndFailsClosedAtOverflow'
-          --tests 'dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest.deadOwnerNeverReplaysRuntimeReadyAndCorruptionNeverDefaultsToStopped'
-          --tests 'dev.firstagent.androidbypass.acceptance.LifecycleOutcomeStoreTest.codecBoundsFailureTextAndRejectsInconsistentPhaseDetail'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiConfigurationTest.appliesTheSameValidatedHostlistToEveryFallbackGroup'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiConfigurationTest.rejectsCompositionThatExceedsNativeArgumentTransportLimit'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiConfigurationTest.emptyHostlistPreservesStrategyArgvAndCanonicalEmptyList'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest.manifestKeepsEngineAliveOnTaskRemoval'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest.engineServiceOnTaskRemovedDoesNotStopActiveEngine'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest.upstreamHealthTrackerTriggersLossAfterConsecutiveFailures'
-          --tests 'dev.firstagent.androidbypass.acceptance.EngineVpnSurvivalTest.upstreamHealthTrackerResetsCounterAfterRecovery'
-          --tests 'dev.firstagent.androidbypass.acceptance.HevVpnConfigTest.usesFixedVpnAddressesAndExistingLocalByeDpiSocksEndpoint'
-          --tests 'dev.firstagent.androidbypass.acceptance.HevVpnConfigTest.doesNotAcceptOrReferenceUserControlledCommandsOrFilesystemPaths'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest.splitsCoalescedPaddedIntermediatePacketsIntoIndividualFrames'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest.buffersFragmentedPacketAcrossReadsUntilComplete'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest.splitsAbridgedShortAndExtendedLengthPackets'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest.invalidZeroLengthDisablesSplitterAndPassesThroughWithoutDroppingData'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest.oversizedHeaderDisablesSplitterInsteadOfBufferingUnboundedly'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest.flushReturnsIncompleteTailOnEof'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoMsgSplitterTest.relaySessionSplitsCoalescedPacketsOverDirectWsIntoSeparateFrames'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoObf2Test.parsesValidMainDcHandshakeAndStreamsBidirectionally'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoObf2Test.detectsNegativeMediaDcAndSupportsAllProtocolTags'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoObf2Test.rejectsWrongSecretCorruptedTagAndWrongLength'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoObf2Test.rejectsForbiddenSeedPrefixesAndGeneratesSafeSeed56'
-          --tests 'dev.firstagent.androidbypass.acceptance.MtprotoObf2Test.packetFramerRoundTripsAbridgedIntermediateAndPaddedIntermediate'
-          --tests 'dev.firstagent.androidbypass.acceptance.PresetStoreTest.roundTripsValidVersionedPresetWithMatchingRevision'
-          --tests 'dev.firstagent.androidbypass.acceptance.PresetStoreTest.rejectsMismatchedEngineRevisionAndFallsBack'
-          --tests 'dev.firstagent.androidbypass.acceptance.PresetStoreTest.rejectsUnknownSchemaVersionAndFallsBack'
-          --tests 'dev.firstagent.androidbypass.acceptance.PresetStoreTest.rejectsCorruptJsonAndEmptyArgv'
-          --tests 'dev.firstagent.androidbypass.acceptance.PresetStoreTest.rejectsLegacyUnversionedPreferencesAndSurfacesWarning'
-          --tests 'dev.firstagent.androidbypass.acceptance.PresetStoreTest.returnsEmptyWhenNoPresetStored'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgBridgeLoopbackTest.relaysBidirectionalMtprotoStreamByteExactOverLoopbackAndTearsDownCleanly'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgBridgeLoopbackTest.rejectsMalformedHandshakeWithoutConnectingUpstream'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest.generatesValid32HexSecretAndBuildsDdProxyUri'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest.buildsEeProxyUriWhenFakeTlsDomainIsProvided'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest.rejectsOutOfRangePortInvalidSecretAndBadDomains'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest.roundTripsVersionedJsonAndRejectsSchemaOrHostTampering'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest.decodesBase64AndPlainUpstreamDomainsFilteringInvalidEntries'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgConfigAndLinkTest.decodesUpstreamCfProxyDefaultDomainsWithDdDecoder'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgControllerTest.replaysLiveStateOnReattachAndRejectsStaleCallbacks'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgControllerTest.startingOrRunningNeverOverwritesActiveStopping'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgControllerTest.manifestDeclaresTgRelayServiceAndTgSchemeQueries'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgControllerTest.vpnModeServiceExcludesBothPlayAndDirectTelegramPackages'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgControllerTest.syncWithServiceActiveReconcilesDeadBackgroundServiceAndRejectsStaleFailure'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgDialBudgetTest.cfWsFanoutIsCappedAtFiveAttemptsAcrossTwentyDomains'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgDialBudgetTest.clientCancellationStopsFurtherDialsAndReturnsCancelledReason'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgDialBudgetTest.tcpBackoffSkipsSecondDialInsideWindowAndRetriesAfterExpiry'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgDialBudgetTest.directTcpHonoursDcIpOverridesAndUpstreamDcTable'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgDialBudgetTest.validateTelegramDcMaps203To2AndRejectsInvalidIndices'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgDialBudgetTest.directMediaHostsIncludeBothDash1AndPlainWhileCfMediaHasNoDash1'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgFrontingTest.frontingSocketFactoryOverridesSniToSprinthost'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgFrontingTest.telegramHostnameVerifierRejectsNonTelegramHostsAndNullSession'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgFrontingTest.transportResourcesProvidesFrontingWsClientWithStrictHostnameVerifier'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.hungPostCompletesWithinCallTimeout'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.redirect301OnPostIsNotFollowed'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.html200BodyIsRejectedAndCounted'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.oversizeMisalignedAndNegative4ByteMtprotoRepliesAreRejected'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.http429SurfacesNativeErrorWithoutCoolingWhile520CoolsRoute'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.preflight405IsAcceptedWhilePost405FailsAndHttp11PlainReplyIsAcceptedAndCounted'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.protocolViolationsCoolRouteWhileNativeMtprotoErrorDoesNot'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.productionH2ClientHasNoCallTimeoutAndHas65sReadWriteTimeouts'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgH2ValidationTest.slowChunkedStreamOutlives400msReadTimeoutWithoutCallTimeoutButFailsWithCallTimeout'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgLogCensorTest.redactsRawDdAndEeSecrets'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgLogCensorTest.redactsUrlAndDeepLinkQueryStrings'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgLogCensorTest.redactsConfiguredSensitiveDomainsCaseInsensitively'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgLogCensorTest.redactsBareSecretWhenPrefixedDdSecretWasConfigured'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest.vpnTransportEventIsIgnoredEvenWhenValidated'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest.unvalidatedNonVpnEventIsIgnored'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest.burstWithinDebounceWindowYieldsOneNewGenerationAndOneDebounce'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest.eventsBeyondDebounceWindowYieldDistinctGenerations'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest.newGenerationResetsSchemePreflightAndDirectWsOnlyWhilePreservingDomainCooldowns'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest.sameNetworkHandleCapabilitiesJitterIsIgnoredWhileSwitchTriggersNewGeneration'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgNetworkGenerationTrackerTest.debouncedSwitchStillRecordsHandleSoLaterJitterIsIgnored'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest.h2SuccessDoesNotEraseCfWsCooldownOnSameDomain'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest.h2FailureCoolsOnlyH2HealthAndLeavesCfWsBalancerUntouched'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest.sharedSchemePreferenceFlipsOnlyOnTlsClassFailure'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest.establishedH2ChannelFailureMidTransferReportsErrorWithoutThrowawayCfWsProbe'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest.dnsResolutionFailureIsNotTlsClassAndDoesNotFlipSchemePreference'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest.dnsFailureClassifierIsPureBoundedAndRejectsTlsErrors'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgRouteHealthIsolationTest.wsFailureDescriptionNamesExceptionClassWhenMessageIsNull'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.streamUpstreamFailureReportsUpstreamErrorAndNonNullMessage'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.drainTimeoutPreservesAccumulatedDownstreamBytesInsteadOfZero'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.builtInDefaultCfDomainsAreRedactedWhenUserDomainListIsEmpty'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.tgStatsKeysNeverContainDomainsOrUrls'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.closingFullH2ReplyQueueDeliversEofWithoutStrandingReceive'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.terminationKeepsErrorWhenPumpsRaceAndNeverDowngradesAnErrorCause'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.h2SlotTimeoutReportsLocalCapacityWithoutCoolingRoute'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest.abruptClientDisconnectReportsClientGoneInsteadOfLocalErrorOrClientEof'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.domainBalancerRotatesAppliesCooldownAndRecoversAfterExpiry'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.mainDcFallsBackFromDirectWsToCfBalancerThenToDirectTcp'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.mediaDcAttemptsH2ThenDirectWsThenCfWsOnFailure'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.mediaDcPrefersH2MediaOverDirectWsWhenH2Succeeds'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.connectStopsStartingNewRungsWhenMaxConnectBudgetIsExhausted'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.fullFailureFallsBackToTcpOrReturnsCensoredErrorWithoutLeakingSecretsOrDomains'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.h2MediaFailureDoesNotPoisonCfBalancerForCfWsFallback'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.rejectsUnsupportedTelegramDcIndices'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgTransportFallbackTest.buildsUpstreamCompatibleKwsEndpointUrlsForDirectAndCfProxy'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgWsPoolTest.warmupAndAcquireReturnsPooledConnectionWithZeroDialElapsedMsAndIncrementsStats'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgWsPoolTest.expiredPooledConnectionIsDiscardedAndClosed'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgWsPoolTest.serverClosedPooledConnectionIsDiscardedAndClosed'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgWsPoolTest.resetForNetworkChangeClosesPooledSocketsAndRejectsStaleInFlightRefill'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgWsPoolTest.closeClosesAllPooledSocketsAndPreventsFurtherRefills'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgWsPoolTest.refillFailureAppliesExponentialBackoff'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.canonicalizesIdnAndDeduplicatesWithoutChangingDomainOrder'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.emptyHostlistDoesNotAddNativeOptionsAndOversizedDataRejects'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.parsedDomainsAreImmutableAndCannotBeRebuiltThroughGeneratedCopy'
-          --tests 'dev.firstagent.androidbypass.acceptance.ByedpiHostlistTest.rejectsUrlIpCidrWildcardAndMalformedLabelsAtomically'
-          --tests 'dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest.coalescesPersistsIntoTheWindowAndFlushesTerminalRowsPromptly'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.chainExpandsSubAttemptsAndCensorsEveryError'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.chainFallsBackToExceptionClassificationForUntypedConnectors'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.chainKeepsPriorAttemptsOfTheWinningConnection'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.chainRecordsElapsedStageAndRouteOfTypedFailure'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.cloudflareWebSocketKeepsFailedTlsDialAndReportsPlainRouteOnSuccess'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.directMediaHostPinningSelectsOnlyPinnedHostAndLabelsRouteAccurately'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.directMediaWebSocketRecordsOneAttemptPerMediaHost'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.failureStagesAreClassifiedConservativelyFromExceptionClasses'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.h2PreflightRecordsAnsweredStageAndSkipsDialWhenEndpointIsCached'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.h2PreflightRecordsTcpStageForBothSchemesWhenNothingListens'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.httpStageTrackerFollowsDnsTcpTlsUpgradeReadyAndKeepsStageOnFailure'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.sessionLogLineCarriesAttemptsAndNeverLeaksDomainsOrSecrets'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.sessionSummaryCarriesAttemptsWhenEveryDialFails'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.sessionSummaryCarriesAttemptsWhenUpstreamConnects'
-          --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.webSocketStageIsUpgradeWhenEdgeAnsweredAndUnknownWithoutEvidence'
 
       # Diagnostics channel: the sandbox cannot read job logs (blob storage is
       # outside the egress allowlist), so when the build fails (e.g. the Kotlin
@@ -458,7 +188,7 @@ jobs:
           GRADLE_DIAGNOSTICS_LOG: artifacts/jvm-gradle.log
         run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleDebugAndroidTest
 
-      - name: Summarize collected JVM tests
+      - name: Strictly summarize full JVM test results
         if: always()
         run: python3 .github/scripts/summarize_jvm_test_results.py
 
@@ -631,7 +361,7 @@ jobs:
           retention-days: 14
 
   q29-diagnostic:
-    name: Q29 three-selector emulator diagnostic (non-gating)
+    name: Q29 two-selector emulator diagnostic (non-gating)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45

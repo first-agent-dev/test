@@ -1,133 +1,102 @@
 #!/usr/bin/env python3
-"""Register new JVM tests in the exact-gate (idempotent, fail-loud).
+"""Compatibility validator for the source-discovered JVM test gate.
+
+The old per-method workflow/EXPECTED registration was retired. Gradle now runs
+all `@Test` methods, and the CI summarizer compares its JUnit XML inventory with
+current test sources. This command intentionally makes no edits; it verifies a
+selector against that same source inventory so old agent instructions fail safe.
 
 Usage:
-    python3 scripts/gate_add.py 'ClassName#method' ['pkg.ClassName.method' ...]
-
-Touches exactly two places, keeping them in lockstep:
-  1. .github/workflows/android-ci.yml  — appends `--tests '<FQCN>.<method>'`
-     after the last existing selector line.
-  2. .github/scripts/summarize_jvm_test_results.py — appends
-     `("<FQCN>", "<method>"),` inside the EXPECTED set.
-
-Validation (fail-loud, exit 1):
-  - selector parses to Class#method;
-  - the test class file exists under app/src/test;
-  - `fun <method>` exists in that file (typo guard);
-  - the anchor lines are found (never writes blind).
-
-Idempotent: selectors already present in BOTH files are skipped.
-Exit codes: 0 = added (or nothing to do), 1 = validation/anchor failure.
+    python3 scripts/gate_add.py 'ClassName#method'
+    python3 scripts/gate_add.py 'pkg.ClassName.method'
 """
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
 
-PKG = "dev.firstagent.androidbypass.acceptance"
-WF = Path(".github/workflows/android-ci.yml")
-SM = Path(".github/scripts/summarize_jvm_test_results.py")
-TEST_ROOT = Path("app/src/test")
+ROOT = Path(__file__).resolve().parents[1]
+TEST_ROOT = ROOT / "app" / "src" / "test"
+sys.path.insert(0, str(ROOT / ".github" / "scripts"))
 
-YML_ANCHOR = re.compile(r"^\s+--tests 'dev\.firstagent\.androidbypass\.acceptance\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+'$")
-SM_ANCHOR = re.compile(r'^\s+\("dev\.firstagent\.androidbypass\.acceptance\.[A-Za-z0-9_]+", "[A-Za-z0-9_]+"\),$')
+from summarize_jvm_test_results import discover_source_test_methods  # noqa: E402
+
+CLASS_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*")
+METHOD_NAME_RE = re.compile(r"(?:[A-Za-z_][A-Za-z0-9_]*|`[^`\r\n]+`)")
 
 
 def parse_selector(raw: str) -> tuple[str, str]:
-    s = raw.strip()
-    if "#" in s:
-        cls_part, method = s.split("#", 1)
+    selector = raw.strip()
+    if "#" in selector:
+        if selector.count("#") != 1:
+            raise ValueError(f"expected one '#' separator in selector: {raw}")
+        class_name, method = selector.split("#", 1)
     else:
-        if "." not in s:
-            raise ValueError(f"need Class#method or pkg.Class.method, got: {raw}")
-        cls_part, method = s.rsplit(".", 1)
-    if not re.fullmatch(r"[A-Za-z0-9_]+", method):
-        raise ValueError(f"bad method name in: {raw}")
-    simple = cls_part.rsplit(".", 1)[-1]
-    if not re.fullmatch(r"[A-Z][A-Za-z0-9_]*", simple):
-        raise ValueError(f"bad class name in: {raw}")
-    fqc_class = cls_part if cls_part.startswith("dev.") else f"{PKG}.{simple}"
-    return fqc_class, method
+        if "." not in selector:
+            raise ValueError(f"need ClassName#method or pkg.ClassName.method, got: {raw}")
+        class_name, method = selector.rsplit(".", 1)
+    if not CLASS_NAME_RE.fullmatch(class_name):
+        raise ValueError(f"bad class/package name in selector: {raw}")
+    if not METHOD_NAME_RE.fullmatch(method):
+        raise ValueError(f"bad method name in selector: {raw}")
+    return class_name, method
 
 
-def find_test_file(simple: str) -> Path | None:
-    hits = sorted(TEST_ROOT.rglob(f"{simple}.kt"))
-    return hits[0] if hits else None
+def resolve_selector(raw: str, inventory: set[tuple[str, str]]) -> tuple[str, str]:
+    class_name, method = parse_selector(raw)
+    if "." in class_name:
+        candidates = sorted(
+            (fqcn, source_method)
+            for fqcn, source_method in inventory
+            if fqcn == class_name and source_method == method
+        )
+    else:
+        candidates = sorted(
+            (fqcn, source_method)
+            for fqcn, source_method in inventory
+            if fqcn.rsplit(".", 1)[-1] == class_name and source_method == method
+        )
+    if not candidates:
+        raise ValueError(f"selector is not a declared @Test method: {raw}")
+    if len(candidates) > 1:
+        names = ", ".join(f"{fqcn}#{name}" for fqcn, name in candidates)
+        raise ValueError(f"simple class name is ambiguous; use a fully qualified selector: {names}")
+    return candidates[0]
 
 
-def main(argv: list[str]) -> int:
-    if not argv:
-        print(__doc__)
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("selectors", nargs="+", help="ClassName#method or pkg.ClassName.method")
+    arguments = parser.parse_args(argv)
+
+    inventory, source_errors = discover_source_test_methods(TEST_ROOT)
+    if source_errors:
+        for error in source_errors:
+            print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    if not WF.is_file() or not SM.is_file():
-        print("FATAL: workflow or summarizer not found (run from repo root)")
-        return 1
 
-    wf_lines = WF.read_text().splitlines(keepends=True)
-    sm_lines = SM.read_text().splitlines(keepends=True)
-
-    yml_anchor_idx = max((i for i, ln in enumerate(wf_lines) if YML_ANCHOR.match(ln.rstrip("\n"))), default=-1)
-    sm_anchor_idx = max((i for i, ln in enumerate(sm_lines) if SM_ANCHOR.match(ln.rstrip("\n"))), default=-1)
-    if yml_anchor_idx == -1 or sm_anchor_idx == -1:
-        print(f"FATAL: anchor not found (yml={yml_anchor_idx}, summarizer={sm_anchor_idx}) — refusing to write")
-        return 1
-
-    wf_text = "".join(wf_lines)
-    sm_text = "".join(sm_lines)
-
-    added, skipped, failures = [], [], []
-    pending: set[tuple[str, str]] = set()
-    for raw in argv:
+    failures: list[str] = []
+    validated: list[tuple[str, str]] = []
+    for raw in arguments.selectors:
         try:
-            fqc, method = parse_selector(raw)
+            resolved = resolve_selector(raw, inventory)
         except ValueError as exc:
             failures.append(str(exc))
-            continue
-        tf = find_test_file(fqc.rsplit(".", 1)[-1])
-        if tf is None:
-            failures.append(f"test file for {fqc} not found under {TEST_ROOT}")
-            continue
-        body = tf.read_text()
-        if not re.search(rf"fun\s+(`{re.escape(method)}`|{re.escape(method)}\s*\()", body):
-            failures.append(f"fun {method} not found in {tf}")
-            continue
-        yml_sel = f"--tests '{fqc}.{method}'"
-        sm_sel = f'("{fqc}", "{method}"),'
-        key = (fqc, method)
-        if key in pending:
-            skipped.append(f"{fqc.rsplit('.', 1)[-1]}#{method}")
-            continue
-        if yml_sel in wf_text and sm_sel in sm_text:
-            skipped.append(f"{fqc.rsplit('.', 1)[-1]}#{method}")
-            continue
-        if yml_sel in wf_text or sm_sel in sm_text:
-            failures.append(f"half-registered (present in only one file): {fqc}.{method}")
-            continue
-        added.append((fqc, method))
-        pending.add(key)
+        else:
+            validated.append(resolved)
 
     if failures:
-        for f in failures:
-            print(f"ERROR: {f}")
+        for failure in failures:
+            print(f"ERROR: {failure}", file=sys.stderr)
         return 1
 
-    # Insert in reverse order so earlier anchors stay valid.
-    for fqc, method in reversed(added):
-        wf_lines.insert(yml_anchor_idx + 1, f"          --tests '{fqc}.{method}'\n")
-        sm_lines.insert(sm_anchor_idx + 1, f'    ("{fqc}", "{method}"),\n')
-
-    if added:
-        WF.write_text("".join(wf_lines))
-        SM.write_text("".join(sm_lines))
-
-    for fqc, method in added:
-        print(f"ADDED {fqc}.{method}")
-    for s in skipped:
-        print(f"SKIPPED already registered: {s}")
-    print(f"gate_add: added={len(added)} skipped={len(skipped)} failed={len(failures)}")
+    for class_name, method in validated:
+        print(f"VALIDATED {class_name}#{method}: auto-discovered; no manual gate registration required")
+    print(f"source-discovered JVM selectors validated: {len(validated)}; files changed: 0")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    raise SystemExit(main())

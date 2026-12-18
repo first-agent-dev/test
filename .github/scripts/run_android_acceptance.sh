@@ -4,41 +4,9 @@
 set -u
 
 readonly LOGCAT_FILE="artifacts/instrumentation-logcat.txt"
-readonly FULL_TEST_SELECTORS=(
-  'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest'
-  'dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest'
-  'dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood'
-  'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups'
-  'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener'
-  'dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset'
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener'
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort'
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit'
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning'
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted'
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation'
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement'
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState'
-  'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats'
-  'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement'
-  'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn'
-  'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke'
-  'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries'
-  'dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback'
-  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive'
-  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#hevCallbacksRejectStaleTunnelAndGapEpoch'
-  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch'
-  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes'
-  'dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully'
-  'dev.firstagent.androidbypass.acceptance.DpiDiagnosticsAcceptanceTest#telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics'
-)
 readonly PHASE_RESULTS_ROOT='app/build/i02-acceptance-phases'
 readonly MERGED_RESULTS_ROOT='app/build/outputs/androidTest-results/connected/i02-phased'
-readonly Q29_DIAGNOSTIC_SELECTORS=(
-  'dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort'
-  'dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats'
-)
-
+# Android selector profiles, TEST-IDs, and gating metadata live in .github/android-acceptance-manifest.json.
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly REPOSITORY_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 readonly ADB_EXECUTABLE="${ANDROID_ADB:-adb}"
@@ -70,19 +38,26 @@ readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
 readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 case "$TEST_PROFILE" in
-  full)
-    selected_selectors=("${FULL_TEST_SELECTORS[@]}")
-    profile_description="FULL acceptance gate: 26 exact selectors."
-    ;;
-  q29-diagnostic)
-    selected_selectors=("${Q29_DIAGNOSTIC_SELECTORS[@]}")
-    profile_description="NON-GATING Q29 diagnostic subset: 3 selectors; not Android acceptance."
-    ;;
+  full|q29-diagnostic) ;;
   *)
     printf '::error::Unsupported ANDROID_ACCEPTANCE_PROFILE=%s (allowed: full, q29-diagnostic)\n' "$TEST_PROFILE"
     exit 2
     ;;
 esac
+readonly MANIFEST_CLI="$REPOSITORY_ROOT/.github/scripts/android_test_manifest.py"
+if ! profile_description=$("$GATE_PYTHON" "$MANIFEST_CLI" --profile "$TEST_PROFILE" --description); then
+  printf '::error::Could not load Android acceptance profile `%s` from the execution manifest\n' "$TEST_PROFILE"
+  exit 2
+fi
+if ! selector_output=$("$GATE_PYTHON" "$MANIFEST_CLI" --profile "$TEST_PROFILE" --format selectors); then
+  printf '::error::Could not load Android selectors for profile `%s`\n' "$TEST_PROFILE"
+  exit 2
+fi
+mapfile -t selected_selectors <<< "$selector_output"
+if [[ "${#selected_selectors[@]}" -eq 0 || -z "${selected_selectors[0]:-}" ]]; then
+  printf '::error::Android acceptance manifest profile `%s` has no selectors\n' "$TEST_PROFILE"
+  exit 2
+fi
 printf '::notice title=Android test scope::%s\n' "$profile_description"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   printf -- '- **Test scope:** %s\n' "$profile_description" >> "$GITHUB_STEP_SUMMARY"

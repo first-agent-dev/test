@@ -10,7 +10,8 @@ WS="$(cd "$SCRIPT_DIR/.." && pwd)"
 usage() {
   cat <<'USAGE'
 Usage:
-  ./scripts/restore.sh             Recover/synchronize the current worktree, then rebuild local tools.
+  ./scripts/restore.sh             Recover/synchronize from origin/<current-branch>, then rebuild local tools.
+                                  Requires a published origin branch; aborts rather than guessing a base.
   ./scripts/restore.sh --env-only  Rebuild local tools only; do not run Git commands.
 USAGE
 }
@@ -44,7 +45,13 @@ echo "== restore: branch=$BR head=$(git rev-parse --short HEAD)"
 
 git fetch origin -q
 LOCAL=$(git rev-parse HEAD)
-REMOTE=$(git rev-parse "origin/$BR")
+REMOTE_REF="refs/remotes/origin/$BR"
+if ! git show-ref --verify --quiet "$REMOTE_REF"; then
+  echo "ABORT: no origin/$BR branch exists; refusing to guess a base or reset."
+  echo "Use ./scripts/restore.sh --env-only for toolchain setup, or publish/synchronize this branch first."
+  exit 1
+fi
+REMOTE=$(git rev-parse "$REMOTE_REF")
 if [ "$LOCAL" != "$REMOTE" ]; then
   AHEAD=$(git rev-list --count "origin/$BR..HEAD")
   if [ "$AHEAD" -gt 0 ]; then

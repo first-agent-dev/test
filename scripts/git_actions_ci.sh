@@ -5,17 +5,52 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BR="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$BR" = "HEAD" ]; then
+  echo "ERROR: detached HEAD — checkout the current session branch before running CI." >&2
+  exit 2
+fi
 HEAD_SHA=$(git rev-parse HEAD)
-REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 
+# Never report a hosted PASS for a worktree that contains edits absent from HEAD.
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  echo "ERROR: tracked worktree/index changes are not in $HEAD_SHA; commit them before hosted CI." >&2
+  git status --short
+  exit 2
+fi
+UNTRACKED=$(git ls-files --others --exclude-standard)
+UNTRACKED_RELEVANT=0
+while IFS= read -r path; do
+  [ -n "$path" ] || continue
+  case "$path" in
+    worklogs/android-dpi-tg-bypass/acceptance/run-logs/*) ;;
+    *) UNTRACKED_RELEVANT=1; break ;;
+  esac
+done <<< "$UNTRACKED"
+if [ "$UNTRACKED_RELEVANT" = "1" ]; then
+  echo "ERROR: untracked non-run-log files are not in $HEAD_SHA; commit or resolve them before hosted CI." >&2
+  git status --short
+  exit 2
+fi
+
+REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 git fetch origin -q
-if [ "$(git rev-parse "origin/$BR")" != "$HEAD_SHA" ]; then
-  echo "== pushing $BR ($HEAD_SHA)"
+REMOTE_REF="refs/remotes/origin/$BR"
+if ! git show-ref --verify --quiet "$REMOTE_REF"; then
+  echo "== first push: creating origin/$BR at $HEAD_SHA"
   git push origin "$BR" || {
-    echo "PUSH REJECTED — if origin only has log-publisher '[skip ci]' commits, use the"
-    echo "SKILL §5 FAST PATH block; otherwise diagnose (auth/hook) before retrying."
+    echo "PUSH FAILED — diagnose authentication, branch protection, or hooks before retrying."
     exit 1
   }
+else
+  REMOTE_SHA=$(git rev-parse "$REMOTE_REF")
+  if [ "$REMOTE_SHA" != "$HEAD_SHA" ]; then
+    echo "== pushing $BR ($HEAD_SHA)"
+    git push origin "$BR" || {
+      echo "PUSH REJECTED — if origin only has log-publisher '[skip ci]' commits, use the"
+      echo "SKILL §5 FAST PATH block; otherwise diagnose (auth/hook) before retrying."
+      exit 1
+    }
+  fi
 fi
 
 RID=""
@@ -43,7 +78,7 @@ if [ -z "$RID" ]; then
     while IFS= read -r f; do
       case "$f" in
         worklogs/android-dpi-tg-bypass/acceptance/run-logs/*) ;;
-        app/*|gradle/*|gradlew|gradlew.bat|build.gradle.kts|settings.gradle.kts|gradle.properties|worklogs/android-dpi-tg-bypass/*|.github/workflows/*|.github/scripts/*|.github/actions/*) GATED=1; break;;
+        app/*|gradle/*|gradlew|gradlew.bat|build.gradle.kts|settings.gradle.kts|gradle.properties|mypy.ini|scripts/*|worklogs/android-dpi-tg-bypass/*|.github/workflows/*|.github/scripts/*|.github/actions/*|.github/skills/*) GATED=1; break;;
       esac
     done <<< "$CHANGED_FILES"
   else

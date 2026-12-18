@@ -1,11 +1,24 @@
 """Executable checks for the planning artifacts only (not app behavior)."""
 import hashlib
+import json
 from pathlib import Path
 import re
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
 PROJECT = ROOT / "worklogs" / "android-dpi-tg-bypass"
+sys.path.insert(0, str(ROOT / ".github" / "scripts"))
+
+from summarize_jvm_test_results import discover_source_test_methods  # noqa: E402
+
+
+def manifest_selectors(profile_name: str = "full") -> tuple[str, ...]:
+    document = json.loads((ROOT / ".github" / "android-acceptance-manifest.json").read_text(encoding="utf-8"))
+    selectors = {entry["id"]: entry["selector"] for entry in document["selectors"]}
+    profile = document["profiles"][profile_name]
+    return tuple(selectors[selector_id] for selector_id in profile["selector_ids"])
+
 LEDGER_ENTRY_RE = re.compile(r"^E(\d+)\s+(FACT|DERIVED|LOOKUP|GUESS|FAILED|GAP|PRESERVE|DECIDED)\b", re.MULTILINE)
 
 
@@ -720,11 +733,12 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("summarize_jvm_test_results.py", workflow)
         self.assertNotIn("--tests", workflow, "release runs the complete unfiltered Gradle JVM suite")
         summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
-        expected = re.findall(r'^\s*\("(dev\.firstagent\.androidbypass\.acceptance\.[^"]+)", "([^"]+)"\),$', summarizer, re.MULTILINE)
-        jvm_test_sources = list((ROOT / "app" / "src" / "test").rglob("*.kt")) + list((ROOT / "app" / "src" / "test").rglob("*.java"))
-        declared_tests = sum(len(re.findall(r"@Test\b", source.read_text(encoding="utf-8"))) for source in jvm_test_sources)
-        self.assertEqual(declared_tests, len(expected), "the release's full JVM task and strict summarizer must cover the same test inventory")
-        self.assertEqual(len(expected), len(set(expected)), "duplicate expected JVM selector")
+        expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
+        self.assertEqual(source_errors, [])
+        self.assertEqual(len(expected), 288, "the full JVM @Test source inventory changed; review the Gradle result contract")
+        self.assertEqual(len(expected), len(set(expected)), "duplicate discovered JVM selector")
+        self.assertIn("discover_source_test_methods", summarizer)
+        self.assertIn("read_junit_results", summarizer)
         self.assertIn(":app:assembleRelease", workflow)
         self.assertIn(":app:assembleDebug", workflow)
         self.assertNotIn("always()", workflow, "release failure handling must not continue into packaging or publication")
@@ -834,25 +848,22 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("assertProbeUsesExpectedUid(probe)", selector)
         self.assertIn('response.substring(bodyStart + 4) == "vpn-fixture-ok"', vpn_test)
 
-    def test_jvm_workflow_and_summarizer_use_exact_unit_selectors(self):
+    def test_jvm_workflow_and_summarizer_use_full_source_discovery(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn(":app:testDebugUnitTest", workflow)
-        unit_command = workflow.split(":app:testDebugUnitTest", 1)[1].split("- name: Summarize collected JVM tests", 1)[0]
-        methods = (
-            "ApplicationIdentityTest.applicationIdMatchesApprovedIdentity",
-            "ByedpiCliImporterTest.parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv",
-            "ByedpiCliImporterTest.lowersAuditedTypedOperationsInInputOrder",
-            "ByedpiCliImporterTest.rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds",
-            "ByedpiCliImporterTest.rejectsOutOfRangeNonClampableSourceOptions",
-            "ByedpiCliImporterTest.rejectsShellSyntaxInvalidValuesAndHostlistForms",
-            "ByedpiCliImporterTest.preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering",
-            "ByedpiCliImporterTest.retainsMd5AsCapabilityRequirementInsteadOfDroppingIt",
-        )
+        gradle_step = workflow.split("- name: Lint, build, and run full JVM unit-test discovery", 1)[1].split(
+            "- name: Surface Kotlin compiler warnings as annotations", 1
+        )[0]
+        self.assertIn(":app:lintDebug :app:assembleDebug :app:testDebugUnitTest", gradle_step)
+        self.assertNotIn("--tests", gradle_step, "CI must let Gradle discover every JVM test, not maintain a manual subset")
+        self.assertIn("Strictly summarize full JVM test results", workflow)
         summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
-        for method in methods:
-            self.assertIn(f"--tests 'dev.firstagent.androidbypass.acceptance.{method}'", unit_command)
-            class_name, method_name = method.split(".", 1)
-            self.assertIn(f'("dev.firstagent.androidbypass.acceptance.{class_name}", "{method_name}")', summarizer)
+        self.assertIn("discover_source_test_methods", summarizer)
+        self.assertIn("read_junit_results", summarizer)
+        expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
+        self.assertEqual(source_errors, [])
+        self.assertEqual(len(expected), 288)
+        self.assertEqual(len(expected), len(set(expected)))
 
     def test_service_owner_cleanup_is_unconditional_and_vpn_stop_uses_port_closure(self):
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
@@ -953,6 +964,10 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn('"$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest', runner)
         self.assertNotIn("--tests", runner, "Gradle --tests is not an instrumentation-task selector")
         self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=", runner)
+        self.assertIn(".github/android-acceptance-manifest.json", runner)
+        self.assertIn('--profile "$TEST_PROFILE"', runner)
+        self.assertIn("--format selectors", runner)
+        self.assertNotIn("readonly FULL_TEST_SELECTORS", runner)
         methods = (
             "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
             "DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
@@ -981,14 +996,12 @@ class PlanConsistency(unittest.TestCase):
             "DpiTelemetryAcceptanceTest#boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully",
             "DpiDiagnosticsAcceptanceTest#telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics",
         )
-        full_selector_block = runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
-        actual_methods = re.findall(
-            r"^\s+'dev\.firstagent\.androidbypass\.acceptance\.([A-Za-z0-9_]+#[A-Za-z0-9_]+)'$",
-            full_selector_block,
-            re.MULTILINE,
-        )
-        self.assertEqual(tuple(methods), tuple(actual_methods), "full Android selector order/set changed")
+        actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
+        self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
         self.assertEqual(len(actual_methods), 26)
+        q29_selectors = manifest_selectors("q29-diagnostic")
+        self.assertEqual(len(q29_selectors), 2)
+        self.assertTrue(set(q29_selectors).issubset(set(manifest_selectors())))
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)
@@ -1024,14 +1037,10 @@ class PlanConsistency(unittest.TestCase):
                       "TEST-I02-1.21 must deliver results to the production orchestrator")
 
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
-        for method in methods:
-            class_name, method_name = method.split("#", 1)
-            self.assertIn(method, runner, f"missing exact AndroidJUnitRunner filter: {method}")
-            self.assertIn(
-                f'("dev.firstagent.androidbypass.acceptance.{class_name}", "{method_name}")',
-                summarizer,
-                f"summarizer does not require: {method}",
-            )
+        self.assertIn("from android_test_manifest import load_manifest, profile_for, profile_summary", summarizer)
+        self.assertIn("profile_for(load_manifest(), profile)", summarizer)
+        self.assertIn("profile_summary(selected)", summarizer)
+        self.assertNotIn("FULL_EXPECTED", summarizer)
 
     def test_hev_q28_native_dependency_is_pinned_and_linked(self):
         native_root = ROOT / "app" / "src" / "main" / "cpp"
@@ -1135,8 +1144,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("github_annotation(\"notice\" if status == 0 else \"error\", report)", runtime_script)
         diagnostic_script = (ROOT / ".github" / "scripts" / "capture_emulator_setup.py").read_text(encoding="utf-8")
         self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
-        full_runner = acceptance_runner.split("readonly Q29_DIAGNOSTIC_SELECTORS", 1)[0]
-        self.assertEqual(full_runner.count("DpiNativeLifecycleAcceptanceTest#"), 8)
+        self.assertEqual(sum("DpiNativeLifecycleAcceptanceTest#" in selector for selector in manifest_selectors()), 8)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("- q29-diagnostic", workflow)
         self.assertIn("android-q29-diagnostic-{0}", workflow)
@@ -1145,7 +1153,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("cores: 2", diagnostic_job)
         self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
         self.assertIn("artifacts/emulator-resource-pressure.txt", acceptance_runner)
-        self.assertIn("FULL acceptance gate", acceptance_runner)
+        self.assertIn(".github/android-acceptance-manifest.json", acceptance_runner)
+        self.assertIn("--profile \"$TEST_PROFILE\"", acceptance_runner)
         self.assertIn("NON-GATING", acceptance_runner)
 
     def test_vpn_mutation_gate_distinguishes_fresh_state_from_adb_failure(self):

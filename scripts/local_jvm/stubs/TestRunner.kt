@@ -5,6 +5,7 @@ import java.lang.reflect.InvocationTargetException
 fun main(args: Array<String>) {
     var failed = 0
     var passed = 0
+    var skipped = 0
     var total = 0
     for (spec in args) {
         val parts = spec.split("#")
@@ -19,6 +20,7 @@ fun main(args: Array<String>) {
         } catch (e: InvocationTargetException) {
             val cause = e.cause
             if (cause is org.junit.AssumptionViolatedException) {
+                skipped += 1
                 println("SKIP $spec: ${cause.message}")
             } else {
                 failed += 1
@@ -27,6 +29,8 @@ fun main(args: Array<String>) {
             }
         }
     }
-    println("TOTAL tests=$total failed=$failed skipped=${total - failed - passed}")
-    if (failed > 0) kotlin.system.exitProcess(1)
+    println("TOTAL tests=$total failed=$failed skipped=$skipped")
+    // This lightweight runner has no Gradle/JUnit report layer to reject skipped
+    // cases later, so any skipped selector must fail the local verdict here.
+    if (failed > 0 || skipped > 0) kotlin.system.exitProcess(1)
 }

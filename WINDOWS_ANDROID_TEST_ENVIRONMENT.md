@@ -254,7 +254,7 @@ if ($LASTEXITCODE -ne 0) { throw "Instrumentation selector завершился 
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ".github/scripts/run_i02_hev_acceptance.ps1"
 ```
 
-Bootstrap проверяет Python 3.10+, выбирает корректный JDK/SDK, находит Git Bash, затем запускает host fixture, VPN preflight/mutations, восстановленный baseline и полный строгий набор из 25 instrumentation selectors. Он собирает один лог-бандл после завершения gate, в том числе при ошибке. По умолчанию publisher отправляет **только log bundle** в текущую ветку; исходники он не коммитит. Чтобы оставить результаты локально и отключить публикацию бандла, добавьте аргумент:
+Bootstrap проверяет Python 3.10+, выбирает корректный JDK/SDK, находит Git Bash, затем запускает host fixture, VPN preflight/mutations, восстановленный baseline и полный строгий набор из 26 instrumentation selectors из общего manifest. Он собирает один лог-бандл после завершения gate, в том числе при ошибке. По умолчанию publisher отправляет **только log bundle** в текущую ветку; исходники он не коммитит. Чтобы оставить результаты локально и отключить публикацию бандла, добавьте аргумент:
 
 ```text
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ".github/scripts/run_i02_hev_acceptance.ps1" --no-publish-logs

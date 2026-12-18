@@ -328,27 +328,72 @@ The existing PowerShell entrypoint builds the APK by default, validates/pins the
 
 - **Single branch:** Always work, commit, and push only on the current session branch. Never switch, rename, or force-push.
 - **Sync before editing:** If the user ran local tests that pushed `[skip ci]` log commits, `git fetch` and integrate cleanly before making new source commits.
-- **Push rejected (`non-fast-forward`) because harness logs moved ahead — FAST PATH, try FIRST:** the log publisher constantly pushes `test logs: … [skip ci]` commits; when those are the ONLY commits ahead on origin, do not run the full recovery — run this block verbatim. It is fail-safe by construction: the guard aborts on any non-log commit ahead, and the post-reset status check aborts on any unexpected file, so both fall through to the full recovery below instead of guessing.
+- **Push rejected (`non-fast-forward`) because harness logs moved ahead — guarded fast path:** use only after every remote-ahead commit is verified to have the log-publisher subject *and* to change only files under `worklogs/android-dpi-tg-bypass/acceptance/run-logs/`. Fill `ALLOWED_FILES` with the exact current-step paths before running. If any guard stops, do not stage or commit; use the full recovery below.
 
   ```bash
-  BR=$(git branch --show-current)   # ANY current session branch — NEVER hardcode a branch name here (it changes every session)
+  (
+  set -euo pipefail
+  BR=$(git branch --show-current)   # ANY current session branch — NEVER hardcode a branch name here
   [ -n "$BR" ] || { echo "STOP: detached HEAD — diagnose instead"; exit 1; }
   git fetch origin
-  git rev-parse --verify --quiet "origin/$BR" >/dev/null || { echo "STOP: no origin/$BR — first push, nothing to recover"; exit 1; }
-  # GUARD 1: fast path applies only if EVERY commit we're missing is a harness log commit
-  git log --format=%s HEAD..origin/$BR | grep -v '^test logs: .* \[skip ci\]$' | grep -q . \
-    && { echo "STOP: origin ahead with NON-log commits — use the full recovery below"; exit 1; }
-  git branch -f rescue-push-$(date +%H%M%S) HEAD   # anchor any unpushed commit (cheap insurance)
-  git reset --mixed origin/$BR     # index+HEAD := origin; WORKING TREE UNTOUCHED (all edits survive)
-  # GUARD 2: after the reset, tracked changes must be ONLY this step's files (run-logs noise excluded)
-  git status --short | grep -v '^??' | grep -v 'run-logs'
-  git add <this step's files> && git commit -m "<same message as before>"
-  git push origin $BR
+  REMOTE_REF="refs/remotes/origin/$BR"
+  git show-ref --verify --quiet "$REMOTE_REF" || { echo "STOP: no origin/$BR — diagnose before recovery"; exit 1; }
+  REMOTE_COMMITS=$(git rev-list "HEAD..$REMOTE_REF")
+  [ -n "$REMOTE_COMMITS" ] || { echo "STOP: origin is not ahead; diagnose the push rejection"; exit 1; }
+  MERGES=$(git rev-list --merges "HEAD..$REMOTE_REF")
+  [ -z "$MERGES" ] || { echo "STOP: merge commit ahead; use the full recovery below"; exit 1; }
+  while IFS= read -r commit; do
+    subject=$(git show -s --format=%s "$commit")
+    case "$subject" in
+      "test logs: "*"[skip ci]") ;;
+      *) echo "STOP: remote-ahead commit is not a harness log commit: $commit"; exit 1 ;;
+    esac
+    files=$(git diff-tree --no-commit-id --name-only --no-renames -r "$commit")
+    [ -n "$files" ] || { echo "STOP: empty/unverifiable remote commit $commit"; exit 1; }
+    while IFS= read -r path; do
+      case "$path" in
+        worklogs/android-dpi-tg-bypass/acceptance/run-logs/*) ;;
+        *) echo "STOP: log commit also changes $path"; exit 1 ;;
+      esac
+    done <<< "$files"
+  done <<< "$REMOTE_COMMITS"
+
+  ALLOWED_FILES=(
+    # Replace with the exact relative paths changed by this step.
+  )
+  [ "${#ALLOWED_FILES[@]}" -gt 0 ] || { echo "STOP: populate ALLOWED_FILES before resetting"; exit 1; }
+  RESCUE="rescue-push-$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+  git branch "$RESCUE" HEAD       # never overwrite an existing rescue anchor
+  git reset --mixed "$REMOTE_REF" # index+HEAD := origin; working tree is not discarded
+
+  CHANGED_PATHS=$( { git diff --name-only --no-renames; git diff --cached --name-only --no-renames; git ls-files --others --exclude-standard; } | sort -u )
+  UNEXPECTED=()
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    case "$path" in
+      worklogs/android-dpi-tg-bypass/acceptance/run-logs/*) continue ;;
+    esac
+    allowed=0
+    for candidate in "${ALLOWED_FILES[@]}"; do
+      [ "$path" = "$candidate" ] && allowed=1
+    done
+    [ "$allowed" = "1" ] || UNEXPECTED+=("$path")
+  done <<< "$CHANGED_PATHS"
+  if [ "${#UNEXPECTED[@]}" -gt 0 ]; then
+    printf 'STOP: unexpected post-reset path: %s\n' "${UNEXPECTED[@]}" >&2
+    echo "Rescue anchor: $RESCUE. Do not stage/commit; inspect and use full recovery." >&2
+    exit 1
+  fi
+  git status --short
+  git add -- "${ALLOWED_FILES[@]}"
+  git commit -m "<same message as before>"
+  git push origin "$BR"
+  )
   ```
 
-  The branch is auto-detected from the checked-out session branch — the branch name changes every session, so this block (and any future git instruction you write) must stay branch-agnostic. Covers both shapes: (a) an unpushed local commit — its content stays in the working tree after the reset, so re-stage and re-commit it (same message, new SHA is fine); (b) uncommitted edits with HEAD already on origin's old tip — just stage and commit. If `HEAD..origin/$BR` is empty the push failed for another reason (auth/hook): diagnose, do not run this block. Never `--hard`, never force-push.
+  The branch is auto-detected and the snippet runs in a subshell. It checks commit contents rather than trusting subjects, rejects empty `HEAD..origin/$BR` and merge commits, uses a non-forced rescue anchor, and compares post-reset paths to the explicit allowlist. `reset --mixed` leaves working-tree bytes untouched. Covers both shapes: (a) an unpushed local commit whose content remains in the worktree; (b) uncommitted edits with HEAD already on origin's old tip. If the block stops after creating the rescue anchor, inspect the tree and continue with the full recovery; never stage unexpected paths. Never `--hard`, never force-push.
 - **Ref-reset incident (Arena, happens always):** local HEAD intermittently drops back to the base commit (mixed — working tree keeps your content; committed work reappears as modified/deleted) while remote keeps the pushed history and may lag your unpushed commits.
-- **Recovery (never --hard, never force-push):** prefer `./scripts/restore.sh` (Section 6) — it automates steps (1)–(2) plus the local env rebuild; the manual procedure below is the fallback. (1) `git reflog -10` → `git branch rescue <last-good-sha>`; (2) `git fetch` + `git rev-list --left-right --count HEAD...origin/<branch>` → behind: `git reset --mixed origin/<branch>`; ahead/diverged (unpushed commits): `git rebase origin/<branch>` — never reset those away; (3) `git status` must show only the current step's edits → commit/push; (4) untracked files duplicating remote ones: `rm` only after `git show origin/<branch>:<path> | diff - <path>` proves identical or disposable (run-logs) — **and if the candidate set exceeds ~10 files, STOP: your HEAD/index is corrupt (the tracked-vs-untracked check lies), re-run step 1 instead of removing** (2026-12-11: a corrupt index made step 4 delete47 tracked files — all restorable via `git diff --diff-filter=D | xargs git checkout --`, but the cap prevents it); (5) re-verify pin anchors, continue — `git reset --hard rescue` is the undo.
+- **Recovery (never `--hard`, never force-push):** prefer `./scripts/restore.sh` (Section 6); it refuses unpushed commits and preserves tracked edits in a named stash before materializing the fetched branch. Manual fallback: (1) inspect `git reflog -10`, then create a unique rescue branch at the last good SHA (never overwrite an existing rescue ref); (2) `git fetch` and inspect `git rev-list --left-right --count HEAD...origin/<branch>`; if behind-only, `git reset --mixed origin/<branch>` is allowed because it preserves working-tree bytes; if ahead/diverged, preserve dirty/untracked work first and rebase only after the tree is clean—never reset away unpushed commits; (3) inspect `git status` and reconcile each changed path before staging; (4) remove an untracked file that duplicates remote content only after `git show origin/<branch>:<path> | diff - <path>` proves it identical or disposable run-log output. If there are more than ~10 candidates, STOP and diagnose the index (a 2026-12-11 incident deleted 47 tracked files because the index check lied); (5) re-verify pin anchors before continuing. If an attempted recovery must be undone, first preserve all current edits and inspect the rescue/working-tree diff; do not use `git reset --hard` as an automatic undo.
 - **No binary log bloat in root:** Keep `.zip` archives out of the repository root; structured run logs belong under `worklogs/android-dpi-tg-bypass/acceptance/run-logs/`.
 - **Honest reporting:** Every handoff report must clearly separate:
   1. What changed (files + commit SHA).
@@ -365,23 +410,27 @@ invoke them through the public wrappers below. Keep the user's Gradle wrapper,
 VS Code tasks, and PowerShell/USB workflow separate and untouched.
 
 ### 3-turn cold start (clean context → env → gate → analysis)
-1. `./scripts/restore.sh` — fetch + rescue-anchor + `reset --mixed origin/<branch>`
-   when needed (ABORTS if you have unpushed commits — push first, never reset
-   them away), materializes origin content (tracked edits are stashed, never
-   lost), then rebuilds the local toolchain in `/tmp` (kotlinc/JDK/stubs/mypy —
-   assume `/tmp` is wiped on every session reset). `./scripts/restore.sh
-   --env-only` rebuilds only that toolchain and performs no Git operation; use it
-   when `/tmp` needs repair but Git recovery/synchronization is not wanted.
-   Arguments are strict: unknown combinations fail before Git is touched.
+1. `./scripts/restore.sh` — fetches and rescue-anchors the current branch, then
+   uses `reset --mixed origin/<branch>` only when the fetched branch exists and
+   local `HEAD` is behind (ABORTS if local commits are unpushed; never resets
+   those away). Tracked worktree edits are stashed, not reapplied; the printed
+   stash entry is a recovery copy, so the fetched tree does **not** include those
+   edits and must not be reported as testing them. If no `origin/<branch>` exists,
+   it aborts rather than guessing a base; use `./scripts/restore.sh --env-only`
+   when the goal is only to rebuild tools. The setup rebuilds kotlinc/JDK/stubs/
+   mypy in `/tmp` (assume `/tmp` is wiped on session reset). `--env-only` performs
+   no Git operation. Unknown argument combinations fail before Git is touched.
 2. `./scripts/test_local.sh` — full local gate: Python `unittest discover`,
-   `mypy --config-file mypy.ini`, and the exact journal JVM subset. Only this
-   default mode prints `LOCAL GATE OK`.
-3. `./scripts/git_actions_ci.sh` — standard full CI for the current committed
-   HEAD: pushes the branch if needed, waits for the android-ci run, prints
-   `CI <conclusion> | run <id> | sha <short> | branch <br>` and, on failure, the
-   failed-job annotations. It ignores the non-gating Q29 diagnostic run and fails
-   if gate-relevant changes produce no full run; only path-filtered commits may
-   report `NOT TRIGGERED`. Uncommitted working-tree changes are not sent.
+   `mypy --config-file mypy.ini` over `.github/scripts` and `scripts/`, and the
+   exact journal JVM subset. Only this default mode prints `LOCAL GATE OK`;
+   skipped JVM cases fail the subset.
+3. `./scripts/git_actions_ci.sh` — hosted CI for the current committed `HEAD`:
+   refuses tracked edits or untracked non-run-log files, pushes the current
+   branch (including a first push when `origin/<branch>` does not exist), waits
+   for the matching full `android-ci` run, and reports its conclusion/SHA/branch
+   plus failure annotations. It ignores the non-gating Q29 diagnostic run and
+   fails if gate-relevant changes produce no full run; only paths excluded by the
+   workflow's explicit filters may report `NOT TRIGGERED`.
 
 ### Local test modes and results
 - Full local gate: `./scripts/test_local.sh`.
@@ -406,32 +455,44 @@ VS Code tasks, and PowerShell/USB workflow separate and untouched.
   artifact downloads (`gh run download`) are NOT usable from the sandbox (blob
   storage outside the egress allowlist).
 
-### New tests: register in the exact gate (mandatory)
-The CI JVM gate is an EXACT three-way set: `--tests` selectors in
-`.github/workflows/android-ci.yml` == `@Test` methods under `app/src/test` ==
-the `EXPECTED` set in `.github/scripts/summarize_jvm_test_results.py`. A `@Test`
-that is not registered NEVER runs in CI. Register each new one with the single
-idempotent command (validates the method exists, updates both files in lockstep,
-refuses half-registration):
+### JVM and instrumentation selector registration
+The JVM CI gate runs `:app:testDebugUnitTest` **without `--tests` filters**.
+`.github/scripts/summarize_jvm_test_results.py` discovers JUnit `@Test` methods
+from `app/src/test`, reads all Gradle JUnit XML, and fails on missing, unexpected,
+duplicate, failed, errored, skipped, or absent results. Add a JVM test to its
+normal source file; do not edit a manual Gradle selector list or a maintained
+`EXPECTED` selector set. `scripts/gate_add.py` is now a read-only compatibility
+validator: it checks a selector against that same source inventory and makes no
+changes. The two source-count meta-pins in `test_plan_consistency.py` currently
+expect 288 JVM tests; when the source inventory intentionally changes, review
+and update those pins in the same commit (they are inventory sentinels, not
+per-test registration).
 
-```bash
-python3 scripts/gate_add.py 'ClassName#method'   # or 'pkg.ClassName.method'
-```
+Android instrumentation is a separate exact manifest gate. The single source of
+truth is `.github/android-acceptance-manifest.json` (current full profile: 26
+selectors; Q29 diagnostic: 2). Add each new instrumentation selector to the
+manifest and correct profile, map it to its plan contract/test ID, and update the
+manifest/plan host tests in the same change. The Android summarizer derives its
+expected set from the manifest; do not add instrumentation selectors through
+Gradle `--tests` or a JVM registration helper.
 
-Then run `./scripts/test_local.sh` → `./scripts/git_actions_ci.sh`. The
-summarizer fails the build with `::error` on any tree/selector/EXPECTED mismatch
-— that is the detector, not a reason to edit EXPECTED by hand.
+After either kind of test change, run `./scripts/test_local.sh` →
+`./scripts/git_actions_ci.sh` for committed changes. The JVM summarizer and
+Android manifest summarizer are the runtime detectors; do not edit expected
+inventories by hand to make an incomplete run green.
 
 ### JVM diagnostic scope (what it can and cannot prove)
 `./scripts/test_local.sh --jvm-class <TestClass...>` resolves a transitive Kotlin
-closure via kotlinc unresolved-reference feedback and runs all discovered `@Test`
-methods against compile-only stubs (`scripts/local_jvm/stubs/`: Android,
-org.json, JUnit, okhttp3/okio). This is the fast local loop for pure/JVM classes.
-The closure is heuristic and can fail to compile a class; that is not proof of a
-product failure. Classes whose closure reaches Android framework types
-(Service/Intent/…) or whose tests drive a REAL OkHttp runtime (loopback HTTP)
-are CI-only: stubs may make them compile, never run faithfully. Proof for those
-= `./scripts/git_actions_ci.sh`.
+closure via kotlinc unresolved-reference feedback and runs discovered `@Test`
+methods against the stub classes under `scripts/local_jvm/stubs/`. Those stubs
+are on the **runtime** classpath, not merely compile-only; their behavior is
+synthetic. The lightweight runner invokes test methods directly and does not
+provide Android behavior, a real OkHttp runtime, JUnit rules, or setup/teardown
+semantics. Use it only for diagnostic pure/JVM classes with no stubbed runtime
+boundary; it is not the full local gate, and a closure compile failure is not
+proof of a product failure. Classes reaching Android framework types
+(Service/Intent/…) or tests driving real OkHttp loopback behavior are CI-only.
+Proof for those = `./scripts/git_actions_ci.sh`.
 
 ### Mutation testing on demand (Test-Writing Contract rule 5)
 Built-in F4/CT-I06-1.7 preset (M1–M3):
@@ -440,16 +501,27 @@ Built-in F4/CT-I06-1.7 preset (M1–M3):
 python3 scripts/mutate.py --preset journal-f4
 ```
 
-Custom mutation mode remains available:
+Custom mutation mode remains available; provide a regex that uniquely identifies
+a real test assertion failure (example for the local Kotlin runner):
 
 ```bash
 python3 scripts/mutate.py --cmd './scripts/test_local.sh --jvm-journal' \
+    --expect-failure-regex '(?m)^FAIL ' \
     --mut 'path/File.kt|||exact old text|||replacement' [--mut ...]
 ```
 
-The engine first verifies the baseline is GREEN (a red baseline would make every
-mutation look killed), requires git-tracked targets (crash recovery = git), then
-each mutation must go RED; a final run must be GREEN; exit 0 = all killed.
+The engine first verifies a GREEN baseline. Each mutation counts as killed only
+when the command exits nonzero **and** emits the expected failure witness; a
+compile/setup error or timeout is an invalid/incomplete run, not sensitivity
+evidence. The built-in preset also requires the Kotlin runner's failing-test
+summary. Source snapshots preserve exact bytes and permissions, including the
+pre-existing dirty working-tree content; targets must still be Git-tracked. A
+final run on restored sources must be GREEN for exit 0. Backups and a lock live
+under the repository's Git directory; SIGINT/SIGTERM restore automatically. If
+the process or machine is killed without running cleanup, first run
+`python3 scripts/mutate.py --restore-pending`, inspect `git diff`, then rerun the
+mutation command. Concurrent mutation runs are refused. Each test command has a
+600-second default timeout; override only when the planned test justifies it.
 
 ### Rules
 - Standard full CI on every big commit = `scripts/git_actions_ci.sh`; do not

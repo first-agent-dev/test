@@ -28,6 +28,8 @@ JDK = pathlib.Path("/tmp/jdkdl/jdk4py_ex/jdk4py/java-runtime")
 JAVA = JDK / "bin/java"
 RUNNER = WS / "scripts/local_jvm/stubs/TestRunner.kt"
 RUNNER_MAIN = "dev.firstagent.androidbypass.acceptance.TestRunnerKt"
+sys.path.insert(0, str(WS / ".github" / "scripts"))
+from summarize_jvm_test_results import discover_source_test_methods  # noqa: E402
 
 UNRESOLVED = re.compile(r"unresolved reference '?([A-Za-z_][A-Za-z0-9_]*)'?")
 
@@ -183,17 +185,19 @@ def find_definition(sym: str) -> pathlib.Path | None:
 
 
 def test_methods(f: pathlib.Path, pkg: str) -> list[str]:
-    lines = f.read_text(encoding="utf-8").splitlines()
-    out = []
-    for i, ln in enumerate(lines):
-        if "@Test" in ln:
-            for j in range(i + 1, min(i + 6, len(lines))):
-                m = re.search(r"fun\s+(\w+)\s*\(", lines[j])
-                if m:
-                    out.append(f"{pkg}.{f.stem}#{m.group(1)}")
-                    break
-    return out
-
+    selectors, errors = discover_source_test_methods(TESTROOT)
+    if errors:
+        for error in errors:
+            print(f"FAIL: JVM test source inventory: {error}", file=sys.stderr)
+        return []
+    class_name = f"{pkg}.{f.stem}"
+    methods = sorted(method for source_class, method in selectors if source_class == class_name)
+    if not methods:
+        return []
+    # Kotlin source spelling keeps backticks; JVM reflection uses the enclosed
+    # method name itself (including spaces, without the quote characters).
+    method_names = [method[1:-1] if method.startswith("`") and method.endswith("`") else method for method in methods]
+    return [f"{class_name}#{method}" for method in method_names]
 
 def run_classes(classes: list[str]) -> int:
     if not require_toolchain():

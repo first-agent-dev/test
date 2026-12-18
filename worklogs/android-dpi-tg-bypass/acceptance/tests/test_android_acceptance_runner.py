@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -12,38 +13,17 @@ import unittest
 ROOT = Path(__file__).resolve().parents[4]
 WORKFLOW = ROOT / ".github" / "workflows" / "android-ci.yml"
 RUNNER = ROOT / ".github" / "scripts" / "run_android_acceptance.sh"
-FOCUSED_SELECTORS = (
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
-    "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+sys.path.insert(0, str(ROOT / ".github" / "scripts"))
+
+from android_test_manifest import load_manifest, profile_for  # noqa: E402
+
+_MANIFEST = load_manifest()
+FOCUSED_SELECTORS = tuple(
+    entry.selector for entry in profile_for(_MANIFEST, "q29-diagnostic").selectors
 )
-SELECTORS = (
-    "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
-    "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
-    "dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
-    "dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups",
-    "dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener",
-    "dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit",
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation",
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
-    "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState",
-    "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
-    "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
-    "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
-    "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
-    "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
-    "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
-    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive",
-    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#hevCallbacksRejectStaleTunnelAndGapEpoch",
-    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch",
-    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
-    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully",
-    "dev.firstagent.androidbypass.acceptance.DpiDiagnosticsAcceptanceTest#telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics",
-)
+SELECTORS = tuple(entry.selector for entry in profile_for(_MANIFEST, "full").selectors)
+
+
 class AndroidAcceptanceRunnerTest(unittest.TestCase):
     def test_workflow_helper_preserves_selectors_logcat_and_exit_status(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -65,6 +45,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("- q29-diagnostic", workflow)
         self.assertIn("android-q29-diagnostic-{0}", workflow)
+        self.assertIn("Q29 two-selector emulator diagnostic (non-gating)", workflow)
         self.assertIn("inputs.lane != 'q29-diagnostic'", workflow)
         self.assertIn("JVM gate not selected (Q29 diagnostic)", workflow)
         self.assertIn("Full Android gate not selected (Q29 diagnostic)", workflow)
@@ -81,8 +62,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
 
         helper = RUNNER.read_text(encoding="utf-8")
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
-        for selector in SELECTORS:
-            self.assertIn(selector, helper)
+        self.assertIn(".github/android-acceptance-manifest.json", helper)
+        self.assertEqual(len(SELECTORS), 26)
+        self.assertEqual(len(FOCUSED_SELECTORS), 2)
         self.assertIn("logcat -b main -b system -b crash -v brief", helper)
         self.assertIn('trap cleanup EXIT', helper)
         self.assertIn('vpn_http_fixture.py', helper)
@@ -100,7 +82,6 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn('SETUP_ERROR[python]', helper)
         self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
         self.assertIn("Android instrumentation phases wall time", helper)
-        self.assertIn("FULL acceptance gate: 26 exact selectors.", helper)
         self.assertIn('merge_android_test_results.py', helper)
         self.assertNotIn('FULL acceptance gate: all 18 required selectors.', helper)
         self.assertIn("GITHUB_STEP_SUMMARY", helper)
@@ -109,16 +90,13 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("capture_resource_pressure_diagnostics", helper)
         for evidence in ("dumpsys activity lastanr", "/proc/pressure/cpu", "/proc/pressure/memory", "/proc/pressure/io", "dumpsys cpuinfo"):
             self.assertIn(evidence, helper)
-        for selector in FOCUSED_SELECTORS:
-            self.assertIn(selector, helper)
         self.assertIn("NON-GATING", helper)
         self.assertIn("dumpsys activity activities", helper)
         self.assertIn("dumpsys input", helper)
 
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
-        for selector in SELECTORS:
-            class_name, method = selector.rsplit("#", 1)
-            self.assertIn(f'("{class_name}", "{method}")', summarizer)
+        self.assertIn("from android_test_manifest import load_manifest, profile_for, profile_summary", summarizer)
+        self.assertIn("profile_for(load_manifest(), profile)", summarizer)
 
         with tempfile.TemporaryDirectory() as temporary:
             sandbox = Path(temporary)
@@ -217,10 +195,13 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         expected_exit = gradle_status if gradle_status != 0 else 0
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
-                        if profile == "full" and gradle_status == 0:
-                            self.assertIn("Merged 26 exact Android testcase result(s)", completed.stdout)
+                        if profile == "full":
+                            self.assertIn("GATING API 35 full Android acceptance: exactly 26 manifest selector(s)", completed.stdout)
+                            if gradle_status == 0:
+                                self.assertIn("Merged 26 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
-                            self.assertIn("NON-GATING", completed.stdout)
+                            self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
+                            self.assertIn("exactly 2 manifest selector(s)", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)
                         else:
                             self.assertNotIn("NON-GATING", completed.stdout)

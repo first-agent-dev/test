@@ -1,7 +1,6 @@
 """Contract tests for exact Android result collection and UI infrastructure classification."""
 from __future__ import annotations
 
-import ast
 import os
 from pathlib import Path
 import subprocess
@@ -12,16 +11,18 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[4]
 SUMMARIZER = ROOT / ".github" / "scripts" / "summarize_android_test_results.py"
+sys.path.insert(0, str(ROOT / ".github" / "scripts"))
+
+from android_test_manifest import load_manifest, profile_for  # noqa: E402
 
 
-def expected_selectors(name: str = "FULL_EXPECTED") -> set[tuple[str, str]]:
-    tree = ast.parse(SUMMARIZER.read_text(encoding="utf-8"))
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(
-            isinstance(target, ast.Name) and target.id == name for target in node.targets
-        ):
-            return ast.literal_eval(node.value)
-    raise AssertionError(f"summarizer {name} selector set missing")
+def expected_selectors(profile: str = "full") -> set[tuple[str, str]]:
+    selected = profile_for(load_manifest(), profile)
+    result: set[tuple[str, str]] = set()
+    for entry in selected.selectors:
+        class_name, method = entry.selector.split("#", 1)
+        result.add((class_name, method))
+    return result
 
 
 class AndroidTestResultSummarizerTest(unittest.TestCase):
@@ -189,8 +190,8 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertIn("mCurrentFocus=Window{launcher/NexusLauncherActivity}", completed.stdout)
             self.assertIn("1 instrumentation test(s) failed", completed.stdout)
 
-    def test_q29_diagnostic_requires_exact_three_and_is_explicitly_non_gating(self):
-        focused = expected_selectors("DIAGNOSTIC_EXPECTED")
+    def test_q29_diagnostic_requires_exact_two_and_is_explicitly_non_gating(self):
+        focused = expected_selectors("q29-diagnostic")
         self.assertEqual(
             focused,
             {
@@ -223,12 +224,12 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertIn("Collected 2 tests: 2 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
             self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
             self.assertIn("not Android acceptance", completed.stdout)
-            self.assertIn("not a basis for merge or I02 closure", completed.stdout)
+            self.assertIn("not Android acceptance, VPN/data-path/device acceptance, or release evidence", completed.stdout)
             self.assertNotIn("CI gate:", completed.stdout)
-            self.assertIn("not VPN/data-path/device acceptance", summary_file.read_text(encoding="utf-8"))
+            self.assertIn("not Android acceptance, VPN/data-path/device acceptance, or release evidence", summary_file.read_text(encoding="utf-8"))
 
     def test_q29_profile_rejects_missing_unexpected_and_skipped_results(self):
-        focused = sorted(expected_selectors("DIAGNOSTIC_EXPECTED"))
+        focused = sorted(expected_selectors("q29-diagnostic"))
         app_class, app_method = focused[0]
         extra = ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyAndCompleteRealSocksRequest")
         mutations = ("missing", "unexpected", "skipped", "duplicate")

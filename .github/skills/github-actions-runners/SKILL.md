@@ -12,7 +12,7 @@ description: Run, diagnose, retrieve artifacts from, and safely modify this repo
 3. Проверь точные test selectors, ожидаемое число тестов и файлы, которые workflow загружает как artifacts. Не называй сборку Android acceptance без соответствующего Android runner.
 4. **Обязательный adversarial diff review до каждого Actions запуска:** прочитай весь diff относительно базового commit (включая workflow, тесты и summarizer), попробуй найти, как изменение могло ослабить acceptance: удалённые/пропущенные selectors, ослабленные assertion/timeout/status oracle, изменённый expected set, скрытый failure/exit code, небезопасная cleanup, неправильный scope/UID/маршрут, тесты, проходящие при сломанном producer/caller. Сверь новый и прежний test contract и mutation kill-targets. Зафиксируй результат review; если нашёл проблему — исправь и повтори review, не запускай Actions.
 5. Сначала запусти доступные локальные проверки (harness/unit tests, `bash -n`, `git diff --check`), проверь diff и только затем commit/push или dispatch. Не запускай Actions при незакоммиченных изменениях: workflow проверит запушенный SHA.
-6. Не рассчитывай на локальный Android build в этой Arena-среде: в checkout нет Gradle wrapper, а локальные JDK/Gradle/Android SDK/emulator/NDK недоступны. Workflow сам ставит JDK 17 и Gradle 9.6.0; используй GitHub-hosted runner для Android build/emulator evidence.
+6. Не утверждай, что в checkout нет Gradle wrapper: в репозитории закреплены `gradlew`, `gradlew.bat` и wrapper JAR. Перед локальной сборкой проверь доступность Java/Android SDK/NDK и сетевых зависимостей; в текущем Arena sandbox нет Java/Android SDK/emulator/NDK, поэтому wrapper не даёт локального Android build evidence. Workflow сам ставит JDK 17 и Gradle 9.6.0; используй GitHub-hosted runner для Android build/emulator evidence.
 
 ## Запуск workflow
 
@@ -30,9 +30,9 @@ script: bash .github/scripts/run_android_acceptance.sh
 
 Перед CI запуском проверь runner adapter E2E (`worklogs/android-dpi-tg-bypass/acceptance/tests/test_android_acceptance_runner.py`): тест проходит от workflow-вызова до helper и проверяет точные selector argv, сохранённый logcat, cleanup дочернего процесса и сохранение Gradle exit status на success и failure. Workflow запускает его в JVM job до emulator job.
 
-1. Измени код, тесты или `.github/workflows/**` локально и проверь diff.
-2. Если нужны новые тесты, обнови **вместе** Gradle selector в workflow и `EXPECTED` в `summarize_android_test_results.py`; сохрани строгую проверку отсутствующих, лишних, повторных и skipped тестов.
-3. Чтобы Actions видел изменения, закоммить и отправь их только в текущую ветку: `git push origin "$(git branch --show-current)"`. Для Android CI push запускает workflow, если изменён путь из `paths` в workflow. Для документационных изменений вне этих путей используй ручной запуск после push:
+1. Измени код, тесты, manifest или `.github/workflows/**` локально и проверь diff.
+2. Для JVM `@Test` не поддерживается ручная Gradle selector-регистрация: CI запускает полный `:app:testDebugUnitTest`, а `summarize_jvm_test_results.py` сравнивает source-discovery с фактическим JUnit XML. Для нового Android instrumentation selector обнови `.github/android-acceptance-manifest.json` (entry + profile) и связанный plan/host tests; `summarize_android_test_results.py` получает expected set из manifest. Сохраняй строгую проверку missing/unexpected/duplicate/skipped и полный test outcome.
+3. Чтобы Actions видел изменения, закоммить и отправь их только в текущую ветку: `git push origin "$(git branch --show-current)"`. Push запускает workflow для путей из `paths` (включая `scripts/**`, `mypy.ini`, `.github/skills/**`); документационные изменения вне этих путей требуют ручного запуска после push:
    ```bash
    gh workflow run android-ci.yml --ref "$(git branch --show-current)"
    ```

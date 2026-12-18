@@ -9,49 +9,20 @@ import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
 
-FULL_EXPECTED = {
-    ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyAndCompleteRealSocksRequest"),
-    ("dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest", "rejectMalformedCliLineAndKeepLastGood"),
-    ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyWithImportedPresetAndCompleteRealSocksRequest"),
-    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "importBoundedCommunityLineAndShowTypedGroups"),
-    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "importPresetAndNativeDryValidateWithoutStartingListener"),
-    ("dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest", "rejectIpSetAndUnknownFlagsWithoutChangingActivePreset"),
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "validateInFreshProcessWithoutBindingListener"),
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "immediateRestartAfterStopWaitsForOneShotProcessExit"),
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "occupiedPortAndStartupCancellationDoNotReportRunning"),
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "invalidNativeArgumentsNeverReportAccepted"),
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation"),
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "repeatedStopAfterTerminalGetsFreshAcknowledgement"),
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "readyCallbackCannotOverwriteNewerStopState"),
-    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
-    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "repeatedStopAfterTerminalGetsFreshAcknowledgement"),
-    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "preflightTestPackageUidReachesFixtureWithoutVpn"),
-    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke"),
-    ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "composeDomainsAndRejectUnsupportedEntries"),
-    ("dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest", "manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback"),
-    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive"),
-    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "hevCallbacksRejectStaleTunnelAndGapEpoch"),
-    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch"),
-    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "recreatedShadeAndActivityRejectStaleRunAndGapVotes"),
-    ("dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest", "boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully"),
-    ("dev.firstagent.androidbypass.acceptance.DpiDiagnosticsAcceptanceTest", "telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics"),
-}
-DIAGNOSTIC_EXPECTED = {
-    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
-    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
-}
+from android_test_manifest import load_manifest, profile_for, profile_summary
 
 
 def expected_for_profile(profile: str) -> tuple[set[tuple[str, str]], str]:
-    if profile == "full":
-        return FULL_EXPECTED, "FULL acceptance gate: all 26 required selectors."
-    if profile == "q29-diagnostic":
-        return DIAGNOSTIC_EXPECTED, (
-            "NON-GATING Q29 focused diagnostic: exactly 2 selectors; not Android acceptance, "
-            "not VPN/data-path/device acceptance, and not a basis for merge or I02 closure."
-        )
-    raise ValueError(f"Unsupported ANDROID_ACCEPTANCE_PROFILE={profile!r}; allowed: full, q29-diagnostic")
+    """Resolve the result contract from the same manifest that drove execution."""
+    try:
+        selected = profile_for(load_manifest(), profile)
+    except ValueError as exc:
+        raise ValueError(f"Unsupported ANDROID_ACCEPTANCE_PROFILE={profile!r}: {exc}") from exc
+    expected: set[tuple[str, str]] = set()
+    for entry in selected.selectors:
+        class_name, method = entry.selector.split("#", 1)
+        expected.add((class_name, method))
+    return expected, profile_summary(selected)
 
 
 def escape_command_data(value: str) -> str:
