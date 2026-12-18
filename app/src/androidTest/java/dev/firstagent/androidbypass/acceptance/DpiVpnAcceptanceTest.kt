@@ -415,7 +415,10 @@ class DpiVpnAcceptanceTest {
             )
             assertNotNull(
                 "Stale Next feedback must also sync back into the shared notification",
-                awaitSharedNotification(context) { it.contains(staleNotice) },
+                awaitSharedNotification(
+                    context,
+                    matches = { text -> text.contains(staleNotice) },
+                ),
             )
 
             val currentNextAction = requireNotNull(restartedNextAction)
@@ -436,7 +439,10 @@ class DpiVpnAcceptanceTest {
             )
             assertNotNull(
                 "The rejected real Next action must be visible in the shared notification",
-                awaitSharedNotification(context) { text -> busyNotices.any { notice -> notice in text } },
+                awaitSharedNotification(
+                    context,
+                    matches = { text -> busyNotices.any { notice -> notice in text } },
+                ),
             )
 
             revokeVpnFromSystemSettings(device)
@@ -521,7 +527,7 @@ class DpiVpnAcceptanceTest {
             val current = manager.activeNotifications
                 .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
                 ?.notification
-            val text = current?.contentText?.toString().orEmpty()
+            val text = current?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
             if (current != null && matches(text)) return current
             SystemClock.sleep(100)
         } while (SystemClock.elapsedRealtime() < deadline)
