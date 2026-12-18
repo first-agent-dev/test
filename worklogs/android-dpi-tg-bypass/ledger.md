@@ -1951,3 +1951,8 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - The fresh `scripts/git_actions_ci.sh` run for `a87e226` reached `:app:compileDebugAndroidTestKotlin` after the shared-notification matcher fixes, then failed at `DpiTelemetryAcceptanceTest.kt:533`: `IOException` was referenced by the bounded SOCKS5 readiness retry helper but not imported. This is a test-source compile error, not a JVM test failure or device outcome.
 - Added only `import java.io.IOException` to the existing `TEST-I06-1.4-A` acceptance source; retry behavior and assertions are unchanged.
 - After the import, `./scripts/test_local.sh` passed: Python **207/207**, mypy **26 files**, journal JVM **3/3**, `LOCAL GATE OK`; `git diff --check` passed. The current source still needs a fresh hosted Android-test compile, and the Windows full JVM suite must rerun the ticket-commit case. No instrumentation/device PASS is claimed.
+
+## E439 — Android CI green after ticket replacement and test-source compile fixes (2026-12-17)
+
+- `scripts/git_actions_ci.sh` pushed `3d527fe` and completed Android CI run `50349297946` with **success** on `arena/a2930438-test`. The `JVM tests, lint, debug APK` job passed, including the full JVM test discovery, strict XML summarizer, and `Compile instrumentation APKs` step. This verifies the prior `DpiVpnAcceptanceTest` matcher errors and `DpiTelemetryAcceptanceTest` import error are corrected on the hosted Linux toolchain.
+- The push run skipped the manual emulator-acceptance job and Q29 diagnostic, so it proves APK compilation only—not Android instrumentation/runtime or device acceptance. CI is Linux; the user's Windows `:app:testDebugUnitTest` rerun is still needed to confirm the `Files.move` replacement on that filesystem.
