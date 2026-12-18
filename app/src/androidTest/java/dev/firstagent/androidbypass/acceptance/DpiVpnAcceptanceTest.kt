@@ -42,6 +42,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.ContourShadeRenderer
 import io.github.firstagentdev.byezapret.HevNativeBridge
@@ -52,6 +53,7 @@ import io.github.firstagentdev.byezapret.LifecycleOutcomeRead
 import io.github.firstagentdev.byezapret.LifecycleOutcomeRecord
 import io.github.firstagentdev.byezapret.LifecycleOutcomeStore
 import io.github.firstagentdev.byezapret.MainActivity
+import io.github.firstagentdev.byezapret.NextAdmission
 import io.github.firstagentdev.byezapret.VpnModeService
 import java.io.FileInputStream
 import java.io.IOException
@@ -433,8 +435,14 @@ class DpiVpnAcceptanceTest {
             val currentNextAction = requireNotNull(restartedNextAction)
             currentNextAction.send()
             val inFlightNextAction = awaitNextActionPendingIntent(context, differentFrom = currentNextAction)
+            val nextActionDiagnostic = if (inFlightNextAction == null) {
+                describeNextActionState(context, previousAction = currentNextAction)
+            } else {
+                "updated action observed"
+            }
             assertNotNull(
-                "The engine restart must re-render a run-bound Next action for its new run id",
+                "The engine restart must re-render a run-bound Next action for its new run id; " +
+                    nextActionDiagnostic,
                 inFlightNextAction,
             )
             requireNotNull(inFlightNextAction).send()
@@ -631,6 +639,41 @@ class DpiVpnAcceptanceTest {
             SystemClock.sleep(100)
         } while (SystemClock.elapsedRealtime() < deadline)
         return null
+    }
+
+    private fun describeNextActionState(context: Context, previousAction: PendingIntent): String {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val shared = manager.activeNotifications
+            .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+        val notification = shared?.notification
+        val expectedTitle = context.getString(R.string.strategy_pool_next)
+        val nextActions = notification?.actions.orEmpty()
+            .filter { action -> action.title?.toString() == expectedTitle }
+        val refreshedActions = nextActions.count { action -> action.actionIntent != previousAction }
+        val body = notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+
+        val owner = AppContainer.orchestrator?.let { orchestrator ->
+            val state = orchestrator.uiState
+            val admission = when (val result = state.nextActionAdmission) {
+                is NextAdmission.Accepted -> "Accepted"
+                is NextAdmission.Busy -> "Busy(${result.reason})"
+                is NextAdmission.NotReady -> "NotReady(${result.reason})"
+                NextAdmission.StaleAction -> "StaleAction"
+                null -> "none"
+            }
+            "op=${orchestrator.opState}, run=${state.activeRunId}, stableRun=${state.stableRunId}, " +
+                "proxy=${state.proxyPhase}, vpn=${state.vpnPhase}, attribution=${state.attributionStatus}, " +
+                "pending=${state.pendingTransition}, gap=${state.expectedGapOpen}, admission=$admission, " +
+                "hasProxyError=${state.proxyError != null}, hasValidationError=${state.validationError.isNotBlank()}"
+        } ?: "<orchestrator unavailable>"
+
+        val renderer = if (notification == null) {
+            "<shared notification missing>"
+        } else {
+            "id=${shared?.id}, text=${body.take(220)}, nextActions=${nextActions.size}, " +
+                "refreshedActions=$refreshedActions"
+        }
+        return "owner={$owner}; renderer={$renderer}"
     }
 
     private fun grantTestUidLocalNetworkPermission() {
