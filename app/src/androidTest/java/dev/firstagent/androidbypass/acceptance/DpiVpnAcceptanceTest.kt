@@ -558,12 +558,14 @@ class DpiVpnAcceptanceTest {
             PackageManager.PERMISSION_GRANTED
         }
         val channel = manager.getNotificationChannel(ContourShadeRenderer.SHARED_CHANNEL)
+        val vpnOutcome = LifecycleOutcomeStore(context, LifecycleContour.HEV_VPN).read()
         Log.e(
             "DpiVpnAcceptance",
             "shared notification timeout: package=${context.packageName}" +
                 " postNotifications=$permission enabled=${manager.areNotificationsEnabled()}" +
                 " channelImportance=${channel?.importance ?: "<missing>"}" +
                 " expectedId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}" +
+                " vpnServiceActive=${VpnModeService.isActive} vpnOutcome=$vpnOutcome" +
                 " lastActive=[$lastSnapshot]",
         )
         return null

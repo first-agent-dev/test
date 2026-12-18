@@ -222,6 +222,7 @@ class VpnModeService : VpnService() {
         telemetrySampler.reset()
         resetRxZeroWindow()
         val generation = ++startupGeneration
+        Log.i(TAG, "Starting VPN run=$currentRunId generation=$generation")
         try {
             startForeground(
                 ContourShadeRenderer.SHARED_NOTIFICATION_ID,
@@ -229,6 +230,7 @@ class VpnModeService : VpnService() {
                 foregroundType(),
             )
             notificationVisible = true
+            Log.i(TAG, "VPN starting shade posted run=$currentRunId generation=$generation")
             readinessExecutor.execute {
                 val socksReady = try {
                     hasReadySocksListener()
@@ -276,6 +278,8 @@ class VpnModeService : VpnService() {
                 return
             }
             tunDescriptor = descriptor
+            Log.i(TAG, "VPN TUN established run=$currentRunId generation=$generation")
+            Log.i(TAG, "Starting native HEV runner run=$currentRunId generation=$generation")
             nativeThread = Thread({
                 val result = try {
                     HevNativeBridge.nativeRun(
@@ -355,7 +359,15 @@ class VpnModeService : VpnService() {
     }
 
     private fun onNativeInitialized(result: Int, generation: Int) {
-        if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return
+        if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) {
+            Log.w(TAG, "Ignoring stale HEV initialization callback run=$currentRunId generation=$generation currentGeneration=$startupGeneration result=$result")
+            return
+        }
+        Log.i(
+            TAG,
+            "HEV initialization callback run=$currentRunId generation=$generation result=$result " +
+                "lifecycle=$lifecyclePhase stopRequested=${stopRequested.get()}",
+        )
         if (result == HevNativeBridge.INITIALIZED) {
             nativeReady = true
             isActive = true
@@ -398,6 +410,11 @@ class VpnModeService : VpnService() {
     }
 
     private fun onNativeReturned(result: Int, generation: Int) {
+        Log.i(
+            TAG,
+            "Native HEV runner returned run=$currentRunId generation=$generation result=$result " +
+                "currentGeneration=$startupGeneration stopRequested=${stopRequested.get()} lifecycle=$lifecyclePhase",
+        )
         if (!isCurrentVpnCallbackGeneration(startupGeneration, generation)) return
         if (outcomePersistenceFailure != null) {
             finishFailure(outcomePersistenceFailure!!)
@@ -1095,6 +1112,12 @@ class VpnModeService : VpnService() {
     }
 
     private fun updateNotification(text: String) {
+        Log.i(
+            TAG,
+            "Shared notification update run=$currentRunId lifecycle=$lifecyclePhase " +
+                "uiPhase=${AppContainer.orchestrator?.uiState?.vpnPhase} visible=$notificationVisible " +
+                "stopRequested=${stopRequested.get()} content=${text.take(120)}",
+        )
         getSystemService(NotificationManager::class.java).notify(
             ContourShadeRenderer.SHARED_NOTIFICATION_ID,
             renderShade(text, ongoing = !stopRequested.get()),
