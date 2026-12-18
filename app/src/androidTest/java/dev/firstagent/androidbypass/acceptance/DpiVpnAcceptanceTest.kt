@@ -935,6 +935,7 @@ class DpiVpnAcceptanceTest {
         scenario: ActivityScenario<MainActivity>,
         expected: List<String>,
     ): String? {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val deadline = System.nanoTime() + VPN_STATE_TIMEOUT_MS * 1_000_000L
         while (System.nanoTime() < deadline) {
             var current = ""
@@ -952,6 +953,10 @@ class DpiVpnAcceptanceTest {
                 current = collectText(activity.findViewById(android.R.id.content)).joinToString(" ")
             }
             expected.firstOrNull { it in current }?.let { return it }
+            // After the test-UID probe, shell may foreground the real MainActivity while
+            // ActivityScenario still references its earlier instance. UiAutomator reads
+            // only the active accessibility tree and preserves the visible-screen oracle.
+            expected.firstOrNull { device.findObject(By.textContains(it)) != null }?.let { return it }
             Thread.sleep(100)
         }
         return null
