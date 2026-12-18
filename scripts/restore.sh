@@ -59,12 +59,19 @@ if [ "$LOCAL" != "$REMOTE" ]; then
     exit 1
   fi
   BEHIND=$(git rev-list --count "HEAD..origin/$BR")
-  RESCUE_BRANCH="rescue-$(date -u +%Y%m%d%H%M%S)-${LOCAL:0:12}"
-  if ! git branch "$RESCUE_BRANCH" "$LOCAL"; then
-    echo "ABORT: could not create rescue anchor $RESCUE_BRANCH; refusing to move HEAD." >&2
+  RESCUE_BASE="refs/arena/rescue/$(date -u +%Y%m%d%H%M%S)-${LOCAL:0:12}"
+  RESCUE_REF="$RESCUE_BASE"
+  RESCUE_SUFFIX=1
+  ZERO_OID="${LOCAL//?/0}"
+  while git show-ref --verify --quiet "$RESCUE_REF"; do
+    RESCUE_REF="${RESCUE_BASE}-${RESCUE_SUFFIX}"
+    RESCUE_SUFFIX=$((RESCUE_SUFFIX + 1))
+  done
+  if ! git update-ref --create-reflog "$RESCUE_REF" "$LOCAL" "$ZERO_OID"; then
+    echo "ABORT: could not create local recovery ref $RESCUE_REF; refusing to move HEAD." >&2
     exit 1
   fi
-  echo "== rescue anchor: $RESCUE_BRANCH ($LOCAL)"
+  echo "== local recovery ref (not a branch): $RESCUE_REF ($LOCAL)"
   echo "== behind $BEHIND commit(s): git reset --mixed origin/$BR"
   git reset --mixed "$REMOTE" >/dev/null
   # Worktree may be stale (reset-to-base) or already carry origin content.

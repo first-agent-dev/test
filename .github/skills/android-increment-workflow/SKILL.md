@@ -326,7 +326,7 @@ The existing PowerShell entrypoint builds the APK by default, validates/pins the
 
 ## 5. Git & Reporting Discipline
 
-- **Single branch:** Always work, commit, and push only on the current session branch. Never switch, rename, or force-push.
+- **Single branch:** Always work, commit, and push only on the current session branch. Never switch, create, rename, or force-push branches. For local rollback anchors, use non-branch refs under `refs/arena/rescue/`.
 - **Sync before editing:** If the user ran local tests that pushed `[skip ci]` log commits, `git fetch` and integrate cleanly before making new source commits.
 - **Push rejected (`non-fast-forward`) because harness logs moved ahead — guarded fast path:** use only after every remote-ahead commit is verified to have the log-publisher subject *and* to change only files under `worklogs/android-dpi-tg-bypass/acceptance/run-logs/`. Fill `ALLOWED_FILES` with the exact current-step paths before running. If any guard stops, do not stage or commit; use the full recovery below.
 
@@ -362,8 +362,16 @@ The existing PowerShell entrypoint builds the APK by default, validates/pins the
     # Replace with the exact relative paths changed by this step.
   )
   [ "${#ALLOWED_FILES[@]}" -gt 0 ] || { echo "STOP: populate ALLOWED_FILES before resetting"; exit 1; }
-  RESCUE="rescue-push-$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
-  git branch "$RESCUE" HEAD       # never overwrite an existing rescue anchor
+  LOCAL_SHA=$(git rev-parse HEAD)
+  RESCUE_BASE="refs/arena/rescue/push-$(date -u +%Y%m%dT%H%M%SZ)-${LOCAL_SHA:0:12}"
+  RESCUE_REF="$RESCUE_BASE"
+  RESCUE_SUFFIX=1
+  ZERO_OID="${LOCAL_SHA//?/0}"
+  while git show-ref --verify --quiet "$RESCUE_REF"; do
+    RESCUE_REF="${RESCUE_BASE}-${RESCUE_SUFFIX}"
+    RESCUE_SUFFIX=$((RESCUE_SUFFIX + 1))
+  done
+  git update-ref --create-reflog "$RESCUE_REF" "$LOCAL_SHA" "$ZERO_OID" || { echo "STOP: cannot create non-branch recovery ref"; exit 1; }
   git reset --mixed "$REMOTE_REF" # index+HEAD := origin; working tree is not discarded
 
   CHANGED_PATHS=$( { git diff --name-only --no-renames; git diff --cached --name-only --no-renames; git ls-files --others --exclude-standard; } | sort -u )
@@ -381,7 +389,7 @@ The existing PowerShell entrypoint builds the APK by default, validates/pins the
   done <<< "$CHANGED_PATHS"
   if [ "${#UNEXPECTED[@]}" -gt 0 ]; then
     printf 'STOP: unexpected post-reset path: %s\n' "${UNEXPECTED[@]}" >&2
-    echo "Rescue anchor: $RESCUE. Do not stage/commit; inspect and use full recovery." >&2
+    echo "Recovery ref: $RESCUE_REF. Do not stage/commit; inspect and use full recovery." >&2
     exit 1
   fi
   git status --short
@@ -391,9 +399,9 @@ The existing PowerShell entrypoint builds the APK by default, validates/pins the
   )
   ```
 
-  The branch is auto-detected and the snippet runs in a subshell. It checks commit contents rather than trusting subjects, rejects empty `HEAD..origin/$BR` and merge commits, uses a non-forced rescue anchor, and compares post-reset paths to the explicit allowlist. `reset --mixed` leaves working-tree bytes untouched. Covers both shapes: (a) an unpushed local commit whose content remains in the worktree; (b) uncommitted edits with HEAD already on origin's old tip. If the block stops after creating the rescue anchor, inspect the tree and continue with the full recovery; never stage unexpected paths. Never `--hard`, never force-push.
-- **Ref-reset incident (Arena, happens always):** local HEAD intermittently drops back to the base commit (mixed — working tree keeps your content; committed work reappears as modified/deleted) while remote keeps the pushed history and may lag your unpushed commits.
-- **Recovery (never `--hard`, never force-push):** prefer `./scripts/restore.sh` (Section 6); it refuses unpushed commits and preserves tracked edits in a named stash before materializing the fetched branch. Manual fallback: (1) inspect `git reflog -10`, then create a unique rescue branch at the last good SHA (never overwrite an existing rescue ref); (2) `git fetch` and inspect `git rev-list --left-right --count HEAD...origin/<branch>`; if behind-only, `git reset --mixed origin/<branch>` is allowed because it preserves working-tree bytes; if ahead/diverged, preserve dirty/untracked work first and rebase only after the tree is clean—never reset away unpushed commits; (3) inspect `git status` and reconcile each changed path before staging; (4) remove an untracked file that duplicates remote content only after `git show origin/<branch>:<path> | diff - <path>` proves it identical or disposable run-log output. If there are more than ~10 candidates, STOP and diagnose the index (a 2026-12-11 incident deleted 47 tracked files because the index check lied); (5) re-verify pin anchors before continuing. If an attempted recovery must be undone, first preserve all current edits and inspect the rescue/working-tree diff; do not use `git reset --hard` as an automatic undo.
+  The branch is auto-detected and the snippet runs in a subshell. It checks commit contents rather than trusting subjects, rejects empty `HEAD..origin/$BR` and merge commits, creates a non-branch recovery ref under `refs/arena/rescue/` without overwriting an existing ref, and compares post-reset paths to the explicit allowlist. `reset --mixed` leaves working-tree bytes untouched. Covers both shapes: (a) an unpushed local commit whose content remains in the worktree; (b) uncommitted edits with HEAD already on origin's old tip. If the block stops after creating the recovery ref, inspect the tree and continue with the full recovery; never stage unexpected paths. Never `--hard`, never force-push.
+- **Ref-reset incident (Arena, happens often):** local HEAD intermittently drops back to the base commit (mixed — working tree keeps your content; committed work reappears as modified/deleted) while remote keeps the pushed history and may lag your unpushed commits.
+- **Recovery (never `--hard`, never force-push):** prefer `./scripts/restore.sh` (Section 6); it refuses unpushed commits and preserves tracked edits in a named stash before materializing the fetched branch. It keeps the pre-reset commit alive with a local non-branch ref under `refs/arena/rescue/`, so the Arena session branch remains the only branch. Manual fallback: (1) inspect `git reflog -10`, then create a unique recovery ref under `refs/arena/rescue/` at the last good SHA with `git update-ref --create-reflog` (never overwrite an existing ref); (2) `git fetch` and inspect `git rev-list --left-right --count HEAD...origin/<branch>`; if behind-only, `git reset --mixed origin/<branch>` is allowed because it preserves working-tree bytes; if ahead/diverged, preserve dirty/untracked work first and rebase only after the tree is clean—never reset away unpushed commits; (3) inspect `git status` and reconcile each changed path before staging; (4) remove an untracked file that duplicates remote content only after `git show origin/<branch>:<path> | diff - <path>` proves it identical or disposable run-log output. If there are more than ~10 candidates, STOP and diagnose the index (a 2026-12-11 incident deleted 47 tracked files because the index check lied); (5) re-verify pin anchors before continuing. If an attempted recovery must be undone, first preserve all current edits and inspect the recovery-ref/working-tree diff; do not use `git reset --hard` as an automatic undo.
 - **No binary log bloat in root:** Keep `.zip` archives out of the repository root; structured run logs belong under `worklogs/android-dpi-tg-bypass/acceptance/run-logs/`.
 - **Honest reporting:** Every handoff report must clearly separate:
   1. What changed (files + commit SHA).
@@ -410,10 +418,11 @@ invoke them through the public wrappers below. Keep the user's Gradle wrapper,
 VS Code tasks, and PowerShell/USB workflow separate and untouched.
 
 ### 3-turn cold start (clean context → env → gate → analysis)
-1. `./scripts/restore.sh` — fetches and rescue-anchors the current branch, then
-   uses `reset --mixed origin/<branch>` only when the fetched branch exists and
-   local `HEAD` is behind (ABORTS if local commits are unpushed; never resets
-   those away). Tracked worktree edits are stashed, not reapplied; the printed
+1. `./scripts/restore.sh` — fetches and creates a non-branch recovery ref for
+   the current tip, then uses `reset --mixed origin/<branch>` only when the
+   fetched branch exists and local `HEAD` is behind. It aborts if local
+   commits are unpushed and never resets those away. Tracked worktree edits are
+   stashed, not reapplied; the printed
    stash entry is a recovery copy, so the fetched tree does **not** include those
    edits and must not be reported as testing them. If no `origin/<branch>` exists,
    it aborts rather than guessing a base; use `./scripts/restore.sh --env-only`

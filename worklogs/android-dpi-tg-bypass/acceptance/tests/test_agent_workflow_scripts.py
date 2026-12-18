@@ -400,6 +400,10 @@ class AgentWorkflowScriptsTest(unittest.TestCase):
             self.assertNotIn("setup-ran", completed.stdout)
             self.assertEqual(run_git(work, "rev-parse", "HEAD").stdout.strip(), head_before)
             self.assertEqual((work / "tracked.txt").read_text(encoding="utf-8"), "base\n")
+            self.assertEqual(
+                run_git(work, "for-each-ref", "--format=%(refname)", "refs/arena/rescue").stdout.strip(),
+                "",
+            )
 
     def test_restore_stashes_dirty_tracked_edits_and_materializes_fetched_branch(self) -> None:
         with tempfile.TemporaryDirectory(prefix="agent-restore-stash-") as temporary:
@@ -415,6 +419,7 @@ class AgentWorkflowScriptsTest(unittest.TestCase):
             install_fake_setup(work)
             commit_all(work, "include restore entrypoint")
             run_git(work, "push", "-q", "origin", "HEAD:refs/heads/arena/restore-test")
+            local_anchor = run_git(work, "rev-parse", "HEAD").stdout.strip()
 
             updater = root / "updater"
             run_git(root, "clone", "-q", str(remote), str(updater))
@@ -434,9 +439,16 @@ class AgentWorkflowScriptsTest(unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
             self.assertIn("tracked edits preserved in:", completed.stdout)
+            self.assertIn("local recovery ref (not a branch): refs/arena/rescue/", completed.stdout)
             self.assertIn("setup-ran", completed.stdout)
             self.assertEqual((work / "tracked.txt").read_text(encoding="utf-8"), "remote state\n")
             self.assertIn("local independent edit", run_git(work, "stash", "show", "-p").stdout)
+            rescue_refs = run_git(
+                work, "for-each-ref", "--format=%(refname)", "refs/arena/rescue"
+            ).stdout.strip().splitlines()
+            self.assertEqual(len(rescue_refs), 1, rescue_refs)
+            self.assertEqual(run_git(work, "rev-parse", rescue_refs[0]).stdout.strip(), local_anchor)
+            self.assertEqual(run_git(work, "branch", "--list", "rescue-*").stdout.strip(), "")
 
     def test_ci_script_first_push_creates_missing_remote_branch(self) -> None:
         with tempfile.TemporaryDirectory(prefix="agent-ci-first-push-") as temporary:
@@ -509,12 +521,13 @@ class AgentWorkflowScriptsTest(unittest.TestCase):
         self.assertIn("worklogs/android-dpi-tg-bypass/acceptance/run-logs/*", classifier)
         self.assertEqual(workflow.count("test_agent_workflow_scripts"), 1)
 
-    def test_recovery_skill_guards_commit_contents_and_never_force_replaces_rescue_anchor(self) -> None:
+    def test_recovery_skill_uses_nonbranch_refs_and_guards_commit_contents(self) -> None:
         skill = (ROOT / ".github" / "skills" / "android-increment-workflow" / "SKILL.md").read_text(encoding="utf-8")
         fast_path = skill.split("Push rejected (`non-fast-forward`)", 1)[1].split("Ref-reset incident", 1)[0]
         self.assertIn("git diff-tree --no-commit-id --name-only --no-renames -r", fast_path)
         self.assertIn("ALLOWED_FILES", fast_path)
-        self.assertIn('git branch "$RESCUE" HEAD', fast_path)
+        self.assertIn('git update-ref --create-reflog "$RESCUE_REF" "$LOCAL_SHA" "$ZERO_OID"', fast_path)
+        self.assertNotIn('git branch "$RESCUE_REF"', fast_path)
         self.assertNotIn("git branch -f rescue-push", fast_path)
         self.assertNotIn("git reset --hard", fast_path)
 
