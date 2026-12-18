@@ -241,10 +241,13 @@ class DpiVpnAcceptanceTest {
             // The two contours are deliberately started independently and remain active together.
             onView(withText(R.string.start_proxy)).perform(click())
             assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
-            val engineOnly = awaitSharedNotification(context) { text ->
-                text.contains(context.getString(R.string.engine_notification_running)) &&
-                    !text.contains(context.getString(R.string.vpn_running))
-            }
+            val engineOnly = awaitSharedNotification(
+                context,
+                matches = { text ->
+                    text.contains(context.getString(R.string.engine_notification_running)) &&
+                        !text.contains(context.getString(R.string.vpn_running))
+                },
+            )
             assertNotNull(
                 "The :engine process must first own a truthful engine-only shared notification",
                 engineOnly,
@@ -257,10 +260,13 @@ class DpiVpnAcceptanceTest {
                 "HEV initialization must reach truthful active UI state before routed traffic is tested",
                 awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"),
             )
-            val mergedShade = awaitSharedNotification(context) { text ->
-                text.contains(context.getString(R.string.engine_notification_running)) &&
-                    text.contains(context.getString(R.string.vpn_running))
-            }
+            val mergedShade = awaitSharedNotification(
+                context,
+                matches = { text ->
+                    text.contains(context.getString(R.string.engine_notification_running)) &&
+                        text.contains(context.getString(R.string.vpn_running))
+                },
+            )
             assertNotNull(
                 "The main VPN renderer must re-sync and merge the isolated :engine line",
                 mergedShade,
@@ -346,10 +352,13 @@ class DpiVpnAcceptanceTest {
             assertTrue("VPN must be startable again after Stop Proxy completed", awaitVpnNetwork(context, present = true))
             assertTrue("Restarted HEV must report its truthful ready state",
                 awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
-            val restartedShade = awaitSharedNotification(context) { text ->
-                text.contains(context.getString(R.string.engine_notification_running)) &&
-                    text.contains(context.getString(R.string.vpn_running))
-            }
+            val restartedShade = awaitSharedNotification(
+                context,
+                matches = { text ->
+                    text.contains(context.getString(R.string.engine_notification_running)) &&
+                        text.contains(context.getString(R.string.vpn_running))
+                },
+            )
             assertNotNull("Restarted VPN must reclaim the merged shared notification", restartedShade)
             val restartedNextAction = restartedShade?.let { nextActionPendingIntent(context, it) }
             assertNotNull("Restarted notification must include a fresh Next action", restartedNextAction)

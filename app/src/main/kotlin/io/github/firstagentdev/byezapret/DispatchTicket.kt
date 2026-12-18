@@ -5,6 +5,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONObject
@@ -216,7 +218,14 @@ internal class FileDispatchTicketStore(private val dir: File) : DispatchTicketSt
                 output.flush()
                 output.fd.sync()
             }
-            if (!tmp.renameTo(file)) return false
+            // Replace the existing ticket atomically; File.renameTo is platform-dependent
+            // and may refuse to replace an existing target on the Windows JVM test host.
+            Files.move(
+                tmp.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
             val rawBack = readBounded(file) ?: return false
             rawBack.toByteArray(Charsets.UTF_8).contentEquals(bytes) && decodeDispatchTicket(rawBack) == ticket
         } catch (_: Exception) {
