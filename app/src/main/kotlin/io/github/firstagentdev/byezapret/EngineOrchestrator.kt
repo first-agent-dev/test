@@ -1387,7 +1387,12 @@ class EngineOrchestrator internal constructor(
                 expectedGapOpen = false,
                 proxyError = null,
                 validationError = "",
-                nextActionAdmission = null,
+                // Resolve this switch's Accepted notice, but keep any later rejected
+                // Next visible; READY does not admit/replay that request and Q64 still
+                // holds the same owner while its rollback watch is armed.
+                nextActionAdmission = it.nextActionAdmission.takeUnless { admission ->
+                    admission is NextAdmission.Accepted && admission.operationId == switchTxId
+                },
             )
         }
         recordSwitchTransition("COMMITTED", expectedGapOpen = false, extras = mapOf("statePersisted" to "true"))

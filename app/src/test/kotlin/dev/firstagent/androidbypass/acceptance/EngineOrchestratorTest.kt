@@ -929,6 +929,10 @@ class EngineOrchestratorTest {
         assertEquals(NextAdmission.StaleAction, f.orchestrator.requestNextFromShade(renderedRunId = 6L))
     }
 
+    /**
+     * CT-I06-2.1 / TEST-I06-2.1: rejected shade Next stays observable through target READY
+     * while its switch owner still holds the Q64 rollback watch.
+     */
     @Test
     fun shadeNextAdmissionKeepsQ64OwnerVisibleAfterTargetReady() {
         val f = Fixture()
@@ -937,11 +941,22 @@ class EngineOrchestratorTest {
 
         val accepted = f.orchestrator.requestNextFromShade(renderedRunId = 7L)
         assertTrue(accepted is NextAdmission.Accepted)
+        f.orchestrator.reportShadeNextAdmission(accepted)
+        val rejected = f.orchestrator.requestNextFromShade(renderedRunId = 7L) as NextAdmission.Busy
+        assertEquals(NextBusyReason.OPERATION_IN_PROGRESS, rejected.reason)
+        assertEquals((accepted as NextAdmission.Accepted).operationId, rejected.activeOwner)
+        f.orchestrator.reportShadeNextAdmission(rejected)
+
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 7L))
         assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 7L))
         assertTrue(f.ready(8L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertTrue("The target READY must remain owned by Q64 rollback watch", f.orchestrator.operationTokenHeld)
+        assertEquals(
+            "A later owner READY must not erase feedback for the rejected, unqueued request",
+            rejected,
+            f.orchestrator.uiState.nextActionAdmission,
+        )
 
         val selectedCount = f.ladderFake.excludedSeen.size
         val busy = f.orchestrator.requestNextFromShade(renderedRunId = 8L)

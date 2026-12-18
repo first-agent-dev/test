@@ -288,7 +288,13 @@ class MainActivity : Activity() {
             lastRenderedProxyPhase = state.proxyPhase
         }
         val nextNotice = state.nextActionAdmission?.let { ContourShadeRenderer.nextAdmissionNotice(this, it) }
-        val error = nextNotice ?: state.validationError.ifBlank {
+        findViewById<TextView>(R.id.next_action_status).apply {
+            val noticeText = nextNotice.orEmpty()
+            if (text.toString() != noticeText) text = noticeText
+            val noticeVisibility = if (nextNotice == null) View.GONE else View.VISIBLE
+            if (visibility != noticeVisibility) visibility = noticeVisibility
+        }
+        val error = state.validationError.ifBlank {
             if (state.attributionStatus == AttributionStatus.UNVERIFIED) {
                 getString(R.string.proxy_attribution_unverified)
             } else {

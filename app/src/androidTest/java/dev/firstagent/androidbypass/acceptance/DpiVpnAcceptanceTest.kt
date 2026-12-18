@@ -939,10 +939,15 @@ class DpiVpnAcceptanceTest {
         while (System.nanoTime() < deadline) {
             var current = ""
             scenario.onActivity { activity ->
-                fun collectText(view: View): List<String> = when (view) {
-                    is TextView -> listOf(view.text.toString())
-                    is ViewGroup -> (0 until view.childCount).flatMap { collectText(view.getChildAt(it)) }
-                    else -> emptyList()
+                fun collectText(view: View): List<String> {
+                    // A matching string in a GONE settings/editor panel is not feedback the
+                    // user can observe from the current screen.
+                    if (!view.isShown) return emptyList()
+                    return when (view) {
+                        is TextView -> listOf(view.text.toString())
+                        is ViewGroup -> (0 until view.childCount).flatMap { collectText(view.getChildAt(it)) }
+                        else -> emptyList()
+                    }
                 }
                 current = collectText(activity.findViewById(android.R.id.content)).joinToString(" ")
             }
