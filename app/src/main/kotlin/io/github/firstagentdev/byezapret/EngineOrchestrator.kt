@@ -791,14 +791,7 @@ class EngineOrchestrator internal constructor(
                 setOpState(EngineOpState.STOPPING)
             }
             ByedpiEngineService.RESULT_STOPPED -> {
-                if (queryId == null && ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.STOPPED)
-                if (queryId != null) {
-                    stableAttribution = null
-                    attributionStatus = AttributionStatus.NONE
-                    pendingDispatchTicket = null
-                    pendingRunContext = null
-                    updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = AttributionStatus.NONE, pendingTransition = false) }
-                }
+                if (ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.STOPPED)
                 if (stableAttribution?.engine?.runId == runId) {
                     stableAttribution = null
                     attributionStatus = AttributionStatus.NONE
@@ -841,7 +834,7 @@ class EngineOrchestrator internal constructor(
                 setOpState(EngineOpState.IDLE)
             }
             ByedpiEngineService.RESULT_FAILED -> {
-                if (queryId == null && ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.FAILED)
+                if (ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.FAILED)
                 if (stableAttribution?.engine?.runId == runId) {
                     stableAttribution = null
                     attributionStatus = AttributionStatus.NONE
