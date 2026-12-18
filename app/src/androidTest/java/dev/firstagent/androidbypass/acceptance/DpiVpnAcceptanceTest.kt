@@ -559,6 +559,26 @@ class DpiVpnAcceptanceTest {
         }
         val channel = manager.getNotificationChannel(ContourShadeRenderer.SHARED_CHANNEL)
         val vpnOutcome = LifecycleOutcomeStore(context, LifecycleContour.HEV_VPN).read()
+        val systemNotificationState = boundedDiagnosticExcerpt(
+            command = "dumpsys notification",
+            maxChars = 1_400,
+        ) { line ->
+            line.contains(context.packageName) || line.contains(ContourShadeRenderer.SHARED_CHANNEL)
+        }
+        val engineServiceState = boundedDiagnosticExcerpt(
+            command = "dumpsys activity services ${context.packageName}",
+            maxChars = 1_000,
+        ) { line ->
+            line.contains("ByedpiEngineService") ||
+                line.contains("foregroundId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}") ||
+                line.contains("isForeground=true")
+        }
+        val notificationAppOp = runCatching {
+            executeTestShellCommand("appops get ${context.packageName} POST_NOTIFICATION")
+                .trim()
+                .take(240)
+                .ifBlank { "<no app-op output>" }
+        }.getOrElse { "<unavailable: ${it.javaClass.simpleName}: ${it.message?.take(160)}>" }
         Log.e(
             "DpiVpnAcceptance",
             "shared notification timeout: package=${context.packageName}" +
@@ -566,9 +586,26 @@ class DpiVpnAcceptanceTest {
                 " channelImportance=${channel?.importance ?: "<missing>"}" +
                 " expectedId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}" +
                 " vpnServiceActive=${VpnModeService.isActive} vpnOutcome=$vpnOutcome" +
-                " lastActive=[$lastSnapshot]",
+                " lastActive=[$lastSnapshot]" +
+                " postNotificationAppOp=[$notificationAppOp]" +
+                " systemNotificationState=[$systemNotificationState]" +
+                " engineServiceState=[$engineServiceState]",
         )
         return null
+    }
+
+    private fun boundedDiagnosticExcerpt(
+        command: String,
+        maxChars: Int,
+        includeLine: (String) -> Boolean,
+    ): String = try {
+        val output = executeTestShellCommand(command)
+        val matchingLines = output.lineSequence().filter(includeLine).take(32).toList()
+        matchingLines.joinToString(" | ")
+            .take(maxChars)
+            .ifBlank { "<no matching rows; dumpChars=${output.length}>" }
+    } catch (failure: Throwable) {
+        "<unavailable: ${failure.javaClass.simpleName}: ${failure.message?.take(160)}>"
     }
 
     private fun nextActionPendingIntent(context: Context, notification: Notification): PendingIntent? {
