@@ -15,6 +15,7 @@ import android.os.Parcel
 import android.os.ResultReceiver
 import android.util.Log
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit

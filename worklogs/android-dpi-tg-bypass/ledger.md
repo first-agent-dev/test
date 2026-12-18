@@ -1945,3 +1945,9 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - CI annotations identified two remaining `awaitSharedNotification` trailing-lambda compile errors in `DpiVpnAcceptanceTest.kt` at lines 260 and 349. The same source contained one other unreported call of that shape at line 244, so all three remaining calls now pass `matches = { ... }` explicitly; the matcher predicates are unchanged. The other two calls were already named.
 - After these source changes, `./scripts/test_local.sh` passed: Python **207/207**, mypy **26 files**, journal JVM **3/3**, `LOCAL GATE OK`. A temporary Kotlin **2.5.0** / JDK **25** compile-only harness for the notification helper and all five invocation shapes passed with `-Werror`; it used Android API stubs and is not a substitute for Android test-source Gradle compilation.
 - Run `50342078390` predates these corrections. A fresh hosted run and the Windows `:app:testDebugUnitTest` rerun are still required. No Android instrumentation/device PASS is claimed.
+
+## E438 — Android-test compile exposed a missing IOException import (2026-12-17)
+
+- The fresh `scripts/git_actions_ci.sh` run for `a87e226` reached `:app:compileDebugAndroidTestKotlin` after the shared-notification matcher fixes, then failed at `DpiTelemetryAcceptanceTest.kt:533`: `IOException` was referenced by the bounded SOCKS5 readiness retry helper but not imported. This is a test-source compile error, not a JVM test failure or device outcome.
+- Added only `import java.io.IOException` to the existing `TEST-I06-1.4-A` acceptance source; retry behavior and assertions are unchanged.
+- After the import, `./scripts/test_local.sh` passed: Python **207/207**, mypy **26 files**, journal JVM **3/3**, `LOCAL GATE OK`; `git diff --check` passed. The current source still needs a fresh hosted Android-test compile, and the Windows full JVM suite must rerun the ticket-commit case. No instrumentation/device PASS is claimed.
