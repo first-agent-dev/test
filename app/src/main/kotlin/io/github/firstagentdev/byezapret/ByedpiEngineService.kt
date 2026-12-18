@@ -479,10 +479,16 @@ class ByedpiEngineService : Service() {
     private fun updateNotification(text: String) {
         ownLine = text
         broadcastShadeSync(line = text)
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-        if (ContourShadePolicy.renderOp(Contour.ENGINE, mainRendererAlive) == ShadeRenderOp.RENDER) {
+        val notificationsGranted = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val renderOp = ContourShadePolicy.renderOp(Contour.ENGINE, mainRendererAlive)
+        Log.i(
+            TAG,
+            "Shared notification update run=$currentRunId granted=$notificationsGranted " +
+                "mainRendererAlive=$mainRendererAlive renderOp=$renderOp",
+        )
+        if (!notificationsGranted) return
+        if (renderOp == ShadeRenderOp.RENDER) {
             (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
                 ContourShadeRenderer.SHARED_NOTIFICATION_ID,
                 notification(text),

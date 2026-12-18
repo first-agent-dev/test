@@ -532,14 +532,40 @@ class DpiVpnAcceptanceTest {
     ): Notification? {
         val manager = context.getSystemService(NotificationManager::class.java)
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        var lastSnapshot = "<no snapshot>"
         do {
-            val current = manager.activeNotifications
-                .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
-                ?.notification
+            val active = manager.activeNotifications
+            val shared = active.firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+            val current = shared?.notification
             val text = current?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
             if (current != null && matches(text)) return current
+            lastSnapshot = active.take(12).joinToString(separator = "; ") { status ->
+                val notification = status.notification
+                val title = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+                val body = notification.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                "${status.packageName}/${status.tag ?: "-"}:${status.id}" +
+                    " channel=${notification.channelId}" +
+                    " title=${title ?: "<none>"}" +
+                    " text=${body ?: "<none>"}" +
+                    " actions=${notification.actions?.size ?: 0} flags=${notification.flags}"
+            }.ifEmpty { "<none>" }.take(2_400)
             SystemClock.sleep(100)
         } while (SystemClock.elapsedRealtime() < deadline)
+
+        val permission = if (Build.VERSION.SDK_INT >= 33) {
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            PackageManager.PERMISSION_GRANTED
+        }
+        val channel = manager.getNotificationChannel(ContourShadeRenderer.SHARED_CHANNEL)
+        Log.e(
+            "DpiVpnAcceptance",
+            "shared notification timeout: package=${context.packageName}" +
+                " postNotifications=$permission enabled=${manager.areNotificationsEnabled()}" +
+                " channelImportance=${channel?.importance ?: "<missing>"}" +
+                " expectedId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}" +
+                " lastActive=[$lastSnapshot]",
+        )
         return null
     }
 
