@@ -1,0 +1,11 @@
+vpn-fixture listening on 0.0.0.0:18080
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=no-probe-id requestline='GET /vpn-check HTTP/1.1' "GET /vpn-check HTTP/1.1" 200 -
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' code 404, message Not Found
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' "GET /not-vpn-check HTTP/1.1" 404 -
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /vpn-check HTTP/1.1' "GET /vpn-check HTTP/1.1" 200 -
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /vpn-check HTTP/1.1' "GET /vpn-check HTTP/1.1" 200 -
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' code 404, message Not Found
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' "GET /not-vpn-check HTTP/1.1" 404 -
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /vpn-check HTTP/1.1' "GET /vpn-check HTTP/1.1" 200 -
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' code 404, message Not Found
+vpn-fixture source=host-loopback peer=127.0.0.1 probe=test-uid-probe requestline='GET /not-vpn-check HTTP/1.1' "GET /not-vpn-check HTTP/1.1" 404 -
