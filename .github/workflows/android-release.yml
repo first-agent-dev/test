@@ -271,11 +271,15 @@ jobs:
           cat "$staged_dir/SHA256SUMS" | tee -a "$GITHUB_STEP_SUMMARY"
 
           # Publish through the release-ID API; the tag-based edit route can 404 for drafts.
+          # Send explicit JSON so booleans stay typed, and retain the response body for triage.
           echo "::notice title=Release publication::Publishing verified draft release $TAG (id $release_id)."
-          if ! gh api --method PATCH "repos/${repo}/releases/${release_id}" \
-            -F draft=false -F prerelease="$PRERELEASE" > /dev/null 2> "$RUNNER_TEMP/release-publish.stderr"; then
+          publish_payload="$(jq -cn --argjson prerelease "$PRERELEASE" '{draft:false,prerelease:$prerelease}')"
+          if ! printf '%s\n' "$publish_payload" | gh api --include --method PATCH "repos/${repo}/releases/${release_id}" \
+            -H 'Accept: application/vnd.github+json' --input - \
+            > "$RUNNER_TEMP/release-publish.response" 2> "$RUNNER_TEMP/release-publish.stderr"; then
             publish_error="$(head -c 1000 "$RUNNER_TEMP/release-publish.stderr" | tr '\r\n' ' ' | sed -E 's#https?://[^[:space:]]+#<URL>#g')"
-            echo "::error title=Release publish API::${publish_error:-GitHub rejected the publication request without additional detail.}"
+            publish_response="$(tail -c 1500 "$RUNNER_TEMP/release-publish.response" | tr '\r\n' ' ' | sed -E 's#https?://[^[:space:]]+#<URL>#g')"
+            echo "::error title=Release publish API::${publish_error:-GitHub rejected the publication request without additional detail.} ${publish_response}"
             exit 1
           fi
 
