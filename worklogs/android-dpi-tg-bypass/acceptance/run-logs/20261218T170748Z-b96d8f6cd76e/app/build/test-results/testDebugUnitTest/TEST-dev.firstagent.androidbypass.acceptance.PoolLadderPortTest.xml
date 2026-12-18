@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-18T17:06:47.010Z" hostname="WIN-EK1NSKCFTD7" time="0.015">
+  <properties/>
+  <testcase name="nextPoolStepMovesForwardFromActiveLine" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.004"/>
+  <testcase name="deletedLastReadyLineFallsBackToPoolStart" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.0"/>
+  <testcase name="emptyEntriesProviderYieldsNullTarget" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.002"/>
+  <testcase name="exhaustedPoolYieldsNull" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.0"/>
+  <testcase name="whiteSniConflictCandidateIsSkippedAtStepTime" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.001"/>
+  <testcase name="excludedCandidatesAreSkippedNotReturned" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.001"/>
+  <testcase name="customLineStepResumesAtLastReadyLineAfterReorder" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.002"/>
+  <testcase name="entriesProviderIsReadLiveOnEachStep" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.002"/>
+  <testcase name="poolStepWrapsPastLastEntry" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.001"/>
+  <testcase name="customActiveStrategyStepsToLastReadyPosition" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
