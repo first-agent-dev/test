@@ -7,6 +7,12 @@ description: End-to-end guide for planning, implementing, refactoring, and verif
 
 Use this skill for all planning, implementation, refactoring, and testing work in this repository. For GitHub Actions workflow edits, also consult `.github/skills/github-actions-runners/SKILL.md`.
 
+**Adapting to another Android project:** the normative parts are the Testing
+Pyramid (§2), the Engineering Contract and architecture patterns (§3), and the
+discipline sections (§5–§7). The project-specific parts are the planning-file
+paths (§1), device/PowerShell commands (§4), and named scripts (§6) — swap those
+per project. Do not import another app's paths, features, or architecture.
+
 ---
 
 ## 1. How the Planning System Works
@@ -472,10 +478,11 @@ duplicate, failed, errored, skipped, or absent results. Add a JVM test to its
 normal source file; do not edit a manual Gradle selector list or a maintained
 `EXPECTED` selector set. `scripts/gate_add.py` is now a read-only compatibility
 validator: it checks a selector against that same source inventory and makes no
-changes. The two source-count meta-pins in `test_plan_consistency.py` currently
-expect 303 JVM tests; when the source inventory intentionally changes, review
-and update those pins in the same commit (they are inventory sentinels, not
-per-test registration).
+changes. Source-count meta-pins live in `test_plan_consistency.py` (search for
+the inventory-count assertions); they are inventory sentinels, not per-test
+registration. When the source inventory intentionally changes, review and
+update those pins in the same commit — never let a stale count rot into a false
+gate. Never write the expected count into prose or docs where it will rot.
 
 Android instrumentation is a separate exact manifest gate. The single source of
 truth is `.github/android-acceptance-manifest.json` (current full profile: 27
@@ -523,7 +530,15 @@ The engine first verifies a GREEN baseline. Each mutation counts as killed only
 when the command exits nonzero **and** emits the expected failure witness; a
 compile/setup error or timeout is an invalid/incomplete run, not sensitivity
 evidence. The built-in preset also requires the Kotlin runner's failing-test
-summary. Source snapshots preserve exact bytes and permissions, including the
+summary. Choose `--expect-failure-regex` to match a real assertion outcome
+(`^FAIL `), and prefer witnesses that name the broken behavior (assert message
+fragment), not just any failure. **Layered defenses:** when a mutation to one
+guard SURVIVES while a second guard covers the same behavior (e.g. a busy check
+duplicated in a gate object), that is a design fact, not a weak test — prove
+kill power with a compound mutation that disables both guards, and record both
+results in the ledger. A survived single-guard mutation with an explained
+overlapping defense is acceptable evidence *only* when the compound mutation is
+killed. Source snapshots preserve exact bytes and permissions, including the
 pre-existing dirty working-tree content; targets must still be Git-tracked. A
 final run on restored sources must be GREEN for exit 0. Backups and a lock live
 under the repository's Git directory; SIGINT/SIGTERM restore automatically. If
@@ -541,3 +556,87 @@ mutation command. Concurrent mutation runs are refused. Each test command has a
 - `restore.sh` never `--hard`/force-pushes; untracked superseded-file dedup stays
   manual per Section 5 step 4 (proof via `git show origin/... | diff`, >10
   candidates → STOP).
+
+---
+
+## 7. Efficiency Playbook (field-tested agent practice)
+
+Hard-won operating habits that keep long refactors fast and honest. They are
+method-level and transfer to other Android projects; adapt paths and tool names.
+
+### 7.1 Arrival cadence (one risk per commit)
+
+- Land work in **minimal-diff arrivals**: one coherent change → gates green →
+  ledger entry (what changed, exact evidence, what remains) → commit → push.
+  Batched multi-concern commits make failures undiagnosable and reviews hollow.
+- Before editing, the step's "Before Editing" statement (Section 3) is the
+  contract; after editing, the proof is gate output, not prose.
+- For reduction/consolidation work, maintain an **examined-and-rejected table**:
+  for each candidate merge/removal, record why it was rejected (e.g. the two
+  helpers look similar but carry different semantic guarantees —
+  "ok-to-continue vs absent"). This makes "nothing more is safely removable"
+  auditable instead of a feeling.
+
+### 7.2 Focus verification loop (fast pins)
+
+- The workhorse loop for pin-heavy work is
+  `./scripts/test_local.sh --jvm-class <TestClass>` per touched class, then the
+  full gate before commit. Journal-only subset for hot loops on journal logic.
+- **Stub-mirror rule (fast-path runtime stubs):** if a compiled source needs a
+  member the stub lacks, the CLOSURE fails — that is an environment gap, not a
+  product failure. Fix by adding the member to the stub mirroring the real
+  API's shape and behavior class (e.g. `org.json.JSONObject#optBoolean(key,
+  fallback)`), never by weakening the product or the test. The synthetic stub
+  behavior is a documented diagnostic boundary (Section 6, JVM diagnostic
+  scope).
+- Test-class **method names must be javap-friendly** (backticked names with
+  spaces are not selected by reflective runners) — name new JVM tests in
+  camelCase when they must run in focus mode.
+
+### 7.3 CI evidence forensics (before blaming code)
+
+When a hosted device/emulator run fails, gather evidence in this order and only
+then form a hypothesis:
+
+1. **Annotations** (`check-runs/<job>/annotations`): exact assertion and test ID.
+2. **Durable per-test evidence bundles**: failed-run bundles published to the
+   branch contain per-test logcat — the single richest diagnostic source.
+3. **App's own decision logs** inside that logcat: did the product log the
+   correct decision on the exercised path (e.g. the exact notify/render/admit
+   line)? A correct product decision plus a failing await points at observation
+   or environment; a wrong decision points at code.
+4. **Platform-degradation signatures** (do not call a regression on one degraded
+   run): the failing step/selector MOVES between identical runs; system services
+   themselves are broken in the logs (crashed `dumpsys`, notification-manager
+   list failures); `adb` transport timeouts / nonzero tool exits; UI thread
+   "device might be in a busy state" warnings; test setup fixtures timing out
+   before product code runs.
+5. **Historical comparison**: did this selector pass at a known SHA on this
+   infrastructure? If yes and nothing relevant changed in the diff, environment
+   wins.
+
+Only after this ladder: "product assertion failure, trace to contract" (Section
+3 triage). One degraded run is noise; two runs failing at the SAME assertion
+with healthy logs is signal.
+
+### 7.4 Operational guardrails (CI mechanics)
+
+- **Sequential gates:** never run suites sharing fixtures, ports, or emulator
+  sessions in parallel (e.g. the python acceptance suite and the local JVM
+  gate) — run them back to back.
+- **`cancel-in-progress` concurrency:** while a required run is in flight on
+  the session branch, do NOT push (a push cancels it via the concurrency
+  group). Dispatch follow-up runs after pushes settle; check
+  `gh run list` before pushing when a run matters.
+- **Release flows (this project; adapt per repo):** GitHub immutable releases
+  require the tag to pre-exist; tag creation may be restricted by repo rules
+  for the agent account — if `git push origin vX.Y.Z` is refused, the owner
+  creates the tag in the UI or grants rights; never fabricate tags or fight
+  the rule with releases (`--target` cannot bypass it). The release workflow
+  validates `tag == v{versionName}` and explicitly does NOT claim device
+  acceptance — same-SHA acceptance evidence is a separate gate. Artifact
+  downloads from CI blob storage are outside the sandbox egress; hand the user
+  the Actions-run artifact URL instead.
+- **Log-publisher commits:** failed-run bundles land on the branch as
+  `[skip ci]` commits; re-align before committing (Section 5 fast path) and
+  never include run-log paths in source diffs.

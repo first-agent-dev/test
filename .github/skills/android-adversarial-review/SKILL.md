@@ -44,7 +44,7 @@ For each changed contract, trace:
 
 `real caller / Android entry point → owner/orchestrator → state/store → async/native/external effect → result observed by user or caller`.
 
-Check the actual implementation plus tests, not comments or intended design alone. Cover normal, negative, cancellation, stale callback, process/lifecycle death, persistence failure, native/dispatch/cleanup failure, permission denial, malformed input, and recovery paths relevant to the task.
+Check the actual implementation plus tests, not comments or intended design alone. Cover normal, negative, cancellation, stale callback, process/lifecycle death, persistence failure, native/dispatch/cleanup failure, permission denial, malformed input, and recovery paths relevant to the task. When reviewing a consolidation/reduction change, verify each merged or deleted unit one by one against the semantic guarantee it carried (not just its shape): two helpers that look similar may encode different contracts (e.g. "ok to continue" vs. "feature absent"). Expect and demand an examined-and-rejected record for candidates left unmerged; "safe reserve exhausted" is a legitimate outcome of honest reduction work and must be stated as such.
 
 ### 3.2 Apply the project's architecture and Android checks
 
@@ -69,7 +69,7 @@ For each new/changed test, ask:
 - Can it pass if the producer is removed, the caller bypasses it, the result is stale, an error is logged but ignored, or the expected test is never collected?
 - Are selectors, expected test counts, summarizer behavior, exit status, timeout and artifact paths still strict? Did the diff weaken or skip a gate?
 
-Where safe and practical, use a targeted JVM mutation check for new pure logic: temporarily break/remove the producer and, where useful, bypass the caller/edge; confirm the targeted test turns red; restore the exact source and verify the clean diff. If the project has a mutation-check convention, follow it. Never commit mutation artifacts. A green test that cannot detect a representative defect is weak evidence—improve the test before trusting it.
+Where safe and practical, use a targeted JVM mutation check for new pure logic: temporarily break/remove the producer and, where useful, bypass the caller/edge; confirm the targeted test turns red; restore the exact source and verify the clean diff. If the project has a mutation-check convention, follow it. Never commit mutation artifacts. A green test that cannot detect a representative defect is weak evidence—improve the test before trusting it. Interpreting results: a mutation that SURVIVES while a second guard covers the same behavior (duplicate validation at gate + owner, layered admission checks) is evidence of layered defense, not a weak test—prove kill power with a compound mutation disabling both guards, and say so in the ledger. A kill counts only with the expected assertion witness; a compile failure proves nothing about sensitivity.
 
 Do not modify expected outputs, selectors, assertions, timeouts, summarizers, or CI gates merely to make a failure green. Any test-contract change must be justified by the product contract, verified against existing behavior, and documented.
 
@@ -86,6 +86,10 @@ Every candidate gets an explicit status; do not report a suspicion as a confirme
 A missing preferred pattern is not automatically a bug. Conversely, a non-reproduced crash/race is not automatically false: explain the source-level proof, confidence and missing runtime evidence. For APK-only analysis, state binary/decompiler limits; client evidence alone cannot prove server authorization.
 
 For each finding, write: exact behavior and root cause; source location and changed commit; affected caller/entry point; preconditions; concrete impact; evidence/reproduction; confidence; production status; proposed correction; and the exact test that should guard against regression.
+
+### Suspicion lifecycle (label, validate, close)
+
+During review, uncertain concerns are **suspicions**, tracked as `S1…Sn` in the ledger; they are not findings until validated. Every suspicion must reach an explicit end state—confirmed (becomes a finding), rejected (one line of evidence why not), or deferred (named missing evidence + owner question). A suspicion never silently becomes a fix, and never silently disappears. Validation means one of: a targeted test/mutation that demonstrates the behavior, a trace through actual callers that shows unreachability, runtime evidence, or a product decision from the owner. This discipline keeps fix queues evidence-backed and prevents "review atmosphere" from masquerading as defects.
 
 ## 5. Rank and group the findings
 
@@ -150,6 +154,10 @@ Before launching CI, inspect the repository's workflow/configuration and any loc
 4. Report exact run URL/ID, branch, SHA, job conclusions, selector/test counts and artifacts. Separate app failures from infrastructure and transport errors.
 
 When a repository has a detailed CI runbook, follow its tested procedures rather than guessing commands. Do not copy exceptional Git recovery snippets unless their preconditions are verified; when remote history diverges, preserve work and use a verified non-destructive recovery or ask.
+
+### Reading a failing CI run (app defect vs. platform degradation)
+
+A single failing device/emulator run is not a regression verdict. Before concluding, gather evidence in order: (1) the job annotations for the exact assertion and test ID; (2) per-test logs or durable evidence bundles the project publishes for failed runs; (3) the product's own decision logs on the exercised path—did the code log the correct decision? Then check platform-degradation signatures: the failing step or selector moves between identical runs; system services are themselves failing in the logs (crashed dumps, notification-manager list errors); tooling transport errors (adb timeouts, nonzero helper exits); UI "device busy" warnings; or setup fixtures timing out before product code runs. Compare against a historical pass at a known SHA on the same infrastructure. A correct product decision in the logs plus a failing await points at the observation layer or environment; only a wrong product decision (or the same assertion failing twice with healthy logs) is code signal. Never weaken a gate, retry until green, or declare a regression from one degraded run.
 
 ### User-run local Gradle / device tests
 
