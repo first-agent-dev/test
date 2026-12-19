@@ -1988,3 +1988,10 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 
 - After the A18 trace and VPN-network deprecation fixes, hosted Android CI run `50476978837` for source `7b336e1` passed all Python harnesses, mypy, lint/debug build, full JVM test discovery, and **Compile instrumentation APKs**.
 - Both emulator-acceptance jobs were skipped because this was a push-triggered run (the workflow runs that lane only for manual `workflow_dispatch` with `lane=full`). The new A24 selector is now compile-verified on hosted CI but remains **NOT RUN** on Android; no notification delivery/store result, RV-PI-01 PASS, or defect confirmation is claimed.
+
+## E445 — Correct PowerShell quoting for the exact TEST-I06-1.5-A selector (2026-12-19)
+
+- User ran the previously supplied unquoted Windows command. Gradle failed during task selection with `Task '.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes' not found`; the instrumentation selector was **not collected or executed**. This is command-line argument parsing, not a Kotlin/test failure. The run's 2-file diagnostic bundle was auto-published in commit `3946384` (`20261219T105821Z-b28f9faaa57a`).
+- Updated the Windows example to quote the complete `-P...` argument and place it before the task:
+  `.\gradlew.bat --no-daemon "-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes" :app:connectedDebugAndroidTest`
+- Next required evidence is a successful collection/execution of that exact selector on an Android device/AVD. RV-PI-01 remains open; no production fix or Android PASS is claimed.

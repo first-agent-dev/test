@@ -1,8 +1,8 @@
 # Android adversarial review — shade feedback PendingIntent identity
 
 - **Date:** 2026-12-17
-- **Branch / reviewed source SHA:** `arena/a2930438-test` / `93ca9f21ea10d9edc2535e5616f801db83a607d`
-- **Mode:** source review plus Android-edge regression authored; Android execution is unavailable here, so the result needed to authorize a production fix is still open.
+- **Branch / reviewed code SHA:** `arena/a2930438-test` / `7b336e13832f28f15e003b2f0e28f00b049580cb`
+- **Mode:** source review plus Android-edge regression authored and instrumentation APK compile-verified on hosted CI; Android selector execution is still open.
 - **Contracts:** CT-I06-1.5 / INV7, TEST-I06-1.5-A; related notification run-token behavior in CT-I06-2.1.
 - **Scope:** trace the unconfirmed vote-action identity lead through settings → state listener → notification renderer → service action → vote store. Recheck nearby historical leads. The existing A24 selector now includes a real notification-action witness; no production, selector, manifest, or CI behavior changed.
 - **Pre-existing work preserved:** the user's modified workflow, A18 failure-only test trace, Python workflow test, deleted run-log artifacts, and the four untracked `android-adversarial-review` skill/reference files remain untouched.
@@ -29,7 +29,7 @@
 
 ### Missing fact and authored Android regression (UNEXECUTED)
 
-The source establishes that old and new operations can resolve to the same PendingIntent token. The required Android delivery/store result is still **unknown** because the instrumentation witness has not compiled or run in this sandbox.
+The source establishes that old and new operations can resolve to the same PendingIntent token. Hosted CI has compiled the instrumentation APK, but the required Android delivery/store result is still **unknown** because this selector has not run on an emulator/device.
 
 The existing `TEST-I06-1.5-A` selector (`DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes`) retains its pure `VoteGuard` assertions and now also:
 
@@ -42,7 +42,7 @@ If Android execution confirms reattribution, the smallest candidate correction i
 
 ### Existing test coverage and adjacent leads
 
-- `DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes` (A24) currently calls `VoteGuard.decide()` directly. Its body does not recreate an Activity, build/click a notification PendingIntent, or reach `VpnModeService`; it is an evidence gap, not an independent product defect.
+- `DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes` (A24) retains its direct `VoteGuard.decide()` assertions and now also calls the Android-edge witness described above. Hosted CI compiled the instrumentation APK, but the selector has not executed, so Android notification delivery and product-store assertions remain unverified.
 - `DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke` exercises real Next PendingIntent identity/stale-run behavior, but not feedback-row PendingIntents.
 - Historical shade Busy lead is no longer present as described: the current service calls `requestNextFromShade()` and publishes the typed admission via `reportShadeNextAdmission()`; no longer a confirmed ignored-result path.
 - Historical ResultReceiver clobber lead is not present in current `onStartCommand()`: only lifecycle START/STOP paths replace the lifecycle receiver; status is separate and shade actions do not assign it.
@@ -63,7 +63,7 @@ If Android execution confirms reattribution, the smallest candidate correction i
 Exact selector command for an Android-capable Windows checkout:
 
 ```powershell
-.\gradlew.bat --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes
+.\gradlew.bat --no-daemon "-Pandroid.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes" :app:connectedDebugAndroidTest
 ```
 
 No production fix, selector change, manifest change, field/device PASS, or claim about A18 was made. The existing Android test selector was extended but remains unverified until it runs on an Android-capable checkout.
