@@ -107,6 +107,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val OWN_UID_NETWORK_CALLBACK_TAG = "I02OwnUidCallback"
+private const val VPN_CONSENT_TIMEOUT_MS = 10_000L
 
 /** Device-side boundary checks for physical network callbacks, native counters and persistence. */
 @RunWith(AndroidJUnit4::class)
@@ -676,13 +677,13 @@ class DpiTelemetryAcceptanceTest {
     private fun approveSystemVpnConsentIfNeeded(context: Context, device: UiDevice) {
         val consent = VpnService.prepare(context) ?: return
         context.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val allow = waitForVpnConsentButton(device, CONSENT_TIMEOUT_MS)
+        val allow = waitForVpnConsentButton(device, VPN_CONSENT_TIMEOUT_MS)
         assertNotNull(
             "Android must expose the VpnService consent action by its framework button ID or localized label",
             allow,
         )
         allow!!.click()
-        val deadline = SystemClock.elapsedRealtime() + CONSENT_TIMEOUT_MS
+        val deadline = SystemClock.elapsedRealtime() + VPN_CONSENT_TIMEOUT_MS
         while (SystemClock.elapsedRealtime() < deadline && VpnService.prepare(context) != null) {
             SystemClock.sleep(50)
         }
