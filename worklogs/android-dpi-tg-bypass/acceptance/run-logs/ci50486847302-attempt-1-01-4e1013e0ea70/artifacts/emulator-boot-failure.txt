@@ -1,0 +1,36 @@
+Emulator boot/test failure diagnostics
+
+Engine lifecycle logcat (E381, targeted live dump):
+<no ByedpiEngine lines captured (exit 127: Command '['adb', '-s', 'emulator-5554', 'logcat', '-d', '-v', 'brief', '-s', 'ByedpiEngine:*']' timed out after 15 seconds)>
+
+Crash/exception and validator stack-frame context:
+<no crash/exception or validator stack-frame context in captured logcat>
+
+Engine-specific stage/process evidence:
+<no engine-tag/process lifecycle lines in captured logcat>
+
+Validator-specific stage/process evidence:
+<no validator-tag/process lifecycle lines in captured logcat>
+
+$ df -h /home/runner/.android/avd (exit 1)
+df: /home/runner/.android/avd: No such file or directory
+
+$ du -sh /home/runner/.android/avd (exit 1)
+du: cannot access '/home/runner/.android/avd': No such file or directory
+
+$ adb devices -l (exit 0)
+List of devices attached
+
+$ pgrep -af emulator|qemu-system (exit 0)
+3613 python3 .github/scripts/capture_emulator_boot_failure.py
+
+$ adb -s emulator-5554 logcat -d -t 1000 -v brief (exit 127; relevant tail)
+Command '['adb', '-s', 'emulator-5554', 'logcat', '-d', '-t', '1000', '-v', 'brief']' timed out after 15 seconds
+
+QEMU stdout/stderr tail (/home/runner/work/test/test/artifacts/emulator-process.log):
+<unavailable: [Errno 2] No such file or directory: '/home/runner/work/test/test/artifacts/emulator-process.log'>
+
+No AVD *.log files found.
+
+AVD image/log file sizes:
+<none>
