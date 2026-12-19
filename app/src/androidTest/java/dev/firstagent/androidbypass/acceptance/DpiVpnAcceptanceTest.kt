@@ -419,8 +419,11 @@ class DpiVpnAcceptanceTest {
             assertEquals("Both observations must refer to the same service-owned run", statusSnapshot.second, postCallbackSnapshot.second)
 
             val staleNotice = context.getString(R.string.next_admission_stale)
-            // Transient admission feedback (cleared by the next admission/lifecycle
-            // event): witness both surfaces from the instant of the press (E461).
+            // One-shot admission feedback: the state claim clears fast (next admission
+            // report), so witness both surfaces from the instant of the press instead
+            // of presence-polling a text that may be gone before a poll starts (E461),
+            // and instead of trusting posts that the shade quiet-window can coalesce
+            // away entirely (E463).
             val staleWitness = captureProjectionWitness(context, scenario, windowMs = 3_000L) {
                 originalNextAction!!.send()
             }
@@ -454,10 +457,11 @@ class DpiVpnAcceptanceTest {
             // rollback-window Busy stay pinned on the JVM layer
             // (EngineOrchestratorTest#selectedPoolRowUsesOwnerAndBusyTapHasNoSideEffect,
             // #repeatedNextAcrossPoolCyclesKeepsOneVerifiedOwnerAtEachStep).
-            // Q67 handoff admission feedback is transient by design ("READY ещё не
-            // подтверждён"): it is cleared by the next engine lifecycle event, and a
-            // chained presence-poll can start after the visibility window closed (E461).
-            // Witness both surfaces from the instant of the press.
+            // Q67 handoff admission feedback is one-shot state ("READY ещё не подтверждён",
+            // cleared by the next admission report): witness both surfaces from the
+            // instant of the press (E461). The witness also pins the E463 invariant —
+            // feedback-bearing shade renders must reach the shared notification even
+            // though steady-state renders share the 1s quiet-window coalescer.
             val acceptedNotice = context.getString(R.string.next_admission_accepted)
             val handoffWitness = captureProjectionWitness(context, scenario, windowMs = 3_000L) {
                 requireNotNull(inFlightNextAction).send()

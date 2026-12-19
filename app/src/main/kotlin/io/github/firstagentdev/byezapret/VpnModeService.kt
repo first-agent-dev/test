@@ -952,7 +952,15 @@ class VpnModeService : VpnService() {
             else -> return
         }
         val notice = state.nextActionAdmission?.let { ContourShadeRenderer.nextAdmissionNotice(this, it) }
-        updateNotification(if (notice == null) content else "$content · $notice")
+        // One-shot admission feedback (accepted/busy/stale) is a state claim with a
+        // short lifetime: it can clear before the quiet-window rate limiter posts the
+        // newest pending render, which silently coalesced the whole feedback away
+        // (witness run 20261219T232412Z). Feedback-bearing renders bypass the quiet
+        // window (urgent); the sole-writer discipline for the shared id is unchanged.
+        updateNotification(
+            if (notice == null) content else "$content · $notice",
+            urgent = notice != null,
+        )
     }
 
     /** CT-I05-3.5 N1: build the merged notification from the shared sections. */
@@ -1033,14 +1041,18 @@ class VpnModeService : VpnService() {
         return shadeNotification(ContourShadePolicy.buildContent(ContourShadeState.sections), ongoing, model)
     }
 
-    private fun startForegroundWithSharedShade(notification: Notification, immediate: Boolean = false) {
+    private fun startForegroundWithSharedShade(
+        notification: Notification,
+        immediate: Boolean = false,
+        urgent: Boolean = false,
+    ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { startForegroundWithSharedShade(notification, immediate) }
+            mainHandler.post { startForegroundWithSharedShade(notification, immediate, urgent) }
             return
         }
         val waitMs = SHARED_SHADE_MIN_UPDATE_INTERVAL_MS -
             (SystemClock.elapsedRealtime() - lastSharedShadePostAtMs)
-        if (immediate || lastSharedShadePostAtMs == 0L || waitMs <= 0L) {
+        if (immediate || urgent || lastSharedShadePostAtMs == 0L || waitMs <= 0L) {
             mainHandler.removeCallbacks(pendingSharedShadePost)
             pendingSharedShade = null
             postSharedShadeNow(notification, forceMainForeground = immediate)
@@ -1199,7 +1211,7 @@ class VpnModeService : VpnService() {
         )
     }
 
-    private fun updateNotification(text: String) {
+    private fun updateNotification(text: String, urgent: Boolean = false) {
         Log.i(
             TAG,
             "Shared notification update run=$currentRunId lifecycle=$lifecyclePhase " +
@@ -1208,6 +1220,7 @@ class VpnModeService : VpnService() {
         )
         startForegroundWithSharedShade(
             renderShade(text, ongoing = !stopRequested.get()),
+            urgent = urgent,
         )
     }
 
