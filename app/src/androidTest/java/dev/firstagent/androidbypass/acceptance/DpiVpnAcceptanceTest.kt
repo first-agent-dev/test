@@ -418,18 +418,21 @@ class DpiVpnAcceptanceTest {
             assertEquals("A snapshot after a lifecycle callback must remain read-only", VpnModeService.RESULT_READY, postCallbackSnapshot.first)
             assertEquals("Both observations must refer to the same service-owned run", statusSnapshot.second, postCallbackSnapshot.second)
 
-            originalNextAction!!.send()
             val staleNotice = context.getString(R.string.next_admission_stale)
+            // Transient admission feedback (cleared by the next admission/lifecycle
+            // event): witness both surfaces from the instant of the press (E461).
+            val staleWitness = captureProjectionWitness(context, scenario, windowMs = 3_000L) {
+                originalNextAction!!.send()
+            }
             assertTrue(
-                "A PendingIntent retained from the previous run must be visibly rejected as stale",
-                awaitActivityTextContains(scenario, staleNotice),
+                "A PendingIntent retained from the previous run must be visibly rejected as stale; seen=[" +
+                    staleWitness.activityTexts.joinToString(" || ") { text -> text.take(160) } + "]",
+                staleWitness.activityTexts.any { text -> staleNotice in text },
             )
-            assertNotNull(
-                "Stale Next feedback must also sync back into the shared notification",
-                awaitSharedNotification(
-                    context,
-                    matches = { text -> text.contains(staleNotice) },
-                ),
+            assertTrue(
+                "Stale Next feedback must also sync back into the shared notification; seen=[" +
+                    staleWitness.notificationTexts.joinToString(" || ") { text -> text.take(160) } + "]",
+                staleWitness.notificationTexts.any { text -> staleNotice in text },
             )
 
             val currentNextAction = requireNotNull(restartedNextAction)
@@ -445,28 +448,29 @@ class DpiVpnAcceptanceTest {
                     nextActionDiagnostic,
                 inFlightNextAction,
             )
-            requireNotNull(inFlightNextAction).send()
             // Q67 handoff matrix (CT-I06-2.13): an explicit Next against the promoted
             // watch is ADMITTED as an atomic ownership transfer
             // (CANCELLED/EXPLICIT_SUPERSESSION), not busy feedback. Mid-operation and
             // rollback-window Busy stay pinned on the JVM layer
             // (EngineOrchestratorTest#selectedPoolRowUsesOwnerAndBusyTapHasNoSideEffect,
             // #repeatedNextAcrossPoolCyclesKeepsOneVerifiedOwnerAtEachStep).
+            // Q67 handoff admission feedback is transient by design ("READY ещё не
+            // подтверждён"): it is cleared by the next engine lifecycle event, and a
+            // chained presence-poll can start after the visibility window closed (E461).
+            // Witness both surfaces from the instant of the press.
             val acceptedNotice = context.getString(R.string.next_admission_accepted)
-            assertNotNull(
-                "An explicit Next against the promoted watch must render the accepted handoff feedback",
-                awaitActivityTextContains(scenario, acceptedNotice),
+            val handoffWitness = captureProjectionWitness(context, scenario, windowMs = 3_000L) {
+                requireNotNull(inFlightNextAction).send()
+            }
+            assertTrue(
+                "An explicit Next against the promoted watch must render the accepted handoff feedback; seen=[" +
+                    handoffWitness.activityTexts.joinToString(" || ") { text -> text.take(160) } + "]",
+                handoffWitness.activityTexts.any { text -> acceptedNotice in text },
             )
-            // The accepted notice is transient by design ("READY ещё не подтверждён"):
-            // it leaves the shared notification on the next engine lifecycle event, and
-            // the Activity await above can consume the whole visibility window before a
-            // presence-poll starts. Capture every text seen during a bounded window after
-            // the press instead of requiring the notice to persist (projection witness).
-            val seenTexts = captureSharedNotificationTexts(context, windowMs = 3_000L)
             assertTrue(
                 "Handoff feedback must project into the shared notification; seen=[" +
-                    seenTexts.joinToString(" || ") { text -> text.take(160) } + "]",
-                seenTexts.any { text -> acceptedNotice in text },
+                    handoffWitness.notificationTexts.joinToString(" || ") { text -> text.take(160) } + "]",
+                handoffWitness.notificationTexts.any { text -> acceptedNotice in text },
             )
             val handoffNextAction = awaitNextActionPendingIntent(context, differentFrom = inFlightNextAction)
             val handoffDiagnostic = if (handoffNextAction == null) {
@@ -552,27 +556,54 @@ class DpiVpnAcceptanceTest {
     }
 
     /**
-     * Capture every distinct shared-notification text observed during a bounded
-     * window. Used for transient projection witnesses (e.g. Q67 admission feedback
-     * that is cleared by the next lifecycle event) where a presence-poll can start
-     * after the text already left the notification.
+     * Race-free projection witness for transient feedback (Q67 admission notices are
+     * cleared by the next lifecycle event). Fires [fire] at the start of the window,
+     * then samples the shared notification EXTRA_TEXT and the visible Activity text
+     * every 100 ms for [windowMs]. Chained presence-polls can start after the
+     * visibility window already closed (E461); this capture covers the whole window
+     * on both surfaces simultaneously.
      */
-    private fun captureSharedNotificationTexts(
+    private fun captureProjectionWitness(
         context: Context,
+        scenario: ActivityScenario<MainActivity>,
         windowMs: Long,
-    ): List<String> {
+        fire: () -> Unit,
+    ): ProjectionWitness {
         val manager = context.getSystemService(NotificationManager::class.java)
+        val notificationTexts = linkedSetOf<String>()
+        val activityTexts = linkedSetOf<String>()
+        fire()
         val deadline = SystemClock.elapsedRealtime() + windowMs
-        val seen = linkedSetOf<String>()
         do {
-            val active = manager.activeNotifications
-            val shared = active.firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
-            val text = shared?.notification?.extras
-                ?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-            if (text.isNotBlank()) seen.add(text)
+            manager.activeNotifications
+                .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+                ?.notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)
+                ?.toString()?.takeIf { it.isNotBlank() }?.let { notificationTexts.add(it) }
+            scenario.onActivity { activity ->
+                collectVisibleText(activity).takeIf { it.isNotBlank() }?.let { activityTexts.add(it) }
+            }
             SystemClock.sleep(100)
         } while (SystemClock.elapsedRealtime() < deadline)
-        return seen.toList()
+        return ProjectionWitness(notificationTexts, activityTexts)
+    }
+
+    private data class ProjectionWitness(
+        val notificationTexts: Set<String>,
+        val activityTexts: Set<String>,
+    )
+
+    /** Visible-screen text; a matching string in a GONE settings/editor panel is not
+     *  feedback the user can observe from the current screen. */
+    private fun collectVisibleText(activity: MainActivity): String {
+        fun collectText(view: View): List<String> {
+            if (!view.isShown) return emptyList()
+            return when (view) {
+                is TextView -> listOf(view.text.toString())
+                is ViewGroup -> (0 until view.childCount).flatMap { collectText(view.getChildAt(it)) }
+                else -> emptyList()
+            }
+        }
+        return collectText(activity.findViewById(android.R.id.content)).joinToString(" ")
     }
 
     private fun awaitSharedNotification(
@@ -1050,17 +1081,7 @@ class DpiVpnAcceptanceTest {
         while (System.nanoTime() < deadline) {
             var current = ""
             scenario.onActivity { activity ->
-                fun collectText(view: View): List<String> {
-                    // A matching string in a GONE settings/editor panel is not feedback the
-                    // user can observe from the current screen.
-                    if (!view.isShown) return emptyList()
-                    return when (view) {
-                        is TextView -> listOf(view.text.toString())
-                        is ViewGroup -> (0 until view.childCount).flatMap { collectText(view.getChildAt(it)) }
-                        else -> emptyList()
-                    }
-                }
-                current = collectText(activity.findViewById(android.R.id.content)).joinToString(" ")
+                current = collectVisibleText(activity)
             }
             expected.firstOrNull { it in current }?.let { return it }
             // After the test-UID probe, shell may foreground the real MainActivity while
