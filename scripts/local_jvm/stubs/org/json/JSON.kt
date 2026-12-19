@@ -65,6 +65,14 @@ class JSONObject {
         is Number -> v.toLong()
         else -> throw JSONException("no long: $key")
     }
+    fun getInt(key: String): Int = when (val v = map[key]) {
+        is Number -> v.toInt()
+        else -> throw JSONException("no int: $key")
+    }
+    fun getBoolean(key: String): Boolean = when (val v = map[key]) {
+        is Boolean -> v
+        else -> throw JSONException("no boolean: $key")
+    }
     fun optString(name: String): String = optString(name, "")
     fun optString(name: String, fallback: String): String = when (val v = map[name]) {
         null, JSONObject.NULL -> fallback

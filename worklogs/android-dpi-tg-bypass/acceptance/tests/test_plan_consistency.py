@@ -731,7 +731,7 @@ class PlanConsistency(unittest.TestCase):
         summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 312, "the full JVM @Test source inventory changed; review the Gradle result contract")
+        self.assertEqual(len(expected), 316, "the full JVM @Test source inventory changed; review the Gradle result contract")
         self.assertEqual(len(expected), len(set(expected)), "duplicate discovered JVM selector")
         self.assertIn("discover_source_test_methods", summarizer)
         self.assertIn("read_junit_results", summarizer)
@@ -860,7 +860,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("read_junit_results", summarizer)
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 312)
+        self.assertEqual(len(expected), 316)
         self.assertEqual(len(expected), len(set(expected)))
 
     def test_service_owner_cleanup_is_unconditional_and_vpn_stop_uses_port_closure(self):
@@ -1197,6 +1197,19 @@ class PlanConsistency(unittest.TestCase):
             self.assertIn(phrase, increment)
         self.assertIn("final non-RC OSS APK", later_increment)
         self.assertIn("Release → install", roadmap)
+
+
+    def test_local_stub_engine_client_literals_match_product(self):
+        """The local-JVM harness stub of ByedpiEngineClient must mirror the real pure
+        members 1:1 — REVISION and the neutral argv are behavior-bearing literals."""
+        product = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/ByedpiCliImporter.kt").read_text(encoding="utf-8")
+        defaults = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/EngineDefaults.kt").read_text(encoding="utf-8")
+        stub = (ROOT / "scripts/local_jvm/stubs/ByedpiEngineClient.kt").read_text(encoding="utf-8")
+        revision = re.search(r'const val ENGINE_REVISION = "([0-9a-f]+)"', product).group(1)
+        self.assertIn(f'"{revision}"', stub)
+        self.assertIn('"--ip", "127.0.0.1"', stub)
+        self.assertIn('"--port", "1080"', stub)
+        self.assertIn('"--ip", "127.0.0.1"', defaults)
 
 
 if __name__ == "__main__":

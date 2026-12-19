@@ -877,23 +877,19 @@ class VpnModeService : VpnService() {
 
     /**
  * SLICE-I05-6 (CT-I05-6.1): the shade renders from the same snapshot seam as the Activity.
- * Assembly mirrored from MainActivity.strategySnapshot (review F5) — keep inputs in sync.
+ * Feedback #2 (F-I): assembled through the single [StrategySnapshot.fromUiState] seam so the
+ * two hosts cannot drift (previously a hand-copied mirror missing the staged-selection fallback).
  */
-    private fun strategySnapshot(): StrategySnapshot? {
-        val state = AppContainer.orchestrator?.uiState ?: return null
-        val hostlistText = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
+    private fun strategySnapshot(state: DpiUiState): StrategySnapshot {
+        val hostlistFallback = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
             is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
             else -> ""
         }
-        return StrategySnapshot.capture(
-            line = state.activeStrategy.line,
-            hostlistText = hostlistText,
-            label = state.activeStrategy.label,
-            arguments = state.activeStrategy.arguments,
-            runId = state.activeRunId,
-            catalog = userListStore.load(),
-        )
+        return StrategySnapshot.fromUiState(state, hostlistFallback, userListStore.load())
     }
+
+    private fun strategySnapshot(): StrategySnapshot? =
+        AppContainer.orchestrator?.uiState?.let { strategySnapshot(it) }
 
     private fun feedbackRowSpecs(line: String?): List<FeedbackRowSpec> {
         val votes = line?.let { activeLine ->
@@ -960,9 +956,8 @@ class VpnModeService : VpnService() {
     }
 
     /** CT-I05-3.5 N1: build the merged notification from the shared sections. */
-    private fun shadeNotification(content: ShadeContent, ongoing: Boolean): Notification {
-        val state = AppContainer.orchestrator?.uiState
-        val renderedRunId = state?.activeRunId ?: 0L
+    private fun shadeNotification(content: ShadeContent, ongoing: Boolean, model: ShadeRenderModel): Notification {
+        val renderedRunId = model.runId
         val stepIntent =
             if (renderedRunId > 0L && content.stepAction) nextStrategyPendingIntent(renderedRunId) else null
         val openFeedback = PendingIntent.getActivity(
@@ -976,7 +971,7 @@ class VpnModeService : VpnService() {
             if (stepIntent != null) { index, group, vote ->
                 votePendingIntent(
                     renderedRunId,
-                    state?.stableConfigToken,
+                    model.configToken,
                     group,
                     vote,
                     NOTIFICATION_REQUEST_VOTES + index * 2 + if (vote == FeedbackVote.REJECTED) 1 else 0,
@@ -994,9 +989,29 @@ class VpnModeService : VpnService() {
         )
     }
 
+    /**
+     * Feedback #2 (F-I): ONE immutable model per composition pass — feedback rows and the
+     * Next/Vote PendingIntents must never render from different runs (the old path read
+     * `uiState` for the intents and re-read snapshot state for the rows).
+     */
+    private data class ShadeRenderModel(
+        val runId: Long,
+        val configToken: String?,
+        val feedback: FeedbackSection?,
+    )
+
+    private fun shadeRenderModel(): ShadeRenderModel {
+        val state = AppContainer.orchestrator?.uiState
+        val snapshot = state?.let { strategySnapshot(it) }
+        return ShadeRenderModel(
+            runId = state?.activeRunId ?: 0L,
+            configToken = state?.stableConfigToken,
+            feedback = snapshot?.let { feedbackSectionFor(it) },
+        )
+    }
+
     /** Feedback block for the shade (null until a strategy run renders). */
-    private fun currentFeedbackSection(): FeedbackSection? {
-        val snapshot = strategySnapshot() ?: return null
+    private fun feedbackSectionFor(snapshot: StrategySnapshot): FeedbackSection? {
         if (snapshot.runId <= 0L) return null
         val line = snapshot.line
         val anchor = line?.let { activeLine ->
@@ -1012,9 +1027,10 @@ class VpnModeService : VpnService() {
     }
 
     private fun renderShade(vpnLine: String, ongoing: Boolean, request: Boolean = false): Notification {
-        ContourShadeState.depositVpn(vpnLine, currentFeedbackSection())
+        val model = shadeRenderModel()
+        ContourShadeState.depositVpn(vpnLine, model.feedback)
         broadcastShadeSync(line = vpnLine, renderer = true, request = request)
-        return shadeNotification(ContourShadePolicy.buildContent(ContourShadeState.sections), ongoing)
+        return shadeNotification(ContourShadePolicy.buildContent(ContourShadeState.sections), ongoing, model)
     }
 
     private fun startForegroundWithSharedShade(notification: Notification, immediate: Boolean = false) {
@@ -1075,7 +1091,7 @@ class VpnModeService : VpnService() {
             // Engine-only survivor: no other main renderer — post its line before DETACH.
             getSystemService(NotificationManager::class.java).notify(
                 ContourShadeRenderer.SHARED_NOTIFICATION_ID,
-                shadeNotification(ContourShadePolicy.buildContent(remaining), ongoing = true),
+                shadeNotification(ContourShadePolicy.buildContent(remaining), ongoing = true, shadeRenderModel()),
             )
         }
         stopForeground(STOP_FOREGROUND_DETACH)

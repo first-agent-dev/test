@@ -1,6 +1,8 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.presetForSession
+import io.github.firstagentdev.byezapret.ActiveStrategy
+import io.github.firstagentdev.byezapret.DpiUiState
 import io.github.firstagentdev.byezapret.SessionState
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
@@ -124,5 +126,39 @@ class StrategySnapshotTest {
         val preset = presetForSession(SessionState(line, emptyList()))
         assertEquals(line, preset?.sourceLine)
         assertNull(presetForSession(null))
+    }
+
+    /** F-I: the shared assembly seam prefers the staged selection projection. */
+    @Test
+    fun fromUiStatePrefersStagedHostlistOverPersistedFallback() {
+        val state = DpiUiState(
+            activeStrategy = ActiveStrategy(line = "--dpi auto -q1", label = "DPI: auto", arguments = listOf("--dpi", "auto")),
+            activeRunId = 9L,
+            selectedHostlistDomains = listOf("staged.example", "staged-two.example"),
+        )
+        val snapshot = StrategySnapshot.fromUiState(
+            state = state,
+            persistedHostlistText = "persisted.example",
+            catalog = listOf(StrategyPoolEntry(id = "s1", name = "DPI: auto", sourceLine = "--dpi auto -q1", provenance = "STRATEGY_JSON")),
+        )
+        assertEquals("staged.example\nstaged-two.example", snapshot.hostlistText)
+        assertEquals("--dpi auto -q1", snapshot.line)
+        assertEquals(9L, snapshot.runId)
+    }
+
+    /** F-I: persisted hostlist is the boot/restore fallback only. */
+    @Test
+    fun fromUiStateFallsBackToPersistedHostlistWhenNoStagedSelection() {
+        val state = DpiUiState(
+            activeStrategy = ActiveStrategy(line = "--dpi auto -q1", label = "DPI: auto", arguments = listOf("--dpi", "auto")),
+            activeRunId = 2L,
+            selectedHostlistDomains = null,
+        )
+        val snapshot = StrategySnapshot.fromUiState(
+            state = state,
+            persistedHostlistText = "persisted.example",
+            catalog = emptyList(),
+        )
+        assertEquals("persisted.example", snapshot.hostlistText)
     }
 }

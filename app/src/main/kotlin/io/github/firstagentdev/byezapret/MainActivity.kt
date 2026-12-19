@@ -1136,23 +1136,15 @@ class MainActivity : Activity() {
      */
     private fun strategySnapshot(): StrategySnapshot? {
         val state = orchestrator?.uiState ?: return null
-        // Q67 projection SSOT: the owner's selected hostlist wins (staged selections must
-        // render before any persist); the persisted read is only the boot/restore fallback.
-        val hostlistText = state.selectedHostlistDomains?.joinToString("\n")
-            ?: when (
-                val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()
-            ) {
-                is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
-                else -> ""
-            }
-        return StrategySnapshot.capture(
-            line = state.activeStrategy.line,
-            hostlistText = hostlistText,
-            label = state.activeStrategy.label,
-            arguments = state.activeStrategy.arguments,
-            runId = state.activeRunId,
-            catalog = userListStore.load(),
-        )
+        // Q67 projection SSOT + feedback #2 (F-I): assembled through the shared
+        // [StrategySnapshot.fromUiState] seam — the same inputs the shade renders from.
+        val hostlistFallback = when (
+            val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()
+        ) {
+            is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
+            else -> ""
+        }
+        return StrategySnapshot.fromUiState(state, hostlistFallback, userListStore.load())
     }
 
     /** Commit-time snapshot: identity from the just-committed values, runId from SSOT. */

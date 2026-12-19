@@ -52,6 +52,26 @@ internal data class StrategySnapshot(
             runId,
             catalog.toList(),
         )
+
+        /**
+         * SLICE-I05-6 / feedback #2 (F-I): the ONE assembly seam for the shade and the
+         * Activity projections. Previously each host hand-copied the field picking and the
+         * hostlist fallback (VpnModeService's copy drifted and missed the staged-selection
+         * fallback). Staged `selectedHostlistDomains` is the run's projection; the persisted
+         * session read is the fallback only.
+         */
+        fun fromUiState(
+            state: DpiUiState,
+            persistedHostlistText: String,
+            catalog: List<StrategyPoolEntry>,
+        ): StrategySnapshot = capture(
+            line = state.activeStrategy.line,
+            hostlistText = state.selectedHostlistDomains?.joinToString("\n") ?: persistedHostlistText,
+            label = state.activeStrategy.label,
+            arguments = state.activeStrategy.arguments,
+            runId = state.activeRunId,
+            catalog = catalog,
+        )
     }
 }
 

@@ -949,6 +949,11 @@ class EngineOrchestrator internal constructor(
                             }
                             publishStableAttribution(committed, readyContext, runId, emitReadyEvent = true)
                         } else {
+                            // Q67 invariant (staged-not-last-good): a failed commit drops the
+                            // queued selection — the incumbent restore below is exact and a
+                            // later run must re-select explicitly, never inherit the queue.
+                            stagedSessionState = null
+                            pendingStartSessionState = null
                             val restored = staged == null || previousSession == null ||
                                 runCatching { sessionState.persist(previousSession) }.getOrDefault(false)
                             pendingRunContext = null
@@ -1371,6 +1376,9 @@ class EngineOrchestrator internal constructor(
     }
 
     private fun fail(reason: String) {
+        // A dead operation drops its queued selection snapshot (Q67 invariant).
+        stagedSessionState = null
+        pendingStartSessionState = null
         if (switchActive) {
             recordSwitchTransition("FAILED", expectedGapOpen = false)
             clearSwitchState()
@@ -1674,6 +1682,10 @@ class EngineOrchestrator internal constructor(
      */
     private fun beginRollback(reason: String) {
         if (switchRollingBack) return
+        // Q67 invariant: the rollback restores exactly the incumbent — any queued
+        // (staged) selection is dropped here and must be re-selected explicitly.
+        stagedSessionState = null
+        pendingStartSessionState = null
         clearStableAttribution(AttributionStatus.UNVERIFIED)
         updateUi {
             it.copy(

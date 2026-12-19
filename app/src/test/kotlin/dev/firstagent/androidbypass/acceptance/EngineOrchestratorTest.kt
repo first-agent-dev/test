@@ -515,6 +515,43 @@ class EngineOrchestratorTest {
         assertEquals(ProxyUiPhase.VALIDATING, f.orchestrator.uiState.proxyPhase)
     }
 
+    /**
+     * Q67 invariant (staged-not-last-good): a failed commit proof drops the queued
+     * selection — the incumbent restore is exact and a later run must re-select
+     * explicitly, never inherit the queue.
+     */
+    @Test
+    fun startCommitFailureDropsQueuedSelectionWithoutInheritance() {
+        val f = Fixture()
+        val previous = SessionState("old-line", listOf("old.com"))
+        f.sessionFake.current = previous
+        // Stopped: stage a row selection (queued until matching READY + commit proof).
+        val target = switchTarget(line = "queued-row", arguments = listOf("--split", "5"))
+        assertTrue(f.orchestrator.selectStrategy(target))
+        assertTrue("a staged selection is not last-good", f.sessionFake.persisted.isEmpty())
+
+        // Start of the staged argv; READY arrives but the commit proof fails.
+        f.tickets.commitResult = false
+        assertTrue(f.orchestrator.requestStart(target.arguments, preValidated = true))
+        assertTrue(f.ready(1L))
+        assertEquals("the incumbent restore is exact", previous, f.sessionFake.current)
+        assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
+        val writesAfterFailure = f.sessionFake.persisted.size
+
+        // The run dies; a later identical start must not inherit the dropped queue.
+        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
+        assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
+        f.tickets.commitResult = true
+        assertTrue(f.orchestrator.requestStart(target.arguments, preValidated = true))
+        assertTrue(f.ready(2L))
+        assertEquals(2L, f.orchestrator.uiState.stableRunId)
+        assertEquals(
+            "no queued selection may be inherited by a later run",
+            writesAfterFailure,
+            f.sessionFake.persisted.size,
+        )
+    }
+
     // ---------- guards: stale runId/queryId, STOPPING protection ----------
 
     @Test

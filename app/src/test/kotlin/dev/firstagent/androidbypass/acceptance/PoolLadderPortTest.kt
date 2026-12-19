@@ -138,6 +138,31 @@ class PoolLadderPortTest {
         assertEquals(baseEntries[0].sourceLine, target!!.state.strategyLine)
     }
 
+    /** User model (Q67): «Следующая стратегия» cycles the ten-row pool — #10 wraps to #1. */
+    @Test
+    fun tenRowPoolStepsForwardAndWrapsFromTenthBackToFirst() {
+        val pool = (1..10).map { n ->
+            StrategyPoolEntry(
+                id = "pool-%02d".format(n),
+                name = "Pool $n",
+                sourceLine = "-d$n -s$n+s",
+                provenance = "test",
+            )
+        }
+        val (fromNinth, _) = fixture(entries = pool, activeLine = pool[8].sourceLine)
+        assertEquals(
+            "the ninth row steps to the tenth",
+            pool[9].sourceLine,
+            fromNinth.nextTarget(excluded = emptyList())!!.state.strategyLine,
+        )
+        val (fromTenth, _) = fixture(entries = pool, activeLine = pool[9].sourceLine)
+        assertEquals(
+            "the tenth row wraps to the first",
+            pool[0].sourceLine,
+            fromTenth.nextTarget(excluded = emptyList())!!.state.strategyLine,
+        )
+    }
+
     @Test
     fun excludedCandidatesAreSkippedNotReturned() {
         val (port, _) = fixture(excluded = listOf(baseEntries[1].sourceLine))
