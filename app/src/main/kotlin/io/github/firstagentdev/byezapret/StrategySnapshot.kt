@@ -47,9 +47,10 @@ internal data class StrategySnapshot(
             line,
             hostlistText,
             label,
-            arguments,
+            // Deeply immutable snapshot (feedback #6): never alias caller-owned lists.
+            arguments.toList(),
             runId,
-            catalog,
+            catalog.toList(),
         )
     }
 }

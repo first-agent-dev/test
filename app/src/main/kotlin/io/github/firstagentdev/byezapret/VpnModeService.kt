@@ -90,10 +90,6 @@ class VpnModeService : VpnService() {
         DpiTelemetry.onSwitchGap(open = false)
         telemetrySampler.reset()
         closeRxZeroWindowForGap()
-        // Q64 v2: the elapsed guard window also settles a promoted switch's bounded
-        // canary — owner release and telemetry SETTLED (via="timer") live in the
-        // orchestrator; its state edge re-entry is a no-op (gapWindowOpId is null).
-        AppContainer.orchestrator?.onSwitchGuardWindowElapsed()
     }
 
     private val stateListener: (DpiUiState) -> Unit = { state ->

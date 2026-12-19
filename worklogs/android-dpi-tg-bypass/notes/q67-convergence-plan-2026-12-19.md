@@ -46,16 +46,16 @@
 
 ## 4. Порядок работ (объединяет Q67-конвергенцию, LOC и релиз)
 
-- **Phase A (эта заметка + доки):** INV7/Q64/Q67/ADR v1.4/CT-I06-2.13/findings-ledger — ✔ текущий шаг.
-- **Phase B (quick wins + gap-revert):** фидбек #5/#6/#7; откат gap-контракта к promote+rollback-reopen; удаление таймера-settle; `CANCELLED(EXPLICIT_SUPERSESSION)`; правка моих тестов (Q64-v2 → Q67-пины; амбанды `switchRuns…`/`switchStopTerminal…` откатываются к исходным assert'ам). Gate: focus-harness + `test_local.sh`.
-- **Phase C (ядро Q67):** `SelectedConfiguration`/`StartSnapshot`-консолидация (#3), `admit()`-объединение (#4), `selectStrategy` + staging + `explicitSwitchTarget` + `switchTargetReceiptMatches`, роутинг MainActivity (#1), рендер-текст состояний. Новые пины: repeated-Next через ≥2 полных круга пула, wrap #10→#1, explicit-row + Busy-tap без side-effect, staged-not-last-good, duplicate-incumbent-READY fence.
+- **Phase A (эта заметка + доки):** INV7/Q64/Q67/ADR v1.4/CT-I06-2.13/findings-ledger — **✔ выполнено** (`e892585`, E448).
+- **Phase B (семантика + quick wins):** фидбек #5/#6/#7; откат gap-контракта к promote+rollback-reopen; удаление таймера-settle; `CANCELLED(EXPLICIT_SUPERSESSION)`; `switchTargetReceiptMatches`; `selectStrategy` + staging (`stagedSessionState`/`pendingStartSessionState`, commit-on-READY); setPreset-гард. Тесты: Q64-v2 → Q67-пины (амбанды `switchRuns…`/`switchStopTerminal…` откачены), +4 CT-I06-2.13-пина. **✔ выполнено** (`57de795`, E449; harness 54/54, LOCAL GATE OK).
+- **Phase C (ядро Q67):** `SelectedConfiguration`-консолидация (#3, поверх staging), `admit()`-объединение (#4), роутинг MainActivity на `selectStrategy` (#1 — owner-routed selection writes), рендер-текст состояний. Оставшиеся пины: wrap #10→#1 (ladder), staged-not-last-good на rollback (не наследовать queued selection).
 - **Phase D (recon):** `ShadeRenderModel` (#2); инвентаризация остальных multi-read рендеров.
-- **Phase E (LOC):** консолидации B–D уже режут код; добить целевые таргеты (EngineOrchestratorTest dedup, DpiTelemetryAcceptanceTest, VpnModeService, MainActivity, DiagnosticReportExporter, python). Честно отчитаться итоговым числом.
+- **Phase E (LOC):** консолидации C–D уже режут код; добить целевые таргеты (EngineOrchestratorTest dedup, DpiTelemetryAcceptanceTest, VpnModeService, MainActivity, DiagnosticReportExporter, python). Честно отчитаться итоговым числом.
 - **Phase F (выпуск):** `mutate.py` на критичные пины → `test_local.sh` → `git_actions_ci.sh` (полный эмуляторный прогон) → merge в PR #1 → versionCode 6 / `0.6.1` / tag.
 
 ## 5. Не терять
 
 - Единственная ветка: `arena/1a6b86a9-test`; их ветка — только reference (никаких cherry-pick их коммитов целиком — их код не проходил мой harness и содержит дубли полей).
 - Никогда не заявлять device-PASS без устройства пользователя. A18/RV-PI-01/F-E/F-G остаются открытыми лидами.
-- Мета-пины: JVM @Test-инвентарь (сейчас 308) и 27 android-селекторов — согласовать после Phase C.
+- Мета-пины: JVM @Test-инвентарь **309** (обновлён в E449) и 27 android-селекторов — согласовать после Phase C.
 - I05 заморожен; инкрементные CT правятся только с записью в ledger.

@@ -281,6 +281,15 @@ class EngineOrchestrator internal constructor(
     private var switchStartedAtMs: Long = 0L
     private var switchFromAlias: String? = null
     private var switchToAlias: String? = null
+    /** Q67 (CT-I06-2.13): an explicit row selection is validated and rolled with its one
+     *  target — never auto-skipped to another pool candidate on reject. */
+    private var explicitSwitchTarget = false
+
+    /** Q67 staging (feedback #3): selected-but-uncommitted SessionState. [stagedSessionState]
+     *  is chosen by [selectStrategy] while stopped; [pendingStartSessionState] is frozen at
+     *  start admission and becomes last-good only with matching READY + commit proof. */
+    private var stagedSessionState: SessionState? = null
+    private var pendingStartSessionState: SessionState? = null
 
     // ---------- observers (CT-I05-2.3) ----------
 
@@ -293,15 +302,29 @@ class EngineOrchestrator internal constructor(
         listeners.remove(listener)
     }
 
-    /** Replaces onPresetLoaded (dead DpiController path) — atomic triple replace (CT-I05-6.2). */
-    fun setPreset(strategy: ActiveStrategy, validated: Boolean, warning: String = "") {
+    /**
+     * Replaces onPresetLoaded (dead DpiController path) — atomic triple replace (CT-I05-6.2).
+     * Q67: configuration restoration may seed a stopped/new process, but it must never
+     * overwrite a verified running projection or an admitted transition — live user
+     * selection goes through [selectStrategy] and its transaction owner. Returns whether
+     * the projection was applied (feedback #5: rejections are observable, never silent).
+     */
+    fun setPreset(strategy: ActiveStrategy, validated: Boolean, warning: String = ""): Boolean {
+        val live = stableAttribution?.engine
+        val liveIdentity = live?.config as? ConfigIdentity.LegacyV1
+        val matchesVerifiedRun = liveIdentity?.strategyHash == strategyHashOf(strategy.line.orEmpty()) &&
+            live?.argsDigest == argsDigestOf(strategy.arguments)
+        if (startGate.busy || switchActive || (stableAttribution != null && !matchesVerifiedRun)) return false
+        stagedSessionState = null
+        pendingStartSessionState = null
         updateUi {
             it.copy(
-                activeStrategy = strategy,
+                activeStrategy = strategy.copy(arguments = strategy.arguments.toList()),
                 activeArgumentsValidated = validated,
                 validationError = warning,
             )
         }
+        return true
     }
 
     /** Published by VpnModeService (init seed from isActive + transitions). */
@@ -334,6 +357,10 @@ class EngineOrchestrator internal constructor(
         coldStartQueryId = null
         coldStartAdopted = false
         pendingStartArgs = arguments.toList()
+        pendingStartSessionState = stagedSessionState?.takeIf { staged ->
+            staged.strategyLine == uiState.activeStrategy.line &&
+                argsDigestOf(arguments) == argsDigestOf(uiState.activeStrategy.arguments)
+        }
         pendingLineAtAdmission = uiState.activeStrategy.line
         pendingProfileKeyAtAdmission = profileKeyProvider?.invoke()
         pendingStrategyIdAtAdmission = strategyIdProvider(pendingLineAtAdmission.orEmpty())
@@ -407,6 +434,48 @@ class EngineOrchestrator internal constructor(
     fun requestNext(): Boolean = requestNextInternal(java.util.UUID.randomUUID().toString())
 
     /**
+     * Q67 owner API (CT-I06-2.13): row selection shares the switch owner with shade Next.
+     * While READY the row is applied transactionally (same [requestNextInternal] owner,
+     * explicit target); while truly stopped it only stages the next-start configuration.
+     * Rejections never persist or publish a false running strategy.
+     */
+    internal fun selectStrategy(
+        target: SwitchTarget,
+        warning: String = "",
+        preValidatedWhileStopped: Boolean = false,
+    ): Boolean {
+        val frozen = target.copy(
+            arguments = target.arguments.toList(),
+            state = target.state.copy(hostlistDomains = target.state.hostlistDomains.toList()),
+        )
+        if (stopCleanupPending || markers.isPending() || (startGate.busy && !(switchActive && switchPromoted))) {
+            updateUi { it.copy(validationError = "Другая операция ещё выполняется; выбор не применён") }
+            return false
+        }
+        if (opState == EngineOpState.READY && attributionStatus == AttributionStatus.VERIFIED && stableAttribution != null) {
+            val admitted = requestNextInternal(java.util.UUID.randomUUID().toString(), frozen)
+            if (admitted && warning.isNotBlank() && switchActive) {
+                updateUi { it.copy(validationError = warning) }
+            }
+            return admitted
+        }
+        if ((opState == EngineOpState.IDLE || opState == EngineOpState.FAILED) && !startGate.busy && stableAttribution == null) {
+            stagedSessionState = frozen.state
+            updateUi {
+                it.copy(
+                    activeStrategy = ActiveStrategy(frozen.state.strategyLine, frozen.label, frozen.arguments),
+                    activeArgumentsValidated = preValidatedWhileStopped,
+                    validationError = warning,
+                    nextActionAdmission = null,
+                )
+            }
+            return true
+        }
+        updateUi { it.copy(validationError = "ByeDPI должен быть готов или остановлен для выбора стратегии") }
+        return false
+    }
+
+    /**
      * Shade-specific admission binds the request to the run the notification rendered.
      * The typed result is admission only; promotion still requires matching READY and
      * durable SessionState + dispatch-ticket commits in [promoteSwitch].
@@ -415,22 +484,6 @@ class EngineOrchestrator internal constructor(
         if (renderedRunId <= 0L || renderedRunId != uiState.activeRunId) {
             return NextAdmission.StaleAction
         }
-        // Q64 v2: an unsettled switch owns the gate. A healthy promoted owner is retired
-        // by the admission below (repeatable stepping); everything else is typed Busy.
-        val switchRetireEligible = switchActive &&
-            switchPromoted && !switchRollingBack && opState == EngineOpState.READY
-        val unsettledSwitch = switchActive && !switchRetireEligible
-        if (unsettledSwitch) {
-            return NextAdmission.Busy(
-                activeOwner = switchTxId ?: startGate.owner,
-                phase = opState,
-                reason = if (switchPromoted && !switchRollingBack) {
-                    NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE
-                } else {
-                    NextBusyReason.OPERATION_IN_PROGRESS
-                },
-            )
-        }
         if (stopCleanupPending || markers.isPending()) {
             return NextAdmission.Busy(
                 activeOwner = startGate.owner ?: "stop-cleanup",
@@ -438,7 +491,9 @@ class EngineOrchestrator internal constructor(
                 reason = NextBusyReason.STOP_CLEANUP_PENDING,
             )
         }
-        if (startGate.busy && !switchRetireEligible) {
+        // Q67: a promoted watch is handoff-eligible (an explicit command transfers the
+        // rollback watch); anything else in flight is typed Busy, never queued.
+        if (startGate.busy && !(switchActive && switchPromoted)) {
             return NextAdmission.Busy(
                 activeOwner = switchTxId ?: startGate.owner,
                 phase = opState,
@@ -458,15 +513,6 @@ class EngineOrchestrator internal constructor(
         val operationId = java.util.UUID.randomUUID().toString()
         if (requestNextInternal(operationId)) return NextAdmission.Accepted(operationId)
         return when {
-            switchActive -> NextAdmission.Busy(
-                activeOwner = switchTxId ?: startGate.owner,
-                phase = opState,
-                reason = if (switchPromoted && !switchRollingBack) {
-                    NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE
-                } else {
-                    NextBusyReason.OPERATION_IN_PROGRESS
-                },
-            )
             stopCleanupPending || markers.isPending() -> NextAdmission.Busy(
                 activeOwner = startGate.owner ?: "stop-cleanup",
                 phase = opState,
@@ -510,24 +556,31 @@ class EngineOrchestrator internal constructor(
         updateUi { it.copy(nextActionAdmission = visible) }
     }
 
-    private fun requestNextInternal(operationId: String): Boolean {
-        if (switchActive) {
-            // Q64 v2: only a healthy promoted owner may be retired by a fresh advance;
-            // in-flight transactions and live rollbacks keep the gate (typed Busy).
-            if (switchRollingBack || !switchPromoted || opState != EngineOpState.READY) return false
-            settleSwitchSuccess(via = "advance")
-        }
+    private fun requestNextInternal(operationId: String, selectedTarget: SwitchTarget? = null): Boolean {
+        // Cold-start adoption is Stop/Start-only. An explicit new command may transfer
+        // the promoted watch to a new transaction (Q67 handoff), but never supersedes
+        // in-flight work or an unresolved rollback owner.
         if (coldStartAdopted || attributionStatus != AttributionStatus.VERIFIED || stableAttribution == null) return false
         if (markers.isPending()) return false
         if (opState != EngineOpState.READY) return false
-        if (!startGate.tryBegin("switch")) return false
+        val handoff = switchActive && switchPromoted && !switchRollingBack
+        if (switchActive && !handoff) return false
+        if (!handoff && !startGate.tryBegin("switch")) return false
+        if (handoff) {
+            recordSwitchTransition("CANCELLED", expectedGapOpen = false, extras = mapOf("reason" to "EXPLICIT_SUPERSESSION"))
+            resetSwitchTransaction()
+        }
         generation++
         statusQueryId++
         switchActive = true
         switchStopDispatched = false
         switchPromoted = false
         switchRollingBack = false
-        switchTarget = null
+        switchTarget = selectedTarget?.copy(
+            arguments = selectedTarget.arguments.toList(),
+            state = selectedTarget.state.copy(hostlistDomains = selectedTarget.state.hostlistDomains.toList()),
+        )
+        explicitSwitchTarget = selectedTarget != null
         switchExcluded = emptyList()
         switchAttempts = 0
         switchTxId = operationId
@@ -809,16 +862,49 @@ class EngineOrchestrator internal constructor(
                         completeRollback(readyTicket, readyContext, runId)
                     }
                     switchActive && !switchPromoted && switchTarget != null -> {
+                        // A late incumbent READY can arrive after a new transaction has
+                        // begun but before its target dispatch. It is not proof for this
+                        // target: only the matching staged-target receipt promotes (Q67).
+                        if (!switchTargetReceiptMatches(readyTicket, readyContext)) return false
                         if (!promoteSwitch(readyTicket, readyContext, runId)) return true
                     }
                     else -> {
+                        // Q67 staging (feedback #3): a staged selection becomes last-good
+                        // only here — with matching READY plus commit proof — never before.
+                        val staged = pendingStartSessionState
+                        val previousSession = staged?.let { sessionState.current() }
+                        if (staged != null && !runCatching { sessionState.persist(staged) }.getOrDefault(false)) {
+                            clearStableAttribution(AttributionStatus.UNVERIFIED)
+                            updateUi {
+                                it.copy(
+                                    stableRunId = null,
+                                    stableConfigToken = null,
+                                    proxyError = "Запуск готов, но выбранную стратегию не удалось сохранить",
+                                    validationError = "Запуск готов, но выбранную стратегию не удалось сохранить",
+                                )
+                            }
+                            requestStop()
+                            return true
+                        }
                         val committed = commitReadyTicket(readyTicket, runId)
                         if (committed != null) {
+                            stagedSessionState = null
+                            pendingStartSessionState = null
                             publishStableAttribution(committed, readyContext, runId, emitReadyEvent = true)
                         } else {
+                            val restored = staged == null || previousSession == null ||
+                                runCatching { sessionState.persist(previousSession) }.getOrDefault(false)
                             pendingRunContext = null
                             clearStableAttribution(AttributionStatus.UNVERIFIED)
-                            updateUi { it.copy(stableRunId = null, stableConfigToken = null, pendingTransition = false) }
+                            updateUi {
+                                it.copy(
+                                    stableRunId = null,
+                                    stableConfigToken = null,
+                                    pendingTransition = false,
+                                    validationError = if (restored) it.validationError else
+                                        "Не удалось восстановить последнюю подтверждённую стратегию",
+                                )
+                            }
                         }
                     }
                 }
@@ -1253,6 +1339,23 @@ class EngineOrchestrator internal constructor(
     // ---------- SWITCHING_STRATEGY (CT-I05-3.2, STEP-I05-3.1(d)) ----------
 
     private fun advanceSwitch() {
+        if (explicitSwitchTarget) {
+            val target = switchTarget ?: run {
+                abortSwitch("Выбранная стратегия потеряна")
+                return
+            }
+            switchAttempts++
+            pendingStartArgs = target.arguments.toList()
+            pendingLineAtAdmission = target.state.strategyLine
+            pendingProfileKeyAtAdmission = profileKeyProvider?.invoke()
+            pendingStrategyIdAtAdmission = strategyIdProvider(target.state.strategyLine.orEmpty())
+            setOpState(EngineOpState.VALIDATING)
+            val requestGeneration = generation
+            validation.validate(target.arguments) { accepted, error ->
+                onSwitchValidationResult(requestGeneration, target, accepted, error)
+            }
+            return
+        }
         if (switchAttempts >= MAX_SWITCH_ATTEMPTS) {
             abortSwitch("Не удалось подобрать рабочую стратегию: проверенные кандидаты исчерпаны")
             return
@@ -1290,6 +1393,12 @@ class EngineOrchestrator internal constructor(
         if (opState != EngineOpState.VALIDATING) return false
         if (switchTarget !== target) return false
         if (!accepted) {
+            if (explicitSwitchTarget) {
+                // Q67 (CT-I06-2.13): an invalid explicit row selection never silently
+                // advances to another pool candidate — abort back to the incumbent.
+                abortSwitch("Выбранная стратегия «${target.label}» отклонена: ${error ?: "ошибка валидации"}")
+                return false
+            }
             // Step-time skip (CT-I05-3.2): record the reject, notice, try the next candidate.
             switchExcluded = switchExcluded + target.state.strategyLine
             updateUi {
@@ -1327,18 +1436,24 @@ class EngineOrchestrator internal constructor(
         updateUi { it.copy(proxyError = reason, validationError = reason) }
     }
 
-    private fun clearSwitchState() {
+    /** Clears transaction identity without publishing an intermediate UI projection (Q67 handoff). */
+    private fun resetSwitchTransaction() {
         switchActive = false
         switchStopDispatched = false
         switchPromoted = false
         switchRollingBack = false
         switchTarget = null
+        explicitSwitchTarget = false
         switchExcluded = emptyList()
         switchAttempts = 0
         switchTxId = null
         switchStartedAtMs = 0L
         switchFromAlias = null
         switchToAlias = null
+    }
+
+    private fun clearSwitchState() {
+        resetSwitchTransaction()
         updateUi {
             it.copy(
                 expectedGapOpen = false,
@@ -1416,10 +1531,24 @@ class EngineOrchestrator internal constructor(
         setOpState(EngineOpState.STARTING)
     }
 
+    /**
+     * Q67 receipt discipline (CT-I06-2.13): a duplicate incumbent READY is accepted only
+     * as an idempotent receipt — it must never advance or promote the queued target. Only
+     * the staged target's own dispatch receipt (role NORMAL, target argv + line) promotes.
+     */
+    private fun switchTargetReceiptMatches(ticket: DispatchTicket, context: EngineRunContext): Boolean {
+        val target = switchTarget ?: return false
+        return switchStopDispatched && ticket.role == RunRole.NORMAL && context.role == RunRole.NORMAL &&
+            ticket.dispatchId != switchPreviousDispatchTicket?.dispatchId &&
+            ticket.argsDigest == argsDigestOf(target.arguments) &&
+            context.argsDigest == ticket.argsDigest && context.strategyLine == target.state.strategyLine
+    }
+
     /** Target READY promotes only after SessionState and the matching run receipt both commit. */
     private fun promoteSwitch(ticket: DispatchTicket, context: EngineRunContext, runId: Long): Boolean {
         val target = switchTarget ?: return false
-        if (ticket.role != RunRole.NORMAL || !runCatching { sessionState.persist(target.state) }.getOrDefault(false)) {
+        if (!switchTargetReceiptMatches(ticket, context)) return false
+        if (!runCatching { sessionState.persist(target.state) }.getOrDefault(false)) {
             beginRollback("Не удалось сохранить состояние целевой стратегии")
             return false
         }
@@ -1438,46 +1567,22 @@ class EngineOrchestrator internal constructor(
                     arguments = target.arguments,
                 ),
                 activeArgumentsValidated = true,
+                // Q67: the health-gap closes at promote — the target is healthy now. The
+                // rollback watch stays armed independently until an explicit command,
+                // Stop, rollback completion, or engine-down hands ownership over.
+                expectedGapOpen = false,
                 proxyError = null,
                 validationError = "",
                 // Resolve this switch's Accepted notice, but keep any later rejected
-                // Next visible; READY does not admit/replay that request and Q64 still
-                // holds the same owner while its bounded canary is armed.
+                // request visible; only a fresh command may hand the rollback watch to
+                // a new transaction after this matching READY.
                 nextActionAdmission = it.nextActionAdmission.takeUnless { admission ->
                     admission is NextAdmission.Accepted && admission.operationId == switchTxId
                 },
             )
         }
-        recordSwitchTransition("COMMITTED", expectedGapOpen = uiState.expectedGapOpen)
-        // Q64 v2: the guard window is the bounded canary. A window that already elapsed
-        // leaves no canary to watch — settle at once; otherwise the owner stays armed
-        // until the timer settles it or a fresh healthy Next retires it.
-        if (!uiState.expectedGapOpen) settleSwitchSuccess(via = "timer")
+        recordSwitchTransition("COMMITTED", expectedGapOpen = false, extras = mapOf("statePersisted" to "true"))
         return true
-    }
-
-    /**
-     * Q64 v2 settlement: the promoted run is accepted as the new last-good. Clears the
-     * rollback watch and releases the single-flight owner so the ladder can step again.
-     */
-    private fun settleSwitchSuccess(via: String) {
-        if (!switchActive || !switchPromoted || switchRollingBack) return
-        recordSwitchTransition("SETTLED", expectedGapOpen = false, extras = mapOf("via" to via))
-        clearSwitchState()
-        startGate.finish()
-    }
-
-    /**
-     * CT-I06-1.2 / Q64 v2: the guard-window timer fired. It bounds both the expected gap
-     * and the promoted switch's canary — settle a healthy promoted owner now, and close
-     * the gap flag for any other phase (a late promotion settles immediately).
-     */
-    internal fun onSwitchGuardWindowElapsed() {
-        if (switchActive && switchPromoted && !switchRollingBack && opState == EngineOpState.READY) {
-            settleSwitchSuccess(via = "timer")
-            return
-        }
-        if (uiState.expectedGapOpen) updateUi { it.copy(expectedGapOpen = false) }
     }
 
     /** CT-I06-1.4: RunJournal writes only the immutable dispatched context, never current UI/prefs. */

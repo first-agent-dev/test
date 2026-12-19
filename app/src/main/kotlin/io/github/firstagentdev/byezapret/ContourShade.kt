@@ -83,20 +83,28 @@ internal object ContourShadePolicy {
     }
 }
 
-/** Main-process shared deposits (`:engine` keeps its own line locally). */
+/**
+ * Main-process shared deposits (`:engine` keeps its own line locally).
+ * Deposits are read-modify-write, so each is [Synchronized] (feedback #7): two services
+ * depositing concurrently must never drop one half of the pair. Readers rely on the
+ * volatile snapshot; deposits are cheap copy-update and may come from any thread.
+ */
 internal object ContourShadeState {
     @Volatile
     var sections: ContourSections = ContourSections()
         private set
 
+    @Synchronized
     fun depositEngine(line: String?) {
         sections = sections.copy(engineLine = line)
     }
 
+    @Synchronized
     fun depositVpn(line: String?, feedback: FeedbackSection?) {
         sections = sections.copy(vpnLine = line, feedback = feedback)
     }
 
+    @Synchronized
     fun depositTg(line: String?) {
         sections = sections.copy(tgLine = line)
     }

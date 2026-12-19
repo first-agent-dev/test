@@ -39,6 +39,7 @@ import io.github.firstagentdev.byezapret.TelemetrySink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -845,7 +846,9 @@ class EngineOrchestratorTest {
         f.reachReady()
         f.transactionTrace.clear()
         val target = switchTarget()
+        val nextTarget = switchTarget(line = "third-line", arguments = listOf("--split", "4"))
         f.ladderFake.targets += target
+        f.ladderFake.targets += nextTarget
         assertTrue(f.orchestrator.requestNext())
         assertEquals(listOf("validate", "stop"), f.order.takeLast(2))
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
@@ -856,9 +859,9 @@ class EngineOrchestratorTest {
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertTrue(f.ready(2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
-        // Q64 v2 (amended pin): the gap window covers the whole switch transaction and
-        // closes only when its bounded canary settles (guard elapsed / fresh Next / stop).
-        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        // Q67: the health-gap closes at promote (target healthy); the rollback watch
+        // stays armed independently until an explicit command hands ownership over.
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
         assertEquals(listOf("ticketWrite", "sessionPersist", "ticketCommit"), f.transactionTrace)
         assertEquals(DispatchCommitState.COMMITTED, f.tickets.current?.commitState)
         assertEquals(2L, f.tickets.current?.committedRunId)
@@ -867,26 +870,22 @@ class EngineOrchestratorTest {
         assertEquals(target.arguments, f.orchestrator.uiState.activeStrategy.arguments)
         assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
         assertEquals(target.arguments, f.validationFake!!.calls.last())
-        assertTrue("READY is still owned while the post-READY rollback watch is armed", f.orchestrator.operationTokenHeld)
+        assertTrue("The promoted run remains available as rollback incumbent until an explicit handoff", f.orchestrator.operationTokenHeld)
         var transitions = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }
         assertEquals(listOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED"), transitions.map { it.phase })
         assertEquals(1, transitions.map { it.txId }.distinct().size)
-        assertEquals("true", transitions.last().payload["expectedGapOpen"])
-        assertEquals("COMMITTED", transitions.last().payload["outcome"])
         assertTrue(transitions.last().payload["fromAlias"].orEmpty().matches(Regex("[0-9a-f]{12}")))
         assertTrue(transitions.last().payload["toAlias"].orEmpty().matches(Regex("[0-9a-f]{12}")))
-        // Q64 v2 (amended pin): a fresh Next with a healthy promoted run retires the
-        // watch atomically and advances — «Следующая стратегия» stays repeatable.
-        val selectedCandidates = f.ladderFake.excludedSeen.size
-        f.ladderFake.targets += switchTarget(line = "next-line", arguments = listOf("--split", "2"))
-        assertTrue("Q64-v2 retires the watch and admits the next step", f.orchestrator.requestNext())
-        assertEquals("retire then advance selects exactly one new target", selectedCandidates + 1, f.ladderFake.excludedSeen.size)
+        // Q67: a deliberate later Next hands the rollback watch to a new transaction.
+        assertTrue("Q67 allows a deliberate later Next to hand off the rollback watch", f.orchestrator.requestNext())
+        assertEquals(nextTarget.arguments, f.validationFake!!.calls.last())
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         transitions = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }
-        assertEquals(
-            listOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED", "SETTLED", "STARTED", "TARGET_SELECTED", "GAP_OPEN"),
-            transitions.map { it.phase },
-        )
-        assertEquals("advance", transitions[4].payload["via"])
+        assertEquals("The old watch settles before the new transaction starts", "CANCELLED", transitions[4].phase)
+        assertEquals("EXPLICIT_SUPERSESSION", transitions[4].payload["reason"])
+        assertEquals(2, transitions.map { it.txId }.distinct().size)
+        assertEquals("GAP_OPEN", transitions.last().phase)
+        assertEquals("true", transitions.last().payload["expectedGapOpen"])
     }
 
     @Test
@@ -955,16 +954,15 @@ class EngineOrchestratorTest {
     }
 
     /**
-     * CT-I06-2.1 / TEST-I06-2.1 (amended for Q64 v2): a rejected shade Next stays observable
-     * through target READY while the transaction's rollback watch is armed; once the promoted
-     * run is READY and healthy, the next shade Next retires the watch and advances — the action
-     * is a repeatable ladder step, never a permanent Busy.
+     * CT-I06-2.13 / TEST-I06-2.13: Busy stays observable during an in-flight switch;
+     * after matching READY, a fresh shade command atomically hands off rollback ownership.
      */
     @Test
-    fun shadeNextAdmissionKeepsQ64OwnerVisibleAfterTargetReady() {
+    fun shadeNextAdmissionCanSupersedeSettledRollbackWatch() {
         val f = Fixture()
         f.reachReady(runId = 7L)
         f.ladderFake.targets += switchTarget()
+        f.ladderFake.targets += switchTarget(line = "next-shade-line", arguments = listOf("--split", "5"))
 
         val accepted = f.orchestrator.requestNextFromShade(renderedRunId = 7L)
         assertTrue(accepted is NextAdmission.Accepted)
@@ -984,119 +982,116 @@ class EngineOrchestratorTest {
             f.orchestrator.uiState.nextActionAdmission,
         )
 
-        val selectedCount = f.ladderFake.excludedSeen.size
-        f.ladderFake.targets += switchTarget(line = "next-line", arguments = listOf("--split", "2"))
-        val admission = f.orchestrator.requestNextFromShade(renderedRunId = 8L)
-        assertTrue("Q64-v2: a fresh healthy Next retires the watch and is admitted", admission is NextAdmission.Accepted)
-        assertEquals("retire then advance selects exactly one new target", selectedCount + 1, f.ladderFake.excludedSeen.size)
-        val settled = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "SETTLED" }
-        assertEquals(1, settled.size)
-        assertEquals("advance", settled.last().payload["via"])
-        f.orchestrator.reportShadeNextAdmission(admission)
-        assertEquals(admission, f.orchestrator.uiState.nextActionAdmission)
-    }
-
-    /**
-     * CT-I05-3.2 / CT-I06-2.1 (Q64 v2, 2026-12-19): the promoted switch's rollback watch is
-     * bounded. A fresh healthy Next retires the watch atomically (SETTLED via advance), takes
-     * the promoted run as its rollback snapshot and steps again — «Следующая стратегия» is a
-     * repeatable ladder action, never one-shot per Start/Stop cycle.
-     */
-    @Test
-    fun q64v2FreshNextAfterPromotedRunRetiresWatchAndAdvancesAgain() {
-        val f = Fixture()
-        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
-        f.reachReady(runId = 1L)
-        f.transactionTrace.clear()
-        f.ladderFake.targets += switchTarget(line = "second-line", arguments = listOf("--split", "2"))
-        f.promoteSwitch(target = switchTarget(line = "third-line", arguments = listOf("--split", "3")))
-        assertEquals(EngineOpState.READY, f.orchestrator.opState)
-        // The canary window covers the whole switch transaction (CT-I06-1.2): still open here.
-        assertTrue(f.orchestrator.uiState.expectedGapOpen)
-        assertTrue("READY is owned while the bounded canary is armed", f.orchestrator.operationTokenHeld)
-
-        // A fresh Next retires the watch and advances — repeated ladder stepping works.
-        assertTrue(f.orchestrator.requestNext())
-        val settled = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "SETTLED" }
-        assertEquals(1, settled.size)
-        assertEquals("advance", settled.last().payload["via"])
-        assertTrue("the fresh transaction reopens its own gap window", f.orchestrator.uiState.expectedGapOpen)
-        // The retired target becomes the new rollback snapshot of the fresh transaction.
-        f.stopRun(2L)
-        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
-        assertEquals(listOf("--split", "3"), f.engine.lastArgs)
-        assertTrue(f.ready(3L))
-        assertEquals("third-line", f.orchestrator.uiState.activeStrategy.line)
-        assertEquals(EngineOpState.READY, f.orchestrator.opState)
-    }
-
-    /**
-     * CT-I05-3.2 / CT-I06-2.1 (Q64 v2): while the user is idle, the guard-window timer is the
-     * bounded canary settle — it releases the owner and closes the gap; a later Next is a plain
-     * admission and a later terminal is a normal run terminal (no hidden stale rollback).
-     */
-    @Test
-    fun q64v2GuardWindowElapsedSettlesPromotedSwitchWithoutHiddenRollback() {
-        val f = Fixture()
-        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
-        f.reachReady(runId = 1L)
-        f.promoteSwitch(target = switchTarget(line = "second-line", arguments = listOf("--split", "2")))
+        val next = f.orchestrator.requestNextFromShade(renderedRunId = 8L)
+        assertTrue("A new explicit request after READY transfers the fallback to that run", next is NextAdmission.Accepted)
+        assertEquals("The accepted handoff is visible in the same sticky owner projection", next, run {
+            f.orchestrator.reportShadeNextAdmission(next)
+            f.orchestrator.uiState.nextActionAdmission
+        })
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         assertTrue(f.orchestrator.operationTokenHeld)
-
-        f.orchestrator.onSwitchGuardWindowElapsed()
-        assertFalse("settled canary must release the owner", f.orchestrator.operationTokenHeld)
-        assertFalse(f.orchestrator.uiState.expectedGapOpen)
-        val settled = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "SETTLED" }
-        assertEquals(1, settled.size)
-        assertEquals("timer", settled.last().payload["via"])
-
-        // Plain repeated stepping after settlement.
-        f.ladderFake.targets += switchTarget(line = "third-line", arguments = listOf("--split", "3"))
-        assertTrue(f.orchestrator.requestNext())
-
-        // A terminal of a settled run is a normal run terminal: no rollback to a stale snapshot.
-        val f2 = Fixture()
-        f2.sessionFake.current = SessionState("old-line", listOf("old.com"))
-        f2.reachReady(runId = 1L)
-        f2.ladderFake.targets += switchTarget(line = "second-line", arguments = listOf("--split", "2"))
-        assertTrue(f2.orchestrator.requestNext())
-        assertTrue(f2.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f2.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f2.ready(2L))
-        f2.orchestrator.onSwitchGuardWindowElapsed()
-        f2.transactionTrace.clear()
-        assertTrue(f2.result(EngineResults.ENGINE_STOPPED, 2L))
-        assertEquals(EngineOpState.IDLE, f2.orchestrator.opState)
-        assertEquals("settled run terminal must not restart a stale snapshot", emptyList<String>(), f2.transactionTrace)
-        assertEquals(listOf("--split", "2"), f2.engine.lastArgs)
+        assertEquals("The new transaction has its own operation identity", 2,
+            f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.txId }.distinct().size)
     }
 
-    /**
-     * CT-I06-2.1 (Q64 v2): a promoted-but-unhealthy watch (run terminal in flight) keeps the
-     * typed Busy guard — the rollback context must not be retired under a dying run.
-     */
+    /** CT-I06-2.13 / TEST-I06-2.13: repeated deliberate Next survives more than one ten-row pool cycle. */
     @Test
-    fun q64v2PromotedButUnhealthyWatchStaysBusyUntilRollbackSettles() {
+    fun repeatedNextAcrossPoolCyclesKeepsOneVerifiedOwnerAtEachStep() {
         val f = Fixture()
-        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
-        f.reachReady(runId = 7L)
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNextFromShade(renderedRunId = 7L) is NextAdmission.Accepted)
-        f.stopRun(7L)
-        assertTrue(f.ready(8L))
-        // Target promoted; the run now starts dying.
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 8L))
-        val busy = f.orchestrator.requestNextFromShade(renderedRunId = 8L)
-        assertTrue(busy is NextAdmission.Busy)
-        assertEquals(NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE, (busy as NextAdmission.Busy).reason)
-        // The terminal rolls back to last-good (F-01) and settles on matching rollback READY.
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 8L))
-        assertEquals(listOf("--port", "1080"), f.engine.lastArgs)
-        assertTrue(f.ready(9L))
+        val incumbent = SessionState("pool-10", listOf("old.com"))
+        f.sessionFake.current = incumbent
+        f.orchestrator.setPreset(ActiveStrategy("pool-10", "#10", listOf("--port", "1080")), validated = true)
+        f.reachReady(runId = 100L)
+        val targets = (1..12).map { index ->
+            switchTarget(line = "pool-$index", arguments = listOf("--split", index.toString()), label = "#$index")
+        }
+        targets.forEach { f.ladderFake.targets.add(it) }
+
+        var runId = 100L
+        targets.forEachIndexed { index, target ->
+            assertTrue("explicit Next #${index + 1} is admitted after prior READY", f.orchestrator.requestNext())
+            assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, runId))
+            assertTrue(f.result(EngineResults.ENGINE_STOPPED, runId))
+            runId++
+            assertTrue(f.ready(runId))
+            assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
+            assertEquals(runId, f.orchestrator.uiState.stableRunId)
+            assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
+        }
+        assertEquals("pool-1", targets.first().state.strategyLine)
+        assertEquals("pool-10", targets[9].state.strategyLine)
+        assertEquals("pool-11", targets[10].state.strategyLine)
+        assertEquals("pool-12", targets[11].state.strategyLine)
+    }
+
+    /** CT-I06-2.13 / TEST-I06-2.13: arbitrary-row selection uses the switch owner and commits only on matching READY. */
+    @Test
+    fun selectedPoolRowUsesOwnerAndBusyTapHasNoSideEffect() {
+        val f = Fixture()
+        val previous = SessionState("old-line", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.orchestrator.setPreset(ActiveStrategy("old-line", "Old", listOf("--port", "1080")), validated = true)
+        f.reachReady(runId = 20L)
+        f.orchestrator.setPreset(ActiveStrategy("stale-row", "Stale", listOf("--split", "77")), validated = true)
+        assertEquals("A restoration callback cannot rewrite a verified running projection", "old-line", f.orchestrator.uiState.activeStrategy.line)
+        val target = switchTarget(line = "chosen-row", arguments = listOf("--split", "9"), label = "Chosen")
+        assertTrue(f.orchestrator.selectStrategy(target))
+        assertEquals("The running projection remains the incumbent during transition", "old-line", f.orchestrator.uiState.activeStrategy.line)
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertFalse("A duplicate incumbent READY cannot promote the newly selected target", f.result(EngineResults.ENGINE_READY, 20L))
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        val sessionWritesBeforeBusy = f.sessionFake.persisted.size
+        assertFalse("A second row tap during transition is rejected", f.orchestrator.selectStrategy(switchTarget(line = "other-row")))
+        assertEquals(sessionWritesBeforeBusy, f.sessionFake.persisted.size)
+        assertEquals("Rejected Busy taps do not replace the incumbent projection", "old-line", f.orchestrator.uiState.activeStrategy.line)
+
+        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 20L))
+        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 20L))
+        assertEquals(target.arguments, f.engine.lastArgs)
+        assertTrue(f.ready(21L))
+        assertEquals(target.state, f.sessionFake.persisted.last())
+        assertEquals("chosen-row", f.orchestrator.uiState.activeStrategy.line)
+        assertEquals(21L, f.orchestrator.uiState.stableRunId)
+    }
+
+    /** CT-I06-2.13 / TEST-I06-2.13: invalid explicit row selection never silently advances to another pool candidate. */
+    @Test
+    fun rejectedExplicitPoolRowLeavesIncumbentAndDoesNotAutoSkip() {
+        val f = Fixture(scriptedValidation = listOf(false to "rejected by test"))
+        val previous = SessionState("incumbent", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.orchestrator.setPreset(ActiveStrategy("incumbent", "Incumbent", listOf("--port", "1080")), validated = true)
+        f.reachReady()
+        val selected = switchTarget(line = "explicit-rejected", arguments = listOf("--split", "8"))
+        assertTrue(f.orchestrator.selectStrategy(selected))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
-        assertFalse(f.orchestrator.operationTokenHeld)
-        f.ladderFake.targets += switchTarget(line = "third-line")
-        assertTrue(f.orchestrator.requestNextFromShade(renderedRunId = 9L) is NextAdmission.Accepted)
+        assertEquals("incumbent", f.orchestrator.uiState.activeStrategy.line)
+        assertEquals(previous, f.sessionFake.current)
+        assertTrue(f.engine.calls.none { it == "stop" })
+        assertTrue(f.orchestrator.uiState.validationError.contains("rejected by test"))
+    }
+
+    /** CT-I06-2.13 / TEST-I06-2.13: a stopped row tap stages selected config without inventing a running run. */
+    @Test
+    fun stoppedPoolRowSelectionStagesThroughOwnerWithoutRunningClaim() {
+        val f = Fixture()
+        val target = switchTarget(line = "staged-row", arguments = listOf("--split", "3"), label = "Staged")
+        assertTrue(f.orchestrator.selectStrategy(target))
+        assertTrue("A stopped selection is staged, not written over the last confirmed SessionState", f.sessionFake.persisted.isEmpty())
+        assertNull(f.sessionFake.current)
+        assertEquals("staged-row", f.orchestrator.uiState.activeStrategy.line)
+        assertFalse("A staged pool row must still be validated on Start", f.orchestrator.uiState.activeArgumentsValidated)
+        assertNull(f.orchestrator.uiState.stableRunId)
+        assertEquals(0L, f.orchestrator.uiState.activeRunId)
+        assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
+
+        assertTrue(f.orchestrator.requestStart(target.arguments, preValidated = false))
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertTrue("The staged selection is not last-good until matching READY", f.sessionFake.persisted.isEmpty())
+        assertTrue(f.ready(1L))
+        assertEquals(target.state, f.sessionFake.current)
+        assertEquals(target.state, f.sessionFake.persisted.last())
+        assertEquals(1L, f.orchestrator.uiState.stableRunId)
     }
 
     /**
@@ -1531,8 +1526,8 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
         assertTrue(f.ready(2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
-        // Q64 v2 (amended pin): the canary covers the transaction until settle.
-        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        // Q67: the health-gap closes at promote; the rollback watch is owned until handoff.
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
     }
 
     @Test

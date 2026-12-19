@@ -39,11 +39,11 @@ Label ignores the step semantics (first step vs advance vs rollback pending). Co
 
 - **F-H [P2 · Probable]** `saveDomainSet`/imports re-read persisted `SessionState` bypassing the owner — a staged selection can be silently ignored or a stale confirmed line repersisted. → Fix with owner-side selection routing (Phase C).
 - **F-I [P2 · Probable]** shade composition reads state multiple times (`StrategySnapshot` → `uiState` → `shadeNotification`) — feedback rows and the Next `PendingIntent` can theoretically render from different runs. → One `ShadeRenderModel` per composition pass (Phase D).
-- **F-J [P3 · Confirmed]** staged/admitted selection duplicated across parallel fields (`stagedSessionState`/`pendingStartSessionState`/`activeStrategy` projections) maintained by hand. → Consolidate into one immutable `SelectedConfiguration` + admission-time `StartSnapshot` (Phase C; also a LOC reducer).
-- **F-K [P3 · Confirmed]** Next admission checks duplicated between the typed shade path and the Boolean internal path. → One owner `admit()` returning `NextAdmission` (Phase C).
-- **F-L [P3 · Confirmed]** `setPreset` silently no-ops on busy/mismatch; callers cannot observe the rejection. → Typed apply result / `restoreProjection` (Phase B).
-- **F-M [P3 · Confirmed]** `StrategySnapshot.capture` copies list references — only shallowly immutable. → Defensive `toList()` at the capture boundary (Phase B).
-- **F-N [P3 · Needs validation]** `ContourShadeState` deposit methods are volatile copy-update without read-modify-write atomicity. → `@Synchronized` deposits + documented main-thread confinement (Phase B).
+- **F-J [P3 · Partial]** staged/admitted selection duplicated across parallel fields maintained by hand. → `stagedSessionState`/`pendingStartSessionState` staging adopted 2026-12-19 (E449, commit-on-READY discipline); consolidation into one immutable SelectedConfiguration remains Phase C (LOC reducer).
+- **F-K [P3 · Partial]** Next admission checks duplicated between the typed shade path and the Boolean internal path. → Partially fixed 2026-12-19 (E449): `requestNextFromShade` and `selectStrategy` share `requestNextInternal` (one owner); the remaining typed-admit consolidation is Phase C.
+- **F-L [P3 · Fixed]** `setPreset` silently no-oped on busy/mismatch. → Fixed 2026-12-19 (E449): `setPreset` is restore-only (guarded, returns Boolean applied); live selection goes through `selectStrategy` with visible typed rejections.
+- **F-M [P3 · Fixed]** `StrategySnapshot.capture` aliased caller lists. → Fixed 2026-12-19 (E449): defensive `toList()` at the capture boundary.
+- **F-N [P3 · Fixed]** `ContourShadeState` deposits were unguarded read-modify-write. → Fixed 2026-12-19 (E449): `@Synchronized` deposits; volatile snapshot readers unchanged.
 
 ## Note on F-A fix shape (2026-12-19)
 
