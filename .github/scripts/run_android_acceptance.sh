@@ -38,9 +38,9 @@ readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
 readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 case "$TEST_PROFILE" in
-  full|q29-diagnostic) ;;
+  full|q29-diagnostic|a24-diagnostic) ;;
   *)
-    printf '::error::Unsupported ANDROID_ACCEPTANCE_PROFILE=%s (allowed: full, q29-diagnostic)\n' "$TEST_PROFILE"
+    printf '::error::Unsupported ANDROID_ACCEPTANCE_PROFILE=%s (allowed: full, q29-diagnostic, a24-diagnostic)\n' "$TEST_PROFILE"
     exit 2
     ;;
 esac
@@ -62,8 +62,8 @@ printf '::notice title=Android test scope::%s\n' "$profile_description"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   printf -- '- **Test scope:** %s\n' "$profile_description" >> "$GITHUB_STEP_SUMMARY"
 fi
-if [[ "$TEST_PROFILE" == "q29-diagnostic" ]]; then
-  printf '::warning::This manually dispatched focused diagnostic is NON-GATING and is not Android acceptance.\n'
+if [[ "$TEST_PROFILE" != "full" ]]; then
+  printf '::warning::This manually dispatched focused diagnostic profile `%s` is NON-GATING and is not Android acceptance.\n' "$TEST_PROFILE"
 fi
 
 serial="${ANDROID_SERIAL:-emulator-5554}"
@@ -252,8 +252,8 @@ fi
 
 test_started_at=$SECONDS
 overall_status=0
-if [[ "$TEST_PROFILE" == "q29-diagnostic" ]]; then
-  if run_gradle_phase q29-diagnostic "${selected_selectors[@]}"; then
+if [[ "$TEST_PROFILE" != "full" ]]; then
+  if run_gradle_phase "$TEST_PROFILE" "${selected_selectors[@]}"; then
     :
   else
     overall_status=$?

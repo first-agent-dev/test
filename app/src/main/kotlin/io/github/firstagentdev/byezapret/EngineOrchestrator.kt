@@ -64,6 +64,8 @@ data class DpiUiState(
     val attributionStatus: AttributionStatus = AttributionStatus.NONE,
     /** True while a start/switch/rollback transition is in flight (vote guard input). */
     val pendingTransition: Boolean = false,
+    /** Last shade Next admission result; sticky until a newer result or owner transition. */
+    val nextActionAdmission: NextAdmission? = null,
 ) {
 }
 
@@ -171,6 +173,30 @@ enum class EngineOpState {
     RESUMING_CASCADE,
 }
 
+enum class NextBusyReason {
+    OPERATION_IN_PROGRESS,
+    POST_READY_ROLLBACK_WATCH_ACTIVE,
+    STOP_CLEANUP_PENDING,
+}
+
+enum class NextNotReadyReason {
+    NO_VERIFIED_RUN,
+    COLD_START_REQUIRES_EXPLICIT_START,
+    ENGINE_NOT_READY,
+}
+
+/** Shade admission result; Accepted means admitted, never committed or READY. */
+sealed interface NextAdmission {
+    data class Accepted(val operationId: String) : NextAdmission
+    data class Busy(
+        val activeOwner: String?,
+        val phase: EngineOpState,
+        val reason: NextBusyReason,
+    ) : NextAdmission
+    data class NotReady(val phase: EngineOpState, val reason: NextNotReadyReason) : NextAdmission
+    data object StaleAction : NextAdmission
+}
+
 /**
  * Single owner of all engine operations (SLICE-I05-2, design doc §4/§10).
  *
@@ -200,7 +226,7 @@ class EngineOrchestrator internal constructor(
     private val strategyIdProvider: (String) -> String = { STRATEGY_ID_CUSTOM },
     private val telemetrySink: TelemetrySink? = null,
     private val telemetryRuntime: TelemetryRuntimePort? = null,
-    private val dispatchTicketStore: DispatchTicketStore? = null,
+    private val dispatchTicketStore: DispatchTicketStore,
 ) {
     private val listeners = LinkedHashSet<(DpiUiState) -> Unit>()
     private val startGate = LatestOnly()
@@ -211,9 +237,14 @@ class EngineOrchestrator internal constructor(
     var uiState: DpiUiState = DpiUiState(proxyPhase = ProxyUiPhase.STOPPED)
         private set
 
+    /** Read-only owner seam for lifecycle proofs; mutations remain inside this orchestrator. */
+    internal val operationTokenHeld: Boolean
+        get() = startGate.busy
+
     // Moved from MainActivity's engine flag cluster (STEP-I05-2.2 move list).
     private var generation: Int = 0
     private var statusQueryId: Long = 0
+    private var coldStartQueryId: Long? = null
     private var activeRunId: Long = 0
     // CT-I05-6.4: engine-start stamp for the RunJournal entry of the run.
     private var runStartedAt: Long = 0L
@@ -221,9 +252,12 @@ class EngineOrchestrator internal constructor(
     private var runProfileKey: PoolProfileKey? = null
     private var terminalObserved: Boolean = false
     private var stopRequested: Boolean = false
+    private var stopCleanupPending: Boolean = false
+    private var stopEngineDispatched: Boolean = false
     private var pendingStartArgs: List<String> = emptyList()
     private var pendingRunContext: EngineRunContext? = null
     private var pendingDispatchTicket: DispatchTicket? = null
+    private var coldStartAdopted: Boolean = false
     private var pendingLineAtAdmission: String? = null
     private var pendingStrategyIdAtAdmission: String = STRATEGY_ID_CUSTOM
     private var pendingProfileKeyAtAdmission: PoolProfileKey? = null
@@ -283,6 +317,7 @@ class EngineOrchestrator internal constructor(
      * completes as FAILED inside the call and still returns true (it was admitted).
      */
     fun requestStart(arguments: List<String>, preValidated: Boolean = false): Boolean {
+        if (stopCleanupPending) return false
         // Today's startProxy gate: a persisted stop-cascade in flight rejects a start
         // (isProxyStopCascadePending) — the Activity keeps only its preset-import gate.
         if (markers.isPending()) {
@@ -296,6 +331,8 @@ class EngineOrchestrator internal constructor(
         }
         generation++
         statusQueryId++ // invalidate in-flight status queries (today's engineStatusQueryId++ in startProxy)
+        coldStartQueryId = null
+        coldStartAdopted = false
         pendingStartArgs = arguments.toList()
         pendingLineAtAdmission = uiState.activeStrategy.line
         pendingProfileKeyAtAdmission = profileKeyProvider?.invoke()
@@ -304,7 +341,17 @@ class EngineOrchestrator internal constructor(
         switchPreviousDispatchTicket = null
         attributionStatus = AttributionStatus.PENDING
         stableAttribution = null
-        updateUi { it.copy(proxyError = null, validationError = "", pendingTransition = true, attributionStatus = AttributionStatus.PENDING, stableRunId = null, stableConfigToken = null) }
+        updateUi {
+            it.copy(
+                proxyError = null,
+                validationError = "",
+                pendingTransition = true,
+                attributionStatus = AttributionStatus.PENDING,
+                stableRunId = null,
+                stableConfigToken = null,
+                nextActionAdmission = null,
+            )
+        }
         if (preValidated) {
             beginExitWait(generation)
         } else {
@@ -324,14 +371,18 @@ class EngineOrchestrator internal constructor(
      * or VPN query failure — visible error either way); true = admitted.
      */
     fun requestStop(): Boolean {
-        if (switchActive) {
-            recordSwitchTransition("CANCELLED", expectedGapOpen = false)
-            clearSwitchState() // cancel any switch: window closes immediately
-        }
+        // Reuse the active Start/Next owner, or create a Stop owner when this is a
+        // standalone Stop from READY/IDLE. A retry after a failed cascade keeps that
+        // same token and is the only path that can resume cleanup.
+        if (!startGate.busy) startGate.tryBegin("stop")
+        if (switchActive) recordSwitchTransition("CANCELLED", expectedGapOpen = false)
+        clearStableAttribution(AttributionStatus.NONE)
+        if (switchActive) clearSwitchState() // cancel any switch: window closes immediately
         generation++ // cancels an in-flight start/validation (today's startGeneration++)
-        startGate.finish()
         stopRequested = true
-        updateUi { it.copy(pendingTransition = true) }
+        stopCleanupPending = true
+        stopEngineDispatched = false
+        updateUi { it.copy(pendingTransition = true, nextActionAdmission = null) }
         if (!markers.isPending() && !markers.persistStopMarkers()) {
             fail("Не удалось сохранить ожидающую остановку VPN")
             return false
@@ -353,7 +404,84 @@ class EngineOrchestrator internal constructor(
      * from READY with no pending cascade. Invalid/conflicting candidates are skipped
      * with a visible notice (bounded); F-01 terminals roll back to last-good.
      */
-    fun requestNext(): Boolean {
+    fun requestNext(): Boolean = requestNextInternal(java.util.UUID.randomUUID().toString())
+
+    /**
+     * Shade-specific admission binds the request to the run the notification rendered.
+     * The typed result is admission only; promotion still requires matching READY and
+     * durable SessionState + dispatch-ticket commits in [promoteSwitch].
+     */
+    internal fun requestNextFromShade(renderedRunId: Long): NextAdmission {
+        if (renderedRunId <= 0L || renderedRunId != uiState.activeRunId) {
+            return NextAdmission.StaleAction
+        }
+        if (switchActive && switchPromoted) {
+            return NextAdmission.Busy(
+                activeOwner = switchTxId,
+                phase = opState,
+                reason = NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE,
+            )
+        }
+        if (stopCleanupPending || markers.isPending()) {
+            return NextAdmission.Busy(
+                activeOwner = startGate.owner ?: "stop-cleanup",
+                phase = opState,
+                reason = NextBusyReason.STOP_CLEANUP_PENDING,
+            )
+        }
+        if (startGate.busy) {
+            return NextAdmission.Busy(
+                activeOwner = switchTxId ?: startGate.owner,
+                phase = opState,
+                reason = NextBusyReason.OPERATION_IN_PROGRESS,
+            )
+        }
+        if (coldStartAdopted) {
+            return NextAdmission.NotReady(opState, NextNotReadyReason.COLD_START_REQUIRES_EXPLICIT_START)
+        }
+        if (attributionStatus != AttributionStatus.VERIFIED || stableAttribution == null) {
+            return NextAdmission.NotReady(opState, NextNotReadyReason.NO_VERIFIED_RUN)
+        }
+        if (opState != EngineOpState.READY) {
+            return NextAdmission.NotReady(opState, NextNotReadyReason.ENGINE_NOT_READY)
+        }
+
+        val operationId = java.util.UUID.randomUUID().toString()
+        if (requestNextInternal(operationId)) return NextAdmission.Accepted(operationId)
+        return when {
+            switchActive && switchPromoted -> NextAdmission.Busy(
+                activeOwner = switchTxId,
+                phase = opState,
+                reason = NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE,
+            )
+            stopCleanupPending || markers.isPending() -> NextAdmission.Busy(
+                activeOwner = startGate.owner ?: "stop-cleanup",
+                phase = opState,
+                reason = NextBusyReason.STOP_CLEANUP_PENDING,
+            )
+            startGate.busy -> NextAdmission.Busy(
+                activeOwner = switchTxId ?: startGate.owner,
+                phase = opState,
+                reason = NextBusyReason.OPERATION_IN_PROGRESS,
+            )
+            else -> NextAdmission.NotReady(opState, NextNotReadyReason.ENGINE_NOT_READY)
+        }
+    }
+
+    /** The service writes this result into the shared sticky DTO for Activity + shade. */
+    internal fun reportShadeNextAdmission(admission: NextAdmission) {
+        val visible = when (admission) {
+            is NextAdmission.Accepted -> admission.takeIf { switchActive && switchTxId == it.operationId }
+            else -> admission
+        }
+        updateUi { it.copy(nextActionAdmission = visible) }
+    }
+
+    private fun requestNextInternal(operationId: String): Boolean {
+        // Q64: a promoted switch owns the post-READY rollback watch; never select or queue
+        // another target while that owner exists. Cold-start adoption is Stop/Start-only.
+        if (switchActive && switchPromoted) return false
+        if (coldStartAdopted || attributionStatus != AttributionStatus.VERIFIED || stableAttribution == null) return false
         if (markers.isPending()) return false
         if (opState != EngineOpState.READY) return false
         if (!startGate.tryBegin("switch")) return false
@@ -366,7 +494,7 @@ class EngineOrchestrator internal constructor(
         switchTarget = null
         switchExcluded = emptyList()
         switchAttempts = 0
-        switchTxId = java.util.UUID.randomUUID().toString()
+        switchTxId = operationId
         switchStartedAtMs = System.currentTimeMillis()
         switchFromAlias = (stableAttribution?.engine?.config as? ConfigIdentity.LegacyV1)?.strategyHash?.take(12)
         switchToAlias = null
@@ -376,53 +504,73 @@ class EngineOrchestrator internal constructor(
         switchPreviousDispatchTicket = pendingDispatchTicket
         switchPreviousState = sessionState.current()
         switchPreviousLabel = uiState.activeStrategy.label
-        updateUi { it.copy(proxyError = null, validationError = "", expectedGapOpen = false, pendingTransition = true) }
+        updateUi {
+            it.copy(
+                proxyError = null,
+                validationError = "",
+                expectedGapOpen = false,
+                pendingTransition = true,
+                nextActionAdmission = null,
+            )
+        }
         advanceSwitch()
         return true
     }
 
     /** Replaces the Activity onResume engine query (MainActivity.kt:1071-1077). */
     fun requestStatusQuery(): Long {
-        // Today's `!validationPending` onResume gate: no status query mid start-validation.
-        if (opState == EngineOpState.VALIDATING) {
-            return statusQueryId
-        }
+        // The first Activity resume must not supersede the one cold-start reconciliation
+        // that is allowed to publish persisted execution proof.
+        coldStartQueryId?.let { return it }
+        if (opState == EngineOpState.VALIDATING) return statusQueryId
         val queryId = ++statusQueryId
         engineClient.queryStatus(queryId)
         return queryId
     }
 
     /**
-     * Cold start (CT-I05-2.4): pending cascade markers → RESUMING_CASCADE + VPN query;
-     * otherwise adopt via queryStatus semantics (alive → service phase, dead → store outcome).
+     * Main-process cold start: only a committed ticket can become a reconciliation
+     * candidate. Status snapshots requested later are observational and side-effect free.
      */
     fun coldStart() {
+        coldStartQueryId = null
+        coldStartAdopted = true
         if (markers.isPending()) {
+            if (!startGate.busy) startGate.tryBegin("stop")
+            stopCleanupPending = true
+            stopEngineDispatched = false
+            clearStableAttribution(AttributionStatus.UNVERIFIED)
             setOpState(EngineOpState.RESUMING_CASCADE)
             try {
                 vpn.queryStatus()
             } catch (failure: RuntimeException) {
                 fail(failure.message ?: "Не удалось проверить состояние VPN; повторите остановку Proxy")
             }
-        } else {
-            // Cold-start adoption is fail-closed: the durable ticket only authorizes
-            // attribution when the live :engine status echoes the same dispatchId and
-            // argsDigest. SessionState/activeStrategy are never used to infer a run.
-            val ticket = dispatchTicketStore?.read()
-            if (ticket != null && isHexDigest(ticket.argsDigest)) {
-                pendingDispatchTicket = ticket
-                pendingRunContext = EngineRunContext.fromTicket(ticket, runId = 0L)
-                attributionStatus = AttributionStatus.PENDING
-                updateUi { it.copy(attributionStatus = AttributionStatus.PENDING, pendingTransition = true) }
-            } else {
-                pendingDispatchTicket = null
-                pendingRunContext = null
-                stableAttribution = null
-                attributionStatus = AttributionStatus.UNVERIFIED
-                updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = AttributionStatus.UNVERIFIED, pendingTransition = false) }
-            }
-            requestStatusQuery()
+            return
         }
+
+        val ticket = dispatchTicketStore.read()
+        pendingDispatchTicket = ticket
+        pendingRunContext = ticket?.let { EngineRunContext.fromTicket(it, runId = 0L) }
+        clearStableAttribution(
+            if (ticket?.commitState == DispatchCommitState.COMMITTED && ticket.committedRunId != null) {
+                AttributionStatus.PENDING
+            } else {
+                AttributionStatus.UNVERIFIED
+            },
+        )
+        updateUi {
+            it.copy(
+                activeRunId = 0L,
+                stableRunId = null,
+                stableConfigToken = null,
+                attributionStatus = attributionStatus,
+                pendingTransition = attributionStatus == AttributionStatus.PENDING,
+            )
+        }
+        val queryId = ++statusQueryId
+        coldStartQueryId = queryId
+        engineClient.queryStatus(queryId)
     }
 
     // ---------- results (wiring forwards receivers here) ----------
@@ -452,8 +600,11 @@ class EngineOrchestrator internal constructor(
      */
     fun onVpnCascadeResult(resultCode: Int): Boolean {
         if (opState != EngineOpState.AWAITING_VPN_TERMINAL && opState != EngineOpState.RESUMING_CASCADE) {
-            return false
+            // A lifecycle STOPPING callback may update opState before the independently
+            // queried VPN terminal arrives. Keep accepting only that still-owned cascade.
+            if (!(stopCleanupPending && !stopEngineDispatched && opState == EngineOpState.STOPPING)) return false
         }
+        if (!stopCleanupPending || stopEngineDispatched) return false
         val signal = when (resultCode) {
             VpnModeService.RESULT_READY -> VpnCascadeSignal.READY
             VpnModeService.RESULT_STARTING -> VpnCascadeSignal.STARTING
@@ -490,7 +641,12 @@ class EngineOrchestrator internal constructor(
         dispatchId: String? = null,
         argsDigest: String? = null,
     ): Boolean {
-        if (queryId != null && queryId != statusQueryId) return false
+        if (queryId != null) {
+            if (queryId != statusQueryId) return false
+            if (queryId != coldStartQueryId) return true // observational snapshot: never replay lifecycle effects
+            coldStartQueryId = null
+            return reconcileColdStartResult(resultCode, runId, error, dispatchId, argsDigest)
+        }
         val callbackState = when (resultCode) {
             ByedpiEngineService.RESULT_STARTING -> EngineLifecycleState.STARTING
             ByedpiEngineService.RESULT_READY -> EngineLifecycleState.READY
@@ -500,6 +656,44 @@ class EngineOrchestrator internal constructor(
         }
         if (opState in STOP_DOMAIN && callbackState in setOf(EngineLifecycleState.STARTING, EngineLifecycleState.READY)) {
             return false
+        }
+        // A target callback cannot masquerade as rollback progress after rollback has
+        // started. Until its own ticket is installed, keep the same owner unresolved.
+        if (switchActive && switchRollingBack && pendingDispatchTicket?.role != RunRole.ROLLBACK) {
+            return false
+        }
+        if (switchActive && switchRollingBack && callbackState == EngineLifecycleState.STOPPING) {
+            // STOPPING is nonterminal but can pin STOP_DOMAIN; reject a late target
+            // receipt here so it cannot block the matching rollback READY afterward.
+            val rollbackTicket = pendingDispatchTicket ?: return false
+            val rollbackContext = pendingRunContext ?: return false
+            if (rollbackTicket.role != RunRole.ROLLBACK ||
+                !readyIdentityMatches(rollbackTicket, rollbackContext, runId, dispatchId, argsDigest)
+            ) {
+                return false
+            }
+        }
+        // Before the VPN terminal, an already-running engine may independently report
+        // terminal. Do not let that pre-cleanup callback release the Stop owner or skip
+        // the VPN-before-engine cascade; the explicit engine Stop will return its own
+        // terminal acknowledgement after the VPN edge is complete.
+        if (callbackState == EngineLifecycleState.TERMINAL && stopCleanupPending && !stopEngineDispatched) {
+            return false
+        }
+        if (callbackState == EngineLifecycleState.STARTING || callbackState == EngineLifecycleState.READY) {
+            val expectedTicket = pendingDispatchTicket
+            val expectedContext = pendingRunContext
+            if (expectedTicket != null && expectedContext != null &&
+                (!readyIdentityMatches(expectedTicket, expectedContext, runId, dispatchId, argsDigest) ||
+                    (expectedContext.runId > 0L && expectedContext.runId != runId))
+            ) {
+                return false // stale/foreign receipt must not advance runId or poison the pending owner
+            }
+        }
+        if (callbackState == EngineLifecycleState.TERMINAL && switchActive &&
+            !terminalIdentityMatches(runId, dispatchId, argsDigest)
+        ) {
+            return false // only this switch owner's truthful terminal may start/close its rollback watch
         }
         if (!shouldApplyEngineCallback(activeRunId, terminalObserved, stopRequested, runId, callbackState)) {
             return false
@@ -514,7 +708,7 @@ class EngineOrchestrator internal constructor(
             pendingRunContext = pendingRunContext?.copy(runId = runId)
         }
         if ((resultCode == ByedpiEngineService.RESULT_STOPPED || resultCode == ByedpiEngineService.RESULT_FAILED) &&
-            ticketEchoMatches(dispatchId, argsDigest)
+            ticketEchoMatches(dispatchId, argsDigest) && ticketCommittedForRun(runId)
         ) {
             val terminalPhase = if (resultCode == ByedpiEngineService.RESULT_STOPPED) "STOPPED" else "FAILED"
             telemetryRuntime?.onEngineTerminal(runId, terminalPhase)
@@ -552,64 +746,61 @@ class EngineOrchestrator internal constructor(
             ByedpiEngineService.RESULT_READY -> {
                 val ticket = pendingDispatchTicket
                 val context = pendingRunContext
-                if (ticket != null && context != null && ticket.dispatchId == dispatchId &&
-                    ticket.argsDigest == argsDigest && ticket.argsDigest == context.argsDigest
-                ) {
-                    val adoptedContext = context.copy(runId = runId)
-                    pendingRunContext = adoptedContext
-                    val engine = adoptedContext.toAttribution()
-                    stableAttribution = StableAttribution(engine, ticket.dispatchId)
-                    attributionStatus = AttributionStatus.VERIFIED
-                    telemetryRuntime?.onEngineReady(requireNotNull(stableAttribution))
-                    telemetrySink?.offer(
-                        TelemetryEvent(
-                            type = TelemetryEventType.ENGINE_RUN_READY,
-                            timestampMs = System.currentTimeMillis(),
-                            dispatchId = ticket.dispatchId,
-                            runId = runId,
-                            phase = "READY",
-                            payload = mapOf("role" to ticket.role.name),
-                        ),
-                    )
-                    updateUi {
-                        it.copy(
-                            stableRunId = runId,
-                            stableConfigToken = configIdentityToken(engine.config),
-                            attributionStatus = AttributionStatus.VERIFIED,
-                            pendingTransition = false,
-                        )
-                    }
-                } else {
-                    stableAttribution = null
-                    attributionStatus = AttributionStatus.UNVERIFIED
-                    updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = AttributionStatus.UNVERIFIED, pendingTransition = false) }
+                val matchingIdentity = ticket != null && context != null &&
+                    readyIdentityMatches(ticket, context, runId, dispatchId, argsDigest)
+                if (!matchingIdentity) {
+                    pendingRunContext = null
+                    clearStableAttribution(AttributionStatus.UNVERIFIED)
+                    updateUi { it.copy(stableRunId = null, stableConfigToken = null, pendingTransition = false) }
+                    setOpState(EngineOpState.READY)
+                    // A switch owner remains held until a matching transition, explicit Stop,
+                    // or truthful terminal failure; a foreign READY cannot release it.
+                    if (!switchActive) startGate.finish()
+                    return true
                 }
+
+                val readyTicket = requireNotNull(ticket)
+                val readyContext = requireNotNull(context).copy(runId = runId)
                 when {
-                    switchActive && switchRollingBack -> completeRollback()
-                    switchActive && !switchPromoted && switchTarget != null -> promoteSwitch()
+                    switchActive && switchRollingBack -> {
+                        completeRollback(readyTicket, readyContext, runId)
+                    }
+                    switchActive && !switchPromoted && switchTarget != null -> {
+                        if (!promoteSwitch(readyTicket, readyContext, runId)) return true
+                    }
+                    else -> {
+                        val committed = commitReadyTicket(readyTicket, runId)
+                        if (committed != null) {
+                            publishStableAttribution(committed, readyContext, runId, emitReadyEvent = true)
+                        } else {
+                            pendingRunContext = null
+                            clearStableAttribution(AttributionStatus.UNVERIFIED)
+                            updateUi { it.copy(stableRunId = null, stableConfigToken = null, pendingTransition = false) }
+                        }
+                    }
                 }
-                startGate.finish()
+                // Q64: the switch operation remains the same single-flight owner while
+                // its post-READY rollback watch is armed. completeRollback clears the
+                // switch before arriving here, so only settled READY releases the gate.
+                if (!switchActive) startGate.finish()
                 setOpState(EngineOpState.READY)
-                if (queryId == null && ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.READY)
+                if (stableAttribution?.engine?.runId == runId) journalTerminal(RunResult.READY)
             }
             ByedpiEngineService.RESULT_STOPPING -> {
                 updateUi { it.copy(pendingTransition = true) }
                 setOpState(EngineOpState.STOPPING)
             }
             ByedpiEngineService.RESULT_STOPPED -> {
-                if (queryId != null) {
-                    stableAttribution = null
-                    attributionStatus = AttributionStatus.NONE
-                    pendingDispatchTicket = null
-                    pendingRunContext = null
-                    updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = AttributionStatus.NONE, pendingTransition = false) }
-                }
+                if (ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.STOPPED)
                 if (stableAttribution?.engine?.runId == runId) {
                     stableAttribution = null
                     attributionStatus = AttributionStatus.NONE
                     updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = AttributionStatus.NONE, pendingTransition = false) }
                 }
-                if (queryId == null && ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.STOPPED)
+                if (switchActive && switchRollingBack) {
+                    recordSwitchTransition("FAILED", expectedGapOpen = false, extras = mapOf("engineDown" to "true"))
+                    clearSwitchState() // truthful terminal rollback failure/engine-down closes the Q64 watch
+                }
                 if (switchActive && !switchRollingBack) {
                     when {
                         // F-01 / matrix (6): terminal after READY while the switch is ACTIVE.
@@ -634,21 +825,24 @@ class EngineOrchestrator internal constructor(
                     }
                 }
                 terminalObserved = true
+                stopRequested = false
+                stopCleanupPending = false
+                stopEngineDispatched = false
                 runtimeArgs.clear()
                 clearMarkersIfEnginePhase()
                 startGate.finish()
                 setOpState(EngineOpState.IDLE)
             }
             ByedpiEngineService.RESULT_FAILED -> {
+                if (ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.FAILED)
                 if (stableAttribution?.engine?.runId == runId) {
                     stableAttribution = null
                     attributionStatus = AttributionStatus.NONE
                     updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = AttributionStatus.NONE, pendingTransition = true) }
                 }
-                if (queryId == null && ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.FAILED)
                 if (switchActive && switchRollingBack) {
                     // The bounded rollback restart also failed: engine down is final.
-                    recordSwitchTransition("FAILED", expectedGapOpen = false)
+                    recordSwitchTransition("FAILED", expectedGapOpen = false, extras = mapOf("engineDown" to "true"))
                     clearSwitchState()
                 } else if (switchActive) {
                     terminalObserved = true
@@ -659,6 +853,9 @@ class EngineOrchestrator internal constructor(
                     return true
                 }
                 terminalObserved = true
+                stopRequested = false
+                stopCleanupPending = false
+                stopEngineDispatched = false
                 runtimeArgs.clear()
                 clearMarkersIfEnginePhase()
                 startGate.finish()
@@ -674,6 +871,178 @@ class EngineOrchestrator internal constructor(
 
     // ---------- internals ----------
 
+    /** Separate idempotent startup reconciliation; ordinary status snapshots never enter this reducer. */
+    private fun reconcileColdStartResult(
+        resultCode: Int,
+        runId: Long,
+        error: String?,
+        dispatchId: String?,
+        argsDigest: String?,
+    ): Boolean {
+        val callbackState = when (resultCode) {
+            ByedpiEngineService.RESULT_STARTING -> EngineLifecycleState.STARTING
+            ByedpiEngineService.RESULT_READY -> EngineLifecycleState.READY
+            ByedpiEngineService.RESULT_STOPPING -> EngineLifecycleState.STOPPING
+            ByedpiEngineService.RESULT_STOPPED, ByedpiEngineService.RESULT_FAILED -> EngineLifecycleState.TERMINAL
+            else -> return false
+        }
+        if (!shouldApplyEngineCallback(activeRunId, terminalObserved, stopRequested, runId, callbackState)) return false
+        if (runId > activeRunId) {
+            activeRunId = runId
+            updateUi { it.copy(activeRunId = runId) }
+        }
+        when (resultCode) {
+            ByedpiEngineService.RESULT_STARTING -> {
+                pendingRunContext = null
+                clearStableAttribution(AttributionStatus.UNVERIFIED)
+                setOpState(EngineOpState.STARTING)
+                updateUi { it.copy(pendingTransition = false) }
+            }
+            ByedpiEngineService.RESULT_READY -> {
+                val ticket = pendingDispatchTicket
+                val committedProofMatches = ticket != null &&
+                    ticket.commitState == DispatchCommitState.COMMITTED &&
+                    ticket.committedRunId == runId && runId > 0L &&
+                    ticket.dispatchId == dispatchId && ticket.argsDigest == argsDigest
+                if (committedProofMatches) {
+                    val adoptedTicket = requireNotNull(ticket)
+                    val adoptedContext = EngineRunContext.fromTicket(adoptedTicket, runId)
+                    pendingRunContext = adoptedContext
+                    setOpState(EngineOpState.READY)
+                    publishStableAttribution(adoptedTicket, adoptedContext, runId, emitReadyEvent = false)
+                    // A fresh process reattaches telemetry only after proof matches; it does
+                    // not synthesize another ENGINE_RUN_READY report row.
+                    stableAttribution?.let { telemetryRuntime?.onEngineReady(it) }
+                } else {
+                    pendingRunContext = null
+                    clearStableAttribution(AttributionStatus.UNVERIFIED)
+                    setOpState(EngineOpState.READY)
+                    updateUi { it.copy(pendingTransition = false) }
+                }
+            }
+            ByedpiEngineService.RESULT_STOPPING -> {
+                pendingRunContext = null
+                clearStableAttribution(AttributionStatus.UNVERIFIED)
+                stopRequested = true
+                setOpState(EngineOpState.STOPPING)
+                updateUi { it.copy(pendingTransition = false) }
+            }
+            ByedpiEngineService.RESULT_STOPPED -> {
+                pendingDispatchTicket = null
+                pendingRunContext = null
+                clearStableAttribution(AttributionStatus.NONE)
+                terminalObserved = true
+                stopRequested = false
+                runCatching { runtimeArgs.clear() }
+                clearMarkersIfEnginePhase()
+                startGate.finish()
+                setOpState(EngineOpState.IDLE)
+                updateUi { it.copy(proxyError = null, validationError = "", pendingTransition = false) }
+            }
+            ByedpiEngineService.RESULT_FAILED -> {
+                pendingRunContext = null
+                clearStableAttribution(AttributionStatus.UNVERIFIED)
+                terminalObserved = true
+                stopRequested = false
+                runCatching { runtimeArgs.clear() }
+                clearMarkersIfEnginePhase()
+                startGate.finish()
+                opState = EngineOpState.FAILED
+                updateUi {
+                    it.copy(
+                        proxyPhase = ProxyUiPhase.FAILED,
+                        proxyError = error,
+                        validationError = error.orEmpty(),
+                        pendingTransition = false,
+                    )
+                }
+            }
+        }
+        return true
+    }
+
+    private fun clearStableAttribution(status: AttributionStatus) {
+        stableAttribution = null
+        attributionStatus = status
+        updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = status) }
+    }
+
+    private fun readyIdentityMatches(
+        ticket: DispatchTicket,
+        context: EngineRunContext,
+        runId: Long,
+        dispatchId: String?,
+        argsDigest: String?,
+    ): Boolean = runId > 0L && dispatchId == ticket.dispatchId &&
+        argsDigest == ticket.argsDigest && argsDigest == context.argsDigest &&
+        context.role == ticket.role && context.config == ticket.config &&
+        (context.runId == 0L || context.runId == runId)
+
+    private fun terminalIdentityMatches(runId: Long, dispatchId: String?, argsDigest: String?): Boolean {
+        val ticket = pendingDispatchTicket ?: return false
+        val context = pendingRunContext ?: return false
+        // Once rollback starts, a duplicate terminal from the promoted target is not a
+        // rollback outcome. Only the separately dispatched rollback ticket may settle it.
+        if (switchActive && switchRollingBack && ticket.role != RunRole.ROLLBACK) return false
+        if (!readyIdentityMatches(ticket, context, runId, dispatchId, argsDigest)) return false
+        return ticket.commitState != DispatchCommitState.COMMITTED || ticket.committedRunId == runId
+    }
+
+    private fun persistPreparedTicket(ticket: DispatchTicket): Boolean {
+        if (ticket.commitState != DispatchCommitState.PREPARED || ticket.committedRunId != null) return false
+        val wrote = runCatching { dispatchTicketStore.write(ticket) }.getOrDefault(false)
+        return wrote && runCatching { dispatchTicketStore.read() == ticket }.getOrDefault(false)
+    }
+
+    private fun commitReadyTicket(ticket: DispatchTicket, runId: Long): DispatchTicket? {
+        if (runId <= 0L) return null
+        val expected = ticket.copy(
+            commitState = DispatchCommitState.COMMITTED,
+            committedRunId = runId,
+        )
+        if (ticket.commitState == DispatchCommitState.PREPARED &&
+            !runCatching { dispatchTicketStore.commit(ticket.dispatchId, runId) }.getOrDefault(false)
+        ) return null
+        val persisted = runCatching { dispatchTicketStore.read() }.getOrNull() ?: return null
+        return expected.takeIf { persisted == it }
+    }
+
+    private fun publishStableAttribution(
+        committedTicket: DispatchTicket,
+        context: EngineRunContext,
+        runId: Long,
+        emitReadyEvent: Boolean,
+    ) {
+        val adoptedContext = context.copy(runId = runId)
+        val stable = StableAttribution(adoptedContext.toAttribution(), committedTicket.dispatchId)
+        pendingDispatchTicket = committedTicket
+        pendingRunContext = adoptedContext
+        stableAttribution = stable
+        attributionStatus = AttributionStatus.VERIFIED
+        if (emitReadyEvent) {
+            telemetryRuntime?.onEngineReady(stable)
+            telemetrySink?.offer(
+                TelemetryEvent(
+                    type = TelemetryEventType.ENGINE_RUN_READY,
+                    timestampMs = System.currentTimeMillis(),
+                    dispatchId = committedTicket.dispatchId,
+                    runId = runId,
+                    phase = "READY",
+                    payload = mapOf("role" to committedTicket.role.name),
+                ),
+            )
+        }
+        updateUi {
+            it.copy(
+                activeRunId = runId,
+                stableRunId = runId,
+                stableConfigToken = configIdentityToken(adoptedContext.config),
+                attributionStatus = AttributionStatus.VERIFIED,
+                pendingTransition = false,
+            )
+        }
+    }
+
     private fun ticketEchoMatches(dispatchId: String?, argsDigest: String?): Boolean {
         val ticket = pendingDispatchTicket ?: return false
         val context = pendingRunContext ?: return false
@@ -681,6 +1050,11 @@ class EngineOrchestrator internal constructor(
             dispatchId == ticket.dispatchId && argsDigest == ticket.argsDigest &&
             argsDigest == context.argsDigest
     }
+
+    private fun ticketCommittedForRun(runId: Long): Boolean =
+        pendingDispatchTicket?.let { ticket ->
+            ticket.commitState == DispatchCommitState.COMMITTED && ticket.committedRunId == runId
+        } == true
 
     private fun offerDispatched(ticket: DispatchTicket) {
         telemetrySink?.offer(
@@ -752,6 +1126,11 @@ class EngineOrchestrator internal constructor(
             profileKey = runProfileKey,
             strategyId = pendingStrategyIdAtAdmission,
         )
+        if (!persistPreparedTicket(ticket)) {
+            runtimeArgs.clear()
+            fail("Не удалось сохранить билет запуска ByeDPI")
+            return
+        }
         pendingDispatchTicket = ticket
         offerDispatched(ticket)
         pendingRunContext = EngineRunContext.create(
@@ -779,9 +1158,11 @@ class EngineOrchestrator internal constructor(
             return
         }
         statusQueryId++
+        stopEngineDispatched = true
         try {
             engineClient.stop()
         } catch (failure: RuntimeException) {
+            stopEngineDispatched = false
             fail(failure.message ?: "Не удалось запросить остановку Proxy; повторите действие")
             return
         }
@@ -798,7 +1179,9 @@ class EngineOrchestrator internal constructor(
             clearSwitchState()
         }
         if (stableAttribution == null) attributionStatus = AttributionStatus.NONE
-        startGate.finish()
+        // A Stop error is recoverable by retrying Stop; do not release its token before
+        // the VPN/engine cascade has produced an authoritative terminal cleanup result.
+        if (!stopCleanupPending) startGate.finish()
         opState = EngineOpState.FAILED
         updateUi {
             it.copy(
@@ -902,7 +1285,13 @@ class EngineOrchestrator internal constructor(
         switchStartedAtMs = 0L
         switchFromAlias = null
         switchToAlias = null
-        updateUi { it.copy(expectedGapOpen = false, pendingTransition = false) }
+        updateUi {
+            it.copy(
+                expectedGapOpen = false,
+                pendingTransition = false,
+                nextActionAdmission = null,
+            )
+        }
     }
 
     private fun beginSwitchExitWait() {
@@ -948,6 +1337,10 @@ class EngineOrchestrator internal constructor(
             profileKey = runProfileKey,
             strategyId = pendingStrategyIdAtAdmission,
         )
+        if (!persistPreparedTicket(ticket)) {
+            beginRollback("Не удалось сохранить билет целевой стратегии")
+            return
+        }
         pendingDispatchTicket = ticket
         offerDispatched(ticket)
         pendingRunContext = EngineRunContext.create(
@@ -969,11 +1362,20 @@ class EngineOrchestrator internal constructor(
         setOpState(EngineOpState.STARTING)
     }
 
-    /** Promote-on-RESULT_READY: the new SessionState becomes current (position now derives from the RunJournal, CT-I05-6.4). */
-    private fun promoteSwitch() {
-        val target = switchTarget ?: return
-        val statePersisted = sessionState.persist(target.state)
+    /** Target READY promotes only after SessionState and the matching run receipt both commit. */
+    private fun promoteSwitch(ticket: DispatchTicket, context: EngineRunContext, runId: Long): Boolean {
+        val target = switchTarget ?: return false
+        if (ticket.role != RunRole.NORMAL || !runCatching { sessionState.persist(target.state) }.getOrDefault(false)) {
+            beginRollback("Не удалось сохранить состояние целевой стратегии")
+            return false
+        }
+        val committedTicket = commitReadyTicket(ticket, runId)
+        if (committedTicket == null) {
+            beginRollback("Не удалось подтвердить запуск целевой стратегии")
+            return false
+        }
         switchPromoted = true
+        publishStableAttribution(committedTicket, context, runId, emitReadyEvent = true)
         updateUi {
             it.copy(
                 activeStrategy = ActiveStrategy(
@@ -984,24 +1386,24 @@ class EngineOrchestrator internal constructor(
                 activeArgumentsValidated = true,
                 expectedGapOpen = false,
                 proxyError = null,
-                validationError = if (statePersisted) {
-                    ""
-                } else {
-                    "Стратегия запущена, но состояние не удалось сохранить"
+                validationError = "",
+                // Resolve this switch's Accepted notice, but keep any later rejected
+                // Next visible; READY does not admit/replay that request and Q64 still
+                // holds the same owner while its rollback watch is armed.
+                nextActionAdmission = it.nextActionAdmission.takeUnless { admission ->
+                    admission is NextAdmission.Accepted && admission.operationId == switchTxId
                 },
             )
         }
-        recordSwitchTransition(
-            "COMMITTED",
-            expectedGapOpen = false,
-            extras = mapOf("statePersisted" to statePersisted.toString()),
-        )
+        recordSwitchTransition("COMMITTED", expectedGapOpen = false, extras = mapOf("statePersisted" to "true"))
+        return true
     }
 
     /** CT-I06-1.4: RunJournal writes only the immutable dispatched context, never current UI/prefs. */
     private fun journalTerminal(result: RunResult) {
         val journal = runJournal ?: return
         val context = pendingRunContext ?: return // ticket-only cold adoption has no trusted raw line
+        if (attributionStatus != AttributionStatus.VERIFIED || stableAttribution?.engine?.runId != context.runId) return
         if (context.runId != activeRunId) return
         val line = context.strategyLine ?: return
         val profile = context.profileKey ?: return
@@ -1028,17 +1430,50 @@ class EngineOrchestrator internal constructor(
      */
     private fun beginRollback(reason: String) {
         if (switchRollingBack) return
-        if (switchPreviousArgs.isEmpty()) {
-            finalSwitchFailure("$reason; нет прошлой стратегии для отката")
-            return
+        clearStableAttribution(AttributionStatus.UNVERIFIED)
+        updateUi {
+            it.copy(
+                stableRunId = null,
+                stableConfigToken = null,
+                attributionStatus = AttributionStatus.UNVERIFIED,
+                expectedGapOpen = true,
+                pendingTransition = true,
+                nextActionAdmission = null,
+            )
         }
         switchRollingBack = true
+        if (switchPreviousArgs.isEmpty()) {
+            finalSwitchFailure(
+                "$reason; нет прошлой стратегии для отката",
+                engineDownKnown = terminalObserved,
+            )
+            return
+        }
         switchToAlias = switchFromAlias
         // A post-READY failure must reopen the same guard window before rollback dispatch.
-        updateUi { it.copy(expectedGapOpen = true) }
         recordSwitchTransition("ROLLBACK_STARTED", expectedGapOpen = uiState.expectedGapOpen)
         val previousState = switchPreviousState
-        if (previousState != null) sessionState.persist(previousState)
+        val incumbentRestored = previousState != null &&
+            runCatching { sessionState.persist(previousState) }.getOrDefault(false)
+        if (!incumbentRestored) {
+            clearStableAttribution(AttributionStatus.UNVERIFIED)
+            updateUi {
+                it.copy(
+                    stableRunId = null,
+                    stableConfigToken = null,
+                    attributionStatus = AttributionStatus.UNVERIFIED,
+                    expectedGapOpen = true,
+                    pendingTransition = false,
+                    proxyError = "$reason; не удалось восстановить сохранённую стратегию",
+                    validationError = "$reason; не удалось восстановить сохранённую стратегию",
+                )
+            }
+            finalSwitchFailure(
+                "$reason; не удалось восстановить сохранённую стратегию",
+                engineDownKnown = terminalObserved,
+            )
+            return
+        }
         // CT-I05-6.2 (bug C3): publish the previous triple NOW — the async exit-wait
         // window must never keep displaying the target strategy.
         updateUi {
@@ -1073,7 +1508,7 @@ class EngineOrchestrator internal constructor(
     private fun rollbackPersistAndStart(previousArgs: List<String>) {
         setOpState(EngineOpState.PERSISTING)
         if (!runtimeArgs.persist(previousArgs)) {
-            finalSwitchFailure("Не удалось восстановить аргументы прошлой стратегии")
+            finalSwitchFailure("Не удалось восстановить аргументы прошлой стратегии", engineDownKnown = true)
             return
         }
         statusQueryId++
@@ -1097,6 +1532,10 @@ class EngineOrchestrator internal constructor(
             strategyId = strategyId,
             configIdentity = previousConfig,
         )
+        if (!persistPreparedTicket(ticket)) {
+            finalSwitchFailure("Не удалось сохранить билет отката", engineDownKnown = true)
+            return
+        }
         pendingDispatchTicket = ticket
         offerDispatched(ticket)
         pendingRunContext = EngineRunContext(
@@ -1118,11 +1557,62 @@ class EngineOrchestrator internal constructor(
         setOpState(EngineOpState.STARTING)
     }
 
-    private fun completeRollback() {
+    private fun completeRollback(ticket: DispatchTicket, context: EngineRunContext, runId: Long) {
         val previousArgs = switchPreviousArgs
         val previousLabel = switchPreviousLabel
-        val previousLine = switchPreviousState?.strategyLine
-        recordSwitchTransition("ROLLED_BACK", expectedGapOpen = false)
+        val previousState = switchPreviousState
+        val previousLine = previousState?.strategyLine
+        val restored = previousState != null && runCatching { sessionState.persist(previousState) }.getOrDefault(false)
+        if (!restored) {
+            clearStableAttribution(AttributionStatus.UNVERIFIED)
+            updateUi {
+                it.copy(
+                    stableRunId = null,
+                    stableConfigToken = null,
+                    attributionStatus = AttributionStatus.UNVERIFIED,
+                    expectedGapOpen = true,
+                    pendingTransition = false,
+                    proxyError = "Не удалось подтвердить сохранение прошлой стратегии",
+                    validationError = "Не удалось подтвердить сохранение прошлой стратегии",
+                )
+            }
+            recordSwitchTransition(
+                "ROLLBACK_PENDING",
+                expectedGapOpen = true,
+                extras = mapOf("statePersisted" to "false"),
+            )
+            setOpState(EngineOpState.READY)
+            return // keep the Q64 owner watch armed; only explicit Stop or terminal failure closes it
+        }
+
+        // Caller admission guarantees this is the matching ROLLBACK ticket; target
+        // receipts are rejected before this reducer is entered.
+        val committedTicket = commitReadyTicket(ticket, runId)
+        if (committedTicket == null) {
+            // Engine READY plus restored SessionState is not enough: without a durable
+            // matching rollback receipt attribution is unverified and Q64 stays owned.
+            clearStableAttribution(AttributionStatus.UNVERIFIED)
+            updateUi {
+                it.copy(
+                    expectedGapOpen = true,
+                    pendingTransition = false,
+                    proxyError = "Прошлая стратегия запущена, но подтверждение не сохранено",
+                    validationError = "Прошлая стратегия запущена, но подтверждение не сохранено",
+                )
+            }
+            recordSwitchTransition(
+                "ROLLBACK_PENDING",
+                expectedGapOpen = true,
+                extras = mapOf("commitProof" to "false", "statePersisted" to "true"),
+            )
+            return
+        }
+        publishStableAttribution(committedTicket, context, runId, emitReadyEvent = true)
+        recordSwitchTransition(
+            "ROLLED_BACK",
+            expectedGapOpen = false,
+            extras = mapOf("commitProof" to "true", "statePersisted" to "true"),
+        )
         clearSwitchState()
         updateUi {
             it.copy(
@@ -1133,12 +1623,33 @@ class EngineOrchestrator internal constructor(
                 ),
                 activeArgumentsValidated = true,
                 proxyError = it.proxyError ?: "Переключение не удалось; восстановлена прошлая стратегия",
+                validationError = "",
             )
         }
     }
 
-    private fun finalSwitchFailure(reason: String) {
-        recordSwitchTransition("FAILED", expectedGapOpen = false)
+    private fun finalSwitchFailure(reason: String, engineDownKnown: Boolean = false) {
+        if (!engineDownKnown) {
+            // Timeout or ambiguous dispatch failure is not a terminal rollback result.
+            // Keep the watch and token; only explicit Stop or a later matching rollback
+            // READY/terminal may settle this owner.
+            clearStableAttribution(AttributionStatus.UNVERIFIED)
+            recordSwitchTransition("ROLLBACK_PENDING", expectedGapOpen = true)
+            setOpState(EngineOpState.FAILED)
+            updateUi {
+                it.copy(
+                    stableRunId = null,
+                    stableConfigToken = null,
+                    attributionStatus = AttributionStatus.UNVERIFIED,
+                    expectedGapOpen = true,
+                    pendingTransition = false,
+                    proxyError = reason,
+                    validationError = reason,
+                )
+            }
+            return
+        }
+        recordSwitchTransition("FAILED", expectedGapOpen = false, extras = mapOf("engineDown" to "true"))
         clearSwitchState()
         fail(reason)
     }

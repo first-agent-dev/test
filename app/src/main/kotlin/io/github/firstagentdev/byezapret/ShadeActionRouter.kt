@@ -4,8 +4,8 @@ package io.github.firstagentdev.byezapret
  * Pure router for shade/in-app strategy intents (CT-I05-3.2 / CT-I05-3.3,
  * STEP-I05-3.2): every compact/expanded action carries the sessionRunId it was
  * rendered for and is dropped as stale when it no longer matches the active
- * run; malformed votes are dropped atomically; votes are never switch
- * triggers — only an explicit «Следующая стратегия» tap steps the ladder.
+ * run; stale Next is typed while stale/malformed votes are dropped atomically;
+ * votes are never switch triggers — only an explicit «Следующая стратегия» tap steps the ladder.
  * The Android layer extracts intent extras and applies the decision.
  */
 internal object ShadeActionRouter {
@@ -17,8 +17,11 @@ internal object ShadeActionRouter {
     const val EXTRA_RENDERED_CONFIG_TOKEN = "feedback.rendered_config_token"
 
     sealed interface Decision {
-        /** Stale runId, no active run, unknown action, or malformed vote. */
+        /** Unknown action, missing run, or malformed/unsafe vote. */
         data object Drop : Decision
+
+        /** A Next action carries a prior rendered run token and must not be replayed. */
+        data object StaleAction : Decision
 
         /** Explicit «Следующая стратегия» — the single switch entry follows. */
         data object NextStrategy : Decision
@@ -51,6 +54,9 @@ internal object ShadeActionRouter {
             )
             if (guard is VoteGuardDecision.Reject) return Decision.Drop
         }
+        if (action == ACTION_NEXT_STRATEGY &&
+            (activeRunId <= 0L || renderedRunId <= 0L || renderedRunId != activeRunId)
+        ) return Decision.StaleAction
         if (activeRunId <= 0L) return Decision.Drop
         if (renderedRunId != activeRunId) return Decision.Drop
         return when (action) {

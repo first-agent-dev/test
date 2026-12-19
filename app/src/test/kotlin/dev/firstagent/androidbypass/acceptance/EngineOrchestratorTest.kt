@@ -9,9 +9,17 @@ import io.github.firstagentdev.byezapret.ActiveStrategy
 import io.github.firstagentdev.byezapret.ByedpiEngineService
 import io.github.firstagentdev.byezapret.CascadeMarkersPort
 import io.github.firstagentdev.byezapret.DpiUiState
+import io.github.firstagentdev.byezapret.DispatchCommitState
+import io.github.firstagentdev.byezapret.DispatchTicket
+import io.github.firstagentdev.byezapret.DispatchTicketStore
+import io.github.firstagentdev.byezapret.ConfigIdentity
+import io.github.firstagentdev.byezapret.RunRole
 import io.github.firstagentdev.byezapret.EngineClientPort
 import io.github.firstagentdev.byezapret.EngineOpState
 import io.github.firstagentdev.byezapret.EngineOrchestrator
+import io.github.firstagentdev.byezapret.NextAdmission
+import io.github.firstagentdev.byezapret.NextBusyReason
+import io.github.firstagentdev.byezapret.NextNotReadyReason
 import io.github.firstagentdev.byezapret.ExitWaitPort
 import io.github.firstagentdev.byezapret.LadderPort
 import io.github.firstagentdev.byezapret.ProxyUiPhase
@@ -31,6 +39,7 @@ import io.github.firstagentdev.byezapret.TelemetryOfferResult
 import io.github.firstagentdev.byezapret.TelemetrySink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -80,6 +89,36 @@ class EngineOrchestratorTest {
         override fun awaitExit(onExited: () -> Unit, onTimeout: () -> Unit) {
             order += "awaitExit"
             if (alive) onTimeout() else onExited()
+        }
+    }
+
+    private class DeferredRollbackExitWait : ExitWaitPort {
+        private var calls = 0
+        private var pendingExited: (() -> Unit)? = null
+        private var pendingTimeout: (() -> Unit)? = null
+
+        override fun awaitExit(onExited: () -> Unit, onTimeout: () -> Unit) {
+            calls++
+            if (calls <= 2) {
+                onExited()
+            } else {
+                pendingExited = onExited
+                pendingTimeout = onTimeout
+            }
+        }
+
+        fun completeRollbackExit() {
+            val callback = pendingExited ?: error("no rollback exit wait is pending")
+            pendingExited = null
+            pendingTimeout = null
+            callback()
+        }
+
+        fun timeoutRollbackExit() {
+            val callback = pendingTimeout ?: error("no rollback exit wait is pending")
+            pendingExited = null
+            pendingTimeout = null
+            callback()
         }
     }
 
@@ -158,14 +197,46 @@ class EngineOrchestratorTest {
         }
     }
 
+    private class FakeDispatchTicketStore : DispatchTicketStore {
+        var current: DispatchTicket? = null
+        var writeResult = true
+        var commitResult = true
+        var transactionTrace: MutableList<String>? = null
+
+        override fun read(): DispatchTicket? = current
+
+        override fun write(ticket: DispatchTicket): Boolean {
+            transactionTrace?.add("ticketWrite")
+            if (!writeResult || ticket.commitState != DispatchCommitState.PREPARED || ticket.committedRunId != null) return false
+            if (current?.dispatchId == ticket.dispatchId) return current == ticket
+            current = ticket
+            return true
+        }
+
+        override fun commit(dispatchId: String, runId: Long): Boolean {
+            transactionTrace?.add("ticketCommit")
+            if (!commitResult || runId <= 0L) return false
+            val ticket = current ?: return false
+            if (ticket.dispatchId != dispatchId) return false
+            if (ticket.commitState == DispatchCommitState.COMMITTED) return ticket.committedRunId == runId
+            current = ticket.copy(commitState = DispatchCommitState.COMMITTED, committedRunId = runId)
+            return true
+        }
+    }
+
     private class FakeSessionState : SessionStatePort {
         var current: SessionState? = null
+        var persistResult = true
+        val persistResults = java.util.ArrayDeque<Boolean>()
         val persisted = mutableListOf<SessionState>()
+        var transactionTrace: MutableList<String>? = null
         override fun current(): SessionState? = current
         override fun persist(state: SessionState): Boolean {
+            transactionTrace?.add("sessionPersist")
             persisted += state
-            current = state
-            return true
+            val result = if (persistResults.isEmpty()) persistResult else persistResults.removeFirst()
+            if (result) current = state
+            return result
         }
     }
 
@@ -174,16 +245,19 @@ class EngineOrchestratorTest {
         exitWait: ExitWaitPort? = null,
         ladder: FakeLadder = FakeLadder(),
         sessionState: FakeSessionState = FakeSessionState(),
+        ticketStore: FakeDispatchTicketStore = FakeDispatchTicketStore(),
         scriptedValidation: List<Pair<Boolean, String?>>? = null,
         holdValidation: Boolean = false,
     ) {
         val order = mutableListOf<String>()
+        val transactionTrace = mutableListOf<String>()
         val engine = FakeEngineClient(order)
         val markers = FakeMarkers()
         val vpn = FakeVpn()
         val args = FakeRuntimeArgs(order)
         val ladderFake = ladder
         val sessionFake = sessionState
+        val tickets = ticketStore
         val journalPersistence = FakeJournalPersistence()
         val journal = RunJournal(journalPersistence)
         val telemetryEvents = mutableListOf<TelemetryEvent>()
@@ -197,6 +271,8 @@ class EngineOrchestratorTest {
         val orchestrator: EngineOrchestrator
 
         init {
+            tickets.transactionTrace = transactionTrace
+            sessionFake.transactionTrace = transactionTrace
             val effectiveValidation: ValidationPort = when {
                 validation != null -> validation
                 scriptedValidation != null -> QueueValidation(order).also { queue ->
@@ -219,6 +295,7 @@ class EngineOrchestratorTest {
                 sessionState = sessionState,
                 runJournal = journal,
                 telemetrySink = telemetrySink,
+                dispatchTicketStore = tickets,
                 profileKeyProvider = { PoolProfileKey(NetworkType.WIFI, "scope-hash", "rev-test") },
             )
         }
@@ -259,6 +336,7 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.uiState.pendingTransition)
         val ticket = decodeDispatchTicket(f.engine.lastDispatchTicketJson)
         assertTrue("Each dispatched run must carry its frozen ticket", ticket != null)
+        assertEquals(DispatchCommitState.PREPARED, f.tickets.current?.commitState)
         assertTrue(f.orchestrator.onEngineResult(
             ByedpiEngineService.RESULT_READY,
             runId = 1L,
@@ -267,7 +345,72 @@ class EngineOrchestratorTest {
         ))
         assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
         assertEquals(1L, f.orchestrator.uiState.stableRunId)
+        assertEquals(DispatchCommitState.COMMITTED, f.tickets.current?.commitState)
+        assertEquals(1L, f.tickets.current?.committedRunId)
         assertFalse(f.orchestrator.uiState.pendingTransition)
+    }
+
+    @Test
+    fun matchingReadyWithoutCheckedCommitStaysUnverifiedAndCannotNext() {
+        val tickets = FakeDispatchTicketStore().apply { commitResult = false }
+        val f = Fixture(ticketStore = tickets)
+        assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
+        val ticket = decodeDispatchTicket(f.engine.lastDispatchTicketJson)
+        assertNotNull(ticket)
+
+        assertTrue(
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_READY,
+                runId = 1L,
+                dispatchId = ticket!!.dispatchId,
+                argsDigest = ticket.argsDigest,
+            ),
+        )
+        assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertTrue(f.orchestrator.uiState.stableRunId == null)
+        assertEquals(DispatchCommitState.PREPARED, tickets.current?.commitState)
+        assertTrue(f.telemetryEvents.none { it.type == TelemetryEventType.ENGINE_RUN_READY })
+        assertFalse(f.orchestrator.requestNext())
+    }
+
+    @Test
+    fun readyCannotRebindTheRunIdObservedAtMatchingStartingReceipt() {
+        val f = Fixture()
+        assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
+        val ticket = requireNotNull(decodeDispatchTicket(f.engine.lastDispatchTicketJson))
+        assertTrue(
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_STARTING,
+                runId = 1L,
+                dispatchId = ticket.dispatchId,
+                argsDigest = ticket.argsDigest,
+            ),
+        )
+
+        assertFalse(
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_READY,
+                runId = 2L,
+                dispatchId = ticket.dispatchId,
+                argsDigest = ticket.argsDigest,
+            ),
+        )
+        assertEquals(1L, f.orchestrator.uiState.activeRunId)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertTrue(f.ready(1L))
+        assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
+    }
+
+    @Test
+    fun preparedTicketWriteFailurePreventsEngineDispatch() {
+        val tickets = FakeDispatchTicketStore().apply { writeResult = false }
+        val f = Fixture(ticketStore = tickets)
+
+        assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
+        assertFalse("no engine dispatch without a checked PREPARED ticket", f.engine.calls.contains("start"))
+        assertTrue(f.args.calls.contains("clearArgs"))
+        assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
+        assertEquals(AttributionStatus.NONE, f.orchestrator.uiState.attributionStatus)
     }
 
     @Test
@@ -319,20 +462,22 @@ class EngineOrchestratorTest {
         val id2 = f.orchestrator.requestStatusQuery()
         assertEquals(id1 + 1, id2)
 
-        // Stale queryId is dropped.
+        // Stale queryId is dropped; a current query is accepted only as an observation.
         assertFalse(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, runId = 1, queryId = id1))
         assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
-
-        // Current queryId applies.
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, runId = 1, queryId = id2))
+        assertEquals("status snapshots do not replay lifecycle edges", EngineOpState.IDLE, f.orchestrator.opState)
+
+        assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
+        assertTrue(f.ready(1L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
 
         // A callback from an older run is dropped (shouldApplyEngineCallback discipline).
-        assertFalse(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, runId = 0))
+        assertFalse(f.result(ByedpiEngineService.RESULT_STOPPED, 0L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
 
         // The current run's terminal applies.
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPED, runId = 1))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
         assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
     }
 
@@ -496,14 +641,60 @@ class EngineOrchestratorTest {
     // ---------- CT-I05-2.4: cold start / adopt / resume ----------
 
     @Test
-    fun coldStartAdoptsRunningEngineFromQueryStatus() {
+    fun coldStartRejectsLiveEngineWithoutCommittedDispatchReceipt() {
         val f = Fixture()
         f.orchestrator.coldStart()
         assertEquals(listOf("queryStatus"), f.engine.calls)
         val id = f.engine.lastQueryId
-        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, runId = 9, queryId = id))
+        assertTrue(
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_READY,
+                runId = 9L,
+                queryId = id,
+                dispatchId = "live-dispatch",
+                argsDigest = "a".repeat(64),
+            ),
+        )
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertEquals(ProxyUiPhase.RUNNING, f.orchestrator.uiState.proxyPhase)
+        assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertTrue(f.orchestrator.uiState.stableRunId == null)
+    }
+
+    @Test
+    fun coldStartAdoptsOnlyMatchingCommittedDispatchReceipt() {
+        val committedTicket = DispatchTicket(
+            dispatchId = "dispatch-committed",
+            operationId = "operation-committed",
+            role = RunRole.NORMAL,
+            config = ConfigIdentity.LegacyV1(
+                strategyId = "strategy-test",
+                strategyHash = "b".repeat(64),
+                profileKey = PoolProfileKey(NetworkType.WIFI, "scope-hash", "rev-test"),
+            ),
+            argsDigest = "a".repeat(64),
+            createdAtMs = 123L,
+            commitState = DispatchCommitState.COMMITTED,
+            committedRunId = 9L,
+        )
+        val tickets = FakeDispatchTicketStore().apply { current = committedTicket }
+        val f = Fixture(ticketStore = tickets)
+        f.orchestrator.coldStart()
+        val queryId = f.engine.lastQueryId
+
+        assertTrue(
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_READY,
+                runId = 9L,
+                queryId = queryId,
+                dispatchId = committedTicket.dispatchId,
+                argsDigest = committedTicket.argsDigest,
+            ),
+        )
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertEquals(ProxyUiPhase.RUNNING, f.orchestrator.uiState.proxyPhase)
+        assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertEquals(9L, f.orchestrator.uiState.stableRunId)
     }
 
     @Test
@@ -558,6 +749,8 @@ class EngineOrchestratorTest {
         assertEquals(0L, f.orchestrator.uiState.activeRunId)
         f.reachReady()
         assertEquals(1L, f.orchestrator.uiState.activeRunId)
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
         assertTrue(f.ready(2L))
         assertEquals(2L, f.orchestrator.uiState.activeRunId)
     }
@@ -599,6 +792,34 @@ class EngineOrchestratorTest {
         label: String = "Fake(-1)",
     ) = SwitchTarget(arguments, label, SessionState(line, listOf("new.com")))
 
+    @Test
+    fun foreignReadyCannotAdvanceRunIdOrPoisonPendingSwitchReceipt() {
+        val f = Fixture()
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+
+        assertFalse(
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_READY,
+                runId = 99L,
+                dispatchId = "foreign-dispatch",
+                argsDigest = "f".repeat(64),
+            ),
+        )
+        assertEquals("foreign receipt cannot advance the live run owner", 1L, f.orchestrator.uiState.activeRunId)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertEquals(DispatchCommitState.PREPARED, f.tickets.current?.commitState)
+
+        assertTrue(f.ready(2L))
+        assertEquals(2L, f.orchestrator.uiState.activeRunId)
+        assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
+    }
+
     /** CT-I06-1.5 / TEST-I06-1.5: switch edges have typed tx outcomes and honest gap consistency. */
     @Test
     fun switchRunsValidateStopExitPersistStartAndPromotesOnReady() {
@@ -606,6 +827,7 @@ class EngineOrchestratorTest {
         val previous = SessionState("old-line", listOf("old.com"))
         f.sessionFake.current = previous
         f.reachReady()
+        f.transactionTrace.clear()
         val target = switchTarget()
         f.ladderFake.targets += target
         assertTrue(f.orchestrator.requestNext())
@@ -620,11 +842,18 @@ class EngineOrchestratorTest {
         assertTrue(f.ready(2L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertEquals(listOf("ticketWrite", "sessionPersist", "ticketCommit"), f.transactionTrace)
+        assertEquals(DispatchCommitState.COMMITTED, f.tickets.current?.commitState)
+        assertEquals(2L, f.tickets.current?.committedRunId)
         assertEquals(target.state, f.sessionFake.persisted.last())
         assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategy.label)
         assertEquals(target.arguments, f.orchestrator.uiState.activeStrategy.arguments)
         assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
         assertEquals(target.arguments, f.validationFake!!.calls.last())
+        assertTrue("READY is still owned while the post-READY rollback watch is armed", f.orchestrator.operationTokenHeld)
+        val selectedCandidates = f.ladderFake.excludedSeen.size
+        assertFalse("Q64 post-READY watch rejects a second Next without queuing", f.orchestrator.requestNext())
+        assertEquals("a Busy Next must not select another target", selectedCandidates, f.ladderFake.excludedSeen.size)
         val transitions = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }
         assertEquals(listOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED"), transitions.map { it.phase })
         assertEquals(1, transitions.map { it.txId }.distinct().size)
@@ -676,12 +905,118 @@ class EngineOrchestratorTest {
     }
 
     @Test
+    fun shadeNextAdmissionBindsRenderedRunAndReportsSingleFlightOwner() {
+        val f = Fixture(holdValidation = true)
+        f.reachReady(runId = 7L)
+        f.ladderFake.targets += switchTarget()
+
+        val accepted = f.orchestrator.requestNextFromShade(renderedRunId = 7L)
+        assertTrue(accepted is NextAdmission.Accepted)
+        f.orchestrator.reportShadeNextAdmission(accepted)
+        assertEquals(accepted, f.orchestrator.uiState.nextActionAdmission)
+        assertEquals(EngineOpState.VALIDATING, f.orchestrator.opState)
+        val selectedCount = f.ladderFake.excludedSeen.size
+
+        val busy = f.orchestrator.requestNextFromShade(renderedRunId = 7L)
+        assertTrue(busy is NextAdmission.Busy)
+        assertEquals(NextBusyReason.OPERATION_IN_PROGRESS, (busy as NextAdmission.Busy).reason)
+        assertEquals(EngineOpState.VALIDATING, busy.phase)
+        assertEquals((accepted as NextAdmission.Accepted).operationId, busy.activeOwner)
+        assertEquals("Busy Next must not select or queue another strategy", selectedCount, f.ladderFake.excludedSeen.size)
+
+        f.orchestrator.reportShadeNextAdmission(busy)
+        assertEquals("The Busy result is sticky for the renderer and Activity", busy, f.orchestrator.uiState.nextActionAdmission)
+        assertEquals(NextAdmission.StaleAction, f.orchestrator.requestNextFromShade(renderedRunId = 6L))
+    }
+
+    /**
+     * CT-I06-2.1 / TEST-I06-2.1: rejected shade Next stays observable through target READY
+     * while its switch owner still holds the Q64 rollback watch.
+     */
+    @Test
+    fun shadeNextAdmissionKeepsQ64OwnerVisibleAfterTargetReady() {
+        val f = Fixture()
+        f.reachReady(runId = 7L)
+        f.ladderFake.targets += switchTarget()
+
+        val accepted = f.orchestrator.requestNextFromShade(renderedRunId = 7L)
+        assertTrue(accepted is NextAdmission.Accepted)
+        f.orchestrator.reportShadeNextAdmission(accepted)
+        val rejected = f.orchestrator.requestNextFromShade(renderedRunId = 7L) as NextAdmission.Busy
+        assertEquals(NextBusyReason.OPERATION_IN_PROGRESS, rejected.reason)
+        assertEquals((accepted as NextAdmission.Accepted).operationId, rejected.activeOwner)
+        f.orchestrator.reportShadeNextAdmission(rejected)
+
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 7L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 7L))
+        assertTrue(f.ready(8L))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertTrue("The target READY must remain owned by Q64 rollback watch", f.orchestrator.operationTokenHeld)
+        assertEquals(
+            "A later owner READY must not erase feedback for the rejected, unqueued request",
+            rejected,
+            f.orchestrator.uiState.nextActionAdmission,
+        )
+
+        val selectedCount = f.ladderFake.excludedSeen.size
+        val busy = f.orchestrator.requestNextFromShade(renderedRunId = 8L)
+        assertEquals(
+            NextAdmission.Busy(
+                activeOwner = (accepted as NextAdmission.Accepted).operationId,
+                phase = EngineOpState.READY,
+                reason = NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE,
+            ),
+            busy,
+        )
+        assertEquals("Q64 Busy must not select another target", selectedCount, f.ladderFake.excludedSeen.size)
+        f.orchestrator.reportShadeNextAdmission(busy)
+        assertEquals(busy, f.orchestrator.uiState.nextActionAdmission)
+    }
+
+    @Test
+    fun shadeNextRequiresVerifiedOwnerAndColdStartStillRequiresExplicitStart() {
+        val unverified = Fixture()
+        assertTrue(unverified.orchestrator.onEngineResult(ByedpiEngineService.RESULT_READY, runId = 7L))
+        assertEquals(
+            NextAdmission.NotReady(EngineOpState.READY, NextNotReadyReason.NO_VERIFIED_RUN),
+            unverified.orchestrator.requestNextFromShade(renderedRunId = 7L),
+        )
+
+        val ticket = DispatchTicket(
+            dispatchId = "dispatch-cold-shade",
+            operationId = "operation-cold-shade",
+            role = RunRole.NORMAL,
+            config = ConfigIdentity.LegacyV1("strategy-cold", "c".repeat(64), null),
+            argsDigest = "d".repeat(64),
+            createdAtMs = 456L,
+            commitState = DispatchCommitState.COMMITTED,
+            committedRunId = 9L,
+        )
+        val cold = Fixture(ticketStore = FakeDispatchTicketStore().apply { current = ticket })
+        cold.orchestrator.coldStart()
+        assertTrue(
+            cold.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_READY,
+                runId = 9L,
+                queryId = cold.engine.lastQueryId,
+                dispatchId = ticket.dispatchId,
+                argsDigest = ticket.argsDigest,
+            ),
+        )
+        assertEquals(
+            NextAdmission.NotReady(EngineOpState.READY, NextNotReadyReason.COLD_START_REQUIRES_EXPLICIT_START),
+            cold.orchestrator.requestNextFromShade(renderedRunId = 9L),
+        )
+    }
+
+    @Test
     fun failedAfterReadyDuringActiveSwitchRollsBackToLastGoodImmediately() {
         val f = Fixture()
         val previousArgs = listOf("--port", "1080")
         val previous = SessionState("old-line", listOf("old.com"))
         f.sessionFake.current = previous
         f.reachReady(arguments = previousArgs)
+        f.transactionTrace.clear()
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
         assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
@@ -699,6 +1034,19 @@ class EngineOrchestratorTest {
         assertTrue(f.ready(3L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertEquals(
+            listOf(
+                "ticketWrite",
+                "sessionPersist", "ticketCommit",
+                "sessionPersist", "ticketWrite",
+                "sessionPersist", "ticketCommit",
+            ),
+            f.transactionTrace,
+        )
+        assertEquals(RunRole.ROLLBACK, f.tickets.current?.role)
+        assertEquals(DispatchCommitState.COMMITTED, f.tickets.current?.commitState)
+        assertEquals(3L, f.tickets.current?.committedRunId)
+        assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
         assertEquals(previousArgs, f.orchestrator.uiState.activeStrategy.arguments)
         val rollbackPhases = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.phase }
         assertTrue(rollbackPhases.contains("ROLLBACK_STARTED"))
@@ -706,6 +1054,320 @@ class EngineOrchestratorTest {
         // Switch state fully cleared: the gate admits the next step again.
         f.ladderFake.targets += switchTarget(line = "third-line")
         assertTrue(f.orchestrator.requestNext())
+    }
+
+    /** CT-I06-2.1 / Q64: foreign target and rollback terminals cannot advance or release the current switch owner. */
+    @Test
+    fun foreignTerminalCannotAdvanceOrClearTheActiveSwitchRollbackOwner() {
+        val f = Fixture()
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
+        assertTrue("target READY keeps the single operation token through its rollback watch", f.orchestrator.operationTokenHeld)
+
+        assertFalse(
+            "a foreign target terminal cannot begin rollback or advance the owner",
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_FAILED,
+                runId = 2L,
+                error = "foreign target failure",
+                dispatchId = "foreign-dispatch",
+                argsDigest = "f".repeat(64),
+            ),
+        )
+        assertEquals(2L, f.orchestrator.uiState.activeRunId)
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertEquals(DispatchCommitState.COMMITTED, f.tickets.current?.commitState)
+        assertTrue("a foreign terminal cannot release the active owner", f.orchestrator.operationTokenHeld)
+
+        assertTrue("the matching promoted-run terminal starts incumbent rollback", f.result(ByedpiEngineService.RESULT_FAILED, 2L, "target failure"))
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertTrue("the same token remains held during rollback dispatch", f.orchestrator.operationTokenHeld)
+        assertEquals(RunRole.ROLLBACK, f.tickets.current?.role)
+        assertEquals(DispatchCommitState.PREPARED, f.tickets.current?.commitState)
+
+        assertFalse(
+            "a foreign terminal cannot close the rollback watch or poison the next run id",
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_FAILED,
+                runId = 3L,
+                error = "foreign rollback failure",
+                dispatchId = "foreign-rollback",
+                argsDigest = "e".repeat(64),
+            ),
+        )
+        assertEquals(2L, f.orchestrator.uiState.activeRunId)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertEquals(DispatchCommitState.PREPARED, f.tickets.current?.commitState)
+        assertTrue("a foreign rollback terminal cannot release the owner", f.orchestrator.operationTokenHeld)
+
+        assertTrue("the matching rollback READY settles the same owner", f.ready(3L))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertEquals(3L, f.orchestrator.uiState.activeRunId)
+        assertFalse("matching rollback READY closes the operation token", f.orchestrator.operationTokenHeld)
+    }
+
+    /** CT-I06-2.1 / Q64: a duplicate target terminal and nonterminal rollback timeout keep the owner held until Stop. */
+    @Test
+    fun duplicateTargetTerminalAndRollbackExitTimeoutCannotClosePostReadyOwner() {
+        val deferredExit = DeferredRollbackExitWait()
+        val f = Fixture(exitWait = deferredExit)
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
+
+        assertTrue("the matching promoted target terminal starts rollback", f.result(ByedpiEngineService.RESULT_FAILED, 2L, "target failed"))
+        assertEquals(EngineOpState.AWAITING_EXIT, f.orchestrator.opState)
+        val targetTicket = f.tickets.current
+        assertFalse(
+            "a duplicate target terminal is not a rollback terminal and cannot clear the owner",
+            f.result(ByedpiEngineService.RESULT_FAILED, 2L, "duplicate target failure"),
+        )
+        assertEquals(targetTicket, f.tickets.current)
+        assertTrue(f.orchestrator.operationTokenHeld)
+
+        deferredExit.timeoutRollbackExit()
+        assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
+        assertTrue("timeout is not a truthful rollback terminal", f.orchestrator.operationTokenHeld)
+        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        assertFalse(f.orchestrator.requestNext())
+        assertFalse("Start cannot supersede unresolved rollback ownership", f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
+
+        assertTrue("only explicit Stop may cancel the unresolved watch", f.orchestrator.requestStop())
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
+        assertTrue(f.orchestrator.operationTokenHeld)
+    }
+
+    /** CT-I06-2.1 / Q64: explicit Stop cancels the watch but transfers its token through VPN and engine cleanup. */
+    @Test
+    fun explicitStopKeepsPostReadyOwnerUntilVpnAndEngineCleanupFinish() {
+        val f = Fixture()
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
+        assertTrue(f.orchestrator.operationTokenHeld)
+
+        val engineStopCountBeforeStopCascade = f.engine.calls.count { it == "stop" }
+        f.markers.persistResult = false
+        assertFalse("a failed Stop marker write does not pretend cleanup completed", f.orchestrator.requestStop())
+        assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue("failed Stop remains the owner until cleanup can be retried", f.orchestrator.operationTokenHeld)
+        assertFalse("Start cannot supersede an unresolved Stop", f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))
+
+        f.markers.persistResult = true
+        assertTrue("explicit Stop retries the cancelled watch's cleanup", f.orchestrator.requestStop())
+        assertEquals(AttributionStatus.NONE, f.orchestrator.uiState.attributionStatus)
+        assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
+        assertTrue("cancelling the watch transfers, not releases, its operation token", f.orchestrator.operationTokenHeld)
+
+        assertFalse(
+            "a target terminal before VPN cleanup cannot release Stop or skip the cascade",
+            f.result(ByedpiEngineService.RESULT_FAILED, 2L, "late target failure"),
+        )
+        assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
+        assertTrue(f.markers.pending)
+        assertEquals(engineStopCountBeforeStopCascade, f.engine.calls.count { it == "stop" })
+        assertTrue("late target terminal must leave Stop's owner token held", f.orchestrator.operationTokenHeld)
+
+        assertTrue(f.orchestrator.onVpnCascadeResult(VpnModeService.RESULT_READY))
+        assertEquals(1, f.vpn.stops)
+        assertTrue(f.orchestrator.operationTokenHeld)
+        assertTrue(f.orchestrator.onVpnCascadeResult(VpnModeService.RESULT_STOPPED))
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertEquals(engineStopCountBeforeStopCascade + 1, f.engine.calls.count { it == "stop" })
+        assertTrue(f.orchestrator.operationTokenHeld)
+
+        assertTrue("only the post-VPN engine terminal completes Stop cleanup", f.result(ByedpiEngineService.RESULT_STOPPED, 2L))
+        assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
+        assertFalse(f.markers.pending)
+        assertFalse("terminal cleanup releases the token", f.orchestrator.operationTokenHeld)
+    }
+
+    @Test
+    fun failedTargetSessionPromotionNeverCommitsTargetAndRollbackCommitsAfterRestore() {
+        val f = Fixture()
+        val previousArgs = listOf("--port", "1080")
+        val previous = SessionState("old-line", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.reachReady(arguments = previousArgs)
+        f.transactionTrace.clear()
+        // Target promotion fails; incumbent restore in beginRollback and READY completion succeed.
+        f.sessionFake.persistResults.add(false)
+        f.sessionFake.persistResults.add(true)
+        f.sessionFake.persistResults.add(true)
+        f.ladderFake.targets += switchTarget()
+
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertEquals(RunRole.ROLLBACK, f.tickets.current?.role)
+        assertEquals(DispatchCommitState.PREPARED, f.tickets.current?.commitState)
+        assertEquals(previous, f.sessionFake.current)
+
+        assertTrue(f.ready(3L))
+        assertEquals(
+            listOf(
+                "ticketWrite", "sessionPersist", "sessionPersist", "ticketWrite",
+                "sessionPersist", "ticketCommit",
+            ),
+            f.transactionTrace,
+        )
+        assertEquals(RunRole.ROLLBACK, f.tickets.current?.role)
+        assertEquals(DispatchCommitState.COMMITTED, f.tickets.current?.commitState)
+        assertEquals(3L, f.tickets.current?.committedRunId)
+        assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertEquals(previous, f.sessionFake.current)
+    }
+
+    /** CT-I06-1.4 / CT-I06-2.1 / Q64: rollback READY needs checked proof; stale target STOPPING cannot poison that owner. */
+    @Test
+    fun failedCheckedCommitCannotPublishTargetOrRollbackAttribution() {
+        val f = Fixture()
+        val previous = SessionState("old-line", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.reachReady()
+        f.transactionTrace.clear()
+        f.tickets.commitResult = false
+        val readyEventCount = f.telemetryEvents.count { it.type == TelemetryEventType.ENGINE_RUN_READY }
+        f.ladderFake.targets += switchTarget()
+
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        val targetTicket = requireNotNull(f.tickets.current)
+        assertTrue(f.ready(2L)) // matching echo, but target commit fails and rollback is dispatched
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertTrue(f.orchestrator.uiState.stableRunId == null)
+        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        assertEquals(RunRole.ROLLBACK, f.tickets.current?.role)
+        assertEquals(DispatchCommitState.PREPARED, f.tickets.current?.commitState)
+        assertFalse(
+            "a stale target STOPPING receipt cannot move the rollback owner into the stop domain",
+            f.orchestrator.onEngineResult(
+                ByedpiEngineService.RESULT_STOPPING,
+                runId = 2L,
+                dispatchId = targetTicket.dispatchId,
+                argsDigest = targetTicket.argsDigest,
+            ),
+        )
+        assertEquals("stale target STOPPING leaves rollback STARTING", EngineOpState.STARTING, f.orchestrator.opState)
+
+        assertTrue(f.ready(3L)) // matching rollback echo also cannot substitute for checked commit
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertTrue(f.orchestrator.uiState.stableRunId == null)
+        assertEquals(DispatchCommitState.PREPARED, f.tickets.current?.commitState)
+        assertEquals(readyEventCount, f.telemetryEvents.count { it.type == TelemetryEventType.ENGINE_RUN_READY })
+        val commitFailure = f.telemetryEvents.lastOrNull {
+            it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "ROLLBACK_PENDING"
+        }
+        assertEquals("false", commitFailure?.payload?.get("commitProof"))
+        assertEquals("true", commitFailure?.payload?.get("expectedGapOpen"))
+        assertTrue("missing durable rollback proof keeps the same operation owner", f.orchestrator.operationTokenHeld)
+        assertTrue("uncommitted rollback READY does not close the guard gap", f.orchestrator.uiState.expectedGapOpen)
+        assertFalse("Next stays disabled without a durable rollback proof", f.orchestrator.requestNext())
+        assertTrue("explicit Stop may cancel an unresolved rollback proof", f.orchestrator.requestStop())
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue("Stop transfers the same token into cleanup", f.orchestrator.operationTokenHeld)
+    }
+
+    /** CT-I06-1.4 / CT-I06-2.1 / Q64: target READY is not rollback proof before a matching rollback ticket exists. */
+    @Test
+    fun duplicateTargetReadyCannotSettleRollbackBeforeRollbackTicketExists() {
+        val f = Fixture()
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady()
+        // Target promotion and the attempted incumbent restoration both fail, so no
+        // ROLLBACK ticket is installed. A repeated target READY is not rollback proof.
+        f.sessionFake.persistResults.add(false)
+        f.sessionFake.persistResults.add(false)
+        f.ladderFake.targets += switchTarget()
+
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
+        assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
+        assertEquals(RunRole.NORMAL, f.tickets.current?.role)
+        assertTrue(f.orchestrator.operationTokenHeld)
+        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(
+            "incumbent-state persistence failure is a typed failed transition, not rollback success",
+            f.telemetryEvents.any {
+                it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "ROLLBACK_PENDING" &&
+                    it.payload["expectedGapOpen"] == "true"
+            },
+        )
+
+        assertFalse(
+            "matching target READY cannot masquerade as rollback READY without a rollback ticket",
+            f.ready(2L),
+        )
+        assertEquals(RunRole.NORMAL, f.tickets.current?.role)
+        assertEquals(2L, f.orchestrator.uiState.activeRunId)
+        assertTrue(f.orchestrator.operationTokenHeld)
+        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(f.telemetryEvents.none { it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "ROLLED_BACK" })
+        assertFalse("Next stays unavailable while rollback ownership is unresolved", f.orchestrator.requestNext())
+        assertTrue("explicit Stop is the recovery path", f.orchestrator.requestStop())
+        assertTrue(f.orchestrator.operationTokenHeld)
+    }
+
+    /** CT-I06-1.4 / CT-I06-2.1 / Q64: failed incumbent persistence cannot close the rollback owner or publish attribution. */
+    @Test
+    fun rollbackReadyWithoutIncumbentStatePersistenceKeepsWatchUntilExplicitStop() {
+        val f = Fixture()
+        val previousArgs = listOf("--port", "1080")
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady(arguments = previousArgs)
+        // Target promotion and pre-dispatch incumbent restoration succeed; rollback READY restore fails.
+        f.sessionFake.persistResults.add(true)
+        f.sessionFake.persistResults.add(true)
+        f.sessionFake.persistResults.add(false)
+        f.ladderFake.targets += switchTarget()
+
+        assertTrue(f.orchestrator.requestNext())
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 1L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 1L))
+        assertTrue(f.ready(2L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_FAILED, 2L, "target failed"))
+        assertTrue(f.orchestrator.uiState.expectedGapOpen)
+        assertTrue(f.ready(3L))
+
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertTrue("failed incumbent read-back must not close the rollback owner", f.orchestrator.uiState.expectedGapOpen)
+        assertTrue("failed incumbent read-back keeps the operation token held", f.orchestrator.operationTokenHeld)
+        assertTrue(
+            "failed incumbent read-back is retained as an unresolved rollback transition",
+            f.telemetryEvents.any {
+                it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "ROLLBACK_PENDING" &&
+                    it.payload["statePersisted"] == "false"
+            },
+        )
+        assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
+        assertTrue(f.orchestrator.uiState.stableRunId == null)
+        assertFalse("Next remains unavailable while the post-READY owner is unresolved", f.orchestrator.requestNext())
+
+        assertTrue("explicit Stop is the recovery path that cancels the watch", f.orchestrator.requestStop())
+        assertFalse(f.orchestrator.uiState.expectedGapOpen)
     }
 
     @Test
@@ -767,6 +1429,9 @@ class EngineOrchestratorTest {
         // Cancel (requestStop) clears the switch and closes the window immediately.
         assertTrue(f.orchestrator.requestStop())
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertEquals(AttributionStatus.NONE, f.orchestrator.uiState.attributionStatus)
+        assertTrue(f.orchestrator.uiState.stableRunId == null)
+        assertTrue(f.orchestrator.uiState.stableConfigToken == null)
         assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
     }
 
@@ -801,6 +1466,7 @@ class EngineOrchestratorTest {
         assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
     }
 
+    /** CT-I06-2.1 / Q64: only a matching terminal rollback failure closes the owner and records engine-down truth. */
     @Test
     fun rollbackFailureEndsEngineDownWithVisibleErrorAndClearsSwitch() {
         val f = Fixture()
@@ -817,6 +1483,14 @@ class EngineOrchestratorTest {
         assertTrue(f.result(ByedpiEngineService.RESULT_FAILED, 3L, "rollback failed"))
         assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
         assertFalse(f.orchestrator.uiState.expectedGapOpen)
+        assertFalse("matching rollback terminal failure closes the operation token", f.orchestrator.operationTokenHeld)
+        assertTrue(
+            "truthful terminal rollback failure records engine-down without opening a false gap",
+            f.telemetryEvents.any {
+                it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "FAILED" &&
+                    it.payload["engineDown"] == "true" && it.payload["expectedGapOpen"] == "false"
+            },
+        )
         assertTrue(f.orchestrator.uiState.validationError.contains("rollback failed"))
         // Switch cleared: the normal FAILED-state recovery (requestStart) is admitted.
         assertTrue(f.orchestrator.requestStart(listOf("--port", "1080"), preValidated = true))

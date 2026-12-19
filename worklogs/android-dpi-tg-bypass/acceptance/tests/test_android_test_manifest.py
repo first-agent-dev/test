@@ -38,6 +38,11 @@ def minimal_manifest() -> dict[str, object]:
             },
         ],
         "profiles": {
+            "a24-diagnostic": {
+                "gating": False,
+                "description": "A24 retained-notification vote diagnostic; not Android acceptance",
+                "selector_ids": ["A01"],
+            },
             "full": {"gating": True, "description": "API 35 full Android acceptance", "selector_ids": ["A01", "A02"]},
             "q29-diagnostic": {
                 "gating": False,
@@ -49,22 +54,32 @@ def minimal_manifest() -> dict[str, object]:
 
 
 class AndroidTestManifestTest(unittest.TestCase):
-    def test_repository_manifest_contains_exact_gating_profiles_and_two_q29_selectors(self):
+    def test_repository_manifest_contains_full_q29_and_a24_profiles(self):
         manifest = load_manifest(MANIFEST_PATH)
         full = profile_for(manifest, "full")
-        diagnostic = profile_for(manifest, "q29-diagnostic")
+        q29 = profile_for(manifest, "q29-diagnostic")
+        a24 = profile_for(manifest, "a24-diagnostic")
 
-        self.assertEqual(len(full.selectors), 26)
+        self.assertEqual(len(full.selectors), 27)
         self.assertTrue(full.gating)
-        self.assertEqual(len(diagnostic.selectors), 2)
-        self.assertFalse(diagnostic.gating)
-        self.assertTrue({entry.selector_id for entry in diagnostic.selectors}.issubset(
+        self.assertEqual(len(q29.selectors), 2)
+        self.assertFalse(q29.gating)
+        self.assertEqual(len(a24.selectors), 1)
+        self.assertFalse(a24.gating)
+        self.assertTrue({entry.selector_id for entry in q29.selectors}.issubset(
             {entry.selector_id for entry in full.selectors}
         ))
-        self.assertEqual(len(manifest.selectors), 26)
+        self.assertTrue({entry.selector_id for entry in a24.selectors}.issubset(
+            {entry.selector_id for entry in full.selectors}
+        ))
+        self.assertEqual(len(manifest.selectors), 27)
         self.assertEqual(
-            {entry.selector for entry in diagnostic.selectors},
+            {entry.selector for entry in q29.selectors},
             {SELECTOR_TWO, "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats"},
+        )
+        self.assertEqual(
+            a24.selectors[0].selector,
+            "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
         )
         self.assertEqual(
             manifest.selectors["A02"].test_ids,
@@ -78,6 +93,10 @@ class AndroidTestManifestTest(unittest.TestCase):
         self.assertIn("NON-GATING", diagnostic)
         self.assertIn("exactly 1 manifest selector", diagnostic)
         self.assertIn("not Android acceptance", diagnostic)
+        a24 = profile_summary(profile_for(manifest, "a24-diagnostic"))
+        self.assertIn("NON-GATING A24 retained-notification vote diagnostic", a24)
+        self.assertIn("exactly 1 manifest selector", a24)
+        self.assertIn("not Android acceptance", a24)
 
     def test_profile_uses_selector_id_and_allows_multiple_plan_ids_for_one_selector(self):
         manifest = parse_manifest(minimal_manifest())
@@ -113,11 +132,13 @@ class AndroidTestManifestTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "full profile must include every manifest selector"):
             parse_manifest(omitted_from_full)
 
-    def test_q29_must_be_non_gating_and_subset_of_the_full_profile(self):
-        gating_q29 = minimal_manifest()
-        gating_q29["profiles"]["q29-diagnostic"]["gating"] = True
-        with self.assertRaisesRegex(ValueError, "full profile must gate; q29-diagnostic must be non-gating"):
-            parse_manifest(gating_q29)
+    def test_diagnostic_profiles_must_be_non_gating_and_reference_known_selectors(self):
+        for profile_name in ("q29-diagnostic", "a24-diagnostic"):
+            with self.subTest(profile=profile_name):
+                gating = minimal_manifest()
+                gating["profiles"][profile_name]["gating"] = True
+                with self.assertRaisesRegex(ValueError, f"{profile_name} must be non-gating"):
+                    parse_manifest(gating)
 
         non_subset = minimal_manifest()
         non_subset["profiles"]["q29-diagnostic"]["selector_ids"] = ["A99"]

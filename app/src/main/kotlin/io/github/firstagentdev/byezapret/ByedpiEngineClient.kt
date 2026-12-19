@@ -23,13 +23,27 @@ object ByedpiEngineClient {
         if (dispatchTicketJson != null && ticket == null) {
             throw IllegalArgumentException("Invalid pre-dispatch ticket")
         }
-        if (ticket != null && !FileDispatchTicketStore(context.noBackupFilesDir).write(ticket)) {
-            throw IllegalStateException("Could not commit engine dispatch ticket")
+        if (ticket != null) {
+            if (ticket.commitState != DispatchCommitState.PREPARED || argsDigestOf(arguments) != ticket.argsDigest) {
+                throw IllegalArgumentException("Dispatch ticket does not match the effective engine arguments")
+            }
+            val durable = FileDispatchTicketStore(context.noBackupFilesDir).read()
+            if (durable != ticket) {
+                throw IllegalStateException("Could not verify the prepared engine dispatch ticket")
+            }
         }
         val intent = Intent(context, ByedpiEngineService::class.java)
             .setAction(ByedpiEngineService.ACTION_START)
             .putExtra(ByedpiEngineService.EXTRA_ARGUMENTS, arguments.toTypedArray())
             .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback)
+            // :engine is a fresh process after each completed run. Seed its renderer
+            // election before startForeground can replace a live VPN/TG shade notice.
+            .putExtra(
+                ByedpiEngineService.EXTRA_MAIN_RENDERER_ALIVE,
+                ContourShadeState.sections.vpnLine != null ||
+                    ContourShadeState.sections.tgLine != null ||
+                    VpnModeService.isActive || TgRelayService.isActive,
+            )
         if (ticket != null) {
             intent.putExtra(ByedpiEngineService.EXTRA_DISPATCH_ID, ticket.dispatchId)
             intent.putExtra(ByedpiEngineService.EXTRA_ARGS_DIGEST, ticket.argsDigest)

@@ -21,6 +21,9 @@ _MANIFEST = load_manifest()
 FOCUSED_SELECTORS = tuple(
     entry.selector for entry in profile_for(_MANIFEST, "q29-diagnostic").selectors
 )
+A24_SELECTORS = tuple(
+    entry.selector for entry in profile_for(_MANIFEST, "a24-diagnostic").selectors
+)
 SELECTORS = tuple(entry.selector for entry in profile_for(_MANIFEST, "full").selectors)
 
 
@@ -29,7 +32,10 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         runner_block = workflow.split("Run exact Android acceptance selectors", 1)[1].split("- name: Capture emulator and instrumentation failure diagnostics", 1)[0]
         script_lines = [line.strip() for line in runner_block.splitlines() if line.lstrip().startswith("script:")]
-        self.assertEqual(script_lines, ["script: bash .github/scripts/run_i02_hev_acceptance.sh"])
+        self.assertEqual(
+            script_lines,
+            ["script: ${{ inputs.lane == 'a24-diagnostic' && 'bash .github/scripts/run_android_acceptance.sh' || 'bash .github/scripts/run_i02_hev_acceptance.sh' }}"],
+        )
         gate_wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
         self.assertNotIn("run_hev_smoke_mutations.py", gate_wrapper, "closed STEP-I02-2.0 must not be replayed before active VPN gate")
         self.assertIn("am wait-for-broadcast-idle", gate_wrapper)
@@ -43,14 +49,22 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertLess(full_gate_publisher.index("snapshot_log_inputs"), full_gate_publisher.index("_stream_gate(command, env)"))
         self.assertIn("--adb", full_gate_publisher)
         self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("- a24-diagnostic", workflow)
         self.assertIn("- q29-diagnostic", workflow)
         self.assertIn("android-q29-diagnostic-{0}", workflow)
+        self.assertIn("android-a24-diagnostic-{0}", workflow)
         self.assertIn("Q29 two-selector emulator diagnostic (non-gating)", workflow)
         self.assertIn("inputs.lane != 'q29-diagnostic'", workflow)
         self.assertIn("JVM gate not selected (Q29 diagnostic)", workflow)
         self.assertIn("Full Android gate not selected (Q29 diagnostic)", workflow)
+        self.assertIn("A24 retained-vote diagnostic (non-gating)", workflow)
+        self.assertIn("JVM gate not selected (A24 diagnostic)", workflow)
         self.assertIn("JVM tests, lint, debug APK", workflow)
         self.assertIn("API 35 emulator acceptance", workflow)
+        emulator_job = workflow.split("  emulator-acceptance:", 1)[1].split("  q29-diagnostic:", 1)[0]
+        self.assertIn("inputs.lane == 'a24-diagnostic'", emulator_job)
+        self.assertIn("ANDROID_ACCEPTANCE_PROFILE: ${{ inputs.lane == 'a24-diagnostic'", emulator_job)
+        self.assertIn("bash .github/scripts/run_android_acceptance.sh", emulator_job)
         diagnostic_job = workflow.split("  q29-diagnostic:", 1)[1]
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic'", diagnostic_job)
         self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
@@ -63,8 +77,13 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         helper = RUNNER.read_text(encoding="utf-8")
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
         self.assertIn(".github/android-acceptance-manifest.json", helper)
-        self.assertEqual(len(SELECTORS), 26)
+        self.assertEqual(len(SELECTORS), 27)
         self.assertEqual(len(FOCUSED_SELECTORS), 2)
+        self.assertEqual(len(A24_SELECTORS), 1)
+        self.assertEqual(
+            A24_SELECTORS[0],
+            "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
+        )
         self.assertIn("logcat -b main -b system -b crash -v brief", helper)
         self.assertIn('trap cleanup EXIT', helper)
         self.assertIn('vpn_http_fixture.py', helper)
@@ -146,7 +165,11 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             )
             java.chmod(0o755)
 
-            for profile, selected in (("full", SELECTORS), ("q29-diagnostic", FOCUSED_SELECTORS)):
+            for profile, selected in (
+                ("full", SELECTORS),
+                ("q29-diagnostic", FOCUSED_SELECTORS),
+                ("a24-diagnostic", A24_SELECTORS),
+            ):
                 for gradle_status in (0, 23):
                     with self.subTest(profile=profile, gradle_status=gradle_status):
                         case_name = f"{profile}-{gradle_status}"
@@ -196,12 +219,16 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
                         if profile == "full":
-                            self.assertIn("GATING API 35 full Android acceptance: exactly 26 manifest selector(s)", completed.stdout)
+                            self.assertIn("GATING API 35 full Android acceptance: exactly 27 manifest selector(s)", completed.stdout)
                             if gradle_status == 0:
-                                self.assertIn("Merged 26 exact Android testcase result(s)", completed.stdout)
+                                self.assertIn("Merged 27 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
                             self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
                             self.assertIn("exactly 2 manifest selector(s)", completed.stdout)
+                            self.assertIn("not Android acceptance", completed.stdout)
+                        elif profile == "a24-diagnostic":
+                            self.assertIn("NON-GATING A24 retained-notification vote diagnostic", completed.stdout)
+                            self.assertIn("exactly 1 manifest selector(s)", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)
                         else:
                             self.assertNotIn("NON-GATING", completed.stdout)

@@ -1,5 +1,5 @@
 name: Android CI
-run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'Q29 focused diagnostic (non-gating)' || 'Android CI' }}
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'Q29 focused diagnostic (non-gating)' || github.event_name == 'workflow_dispatch' && inputs.lane == 'a24-diagnostic' && 'A24 retained-notification diagnostic (non-gating)' || 'Android CI' }}
 
 on:
   push:
@@ -44,11 +44,12 @@ on:
   workflow_dispatch:
     inputs:
       lane:
-        description: "Run the full acceptance gate or the fixed Q29 diagnostic subset"
+        description: "Run full acceptance, the A24 retained-vote selector, or the fixed Q29 diagnostic subset"
         required: true
         type: choice
         options:
           - full
+          - a24-diagnostic
           - q29-diagnostic
         default: full
 
@@ -56,12 +57,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && format('android-q29-diagnostic-{0}', github.ref) || format('android-ci-{0}', github.event.pull_request.number || github.ref) }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || inputs.lane != 'q29-diagnostic' }}
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && format('android-q29-diagnostic-{0}', github.ref) || github.event_name == 'workflow_dispatch' && inputs.lane == 'a24-diagnostic' && format('android-a24-diagnostic-{0}', github.ref) || format('android-ci-{0}', github.event.pull_request.number || github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || (inputs.lane != 'q29-diagnostic' && inputs.lane != 'a24-diagnostic') }}
 
 jobs:
   jvm-and-build:
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'JVM gate not selected (Q29 diagnostic)' || 'JVM tests, lint, debug APK' }}
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'JVM gate not selected (Q29 diagnostic)' || github.event_name == 'workflow_dispatch' && inputs.lane == 'a24-diagnostic' && 'JVM gate not selected (A24 diagnostic)' || 'JVM tests, lint, debug APK' }}
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.lane == 'full' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -209,14 +210,15 @@ jobs:
           path: |
             ${{ steps.collect-jvm-logs.outputs.bundle }}
             app/build/outputs/apk/debug/*.apk
+          # The bundle is sanitized and manifest-verified; retain dot-path diagnostics such as app/.cxx/*.log.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
   emulator-acceptance:
-    # Three-way label so a q29-diagnostic dispatch never masquerades as a push/PR skip
-    # (guarded by test_android_acceptance_runner; F-11 repair 2026-12-10).
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'Full Android gate not selected (Q29 diagnostic)' || github.event_name == 'workflow_dispatch' && inputs.lane == 'full' && 'API 35 emulator acceptance (manual)' || 'Emulator acceptance skipped on push/PR' }}
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'full' }}
+    # Diagnostics use the same hosted API 35 emulator but bypass full-gate prerequisites.
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'Full Android gate not selected (Q29 diagnostic)' || github.event_name == 'workflow_dispatch' && inputs.lane == 'a24-diagnostic' && 'A24 retained-vote diagnostic (non-gating)' || github.event_name == 'workflow_dispatch' && inputs.lane == 'full' && 'API 35 emulator acceptance (manual)' || 'Emulator acceptance skipped on push/PR' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.lane == 'full' || inputs.lane == 'a24-diagnostic') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -300,6 +302,8 @@ jobs:
 
       - name: Run exact Android acceptance selectors
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          ANDROID_ACCEPTANCE_PROFILE: ${{ inputs.lane == 'a24-diagnostic' && 'a24-diagnostic' || 'full' }}
         with:
           api-level: 35
           target: google_apis
@@ -316,7 +320,7 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: bash .github/scripts/run_i02_hev_acceptance.sh
+          script: ${{ inputs.lane == 'a24-diagnostic' && 'bash .github/scripts/run_android_acceptance.sh' || 'bash .github/scripts/run_i02_hev_acceptance.sh' }}
 
       - name: Capture emulator and instrumentation failure diagnostics
         if: failure()
@@ -340,6 +344,8 @@ jobs:
 
       - name: Summarize collected Android tests
         if: always()
+        env:
+          ANDROID_ACCEPTANCE_PROFILE: ${{ inputs.lane == 'a24-diagnostic' && 'a24-diagnostic' || 'full' }}
         run: python3 .github/scripts/summarize_android_test_results.py
 
       - name: Collect Android acceptance logs with the shared publisher
@@ -357,6 +363,7 @@ jobs:
         with:
           name: android-emulator-reports-${{ github.run_id }}
           path: ${{ steps.collect-android-logs.outputs.bundle }}
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
@@ -484,6 +491,7 @@ jobs:
         with:
           name: android-q29-diagnostic-${{ github.run_id }}
           path: ${{ steps.collect-q29-logs.outputs.bundle }}
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
@@ -576,12 +584,21 @@ jobs:
 
       - name: Report artifact fallback
         if: steps.download.outcome == 'failure' || steps.publish.outcome == 'failure'
+        env:
+          DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
         run: |
           echo "::warning::Failed to publish repository log bundles. The original Android CI artifacts remain available for this run."
           {
             echo "## Repository copy of Android CI failure logs"
             echo
-            echo "Repository publication or artifact download was unavailable. The producing jobs' workflow artifacts remain the fallback (14-day retention)."
+            echo "Artifact download: ${DOWNLOAD_OUTCOME}; failed-bundle promotion: ${PUBLISH_OUTCOME}."
+            if [[ "$PUBLISH_OUTCOME" == "failure" ]]; then
+              echo "No repository log commit was created. See the preceding 'Publish failed bundles only' step for the exact validation or push error."
+            elif [[ "$DOWNLOAD_OUTCOME" == "failure" ]]; then
+              echo "No repository log commit was created because the Actions artifacts could not be downloaded."
+            fi
+            echo "The producing jobs' workflow artifacts remain the fallback (14-day retention)."
             echo
             echo "This best-effort job does not change the original test-job result."
           } >> "$GITHUB_STEP_SUMMARY"

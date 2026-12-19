@@ -133,7 +133,8 @@ class ByedpiEngineService : Service() {
         }
         if (dispatchId != null) {
             val ticket = FileDispatchTicketStore(noBackupFilesDir).read()
-            if (ticket == null || ticket.dispatchId != dispatchId || ticket.argsDigest != argsDigest ||
+            if (ticket == null || ticket.commitState != DispatchCommitState.PREPARED ||
+                ticket.dispatchId != dispatchId || ticket.argsDigest != argsDigest ||
                 argsDigestOf(arguments.toList()) != argsDigest
             ) {
                 sendResult(receiver, RESULT_FAILED, "Не удалось подтвердить билет запуска ByeDPI")
@@ -179,9 +180,14 @@ class ByedpiEngineService : Service() {
         callback = receiver
         sendResult(receiver, RESULT_STARTING, null)
         startIdForStop = startId
-        Log.i(TAG, "Starting isolated engine run=$currentRunId with ${arguments.size} native arguments")
+        mainRendererAlive = intent.getBooleanExtra(EXTRA_MAIN_RENDERER_ALIVE, false)
+        Log.i(
+            TAG,
+            "Starting isolated engine run=$currentRunId with ${arguments.size} native arguments " +
+                "mainRendererAlive=$mainRendererAlive",
+        )
         createNotificationChannel()
-        startForegroundCompat(notification(getString(R.string.engine_notification_starting)))
+        startForegroundCompat(initialForegroundNotification())
         ownLine = getString(R.string.engine_notification_starting)
         registerShadeReceiver()
         broadcastShadeSync(line = ownLine, request = true)
@@ -397,6 +403,14 @@ class ByedpiEngineService : Service() {
         sendBroadcast(intent)
     }
 
+    private fun Intent.sharedNotification(): Notification? {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return getParcelableExtra(ContourShadeSync.EXTRA_NOTIFICATION, Notification::class.java)
+        }
+        @Suppress("DEPRECATION")
+        return getParcelableExtra(ContourShadeSync.EXTRA_NOTIFICATION) as? Notification
+    }
+
     // Pre-33 has no export-flag semantics; the sync intent is package-targeted (setPackage)
     // and on 33+ we pass RECEIVER_NOT_EXPORTED — lint cannot see through the version branch.
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -405,10 +419,11 @@ class ByedpiEngineService : Service() {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent == null) return
-                if (intent.hasExtra(ContourShadeSync.EXTRA_RENDERER)) {
-                    val was = mainRendererAlive
+                val rendererChanged = intent.hasExtra(ContourShadeSync.EXTRA_RENDERER)
+                val wasMainRendererAlive = mainRendererAlive
+                if (rendererChanged) {
                     mainRendererAlive = intent.getBooleanExtra(ContourShadeSync.EXTRA_RENDERER, false)
-                    if (was && !mainRendererAlive) {
+                    if (wasMainRendererAlive && !mainRendererAlive) {
                         // The last main renderer left: take the shared notification back.
                         ownLine?.let { line ->
                             if (Build.VERSION.SDK_INT < 33 ||
@@ -420,6 +435,20 @@ class ByedpiEngineService : Service() {
                             }
                         }
                     }
+                }
+                val sharedNotification = intent.sharedNotification()
+                if (mainRendererAlive && sharedNotification != null && state.get() != EngineLifecycleState.TERMINAL) {
+                    // On Android, the most recent startForeground caller owns updates for
+                    // a shared id. Mirror the main renderer's full Notification into this
+                    // isolated FGS so later action/feedback changes cannot stick on an old copy.
+                    startForegroundCompat(sharedNotification)
+                }
+                if (rendererChanged && !wasMainRendererAlive && mainRendererAlive) {
+                    // A fresh :engine process may have posted its fallback notification
+                    // before the main renderer's first reply. Re-request a merged render
+                    // after learning who owns the shared shade, closing that handoff race.
+                    // (The notification payload above, when present, is applied first.)
+                    broadcastShadeSync(line = ownLine, request = true)
                 }
                 if (intent.getBooleanExtra(ContourShadeSync.EXTRA_REQUEST, false)) {
                     ownLine?.let { line -> broadcastShadeSync(line = line) }
@@ -459,6 +488,27 @@ class ByedpiEngineService : Service() {
         ContourShadeRenderer.ensureChannel(this)
     }
 
+    private fun initialForegroundNotification(): Notification {
+        if (mainRendererAlive) {
+            // All contours deliberately share one notification id. Reusing the
+            // main process's already-rendered notification avoids replacing its
+            // run-bound actions with this process's engine-only startup fallback.
+            val shared = runCatching {
+                getSystemService(NotificationManager::class.java).activeNotifications
+                    .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+                    ?.notification
+            }.onFailure { failure ->
+                Log.w(TAG, "Could not inspect the current shared notification", failure)
+            }.getOrNull()
+            if (shared != null) {
+                Log.i(TAG, "Seeding engine foreground with the active main-renderer notification")
+                return shared
+            }
+            Log.w(TAG, "Main renderer is active but has not posted the shared notification yet")
+        }
+        return notification(getString(R.string.engine_notification_starting))
+    }
+
     private fun notification(text: String): Notification =
         ContourShadeRenderer.build(this, ShadeContent(lines = listOf(text)), ongoing = true)
 
@@ -473,10 +523,16 @@ class ByedpiEngineService : Service() {
     private fun updateNotification(text: String) {
         ownLine = text
         broadcastShadeSync(line = text)
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-        if (ContourShadePolicy.renderOp(Contour.ENGINE, mainRendererAlive) == ShadeRenderOp.RENDER) {
+        val notificationsGranted = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val renderOp = ContourShadePolicy.renderOp(Contour.ENGINE, mainRendererAlive)
+        Log.i(
+            TAG,
+            "Shared notification update run=$currentRunId granted=$notificationsGranted " +
+                "mainRendererAlive=$mainRendererAlive renderOp=$renderOp",
+        )
+        if (!notificationsGranted) return
+        if (renderOp == ShadeRenderOp.RENDER) {
             (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
                 ContourShadeRenderer.SHARED_NOTIFICATION_ID,
                 notification(text),
@@ -531,6 +587,7 @@ class ByedpiEngineService : Service() {
         const val EXTRA_RUN_ID = "byedpi.run_id"
         const val EXTRA_ARGUMENTS = "byedpi.arguments"
         const val EXTRA_CALLBACK = "byedpi.callback"
+        const val EXTRA_MAIN_RENDERER_ALIVE = "byedpi.main_renderer_alive"
         const val EXTRA_ERROR = "byedpi.error"
         const val EXTRA_DISPATCH_ID = "byedpi.dispatch_id"
         const val EXTRA_ARGS_DIGEST = "byedpi.args_digest"

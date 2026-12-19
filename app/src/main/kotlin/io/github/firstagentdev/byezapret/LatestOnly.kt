@@ -11,6 +11,10 @@ class LatestOnly {
     val busy: Boolean
         get() = activeOperation != null
 
+    /** Read-only owner label for typed Busy feedback; admission remains single-threaded. */
+    val owner: String?
+        get() = activeOperation
+
     /** Returns false (Busy) while another operation is in flight. */
     fun tryBegin(operation: String): Boolean {
         if (activeOperation != null) return false

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -52,6 +53,28 @@ def write_bundle(
 
 
 class AndroidCiFailureLogsTest(unittest.TestCase):
+    def test_all_log_bundle_uploads_preserve_manifested_hidden_outputs(self):
+        workflow_path = Path(__file__).resolve().parents[4] / ".github" / "workflows" / "android-ci.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        upload_steps = (
+            "Upload JVM log bundle and debug APK",
+            "Upload sanitized Android acceptance bundle",
+            "Upload sanitized Q29 diagnostic bundle",
+        )
+        for step_name in upload_steps:
+            with self.subTest(step=step_name):
+                marker = f"      - name: {step_name}"
+                start = workflow.index(marker)
+                next_step = workflow.find("\n      - name:", start + len(marker))
+                block = workflow[start:] if next_step < 0 else workflow[start:next_step]
+                self.assertIn("uses: actions/upload-artifact@", block)
+                self.assertRegex(
+                    block,
+                    r"(?m)^\s+include-hidden-files:\s*true\s*$",
+                    "the sanitized run manifest may list hidden build logs such as app/.cxx/**; "
+                    "upload-artifact excludes them by default, making the promotion bundle incomplete",
+                )
+
     def test_downloaded_failed_bundles_are_published_and_pass_bundle_is_skipped(self):
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)

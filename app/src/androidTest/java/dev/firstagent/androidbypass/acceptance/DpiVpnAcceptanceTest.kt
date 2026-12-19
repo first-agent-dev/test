@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.VpnService
@@ -39,7 +42,9 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
+import io.github.firstagentdev.byezapret.ContourShadeRenderer
 import io.github.firstagentdev.byezapret.HevNativeBridge
 import io.github.firstagentdev.byezapret.LifecycleContour
 import io.github.firstagentdev.byezapret.LifecycleOutcomeCodec
@@ -48,6 +53,7 @@ import io.github.firstagentdev.byezapret.LifecycleOutcomeRead
 import io.github.firstagentdev.byezapret.LifecycleOutcomeRecord
 import io.github.firstagentdev.byezapret.LifecycleOutcomeStore
 import io.github.firstagentdev.byezapret.MainActivity
+import io.github.firstagentdev.byezapret.NextAdmission
 import io.github.firstagentdev.byezapret.VpnModeService
 import java.io.FileInputStream
 import java.io.IOException
@@ -55,6 +61,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -65,7 +72,18 @@ import org.junit.Test
 import org.junit.runners.MethodSorters
 import org.junit.runner.RunWith
 
-/** Real user-started VPN path; the probe runs under the separate androidTest package UID. */
+/**
+ * TEST-I02-2.1 and the shared-existing-seam Android witness for CT-I06-2.1 / TEST-I06-2.1-A.
+ * UI boundary: the user-started Proxy+VPN journey must hand the shared shade from :engine to
+ * the VPN renderer, keep its real Next PendingIntent run-bound, and render stale/Busy feedback.
+ * Actions: choose the stream-safe pool row, start Proxy and VPN through MainActivity, complete
+ * the system consent, then retain/send the actual notification action across a Proxy restart.
+ * Oracle: routed fixture traffic stays truthful; merged notification contains both contour lines
+ * and one Next action; the old token is rejected; Busy reaches Activity + shade; status and Next
+ * do not steal the lifecycle ResultReceiver before system revoke.
+ * Seeded/bypassed edges: the separate test-UID probe performs the HTTP request; a duplicate
+ * VpnModeService.start and an explicit status query seed callback ownership after the UI start.
+ */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class DpiVpnAcceptanceTest {
@@ -225,6 +243,17 @@ class DpiVpnAcceptanceTest {
             // The two contours are deliberately started independently and remain active together.
             onView(withText(R.string.start_proxy)).perform(click())
             assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
+            val engineOnly = awaitSharedNotification(
+                context,
+                matches = { text ->
+                    text.contains(context.getString(R.string.engine_notification_running)) &&
+                        !text.contains(context.getString(R.string.vpn_running))
+                },
+            )
+            assertNotNull(
+                "The :engine process must first own a truthful engine-only shared notification",
+                engineOnly,
+            )
 
             onView(withText(R.string.start_vpn)).perform(click())
             approveSystemVpnConsent(device)
@@ -233,6 +262,20 @@ class DpiVpnAcceptanceTest {
                 "HEV initialization must reach truthful active UI state before routed traffic is tested",
                 awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"),
             )
+            val mergedShade = awaitSharedNotification(
+                context,
+                matches = { text ->
+                    text.contains(context.getString(R.string.engine_notification_running)) &&
+                        text.contains(context.getString(R.string.vpn_running))
+                },
+            )
+            assertNotNull(
+                "The main VPN renderer must re-sync and merge the isolated :engine line",
+                mergedShade,
+            )
+            val originalNextAction = mergedShade?.let { nextActionPendingIntent(context, it) }
+            assertNotNull("The real system notification must expose exactly one Next action", originalNextAction)
+            assertEquals(1, mergedShade?.actions?.count { it.title?.toString() == context.getString(R.string.strategy_pool_next) })
             scenario.recreate()
             assertTrue("The VPN service and Android VPN slot must survive Activity recreation",
                 awaitVpnNetwork(context, present = true))
@@ -311,6 +354,20 @@ class DpiVpnAcceptanceTest {
             assertTrue("VPN must be startable again after Stop Proxy completed", awaitVpnNetwork(context, present = true))
             assertTrue("Restarted HEV must report its truthful ready state",
                 awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+            val restartedShade = awaitSharedNotification(
+                context,
+                matches = { text ->
+                    text.contains(context.getString(R.string.engine_notification_running)) &&
+                        text.contains(context.getString(R.string.vpn_running))
+                },
+            )
+            assertNotNull("Restarted VPN must reclaim the merged shared notification", restartedShade)
+            val restartedNextAction = restartedShade?.let { nextActionPendingIntent(context, it) }
+            assertNotNull("Restarted notification must include a fresh Next action", restartedNextAction)
+            assertTrue(
+                "Next PendingIntent identity must be bound to its rendered run; old=$originalNextAction new=$restartedNextAction",
+                originalNextAction != restartedNextAction,
+            )
 
             // The inverse user action is deliberately independent: Stop VPN must not stop Proxy.
             onView(withText(R.string.stop_vpn)).perform(click())
@@ -323,8 +380,100 @@ class DpiVpnAcceptanceTest {
             assertTrue("Restarted VPN must reach truthful HEV-ready state",
                 awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
 
+            // Register a lifecycle owner, then issue an isolated status snapshot and the
+            // old real system Next PendingIntent. Neither read nor shade action may steal
+            // the lifecycle callback that must receive the subsequent revoke terminal.
+            val lifecycleReady = CountDownLatch(1)
+            val lifecycleReadyAfterSnapshot = CountDownLatch(1)
+            val lifecycleReadyCount = AtomicInteger()
+            val lifecycleTerminal = CountDownLatch(1)
+            val terminalCallbackCount = AtomicInteger()
+            val terminalCode = AtomicReference<Int?>(null)
+            val lifecycleReceiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+                override fun onReceiveResult(code: Int, resultData: Bundle?) {
+                    if (code == VpnModeService.RESULT_READY) {
+                        if (lifecycleReadyCount.incrementAndGet() == 1) lifecycleReady.countDown()
+                        else lifecycleReadyAfterSnapshot.countDown()
+                    }
+                    if (code == VpnModeService.RESULT_STOPPED || code == VpnModeService.RESULT_FAILED) {
+                        terminalCallbackCount.incrementAndGet()
+                        terminalCode.set(code)
+                        lifecycleTerminal.countDown()
+                    }
+                }
+            }
+            VpnModeService.start(context, lifecycleReceiver, replaceExistingVpn = false)
+            assertTrue("An idempotent active-start must register the lifecycle observer", lifecycleReady.await(8, TimeUnit.SECONDS))
+            val statusSnapshot = awaitVpnStatusResult(context, queryId = 991L)
+            assertEquals("Status query must return an observational READY snapshot", VpnModeService.RESULT_READY, statusSnapshot.first)
+            assertTrue("The snapshot must retain the service-owned run id", statusSnapshot.second > 0L)
+
+            VpnModeService.start(context, lifecycleReceiver, replaceExistingVpn = false)
+            assertTrue(
+                "A matching lifecycle callback after a status snapshot must remain independently deliverable",
+                lifecycleReadyAfterSnapshot.await(8, TimeUnit.SECONDS),
+            )
+            assertEquals("The snapshot is not a lifecycle callback", 2, lifecycleReadyCount.get())
+            val postCallbackSnapshot = awaitVpnStatusResult(context, queryId = 992L)
+            assertEquals("A snapshot after a lifecycle callback must remain read-only", VpnModeService.RESULT_READY, postCallbackSnapshot.first)
+            assertEquals("Both observations must refer to the same service-owned run", statusSnapshot.second, postCallbackSnapshot.second)
+
+            originalNextAction!!.send()
+            val staleNotice = context.getString(R.string.next_admission_stale)
+            assertTrue(
+                "A PendingIntent retained from the previous run must be visibly rejected as stale",
+                awaitActivityTextContains(scenario, staleNotice),
+            )
+            assertNotNull(
+                "Stale Next feedback must also sync back into the shared notification",
+                awaitSharedNotification(
+                    context,
+                    matches = { text -> text.contains(staleNotice) },
+                ),
+            )
+
+            val currentNextAction = requireNotNull(restartedNextAction)
+            currentNextAction.send()
+            val inFlightNextAction = awaitNextActionPendingIntent(context, differentFrom = currentNextAction)
+            val nextActionDiagnostic = if (inFlightNextAction == null) {
+                describeNextActionState(context, previousAction = currentNextAction)
+            } else {
+                "updated action observed"
+            }
+            assertNotNull(
+                "The engine restart must re-render a run-bound Next action for its new run id; " +
+                    nextActionDiagnostic,
+                inFlightNextAction,
+            )
+            requireNotNull(inFlightNextAction).send()
+            val busyNotices = listOf(
+                context.getString(R.string.next_admission_busy),
+                context.getString(R.string.next_admission_rollback_watch),
+            )
+            assertNotNull(
+                "A second real Next action must reach sticky Busy feedback while the admitted switch owns the gate",
+                awaitActivityTextContainsAny(scenario, busyNotices),
+            )
+            assertNotNull(
+                "The rejected real Next action must be visible in the shared notification",
+                awaitSharedNotification(
+                    context,
+                    matches = { text -> busyNotices.any { notice -> notice in text } },
+                ),
+            )
+
             revokeVpnFromSystemSettings(device)
             assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
+            assertTrue(
+                "Status and Next PendingIntents must not replace the lifecycle receiver for revoke terminal",
+                lifecycleTerminal.await(8, TimeUnit.SECONDS),
+            )
+            assertTrue(
+                "System revoke must publish one accepted terminal state to the original lifecycle receiver",
+                terminalCode.get() == VpnModeService.RESULT_STOPPED || terminalCode.get() == VpnModeService.RESULT_FAILED,
+            )
+            SystemClock.sleep(250)
+            assertEquals("System revoke must deliver the terminal callback exactly once", 1, terminalCallbackCount.get())
             launchMainActivity(device, "VPN остановлен")
             assertTrue("System revoke must not stop the independent Proxy listener", awaitSocks5Greeting())
             onView(withText(R.string.stop_proxy)).perform(click())
@@ -383,6 +532,174 @@ class DpiVpnAcceptanceTest {
         } while (SystemClock.uptimeMillis() < deadline)
         return null
     }
+
+    private fun awaitSharedNotification(
+        context: Context,
+        matches: (String) -> Boolean,
+        timeoutMs: Long = VPN_STATE_TIMEOUT_MS,
+    ): Notification? {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        var lastSnapshot = "<no snapshot>"
+        do {
+            val active = manager.activeNotifications
+            val shared = active.firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+            val current = shared?.notification
+            val text = current?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            if (current != null && matches(text)) return current
+            lastSnapshot = active.take(12).joinToString(separator = "; ") { status ->
+                val notification = status.notification
+                val title = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+                val body = notification.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                "${status.packageName}/${status.tag ?: "-"}:${status.id}" +
+                    " channel=${notification.channelId}" +
+                    " title=${title ?: "<none>"}" +
+                    " text=${body ?: "<none>"}" +
+                    " actions=${notification.actions?.size ?: 0} flags=${notification.flags}"
+            }.ifEmpty { "<none>" }.take(2_400)
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+
+        val permission = if (Build.VERSION.SDK_INT >= 33) {
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            PackageManager.PERMISSION_GRANTED
+        }
+        val channel = manager.getNotificationChannel(ContourShadeRenderer.SHARED_CHANNEL)
+        val vpnOutcome = LifecycleOutcomeStore(context, LifecycleContour.HEV_VPN).read()
+        val systemNotificationState = boundedDiagnosticExcerpt(
+            command = "dumpsys notification",
+            maxChars = 1_400,
+        ) { line ->
+            line.contains(context.packageName) || line.contains(ContourShadeRenderer.SHARED_CHANNEL)
+        }
+        val engineServiceState = boundedDiagnosticExcerpt(
+            command = "dumpsys activity services ${context.packageName}",
+            maxChars = 1_000,
+        ) { line ->
+            line.contains("ByedpiEngineService") ||
+                line.contains("foregroundId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}") ||
+                line.contains("isForeground=true")
+        }
+        val notificationAppOp = runCatching {
+            executeTestShellCommand("appops get ${context.packageName} POST_NOTIFICATION")
+                .trim()
+                .take(240)
+                .ifBlank { "<no app-op output>" }
+        }.getOrElse { "<unavailable: ${it.javaClass.simpleName}: ${it.message?.take(160)}>" }
+        Log.e(
+            "DpiVpnAcceptance",
+            "shared notification timeout: package=${context.packageName}" +
+                " postNotifications=$permission enabled=${manager.areNotificationsEnabled()}" +
+                " channelImportance=${channel?.importance ?: "<missing>"}" +
+                " expectedId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}" +
+                " vpnServiceActive=${VpnModeService.isActive} vpnOutcome=$vpnOutcome" +
+                " lastActive=[$lastSnapshot]" +
+                " postNotificationAppOp=[$notificationAppOp]" +
+                " systemNotificationState=[$systemNotificationState]" +
+                " engineServiceState=[$engineServiceState]",
+        )
+        return null
+    }
+
+    private fun boundedDiagnosticExcerpt(
+        command: String,
+        maxChars: Int,
+        includeLine: (String) -> Boolean,
+    ): String = try {
+        val output = executeTestShellCommand(command)
+        val matchingLines = output.lineSequence().filter(includeLine).take(32).toList()
+        matchingLines.joinToString(" | ")
+            .take(maxChars)
+            .ifBlank { "<no matching rows; dumpChars=${output.length}>" }
+    } catch (failure: Throwable) {
+        "<unavailable: ${failure.javaClass.simpleName}: ${failure.message?.take(160)}>"
+    }
+
+    private fun nextActionPendingIntent(context: Context, notification: Notification): PendingIntent? {
+        val expectedTitle = context.getString(R.string.strategy_pool_next)
+        return notification.actions
+            ?.singleOrNull { action -> action.title?.toString() == expectedTitle }
+            ?.actionIntent
+    }
+
+    private fun awaitNextActionPendingIntent(
+        context: Context,
+        differentFrom: PendingIntent,
+        timeoutMs: Long = VPN_STATE_TIMEOUT_MS,
+    ): PendingIntent? {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        do {
+            val notification = manager.activeNotifications
+                .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+                ?.notification
+            val action = notification?.let { nextActionPendingIntent(context, it) }
+            if (action != null && action != differentFrom) return action
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        return null
+    }
+
+    private fun describeNextActionState(context: Context, previousAction: PendingIntent): String {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val shared = manager.activeNotifications
+            .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+        val notification = shared?.notification
+        val expectedTitle = context.getString(R.string.strategy_pool_next)
+        val nextActions = notification?.actions.orEmpty()
+            .filter { action -> action.title?.toString() == expectedTitle }
+        val refreshedActions = nextActions.count { action -> action.actionIntent != previousAction }
+        val body = notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+
+        val owner = AppContainer.orchestrator?.let { orchestrator ->
+            val state = orchestrator.uiState
+            val admission = when (val result = state.nextActionAdmission) {
+                is NextAdmission.Accepted -> "Accepted"
+                is NextAdmission.Busy -> "Busy(${result.reason})"
+                is NextAdmission.NotReady -> "NotReady(${result.reason})"
+                NextAdmission.StaleAction -> "StaleAction"
+                null -> "none"
+            }
+            "op=${orchestrator.opState}, run=${state.activeRunId}, stableRun=${state.stableRunId}, " +
+                "proxy=${state.proxyPhase}, vpn=${state.vpnPhase}, attribution=${state.attributionStatus}, " +
+                "pending=${state.pendingTransition}, gap=${state.expectedGapOpen}, admission=$admission, " +
+                "hasProxyError=${state.proxyError != null}, hasValidationError=${state.validationError.isNotBlank()}"
+        } ?: "<orchestrator unavailable>"
+
+        val renderer = if (notification == null) {
+            "<shared notification missing>"
+        } else {
+            "id=${shared?.id}, text=${body.take(220)}, nextActions=${nextActions.size}, " +
+                "refreshedActions=$refreshedActions"
+        }
+        val handoffTrace = shadeHandoffTrace()
+        return "owner={$owner}; renderer={$renderer}; handoff=[$handoffTrace]"
+    }
+
+    /** Failure-only trace for the existing A18 timeout; never changes its action or oracle. */
+    private fun shadeHandoffTrace(): String = runCatching {
+        executeTestShellCommand("logcat -d -t 400 -v brief -s VpnModeService:I ByedpiEngine:I")
+            .lineSequence()
+            .filter { line ->
+                (line.contains("VpnModeService") && (
+                    line.contains("Starting VPN run=") ||
+                        line.contains("VPN starting shade posted") ||
+                        line.contains("Shared notification update run=")
+                    )) ||
+                    (line.contains("ByedpiEngine") && (
+                        line.contains("Starting isolated engine run=") ||
+                            line.contains("SOCKS5 readiness greeting accepted") ||
+                            line.contains("Shared notification update run=")
+                        ))
+            }
+            .map { line -> line.substringBefore(" content=") }
+            .toList()
+            .takeLast(32)
+            .joinToString(" | ")
+            .take(3_200)
+            .ifBlank { "<no matching VPN/engine handoff events>" }
+    }.getOrElse { failure -> "<unavailable:${failure.javaClass.simpleName}>" }
 
     private fun grantTestUidLocalNetworkPermission() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -679,22 +996,38 @@ class DpiVpnAcceptanceTest {
         return false
     }
 
-    private fun awaitActivityTextContains(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
+    private fun awaitActivityTextContains(scenario: ActivityScenario<MainActivity>, expected: String): Boolean =
+        awaitActivityTextContainsAny(scenario, listOf(expected)) != null
+
+    private fun awaitActivityTextContainsAny(
+        scenario: ActivityScenario<MainActivity>,
+        expected: List<String>,
+    ): String? {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val deadline = System.nanoTime() + VPN_STATE_TIMEOUT_MS * 1_000_000L
         while (System.nanoTime() < deadline) {
             var current = ""
             scenario.onActivity { activity ->
-                fun collectText(view: View): List<String> = when (view) {
-                    is TextView -> listOf(view.text.toString())
-                    is ViewGroup -> (0 until view.childCount).flatMap { collectText(view.getChildAt(it)) }
-                    else -> emptyList()
+                fun collectText(view: View): List<String> {
+                    // A matching string in a GONE settings/editor panel is not feedback the
+                    // user can observe from the current screen.
+                    if (!view.isShown) return emptyList()
+                    return when (view) {
+                        is TextView -> listOf(view.text.toString())
+                        is ViewGroup -> (0 until view.childCount).flatMap { collectText(view.getChildAt(it)) }
+                        else -> emptyList()
+                    }
                 }
                 current = collectText(activity.findViewById(android.R.id.content)).joinToString(" ")
             }
-            if (expected in current) return true
+            expected.firstOrNull { it in current }?.let { return it }
+            // After the test-UID probe, shell may foreground the real MainActivity while
+            // ActivityScenario still references its earlier instance. UiAutomator reads
+            // only the active accessibility tree and preserves the visible-screen oracle.
+            expected.firstOrNull { device.findObject(By.textContains(it)) != null }?.let { return it }
             Thread.sleep(100)
         }
-        return false
+        return null
     }
 
     private fun awaitSocks5Greeting(): Boolean {

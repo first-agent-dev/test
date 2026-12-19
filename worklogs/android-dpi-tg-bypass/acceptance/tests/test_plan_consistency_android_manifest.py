@@ -52,9 +52,9 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
 
         expected_plan_scope = {key: value for key, value in plan_rows.items() if key in full_by_id}
         manifest_scope = {key: value for key, value in full_by_id.items() if key.startswith(("TEST-I02-", "TEST-I06-1."))}
-        self.assertEqual(len(expected_plan_scope), 27, "the active I02/I06 Slice-1 plan has 27 TEST-ID obligations")
-        self.assertEqual(len(set(expected_plan_scope.values())), 26, "the plan obligations cover exactly 26 unique Android selectors")
-        self.assertEqual(len(manifest_scope), 27)
+        self.assertEqual(len(expected_plan_scope), 28, "the active I02/I06 Slice-1 plan has 28 TEST-ID obligations")
+        self.assertEqual(len(set(expected_plan_scope.values())), 27, "the plan obligations cover exactly 27 unique Android selectors")
+        self.assertEqual(len(manifest_scope), 28)
         self.assertEqual(
             expected_plan_scope["TEST-I02-CI.2"],
             expected_plan_scope["TEST-I02-1.5"],
@@ -77,11 +77,39 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
                 source = source_path.read_text(encoding="utf-8")
                 self.assertRegex(source, rf"\bfun\s+{method_name}\s*\(")
 
-    def test_profile_membership_is_exact_and_q29_is_two_known_full_selectors(self):
+    def test_i06_slice_two_next_boundary_reuses_the_existing_vpn_manifest_selector(self):
+        plan_path = ROOT / "worklogs/android-dpi-tg-bypass/increments/increment-06-telemetry-lab-and-staged-apply.md"
+        plan = plan_path.read_text(encoding="utf-8")
+        row = next(
+            line
+            for line in plan.splitlines()
+            if line.startswith("| CT-I06-2.1 |") and "TEST-I06-2.1-A" in line
+        )
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        selector_cell = cells[4]
+        self.assertIn("`", selector_cell)
+        planned_selector = "dev.firstagent.androidbypass.acceptance." + selector_cell.split("`", 2)[1]
+
+        manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
+        mapped = [entry for entry in manifest.selectors.values() if "TEST-I06-2.1-A" in entry.test_ids]
+        self.assertEqual(len(mapped), 1, "TEST-I06-2.1-A must map to exactly one existing manifest entry")
+        self.assertEqual(mapped[0].selector, planned_selector)
+        self.assertIn(
+            "TEST-I02-2.1",
+            mapped[0].test_ids,
+            "the shared VPN system-boundary selector stays one selector",
+        )
+        self.assertEqual(
+            planned_selector,
+            "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
+        )
+
+    def test_profile_membership_is_exact_for_full_q29_and_a24_diagnostics(self):
         manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
         full = {entry.selector for entry in manifest.profiles["full"].selectors}
         q29 = {entry.selector for entry in manifest.profiles["q29-diagnostic"].selectors}
-        self.assertEqual(len(full), 26)
+        a24 = {entry.selector for entry in manifest.profiles["a24-diagnostic"].selectors}
+        self.assertEqual(len(full), 27)
         self.assertEqual(
             q29,
             {
@@ -89,7 +117,14 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
                 "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
             },
         )
+        self.assertEqual(
+            a24,
+            {
+                "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
+            },
+        )
         self.assertTrue(q29.issubset(full))
+        self.assertTrue(a24.issubset(full))
 
 
 if __name__ == "__main__":

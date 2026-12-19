@@ -1,6 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.ConfigIdentity
+import io.github.firstagentdev.byezapret.DispatchCommitState
 import io.github.firstagentdev.byezapret.DispatchTicket
 import io.github.firstagentdev.byezapret.FileDispatchTicketStore
 import io.github.firstagentdev.byezapret.EngineRunContext
@@ -15,7 +16,9 @@ import io.github.firstagentdev.byezapret.parseConfigIdentityToken
 import io.github.firstagentdev.byezapret.strategyHashOf
 import java.io.File
 import io.github.firstagentdev.byezapret.voteConfigToken
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -82,17 +85,48 @@ class EngineRunContextTest {
             argsDigest = context.argsDigest,
             createdAtMs = 1_000L,
         )
-        assertEquals(ticket, decodeDispatchTicket(encodeDispatchTicket(ticket)))
+        val encodedTicket = JSONObject(encodeDispatchTicket(ticket))
+        assertEquals("commit proof uses the versioned ticket schema", 2, encodedTicket.optInt("schemaVersion", -1))
+        assertEquals("a pre-dispatch ticket is not execution proof", "PREPARED", encodedTicket.getString("commitState"))
+        assertTrue("no READY run id exists before the engine receipt", encodedTicket.isNull("committedRunId"))
+        assertEquals(ticket, decodeDispatchTicket(encodedTicket.toString()))
         assertTrue(ticket.argsDigest.length == 64)
         assertNull(decodeDispatchTicket("{ broken"))
+        assertNull(
+            "fractional schema versions are not coerced to a valid proof schema",
+            decodeDispatchTicket(JSONObject(encodedTicket.toString()).put("schemaVersion", 2.5).toString()),
+        )
+        assertNull(
+            "fractional creation timestamps are rejected",
+            decodeDispatchTicket(JSONObject(encodedTicket.toString()).put("createdAtMs", 1.5).toString()),
+        )
+        assertNull(
+            "fractional committed run ids cannot become a truncated proof",
+            decodeDispatchTicket(
+                JSONObject(encodedTicket.toString())
+                    .put("commitState", "COMMITTED")
+                    .put("committedRunId", 2.5)
+                    .toString(),
+            ),
+        )
         val ticketDir = java.nio.file.Files.createTempDirectory("engine-ticket-test").toFile()
         try {
             val store = FileDispatchTicketStore(ticketDir)
             assertTrue("Ticket write must commit successfully", store.write(ticket))
             assertEquals(ticket, store.read())
+            assertTrue("repeating the exact prepared write is idempotent", store.write(ticket))
+            assertFalse("same dispatch id cannot be rebound to another identity", store.write(ticket.copy(operationId = "other-op")))
             assertTrue(File(ticketDir, FileDispatchTicketStore.FILE_NAME).isFile)
+            assertFalse("a stale dispatch cannot commit a different ticket", store.commit("stale-dispatch", 11L))
+            assertTrue("matching READY must durably commit the exact run", store.commit(ticket.dispatchId, 11L))
+            val committed = ticket.copy(commitState = DispatchCommitState.COMMITTED, committedRunId = 11L)
+            assertEquals(committed, store.read())
+            assertTrue("repeating the exact commit is idempotent", store.commit(ticket.dispatchId, 11L))
+            assertFalse("a committed ticket cannot be rebound to another run", store.commit(ticket.dispatchId, 12L))
+            assertFalse("a prepared retry cannot overwrite committed proof", store.write(ticket))
         } finally {
             ticketDir.deleteRecursively()
         }
     }
+
 }

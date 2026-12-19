@@ -68,7 +68,7 @@ class TgRelayService : Service() {
                 registerShadeReceiver()
                 createNotificationChannel()
                 ContourShadeState.depositTg("TG-прокси запускается...")
-                startForegroundCompat(mergedShadeNotification())
+                startForegroundCompat(mergedShadeNotification(), immediate = true)
                 broadcastShadeSync(line = "TG-прокси запускается...", renderer = true, request = true)
                 val decoded = TgRelayConfigCodec.decode(intent.getStringExtra(EXTRA_CONFIG_JSON))
                 if (decoded is TgConfigValidation.Rejected) {
@@ -84,7 +84,7 @@ class TgRelayService : Service() {
                 registerShadeReceiver()
                 createNotificationChannel()
                 ContourShadeState.depositTg("TG-прокси остановлен")
-                startForegroundCompat(mergedShadeNotification())
+                startForegroundCompat(mergedShadeNotification(), immediate = true)
                 sendResult(RESULT_FAILED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, "Неизвестная команда TG-релея", gen)
                 releaseShadeForeground()
                 stopSelf(startId)
@@ -470,10 +470,11 @@ class TgRelayService : Service() {
     }
 
     private fun broadcastShadeSync(
-        line: String?,
+        line: String? = null,
         gone: Boolean = false,
         renderer: Boolean? = null,
         request: Boolean = false,
+        sharedNotification: Notification? = null,
     ) {
         val intent = Intent(ContourShadeSync.ACTION).setPackage(packageName)
             .putExtra(ContourShadeSync.EXTRA_CONTOUR, ContourShadeSync.TG_NAME)
@@ -481,6 +482,9 @@ class TgRelayService : Service() {
             .putExtra(ContourShadeSync.EXTRA_REQUEST, request)
         if (line != null) intent.putExtra(ContourShadeSync.EXTRA_LINE, line)
         if (renderer != null) intent.putExtra(ContourShadeSync.EXTRA_RENDERER, renderer)
+        if (sharedNotification != null) {
+            intent.putExtra(ContourShadeSync.EXTRA_NOTIFICATION, sharedNotification)
+        }
         sendBroadcast(intent)
     }
 
@@ -529,10 +533,7 @@ class TgRelayService : Service() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
-            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
-            mergedShadeNotification(),
-        )
+        startForegroundCompat(mergedShadeNotification())
     }
 
     private fun unregisterShadeReceiver() {
@@ -540,12 +541,17 @@ class TgRelayService : Service() {
         shadeReceiver = null
     }
 
-    private fun startForegroundCompat(notification: Notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification)
+    private fun startForegroundCompat(notification: Notification, immediate: Boolean = false) {
+        // Enter foreground synchronously on ACTION_START; later, when the engine line is
+        // present, let its FGS be the sole writer for this shared notification id.
+        if (immediate || ContourShadeState.sections.engineLine == null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification)
+            }
         }
+        broadcastShadeSync(renderer = true, sharedNotification = notification)
     }
 
     private fun updateNotification(text: String) {
@@ -555,10 +561,7 @@ class TgRelayService : Service() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
-            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
-            mergedShadeNotification(),
-        )
+        startForegroundCompat(mergedShadeNotification())
     }
 
     private fun resolveDebugMediaHostMode(): TgDirectMediaHostMode {

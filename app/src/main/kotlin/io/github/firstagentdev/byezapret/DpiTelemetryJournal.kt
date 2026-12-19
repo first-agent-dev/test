@@ -122,7 +122,7 @@ internal class ExecutorTelemetryPersistScheduler(
  * - `offer` is nonblocking and returns admission only (`ACCEPTED|COALESCED|REJECTED`).
  * - 64 ordinary + 8 reserved slots (72 total); each event ≤2 KiB serialized.
  * - Idempotent keys `(type, dispatchId/runId/txId/segmentId, phase)`; duplicates coalesce.
- * - Ring: ≤256 events AND ≤256 KiB AND ≤30 days, oldest-first eviction.
+ * - Ring: ≤1000 events AND ≤2 MiB serialized rows AND ≤30 days, oldest-first eviction.
  * - When all 72 slots hold uncoalescable critical events, the oldest noncritical item is
  *   evicted or the event is rejected with `droppedCritical + historyComplete=false`;
  *   a reserved terminal is never promised always-delivered.
@@ -423,9 +423,9 @@ internal class DpiTelemetryJournal(
         const val ORDINARY_QUEUE_SLOTS = 64
         const val MAX_QUEUE_SLOTS = 72
         const val MAX_EVENT_BYTES = 2 * 1024
-        const val MAX_EVENTS = 256
-        const val MAX_RING_BYTES = 256 * 1024
-        const val MAX_PAYLOAD_BYTES = 384 * 1024
+        const val MAX_EVENTS = 1_000
+        const val MAX_RING_BYTES = 2 * 1024 * 1024
+        const val MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
         const val MAX_AGE_MS = 30L * 24L * 60L * 60L * 1000L
         const val PAYLOAD_VERSION = 1
         /** F4 (CT-I06-1.7): coalesce window — one disk tick per burst, ≤2 s durability. */
