@@ -1,0 +1,63 @@
+12-19 20:32:59.263  6464  6481 I TestRunner: started: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
+12-19 20:32:59.268  7123  7123 I VpnTrafficProbe: onPause requestId=488f3a7c-02a3-4c15-8475-895718308d4f path=/vpn-check
+12-19 20:32:59.295  2014  2014 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-19 20:32:59.308  1147  1147 W PartnerConfigHelper: Method isSuwUseModalDialogEnabled is unknown
+12-19 20:32:59.322  7123  7123 I VpnTrafficProbe: windowFocusChanged requestId=488f3a7c-02a3-4c15-8475-895718308d4f path=/vpn-check focused=false resumed=false
+12-19 20:32:59.330  1147  1147 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+12-19 20:32:59.346  1147  1147 I Surface : Creating surface for consumer unnamed-1147-21 with slotExpansion=1 for 64 slots
+12-19 20:32:59.350  1147  1147 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#21(BLAST Consumer)21 with slotExpansion=1 for 64 slots
+12-19 20:32:59.356  1147  7005 D SettingsActivity: No enabled state changed, skipping updateCategory call
+12-19 20:32:59.359   653   816 D ConnectivityService: NetReassign [no changes] [c 0] [a 16] [i 1]
+12-19 20:32:59.414  2014  2060 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=679 windowingMode=1 user=0 lastActiveTime=659165] null, [id=682 windowingMode=1 user=0 lastActiveTime=669471] null, [id=647 windowingMode=1 user=0 lastActiveTime=669505] null]
+12-19 20:32:59.434  2014  2014 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-19 20:32:59.469   653  1529 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+12-19 20:32:59.471   653  1529 W ParceledListSlice: Element #40 is 18408 bytes.
+12-19 20:32:59.471   653  1529 W ParceledListSlice: Overly large reply size: 82680
+12-19 20:32:59.586   496   550 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-19 20:32:59.616  1147  7149 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-19 20:32:59.617  1147  7149 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-19 20:32:59.618   653   680 W system_server: Long monitor contention with owner android.anim (681) at void com.android.server.wm.WindowSurfacePlacer$Traverser.run()(WindowSurfacePlacer.java:56) waiters=2 in void com.android.server.wm.WindowManagerService$H.handleMessage(android.os.Message) for 144ms
+12-19 20:32:59.631   653   810 D WifiClientModeImpl[30087:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=1 freq=2437 RxLinkSpeed=2
+12-19 20:32:59.632   653   810 D WifiDataStall: tx tput in kbps: 37000
+12-19 20:32:59.632   653   810 D WifiDataStall: rx tput in kbps: 37000
+12-19 20:32:59.632   653   810 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-19 20:32:59.632   653   810 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-19 20:32:59.632   653   810 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-19 20:32:59.632   653   810 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-19 20:32:59.632   653   810 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-19 20:32:59.632   653   810 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-19 20:32:59.632   653   810 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-19 20:32:59.632   653   810 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-19 20:32:59.633   653   810 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-19 20:32:59.730  7123  7123 I VpnTrafficProbe: onDestroy requestId=488f3a7c-02a3-4c15-8475-895718308d4f path=/vpn-check probeStarted=true
+12-19 20:32:59.734   653   770 W InputChannel-JNI: Channel already disposed.
+12-19 20:32:59.741  1240  1240 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-19 20:32:59.741   653   810 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-19 20:32:59.742   653   810 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 1Mbps, Tx Link speed: 1Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-19 20:32:59.742   653   810 D WifiScoreCard: txRate: 2 txSpeed: 1
+12-19 20:32:59.742   653   810 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+12-19 20:32:59.742   653   810 D WifiClientModeImpl[30087:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 2 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=1 tx=1.9, 0.0, 0.0 rx=2.0 bcn=0 [on:0 tx:0 rx:0 period:3111] from screen [on:0 period:-1893317282] score=100
+12-19 20:32:59.745   433   459 I netd    : setProcSysNet(4, 2, wlan0, retrans_time_ms, 750) <0.09ms>
+12-19 20:32:59.745   433   459 I netd    : setProcSysNet(4, 2, wlan0, ucast_solicit, 5) <0.03ms>
+12-19 20:32:59.745   433   459 I netd    : setProcSysNet(6, 2, wlan0, retrans_time_ms, 750) <0.04ms>
+12-19 20:32:59.745   433   459 I netd    : setProcSysNet(6, 2, wlan0, ucast_solicit, 5) <0.03ms>
+12-19 20:32:59.747  1240  1240 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-19 20:32:59.750  1240  1240 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-19 20:32:59.750  1240  1240 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-19 20:32:59.756  1240  1240 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-19 20:32:59.767  7123  7123 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-19 20:32:59.789  7123  7123 D ViewRootImpl: Skipping stats log for color mode
+12-19 20:32:59.792   997  1144 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 16 up
+12-19 20:32:59.794   433   459 I netd    : setProcSysNet(4, 2, wlan0, retrans_time_ms, 750) <0.11ms>
+12-19 20:32:59.805   433   459 I netd    : setProcSysNet(4, 2, wlan0, ucast_solicit, 10) <0.06ms>
+12-19 20:32:59.806   433   459 I netd    : setProcSysNet(6, 2, wlan0, retrans_time_ms, 750) <0.07ms>
+12-19 20:32:59.806   433   459 I netd    : setProcSysNet(6, 2, wlan0, ucast_solicit, 10) <0.40ms>
+12-19 20:32:59.808   997  1144 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 16 up
+12-19 20:32:59.861  2014  2014 D RecentsView: onTaskRemoved: 682, not handling task stack changes
+12-19 20:32:59.882  2014  2014 D RecentsView: onTaskRemoved: 682, not handling task stack changes
+12-19 20:32:59.882  2014  2014 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-19 20:32:59.902   653   888 I Surface : Creating surface for consumer unnamed-653-66 with slotExpansion=1 for 64 slots
+12-19 20:32:59.902   653   888 I Surface : Creating surface for consumer ImageReader-256x512f1m1-653-65 with slotExpansion=1 for 64 slots
+12-19 20:32:59.902   653   888 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-19 20:32:59.915   653   888 E ConsumerBase: [ImageReader-256x512f1m1-653-65] abandonLocked: ConsumerBase is abandoned!
+12-19 20:33:00.064  6464  6481 I TestRunner: finished: repeatedStopAfterTerminalGetsFreshAcknowledgement(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)

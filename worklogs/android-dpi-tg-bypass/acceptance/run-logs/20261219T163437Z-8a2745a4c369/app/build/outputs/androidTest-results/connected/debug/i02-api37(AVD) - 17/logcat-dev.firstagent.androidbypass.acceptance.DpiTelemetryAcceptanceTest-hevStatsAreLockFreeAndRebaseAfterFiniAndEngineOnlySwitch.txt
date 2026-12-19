@@ -1,0 +1,12 @@
+12-19 20:34:22.293  6464  6481 I TestRunner: started: hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
+12-19 20:34:22.300  1052  1216 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-19 20:34:22.300  1052  1216 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-19 20:34:22.300  1052  1216 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-19 20:34:22.300  1052  1216 V SatelliteController: satelliteConfigParser is not ready
+12-19 20:34:22.300  1052  1216 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-19 20:34:22.301  1052  1216 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-19 20:34:22.301  1052  1216 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-19 20:34:22.301  1052  1216 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-19 20:34:22.301  1052  1216 V SatelliteController: satelliteConfigParser is not ready
+12-19 20:34:22.301  1052  1216 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-19 20:34:22.301  6464  6481 I TestRunner: finished: hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)

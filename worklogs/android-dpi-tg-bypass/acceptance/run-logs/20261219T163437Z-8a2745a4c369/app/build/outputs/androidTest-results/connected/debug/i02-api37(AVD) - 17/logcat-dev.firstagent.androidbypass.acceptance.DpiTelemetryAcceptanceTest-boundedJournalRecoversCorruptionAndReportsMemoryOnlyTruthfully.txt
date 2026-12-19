@@ -1,0 +1,6 @@
+12-19 20:34:04.889  6464  6481 I TestRunner: started: boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
+12-19 20:34:04.920   496   550 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-19 20:34:04.920   496   550 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-19 20:34:04.942  6464  6481 D CompatChangeReporter: Compat change id reported: 312399441; UID 10244; state: ENABLED
+12-19 20:34:04.948  7274  7274 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-19 20:34:04.975  6464  6481 I TestRunner: finished: boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
