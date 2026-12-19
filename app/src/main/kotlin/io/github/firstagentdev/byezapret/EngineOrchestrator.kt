@@ -1023,12 +1023,8 @@ class EngineOrchestrator internal constructor(
                         // Switch stop terminal continues into exit-wait → persist → start.
                         switchStopDispatched -> {
                             terminalObserved = true
-                            runtimeArgs.clear()
-                            clearMarkersIfEnginePhase()
-                            // The stopped run's dispatch context is spent; the target ticket
-                            // is installed fresh at its own dispatch (review finding F-C).
-                            pendingDispatchTicket = null
-                            pendingRunContext = null
+                            // The target ticket is installed fresh at its own dispatch.
+                            spendDispatchContext()
                             beginSwitchExitWait()
                             return true
                         }
@@ -1043,12 +1039,7 @@ class EngineOrchestrator internal constructor(
                 stopRequested = false
                 stopCleanupPending = false
                 stopEngineDispatched = false
-                runtimeArgs.clear()
-                clearMarkersIfEnginePhase()
-                // A terminal consumes the run's dispatch context (review finding F-C):
-                // a later callback for a newer run must be admitted by run-id discipline.
-                pendingDispatchTicket = null
-                pendingRunContext = null
+                spendDispatchContext()
                 startGate.finish()
                 setOpState(EngineOpState.IDLE)
             }
@@ -1075,11 +1066,7 @@ class EngineOrchestrator internal constructor(
                 stopRequested = false
                 stopCleanupPending = false
                 stopEngineDispatched = false
-                runtimeArgs.clear()
-                clearMarkersIfEnginePhase()
-                // Review finding F-C: the failed run's dispatch context is spent too.
-                pendingDispatchTicket = null
-                pendingRunContext = null
+                spendDispatchContext()
                 startGate.finish()
                 opState = EngineOpState.FAILED
                 updateUi { current ->
@@ -1393,6 +1380,29 @@ class EngineOrchestrator internal constructor(
 
     private fun clearMarkersIfEnginePhase() {
         if (markers.isPending() && markers.isEnginePhase()) markers.clear()
+    }
+
+    /** Review finding F-C: the run's dispatch context is spent at terminal — a later
+     *  callback for a newer run must be admitted by run-id discipline, never by a stale
+     *  ticket echo. */
+    private fun spendDispatchContext() {
+        runtimeArgs.clear()
+        clearMarkersIfEnginePhase()
+        pendingDispatchTicket = null
+        pendingRunContext = null
+    }
+
+    /** Q64/Q67 rollback-restore failure render: the gap reopens (expectedGapOpen) and the
+     *  failure detail is kept on both error surfaces so it survives process recreation. */
+    private fun renderRollbackRestoreFailure(message: String) {
+        updateUi {
+            it.copy(
+                expectedGapOpen = true,
+                pendingTransition = false,
+                proxyError = message,
+                validationError = message,
+            )
+        }
     }
 
     private fun fail(reason: String) {
@@ -1725,17 +1735,7 @@ class EngineOrchestrator internal constructor(
             runCatching { sessionState.persist(previousState) }.getOrDefault(false)
         if (!incumbentRestored) {
             clearStableAttribution(AttributionStatus.UNVERIFIED)
-            updateUi {
-                it.copy(
-                    stableRunId = null,
-                    stableConfigToken = null,
-                    attributionStatus = AttributionStatus.UNVERIFIED,
-                    expectedGapOpen = true,
-                    pendingTransition = false,
-                    proxyError = "$reason; не удалось восстановить сохранённую стратегию",
-                    validationError = "$reason; не удалось восстановить сохранённую стратегию",
-                )
-            }
+            renderRollbackRestoreFailure("$reason; не удалось восстановить сохранённую стратегию")
             finalSwitchFailure(
                 "$reason; не удалось восстановить сохранённую стратегию",
                 engineDownKnown = terminalObserved,
@@ -1833,17 +1833,7 @@ class EngineOrchestrator internal constructor(
         val restored = previousState != null && runCatching { sessionState.persist(previousState) }.getOrDefault(false)
         if (!restored) {
             clearStableAttribution(AttributionStatus.UNVERIFIED)
-            updateUi {
-                it.copy(
-                    stableRunId = null,
-                    stableConfigToken = null,
-                    attributionStatus = AttributionStatus.UNVERIFIED,
-                    expectedGapOpen = true,
-                    pendingTransition = false,
-                    proxyError = "Не удалось подтвердить сохранение прошлой стратегии",
-                    validationError = "Не удалось подтвердить сохранение прошлой стратегии",
-                )
-            }
+            renderRollbackRestoreFailure("Не удалось подтвердить сохранение прошлой стратегии")
             recordSwitchTransition(
                 "ROLLBACK_PENDING",
                 expectedGapOpen = true,
@@ -1860,14 +1850,7 @@ class EngineOrchestrator internal constructor(
             // Engine READY plus restored SessionState is not enough: without a durable
             // matching rollback receipt attribution is unverified and Q64 stays owned.
             clearStableAttribution(AttributionStatus.UNVERIFIED)
-            updateUi {
-                it.copy(
-                    expectedGapOpen = true,
-                    pendingTransition = false,
-                    proxyError = "Прошлая стратегия запущена, но подтверждение не сохранено",
-                    validationError = "Прошлая стратегия запущена, но подтверждение не сохранено",
-                )
-            }
+            renderRollbackRestoreFailure("Прошлая стратегия запущена, но подтверждение не сохранено")
             recordSwitchTransition(
                 "ROLLBACK_PENDING",
                 expectedGapOpen = true,
