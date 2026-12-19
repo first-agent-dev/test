@@ -1,2 +1,0 @@
-12-17 22:33:13.199  6298  6313 I TestRunner: started: hevCallbacksRejectStaleTunnelAndGapEpoch(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
-12-17 22:33:13.203  6298  6313 I TestRunner: finished: hevCallbacksRejectStaleTunnelAndGapEpoch(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)

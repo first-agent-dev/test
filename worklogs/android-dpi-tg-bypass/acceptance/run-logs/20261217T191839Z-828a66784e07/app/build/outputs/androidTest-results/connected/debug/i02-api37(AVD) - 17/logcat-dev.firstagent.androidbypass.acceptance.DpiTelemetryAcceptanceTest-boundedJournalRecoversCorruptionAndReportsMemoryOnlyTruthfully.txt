@@ -1,3 +1,0 @@
-12-17 23:18:22.014 10060 10073 I TestRunner: started: boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
-12-17 23:18:22.048 10060 10073 D CompatChangeReporter: Compat change id reported: 312399441; UID 10256; state: ENABLED
-12-17 23:18:22.054 10060 10073 I TestRunner: finished: boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)

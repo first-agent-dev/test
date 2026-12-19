@@ -673,8 +673,32 @@ class DpiVpnAcceptanceTest {
             "id=${shared?.id}, text=${body.take(220)}, nextActions=${nextActions.size}, " +
                 "refreshedActions=$refreshedActions"
         }
-        return "owner={$owner}; renderer={$renderer}"
+        val handoffTrace = shadeHandoffTrace()
+        return "owner={$owner}; renderer={$renderer}; handoff=[$handoffTrace]"
     }
+
+    /** Failure-only trace for the existing A18 timeout; never changes its action or oracle. */
+    private fun shadeHandoffTrace(): String = runCatching {
+        executeTestShellCommand("logcat -d -t 400 -v brief -s VpnModeService:I ByedpiEngine:I")
+            .lineSequence()
+            .filter { line ->
+                (line.contains("VpnModeService") && (
+                    line.contains("Starting VPN run=") ||
+                        line.contains("VPN starting shade posted") ||
+                        line.contains("Shared notification update run=")
+                    )) ||
+                    (line.contains("ByedpiEngine") && (
+                        line.contains("Starting isolated engine run=") ||
+                            line.contains("SOCKS5 readiness greeting accepted") ||
+                            line.contains("Shared notification update run=")
+                        ))
+            }
+            .map { line -> line.substringBefore(" content=") }
+            .takeLast(32)
+            .joinToString(" | ")
+            .take(3_200)
+            .ifBlank { "<no matching VPN/engine handoff events>" }
+    }.getOrElse { failure -> "<unavailable:${failure.javaClass.simpleName}>" }
 
     private fun grantTestUidLocalNetworkPermission() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

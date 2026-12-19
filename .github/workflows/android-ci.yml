@@ -209,6 +209,8 @@ jobs:
           path: |
             ${{ steps.collect-jvm-logs.outputs.bundle }}
             app/build/outputs/apk/debug/*.apk
+          # The bundle is sanitized and manifest-verified; retain dot-path diagnostics such as app/.cxx/*.log.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
@@ -357,6 +359,7 @@ jobs:
         with:
           name: android-emulator-reports-${{ github.run_id }}
           path: ${{ steps.collect-android-logs.outputs.bundle }}
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
@@ -484,6 +487,7 @@ jobs:
         with:
           name: android-q29-diagnostic-${{ github.run_id }}
           path: ${{ steps.collect-q29-logs.outputs.bundle }}
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
@@ -576,12 +580,21 @@ jobs:
 
       - name: Report artifact fallback
         if: steps.download.outcome == 'failure' || steps.publish.outcome == 'failure'
+        env:
+          DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
         run: |
           echo "::warning::Failed to publish repository log bundles. The original Android CI artifacts remain available for this run."
           {
             echo "## Repository copy of Android CI failure logs"
             echo
-            echo "Repository publication or artifact download was unavailable. The producing jobs' workflow artifacts remain the fallback (14-day retention)."
+            echo "Artifact download: ${DOWNLOAD_OUTCOME}; failed-bundle promotion: ${PUBLISH_OUTCOME}."
+            if [[ "$PUBLISH_OUTCOME" == "failure" ]]; then
+              echo "No repository log commit was created. See the preceding 'Publish failed bundles only' step for the exact validation or push error."
+            elif [[ "$DOWNLOAD_OUTCOME" == "failure" ]]; then
+              echo "No repository log commit was created because the Actions artifacts could not be downloaded."
+            fi
+            echo "The producing jobs' workflow artifacts remain the fallback (14-day retention)."
             echo
             echo "This best-effort job does not change the original test-job result."
           } >> "$GITHUB_STEP_SUMMARY"

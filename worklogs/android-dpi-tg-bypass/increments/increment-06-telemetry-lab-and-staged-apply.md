@@ -141,7 +141,7 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 | CT-I06-1.4 | INV4 | TEST-I06-1.4 | JVM TDD | `EngineRunContextTest#preservesImmutableAttributionAcrossSessionAndHostlistTransitions` |
 | CT-I06-1.4 | INV4 | TEST-I06-1.4-A | Headless Android | `DpiTelemetryAcceptanceTest#coldStartReconciliationAdoptsOnlyCommittedDispatchReceipt` |
 | CT-I06-1.5 | INV7 | TEST-I06-1.5 | JVM TDD | `TelemetryAttributionCoordinatorTest#neverMixesStartingRunOldLineOrSwitchGapVotes` |
-| CT-I06-1.5 | INV7 | TEST-I06-1.5-A | Headless Android | `DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes` |
+| CT-I06-1.5 | INV7 | TEST-I06-1.5-A | Android instrumentation: retained real notification RemoteViews action, row replacement, Activity recreation, old/new run-config and product-store oracle (authored; NOT RUN) | `DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes` |
 | CT-I06-1.6 | INV5 | TEST-I06-1.6 | JVM TDD | `RxZeroWindowDetectorTest#requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx` |
 | CT-I06-1.6 | INV5 | TEST-I06-1.6-D / TEL-D02 | Device USB | Wi-Fi + LTE screen-off/idle/playback pause: silence classes, no stall claim/restart/auto-vote |
 | CT-I06-1.7 | INV7 | TEST-I06-1.7 | JVM TDD | `DpiTelemetryJournalTest#enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites` |
