@@ -694,6 +694,7 @@ class DpiVpnAcceptanceTest {
                         ))
             }
             .map { line -> line.substringBefore(" content=") }
+            .toList()
             .takeLast(32)
             .joinToString(" | ")
             .take(3_200)

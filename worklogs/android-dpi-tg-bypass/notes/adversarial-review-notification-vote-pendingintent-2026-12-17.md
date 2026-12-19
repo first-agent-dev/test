@@ -55,9 +55,10 @@ If Android execution confirms reattribution, the smallest candidate correction i
 | Source path review | PASS (source trace only) | Current code at the SHA above; no Android delivery claim. |
 | Diff check | PASS | `git diff --check` after authoring the A24 Android-edge witness and preserving pre-existing edits. |
 | Local Python acceptance tests | PASS | `python3 -m unittest test_plan_consistency` (35 tests) and `python3 -m unittest discover` in `acceptance/tests` (208 tests). |
-| JVM | NOT RUN | No JVM/main source changed; the Android test source has not been compiled. |
-| Android instrumentation | NOT RUN | The authored selector is not compiled or executed here: no `java`, `adb`, `ANDROID_HOME`/`ANDROID_SDK_ROOT`, or Android SDK. Previous wrapper fetch stopped at TLS handshake EOF before Gradle tasks. |
-| Device | NOT RUN | No physical Android device attached; no runtime result or defect confirmation. |
+| JVM, lint, debug build | PASS | Hosted Android CI run `50476094491`: the full JVM/lint/build step and strict JVM result summarizer passed. |
+| Instrumentation APK compile | FAILED (follow-up pushed) | Run `50476094491` failed at `:app:compileDebugAndroidTestKotlin` in the existing failure-only `DpiVpnAcceptanceTest#shadeHandoffTrace`; Kotlin `Sequence` was passed to `takeLast`. The trace now materializes the filtered sequence with `toList()` first; follow-up CI compile is pending. |
+| Android selector execution | NOT RUN | Push workflow skips the emulator gate; run the exact selector below on an Android-capable device/AVD. No runtime result or defect confirmation yet. |
+| Physical device | NOT RUN | No physical Android device attached. |
 
 Exact selector command for an Android-capable Windows checkout:
 
