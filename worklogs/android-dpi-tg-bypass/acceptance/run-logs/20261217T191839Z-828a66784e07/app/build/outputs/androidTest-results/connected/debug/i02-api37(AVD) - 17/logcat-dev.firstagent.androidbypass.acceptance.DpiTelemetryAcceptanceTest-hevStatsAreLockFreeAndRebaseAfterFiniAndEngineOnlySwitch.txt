@@ -1,0 +1,12 @@
+12-17 23:18:23.572 10060 10073 I TestRunner: started: hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)
+12-17 23:18:23.580   432 10998 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 10210 0}
+12-17 23:18:23.581   432 11000 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-17 23:18:23.581   432 11000 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7067e2c04cf0
+12-17 23:18:23.581   432 11000 I resolv  : doQuery: rcode=0, ancount=2, return value=79
+12-17 23:18:23.582   432 10999 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-17 23:18:23.582   432 10999 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7067e2c054d0
+12-17 23:18:23.582   432 10999 I resolv  : doQuery: rcode=0, ancount=2, return value=91
+12-17 23:18:23.586  1252  9734 I TrafficStats: tagSocketFd(-1, 1031, -1) failed with errno-9
+12-17 23:18:23.588  1323 10772 I DeviceStatusMonitor: DeviceStatusMonitor.notifyIfNetworkChanged():197 notifyIfNetworkChanged: newState = NON_METERED, airplaneModeOn = false, notifyAnyway = false
+12-17 23:18:23.589  1323 10772 I DeviceStatusMonitor: DeviceStatusMonitor.handleBroadcast():135 onReceive() : Action = android.net.conn.CONNECTIVITY_CHANGE
+12-17 23:18:23.604 10060 10073 I TestRunner: finished: hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch(dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest)

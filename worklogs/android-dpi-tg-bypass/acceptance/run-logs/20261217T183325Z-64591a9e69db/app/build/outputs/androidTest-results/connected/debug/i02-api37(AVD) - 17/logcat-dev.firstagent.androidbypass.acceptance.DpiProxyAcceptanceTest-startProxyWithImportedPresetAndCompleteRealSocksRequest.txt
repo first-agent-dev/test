@@ -1,0 +1,1458 @@
+12-17 22:31:39.179  6298  6313 I TestRunner: started: startProxyWithImportedPresetAndCompleteRealSocksRequest(dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest)
+12-17 22:31:39.201  6298  6313 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-17 22:31:39.230   642  1990 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10244, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 22:31:39.243  2008  2008 D RecentsView: onTaskDisplayChanged: 634, new displayId = 0
+12-17 22:31:39.253   901  1158 D SplashScreenView: Build android.window.SplashScreenView{bee472c V.E...... ......ID 0,0-0,0}
+12-17 22:31:39.253   901  1158 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-17 22:31:39.253   901  1158 D SplashScreenView: Branding: view: android.view.View{62be5f5 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-17 22:31:39.266  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:39.272   901   984 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-17 22:31:39.277   542   637 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-17 22:31:39.283   642  3838 W InputChannel-JNI: Channel already disposed.
+12-17 22:31:39.288   901  1157 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@e50b5e2
+12-17 22:31:39.307   432  5012 I netd    : tetherGetStats() -> {[]} <0.58ms>
+12-17 22:31:39.346   901  1157 I Surface : Creating surface for consumer unnamed-901-20 with slotExpansion=1 for 64 slots
+12-17 22:31:39.347   901  1157 I Surface : Creating surface for consumer VRI[byezapret]#16(BLAST Consumer)16 with slotExpansion=1 for 64 slots
+12-17 22:31:39.416  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:39.429  6298  6298 D DesktopExperienceFlags: Toggle override initialized to: false
+12-17 22:31:39.449  2008  2043 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=9 windowingMode=0 user=0 lastActiveTime=40661] null, [id=626 windowingMode=1 user=0 lastActiveTime=406975] null, [id=634 windowingMode=1 user=0 lastActiveTime=407033] null]
+12-17 22:31:39.485   497   556 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-17 22:31:39.495  6298  6298 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@94e4b14 in: PRE_ON_CREATE
+12-17 22:31:39.497  6298  6298 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+12-17 22:31:39.516  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:39.515   642   642 W binder:642_1F: type=1400 audit(0.0:180): avc:  denied  { read } for  name="u:object_r:vendor_default_prop:s0" dev="tmpfs" ino=408 scontext=u:r:system_server:s0 tcontext=u:object_r:vendor_default_prop:s0 tclass=file permissive=0
+12-17 22:31:39.523   642  3854 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-17 22:31:39.533  6298  6318 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-17 22:31:39.533  6298  6318 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-17 22:31:39.533  6298  6318 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-17 22:31:39.540  6298  6298 D CompatChangeReporter: Compat change id reported: 309578419; UID 10244; state: ENABLED
+12-17 22:31:39.542  1061  1061 D VRI[Settings$VpnSettingsActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-17 22:31:39.552  6298  6318 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-17 22:31:39.552   642   877 I Surface : Creating surface for consumer unnamed-642-24 with slotExpansion=1 for 64 slots
+12-17 22:31:39.552   642   877 I Surface : Creating surface for consumer ImageReader-256x512f1m1-642-24 with slotExpansion=1 for 64 slots
+12-17 22:31:39.552  6298  6318 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-17 22:31:39.552   642   877 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-17 22:31:39.636   642   877 E ConsumerBase: [ImageReader-256x512f1m1-642-24] abandonLocked: ConsumerBase is abandoned!
+12-17 22:31:39.735  6298  6298 D CompatChangeReporter: Compat change id reported: 303326708; UID 10244; state: ENABLED
+12-17 22:31:39.762  1419  1427 W ogle.android.as: Suspending all threads took: 37.785ms
+12-17 22:31:39.794  1949  2052 I .apps.wellbeing: Waiting for a blocking GC ProfileSaver
+12-17 22:31:39.805  1949  2052 I .apps.wellbeing: WaitForGcToComplete blocked ProfileSaver on Background for 11.396ms
+12-17 22:31:39.839  6298  6298 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-17 22:31:39.839  6298  6298 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-17 22:31:39.866  1949  5107 W libbinder.Binder: Binder transaction to android.content.IContentProvider, function: UNKNOWN_FUNCTION_NAME, code: 21, took 2244ms. Data bytes: 508 Reply bytes: 460 Flags: 18
+12-17 22:31:39.970  6298  6298 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@94e4b14 in: CREATED
+12-17 22:31:39.972  6298  6298 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@94e4b14
+12-17 22:31:39.974  6298  6298 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@94e4b14 in: STARTED
+12-17 22:31:39.974  6298  6298 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@94e4b14
+12-17 22:31:39.981  6298  6298 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@94e4b14 in: RESUMED
+12-17 22:31:39.983  6298  6298 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@94e4b14
+12-17 22:31:39.993  6298  6298 D CompatChangeReporter: Compat change id reported: 349153669; UID 10244; state: ENABLED
+12-17 22:31:39.997  6298  6298 W HWUI    : Unknown dataspace 0
+12-17 22:31:40.016   642  3854 W InputChannel-JNI: Channel already disposed.
+12-17 22:31:40.017  6298  6325 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-17 22:31:40.069  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:40.069  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:40.077  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:40.079  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:40.084  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:40.090  6298  6298 D VRI[MainActivity]: WindowInsets changed: 320x640 statusBars:[0,24,0,0] mandatorySystemGestures:[0,24,0,0] 
+12-17 22:31:40.091  6298  6298 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@9940d50
+12-17 22:31:40.094  6298  6298 I HWUI    : Using FreeType backend (prop=Auto)
+12-17 22:31:40.113   497   747 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10244 pid=6298
+12-17 22:31:40.113   497   747 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10244 => denied (654 us)
+12-17 22:31:40.114   497   747 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10244 pid=6298
+12-17 22:31:40.114   497   747 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10244 => denied (250 us)
+12-17 22:31:40.114   497   747 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10244 pid=6298
+12-17 22:31:40.114   497   747 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10244 => denied (225 us)
+12-17 22:31:40.115   497   747 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10244 pid=6298
+12-17 22:31:40.115   497   747 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10244 => denied (1029 us)
+12-17 22:31:40.127  6298  6298 I Surface : Creating surface for consumer unnamed-6298-0 with slotExpansion=1 for 64 slots
+12-17 22:31:40.130  6298  6298 I Surface : Creating surface for consumer VRI[MainActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-17 22:31:40.270   642  3854 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10244 pid=0
+12-17 22:31:40.270   642  3854 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10244 => denied (132 us)
+12-17 22:31:40.270   642  3854 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10244 pid=0
+12-17 22:31:40.270   642  3854 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10244 => denied (28 us)
+12-17 22:31:40.270   642  3854 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10244 pid=0
+12-17 22:31:40.270   642  3854 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10244 => denied (21 us)
+12-17 22:31:40.270   642  3854 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10244 pid=0
+12-17 22:31:40.270   642  3854 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10244 => denied (19 us)
+12-17 22:31:40.281   642   664 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret/.MainActivity for user 0: +1s52ms
+12-17 22:31:40.299   542   637 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-17 22:31:40.305   901  1157 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-17 22:31:40.367   642  3854 W InputChannel-JNI: Channel already disposed.
+12-17 22:31:40.369  1323  1323 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-17 22:31:40.376  1323  1323 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-17 22:31:40.377  1323  1323 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-17 22:31:40.378  1323  1323 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-17 22:31:40.382  1323  1323 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-17 22:31:40.450  6298  6313 I Tracing : Tracer added: class androidx.test.platform.tracing.AndroidXTracer
+12-17 22:31:40.465  6298  6313 I ntdev.byezapret: hiddenapi: Accessing hidden method Landroid/view/ViewConfiguration;->getDoubleTapMinTime()I (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/test/espresso/action/Tap; (domain=app, TargetSdkVersion=35) using reflection: allowed
+12-17 22:31:40.474  6298  6298 I ViewInteraction: Performing 'single click' action on view view.getContentDescription() is "Открыть настройки ByeDPI"
+12-17 22:31:40.486  6298  6332 I ntdev.byezapret: hiddenapi: Accessing hidden method Landroid/hardware/input/InputManager;->injectInputEvent(Landroid/view/InputEvent;I)Z (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/test/internal/platform/reflect/ReflectiveMethod; (domain=app, TargetSdkVersion=35) using reflection: allowed
+12-17 22:31:40.531   642   683 I WifiService: isFeatureSupported uid=1000 returns [WIFI_FEATURE_INFRA, WIFI_FEATURE_P2P, WIFI_FEATURE_MOBILE_HOTSPOT, WIFI_FEATURE_WPA3_SAE, WIFI_FEATURE_WPA3_SUITE_B, WIFI_FEATURE_OWE, WIFI_FEATURE_DPP, WIFI_FEATURE_AP_RAND_MAC, WIFI_FEATURE_MBO, WIFI_FEATURE_FILS_SHA256, WIFI_FEATURE_FILS_SHA384, WIFI_FEATURE_SAE_PK, WIFI_FEATURE_DPP_ENROLLEE_RESPONDER, WIFI_FEATURE_PASSPOINT_TERMS_AND_CONDITIONS, WIFI_FEATURE_WFD_R2, WIFI_FEATURE_DECORATED_IDENTITY, WIFI_FEATURE_TRUST_ON_FIRST_USE, WIFI_FEATURE_SET_TLS_MINIMUM_VERSION, WIFI_FEATURE_TLS_V1_3, WIFI_FEATURE_WEP, WIFI_FEATURE_WPA_PERSONAL]
+12-17 22:31:40.546  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:40.547   642  1980 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:40.550  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:40.555   642  1990 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:40.684   642   805 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-17 22:31:40.685   642   805 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-17 22:31:40.685   642   805 D InetDiagMessage: Destroyed live tcp sockets for uids={10155} in 1ms
+12-17 22:31:40.710   493   532 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-17 22:31:40.939   642  1980 D androidtc: Initializing SystemTextClassifier, type = System
+12-17 22:31:40.948  1419  1419 I AiAiTextClassifier: AiaiTextClassifierService.onCreate()
+12-17 22:31:40.956  1419  1807 D androidtc: Initializing SystemTextClassifier, type = System
+12-17 22:31:40.957  1419  1807 W SystemServiceRegistry: No service published for: persistent_data_block
+12-17 22:31:40.962   642   869 D androidtc: Initializing SystemTextClassifier, type = System
+12-17 22:31:40.967  6298  6298 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2131034221/io.github.firstagentdev.byezapret:id/strategy_editor_open_button>
+12-17 22:31:40.970  1419  1807 I AiAiTextClassifier: ActionRankingDataTtlService - Scheduling action ranking job [jobId=284347269, interval=PT24H]
+12-17 22:31:40.974  1419  1807 I AiAiTextClassifier: AiaiTextClassifierServiceConnector.onCreate()
+12-17 22:31:40.982   901   901 I ClipboardListener: Clipboard overlay suppressed.
+12-17 22:31:40.984  1419  1714 I AiAiTranslate: C2T - not in a conversation
+12-17 22:31:40.990  6298  6298 I ViewInteraction: Performing 'single click' action on view view.getId() is <2131034221/io.github.firstagentdev.byezapret:id/strategy_editor_open_button>
+12-17 22:31:40.992  1419  1419 I AiAiTextClassifier: onCreateTextClassificationSession = TextClassificationSessionId {7d2eec45-0a37-42d3-8a76-af8793765fb4}
+12-17 22:31:40.999   901   901 I ClipboardListener: Clipboard overlay suppressed.
+12-17 22:31:41.001  1419  1419 I AiAiTextClassifier: onCreateTextClassificationSession = TextClassificationSessionId {b709f6fa-eab2-423c-ab06-c075cb497a3a}
+12-17 22:31:41.008   901   901 I ClipboardListener: Clipboard overlay suppressed.
+12-17 22:31:41.015  2008  2008 I ContextualSearchInvoker: Contextual Search invocation failed: no ContextualSearchManager
+12-17 22:31:41.016  2008  2008 D StatsLog: LAUNCHER_LAUNCH_ASSISTANT_FAILED_SERVICE_ERROR
+12-17 22:31:41.016  2008  2008 D OtherActivityInputConsumer: ACTION_DOWN: mIsDeferredDownTarget=false
+12-17 22:31:41.025  1419  1807 I AiAiTextClassifier: SmartselectLearningController: Calling SmartSelectTrainingManager to schedule training by database.
+12-17 22:31:41.029  1323  6336 D androidtc: Initializing SystemTextClassifier, type = System
+12-17 22:31:41.034  2008  2008 D ContextTracker: Registering callback: callback=com.android.quickstep.util.ContextInitListener@888c55, context=com.google.android.apps.nexuslauncher.NexusLauncherActivity@a628b28, reason=OtherActivityInputConsumer.startTouchTrackingForWindowAnimation
+12-17 22:31:41.043  2008  2008 D RecentsView: onGestureAnimationStart - groupedTaskInfo: Desk ID= -1, Desk Display ID=-1, Tasks=[id=634 winMode=fullscreen visReq=true vis=true excluded=false baseIntent=io.github.firstagentdev.byezapret/.MainActivity], Type=FULLSCREEN, Minimized Task IDs=null
+12-17 22:31:41.044  2008  2008 D RecentsView: updateTaskStackListenerState: true
+12-17 22:31:41.044  2008  2008 D RecentsView: reloadIfNeeded - getTasks: -1
+12-17 22:31:41.044  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-or-pasted-to-either-apps session_name:smartselect/prod/train/en/address-phone-or-pasted-to-either-apps
+12-17 22:31:41.047  2008  2043 D RecentTasksList: loadTasksInBackground - isDeviceLocked(0): false
+12-17 22:31:41.047  2008  2043 D RecentTasksList: getTasks - loadTasksInBackground: 110
+12-17 22:31:41.048  2008  2008 D RecentsView: showCurrentTask(onGestureAnimationStart) - groupedTaskInfo: Desk ID= -1, Desk Display ID=-1, Tasks=[id=634 winMode=fullscreen visReq=true vis=true excluded=false baseIntent=io.github.firstagentdev.byezapret/.MainActivity], Type=FULLSCREEN, Minimized Task IDs=null
+12-17 22:31:41.054  2008  2008 D TaskView: onBind com.google.android.apps.nexuslauncher.NexusLauncherActivity@a628b28 com.android.quickstep.LauncherActivityInterface@17d2d1e
+12-17 22:31:41.054  2008  2008 D TaskViewModel: bind com.android.quickstep.recents.ui.viewmodel.TaskViewModel@93f89ff as SINGLE to taskIds: [634]
+12-17 22:31:41.060  2008  2008 D RecentsPageScroll: getPageScrolls - outPageScrolls[0]: 104
+12-17 22:31:41.060  2008  2008 D RecentsPageScroll: getPageScrolls - clearAllScroll: 0
+12-17 22:31:41.060  2008  2008 D RecentsPageScroll: updateMinAndMaxScrollX - mMinScroll: 0
+12-17 22:31:41.060  2008  2008 D RecentsPageScroll: updateMinAndMaxScrollX - mMaxScroll: 0
+12-17 22:31:41.060  2008  2008 D OverviewActionsView: updateForGroupedTask() called with: isGroupedTask = [false], canSaveAppPair = [false]
+12-17 22:31:41.060  2008  2008 D OverviewActionsView: updateActionButtonsVisibility() called: showSingleTaskActions = [true], showGroupActions = [false]
+12-17 22:31:41.065  2008  2008 D OtherActivityInputConsumer: startTouchTrackingForWindowAnimation: isRecentsAnimationRunning=false
+12-17 22:31:41.065  2008  2008 D TaskAnimationManager: startRecentsAnimation - running TaskAnimationMnaager count: 0
+12-17 22:31:41.070  2008  2008 I NavHandleLongPressHandler: Contextual Search invocation: touch finished with reason: touch action up
+12-17 22:31:41.070  2008  2008 D OtherActivityInputConsumer: finishTouchTracking: mPassedWindowMoveSlop=false
+12-17 22:31:41.070  2008  2008 D OtherActivityInputConsumer: finishTouchTracking: mInteractionHandler=com.android.quickstep.LauncherSwipeHandlerV2@3c0eec9
+12-17 22:31:41.070  2008  2008 D OtherActivityInputConsumer: finishTouchTracking: ev=MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=159.5, y[0]=615.5, toolType[0]=TOOL_TYPE_UNKNOWN, buttonState=BUTTON_PRIMARY, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=408770, downTime=408730, deviceId=-1, source=0x1002, displayId=0, eventId=-1016143722 }
+12-17 22:31:41.070  2008  2008 D OtherActivityInputConsumer: finishTouchTracking: mActiveCallbacks=com.android.quickstep.RecentsAnimationCallbacks@a5d19ce
+12-17 22:31:41.070  2008  2008 D OtherActivityInputConsumer: finishTouchTracking: isRecentsAnimationRunning=false
+12-17 22:31:41.070  2008  2008 D ContextTracker: Unregistering callback: com.android.quickstep.util.ContextInitListener@888c55, reason=AbsSwipeUpHandler.invalidateHandler
+12-17 22:31:41.070  2008  2008 D RecentsView: updateTaskStackListenerState: false
+12-17 22:31:41.071  2008  2008 D OverviewActionsView: updateForGroupedTask() called with: isGroupedTask = [false], canSaveAppPair = [false]
+12-17 22:31:41.071  2008  2008 D OverviewActionsView: updateActionButtonsVisibility() called: showSingleTaskActions = [true], showGroupActions = [false]
+12-17 22:31:41.071  2008  2008 D OverviewActionsView: updateForGroupedTask() called with: isGroupedTask = [false], canSaveAppPair = [false]
+12-17 22:31:41.071  2008  2008 D OverviewActionsView: updateActionButtonsVisibility() called: showSingleTaskActions = [true], showGroupActions = [false]
+12-17 22:31:41.071  2008  2008 D RecentsView: onGestureAnimationEnd - mEnableDrawingLiveTile: false
+12-17 22:31:41.071  2008  2008 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-17 22:31:41.071  2008  2008 D LauncherStateManager: 	at com.android.quickstep.BaseContainerInterface.onTransitionCancelled(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:88)
+12-17 22:31:41.071  2008  2008 D LauncherStateManager: 	at com.android.quickstep.AbsSwipeUpHandler.resetStateForAnimationCancel(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:21)
+12-17 22:31:41.071  2008  2008 D LauncherStateManager: 	at com.android.quickstep.AbsSwipeUpHandler.X(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:0)
+12-17 22:31:41.071  2008  2008 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-17 22:31:41.072  2008  2008 D RecentTasksList: getTasks - updating mResultsUi: 110
+12-17 22:31:41.072  2008  2008 D RecentTasksList: getTasks - updating mResultsUi: 110
+12-17 22:31:41.077   642  1980 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:41.077  2008  2008 D RecentsView: applyLoadPlan - taskGroups: [type=SINGLE task=[id=9 windowingMode=0 user=0 lastActiveTime=40661] null, type=SINGLE task=[id=626 windowingMode=1 user=0 lastActiveTime=406975] null, type=SINGLE task=[id=634 windowingMode=1 user=0 lastActiveTime=407033] null], taskListChangeId: 110
+12-17 22:31:41.078  2008  2008 D TaskViewModel: unbind com.android.quickstep.recents.ui.viewmodel.TaskViewModel@93f89ff
+12-17 22:31:41.078  2008  2008 W BitmapDrawable: BitmapDrawable created with null Bitmap
+12-17 22:31:41.078  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:41.078  2008  2008 D TaskView: onBind com.google.android.apps.nexuslauncher.NexusLauncherActivity@a628b28 com.android.quickstep.LauncherActivityInterface@17d2d1e
+12-17 22:31:41.078  2008  2008 D TaskViewModel: bind com.android.quickstep.recents.ui.viewmodel.TaskViewModel@9a9ad0b as SINGLE to taskIds: [634]
+12-17 22:31:41.078  2008  2008 D TaskView: onBind com.google.android.apps.nexuslauncher.NexusLauncherActivity@a628b28 com.android.quickstep.LauncherActivityInterface@17d2d1e
+12-17 22:31:41.078  2008  2008 D TaskViewModel: bind com.android.quickstep.recents.ui.viewmodel.TaskViewModel@17a37e8 as SINGLE to taskIds: [626]
+12-17 22:31:41.079  2008  2008 D TaskView: onBind com.google.android.apps.nexuslauncher.NexusLauncherActivity@a628b28 com.android.quickstep.LauncherActivityInterface@17d2d1e
+12-17 22:31:41.079  2008  2008 D TaskViewModel: bind com.android.quickstep.recents.ui.viewmodel.TaskViewModel@382ae01 as SINGLE to taskIds: [9]
+12-17 22:31:41.079  2008  2008 D RecentTasksList: getTasks - updating mResultsUi: 110
+12-17 22:31:41.079  2008  2008 D TasksRepository: getAllTaskData: oldTasks [], newTasks: [9, 626, 634]
+12-17 22:31:41.080   642  1267 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:41.108  2008  2008 D b/417220811: Task id: 634, thumbnailData: null, isLocked: false
+12-17 22:31:41.108  2008  2008 D TaskThumbnailView: [TaskThumbnailView@86b293d] taskId: 634 - uiState changed from: Uninitialized to: BackgroundOnly(backgroundColor=-328966)
+12-17 22:31:41.122  2008  2008 D b/417220811: Task id: 626, thumbnailData: null, isLocked: false
+12-17 22:31:41.122  2008  2008 D TaskThumbnailView: [TaskThumbnailView@e5f5532] taskId: 626 - uiState changed from: Uninitialized to: BackgroundOnly(backgroundColor=-1118730)
+12-17 22:31:41.122  2008  2008 W BitmapDrawable: BitmapDrawable created with null Bitmap
+12-17 22:31:41.122  2008  2008 D b/417220811: Task id: 9, thumbnailData: null, isLocked: false
+12-17 22:31:41.122  2008  2008 D TaskThumbnailView: [TaskThumbnailView@138b283] taskId: 9 - uiState changed from: Uninitialized to: BackgroundOnly(backgroundColor=-329474)
+12-17 22:31:41.122  2008  2008 W BitmapDrawable: BitmapDrawable created with null Bitmap
+12-17 22:31:41.128   493   549 D AudioFlinger: mixer(0x772285c7f790) throttle end: throttle time(38)
+12-17 22:31:41.143  2008  2008 D ViewRootImpl: Skipping stats log for color mode
+12-17 22:31:41.143  2008  2008 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
+12-17 22:31:41.143  2008  2008 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[state_resumed|state_user_active]
+12-17 22:31:41.146  2008  2008 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] +[state_deferred_resumed]
+12-17 22:31:41.146  2008  2008 D StatsLog: LAUNCHER_ONRESUME
+12-17 22:31:41.157   901  1241 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4c6402a
+12-17 22:31:41.159  2008  2008 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
+12-17 22:31:41.163  2008  2008 I Surface : Creating surface for consumer unnamed-2008-12 with slotExpansion=1 for 64 slots
+12-17 22:31:41.165  2008  2045 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
+12-17 22:31:41.167  2008  2008 I Surface : Creating surface for consumer VRI[NexusLauncherActivity]#5(BLAST Consumer)5 with slotExpansion=1 for 64 slots
+12-17 22:31:41.170  1419  1694 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-17 22:31:41.170  1419  1694 I AiAiEcho: EchoTargets: 
+12-17 22:31:41.170  1419  1694 I AiAiEcho: Filtered by AiAi flag check: 
+12-17 22:31:41.170  1419  1694 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 22:31:41.170  1419  1694 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-17 22:31:41.170  1419  1694 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-17 22:31:41.176  2008  2008 D SsBaseTemplateCard: Passed-in item info is null
+12-17 22:31:41.176  2008  2008 D SsBaseTemplateCard: Passed-in item info is null
+12-17 22:31:41.176  2008  2008 D SsBaseTemplateCard: Passed-in item info is null
+12-17 22:31:41.176  2008  2008 D SsBaseTemplateCard: Passed-in item info is null
+12-17 22:31:41.176  2008  2008 I SsBaseTemplateCard: Secondary card pane is null
+12-17 22:31:41.183  2008  2008 D b/387844520: calling updateRingPath from onSizeChanged
+12-17 22:31:41.183  2008  2008 D b/387844520: getOutlineOffsetX: measured width = 50, mNormalizedIconSize = 46, last updated width = 50
+12-17 22:31:41.189  2008  2008 D BaseDepthController: setSurface:
+12-17 22:31:41.189  2008  2008 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-17 22:31:41.189  2008  2008 D BaseDepthController: 	mBaseSurface: Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#470)/@0x47a5321
+12-17 22:31:41.189  2008  2008 V BaseDepthController: Applying blur: 0 to Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#470)/@0x47a5321 applyImmediately: false
+12-17 22:31:41.190  2008  2008 D BaseDepthController: shouldBlurWorkspace: false targetState: Normal currentStableState: Normal mCurrentBlur: 0 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{8f2add2 V.ED..... ......ID 0,0-320,640 #7f0a0486 app:id/workspace}, com.android.launcher3.Hotseat{2b62ea3 V.ED..... ......ID 0,467-320,640 #7f0a01f6 app:id/hotseat}]
+12-17 22:31:41.211  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/pasted-to-shopping-apps session_name:smartselect/prod/train/en/pasted-to-shopping-apps
+12-17 22:31:41.251  1419  1714 I AiAiStatsd: Successfully logged feature usage for TEXT_CLASSIFIER.
+12-17 22:31:41.265  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/pasted-to-search-apps session_name:smartselect/prod/train/en/pasted-to-search-apps
+12-17 22:31:41.265  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-other-translate session_name:smartselect/prod/train/en/address-phone-other-translate
+12-17 22:31:41.269  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address session_name:smartselect/prod/train/en/address
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/pasted-to-search-or-browser-or-named-entity-apps session_name:smartselect/prod/train/en/pasted-to-search-or-browser-or-named-entity-apps
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/selected-in-non-messaging-apps session_name:smartselect/prod/train/en/selected-in-non-messaging-apps
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/all-pasted-to-none-messaging-apps session_name:smartselect/prod/train/en/all-pasted-to-none-messaging-apps
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-or-selected-in-non-messaging-apps session_name:smartselect/prod/train/en/address-phone-or-selected-in-non-messaging-apps
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/pasted-to-notes-apps session_name:smartselect/prod/train/en/pasted-to-notes-apps
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/selected-in-messaging-apps session_name:smartselect/prod/train/en/selected-in-messaging-apps
+12-17 22:31:41.270  1891  1995 I PrivateInferenceConfigReader: computeConfig: isEvt: false, isUserDebug: true
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-or-pasted-to-map-apps session_name:smartselect/prod/train/en/address-or-pasted-to-map-apps
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/pasted-to-maps-apps session_name:smartselect/prod/train/en/pasted-to-maps-apps
+12-17 22:31:41.270  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-otp-copied session_name:smartselect/prod/train/en/address-otp-copied
+12-17 22:31:41.271  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/all-pasted-to-apps session_name:smartselect/prod/train/en/all-pasted-to-apps
+12-17 22:31:41.271  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-otp-copied session_name:smartselect/prod/train/en/address-phone-otp-copied
+12-17 22:31:41.271  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-other-nonsentences session_name:smartselect/prod/train/en/address-phone-other-nonsentences
+12-17 22:31:41.271  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-or-pasted-to-non-messaging-apps session_name:smartselect/prod/train/en/address-phone-or-pasted-to-non-messaging-apps
+12-17 22:31:41.272  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/selected-in-search-or-browser-apps session_name:smartselect/prod/train/en/selected-in-search-or-browser-apps
+12-17 22:31:41.273  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/all-non-url-email-cut session_name:smartselect/prod/train/en/all-non-url-email-cut
+12-17 22:31:41.273  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-or-pasted-to-shopping-apps session_name:smartselect/prod/train/en/address-or-pasted-to-shopping-apps
+12-17 22:31:41.273  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/phone-or-pasted-to-dialer-apps session_name:smartselect/prod/train/en/phone-or-pasted-to-dialer-apps
+12-17 22:31:41.273  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/pasted-to-translate-apps session_name:smartselect/prod/train/en/pasted-to-translate-apps
+12-17 22:31:41.273  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/all-non-translate session_name:smartselect/prod/train/en/all-non-translate
+12-17 22:31:41.274  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/all-non-url-email session_name:smartselect/prod/train/en/all-non-url-email
+12-17 22:31:41.274  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-or-pasted-to-map-or-shopping-apps session_name:smartselect/prod/train/en/address-or-pasted-to-map-or-shopping-apps
+12-17 22:31:41.274  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/all session_name:smartselect/prod/train/en/all
+12-17 22:31:41.274  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/pasted-to-named-entity-apps session_name:smartselect/prod/train/en/pasted-to-named-entity-apps
+12-17 22:31:41.274  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-or-selected-in-messaging-apps session_name:smartselect/prod/train/en/address-phone-or-selected-in-messaging-apps
+12-17 22:31:41.275  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/pasted-to-search-or-browser-apps session_name:smartselect/prod/train/en/pasted-to-search-or-browser-apps
+12-17 22:31:41.275  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-other session_name:smartselect/prod/train/en/address-phone-other
+12-17 22:31:41.275  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/all/all_nonsentences session_name:smartselect/prod/train/all/all_nonsentences
+12-17 22:31:41.275  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone session_name:smartselect/prod/train/en/address-phone
+12-17 22:31:41.275  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-otp session_name:smartselect/prod/train/en/address-phone-otp
+12-17 22:31:41.275  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-or-selected-in-search-or-browser-apps session_name:smartselect/prod/train/en/address-phone-or-selected-in-search-or-browser-apps
+12-17 22:31:41.276  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/all-non-url-email-cut-translate session_name:smartselect/prod/train/en/all-non-url-email-cut-translate
+12-17 22:31:41.277  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-phone-or-pasted-to-search-or-browser-apps session_name:smartselect/prod/train/en/address-phone-or-pasted-to-search-or-browser-apps
+12-17 22:31:41.277  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/all/all session_name:smartselect/prod/train/all/all
+12-17 22:31:41.277  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/all_nonsentences session_name:smartselect/prod/train/en/all_nonsentences
+12-17 22:31:41.278  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/phone session_name:smartselect/prod/train/en/phone
+12-17 22:31:41.278  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/prod/train/en/address-otp session_name:smartselect/prod/train/en/address-otp
+12-17 22:31:41.280  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/phone-or-pasted-to-dialer-apps session_name:smartselect/train/en/phone-or-pasted-to-dialer-apps
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/selected-in-non-messaging-apps session_name:smartselect/train/en/selected-in-non-messaging-apps
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone session_name:smartselect/train/en/address-phone
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/pasted-to-translate-apps session_name:smartselect/train/en/pasted-to-translate-apps
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-other-translate session_name:smartselect/train/en/address-phone-other-translate
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/pasted-to-notes-apps session_name:smartselect/train/en/pasted-to-notes-apps
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address session_name:smartselect/train/en/address
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-or-pasted-to-map-apps session_name:smartselect/train/en/address-or-pasted-to-map-apps
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/selected-in-messaging-apps session_name:smartselect/train/en/selected-in-messaging-apps
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-or-pasted-to-non-messaging-apps session_name:smartselect/train/en/address-phone-or-pasted-to-non-messaging-apps
+12-17 22:31:41.281  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/all-non-url-email session_name:smartselect/train/en/all-non-url-email
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/selected-in-search-or-browser-apps session_name:smartselect/train/en/selected-in-search-or-browser-apps
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-or-pasted-to-either-apps session_name:smartselect/train/en/address-phone-or-pasted-to-either-apps
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/all/all_nonsentences session_name:smartselect/train/all/all_nonsentences
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/all-non-url-email-cut session_name:smartselect/train/en/all-non-url-email-cut
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-other-nonsentences session_name:smartselect/train/en/address-phone-other-nonsentences
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-otp session_name:smartselect/train/en/address-phone-otp
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-otp session_name:smartselect/train/en/address-otp
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/all-non-url-email-cut-translate session_name:smartselect/train/en/all-non-url-email-cut-translate
+12-17 22:31:41.282  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/pasted-to-shopping-apps session_name:smartselect/train/en/pasted-to-shopping-apps
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-otp-copied session_name:smartselect/train/en/address-otp-copied
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-or-pasted-to-map-or-shopping-apps session_name:smartselect/train/en/address-or-pasted-to-map-or-shopping-apps
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/all/all session_name:smartselect/train/all/all
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/pasted-to-search-or-browser-or-named-entity-apps session_name:smartselect/train/en/pasted-to-search-or-browser-or-named-entity-apps
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-or-pasted-to-shopping-apps session_name:smartselect/train/en/address-or-pasted-to-shopping-apps
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/pasted-to-search-apps session_name:smartselect/train/en/pasted-to-search-apps
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/all session_name:smartselect/train/en/all
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-other session_name:smartselect/train/en/address-phone-other
+12-17 22:31:41.283  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/all-non-translate session_name:smartselect/train/en/all-non-translate
+12-17 22:31:41.284  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-or-pasted-to-search-or-browser-apps session_name:smartselect/train/en/address-phone-or-pasted-to-search-or-browser-apps
+12-17 22:31:41.284  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/all_nonsentences session_name:smartselect/train/en/all_nonsentences
+12-17 22:31:41.284  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-or-selected-in-non-messaging-apps session_name:smartselect/train/en/address-phone-or-selected-in-non-messaging-apps
+12-17 22:31:41.284  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/pasted-to-search-or-browser-apps session_name:smartselect/train/en/pasted-to-search-or-browser-apps
+12-17 22:31:41.284  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/pasted-to-maps-apps session_name:smartselect/train/en/pasted-to-maps-apps
+12-17 22:31:41.285  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/all-pasted-to-apps session_name:smartselect/train/en/all-pasted-to-apps
+12-17 22:31:41.285  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-or-selected-in-messaging-apps session_name:smartselect/train/en/address-phone-or-selected-in-messaging-apps
+12-17 22:31:41.285  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/all-pasted-to-none-messaging-apps session_name:smartselect/train/en/all-pasted-to-none-messaging-apps
+12-17 22:31:41.286  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-otp-copied session_name:smartselect/train/en/address-phone-otp-copied
+12-17 22:31:41.286  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/address-phone-or-selected-in-search-or-browser-apps session_name:smartselect/train/en/address-phone-or-selected-in-search-or-browser-apps
+12-17 22:31:41.293  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/phone session_name:smartselect/train/en/phone
+12-17 22:31:41.294  1419  1884 I TrainerClient: Preparing to schedule training for population:aiai/playstore/smartselect/train/en/pasted-to-named-entity-apps session_name:smartselect/train/en/pasted-to-named-entity-apps
+12-17 22:31:41.299  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: 110
+12-17 22:31:41.306  2008  2008 D SsBaseTemplateCard: Passed-in item info is null
+12-17 22:31:41.308  2008  2008 D SsBaseTemplateCard: Passed-in item info is null
+12-17 22:31:41.308  2008  2008 D SsBaseTemplateCard: Passed-in item info is null
+12-17 22:31:41.308  2008  2008 D SsBaseTemplateCard: Passed-in item info is null
+12-17 22:31:41.308  2008  2008 I SsBaseTemplateCard: Secondary card pane is null
+12-17 22:31:41.328  1891  1900 W .android.as.oss: Suspending all threads took: 12.433ms
+12-17 22:31:41.336   493   532 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-17 22:31:41.361  2008  2008 D OtherActivityInputConsumer: FinishImmediatelyHandler: queuing callback
+12-17 22:31:41.361  2008  2008 D OtherActivityInputConsumer: FinishImmediatelyHandler: running callback
+12-17 22:31:41.370   642   799 D WifiClientModeImpl[22690:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-17 22:31:41.379   642   799 D WifiDataStall: tx tput in kbps: 37000
+12-17 22:31:41.379   642   799 D WifiDataStall: rx tput in kbps: 37000
+12-17 22:31:41.379   642   799 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-17 22:31:41.380   642   799 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-17 22:31:41.380   642   799 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-17 22:31:41.380   642   799 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-17 22:31:41.380   642   799 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-17 22:31:41.380   642   799 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-17 22:31:41.380   642   799 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-17 22:31:41.380   642   799 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-17 22:31:41.380   642   799 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-17 22:31:41.410  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:41.410   642   799 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-17 22:31:41.411   642   799 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-17 22:31:41.411   642   799 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-17 22:31:41.411   642   799 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+12-17 22:31:41.412   642   799 D WifiClientModeImpl[22690:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.2, 0.0, 0.0 rx=0.3 bcn=0 [on:0 tx:0 rx:0 period:3054] from screen [on:0 period:-2058995612] score=100
+12-17 22:31:41.433  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address, session=smartselect/prod/train/en/address]
+12-17 22:31:41.433  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.433  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.433  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.433  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.433  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.433  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.433  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.433  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.433  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.448  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-or-pasted-to-either-apps, session=smartselect/prod/train/en/address-phone-or-pasted-to-either-apps]
+12-17 22:31:41.448  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.448  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.448  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.448  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.448  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.448  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.448  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.448  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.448  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.463  2008  2008 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed] -[state_user_active]
+12-17 22:31:41.464  2008  2008 D BaseActivity: Launcher flags updated: [state_started] -[state_resumed|state_deferred_resumed]
+12-17 22:31:41.464  2008  2008 W SplitSelectStateCtor: Missing session instanceIds
+12-17 22:31:41.464  2008  2008 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-17 22:31:41.469   901  1241 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4c6402a
+12-17 22:31:41.472  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/pasted-to-shopping-apps, session=smartselect/prod/train/en/pasted-to-shopping-apps]
+12-17 22:31:41.472  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.472  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.472  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.472  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.472  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.472  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.472  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.472  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.472  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.473  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-other-translate, session=smartselect/prod/train/en/address-phone-other-translate]
+12-17 22:31:41.473  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.473  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.473  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.473  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.473  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.473  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.473  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.473  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.473  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.474  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/selected-in-non-messaging-apps, session=smartselect/prod/train/en/selected-in-non-messaging-apps]
+12-17 22:31:41.474  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.474  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.474  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.474  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.474  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.474  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.474  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.474  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.474  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.477  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/pasted-to-search-apps, session=smartselect/prod/train/en/pasted-to-search-apps]
+12-17 22:31:41.477  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.477  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.477  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.477  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.477  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.477  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.477  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.477  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.477  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.492  6298  6298 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2131034219/io.github.firstagentdev.byezapret:id/strategy_editor_add_clipboard_button>
+12-17 22:31:41.497  6298  6298 I ScrollToAction: View is already displayed. Returning.
+12-17 22:31:41.505  6298  6298 I ViewInteraction: Performing 'single click' action on view view.getId() is <2131034219/io.github.firstagentdev.byezapret:id/strategy_editor_add_clipboard_button>
+12-17 22:31:41.506  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/all-pasted-to-none-messaging-apps, session=smartselect/prod/train/en/all-pasted-to-none-messaging-apps]
+12-17 22:31:41.506  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.506  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/pasted-to-search-or-browser-or-named-entity-apps, session=smartselect/prod/train/en/pasted-to-search-or-browser-or-named-entity-apps]
+12-17 22:31:41.506  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.506  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-or-pasted-to-map-apps, session=smartselect/prod/train/en/address-or-pasted-to-map-apps]
+12-17 22:31:41.506  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.506  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.534  2008  2008 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-17 22:31:41.554  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/selected-in-messaging-apps, session=smartselect/prod/train/en/selected-in-messaging-apps]
+12-17 22:31:41.554  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.554  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.554  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.554  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.554  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.554  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.554  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.554  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.554  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-otp-copied, session=smartselect/prod/train/en/address-phone-otp-copied]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/pasted-to-maps-apps, session=smartselect/prod/train/en/pasted-to-maps-apps]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/all, session=smartselect/prod/train/en/all]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/pasted-to-translate-apps, session=smartselect/prod/train/en/pasted-to-translate-apps]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/all-pasted-to-apps, session=smartselect/prod/train/en/all-pasted-to-apps]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/pasted-to-notes-apps, session=smartselect/prod/train/en/pasted-to-notes-apps]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/all-non-url-email-cut, session=smartselect/prod/train/en/all-non-url-email-cut]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/all/all_nonsentences, session=smartselect/prod/train/all/all_nonsentences]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-or-selected-in-search-or-browser-apps, session=smartselect/prod/train/en/address-phone-or-selected-in-search-or-browser-apps]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.555  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/pasted-to-translate-apps, session=smartselect/train/en/pasted-to-translate-apps]
+12-17 22:31:41.555  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.555  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.556  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone, session=smartselect/train/en/address-phone]
+12-17 22:31:41.556  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.556  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/selected-in-non-messaging-apps, session=smartselect/train/en/selected-in-non-messaging-apps]
+12-17 22:31:41.556  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.556  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-otp, session=smartselect/prod/train/en/address-otp]
+12-17 22:31:41.556  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.556  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/all/all, session=smartselect/prod/train/all/all]
+12-17 22:31:41.556  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.556  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-or-pasted-to-search-or-browser-apps, session=smartselect/prod/train/en/address-phone-or-pasted-to-search-or-browser-apps]
+12-17 22:31:41.556  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.556  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-otp, session=smartselect/prod/train/en/address-phone-otp]
+12-17 22:31:41.556  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.556  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.557  2008  2008 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-17 22:31:41.582  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-or-selected-in-non-messaging-apps, session=smartselect/prod/train/en/address-phone-or-selected-in-non-messaging-apps]
+12-17 22:31:41.582  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.582  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.582  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.582  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.582  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.582  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.582  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.582  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.582  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.583  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-or-pasted-to-map-or-shopping-apps, session=smartselect/prod/train/en/address-or-pasted-to-map-or-shopping-apps]
+12-17 22:31:41.583  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.583  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.583  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.583  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.583  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.583  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.583  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.583  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.583  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.590  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-or-selected-in-messaging-apps, session=smartselect/prod/train/en/address-phone-or-selected-in-messaging-apps]
+12-17 22:31:41.590  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.590  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.590  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.590  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.590  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.590  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.590  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.590  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.590  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.595  2008  2008 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-17 22:31:41.595  2008  2008 D BaseDepthController: setSurface:
+12-17 22:31:41.595  2008  2008 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-17 22:31:41.595  2008  2008 D BaseDepthController: 	mBaseSurface: null
+12-17 22:31:41.596  2008  2008 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-17 22:31:41.597  2008  2008 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-17 22:31:41.597  2008  2008 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:26)
+12-17 22:31:41.597  2008  2008 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:35)
+12-17 22:31:41.597  2008  2008 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:31)
+12-17 22:31:41.599  2008  2008 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-17 22:31:41.600  2008  2008 D KeyboardStateManager: hideKeyboard
+12-17 22:31:41.600  2008  2008 D KeyboardStateManager: isImeShown: false
+12-17 22:31:41.600  2008  2008 D StatsLog: LAUNCHER_ONSTOP
+12-17 22:31:41.608  2008  2008 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-17 22:31:41.616  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-other-translate, session=smartselect/train/en/address-phone-other-translate]
+12-17 22:31:41.616  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.616  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address, session=smartselect/train/en/address]
+12-17 22:31:41.616  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.616  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/pasted-to-notes-apps, session=smartselect/train/en/pasted-to-notes-apps]
+12-17 22:31:41.616  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.616  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-or-pasted-to-non-messaging-apps, session=smartselect/prod/train/en/address-phone-or-pasted-to-non-messaging-apps]
+12-17 22:31:41.616  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.616  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.617  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-other, session=smartselect/prod/train/en/address-phone-other]
+12-17 22:31:41.617  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.617  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.617  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.617  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.617  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.617  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.617  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.617  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.617  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.622  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-or-pasted-to-map-apps, session=smartselect/train/en/address-or-pasted-to-map-apps]
+12-17 22:31:41.622  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.622  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.622  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.622  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.622  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.622  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.622  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.622  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.622  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.623   432  5012 I netd    : tetherGetStats() -> {[]} <0.42ms>
+12-17 22:31:41.623  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/all-non-url-email-cut, session=smartselect/train/en/all-non-url-email-cut]
+12-17 22:31:41.623  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.623  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/phone, session=smartselect/prod/train/en/phone]
+12-17 22:31:41.623  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.623  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/phone-or-pasted-to-dialer-apps, session=smartselect/train/en/phone-or-pasted-to-dialer-apps]
+12-17 22:31:41.623  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.623  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone-other-nonsentences, session=smartselect/prod/train/en/address-phone-other-nonsentences]
+12-17 22:31:41.623  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.623  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/all_nonsentences, session=smartselect/prod/train/en/all_nonsentences]
+12-17 22:31:41.623  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.623  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.627  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-or-pasted-to-either-apps, session=smartselect/train/en/address-phone-or-pasted-to-either-apps]
+12-17 22:31:41.627  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.627  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.627  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.627  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.627  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.627  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.627  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.627  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.627  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.633  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-phone, session=smartselect/prod/train/en/address-phone]
+12-17 22:31:41.633  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.633  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.633  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.633  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.633  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.633  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.633  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.633  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.633  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.642  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-otp-copied, session=smartselect/prod/train/en/address-otp-copied]
+12-17 22:31:41.642  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.642  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.642  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.642  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.642  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.642  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.642  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.642  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.642  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.645  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/all/all_nonsentences, session=smartselect/train/all/all_nonsentences]
+12-17 22:31:41.645  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.645  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.645  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.645  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.645  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.645  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.645  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.645  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.645  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.660  2008  2043 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=9 windowingMode=0 user=0 lastActiveTime=40661] null, [id=626 windowingMode=1 user=0 lastActiveTime=406975] null, [id=634 windowingMode=1 user=0 lastActiveTime=407033] null]
+12-17 22:31:41.661  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:41.667  1419  1807 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-17 22:31:41.667  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/all-non-translate, session=smartselect/prod/train/en/all-non-translate]
+12-17 22:31:41.667  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.667  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/phone-or-pasted-to-dialer-apps, session=smartselect/prod/train/en/phone-or-pasted-to-dialer-apps]
+12-17 22:31:41.667  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.667  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.668  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/selected-in-search-or-browser-apps, session=smartselect/prod/train/en/selected-in-search-or-browser-apps]
+12-17 22:31:41.668  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.668  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/address-or-pasted-to-shopping-apps, session=smartselect/prod/train/en/address-or-pasted-to-shopping-apps]
+12-17 22:31:41.668  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.668  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/all-non-url-email, session=smartselect/prod/train/en/all-non-url-email]
+12-17 22:31:41.668  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.668  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/pasted-to-named-entity-apps, session=smartselect/prod/train/en/pasted-to-named-entity-apps]
+12-17 22:31:41.668  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.668  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/all-non-url-email-cut-translate, session=smartselect/prod/train/en/all-non-url-email-cut-translate]
+12-17 22:31:41.668  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.668  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.669  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/all-non-url-email-cut-translate, session=smartselect/train/en/all-non-url-email-cut-translate]
+12-17 22:31:41.669  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.669  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.669  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.669  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.669  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.669  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.669  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.669  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.669  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.687  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-otp, session=smartselect/train/en/address-phone-otp]
+12-17 22:31:41.687  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.687  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.687  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.687  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.687  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.687  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.687  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.687  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.687  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.688  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-or-pasted-to-non-messaging-apps, session=smartselect/train/en/address-phone-or-pasted-to-non-messaging-apps]
+12-17 22:31:41.688  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.688  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/selected-in-search-or-browser-apps, session=smartselect/train/en/selected-in-search-or-browser-apps]
+12-17 22:31:41.688  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.688  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.690  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/all-non-url-email, session=smartselect/train/en/all-non-url-email]
+12-17 22:31:41.690  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.690  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.690  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.690  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.690  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.690  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.690  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.690  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.690  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.693  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-otp, session=smartselect/train/en/address-otp]
+12-17 22:31:41.693  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.693  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-other, session=smartselect/train/en/address-phone-other]
+12-17 22:31:41.693  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.693  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/all-non-translate, session=smartselect/train/en/all-non-translate]
+12-17 22:31:41.693  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.693  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.699   642   642 W binder:642_1A: type=1400 audit(0.0:181): avc:  denied  { read } for  name="u:object_r:vendor_default_prop:s0" dev="tmpfs" ino=408 scontext=u:r:system_server:s0 tcontext=u:object_r:vendor_default_prop:s0 tclass=file permissive=0
+12-17 22:31:41.711   642  1998 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-17 22:31:41.717  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-or-pasted-to-map-or-shopping-apps, session=smartselect/train/en/address-or-pasted-to-map-or-shopping-apps]
+12-17 22:31:41.717  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.717  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.717  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.717  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.717  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.717  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.717  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.717  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.717  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.718  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/pasted-to-shopping-apps, session=smartselect/train/en/pasted-to-shopping-apps]
+12-17 22:31:41.718  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.718  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.718  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.718  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.718  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.718  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.718  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.718  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.718  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.770  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/all/all, session=smartselect/train/all/all]
+12-17 22:31:41.770  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.770  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.770  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.770  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.770  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.770  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.770  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.770  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.770  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.771  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-or-pasted-to-search-or-browser-apps, session=smartselect/train/en/address-phone-or-pasted-to-search-or-browser-apps]
+12-17 22:31:41.771  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.771  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.771  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.771  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.771  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.771  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.771  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.771  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.771  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.775  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-or-pasted-to-shopping-apps, session=smartselect/train/en/address-or-pasted-to-shopping-apps]
+12-17 22:31:41.775  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.775  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-otp-copied, session=smartselect/train/en/address-otp-copied]
+12-17 22:31:41.775  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.775  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-or-selected-in-non-messaging-apps, session=smartselect/train/en/address-phone-or-selected-in-non-messaging-apps]
+12-17 22:31:41.775  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.775  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/pasted-to-search-apps, session=smartselect/train/en/pasted-to-search-apps]
+12-17 22:31:41.775  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.775  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/all_nonsentences, session=smartselect/train/en/all_nonsentences]
+12-17 22:31:41.775  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.775  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/pasted-to-search-or-browser-apps, session=smartselect/train/en/pasted-to-search-or-browser-apps]
+12-17 22:31:41.775  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.775  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-or-selected-in-messaging-apps, session=smartselect/train/en/address-phone-or-selected-in-messaging-apps]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/selected-in-messaging-apps, session=smartselect/train/en/selected-in-messaging-apps]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/pasted-to-maps-apps, session=smartselect/train/en/pasted-to-maps-apps]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SmartSelect FL] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/prod/train/en/pasted-to-search-or-browser-apps, session=smartselect/prod/train/en/pasted-to-search-or-browser-apps]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-other-nonsentences, session=smartselect/train/en/address-phone-other-nonsentences]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/all, session=smartselect/train/en/all]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/all-pasted-to-apps, session=smartselect/train/en/all-pasted-to-apps]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/pasted-to-named-entity-apps, session=smartselect/train/en/pasted-to-named-entity-apps]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-or-selected-in-search-or-browser-apps, session=smartselect/train/en/address-phone-or-selected-in-search-or-browser-apps]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/address-phone-otp-copied, session=smartselect/train/en/address-phone-otp-copied]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.776  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/all-pasted-to-none-messaging-apps, session=smartselect/train/en/all-pasted-to-none-messaging-apps]
+12-17 22:31:41.776  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.776  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.788  1419  1427 W ogle.android.as: Suspending all threads took: 7.716ms
+12-17 22:31:41.802  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/phone, session=smartselect/train/en/phone]
+12-17 22:31:41.802  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.802  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.802  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.802  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.802  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.802  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.802  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.802  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.802  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.803  1419  2086 W AiAiFed : [AiAi SimpleStorage Federated Collection] Cancelling training failed [mode=FEDERATION, population=aiai/playstore/smartselect/train/en/pasted-to-search-or-browser-or-named-entity-apps, session=smartselect/train/en/pasted-to-search-or-browser-or-named-entity-apps]
+12-17 22:31:41.803  1419  2086 W AiAiFed : aalc: PERMISSION_DENIED: Permission denied by security policy
+12-17 22:31:41.803  1419  2086 W AiAiFed : 	at abbn.s(PG:17)
+12-17 22:31:41.803  1419  2086 W AiAiFed : 	at aapu.g(PG:1)
+12-17 22:31:41.803  1419  2086 W AiAiFed : 	at aapr.a(PG:32)
+12-17 22:31:41.803  1419  2086 W AiAiFed : 	at aaqj.run(PG:7)
+12-17 22:31:41.803  1419  2086 W AiAiFed : 	at aaxd.run(PG:18)
+12-17 22:31:41.803  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-17 22:31:41.803  1419  2086 W AiAiFed : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-17 22:31:41.803  1419  2086 W AiAiFed : 	at java.lang.Thread.run(Thread.java:1572)
+12-17 22:31:41.902  2008  2014 W System  : A resource failed to call release. 
+12-17 22:31:41.902  2008  2014 W System  : A resource failed to call release. 
+12-17 22:31:41.902  2008  2014 W System  : A resource failed to call release. 
+12-17 22:31:41.902  2008  2014 W System  : A resource failed to call release. 
+12-17 22:31:41.964  1419  1807 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-17 22:31:41.974  1419  1807 I AiAiTextClassifier: GenerateLinks did not find valid links, returning empty result
+12-17 22:31:41.979   901   901 I ClipboardListener: Clipboard overlay suppressed.
+12-17 22:31:41.981  1419  1714 W AiAiClearcutLogger: Trying to use Clearcut counters (disabled via policy). [CONTEXT ratelimit_period="1 HOURS" ]
+12-17 22:31:41.990  1419  1427 W ogle.android.as: Suspending all threads took: 7.373ms
+12-17 22:31:42.006  6298  6298 I ViewInteraction: Performing 'send keyCode: 4, metaState: 0 key event' action on view view.getRootView() to equal view
+12-17 22:31:42.041  1323  1323 I HandwritingOfflineSuperpacks: HandwritingOfflineSuperpacks.syncInternal():80 no bundled lm for handwriting.
+12-17 22:31:42.046  1323  1323 I StylusModule: StylusModule.onUpdateToolType():774 Update tool type = 0
+12-17 22:31:42.048  1323  1323 I InputBundle: InputBundle.consumeEvent():1047 Skip consuming an event as imeStatus is INACTIVE
+12-17 22:31:42.059  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:42.064  1323  5287 E HandwritingSuperpacksUtil: HandwritingSuperpacksUtil.getPackMappingPackName():42 No pack mapping pack found in []
+12-17 22:31:42.067  1323  5287 I HandwritingSuperpacks: HandwritingSuperpacks.reloadCache():229 updatePackMappingsCache(): pack mapping pack unavailable [ONLINE]
+12-17 22:31:42.067  1323  5287 E HandwritingSuperpacksUtil: HandwritingSuperpacksUtil.getPackMappingPackName():42 No pack mapping pack found in []
+12-17 22:31:42.083  1323  5287 I HandwritingSuperpacks: HandwritingSuperpacks.reloadCache():229 updatePackMappingsCache(): pack mapping pack unavailable [OFFLINE]
+12-17 22:31:42.267  1563  1563 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.service.START xflg=0x4 pkg=com.google.android.gms }
+12-17 22:31:42.317  6298  6298 I KeyEventActionBase: Back was pressed but there was no Activity stage transition in 150ms. Pressing back may trigger an activity stage transition if the activity is finished as a result. However, the activity may handle the back behavior in any number of other ways internally as well, such as popping the fragment back stack, dismissing a dialog, otherwise manually transacting fragments, etc.
+12-17 22:31:42.322   642  1167 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:42.323   642  1167 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:42.362  6298  6298 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: a string containing "e2684772fbda45f2ff4fc220922a010370534216"}' assertion on view view.getId() is <2131034227/io.github.firstagentdev.byezapret:id/strategy_preview_label>
+12-17 22:31:42.368  6298  6298 I ViewInteraction: Performing 'send keyCode: 4, metaState: 0 key event' action on view view.getRootView() to equal view
+12-17 22:31:42.381  1323  1323 I StylusModule: StylusModule.onUpdateToolType():774 Update tool type = 0
+12-17 22:31:42.391  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:42.394  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:42.480  6298  6302 I ntdev.byezapret: Compiler allocated 5239KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-17 22:31:42.546   493   532 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-17 22:31:42.574  6298  6298 I KeyEventActionBase: Back was pressed but there was no Activity stage transition in 150ms. Pressing back may trigger an activity stage transition if the activity is finished as a result. However, the activity may handle the back behavior in any number of other ways internally as well, such as popping the fragment back stack, dismissing a dialog, otherwise manually transacting fragments, etc.
+12-17 22:31:42.580  6298  6298 I ViewInteraction: Performing 'single click' action on view view.getId() is <2131034213/io.github.firstagentdev.byezapret:id/start_proxy_button>
+12-17 22:31:42.655   642  1980 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:42.657   642  3743 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:42.774   642  1167 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10244, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 22:31:42.786   434   434 D Zygote  : Forked child process 6391
+12-17 22:31:42.794  6391  6391 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10244/pid_6391
+12-17 22:31:42.811  6391  6391 I Zygote  : Process 6391 created for io.github.firstagentdev.byezapret:engine
+12-17 22:31:42.811  6391  6391 I yezapret:engine: Late-enabling -Xcheck:jni
+12-17 22:31:42.831  6391  6391 I yezapret:engine: Using generational CollectorTypeCMC GC.
+12-17 22:31:42.833  6391  6391 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+12-17 22:31:42.833  6391  6391 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-17 22:31:42.839   499   530 I adbd    : jdwp connection from 6391
+12-17 22:31:42.847  6391  6391 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-17 22:31:42.895   493   532 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-17 22:31:43.006  6391  6391 D nativeloader: Configuring clns-9 for other apk /data/app/~~EXksVExvq6ImjWG13U-AAQ==/io.github.firstagentdev.byezapret-G6Ex7bvPvp-ow2R_oAJzww==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~EXksVExvq6ImjWG13U-AAQ==/io.github.firstagentdev.byezapret-G6Ex7bvPvp-ow2R_oAJzww==/lib/x86_64:/data/app/~~EXksVExvq6ImjWG13U-AAQ==/io.github.firstagentdev.byezapret-G6Ex7bvPvp-ow2R_oAJzww==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-17 22:31:43.009  6391  6391 D CompatChangeReporter: Compat change id reported: 202956589; UID 10244; state: ENABLED
+12-17 22:31:43.017  6391  6391 V GraphicsEnvironment: Currently set values for:
+12-17 22:31:43.018  6391  6391 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-17 22:31:43.018  6391  6391 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-17 22:31:43.018  6391  6391 V GraphicsEnvironment: io.github.firstagentdev.byezapret is not listed in per-application setting
+12-17 22:31:43.024  6391  6391 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-17 22:31:43.026  6391  6391 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-17 22:31:43.071  6391  6391 I ByedpiEngine: Starting isolated engine run=1 with 12 native arguments
+12-17 22:31:43.099  6391  6405 D nativeloader: Load /data/app/~~EXksVExvq6ImjWG13U-AAQ==/io.github.firstagentdev.byezapret-G6Ex7bvPvp-ow2R_oAJzww==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~EXksVExvq6ImjWG13U-AAQ==/io.github.firstagentdev.byezapret-G6Ex7bvPvp-ow2R_oAJzww==/base.apk!classes3.dex): ok
+12-17 22:31:43.101  6391  6405 D proxy   : listen address: 127.0.0.1:1080
+12-17 22:31:43.103  6391  6405 V proxy   : new event: fd: 96, type: 1
+12-17 22:31:43.110  6391  6405 D proxy   : accept: fd=99, from=127.0.0.1
+12-17 22:31:43.110  6391  6405 V proxy   : new event: fd: 99, type: 1
+12-17 22:31:43.111  6391  6405 D proxy   : alloc new buffer
+12-17 22:31:43.112  6391  6405 V proxy   : new event: fd: 99, type: 1
+12-17 22:31:43.112  6391  6405 D proxy   : close: fd=99 (pair=-1), recv: 0, rounds: 0
+12-17 22:31:43.118  6391  6406 I ByedpiEngine: SOCKS5 readiness greeting accepted
+12-17 22:31:43.132  6298  6298 D CompatChangeReporter: Compat change id reported: 270674727; UID 10244; state: ENABLED
+12-17 22:31:43.144  6391  6405 V proxy   : new event: fd: 96, type: 1
+12-17 22:31:43.146  6391  6405 D proxy   : accept: fd=98, from=127.0.0.1
+12-17 22:31:43.148  6391  6405 V proxy   : new event: fd: 98, type: 1
+12-17 22:31:43.150  6391  6405 V proxy   : new event: fd: 98, type: 1
+12-17 22:31:43.150  6391  6405 D proxy   : new conn: fd=99, pair=98, addr=127.0.0.1:35623
+12-17 22:31:43.152  6391  6405 V proxy   : new event: fd: 99, type: 4
+12-17 22:31:43.159  6391  6405 V proxy   : new event: fd: 98, type: 1
+12-17 22:31:43.159  6391  6405 D proxy   : desync TCP: group=0, round=1, fd=99
+12-17 22:31:43.159  6391  6405 D proxy   : host: fixture (28)
+12-17 22:31:43.160  6391  6405 D proxy   : split: pos=0-57 (57), m: DESYNC_FAKE
+12-17 22:31:43.160  6391  6405 E proxy   : split cancel: pos=57--1, n=58
+12-17 22:31:43.160  6391  6405 D proxy   : send: pos=57-58
+12-17 22:31:43.161  6391  6405 V proxy   : new event: fd: 99, type: 1
+12-17 22:31:43.163  6391  6405 V proxy   : new event: fd: 99, type: 1
+12-17 22:31:43.163  6391  6405 D proxy   : close: fd=99 (pair=98), recv: 68, rounds: 1
+12-17 22:31:43.164  6391  6405 D proxy   : close: fd=98 (pair=-1), recv: 58, rounds: 1
+12-17 22:31:43.171  6298  6298 I ViewInteraction: Performing 'single click' action on view view.getId() is <2131034216/io.github.firstagentdev.byezapret:id/stop_proxy_button>
+12-17 22:31:43.224   642  1998 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:43.228   642  1167 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 15
+12-17 22:31:43.252  6391  6391 I ByedpiEngine: Stop command received in state READY
+12-17 22:31:43.266  6391  6405 V proxy   : new event: fd: 96, type: 16
+12-17 22:31:43.267  6391  6405 E proxy   : accept: Invalid argument
+12-17 22:31:43.267  6391  6405 D proxy   : close: fd=96 (pair=-1), recv: 0, rounds: 0
+12-17 22:31:43.267  6391  6405 D proxy   : exit
+12-17 22:31:43.267  6391  6405 D proxy   : buffers count: 1
+12-17 22:31:43.267  6391  6405 D proxy   : group: 0 (), triggered: 0, pri: 0, calls: 1
+12-17 22:31:43.267  6391  6405 D proxy   : group: 1 (), triggered: 0, pri: 0, calls: 0
+12-17 22:31:43.453   493   532 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-17 22:31:43.530  6391  6391 I Process : Sending signal. PID: 6391 SIG: 9
+12-17 22:31:43.542   499   499 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-17 22:31:43.543   642   675 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10244/pid_6391
+12-17 22:31:43.543   434   434 I Zygote  : Process 6391 exited due to signal 9 (Killed)
+12-17 22:31:43.893   642  3743 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10245, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 22:31:43.898  2008  2008 D RecentsView: onTaskDisplayChanged: 635, new displayId = 0
+12-17 22:31:43.918   901  1158 D SplashScreenView: Build android.window.SplashScreenView{72be697 V.E...... ......ID 0,0-0,0}
+12-17 22:31:43.918   901  1158 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-17 22:31:43.918   901  1158 D SplashScreenView: Branding: view: android.view.View{dbd6084 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-17 22:31:43.919   642   667 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10245, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 22:31:43.919  6298  6298 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@94e4b14 in: PAUSED
+12-17 22:31:43.920   901   984 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-17 22:31:43.920  6298  6298 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@94e4b14
+12-17 22:31:43.926   642  1167 W InputChannel-JNI: Channel already disposed.
+12-17 22:31:43.931   542  4005 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-17 22:31:43.943   901  1157 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@88ed8ee
+12-17 22:31:43.946  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:43.949   901  1157 I Surface : Creating surface for consumer unnamed-901-21 with slotExpansion=1 for 64 slots
+12-17 22:31:43.949   901  1157 I Surface : Creating surface for consumer VRI[test]#17(BLAST Consumer)17 with slotExpansion=1 for 64 slots
+12-17 22:31:43.976   432  5012 I netd    : tetherGetStats() -> {[]} <0.58ms>
+12-17 22:31:43.982   434   434 D Zygote  : Forked child process 6408
+12-17 22:31:43.996  6408  6408 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10245
+12-17 22:31:43.997  6408  6408 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10245/pid_6408
+12-17 22:31:44.018  6408  6408 I Zygote  : Process 6408 created for io.github.firstagentdev.byezapret.test
+12-17 22:31:44.018  6408  6408 I .byezapret.test: Late-enabling -Xcheck:jni
+12-17 22:31:44.043  6408  6408 I .byezapret.test: Using generational CollectorTypeCMC GC.
+12-17 22:31:44.046  6408  6408 W .byezapret.test: Unexpected CPU variant for x86: x86_64.
+12-17 22:31:44.046  6408  6408 W .byezapret.test: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-17 22:31:44.051   499   530 I adbd    : jdwp connection from 6408
+12-17 22:31:44.069   497   556 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-17 22:31:44.073  6408  6408 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-17 22:31:44.095  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:44.097  2008  2043 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=626 windowingMode=1 user=0 lastActiveTime=406975] null, [id=634 windowingMode=1 user=0 lastActiveTime=411642] null, [id=635 windowingMode=1 user=0 lastActiveTime=411644] null]
+12-17 22:31:44.118  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:44.142  6298  6298 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-17 22:31:44.148   642   877 I Surface : Creating surface for consumer unnamed-642-25 with slotExpansion=1 for 64 slots
+12-17 22:31:44.148   642   877 I Surface : Creating surface for consumer ImageReader-256x512f1m1-642-25 with slotExpansion=1 for 64 slots
+12-17 22:31:44.150   642   877 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-17 22:31:44.163  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:44.174   642   877 E ConsumerBase: [ImageReader-256x512f1m1-642-25] abandonLocked: ConsumerBase is abandoned!
+12-17 22:31:44.211  6408  6408 D nativeloader: Configuring clns-9 for other apk /data/app/~~55eCpl4KFhD95gS4pimN6g==/io.github.firstagentdev.byezapret.test-foaCWU23sOa431d-Ifxljg==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~55eCpl4KFhD95gS4pimN6g==/io.github.firstagentdev.byezapret.test-foaCWU23sOa431d-Ifxljg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret.test
+12-17 22:31:44.215  6408  6408 D CompatChangeReporter: Compat change id reported: 202956589; UID 10245; state: ENABLED
+12-17 22:31:44.225  6408  6408 V GraphicsEnvironment: Currently set values for:
+12-17 22:31:44.225  6408  6408 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-17 22:31:44.225  6408  6408 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-17 22:31:44.225  6408  6408 V GraphicsEnvironment: io.github.firstagentdev.byezapret.test is not listed in per-application setting
+12-17 22:31:44.225  6408  6408 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-17 22:31:44.226  6408  6408 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-17 22:31:44.287  6408  6408 D CompatChangeReporter: Compat change id reported: 309578419; UID 10245; state: ENABLED
+12-17 22:31:44.300  6408  6421 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-17 22:31:44.300  6408  6421 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-17 22:31:44.301  6408  6421 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-17 22:31:44.318  6408  6408 D CompatChangeReporter: Compat change id reported: 349153669; UID 10245; state: ENABLED
+12-17 22:31:44.323  6408  6421 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-17 22:31:44.326  6408  6408 W HWUI    : Unknown dataspace 0
+12-17 22:31:44.326  6408  6421 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-17 22:31:44.412  6408  6425 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-17 22:31:44.416   642   799 D WifiClientModeImpl[22690:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-17 22:31:44.416   642   799 D WifiDataStall: tx tput in kbps: 37000
+12-17 22:31:44.417   642   799 D WifiDataStall: rx tput in kbps: 37000
+12-17 22:31:44.417   642   799 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-17 22:31:44.418   642   799 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-17 22:31:44.418   642   799 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-17 22:31:44.418   642   799 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-17 22:31:44.418   642   799 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-17 22:31:44.420   642   799 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-17 22:31:44.420   642   799 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-17 22:31:44.420   642   799 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-17 22:31:44.420   642   799 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-17 22:31:44.426   642   799 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-17 22:31:44.427   642   799 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 1806207044 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-17 22:31:44.428   642   799 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-17 22:31:44.428   642   799 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1392712295 RSSI -50 txSpeed -1
+12-17 22:31:44.429   642   799 D WifiClientModeImpl[22690:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.1, 0.0, 0.0 rx=0.1 bcn=0 [on:0 tx:0 rx:0 period:3017] from screen [on:0 period:-2058992595] score=100
+12-17 22:31:44.434   642   725 W InputChannel-JNI: Channel already disposed.
+12-17 22:31:44.448   901   984 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-17 22:31:44.453  6408  6408 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 320x640 statusBars:[0,24,0,0] mandatorySystemGestures:[0,24,0,0] 
+12-17 22:31:44.457  6408  6408 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@bd307c6
+12-17 22:31:44.465   497  1134 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10245 pid=6408
+12-17 22:31:44.465   497  1134 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10245 => denied (122 us)
+12-17 22:31:44.465   497  1134 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10245 pid=6408
+12-17 22:31:44.465   497  1134 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10245 => denied (159 us)
+12-17 22:31:44.465   497  1134 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10245 pid=6408
+12-17 22:31:44.465   497  1134 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10245 => denied (131 us)
+12-17 22:31:44.466   497  1134 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10245 pid=6408
+12-17 22:31:44.466   497  1134 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10245 => denied (747 us)
+12-17 22:31:44.478  6408  6408 I Surface : Creating surface for consumer unnamed-6408-0 with slotExpansion=1 for 64 slots
+12-17 22:31:44.479  6408  6408 I Surface : Creating surface for consumer VRI[InstrumentationActivityInvoker$EmptyActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-17 22:31:44.524   642  3854 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10245 pid=0
+12-17 22:31:44.525   642  3854 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10245 => denied (1007 us)
+12-17 22:31:44.525   642  3854 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10245 pid=0
+12-17 22:31:44.525   642  3854 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10245 => denied (598 us)
+12-17 22:31:44.526   642  3854 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10245 pid=0
+12-17 22:31:44.526   642  3854 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10245 => denied (474 us)
+12-17 22:31:44.527   642  3854 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10245 pid=0
+12-17 22:31:44.527   642  3854 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10245 => denied (41 us)
+12-17 22:31:44.530  1015  1176 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-17 22:31:44.530  1015  1176 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-17 22:31:44.530  1015  1176 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-17 22:31:44.530  1015  1176 V SatelliteController: satelliteConfigParser is not ready
+12-17 22:31:44.530  1015  1176 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-17 22:31:44.545  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:44.550  1015  1176 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-17 22:31:44.550  1015  1176 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-17 22:31:44.550  1015  1176 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-17 22:31:44.550  1015  1176 V SatelliteController: satelliteConfigParser is not ready
+12-17 22:31:44.550  1015  1176 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-17 22:31:44.552  1015  1176 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-17 22:31:44.552  1015  1176 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-17 22:31:44.552  1015  1176 V SatelliteController: satelliteConfigParser is not ready
+12-17 22:31:44.552  1015  1176 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-17 22:31:44.552  1015  1176 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-17 22:31:44.552  1015  1176 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-17 22:31:44.552  1015  1176 V SatelliteController: satelliteConfigParser is not ready
+12-17 22:31:44.554  1015  1176 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-17 22:31:44.557  1061  1061 W PartnerConfigHelper: Method isSuwUseModalDialogEnabled is unknown
+12-17 22:31:44.558  1015  1176 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-17 22:31:44.558  1015  1176 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-17 22:31:44.558  1015  1176 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-17 22:31:44.558  1015  1176 V SatelliteController: satelliteConfigParser is not ready
+12-17 22:31:44.558  1015  1176 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-17 22:31:44.558  1015  1176 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-17 22:31:44.558  1015  1176 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-17 22:31:44.558  1015  1176 V SatelliteController: satelliteConfigParser is not ready
+12-17 22:31:44.558  1015  1176 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-17 22:31:44.581  1061  1061 D DashboardFragment: Cannot find preference with key discover_tips in Controller VpnSettings2TipsButtonPreferenceController
+12-17 22:31:44.584  1061  6243 D SettingsActivity: No enabled state changed, skipping updateCategory call
+12-17 22:31:44.590   642   805 D ConnectivityService: NetReassign [no changes] [c 0] [a 5] [i 0]
+12-17 22:31:44.593  1061  1061 I Surface : Creating surface for consumer unnamed-1061-7 with slotExpansion=1 for 64 slots
+12-17 22:31:44.593  1061  1061 I Surface : Creating surface for consumer VRI[Settings$VpnSettingsActivity]#7(BLAST Consumer)7 with slotExpansion=1 for 64 slots
+12-17 22:31:44.619   642   725 W ApplicationInfo: Large ApplicationInfo parcel: size=17564 package=com.google.android.googlequicksearchbox sharedLibs=3 resDirs=1 overlayPaths=1
+12-17 22:31:44.619   642   725 W ParceledListSlice: Element #40 is 18408 bytes.
+12-17 22:31:44.619   642   725 W ParceledListSlice: Overly large reply size: 82680
+12-17 22:31:44.624  1061  6243 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-17 22:31:44.625  1061  6243 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-17 22:31:44.649  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:44.666   497   556 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-17 22:31:44.666   497   556 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-17 22:31:44.694  2008  2043 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=634 windowingMode=1 user=0 lastActiveTime=411642] null, [id=635 windowingMode=1 user=0 lastActiveTime=412179] null, [id=626 windowingMode=1 user=0 lastActiveTime=412267] null]
+12-17 22:31:44.701  6298  6298 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@94e4b14 in: STOPPED
+12-17 22:31:44.702  6298  6298 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@94e4b14
+12-17 22:31:44.718   642   759 W InputChannel-JNI: Channel already disposed.
+12-17 22:31:44.718  1323  1323 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-17 22:31:44.719  1323  1323 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-17 22:31:44.722  1323  1323 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-17 22:31:44.724  1323  1323 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-17 22:31:44.728  1323  1323 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-17 22:31:44.741  6298  6298 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@94e4b14 in: DESTROYED
+12-17 22:31:44.741  6298  6298 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-17 22:31:44.744   542   637 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-17 22:31:44.753  6408  6408 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-17 22:31:44.760   642   877 I Surface : Creating surface for consumer unnamed-642-26 with slotExpansion=1 for 64 slots
+12-17 22:31:44.763   642   877 I Surface : Creating surface for consumer ImageReader-256x512f1m1-642-26 with slotExpansion=1 for 64 slots
+12-17 22:31:44.763   642   877 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-17 22:31:44.775   642   877 E ConsumerBase: [ImageReader-256x512f1m1-642-26] abandonLocked: ConsumerBase is abandoned!
+12-17 22:31:44.781  6298  6298 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-17 22:31:44.783  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:44.785  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:44.785  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:44.794  6298  6298 D AutofillManager: view not autofillable - has multiline input type
+12-17 22:31:44.794   642  3854 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10244, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 22:31:44.803   901  1157 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-17 22:31:44.815   434   434 D Zygote  : Forked child process 6432
+12-17 22:31:44.816  6298  6298 D ViewRootImpl: Skipping stats log for color mode
+12-17 22:31:44.824  6432  6432 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10244/pid_6432
+12-17 22:31:44.831  6408  6408 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-17 22:31:44.834  6408  6408 D ViewRootImpl: Skipping stats log for color mode
+12-17 22:31:44.851  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:44.864  6432  6432 I Zygote  : Process 6432 created for io.github.firstagentdev.byezapret:engine
+12-17 22:31:44.865  6432  6432 I yezapret:engine: Late-enabling -Xcheck:jni
+12-17 22:31:44.901  2008  2008 D RecentsView: onTaskRemoved: 634, not handling task stack changes
+12-17 22:31:44.901  2008  2008 D RecentsView: onTaskRemoved: 634, not handling task stack changes
+12-17 22:31:44.909  2008  2008 D RecentsView: onTaskRemoved: 635, not handling task stack changes
+12-17 22:31:44.910  2008  2008 D RecentsView: onTaskRemoved: 635, not handling task stack changes
+12-17 22:31:44.911  6432  6432 I yezapret:engine: Using generational CollectorTypeCMC GC.
+12-17 22:31:44.911  6432  6432 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+12-17 22:31:44.911  6432  6432 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-17 22:31:44.920   499   530 I adbd    : jdwp connection from 6432
+12-17 22:31:44.943  2008  2008 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-17 22:31:44.984  6432  6432 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-17 22:31:45.056  6432  6432 D nativeloader: Configuring clns-9 for other apk /data/app/~~EXksVExvq6ImjWG13U-AAQ==/io.github.firstagentdev.byezapret-G6Ex7bvPvp-ow2R_oAJzww==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~EXksVExvq6ImjWG13U-AAQ==/io.github.firstagentdev.byezapret-G6Ex7bvPvp-ow2R_oAJzww==/lib/x86_64:/data/app/~~EXksVExvq6ImjWG13U-AAQ==/io.github.firstagentdev.byezapret-G6Ex7bvPvp-ow2R_oAJzww==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-17 22:31:45.060  6432  6432 D CompatChangeReporter: Compat change id reported: 202956589; UID 10244; state: ENABLED
+12-17 22:31:45.070  6432  6432 V GraphicsEnvironment: Currently set values for:
+12-17 22:31:45.070  6432  6432 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-17 22:31:45.070  6432  6432 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-17 22:31:45.070  6432  6432 V GraphicsEnvironment: io.github.firstagentdev.byezapret is not listed in per-application setting
+12-17 22:31:45.074  6432  6432 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-17 22:31:45.076  6432  6432 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-17 22:31:45.082  6298  6445 D ProfileInstaller: Installing profile for io.github.firstagentdev.byezapret
+12-17 22:31:45.103  6432  6432 I ByedpiEngine: Stop command received in state IDLE
+12-17 22:31:45.371  6432  6432 I Process : Sending signal. PID: 6432 SIG: 9
+12-17 22:31:45.383   499   499 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-17 22:31:45.383   434   434 I Zygote  : Process 6432 exited due to signal 9 (Killed)
+12-17 22:31:45.387   642   675 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10244/pid_6432
+12-17 22:31:45.410  6408  6412 I .byezapret.test: Compiler allocated 5231KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-17 22:31:45.553  6298  6313 I TestRunner: finished: startProxyWithImportedPresetAndCompleteRealSocksRequest(dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest)

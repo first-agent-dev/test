@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-19T12:04:45.815Z" hostname="runnervmee2he" time="4.077">
-  <properties/>
-  <testcase name="enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites" classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest" time="4.072"/>
-  <testcase name="coalescesPersistsIntoTheWindowAndFlushesTerminalRowsPromptly" classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest" time="0.001"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

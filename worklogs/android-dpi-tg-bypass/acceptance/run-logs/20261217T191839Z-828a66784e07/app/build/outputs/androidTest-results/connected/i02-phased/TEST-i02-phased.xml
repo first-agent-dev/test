@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="i02-phased-instrumentation" tests="26" failures="1" errors="0" skipped="0" time="126.999"><testcase name="startProxyWithImportedPresetAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="14.275" />
+    <testcase name="startProxyAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="4.583" />
+  <testcase name="rejectMalformedCliLineAndKeepLastGood" classname="dev.firstagent.androidbypass.acceptance.DpiConfigAcceptanceTest" time="4.580" />
+  <testcase name="importPresetAndNativeDryValidateWithoutStartingListener" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="3.439" />
+    <testcase name="rejectIpSetAndUnknownFlagsWithoutChangingActivePreset" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="5.516" />
+    <testcase name="importBoundedCommunityLineAndShowTypedGroups" classname="dev.firstagent.androidbypass.acceptance.DpiPresetAcceptanceTest" time="3.609" />
+  <testcase name="readyCallbackCannotOverwriteNewerStopState" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="6.110" />
+    <testcase name="occupiedPortAndStartupCancellationDoNotReportRunning" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="6.700" />
+    <testcase name="immediateRestartAfterStopWaitsForOneShotProcessExit" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="4.608" />
+    <testcase name="engineReportsReadyAfterSocksGreetingAndStopReleasesPort" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.387" />
+    <testcase name="invalidNativeArgumentsNeverReportAccepted" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="0.228" />
+    <testcase name="repeatedStopAfterTerminalGetsFreshAcknowledgement" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="6.855" />
+    <testcase name="statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="4.472" />
+    <testcase name="validateInFreshProcessWithoutBindingListener" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.578" />
+  <testcase name="hevNativeBridgeLoadsPinnedRevisionAndExposesStats" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.012" />
+    <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="3.635" />
+    <testcase name="repeatedStopAfterTerminalGetsFreshAcknowledgement" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.721" />
+    <testcase name="startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="37.240" />
+  <testcase name="manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="7.451" />
+    <testcase name="composeDomainsAndRejectUnsupportedEntries" classname="dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest" time="2.233" />
+  <testcase name="hevCallbacksRejectStaleTunnelAndGapEpoch" classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest" time="0.038" />
+    <testcase name="boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully" classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest" time="0.039" />
+    <testcase name="ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive" classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest" time="1.452" />
+    <testcase name="recreatedShadeAndActivityRejectStaleRunAndGapVotes" classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest" time="0.018" />
+    <testcase name="hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch" classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest" time="0.004" />
+  <testcase name="telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics" classname="dev.firstagent.androidbypass.acceptance.DpiDiagnosticsAcceptanceTest" time="2.216">
+      <failure>java.lang.AssertionError: the clipboard marks diagnostic content sensitive on supported Android versions; beforeWrite=true, directRead=false, uiRead=false; prepared=descriptionPresent=true, extrasPresent=true, keys=[android.content.extra.IS_SENSITIVE], sensitive=true, direct=descriptionPresent=true, extrasPresent=true, keys=[com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY], sensitive=false, ui=descriptionPresent=true, extrasPresent=true, keys=[com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY], sensitive=false
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.firstagent.androidbypass.acceptance.DpiDiagnosticsAcceptanceTest.telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics(DpiDiagnosticsAcceptanceTest.kt:167)
+</failure>
+    </testcase>
+  </testsuite>

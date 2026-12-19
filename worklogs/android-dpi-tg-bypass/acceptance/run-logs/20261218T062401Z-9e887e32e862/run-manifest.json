@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-18T06:24:01.224630+00:00",
+  "finished_at_utc": "2026-12-18T06:24:01.897496+00:00",
+  "source_commit": "9e887e32e862",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-18T06:24:01.224612+00:00",
+    "source_commit": "9e887e32e8621f0830687b81b4e44057efcdd0ef",
+    "source_branch": "arena/a2930438-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "449f5d0140dd49f4cce60022edebd68fdf4503bec91bc6d64befa4b64d1e0c55"
+  },
+  "branch": "arena/a2930438-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "C:\\Users\\r.kolomeichuk.ao\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+    "run_i02_hev_acceptance.py",
+    "--sdk",
+    "C:\\Users\\r.kolomeichuk.ao\\Documents\\GitHub\\Android",
+    "--adb",
+    "C:\\Users\\r.kolomeichuk.ao\\Documents\\GitHub\\Android\\platform-tools\\adb.exe"
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.5",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/full-i02-gate-console.log",
+      "size_bytes": 276,
+      "sha256": "71bd08b02d3aa30fdb39b5fa2b6b9aa7db9147c875dbf3f9a4113bf7d5a7e8ea"
+    }
+  ],
+  "omitted": []
+}
