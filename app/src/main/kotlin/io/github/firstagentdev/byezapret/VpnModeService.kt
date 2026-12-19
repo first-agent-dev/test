@@ -409,7 +409,7 @@ class VpnModeService : VpnService() {
                 segmentId = null,
             )
             sendResult(RESULT_READY)
-            updateNotification("VPN активен; HEV инициализирован")
+            updateNotification(getString(R.string.vpn_running))
             startUpstreamMonitor(generation)
         } else {
             // nativeRun() owns cleanup and returns only after it has released its
@@ -497,7 +497,7 @@ class VpnModeService : VpnService() {
                     // A deadline is not a terminal failure: preserve STOPPING and wait
                     // for onNativeReturned() to report the actual cleanup result.
                     sendResult(RESULT_STOPPING)
-                    updateNotification("HEV ещё освобождает туннель; ожидание завершения")
+                    updateNotification(getString(R.string.vpn_notification_stopping))
                 } else {
                     finishStopped(resultCode)
                 }
@@ -946,9 +946,9 @@ class VpnModeService : VpnService() {
         }
         val content = when (phase) {
             VpnUiPhase.STARTING -> getString(R.string.vpn_notification_starting)
-            VpnUiPhase.RUNNING -> "VPN активен; HEV инициализирован"
-            VpnUiPhase.STOPPING -> "HEV ещё освобождает туннель; ожидание завершения"
-            VpnUiPhase.FAILED -> "VPN остановлен из-за ошибки"
+            VpnUiPhase.RUNNING -> getString(R.string.vpn_running)
+            VpnUiPhase.STOPPING -> getString(R.string.vpn_notification_stopping)
+            VpnUiPhase.FAILED -> getString(R.string.vpn_notification_failed)
             else -> return
         }
         val notice = state.nextActionAdmission?.let { ContourShadeRenderer.nextAdmissionNotice(this, it) }

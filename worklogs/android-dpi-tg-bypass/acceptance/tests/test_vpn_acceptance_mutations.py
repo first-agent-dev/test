@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import shutil
 import tempfile
 import unittest
@@ -60,6 +61,12 @@ def _matching_kotlin_brace(source: str, opening: int) -> int:
     raise AssertionError("Unclosed Kotlin block in VPN acceptance source")
 
 
+# Structural pin for the foreground handoff call. Matches the call shape only —
+# never its argument values — so the producer-side form (resource reference vs
+# literal) may evolve without duplicating the contract text here (SSOT producer).
+_HANDOFF_CALL = re.compile(r"launchMainActivity\(device, [^\n]*\)")
+
+
 def _vpn_scenario_covers_full_interactive_flow(source: str) -> bool:
     method_start = source.find("fun startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke()")
     method_end = source.find("private fun approveSystemVpnConsent(", method_start)
@@ -80,7 +87,8 @@ def _vpn_scenario_covers_full_interactive_flow(source: str) -> bool:
     if not interactive or not all(launch < position < closing for position in interactive):
         return False
     last_probe = method.rfind("runTestUidHttpProbe(")
-    foreground_handoff = method.find('launchMainActivity(device, "VPN активен; HEV инициализирован")')
+    handoff_match = _HANDOFF_CALL.search(method)
+    foreground_handoff = handoff_match.start() if handoff_match else -1
     post_probe_ui = [position for position in interactive if position > last_probe]
     return (
         last_probe >= 0
@@ -147,9 +155,9 @@ class VpnAcceptanceMutationRunnerTest(unittest.TestCase):
             runner.ROOT
             / "app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiVpnAcceptanceTest.kt"
         ).read_text(encoding="utf-8")
-        handoff = 'launchMainActivity(device, "VPN активен; HEV инициализирован")'
-        self.assertIn(handoff, source)
-        mutant = source.replace(handoff, "// mutation: omit explicit foreground handoff", 1)
+        handoff = _HANDOFF_CALL.search(source)
+        self.assertIsNotNone(handoff, "the interactive flow must contain the explicit foreground handoff call")
+        mutant = source[: handoff.start()] + "// mutation: omit explicit foreground handoff" + source[handoff.end() :]
         self.assertFalse(_vpn_scenario_covers_full_interactive_flow(mutant))
 
     def test_missing_junit_xml_classifies_android_test_compile_failure_explicitly(self) -> None:

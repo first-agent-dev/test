@@ -260,7 +260,7 @@ class DpiVpnAcceptanceTest {
             assertTrue("User consent must establish an Android VPN network", awaitVpnNetwork(context, present = true))
             assertTrue(
                 "HEV initialization must reach truthful active UI state before routed traffic is tested",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"),
+                awaitActivityTextContains(scenario, context.getString(R.string.vpn_running)),
             )
             val mergedShade = awaitSharedNotification(
                 context,
@@ -283,7 +283,7 @@ class DpiVpnAcceptanceTest {
             assertTrue("The recreated Activity must reattach to the active Proxy state",
                 awaitActivityTextContains(scenario, ByedpiEngineClient.REVISION))
             assertTrue("The recreated Activity must reattach to active VPN state",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+                awaitActivityTextContains(scenario, context.getString(R.string.vpn_running)))
 
             // The system may background or destroy MainActivity after VPN consent. The foreground
             // VPN and Proxy owners must survive that UI lifecycle transition independently.
@@ -334,9 +334,9 @@ class DpiVpnAcceptanceTest {
             // The test-APK probe owns the foreground while it runs. Explicitly bring
             // MainActivity back before any further Espresso action instead of assuming
             // that the ActivityScenario's Activity resumed itself after the probe finished.
-            launchMainActivity(device, "VPN активен; HEV инициализирован")
+            launchMainActivity(device, context.getString(R.string.vpn_running))
             assertTrue("MainActivity must resume with truthful active VPN state after the probe",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+                awaitActivityTextContains(scenario, context.getString(R.string.vpn_running)))
 
             // Q36: explicit Stop Proxy tears down the dependent VPN first, then the
             // SOCKS engine. The inverse order would leave a live TUN without upstream.
@@ -353,7 +353,7 @@ class DpiVpnAcceptanceTest {
             approveSystemVpnConsentIfNeeded(device, context)
             assertTrue("VPN must be startable again after Stop Proxy completed", awaitVpnNetwork(context, present = true))
             assertTrue("Restarted HEV must report its truthful ready state",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+                awaitActivityTextContains(scenario, context.getString(R.string.vpn_running)))
             val restartedShade = awaitSharedNotification(
                 context,
                 matches = { text ->
@@ -378,7 +378,7 @@ class DpiVpnAcceptanceTest {
             approveSystemVpnConsentIfNeeded(device, context)
             assertTrue("VPN must be restartable after independent Stop VPN", awaitVpnNetwork(context, present = true))
             assertTrue("Restarted VPN must reach truthful HEV-ready state",
-                awaitActivityTextContains(scenario, "VPN активен; HEV инициализирован"))
+                awaitActivityTextContains(scenario, context.getString(R.string.vpn_running)))
 
             // Register a lifecycle owner, then issue an isolated status snapshot and the
             // old real system Next PendingIntent. Neither read nor shade action may steal

@@ -224,6 +224,19 @@ Decision and Engineering Rules:
 4. For every lifecycle or asynchronous path, carry and validate the owning run ID/generation; serialize state transitions at the owner and reject stale callbacks. Never let READY/STARTING overwrite a newer STOPPING/terminal state.
 5. Check and explicitly handle every storage, dispatch, native-cleanup, callback, and recovery result. Never report READY/STOPPED when persistence or cleanup failed; logging alone is not error handling.
 6. Never build speculative abstractions or add CI/infrastructure scripts to paper over flaky tests — fix the root cause or move the test to the proper layer.
+7. SSOT producer: every contract value (user-visible text, ids, timeouts, op/state names, schemas, exit codes) has exactly one producer layer. Consumers must reference the producer's accessor/resource/constant; a duplicated value in a consumer is a defect, and cross-language consumers are pinned to the producer by a CI parity check (see "SSOT Producer Invariant" below).
+
+### SSOT Producer Invariant (added 2026-12-19 after the E463 two-writers/coalescer defect)
+
+**Rule.** Forbidden: duplicating contract values, rules, and constants in consumer layers. Everything must be inherited from the producer where the toolchain allows it, and pinned by an automated divergence check where it does not.
+
+**Operationalization.** "Inheritance" is only literal within one language. Across languages/processes the contract is enforced by a parity check, never by prose:
+
+1. Each contract family names its producer: UI/projection texts → `strings.xml` (consumers call `getString`, tests call `context.getString` — never literals); IPC extras/op names → one Kotlin const object; evidence-bundle schemas → the validating script; handshake exit codes → `await_device_evidence.sh`; harness timeouts → their defining const.
+2. Cross-language families carry a JVM/python parity test asserting both sides equal (the `test_plan_consistency.py` meta-pin pattern). CI runs these; a drift fails the gate.
+3. Review checkpoint: grep for fresh literals (Cyrillic strings, magic numbers, copied ids) outside the producer layer; any hit is a finding.
+
+**Scope guard (anti-over-centralization).** The invariant bans duplication of contract VALUES, not multiple renderers: a state→view mapper may format freely, but two renderers of the same state claim must derive that claim from one producer accessor. Test fixture data (arbitrary sample inputs) is not a contract claim. Docs necessarily restate contracts — doc restatements are pinned by the same parity checks or left unnumbered as prose.
 
 ### Android Architecture Patterns (design from target behavior — senior production practice)
 

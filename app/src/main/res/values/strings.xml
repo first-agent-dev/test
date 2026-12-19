@@ -31,6 +31,8 @@
     <string name="vpn_failed">Ошибка VPN: %1$s</string>
     <string name="vpn_notification_channel">ByeZapret VPN</string>
     <string name="vpn_notification_starting">Запуск HEV TUN для ByeDPI</string>
+    <string name="vpn_notification_stopping">HEV ещё освобождает туннель; ожидание завершения</string>
+    <string name="vpn_notification_failed">VPN остановлен из-за ошибки</string>
     <string name="vpn_conflict_title">Уже работает другой VPN</string>
     <string name="vpn_conflict_message">Android может использовать только один VPN. Выберите явную замену, продолжение только в режиме Proxy или отмену.</string>
     <string name="vpn_conflict_replace">Заменить VPN</string>

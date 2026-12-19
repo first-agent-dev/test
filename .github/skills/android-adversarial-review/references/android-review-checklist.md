@@ -51,3 +51,4 @@ Use these as **prompts**, not automatic findings. Apply only to production paths
 - Can a test pass if its selector is missing, skipped, duplicated, or not collected? Are summaries and exits strict?
 - Do artifact paths preserve the diagnostics named by their manifests, and are bundles bounded/sanitized without relaxing completeness checks?
 - Is each claim tied to the exact branch/SHA, run, selector, device/API, and artifact? Separate code evidence, JVM evidence, instrumentation evidence, and physical-device evidence.
+- SSOT producer: are any contract values (texts, ids, timeouts, exit codes, schemas) duplicated in consumer layers instead of referenced from the producer? Is each cross-language contract pair pinned by a parity check?
