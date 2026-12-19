@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[1] / "android-acceptance-manifest.json"
-EXPECTED_PROFILES = {"full", "q29-diagnostic"}
+EXPECTED_PROFILES = {"full", "q29-diagnostic", "a24-diagnostic"}
 SELECTOR_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9_-]*$")
 TEST_ID_PATTERN = re.compile(r"^TEST-[A-Z0-9]+(?:-[A-Z0-9]+)*\.[0-9]+(?:\.[0-9]+)*(?:-[A-Z0-9]+)?$")
 SELECTOR_PATTERN = re.compile(
@@ -154,14 +154,18 @@ def parse_manifest(raw: Any, source: str = "<memory>") -> AndroidAcceptanceManif
             selectors=tuple(selectors[selector_id] for selector_id in selector_ids),
         )
 
-    if profiles["full"].gating is not True or profiles["q29-diagnostic"].gating is not False:
-        raise ValueError("full profile must gate; q29-diagnostic must be non-gating")
+    if profiles["full"].gating is not True:
+        raise ValueError("full profile must gate")
     full_ids = {entry.selector_id for entry in profiles["full"].selectors}
-    diagnostic_ids = {entry.selector_id for entry in profiles["q29-diagnostic"].selectors}
     if full_ids != set(selectors):
         raise ValueError("full profile must include every manifest selector")
-    if not diagnostic_ids.issubset(full_ids):
-        raise ValueError("q29-diagnostic selectors must be drawn from the full profile")
+    for profile_name in ("q29-diagnostic", "a24-diagnostic"):
+        profile = profiles[profile_name]
+        if profile.gating is not False:
+            raise ValueError(f"{profile_name} must be non-gating")
+        diagnostic_ids = {entry.selector_id for entry in profile.selectors}
+        if not diagnostic_ids.issubset(full_ids):
+            raise ValueError(f"{profile_name} selectors must be drawn from the full profile")
 
     return AndroidAcceptanceManifest(schema_version=version, selectors=selectors, profiles=profiles)
 

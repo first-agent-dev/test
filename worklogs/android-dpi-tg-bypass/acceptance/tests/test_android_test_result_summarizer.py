@@ -236,6 +236,45 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertNotIn("CI gate:", completed.stdout)
             self.assertIn("not Android acceptance, VPN/data-path/device acceptance, or release evidence", summary_file.read_text(encoding="utf-8"))
 
+    def test_a24_diagnostic_requires_exact_one_selector_and_is_non_gating(self):
+        a24 = expected_selectors("a24-diagnostic")
+        self.assertEqual(
+            a24,
+            {
+                (
+                    "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest",
+                    "recreatedShadeAndActivityRejectStaleRunAndGapVotes",
+                ),
+            },
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            sandbox = Path(temporary)
+            report_root = sandbox / "connected"
+            report_root.mkdir()
+            suite = ET.Element("testsuite", tests="1")
+            for class_name, method in sorted(a24):
+                ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
+            ET.ElementTree(suite).write(report_root / "TEST-a24.xml", encoding="utf-8", xml_declaration=True)
+            env = os.environ.copy()
+            env["ANDROID_ACCEPTANCE_PROFILE"] = "a24-diagnostic"
+            summary_file = sandbox / "summary.md"
+            env["GITHUB_STEP_SUMMARY"] = str(summary_file)
+            completed = subprocess.run(
+                [sys.executable, str(SUMMARIZER), str(report_root), str(sandbox / "artifacts")],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            self.assertIn("Collected 1 tests: 1 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
+            self.assertIn("NON-GATING A24 retained-notification vote diagnostic", completed.stdout)
+            self.assertIn("not Android acceptance, VPN/data-path/device acceptance, or release evidence", completed.stdout)
+            self.assertNotIn("CI gate:", completed.stdout)
+            self.assertIn("A24 retained-notification vote diagnostic", summary_file.read_text(encoding="utf-8"))
+
     def test_q29_profile_rejects_missing_unexpected_and_skipped_results(self):
         focused = sorted(expected_selectors("q29-diagnostic"))
         app_class, app_method = focused[0]

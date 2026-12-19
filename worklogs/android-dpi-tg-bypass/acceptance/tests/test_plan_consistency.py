@@ -956,8 +956,9 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i02_android_workflow_uses_instrumentation_runner_filters(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
-        self.assertIn("script: bash .github/scripts/run_i02_hev_acceptance.sh", workflow)
+        self.assertIn("bash .github/scripts/run_i02_hev_acceptance.sh", workflow)
         self.assertIn("script: bash .github/scripts/run_android_acceptance.sh", workflow)
+        self.assertIn("a24-diagnostic", workflow)
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn("run_vpn_acceptance_mutations.py", wrapper)
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "HEV runtime mutation gate is already recorded in ledger E194")

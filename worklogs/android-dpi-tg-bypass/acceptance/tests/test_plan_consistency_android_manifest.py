@@ -104,10 +104,11 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
             "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
         )
 
-    def test_profile_membership_is_exact_and_q29_is_two_known_full_selectors(self):
+    def test_profile_membership_is_exact_for_full_q29_and_a24_diagnostics(self):
         manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
         full = {entry.selector for entry in manifest.profiles["full"].selectors}
         q29 = {entry.selector for entry in manifest.profiles["q29-diagnostic"].selectors}
+        a24 = {entry.selector for entry in manifest.profiles["a24-diagnostic"].selectors}
         self.assertEqual(len(full), 27)
         self.assertEqual(
             q29,
@@ -116,7 +117,14 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
                 "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
             },
         )
+        self.assertEqual(
+            a24,
+            {
+                "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
+            },
+        )
         self.assertTrue(q29.issubset(full))
+        self.assertTrue(a24.issubset(full))
 
 
 if __name__ == "__main__":

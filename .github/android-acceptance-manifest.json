@@ -30,6 +30,11 @@
     {"id": "A27", "selector": "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#coldStartReconciliationAdoptsOnlyCommittedDispatchReceipt", "test_ids": ["TEST-I06-1.4-A"]}
   ],
   "profiles": {
+    "a24-diagnostic": {
+      "gating": false,
+      "description": "A24 retained-notification vote diagnostic; not Android acceptance",
+      "selector_ids": ["A24"]
+    },
     "full": {
       "gating": true,
       "description": "API 35 full Android acceptance",
