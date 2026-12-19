@@ -450,6 +450,14 @@ class ByedpiEngineService : Service() {
                     // a shared id. Mirror the main renderer's full Notification into this
                     // isolated FGS so later action/feedback changes cannot stick on an old copy.
                     startForegroundCompat(sharedNotification)
+                    // NotificationManager owns the package-scoped (tag, id) record shared by
+                    // all contours. Re-notify from the FGS process after its foreground
+                    // handoff so the active record is updated even if startForeground on a
+                    // second service with the same id only refreshed that service's FGS state.
+                    (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
+                        ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+                        sharedNotification,
+                    )
                     Log.i(TAG, "Mirrored main shared shade into engine FGS run=$currentRunId")
                 }
                 if (rendererChanged && !wasMainRendererAlive && mainRendererAlive) {
