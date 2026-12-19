@@ -260,13 +260,16 @@ class EngineOrchestrator internal constructor(
     private var stopRequested: Boolean = false
     private var stopCleanupPending: Boolean = false
     private var stopEngineDispatched: Boolean = false
-    private var pendingStartArgs: List<String> = emptyList()
     private var pendingRunContext: EngineRunContext? = null
     private var pendingDispatchTicket: DispatchTicket? = null
     private var coldStartAdopted: Boolean = false
-    private var pendingLineAtAdmission: String? = null
-    private var pendingStrategyIdAtAdmission: String = STRATEGY_ID_CUSTOM
-    private var pendingProfileKeyAtAdmission: PoolProfileKey? = null
+    /**
+     * C#3 (convergence #3): the admission freeze — ONE immutable snapshot of the admitted
+     * start (arguments + display line + profile/strategy identity), captured at admission
+     * and consumed by persist/dispatch. Replaces four parallel fields that used to be hand-
+     * synchronized at every admission site and could drift apart mid-transition.
+     */
+    private var pendingStart: StartSnapshot = StartSnapshot()
     private var switchPreviousRunContext: EngineRunContext? = null
     private var switchPreviousDispatchTicket: DispatchTicket? = null
     private var stableAttribution: StableAttribution? = null
@@ -296,6 +299,29 @@ class EngineOrchestrator internal constructor(
      *  start admission and becomes last-good only with matching READY + commit proof. */
     private var stagedSessionState: SessionState? = null
     private var pendingStartSessionState: SessionState? = null
+
+    /** C#3: the immutable admission freeze (see [pendingStart]). */
+    private data class StartSnapshot(
+        val arguments: List<String> = emptyList(),
+        val line: String? = null,
+        val profileKey: PoolProfileKey? = null,
+        val strategyId: String = STRATEGY_ID_CUSTOM,
+    )
+
+    /** C#3: the ONE write path for a full admission freeze (arguments + identity). */
+    private fun freezeStartSnapshot(arguments: List<String>, line: String?): StartSnapshot =
+        StartSnapshot(
+            arguments = arguments.toList(),
+            line = line,
+            profileKey = profileKeyProvider?.invoke(),
+            strategyId = strategyIdProvider(line.orEmpty()),
+        ).also { pendingStart = it }
+
+    /** Q67 invariant (staged-not-last-good): staged selection clears as a pair. */
+    private fun clearStagedSelection() {
+        stagedSessionState = null
+        pendingStartSessionState = null
+    }
 
     // ---------- observers (CT-I05-2.3) ----------
 
@@ -336,8 +362,7 @@ class EngineOrchestrator internal constructor(
         // detail — the F-D materialized outcome survives preset restoration.
         val preserveFailureDetail = uiState.proxyPhase == ProxyUiPhase.FAILED &&
             warning.isBlank() && uiState.validationError.isNotBlank()
-        stagedSessionState = null
-        pendingStartSessionState = null
+        clearStagedSelection()
         updateUi {
             it.copy(
                 activeStrategy = strategy.copy(arguments = strategy.arguments.toList()),
@@ -378,14 +403,11 @@ class EngineOrchestrator internal constructor(
         statusQueryId++ // invalidate in-flight status queries (today's engineStatusQueryId++ in startProxy)
         coldStartQueryId = null
         coldStartAdopted = false
-        pendingStartArgs = arguments.toList()
         pendingStartSessionState = stagedSessionState?.takeIf { staged ->
             staged.strategyLine == uiState.activeStrategy.line &&
                 argsDigestOf(arguments) == argsDigestOf(uiState.activeStrategy.arguments)
         }
-        pendingLineAtAdmission = uiState.activeStrategy.line
-        pendingProfileKeyAtAdmission = profileKeyProvider?.invoke()
-        pendingStrategyIdAtAdmission = strategyIdProvider(pendingLineAtAdmission.orEmpty())
+        freezeStartSnapshot(arguments, uiState.activeStrategy.line)
         switchPreviousRunContext = null
         switchPreviousDispatchTicket = null
         attributionStatus = AttributionStatus.PENDING
@@ -426,7 +448,7 @@ class EngineOrchestrator internal constructor(
         // cascade runs; the late validation/exit callbacks are dead by generation.
         if (!switchActive && opState in PRE_DISPATCH_START_PHASES) {
             generation++
-            pendingStartArgs = emptyList()
+            pendingStart = pendingStart.copy(arguments = emptyList())
             pendingStartSessionState = null
             pendingRunContext = null
             pendingDispatchTicket = null
@@ -642,7 +664,7 @@ class EngineOrchestrator internal constructor(
         switchFromAlias = (stableAttribution?.engine?.config as? ConfigIdentity.LegacyV1)?.strategyHash?.take(12)
         switchToAlias = null
         recordSwitchTransition("STARTED", expectedGapOpen = false)
-        switchPreviousArgs = pendingStartArgs.toList()
+        switchPreviousArgs = pendingStart.arguments.toList()
         switchPreviousRunContext = pendingRunContext
         switchPreviousDispatchTicket = pendingDispatchTicket
         switchPreviousState = sessionState.current()
@@ -732,7 +754,7 @@ class EngineOrchestrator internal constructor(
         }
         // CT-I05-6.2 exception (review F3): the validation window refreshes argv only —
         // nothing reads arguments before promote; line/label stay untouched.
-        updateUi { it.copy(activeStrategy = it.activeStrategy.copy(arguments = pendingStartArgs), activeArgumentsValidated = true) }
+        updateUi { it.copy(activeStrategy = it.activeStrategy.copy(arguments = pendingStart.arguments), activeArgumentsValidated = true) }
         beginExitWait(requestGeneration)
         return true
     }
@@ -942,8 +964,7 @@ class EngineOrchestrator internal constructor(
                         }
                         val committed = commitReadyTicket(readyTicket, runId)
                         if (committed != null) {
-                            stagedSessionState = null
-                            pendingStartSessionState = null
+                            clearStagedSelection()
                             updateUi {
                                 it.copy(selectedHostlistDomains = staged?.hostlistDomains?.toList() ?: it.selectedHostlistDomains)
                             }
@@ -952,8 +973,7 @@ class EngineOrchestrator internal constructor(
                             // Q67 invariant (staged-not-last-good): a failed commit drops the
                             // queued selection — the incumbent restore below is exact and a
                             // later run must re-select explicitly, never inherit the queue.
-                            stagedSessionState = null
-                            pendingStartSessionState = null
+                            clearStagedSelection()
                             val restored = staged == null || previousSession == null ||
                                 runCatching { sessionState.persist(previousSession) }.getOrDefault(false)
                             pendingRunContext = null
@@ -1313,20 +1333,20 @@ class EngineOrchestrator internal constructor(
 
     private fun persistAndStart() {
         setOpState(EngineOpState.PERSISTING)
-        if (!runtimeArgs.persist(pendingStartArgs)) {
+        if (!runtimeArgs.persist(pendingStart.arguments)) {
             fail("Не удалось сохранить аргументы запуска ByeDPI")
             return
         }
         statusQueryId++ // invalidate in-flight status queries (today's engineStatusQueryId++)
         runStartedAt = System.currentTimeMillis()
-        runProfileKey = pendingProfileKeyAtAdmission
-        val dispatchLine = pendingLineAtAdmission
+        runProfileKey = pendingStart.profileKey
+        val dispatchLine = pendingStart.line
         val ticket = makeDispatchTicket(
-            pendingStartArgs,
+            pendingStart.arguments,
             dispatchLine,
             RunRole.NORMAL,
             profileKey = runProfileKey,
-            strategyId = pendingStrategyIdAtAdmission,
+            strategyId = pendingStart.strategyId,
         )
         if (!persistPreparedTicket(ticket)) {
             runtimeArgs.clear()
@@ -1341,11 +1361,11 @@ class EngineOrchestrator internal constructor(
             line = dispatchLine.orEmpty(),
             strategyId = ticket.config.let { (it as ConfigIdentity.LegacyV1).strategyId },
             profileKey = runProfileKey,
-            arguments = pendingStartArgs,
+            arguments = pendingStart.arguments,
             startedAtMs = runStartedAt,
         )
         try {
-            engineClient.start(pendingStartArgs, encodeDispatchTicket(ticket))
+            engineClient.start(pendingStart.arguments, encodeDispatchTicket(ticket))
         } catch (failure: RuntimeException) {
             runtimeArgs.clear()
             fail(failure.message ?: "Не удалось запросить запуск ByeDPI")
@@ -1377,8 +1397,7 @@ class EngineOrchestrator internal constructor(
 
     private fun fail(reason: String) {
         // A dead operation drops its queued selection snapshot (Q67 invariant).
-        stagedSessionState = null
-        pendingStartSessionState = null
+        clearStagedSelection()
         if (switchActive) {
             recordSwitchTransition("FAILED", expectedGapOpen = false)
             clearSwitchState()
@@ -1410,10 +1429,7 @@ class EngineOrchestrator internal constructor(
                 return
             }
             switchAttempts++
-            pendingStartArgs = target.arguments.toList()
-            pendingLineAtAdmission = target.state.strategyLine
-            pendingProfileKeyAtAdmission = profileKeyProvider?.invoke()
-            pendingStrategyIdAtAdmission = strategyIdProvider(target.state.strategyLine.orEmpty())
+            freezeStartSnapshot(target.arguments, target.state.strategyLine)
             setOpState(EngineOpState.VALIDATING)
             val requestGeneration = generation
             validation.validate(target.arguments) { accepted, error ->
@@ -1436,10 +1452,7 @@ class EngineOrchestrator internal constructor(
         )
         switchAttempts++
         switchTarget = frozenTarget
-        pendingStartArgs = frozenTarget.arguments
-        pendingLineAtAdmission = frozenTarget.state.strategyLine
-        pendingProfileKeyAtAdmission = profileKeyProvider?.invoke()
-        pendingStrategyIdAtAdmission = strategyIdProvider(frozenTarget.state.strategyLine)
+        freezeStartSnapshot(frozenTarget.arguments, frozenTarget.state.strategyLine)
         setOpState(EngineOpState.VALIDATING)
         val requestGeneration = generation
         validation.validate(frozenTarget.arguments) { accepted, error ->
@@ -1563,13 +1576,13 @@ class EngineOrchestrator internal constructor(
         }
         statusQueryId++
         runStartedAt = System.currentTimeMillis()
-        runProfileKey = pendingProfileKeyAtAdmission
+        runProfileKey = pendingStart.profileKey
         val ticket = makeDispatchTicket(
             target.arguments,
-            pendingLineAtAdmission,
+            pendingStart.line,
             RunRole.NORMAL,
             profileKey = runProfileKey,
-            strategyId = pendingStrategyIdAtAdmission,
+            strategyId = pendingStart.strategyId,
         )
         if (!persistPreparedTicket(ticket)) {
             beginRollback("Не удалось сохранить билет целевой стратегии")
@@ -1592,7 +1605,7 @@ class EngineOrchestrator internal constructor(
             beginRollback(failure.message ?: "Не удалось запустить целевую стратегию")
             return
         }
-        pendingStartArgs = target.arguments
+        pendingStart = pendingStart.copy(arguments = target.arguments)
         setOpState(EngineOpState.STARTING)
     }
 
@@ -1684,8 +1697,7 @@ class EngineOrchestrator internal constructor(
         if (switchRollingBack) return
         // Q67 invariant: the rollback restores exactly the incumbent — any queued
         // (staged) selection is dropped here and must be re-selected explicitly.
-        stagedSessionState = null
-        pendingStartSessionState = null
+        clearStagedSelection()
         clearStableAttribution(AttributionStatus.UNVERIFIED)
         updateUi {
             it.copy(
@@ -1809,7 +1821,7 @@ class EngineOrchestrator internal constructor(
             finalSwitchFailure(failure.message ?: "Не удалось перезапустить прошлую стратегию")
             return
         }
-        pendingStartArgs = previousArgs
+        pendingStart = pendingStart.copy(arguments = previousArgs)
         setOpState(EngineOpState.STARTING)
     }
 
