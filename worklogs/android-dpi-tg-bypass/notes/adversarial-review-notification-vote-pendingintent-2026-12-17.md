@@ -56,8 +56,8 @@ If Android execution confirms reattribution, the smallest candidate correction i
 | Diff check | PASS | `git diff --check` after authoring the A24 Android-edge witness and preserving pre-existing edits. |
 | Local Python acceptance tests | PASS | `python3 -m unittest test_plan_consistency` (35 tests) and `python3 -m unittest discover` in `acceptance/tests` (208 tests). |
 | JVM, lint, debug build | PASS | Hosted Android CI run `50476094491`: the full JVM/lint/build step and strict JVM result summarizer passed. |
-| Instrumentation APK compile | FAILED twice; follow-up pending | Run `50476094491` found `Sequence.takeLast` in `DpiVpnAcceptanceTest#shadeHandoffTrace`; fixed by materializing with `toList()`. Run `50476564258` then surfaced a deprecation warning for `ConnectivityManager.allNetworks` in the new VPN-network poller under warnings-as-errors; the helper now has a narrow `@Suppress("DEPRECATION")`. Neither run executed the selector; another CI compile is pending. |
-| Android selector execution | NOT RUN | Push workflow skips the emulator gate; run the exact selector below on an Android-capable device/AVD. No runtime result or defect confirmation yet. |
+| Instrumentation APK compile | PASS (compile only) | Runs `50476094491` and `50476564258` exposed, then were followed by fixes for `Sequence.takeLast` and the intentional `ConnectivityManager.allNetworks` deprecation. Run `50476978837` passed `Compile instrumentation APKs`. |
+| Android selector execution | NOT RUN | Push run `50476978837` skipped the manual emulator gate; run the exact selector below on an Android-capable device/AVD. No runtime result or defect confirmation yet. |
 | Physical device | NOT RUN | No physical Android device attached. |
 
 Exact selector command for an Android-capable Windows checkout:

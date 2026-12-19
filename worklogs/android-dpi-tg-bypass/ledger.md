@@ -1983,3 +1983,8 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 
 - Follow-up Android CI run `50476564258` (source `02995a7`) passed the Python/mypy/lint/debug/JVM gates but failed `:app:compileDebugAndroidTestKotlin` because Kotlin warnings are errors. It reported only the deprecated `ConnectivityManager.allNetworks` access in the new bounded `awaitVpnNetwork` helper in `DpiTelemetryAcceptanceTest.kt`.
 - Added a narrow `@Suppress("DEPRECATION")` to that helper; the all-networks probe is intentional because the test needs to distinguish presence of any VPN transport, and the production/test source already uses scoped suppressions for this Android API. Selector and production behavior are unchanged. Compile rerun is pending.
+
+## E444 — Instrumentation APK compile passed; A24 device selector still NOT RUN (2026-12-19)
+
+- After the A18 trace and VPN-network deprecation fixes, hosted Android CI run `50476978837` for source `7b336e1` passed all Python harnesses, mypy, lint/debug build, full JVM test discovery, and **Compile instrumentation APKs**.
+- Both emulator-acceptance jobs were skipped because this was a push-triggered run (the workflow runs that lane only for manual `workflow_dispatch` with `lane=full`). The new A24 selector is now compile-verified on hosted CI but remains **NOT RUN** on Android; no notification delivery/store result, RV-PI-01 PASS, or defect confirmation is claimed.
