@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="1"><testcase classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest" name="recreatedShadeAndActivityRejectStaleRunAndGapVotes"><failure message="synthetic failure" /></testcase></testsuite>
