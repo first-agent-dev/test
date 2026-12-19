@@ -90,6 +90,10 @@ class VpnModeService : VpnService() {
         DpiTelemetry.onSwitchGap(open = false)
         telemetrySampler.reset()
         closeRxZeroWindowForGap()
+        // Q64 v2: the elapsed guard window also settles a promoted switch's bounded
+        // canary — owner release and telemetry SETTLED (via="timer") live in the
+        // orchestrator; its state edge re-entry is a no-op (gapWindowOpId is null).
+        AppContainer.orchestrator?.onSwitchGuardWindowElapsed()
     }
 
     private val stateListener: (DpiUiState) -> Unit = { state ->
@@ -1219,17 +1223,17 @@ class VpnModeService : VpnService() {
         const val NOTIFICATION_REQUEST_NEXT = 1001
         const val NOTIFICATION_REQUEST_VOTES = 2000
         const val EXTRA_REPLACE_EXISTING = "vpn.replace.existing"
-        const val RESULT_READY = 20
+        const val RESULT_READY = EngineResults.VPN_READY
         private const val UPSTREAM_MONITOR_INTERVAL_MS = 5_000L
         private const val MIN_VALID_SAMPLE_MS = 4_000L
         private const val MAX_VALID_SAMPLE_MS = 10_000L
 
         /** CT-I05-3.2: stop 2 s + ready 8 s + margin — the guard window is time-bounded. */
         private const val SWITCH_GAP_TIMEOUT_MS = 12_000L
-        const val RESULT_STOPPED = 21
-        const val RESULT_FAILED = 22
-        const val RESULT_STARTING = 23
-        const val RESULT_STOPPING = 24
+        const val RESULT_STOPPED = EngineResults.VPN_STOPPED
+        const val RESULT_FAILED = EngineResults.VPN_FAILED
+        const val RESULT_STARTING = EngineResults.VPN_STARTING
+        const val RESULT_STOPPING = EngineResults.VPN_STOPPING
         private const val TELEGRAM_PACKAGE = "org.telegram.messenger"
         private const val TELEGRAM_WEB_PACKAGE = "org.telegram.messenger.web"
         private const val STOP_TIMEOUT_MS = 5_000L

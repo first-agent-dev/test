@@ -270,6 +270,20 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        // Q62/F-D: view-state restore fires TextWatchers (previewInvalidatingWatcher
+        // may clear the rendered error), so the sticky orchestrator state is
+        // authoritative — reset the change-trackers and re-assert the render.
+        lastRenderedProxyPhase = null
+        lastRenderedValidationError = null
+        lastRenderedVpnPhase = 0
+        orchestrator?.uiState?.let { state ->
+            syncVpnFlagsFromState(state)
+            renderControllerState(state)
+        }
+    }
+
     private fun renderControllerState(state: DpiUiState) {
         // SLICE-I05-6 (CT-I05-6.1): every strategy-bearing view renders from one snapshot.
         strategySnapshot()?.let { renderStrategyViews(it) }
