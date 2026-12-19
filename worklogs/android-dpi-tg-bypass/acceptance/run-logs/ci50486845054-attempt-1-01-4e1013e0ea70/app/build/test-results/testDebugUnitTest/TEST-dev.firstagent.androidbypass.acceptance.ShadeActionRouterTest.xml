@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-19T12:25:31.249Z" hostname="ip-10-0-129-238" time="0.007">
+  <properties/>
+  <testcase name="freshNextStrategyIsAdmitted" classname="dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest" time="0.0"/>
+  <testcase name="malformedVoteAndUnknownActionAreDropped" classname="dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest" time="0.001"/>
+  <testcase name="voteWithoutActiveRunIsDropped" classname="dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest" time="0.0"/>
+  <testcase name="freshVoteIsRoutedWithGroupAndKind" classname="dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest" time="0.001"/>
+  <testcase name="staleRenderedRunIdIsTypedForNextAndDroppedForVote" classname="dev.firstagent.androidbypass.acceptance.ShadeActionRouterTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
