@@ -454,11 +454,20 @@ class ByedpiEngineService : Service() {
                     // all contours. Re-notify from the FGS process after its foreground
                     // handoff so the active record is updated even if startForeground on a
                     // second service with the same id only refreshed that service's FGS state.
-                    (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
+                    val notificationManager = getSystemService(NotificationManager::class.java)
+                    notificationManager.notify(
                         ContourShadeRenderer.SHARED_NOTIFICATION_ID,
                         sharedNotification,
                     )
-                    Log.i(TAG, "Mirrored main shared shade into engine FGS run=$currentRunId")
+                    val activeText = notificationManager.activeNotifications
+                        .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+                        ?.notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)
+                    Log.i(
+                        TAG,
+                        "Mirrored main shared shade into engine FGS run=$currentRunId " +
+                            "posted=${sharedNotification.extras?.getCharSequence(Notification.EXTRA_TEXT)} " +
+                            "active=$activeText",
+                    )
                 }
                 if (rendererChanged && !wasMainRendererAlive && mainRendererAlive) {
                     // A fresh :engine process may have posted its fallback notification
