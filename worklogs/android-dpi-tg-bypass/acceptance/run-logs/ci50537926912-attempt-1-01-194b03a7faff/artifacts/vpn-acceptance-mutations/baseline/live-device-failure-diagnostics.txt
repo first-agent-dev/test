@@ -1,0 +1,195 @@
+Live Android device diagnostics captured after unexpected baseline failure
+
+$ adb -s emulator-5554 logcat -b main -b system -b crash -b events -d -t 2000 -v threadtime (exit 0)
+<diagnostic excerpt truncated; 8474 characters omitted>
+
+12-19 20:53:26.659   913   913 I force_gc: bg
+12-19 20:53:26.660   570  2427 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-19 20:53:26.664  1421  1436 W ogle.android.as: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-19 20:53:26.665   570   696 V StorageManagerService: Package io.github.firstagentdev.byezapret.test does not have legacy storage
+12-19 20:53:26.666  1421  1436 W ogle.android.as: ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-19 20:53:26.666  1421  1436 W ogle.android.as: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Drive/Drive.apk' with 1 weak references
+12-19 20:53:26.666  1421  1436 W ogle.android.as: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Maps/Maps.apk' with 1 weak references
+12-19 20:53:26.695   437  2130 I AF::TrackHandle: opChanged OP_PLAY_AUDIO callback received for 
+12-19 20:53:26.696   437  2130 I AF::TrackHandle: opChanged OP_PLAY_AUDIO callback received for 
+12-19 20:53:26.697   570   602 D ActivityManager: sync unfroze 1741 android.process.media for 3
+12-19 20:53:26.698   570   878 D ShortcutService: Saving package item com.google.android.apps.nexuslauncher to /data/system_ce/0/shortcut_service/launchers/com.google.android.apps.nexuslauncher0.xml
+12-19 20:53:26.698  1741  1741 D ActivityThread: Package [io.github.firstagentdev.byezapret] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-19 20:53:26.715   437  1528 I AF::TrackHandle: opChanged OP_PLAY_AUDIO callback received for 
+12-19 20:53:26.716   437  1528 I AF::TrackHandle: opChanged OP_PLAY_AUDIO callback received for 
+12-19 20:53:26.718   570   592 I dvm_lock_sample: [system_server,0,android.io,6,ActivityManagerService.java,14230,int com.android.server.am.ActivityManagerService.bindServiceInstance(android.app.IApplicationThread, android.os.IBinder, android.content.Intent, java.lang.String, android.app.IServiceConnection, long, java.lang.String, boolean, int, java.lang.String, android.app.IApplicationThread, java.lang.String, int),ProcessList.java,5630,android.util.Pair com.android.server.am.ProcessList.getNumForegroundServices(),1]
+12-19 20:53:26.719   570   570 I ConditionProviders: Disallowing condition provider io.github.firstagentdev.byezapret.test (userSet: true)
+12-19 20:53:26.723  1395  4904 I Blockstore: [DataStoreImpl] Clearing all the restore credential for 1 packages [CONTEXT service_id=258 ]
+12-19 20:53:26.754   437   460 I AF::TrackHandle: opChanged OP_PLAY_AUDIO callback received for 
+12-19 20:53:26.754   570  1501 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1001, oldMode = allow
+12-19 20:53:26.763   570   878 D ShortcutService: Saving package item com.android.systemui to /data/system_ce/0/shortcut_service/launchers/com.android.systemui0.xml
+12-19 20:53:26.767   570  1449 D SafetySourceDataValidat: No cert check requested for package com.google.android.permissioncontroller
+12-19 20:53:26.768  1395  4014 I Icing   : doRemovePackageData io.github.firstagentdev.byezapret
+12-19 20:53:26.773   570   824 I netstats_mobile_sample: [13186,16291,42,64,23657,9185,72,42,1797713607198]
+12-19 20:53:26.778   570   824 I netstats_wifi_sample: [247391211,1855288,172259,22679,247403960,1836190,172233,22629,1797713607198]
+12-19 20:53:26.778   570  1114 I dvm_lock_sample: [system_server,1,binder:570_8,23,ActivityManagerService.java,14230,int com.android.server.am.ActivityManagerService.bindServiceInstance(android.app.IApplicationThread, android.os.IBinder, android.content.Intent, java.lang.String, android.app.IServiceConnection, long, java.lang.String, boolean, int, java.lang.String, android.app.IApplicationThread, java.lang.String, int),,0,null,4]
+12-19 20:53:26.778   570   582 I system_server: Background concurrent mark compact GC freed 21MB AllocSpace bytes, 52(1248KB) LOS objects, 42% free, 31MB/55MB, paused 1.006ms,6.776ms total 384.468ms
+12-19 20:53:26.781   570  1026 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.devicelockcontroller, role: android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER
+12-19 20:53:26.874  1395  4904 I Blockstore: [DataStoreImpl] Removing Blockstore data for packages [io.github.firstagentdev.byezapret.test] [CONTEXT service_id=258 ]
+12-19 20:53:26.889  1395  4942 I Icing   : doRemovePackageData io.github.firstagentdev.byezapret.test
+12-19 20:53:26.892   913   922 I ndroid.systemui: Background concurrent mark compact GC freed 4736KB AllocSpace bytes, 5(164KB) LOS objects, 50% free, 22MB/44MB, paused 331us,3.088ms total 478.962ms
+12-19 20:53:26.892   570   878 D ShortcutService: Saving package item com.google.android.as to /data/system_ce/0/shortcut_service/launchers/com.google.android.as0.xml
+12-19 20:53:26.895   913   924 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~ZBipjMETUAIdwyZT7Xi81Q==/io.github.firstagentdev.byezapret.test-gtVNTuws269YHlwEbBTAuA==/base.apk' with 1 weak references
+12-19 20:53:26.915  1177  1177 D LauncherAppsCallbackImpl: package removed received io.github.firstagentdev.byezapret
+12-19 20:53:26.916  1177  1240 D PackageUpdatedTask: Package updated: mOp=REMOVE packages=[io.github.firstagentdev.byezapret]
+12-19 20:53:26.974   570  1501 W ParceledListSlice: Element #29 is 19728 bytes.
+12-19 20:53:26.975  1091  1096 I m.android.phone: Background concurrent mark compact GC freed 3480KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 3409KB/6818KB, paused 281us,952us total 206.469ms
+12-19 20:53:26.976  1421  1856 W PackageManager: Failure retrieving text 0x7f130786 in package com.android.systemui
+12-19 20:53:26.976  1421  1856 W PackageManager: android.content.res.Resources$NotFoundException: String resource ID #0x7f130786
+12-19 20:53:26.976  1421  1856 W PackageManager: 	at android.content.res.Resources.getText(Resources.java:466)
+12-19 20:53:27.019   570  1120 I cc_update_options: [0,0]
+12-19 20:53:27.020  1177  1177 D Launcher.Workspace: addInScreenFromBind: hotseat inflation with x = 2 and y = 0
+12-19 20:53:27.021   570   878 D ShortcutService: Saving package item com.android.systemui to /data/system_ce/0/shortcut_service/launchers/com.android.systemui0.xml
+12-19 20:53:27.038  1421  1856 I AiAiEcho: EchoSearch: WidgetFetcherImpl is initialized with [33] widgets [reason=package removed for userId: 0]
+12-19 20:53:27.047  1177  1596 D EGL_emulation: app_time_stats: avg=321.97ms min=55.68ms max=1347.35ms count=6
+12-19 20:53:27.102  1177  1240 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[io.github.firstagentdev.byezapret.test] removedComponents=[]]
+12-19 20:53:27.104  1421  1421 I AiAiEcho: AppFetcherImplV2 onPackageRemoved io.github.firstagentdev.byezapret.test.
+12-19 20:53:27.108   570   671 D ActivityManager: freezing 2633 com.google.android.gms.unstable
+12-19 20:53:27.109   570   671 I am_freeze: [2633,com.google.android.gms.unstable]
+12-19 20:53:27.192  1421  1669 I AiAiEcho: [pnb-agg] Reload pnb aggregation on events deleted
+12-19 20:53:27.228   570  1795 W ParceledListSlice: Element #28 is 19616 bytes.
+12-19 20:53:27.228   570  1795 W ParceledListSlice: Element #29 is 19728 bytes.
+12-19 20:53:27.229  1421  1856 W PackageManager: Failure retrieving text 0x7f130786 in package com.android.systemui
+12-19 20:53:27.229  1421  1856 W PackageManager: android.content.res.Resources$NotFoundException: String resource ID #0x7f130786
+12-19 20:53:27.229  1421  1856 W PackageManager: 	at android.content.res.Resources.getText(Resources.java:466)
+
+$ adb -s emulator-5554 logcat -d -v brief -s ByedpiEngine:* (exit 0)
+--------- beginning of main
+I/ByedpiEngine( 4741): Starting isolated engine run=1 with 26 native arguments mainRendererAlive=false
+I/ByedpiEngine( 4741): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 4741): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 4741): Stop command received in state READY
+I/ByedpiEngine( 4741): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+
+
+$ adb -s emulator-5554 shell dumpsys activity lastanr (exit 0)
+ACTIVITY MANAGER LAST ANR (dumpsys activity lastanr)
+  <no ANR has occurred since boot>
+
+
+$ adb -s emulator-5554 shell dumpsys window (exit 0)
+      currentUser=-10000
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+      KeyguardStateMonitor
+  overrideConfig={1.0 310mcc260mnc [en_US] ldltr sw411dp w411dp h731dp 420dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 1920) mAppBounds=Rect(0, 0 - 1080, 1920) mMaxBounds=Rect(0, 0 - 1080, 1920) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.20 fontWeightAdjustment=0}
+  mLayoutSeq=142
+  mCurrentFocus=Window{f3bce74 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mFocusedApp=ActivityRecord{e8a0fc5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+
+  mHoldScreenWindow=null
+    mRightGestureHost=Window{a8abc1e u0 Taskbar}
+    mBottomGestureHost=Window{a8abc1e u0 Taskbar}
+    mFocusedWindow=Window{f3bce74 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+    mTopFullscreenOpaqueWindowState=Window{f3bce74 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+    mSystemBarColorApps={ActivityRecord{e8a0fc5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}}
+
+$ adb -s emulator-5554 shell dumpsys activity activities (exit 0)
+      mLastNonFullscreenBounds=Rect(226, 451 - 854, 1531)
+      isSleeping=false
+      topResumedActivity=ActivityRecord{e8a0fc5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+      * Hist  #1: ActivityRecord{e8a0fc5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+        packageName=com.google.android.apps.nexuslauncher processName=com.google.android.apps.nexuslauncher
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{e8a0fc5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+
+  ResumedActivity: ActivityRecord{e8a0fc5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+
+ActivityTaskSupervisor state:
+
+$ adb -s emulator-5554 shell dumpsys input (exit 0)
+  InputFilterEnabled: false
+  FocusedDisplayId: 0
+  FocusedApplications:
+    displayId=0, name='ActivityRecord{e8a0fc5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}', dispatchingTimeout=5000ms
+  FocusedWindows:
+    displayId=0, name='f3bce74 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity'
+  FocusRequests:
+
+$ adb -s emulator-5554 shell dumpsys connectivity (exit 0)
+<diagnostic excerpt truncated; 26996 characters omitted>
+ded by [144, 23, 68, 98, 53, 47, 108, 81, 73, 79, 76, 91, 26, 128, 58, 51, 83, 32, 45, 70, 49, 34, 105, 56, 41, 66, 1, 39, 86]]
+  NetworkOffer [ Provider Id (9) Score(Policies : EVER_EVALUATED&IS_INVINCIBLE&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> UnderlyingNetworks: Null] Needed by [144, 23, 68, 98, 53, 47, 108, 81, 73, 79, 76, 91, 26, 128, 58, 51, 83, 32, 45, 70, 49, 34, 105, 56, 41, 66, 1, 39, 86]]
+  NetworkOffer [ Provider Id (5) Score(Policies : EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> SubscriptionIds: {1} UnderlyingNetworks: Null] Needed by [144, 23, 68, 98, 53, 47, 108, 81, 73, 79, 76, 91, 26, 128, 58, 51, 83, 32, 45, 70, 49, 34, 105, 56, 41, 66, 1, 39, 86]]
+  NetworkOffer [ Provider Id (6) Score(Policies : EVER_EVALUATED&IS_INVINCIBLE&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> SubscriptionIds: {1} UnderlyingNetworks: Null] Needed by [144, 23, 68, 98, 53, 47, 108, 81, 73, 79, 76, 91, 26, 128, 58, 51, 83, 32, 45, 70, 49, 34, 105, 56, 41, 66, 1, 39, 86]]
+  NetworkOffer [ Provider Id (7) Score(Policies : EVER_EVALUATED&IS_INVINCIBLE&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> SubscriptionIds: {1} UnderlyingNetworks: Null] Needed by []]
+  NetworkOffer [ Provider Id (4) Score(Policies : EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: CELLULAR|SATELLITE Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&IA&RCS&XCAP&EIMS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&MCX&NOT_VCN_MANAGED&ENTERPRISE&MMTEL&PRIORITIZE_LATENCY&PRIORITIZE_BANDWIDTH&NOT_BANDWIDTH_CONSTRAINED Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> EnterpriseId: 1&2&3&4&5 UnderlyingNetworks: Null] Needed by [2, 126]]
+
+mLegacyTypeTracker:
+  2026-12-19T20:53:10.288922 - REGISTER uid/pid:10211/4665 activeRequest: null callbackRequest: 149 [NetworkRequest [ REQUEST id=150, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10211 RequestorUid: 10211 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-19T20:53:09.875777 - RELEASE uid/pid:1000/1093 activeRequest: 147 callbackRequest: 146 [NetworkRequest [ REQUEST id=147, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false
+  2026-12-19T20:53:09.874598 - RELEASE uid/pid:1000/1093 activeRequest: null callbackRequest: 145 [NetworkRequest [ LISTEN id=145, [ Transports: WIFI Capabilities: NOT_VPN RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false
+  2026-12-19T20:53:08.829201 - REGISTER uid/pid:1000/1093 activeRequest: null callbackRequest: 146 [NetworkRequest [ REQUEST id=147, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: true
+  2026-12-19T20:53:08.820160 - REGISTER uid/pid:1000/1093 activeRequest: null callbackRequest: 145 [NetworkRequest [ LISTEN id=145, [ Transports: WIFI Capabilities: NOT_VPN RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: true
+  2026-12-19T20:52:49.352751 - REGISTER uid/pid:1000/570 asUid: 10151 activeRequest: null callbackRequest: 143 [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10151 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-19T20:52:49.189887 - RELEASE uid/pid:10209/4042 activeRequest: 142 callbackRequest: 141 [NetworkRequest [ REQUEST id=142, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10209 RequestorUid: 10209 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+  2026-12-19T20:52:27.446206 - REGISTER uid/pid:10135/3186 activeRequest: null callbackRequest: 131 [NetworkRequest [ TRACK_DEFAULT id=132, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10135 RequestorUid: 10135 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ], NetworkRequest [ REQUEST id=133, [ Transports: SATELLITE Capabilities: INTERNET&TRUSTED&NOT_VCN_MANAGED Uid: 10135 RequestorUid: 10135 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-19T20:52:22.910042 - RELEASE uid/pid:1000/1093 activeRequest: 124 callbackRequest: 123 [NetworkRequest [ REQUEST id=124, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false
+  2026-12-19T20:52:22.907547 - RELEASE uid/pid:1000/1093 activeRequest: null callbackRequest: 122 [NetworkRequest [ LISTEN id=122, [ Transports: WIFI Capabilities: NOT_VPN RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false
+  2026-12-19T20:52:22.689404 - REGISTER uid/pid:10154/1371 activeRequest: null callbackRequest: 129 [NetworkRequest [ REQUEST id=130, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10154 RequestorUid: 10154 RequestorPkg: com.google.android.inputmethod.latin UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-19T20:52:22.663038 - REGISTER uid/pid:1000/570 asUid: 10137 activeRequest: null callbackRequest: 127 [NetworkRequest [ REQUEST id=128, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10137 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-19T20:52:22.130692 - REGISTER uid/pid:10144/1544 activeRequest: null callbackRequest: 126 [NetworkRequest [ REQUEST id=126, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Forbidden: LOCAL_NETWORK Uid: 10144 RequestorUid: 10144 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+
+mNetworkInfoBlockingLogs (most recent first):
+
+$ adb -s emulator-5554 shell ip route show table all (exit 0)
+10.0.2.0/24 dev eth0 table 1000000015 proto static scope link 
+224.0.0.0/24 dev eth0 table 1000000015 proto static scope link 
+10.0.2.0/24 dev wlan0 table 1000000016 proto static scope link 
+224.0.0.0/24 dev wlan0 table 1000000016 proto static scope link 
+default dev dummy0 table 1002 proto static scope link 
+default via 10.0.2.2 dev eth0 table 1015 proto static mtu 1500 
+10.0.2.0/24 dev eth0 table 1015 proto static scope link 
+default via 10.0.2.2 dev wlan0 table 1016 proto static 
+10.0.2.0/24 dev wlan0 table 1016 proto static scope link 
+10.0.2.0/24 dev wlan0 proto kernel scope link src 10.0.2.16 
+10.0.2.0/24 dev eth0 proto kernel scope link src 10.0.2.15 
+local 10.0.2.15 dev eth0 table local proto kernel scope host src 10.0.2.15 
+local 10.0.2.16 dev wlan0 table local proto kernel scope host src 10.0.2.16 
+broadcast 10.0.2.255 dev wlan0 table local proto kernel scope link src 10.0.2.16 
+broadcast 10.0.2.255 dev eth0 table local proto kernel scope link src 10.0.2.15 
+local 127.0.0.0/8 dev lo table local proto kernel scope host src 127.0.0.1 
+local 127.0.0.1 dev lo table local proto kernel scope host src 127.0.0.1 
+broadcast 127.255.255.255 dev lo table local proto kernel scope link src 127.0.0.1 
+fe80::/64 dev wlan0 table 1000000016 proto static metric 1024 pref medium
+fec0::/64 dev wlan0 table 1000000016 proto static metric 1024 pref medium
+fe80::/64 dev dummy0 table 1002 proto kernel metric 256 pref medium
+default dev dummy0 table 1002 proto static metric 1024 pref medium
+fe80::/64 dev eth0 table 1015 proto kernel metric 256 pref medium
+fec0::/64 dev eth0 table 1015 proto kernel metric 256 expires 86317sec pref medium
+default via fe80::2 dev eth0 table 1015 proto ra metric 1024 expires 1717sec hoplimit 64 pref medium
+fe80::/64 dev wlan0 table 1016 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 table 1016 proto static metric 1024 pref medium
+fec0::/64 dev wlan0 table 1016 proto kernel metric 256 expires 86303sec pref medium
+fec0::/64 dev wlan0 table 1016 proto static metric 1024 pref medium
+default via fe80::2 dev wlan0 table 1016 proto ra metric 1024 expires 1703sec hoplimit 64 pref medium
+local ::1 dev lo table local proto kernel metric 0 pref medium
+local fe80::3ee8:6ae4:9141:ddc dev wlan0 table local proto kernel metric 0 pref medium
+local fe80::5054:ff:fe12:3456 dev eth0 table local proto kernel metric 0 pref medium
+local fe80::8c6d:a9ff:fee2:2f00 dev dummy0 table local proto kernel metric 0 pref medium
+local fec0::2cc:5352:cae4:383e dev wlan0 table local proto kernel metric 0 pref medium
+local fec0::4ec2:8689:df13:176 dev wlan0 table local proto kernel metric 0 pref medium
+local fec0::5054:ff:fe12:3456 dev eth0 table local proto kernel metric 0 pref medium
+multicast ff00::/8 dev dummy0 table local proto kernel metric 256 pref medium
+multicast ff00::/8 dev wlan0 table local proto kernel metric 256 pref medium
+multicast ff00::/8 dev eth0 table local proto kernel metric 256 pref medium
+
+
+$ adb -s emulator-5554 shell cat /proc/pressure/cpu (exit 1)
+cat: /proc/pressure/cpu: Permission denied
+
+
+$ adb -s emulator-5554 shell cat /proc/pressure/memory (exit 1)
+cat: /proc/pressure/memory: Permission denied
+
+
+$ adb -s emulator-5554 shell cat /proc/pressure/io (exit 1)
+cat: /proc/pressure/io: Permission denied
+
