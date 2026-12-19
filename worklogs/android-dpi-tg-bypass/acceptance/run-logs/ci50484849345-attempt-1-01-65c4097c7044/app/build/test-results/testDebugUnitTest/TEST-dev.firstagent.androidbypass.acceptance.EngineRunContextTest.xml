@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.EngineRunContextTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-19T12:04:50.080Z" hostname="runnervmee2he" time="0.033">
+  <properties/>
+  <testcase name="preservesImmutableAttributionAcrossSessionAndHostlistTransitions" classname="dev.firstagent.androidbypass.acceptance.EngineRunContextTest" time="0.032"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
