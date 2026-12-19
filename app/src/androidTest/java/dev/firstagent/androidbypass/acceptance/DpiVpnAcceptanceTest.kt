@@ -463,8 +463,12 @@ class DpiVpnAcceptanceTest {
             // feedback-bearing shade renders must reach the shared notification even
             // though steady-state renders share the 1s quiet-window coalescer.
             val acceptedNotice = context.getString(R.string.next_admission_accepted)
+            // Explicit non-null binding: the requireNotNull must live outside the
+            // witness lambda, or its smart-cast contract no longer covers the later
+            // non-null PendingIntent parameters (compile trap, caught on device CI).
+            val pressedAction = requireNotNull(inFlightNextAction)
             val handoffWitness = captureProjectionWitness(context, scenario, windowMs = 3_000L) {
-                requireNotNull(inFlightNextAction).send()
+                pressedAction.send()
             }
             assertTrue(
                 "An explicit Next against the promoted watch must render the accepted handoff feedback; seen=[" +
@@ -476,9 +480,9 @@ class DpiVpnAcceptanceTest {
                     handoffWitness.notificationTexts.joinToString(" || ") { text -> text.take(160) } + "]",
                 handoffWitness.notificationTexts.any { text -> acceptedNotice in text },
             )
-            val handoffNextAction = awaitNextActionPendingIntent(context, differentFrom = inFlightNextAction)
+            val handoffNextAction = awaitNextActionPendingIntent(context, differentFrom = pressedAction)
             val handoffDiagnostic = if (handoffNextAction == null) {
-                describeNextActionState(context, previousAction = inFlightNextAction)
+                describeNextActionState(context, previousAction = pressedAction)
             } else {
                 "updated action observed"
             }

@@ -4,6 +4,8 @@ Use these as **prompts**, not automatic findings. Apply only to production paths
 
 ## Build, manifest, and platform boundary
 
+- Do not rely on `requireNotNull`/`!!` smart-casts to survive code motion: the contract covers only the enclosing scope. Bind an explicit non-null `val` when later calls need the non-null type (compile trap: androidTest only fails on device/CI lanes).
+
 - What are the actual min/target/compile SDKs and supported Android/API/device matrix?
 - Does the merged manifest match source intent for each build variant? Check debuggable/release flags, backup settings, exported components, intent filters, permissions, foreground-service types, and provider authorities/grants.
 - Can another app or shell reach an exported Activity, Service, Receiver, Provider, deep link, or intent action? Is the caller authorized at the owner boundary?

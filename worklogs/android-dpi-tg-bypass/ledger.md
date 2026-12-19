@@ -1978,3 +1978,10 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - **SSOT Producer Invariant** added to `.github/skills/android-increment-workflow/SKILL.md` (rule 7 + operationalization section) and the adversarial checklist: one producer per contract family, consumers reference it, cross-language families pinned by CI parity checks; scope guard against over-centralization (values, not renderers; fixture data exempt).
 - Backlog candidates (structural, I06 proposal): single composer for the shared notification (admission as a `ContourShadeState`/`ShadeContent` section), engine-takeover fallback parity, TgRelay composer parity.
 - Verification: LOCAL GATE OK (python 230 incl. mutation sims, mypy 28, journal 3/3). Device proof via the user's in-flight `run_i02_hev_acceptance.ps1` gate.
+
+## E465 — compile fix: smart-cast trap in the witness press (2026-19-12, correction)
+
+- Device gate run 20261219T234221Z (ПК2) failed BEFORE baseline: androidTest compile error at DpiVpnAcceptanceTest.kt:479/:481 — `PendingIntent?` passed to non-null parameters. Cause: E462 moved `requireNotNull(inFlightNextAction).send()` inside the witness lambda, ending the requireNotNull smart-cast that E460's later calls silently relied on.
+- Fix: explicit `val pressedAction = requireNotNull(inFlightNextAction)` bound outside the lambda; lambda and both non-null call sites use `pressedAction`. Stale block checked — no post-lambda non-null uses of `originalNextAction`, safe.
+- Lesson pinned in the review checklist (Build section): requireNotNull/!! smart-casts do not survive code motion; androidTest compile errors only surface on device/CI lanes.
+- Verification: LOCAL GATE OK (python 230 incl. structural `_HANDOFF_CALL` pin, mypy 28, journal 3/3). Device proof = next gate run.
