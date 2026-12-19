@@ -150,6 +150,7 @@ class DpiTelemetryAcceptanceTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         var engineStarted = false
         var vpnStarted = false
+        var consentScenario: ActivityScenario<MainActivity>? = null
         val engineReceiver = AwaitReceiver()
         val vpnReceiver = AwaitReceiver()
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -253,7 +254,8 @@ class DpiTelemetryAcceptanceTest {
             val engineResult = engineReceiver.await(30)
             assertEquals("The real engine must be READY before starting the VPN", ByedpiEngineService.RESULT_READY, engineResult.first)
 
-            approveSystemVpnConsentIfNeeded(context, device)
+            consentScenario = ActivityScenario.launch(MainActivity::class.java)
+            approveSystemVpnConsentIfNeeded(context, device, requireNotNull(consentScenario))
             vpnStarted = true
             VpnModeService.start(context, vpnReceiver.asTargetProcessReceiver(), replaceExistingVpn = false)
             val vpnResult = vpnReceiver.await(30)
@@ -292,6 +294,7 @@ class DpiTelemetryAcceptanceTest {
                 ByedpiEngineClient.stop(context, engineReceiver.reset().asTargetProcessReceiver())
                 runCatching { engineReceiver.await(15) }
             }
+            consentScenario?.close()
         }
     }
 
