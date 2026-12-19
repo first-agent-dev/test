@@ -470,10 +470,11 @@ class TgRelayService : Service() {
     }
 
     private fun broadcastShadeSync(
-        line: String?,
+        line: String? = null,
         gone: Boolean = false,
         renderer: Boolean? = null,
         request: Boolean = false,
+        sharedNotification: Notification? = null,
     ) {
         val intent = Intent(ContourShadeSync.ACTION).setPackage(packageName)
             .putExtra(ContourShadeSync.EXTRA_CONTOUR, ContourShadeSync.TG_NAME)
@@ -481,6 +482,9 @@ class TgRelayService : Service() {
             .putExtra(ContourShadeSync.EXTRA_REQUEST, request)
         if (line != null) intent.putExtra(ContourShadeSync.EXTRA_LINE, line)
         if (renderer != null) intent.putExtra(ContourShadeSync.EXTRA_RENDERER, renderer)
+        if (sharedNotification != null) {
+            intent.putExtra(ContourShadeSync.EXTRA_NOTIFICATION, sharedNotification)
+        }
         sendBroadcast(intent)
     }
 
@@ -543,6 +547,7 @@ class TgRelayService : Service() {
         } else {
             startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification)
         }
+        broadcastShadeSync(renderer = true, sharedNotification = notification)
     }
 
     private fun updateNotification(text: String) {

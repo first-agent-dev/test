@@ -403,6 +403,14 @@ class ByedpiEngineService : Service() {
         sendBroadcast(intent)
     }
 
+    private fun Intent.sharedNotification(): Notification? {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return getParcelableExtra(ContourShadeSync.EXTRA_NOTIFICATION, Notification::class.java)
+        }
+        @Suppress("DEPRECATION")
+        return getParcelableExtra(ContourShadeSync.EXTRA_NOTIFICATION) as? Notification
+    }
+
     // Pre-33 has no export-flag semantics; the sync intent is package-targeted (setPackage)
     // and on 33+ we pass RECEIVER_NOT_EXPORTED — lint cannot see through the version branch.
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -411,15 +419,11 @@ class ByedpiEngineService : Service() {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent == null) return
-                if (intent.hasExtra(ContourShadeSync.EXTRA_RENDERER)) {
-                    val was = mainRendererAlive
+                val rendererChanged = intent.hasExtra(ContourShadeSync.EXTRA_RENDERER)
+                val wasMainRendererAlive = mainRendererAlive
+                if (rendererChanged) {
                     mainRendererAlive = intent.getBooleanExtra(ContourShadeSync.EXTRA_RENDERER, false)
-                    if (!was && mainRendererAlive) {
-                        // A fresh :engine process may have posted its fallback notification
-                        // before the main renderer's first reply. Re-request a merged render
-                        // after learning who owns the shared shade, closing that handoff race.
-                        broadcastShadeSync(line = ownLine, request = true)
-                    } else if (was && !mainRendererAlive) {
+                    if (wasMainRendererAlive && !mainRendererAlive) {
                         // The last main renderer left: take the shared notification back.
                         ownLine?.let { line ->
                             if (Build.VERSION.SDK_INT < 33 ||
@@ -431,6 +435,20 @@ class ByedpiEngineService : Service() {
                             }
                         }
                     }
+                }
+                val sharedNotification = intent.sharedNotification()
+                if (mainRendererAlive && sharedNotification != null && state.get() != EngineLifecycleState.TERMINAL) {
+                    // On Android, the most recent startForeground caller owns updates for
+                    // a shared id. Mirror the main renderer's full Notification into this
+                    // isolated FGS so later action/feedback changes cannot stick on an old copy.
+                    startForegroundCompat(sharedNotification)
+                }
+                if (rendererChanged && !wasMainRendererAlive && mainRendererAlive) {
+                    // A fresh :engine process may have posted its fallback notification
+                    // before the main renderer's first reply. Re-request a merged render
+                    // after learning who owns the shared shade, closing that handoff race.
+                    // (The notification payload above, when present, is applied first.)
+                    broadcastShadeSync(line = ownLine, request = true)
                 }
                 if (intent.getBooleanExtra(ContourShadeSync.EXTRA_REQUEST, false)) {
                     ownLine?.let { line -> broadcastShadeSync(line = line) }

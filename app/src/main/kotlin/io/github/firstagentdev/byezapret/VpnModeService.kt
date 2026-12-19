@@ -224,10 +224,8 @@ class VpnModeService : VpnService() {
         val generation = ++startupGeneration
         Log.i(TAG, "Starting VPN run=$currentRunId generation=$generation")
         try {
-            startForeground(
-                ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+            startForegroundWithSharedShade(
                 renderShade(getString(R.string.vpn_notification_starting), ongoing = true, request = true),
-                foregroundType(),
             )
             notificationVisible = true
             Log.i(TAG, "VPN starting shade posted run=$currentRunId generation=$generation")
@@ -1007,6 +1005,18 @@ class VpnModeService : VpnService() {
         return shadeNotification(ContourShadePolicy.buildContent(ContourShadeState.sections), ongoing)
     }
 
+    private fun startForegroundWithSharedShade(notification: Notification) {
+        startForeground(
+            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+            notification,
+            foregroundType(),
+        )
+        // The isolated engine is also a foreground service and can be the platform's
+        // current owner for this shared id. Hand it the complete latest renderer output
+        // so its FGS notification keeps the VPN actions and sticky feedback in sync.
+        broadcastShadeSync(renderer = true, sharedNotification = notification)
+    }
+
     /** CT-I05-3.5 N1 stop protocol: DETACH for survivors, REMOVE as the last contour. */
     private fun releaseShadeForeground() {
         ContourShadeState.depositVpn(null, null)
@@ -1028,10 +1038,11 @@ class VpnModeService : VpnService() {
     }
 
     private fun broadcastShadeSync(
-        line: String?,
+        line: String? = null,
         gone: Boolean = false,
         renderer: Boolean? = null,
         request: Boolean = false,
+        sharedNotification: Notification? = null,
     ) {
         val intent = Intent(ContourShadeSync.ACTION).setPackage(packageName)
             .putExtra(ContourShadeSync.EXTRA_CONTOUR, ContourShadeSync.VPN_NAME)
@@ -1039,6 +1050,9 @@ class VpnModeService : VpnService() {
             .putExtra(ContourShadeSync.EXTRA_REQUEST, request)
         if (line != null) intent.putExtra(ContourShadeSync.EXTRA_LINE, line)
         if (renderer != null) intent.putExtra(ContourShadeSync.EXTRA_RENDERER, renderer)
+        if (sharedNotification != null) {
+            intent.putExtra(ContourShadeSync.EXTRA_NOTIFICATION, sharedNotification)
+        }
         sendBroadcast(intent)
     }
 
@@ -1132,13 +1146,8 @@ class VpnModeService : VpnService() {
                 "uiPhase=${AppContainer.orchestrator?.uiState?.vpnPhase} visible=$notificationVisible " +
                 "stopRequested=${stopRequested.get()} content=${text.take(120)}",
         )
-        // Another contour may have called startForeground with this shared id
-        // since our last state update. Reassert this VPN renderer as the FGS owner
-        // as well as replacing the content/actions in the shared shade.
-        startForeground(
-            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+        startForegroundWithSharedShade(
             renderShade(text, ongoing = !stopRequested.get()),
-            foregroundType(),
         )
     }
 

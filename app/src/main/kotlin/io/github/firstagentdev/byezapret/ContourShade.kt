@@ -109,6 +109,7 @@ internal object ContourShadeSync {
     const val EXTRA_LINE = "shade.line"
     const val EXTRA_GONE = "shade.gone"
     const val EXTRA_RENDERER = "shade.renderer"
+    const val EXTRA_NOTIFICATION = "shade.notification"
     const val EXTRA_REQUEST = "shade.request"
     const val ENGINE_NAME = "ENGINE"
     const val VPN_NAME = "VPN"
