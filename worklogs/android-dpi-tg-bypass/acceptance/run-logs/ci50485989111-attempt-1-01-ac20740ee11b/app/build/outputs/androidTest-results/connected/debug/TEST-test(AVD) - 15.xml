@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-12-19T12:18:07" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="18.629" timestamp="2026-12-19T12:18:07" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="recreatedShadeAndActivityRejectStaleRunAndGapVotes" classname="dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest" time="18.629">
+      <failure>java.lang.AssertionError: Android must expose the VpnService consent action by its framework button ID or localized label
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest.approveSystemVpnConsentIfNeeded(DpiTelemetryAcceptanceTest.kt:681)
+	at dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest.startRealVpnRenderer(DpiTelemetryAcceptanceTest.kt:670)
+	at dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest.retainedRemoteViewsFeedbackActionIsBoundToItsRenderedGroupRunAndConfig(DpiTelemetryAcceptanceTest.kt:448)
+	at dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest.recreatedShadeAndActivityRejectStaleRunAndGapVotes(DpiTelemetryAcceptanceTest.kt:337)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
