@@ -39,7 +39,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import androidx.test.uiautomator.UiObject2
 import io.github.firstagentdev.byezapret.ActiveStrategy
 import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.AttributionStatus
@@ -251,15 +251,7 @@ class DpiTelemetryAcceptanceTest {
             val engineResult = engineReceiver.await(30)
             assertEquals("The real engine must be READY before starting the VPN", ByedpiEngineService.RESULT_READY, engineResult.first)
 
-            VpnService.prepare(context)?.let { consent ->
-                context.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                val labels = listOf("OK", "Allow", "Allow connection", "Разрешить", "Подключить")
-                val button = labels.asSequence().mapNotNull { label ->
-                    device.wait(Until.findObject(By.text(label)), 12_000L)
-                }.firstOrNull()
-                assertNotNull("Android must show the VpnService consent prompt", button)
-                button!!.click()
-            }
+            approveSystemVpnConsentIfNeeded(context, device)
             vpnStarted = true
             VpnModeService.start(context, vpnReceiver.asTargetProcessReceiver(), replaceExistingVpn = false)
             val vpnResult = vpnReceiver.await(30)
@@ -674,19 +666,38 @@ class DpiTelemetryAcceptanceTest {
     }
 
     private fun startRealVpnRenderer(context: Context, device: UiDevice, receiver: AwaitReceiver) {
-        VpnService.prepare(context)?.let { consent ->
-            context.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            val labels = listOf("OK", "Allow", "Allow connection", "Разрешить", "Подключить")
-            val allow = labels.asSequence().mapNotNull { label ->
-                device.wait(Until.findObject(By.text(label)), 12_000L)
-            }.firstOrNull()
-            assertNotNull("Android must show its VpnService consent prompt before rendering feedback", allow)
-            allow!!.click()
-        }
+        approveSystemVpnConsentIfNeeded(context, device)
         VpnModeService.start(context, receiver.reset().asTargetProcessReceiver(), replaceExistingVpn = false)
         val result = receiver.await(30)
         assertEquals("the actual VpnService renderer must reach READY", VpnModeService.RESULT_READY, result.first)
         assertTrue("the Android VPN network must exist while its real notification is tested", awaitVpnNetwork(context, present = true))
+    }
+
+    private fun approveSystemVpnConsentIfNeeded(context: Context, device: UiDevice) {
+        val consent = VpnService.prepare(context) ?: return
+        context.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val allow = waitForVpnConsentButton(device, CONSENT_TIMEOUT_MS)
+        assertNotNull(
+            "Android must expose the VpnService consent action by its framework button ID or localized label",
+            allow,
+        )
+        allow!!.click()
+        val deadline = SystemClock.elapsedRealtime() + CONSENT_TIMEOUT_MS
+        while (SystemClock.elapsedRealtime() < deadline && VpnService.prepare(context) != null) {
+            SystemClock.sleep(50)
+        }
+        assertEquals("Android must persist the user's VpnService consent before the service starts", null, VpnService.prepare(context))
+    }
+
+    private fun waitForVpnConsentButton(device: UiDevice, timeoutMs: Long): UiObject2? {
+        val labels = listOf("OK", "Allow", "Allow connection", "Разрешить", "Подключить")
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        do {
+            device.findObject(By.res("android", "button1"))?.let { return it }
+            labels.forEach { label -> device.findObject(By.text(label))?.let { return it } }
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        return null
     }
 
     @Suppress("DEPRECATION")
