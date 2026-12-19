@@ -47,6 +47,11 @@ Do **not** fight fragile Espresso UI tests or run APK-rebuild mutation loops on 
    - **What lives here:** CLI/config parsers (`ByedpiCliImporter`), typed persistence (`PresetStore`), state machines & orchestration (`DpiController`, recovery timers, cooldowns), HTTP response classifiers.
    - **CI Gate:** Mandatory on every push/PR alongside `:app:lintDebug` and `:app:assembleDebug`. Fast (~2 min), deterministic, zero emulator flakiness.
 
+   - **Layer 1.5 — Robolectric (when available):** real Android classes on the
+     JVM (service lifecycle, PendingIntent, notification building) test platform
+     wiring in seconds instead of emulator minutes. Doctrine: *Robolectric
+     proves logic; device/emulator proves platform* — real effects (sockets,
+     TUN, engine processes) never move to Robolectric.
 2. **Layer 2 — Headless Instrumentation (`:app:connectedDebugAndroidTest`) [~20% of tests]**
    - **Where:** Local Windows API 35 emulator or USB-attached device (and manual `workflow_dispatch` in CI).
    - **What lives here:** JNI `.so` loading, `:engine` process start/stop, SOCKS5 handshake, HEV config/TUN integration, `VpnService` lifecycle.
@@ -74,6 +79,10 @@ Skill is normative and wins if the note differs.
      fixture received the request); accessibility semantics; contract negatives
      (Q34 regex); poll-await with a deadline; `isDisplayed()` when visibility is
      itself part of the contract.
+   - **Oracle ranking** (pick the strongest oracle that can see the contract;
+     justify a weaker pick in KDoc): real effect > product SSOT re-observe >
+     semantic UI text > log line > existence. Unranked choice degrades new
+     tests toward the convenient oracle.
    - Storage reads only through the product's exported constants
      (`SessionStateStore.KEY_*`), never string literals — a rename must break
      compilation, not the run.
@@ -417,11 +426,15 @@ The existing PowerShell entrypoint builds the APK by default, validates/pins the
 
 ## 6. Standard Ops: env restore → CI → results → mutations
 
-The five documented agent entrypoints are `restore.sh`, `test_local.sh`,
-`git_actions_ci.sh`, `gate_add.py`, and `mutate.py`. Underscore-prefixed
+The documented agent entrypoints are `restore.sh`, `test_local.sh`,
+`git_actions_ci.sh`, `gate_add.py`, `mutate.py`, `await_device_evidence.sh`,
+and `triage_ci_run.py`. Underscore-prefixed
 `_setup_local_jvm_env.sh` and `_local_jvm_run.py` are implementation helpers;
-invoke them through the public wrappers below. Keep the user's Gradle wrapper,
-VS Code tasks, and PowerShell/USB workflow separate and untouched.
+invoke them through the public wrappers below. `run_usb_dogfood.ps1` and
+`run_acceptance.ps1` are **user-side** PowerShell (the user executes them on
+their machine; agents prepare commands and read results, never run them).
+Keep the user's Gradle wrapper, VS Code tasks, and PowerShell/USB workflow
+separate and untouched.
 
 ### 3-turn cold start (clean context → env → gate → analysis)
 1. `./scripts/restore.sh` — fetches and creates a non-branch recovery ref for
@@ -469,6 +482,46 @@ VS Code tasks, and PowerShell/USB workflow separate and untouched.
   `GITHUB_STEP_SUMMARY` holds the full report (UI only). `gh run view --log` and
   artifact downloads (`gh run download`) are NOT usable from the sandbox (blob
   storage outside the egress allowlist).
+
+### Device evidence handshake (agent ⇄ user phone)
+
+Physical-device truth is produced by the USER and consumed by ANY agent through
+one protocol — no agent ever executes code on the user's machine. Provenance
+beats trust: evidence that does not prove the requested commit is stale, not
+"close enough".
+
+1. **Request (agent):** give the user exactly one PowerShell line
+   (`.\\.github\\scripts\\run_acceptance.ps1 -RunId <device-…Z> -ExpectSha <FULL_SHA>`)
+   and immediately start the watcher:
+   `./scripts/await_device_evidence.sh <RUN_ID> --expect-sha <FULL_SHA>`
+   (background it and wait for the `EVIDENCE READY` log line; the watcher polls
+   the remote, validates provenance via `scripts/validate_device_evidence.py`).
+2. **Produce (user):** `run_acceptance.ps1` pins the adb serial, refuses a
+   mismatched HEAD unless `-Force`, builds from source (APK sha256 recorded),
+   runs the instrumented suite (plus optional manual items via `-ManualFile`),
+   writes `worklogs/android-dpi-tg-bypass/acceptance/run-logs/<RUN_ID>/acceptance-result.json`,
+   and commits/pushes with subject `test logs: <RUN_ID> [skip ci]` (log
+   territory only — the realign guard accepts it unchanged).
+3. **Consume (agent):** the watcher exit code IS the verdict —
+   `0` PASS, `1` FAIL (product signal), `2` STALE (wrong commit/run), `3` TIMEOUT,
+   `4` SCHEMA-ERROR, `5` INCONCLUSIVE. STALE/TIMEOUT/SCHEMA ⇒ the device gate
+   stays **OPEN** and the request is repeated; never reinterpret a code as a
+   softer verdict. Fallback if the user cannot push: they paste
+   `acceptance-result.json` into the chat; validate it with
+   `scripts/validate_device_evidence.py <file> --expect-sha … --run-id …`.
+
+### CI triage tooling (environment vs product, before blaming code)
+
+For any failing hosted run, run `./scripts/triage_ci_run.py <run-id>` FIRST. It
+prints `VERDICT: ENV-DEGRADED | PRODUCT | INCONCLUSIVE` with the matched
+environment signatures (`scripts/triage_signatures.json`) and quoted product
+assertions, and exits `0` / `1` / `2` accordingly (`3` = tool error). Exit 0
+means re-run/re-qualify the environment and do NOT chase product code from that
+run; exit 1 means trace the assertion to its contract. Retries are machine-side
+policy (at most 2 re-qualification attempts, counted in the run evidence) —
+never "retry until green". Keep signatures mechanism-level and generic;
+instance-specific patterns rot. `INCONCLUSIVE` is a first-class outcome: gather
+the durable per-test bundle and the product's own decision logs next.
 
 ### JVM and instrumentation selector registration
 The JVM CI gate runs `:app:testDebugUnitTest` **without `--tests` filters**.
@@ -576,6 +629,11 @@ method-level and transfer to other Android projects; adapt paths and tool names.
   helpers look similar but carry different semantic guarantees —
   "ok-to-continue vs absent"). This makes "nothing more is safely removable"
   auditable instead of a feeling.
+- **Regression corpus rule:** every confirmed bug becomes a *named* minimal
+  reproduction at the lowest layer that can see it (a JVM test, or an ordered
+  scenario/seed for device journeys), landed in the same change as the fix.
+  The name carries the defect story; the corpus is the anti-amnesia device for
+  future agents.
 
 ### 7.2 Focus verification loop (fast pins)
 
@@ -640,3 +698,18 @@ with healthy logs is signal.
 - **Log-publisher commits:** failed-run bundles land on the branch as
   `[skip ci]` commits; re-align before committing (Section 5 fast path) and
   never include run-log paths in source diffs.
+
+### 7.5 Process metrics (make "improve the process" measurable)
+
+Each ledger milestone entry appends four numbers (a paragraph is enough):
+1. **Time-to-verdict** per layer (JVM / hosted device / user device) — median
+   for this increment.
+2. **False-alarm rate** of the hosted device lane (runs classified
+   ENV-DEGRADED or INCONCLUSIVE / all runs).
+3. **Mutation kill-rate** on critical modules touched (state machine, shade,
+   admission).
+4. **Auto-triage share** (failures closed by `triage_ci_run.py` without manual
+   forensics / all failures).
+Every metric maps to a decision rule: e.g. false-alarm rate > 50% ⇒ prioritize
+environment-qualification work; time-to-verdict growing ⇒ revisit lanes. A
+metric without a decision rule is theater — drop it.

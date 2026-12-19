@@ -134,9 +134,11 @@ Android Studio — чинить будет пользователь); (3) сла
    проверяет телефон и `HEAD == ExpectSha` (иначе отказ), ставит APK,
    прогоняет instrumented-набор (`connectedDebugAndroidTest`, семантические
    селекторы — не координаты; ручные пункты реального мира — опрос y/n,
-   `mode: manual`), пишет `acceptance/device-runs/<RUN_ID>/acceptance-result.json`
-   + bounded logcat, коммитит субъектом `device-logs: <RUN_ID> [skip ci]` и
-   пушит по существующей `-CommitLogs`-конвенции (сам; пользователь — один Enter).
+   `mode: manual`), пишет `worklogs/android-dpi-tg-bypass/acceptance/run-logs/<RUN_ID>/acceptance-result.json`
+   + bounded logcat, коммитит субъектом `test logs: <RUN_ID> [skip ci]` и
+   пушит (сам; пользователь — один Enter). Путь под `run-logs/` и субъект
+   `test logs: ` выбраны, чтобы коммит проходил guard fast-path без правок;
+   финальный дизайн уточнён после ревизии конвенций репо.
 3. **Валидация (watcher → любой агент):** ищет коммит по RUN_ID, проверяет
    схему и provenance (`commit == ExpectSha`, `apk_sha256`, устройство, версия
    скрипта). Exit-коды = вердикт: `0` PASS / `1` FAIL(продукт) / `2` STALE /
