@@ -768,11 +768,7 @@ class EngineOrchestratorTest {
         f.sessionFake.current = previous
         f.orchestrator.setPreset(ActiveStrategy(label = "prev-label", arguments = previousArgs), validated = true)
         f.reachReady(arguments = previousArgs)
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch(target = switchTarget())
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         // Promote made the target live — the UI shows it right now.
         assertEquals("Fake(-1)", f.orchestrator.uiState.activeStrategy.label)
@@ -791,6 +787,28 @@ class EngineOrchestratorTest {
         label: String = "Fake(-1)",
     ) = SwitchTarget(arguments, label, SessionState(line, listOf("new.com")))
 
+    /** Stops [runId] through its STOPPING/STOPPED receipts (both must apply). */
+    private fun Fixture.stopRun(runId: Long) {
+        assertTrue(orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, runId))
+        assertTrue(result(EngineResults.ENGINE_STOPPED, runId))
+    }
+
+    /**
+     * Drives a full switch through validate → stop → exit-wait → persist → start to a
+     * promoted target READY. For tests that pin post-promotion behavior; tests pinning
+     * transaction internals spell the steps out instead.
+     */
+    private fun Fixture.promoteSwitch(
+        target: SwitchTarget = switchTarget(),
+        oldRunId: Long = 1L,
+        newRunId: Long = 2L,
+    ) {
+        ladderFake.targets += target
+        assertTrue(orchestrator.requestNext())
+        stopRun(oldRunId)
+        assertTrue(ready(newRunId))
+    }
+
     @Test
     fun foreignReadyCannotAdvanceRunIdOrPoisonPendingSwitchReceipt() {
         val f = Fixture()
@@ -798,8 +816,7 @@ class EngineOrchestratorTest {
         f.reachReady()
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
+        f.stopRun(1L)
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
 
         assertFalse(
@@ -834,8 +851,7 @@ class EngineOrchestratorTest {
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         // Guard window opens before engine stop (state-derived, matrix precondition).
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
+        f.stopRun(1L)
         assertEquals(target.arguments, f.engine.lastArgs)
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertTrue(f.ready(2L))
@@ -888,8 +904,7 @@ class EngineOrchestratorTest {
             f.orchestrator.uiState.validationError.contains("нет такого"),
         )
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
+        f.stopRun(1L)
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertEquals(second.arguments, f.engine.lastArgs)
         assertTrue(f.ready(2L))
@@ -959,8 +974,7 @@ class EngineOrchestratorTest {
         assertEquals((accepted as NextAdmission.Accepted).operationId, rejected.activeOwner)
         f.orchestrator.reportShadeNextAdmission(rejected)
 
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 7L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 7L))
+        f.stopRun(7L)
         assertTrue(f.ready(8L))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         assertTrue("The target READY must remain owned by Q64 rollback watch", f.orchestrator.operationTokenHeld)
@@ -995,11 +1009,7 @@ class EngineOrchestratorTest {
         f.reachReady(runId = 1L)
         f.transactionTrace.clear()
         f.ladderFake.targets += switchTarget(line = "second-line", arguments = listOf("--split", "2"))
-        f.ladderFake.targets += switchTarget(line = "third-line", arguments = listOf("--split", "3"))
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch(target = switchTarget(line = "third-line", arguments = listOf("--split", "3")))
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
         // The canary window covers the whole switch transaction (CT-I06-1.2): still open here.
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
@@ -1012,8 +1022,7 @@ class EngineOrchestratorTest {
         assertEquals("advance", settled.last().payload["via"])
         assertTrue("the fresh transaction reopens its own gap window", f.orchestrator.uiState.expectedGapOpen)
         // The retired target becomes the new rollback snapshot of the fresh transaction.
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 2L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 2L))
+        f.stopRun(2L)
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertEquals(listOf("--split", "3"), f.engine.lastArgs)
         assertTrue(f.ready(3L))
@@ -1031,11 +1040,7 @@ class EngineOrchestratorTest {
         val f = Fixture()
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady(runId = 1L)
-        f.ladderFake.targets += switchTarget(line = "second-line", arguments = listOf("--split", "2"))
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch(target = switchTarget(line = "second-line", arguments = listOf("--split", "2")))
         assertTrue(f.orchestrator.operationTokenHeld)
 
         f.orchestrator.onSwitchGuardWindowElapsed()
@@ -1077,8 +1082,7 @@ class EngineOrchestratorTest {
         f.reachReady(runId = 7L)
         f.ladderFake.targets += switchTarget()
         assertTrue(f.orchestrator.requestNextFromShade(renderedRunId = 7L) is NextAdmission.Accepted)
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 7L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 7L))
+        f.stopRun(7L)
         assertTrue(f.ready(8L))
         // Target promoted; the run now starts dying.
         assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 8L))
@@ -1157,11 +1161,7 @@ class EngineOrchestratorTest {
         f.sessionFake.current = previous
         f.reachReady(arguments = previousArgs)
         f.transactionTrace.clear()
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch(target = switchTarget())
         assertEquals(EngineOpState.READY, f.orchestrator.opState)
 
         // F-01 / matrix (6): FAILED after READY while the switch operation is ACTIVE.
@@ -1202,11 +1202,7 @@ class EngineOrchestratorTest {
         val f = Fixture()
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady()
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch()
         assertTrue("target READY keeps the single operation token through its rollback watch", f.orchestrator.operationTokenHeld)
 
         assertFalse(
@@ -1259,11 +1255,7 @@ class EngineOrchestratorTest {
         val f = Fixture(exitWait = deferredExit)
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady()
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch()
 
         assertTrue("the matching promoted target terminal starts rollback", f.result(EngineResults.ENGINE_FAILED, 2L, "target failed"))
         assertEquals(EngineOpState.AWAITING_EXIT, f.orchestrator.opState)
@@ -1294,11 +1286,7 @@ class EngineOrchestratorTest {
         val f = Fixture()
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady()
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch()
         assertTrue(f.orchestrator.operationTokenHeld)
 
         val engineStopCountBeforeStopCascade = f.engine.calls.count { it == "stop" }
@@ -1353,8 +1341,7 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
 
         assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
+        f.stopRun(1L)
         assertTrue(f.ready(2L))
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
         assertEquals(RunRole.ROLLBACK, f.tickets.current?.role)
@@ -1389,8 +1376,7 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
 
         assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
+        f.stopRun(1L)
         val targetTicket = requireNotNull(f.tickets.current)
         assertTrue(f.ready(2L)) // matching echo, but target commit fails and rollback is dispatched
         assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
@@ -1442,8 +1428,7 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
 
         assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
+        f.stopRun(1L)
         assertTrue(f.ready(2L))
         assertEquals(EngineOpState.FAILED, f.orchestrator.opState)
         assertEquals(RunRole.NORMAL, f.tickets.current?.role)
@@ -1485,8 +1470,7 @@ class EngineOrchestratorTest {
         f.ladderFake.targets += switchTarget()
 
         assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
+        f.stopRun(1L)
         assertTrue(f.ready(2L))
         assertTrue(f.result(EngineResults.ENGINE_FAILED, 2L, "target failed"))
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
@@ -1516,11 +1500,7 @@ class EngineOrchestratorTest {
         val previousArgs = listOf("--port", "1080")
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady(arguments = previousArgs)
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch(target = switchTarget())
         // F-01 covers both terminal codes.
         assertTrue(f.result(EngineResults.ENGINE_STOPPED, 2L))
         assertEquals(previousArgs, f.engine.lastArgs)
@@ -1614,11 +1594,7 @@ class EngineOrchestratorTest {
         val previousArgs = listOf("--port", "1080")
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady(arguments = previousArgs)
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch(target = switchTarget())
         assertTrue(f.result(EngineResults.ENGINE_FAILED, 2L, "boom"))
         // The single bounded rollback restart also fails → engine down + visible error.
         assertTrue(f.result(EngineResults.ENGINE_FAILED, 3L, "rollback failed"))
@@ -1645,11 +1621,7 @@ class EngineOrchestratorTest {
         val f = Fixture()
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady()
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch()
         val entry = f.journal.entries().last()
         assertEquals(RunResult.READY, entry.result)
         assertEquals("new-line", entry.line)
@@ -1664,11 +1636,7 @@ class EngineOrchestratorTest {
         val f = Fixture()
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady()
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch()
         assertTrue(f.result(EngineResults.ENGINE_FAILED, 2L, "boom"))
         val entry = f.journal.entries().last()
         assertEquals(RunResult.FAILED, entry.result)
@@ -1685,11 +1653,7 @@ class EngineOrchestratorTest {
         f.journalPersistence.failWrites = true
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady()
-        f.ladderFake.targets += switchTarget()
-        assertTrue(f.orchestrator.requestNext())
-        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPING, 1L))
-        assertTrue(f.result(EngineResults.ENGINE_STOPPED, 1L))
-        assertTrue(f.ready(2L))
+        f.promoteSwitch()
         assertEquals(
             "Стратегия запущена, но журнал запуска не удалось сохранить",
             f.orchestrator.uiState.validationError,
