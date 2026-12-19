@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "comment": "Environment-degradation signatures for scripts/triage_ci_run.py. Mechanism-level patterns only (never instance-specific); a hit is evidence of platform degradation, not proof of innocence. Keep entries generic and review when they stop matching real runs.",
+  "signatures": [
+    {
+      "id": "preflight-timeout",
+      "pattern": "(?i)preflight[^\\n]{0,120}(timeout|timed out|waitMs)|fixture[^\\n]{0,80}waitMs",
+      "note": "test setup/fixture timed out before product code ran"
+    },
+    {
+      "id": "adb-transport",
+      "pattern": "(?i)adb[^\\n]{0,80}(error|timeout|not found|device offline)|error: (device|closed)|device '[^']+' not found",
+      "note": "adb transport failures — no verdict about app behavior is possible"
+    },
+    {
+      "id": "tool-exit-127",
+      "pattern": "exit(ing)? (with )?(status |code )?127",
+      "note": "helper process died with 127 (exec/environment failure)"
+    },
+    {
+      "id": "system-service-crash",
+      "pattern": "(?i)(dumpsys|NotificationManager|system_server)[^\\n]{0,120}(has died|crash|DeadObjectException|NullPointer)|INotificationManager[^\\n]{0,60}died",
+      "note": "platform services the test observes are themselves broken"
+    },
+    {
+      "id": "emulator-busy",
+      "pattern": "(?i)device might be in a busy state|Gestures took longer than expected",
+      "note": "scheduler/UI-thread starvation warnings from the platform"
+    },
+    {
+      "id": "setup-environment",
+      "pattern": "(?i)(SDK|AVD)[^\\n]{0,80}(not found|failed to (boot|install))|InstallException|insufficient storage|No space left",
+      "note": "runner environment/setup failures"
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+<#
+.SYNOPSIS
+  Device acceptance handshake, user side: build the debug APK from the current
+  checkout, run the instrumented acceptance suite (plus optional manual items)
+  on a USB-attached Android device, and publish a machine-readable verdict as
+  acceptance-result.json under worklogs/.../run-logs/<RUN_ID>/.
+
+.DESCRIPTION
+  This is the producer half of the device evidence handshake
+  (.github/skills/android-increment-workflow/SKILL.md, "Device evidence
+  handshake"). The agent asks for ONE run and waits with
+  scripts/await_device_evidence.sh; you run this script; the agent reads the
+  JSON verdict instead of a human summary.
+
+  The script never runs on the agent's behalf: you execute it, and it only
+  touches (a) the build outputs, (b) one new directory under
+  worklogs/android-dpi-tg-bypass/acceptance/run-logs/, and (c) a git commit
+  limited to that directory with subject "test logs: device-<RUN_ID> [skip ci]".
+
+  Conventions inherited from run_usb_dogfood.ps1: the adb serial is pinned for
+  this script and every child process (an inherited ANDROID_SERIAL silently
+  retargets the run), source provenance is captured before the build, and
+  -ExpectSha fails fast instead of testing the wrong commit.
+
+.EXAMPLE
+  # The agent's request (paste exactly what it gives you):
+  .\.github\scripts\run_acceptance.ps1 -RunId device-20261219T220500Z -ExpectSha 8a5bbf05628d9c0c0cb1ad3b826e815c26a2a948
+
+  # Smoke subset (the shade-Next journey class only):
+  .\.github\scripts\run_acceptance.ps1 -RunId device-... -ExpectSha ... -Suite smoke
+
+  # Write evidence without committing (agent will read the file from chat):
+  .\.github\scripts\run_acceptance.ps1 -RunId device-... -ExpectSha ... -NoCommit
+#>
+param(
+    [string]$RunId = "",
+    [string]$ExpectSha = "",
+    [string]$Adb = "D:\Android\Sdk\platform-tools\adb.exe",
+    [string]$Serial = "",
+    [string]$Suite = "full",
+    [string]$ManualFile = "",
+    [switch]$Force,
+    [switch]$NoCommit
+)
+
+$ErrorActionPreference = 'Stop'
+$ScriptVersion = "run_acceptance.ps1/1"
+
+if (-not (Test-Path -LiteralPath $Adb)) {
+    Write-Error "adb not found at '$Adb'. Pass -Adb '<real-path-to-adb.exe>'."
+    exit 1
+}
+
+# ---- run identity ----
+if (-not $RunId) {
+    $RunId = "device-" + (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
+}
+if ($RunId -notmatch '^device-20\d{6}T\d{6}Z$') {
+    Write-Error "RunId must look like device-YYYYMMDDTHHMMSSZ (got '$RunId')."
+    exit 1
+}
+
+# ---- pin the adb serial for this script and every child (ANDROID_SERIAL trap) ----
+if (-not $Serial) {
+    $devices = @(& $Adb devices | Select-String -Pattern "\sdevice$") | ForEach-Object {
+        ($_ -split "\s+")[0]
+    }
+    if ($devices.Count -ne 1) {
+        Write-Error "Expected exactly one attached device, found [$($devices -join ', ')]. Pass -Serial <id>."
+        exit 1
+    }
+    $Serial = $devices[0]
+}
+$env:ANDROID_SERIAL = $Serial
+Write-Host "==> Device serial pinned: $Serial"
+
+# ---- source provenance, captured before anything is built ----
+$fullSha = (git rev-parse HEAD).Trim()
+$branch = (git rev-parse --abbrev-ref HEAD).Trim()
+$dirtyPaths = @(git status --porcelain)
+$treeClean = ($dirtyPaths.Count -eq 0)
+Write-Host "==> Source: branch '$branch' commit $fullSha (clean tree: $treeClean)"
+if (-not $treeClean) {
+    Write-Warning "Working tree has $($dirtyPaths.Count) uncommitted path(s): the APK will NOT correspond to $fullSha."
+}
+if ($ExpectSha) {
+    $expect = $ExpectSha.Trim().ToLowerInvariant()
+    if ($fullSha.ToLowerInvariant() -ne $expect) {
+        if (-not $Force) {
+            Write-Error "HEAD is $fullSha but the agent requested $expect. Do: git fetch origin; git switch $branch; git merge --ff-only origin/$branch — or rerun with -Force (recorded as forced:true)."
+            exit 1
+        }
+        Write-Warning "-Force: testing $fullSha while the agent expects $expect. The JSON will record forced:true."
+    }
+}
+
+# ---- build from source (provenance) ----
+Write-Host "==> Building debug APK + androidTest APK..."
+& .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+if ($LASTEXITCODE -ne 0) { Write-Error "gradle build failed."; exit 1 }
+
+$apkPath = "app\build\outputs\apk\debug\app-debug.apk"
+if (-not (Test-Path -LiteralPath $apkPath)) { Write-Error "APK not found at $apkPath"; exit 1 }
+$apkSha256 = (Get-FileHash -LiteralPath $apkPath -Algorithm SHA256).Hash.ToLowerInvariant()
+Write-Host "==> APK sha256: $apkSha256"
+
+Write-Host "==> Installing on device $Serial..."
+& $Adb -s $Serial install -r $apkPath | Out-Null
+if ($LASTEXITCODE -ne 0) { Write-Error "adb install failed."; exit 1 }
+
+# ---- run the instrumented suite ----
+$testArgs = @(":app:connectedDebugAndroidTest")
+switch -Regex ($Suite) {
+    '^full$' { }
+    '^smoke$' {
+        $testArgs += '--project-prop=android.testInstrumentationRunnerArguments.class=dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest'
+    }
+    '^class:.+' {
+        $fqcn = $Suite.Substring(6)
+        $testArgs += "--project-prop=android.testInstrumentationRunnerArguments.class=$fqcn"
+    }
+    default {
+        Write-Error "Unknown -Suite '$Suite' (use: full | smoke | class:<FQCN>)."
+        exit 1
+    }
+}
+$started = (Get-Date).ToUniversalTime().ToString("o")
+Write-Host "==> Running instrumented suite: $Suite"
+& .\gradlew.bat @testArgs
+$gradleTestsExit = $LASTEXITCODE
+$finished = (Get-Date).ToUniversalTime().ToString("o")
+
+# ---- parse JUnit XML results into handshake items ----
+$items = @()
+$xmlFiles = Get-ChildItem -Path "app\build\outputs\androidTest-results" -Recurse -Filter *.xml -ErrorAction SilentlyContinue
+foreach ($file in $xmlFiles) {
+    $doc = [xml](Get-Content -LiteralPath $file.FullName -Raw)
+    $suites = @()
+    if ($doc.testsuite) { $suites += $doc.testsuite }
+    if ($doc.testsuites -and $doc.testsuites.testsuite) { $suites += $doc.testsuites.testsuite }
+    foreach ($suite in $suites) {
+        foreach ($case in @($suite.testcase)) {
+            if (-not $case) { continue }
+            $result = "PASS"; $evidence = "$($case.classname)#$($case.name)"
+            if ($case.failure) {
+                $result = "FAIL"
+                $evidence += " :: " + ([string]$case.failure.message).Split("`n")[0]
+            } elseif ($case.skipped) {
+                $result = "SKIP"
+            }
+            $items += [ordered]@{ id = "$($case.classname.Split('.')[-1])#$($case.name)"; result = $result; evidence = $evidence }
+        }
+    }
+}
+
+# ---- optional manual items: lines "id|question" ----
+if ($ManualFile) {
+    foreach ($line in Get-Content -LiteralPath $ManualFile) {
+        if (-not $line.Trim() -or $line.StartsWith('#')) { continue }
+        $parts = $line -split '\|', 2
+        $answer = Read-Host "$($parts[1]) (PASS/FAIL/SKIP)"
+        $result = switch -Regex ($answer.Trim().ToUpperInvariant()) {
+            '^P' { "PASS" }; '^F' { "FAIL" }; default { "SKIP" }
+        }
+        $items += [ordered]@{ id = $parts[0].Trim(); result = $result; evidence = "manual: $($parts[1])" }
+    }
+}
+
+# ---- overall ----
+$results = @($items | ForEach-Object { $_.result })
+if ($results -contains 'FAIL' -or $results -contains 'ERROR') { $overall = 'FAIL' }
+elseif ($items.Count -eq 0 -or ($results | Where-Object { $_ -ne 'SKIP' }).Count -eq 0) { $overall = 'INCONCLUSIVE' }
+else { $overall = 'PASS' }
+if ($gradleTestsExit -ne 0 -and $overall -eq 'PASS') { $overall = 'FAIL' }
+
+# ---- write evidence under run-logs/<RUN_ID>/ (log territory; realign-guard compatible) ----
+$runDir = Join-Path 'worklogs/android-dpi-tg-bypass/acceptance/run-logs' $RunId
+New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+$evidence = [ordered]@{
+    schema = 1
+    run_id = $RunId
+    commit = $fullSha
+    apk_sha256 = $apkSha256
+    device = [ordered]@{ model = (& $Adb -s $Serial shell getprop ro.product.model).Trim(); android = (& $Adb -s $Serial shell getprop ro.build.version.release).Trim() }
+    mode = if ($ManualFile) { 'mixed' } else { 'instrumented' }
+    started = $started
+    finished = $finished
+    script_version = $ScriptVersion
+    forced = [bool]($Force -and $ExpectSha -and $fullSha.ToLowerInvariant() -ne $ExpectSha.ToLowerInvariant())
+    items = @($items)
+    overall = $overall
+}
+$jsonPath = Join-Path $runDir 'acceptance-result.json'
+$evidence | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $jsonPath -Encoding UTF8
+& $Adb -s $Serial logcat -d -v threadtime | Set-Content -LiteralPath (Join-Path $runDir 'logcat-dump.txt') -Encoding UTF8
+if ($xmlFiles) { Copy-Item -Path $xmlFiles.FullName -Destination $runDir -Force }
+Write-Host "==> Evidence written: $jsonPath"
+
+# ---- publish (commit limited to the run directory) ----
+if (-not $NoCommit) {
+    git add -- $runDir
+    git commit -m "test logs: $RunId [skip ci]"
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "git commit failed (nothing new?). Evidence stays in the working tree."
+    } else {
+        git push origin $branch
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "git push failed (remote moved?). Tell the agent: RUN_ID=$RunId is ready but push was rejected — it will realign. Fallback: paste acceptance-result.json into the chat."
+        }
+    }
+} else {
+    Write-Host "==> -NoCommit: evidence left in the working tree only. Paste acceptance-result.json to the agent if needed."
+}
+
+Write-Host ""
+Write-Host "=== ACCEPTANCE RESULT: $overall (run_id=$RunId commit=$($fullSha.Substring(0,12))) ==="
+foreach ($item in $items) {
+    Write-Host ("  [{0}] {1}" -f $item.result, $item.id)
+}
+Write-Host "Tell the agent: RUN_ID=$RunId -> $overall"
+if ($overall -ne 'PASS') { exit 1 } else { exit 0 }
