@@ -109,8 +109,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("Mechanical rename notice", former)
         for prefix in ("CT-I06-", "TEST-I06-", "STEP-I06-", "SLICE-I06-"):
             self.assertNotIn(prefix, former, f"former outline retained active-I06 identifier {prefix}")
-        self.assertIn("**Версия ADR:** 1.3", adr)
-        self.assertIn("2026-12-17 (repository-effective date)", adr)
+        self.assertIn("**Версия ADR:** 1.4", adr)
+        self.assertIn("2026-12-19 (repository-effective date)", adr)
         self.assertIn("increment-06-telemetry-lab-and-staged-apply.md", adr)
         self.assertIn("increment-07-ux-automation-and-release.md", adr)
         self.assertNotIn("increment-06-ux-automation-and-release.md", adr)

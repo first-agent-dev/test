@@ -35,6 +35,20 @@ Label ignores the step semantics (first step vs advance vs rollback pending). Co
 
 `ByedpiEngineService.sendResult` refusal paths carry the *current process* run/dispatch identity, not the rejected intent's; a duplicate dispatch refusal can masquerade as the live run's engine death (rollback trigger). Recommendation on file: typed refusal vs terminal results before touching production. Left unfixed (out of increment scope); re-test first.
 
+## Recon leads (2026-12-19 external recon, folded into the Q67 convergence plan)
+
+- **F-H [P2 · Probable]** `saveDomainSet`/imports re-read persisted `SessionState` bypassing the owner — a staged selection can be silently ignored or a stale confirmed line repersisted. → Fix with owner-side selection routing (Phase C).
+- **F-I [P2 · Probable]** shade composition reads state multiple times (`StrategySnapshot` → `uiState` → `shadeNotification`) — feedback rows and the Next `PendingIntent` can theoretically render from different runs. → One `ShadeRenderModel` per composition pass (Phase D).
+- **F-J [P3 · Confirmed]** staged/admitted selection duplicated across parallel fields (`stagedSessionState`/`pendingStartSessionState`/`activeStrategy` projections) maintained by hand. → Consolidate into one immutable `SelectedConfiguration` + admission-time `StartSnapshot` (Phase C; also a LOC reducer).
+- **F-K [P3 · Confirmed]** Next admission checks duplicated between the typed shade path and the Boolean internal path. → One owner `admit()` returning `NextAdmission` (Phase C).
+- **F-L [P3 · Confirmed]** `setPreset` silently no-ops on busy/mismatch; callers cannot observe the rejection. → Typed apply result / `restoreProjection` (Phase B).
+- **F-M [P3 · Confirmed]** `StrategySnapshot.capture` copies list references — only shallowly immutable. → Defensive `toList()` at the capture boundary (Phase B).
+- **F-N [P3 · Needs validation]** `ContourShadeState` deposit methods are volatile copy-update without read-modify-write atomicity. → `@Synchronized` deposits + documented main-thread confinement (Phase B).
+
+## Note on F-A fix shape (2026-12-19)
+
+The interim Q64-v2 bounded-canary fix (guard-timer settle, `SETTLED via=…`, gap spanning the whole transaction) is superseded by the Q67 owner-handoff model (product-owner decision): no timer on the watch; explicit command handoff (`CANCELLED`, `EXPLICIT_SUPERSESSION`); health-gap closes at promote and reopens on rollback. The F-A root cause and its witnesses remain valid; the pin amendments converge to Q67 (see `q67-convergence-plan-2026-12-19.md` §2).
+
 ## Prior review leads (kept)
 
 - **RV-PI-01 [P2 · Probable]** stale shade feedback `PendingIntent` is position-based while run/group live in extras; a retained RemoteViews action may rebind votes to another group/run. Regression witness authored (A24), not executed on device. Do not patch before Android-edge evidence.
