@@ -1,17 +1,18 @@
 package io.github.firstagentdev.byezapret
 
 /**
- * SLICE-I05-6 (CT-I05-6.1): one immutable presentation snapshot — every strategy-bearing
- * view renders from this single value; no view reads session/sticky/catalog on its own.
+ * Q67 / CT-I05-6.1: one immutable presentation snapshot — every strategy-bearing
+ * view renders from this single value; callers supply one owner projection plus the
+ * catalog/editable hostlist inputs, never synthesize an independent running identity.
  *
- * Inputs are explicit and Android-free: line/label/arguments/runId come from the orchestrator
- * DTO (`DpiUiState.activeStrategy` + `activeRunId`), hostlistText from one atomic SessionState
- * read, catalog from `UserStrategyListStore` (the same CONFIG_PREFS list the ladder steps over).
+ * Inputs are explicit and Android-free: selected strategy and its hostlist from one
+ * `DpiUiState` projection, runId only when that same strategy has verified running
+ * attribution (otherwise zero), and catalog from the shared user-list SSOT.
  */
 internal data class StrategySnapshot(
     /** Active strategy line (run/display truth); null = no strategy selected. */
     val line: String?,
-    /** Committed hostlist as display text (one atomic SessionState read). */
+    /** Hostlist paired with the owner-selected strategy, as display text. */
     val hostlistText: String,
     /** Derived summary label of the active strategy. */
     val label: String,
@@ -35,7 +36,24 @@ internal data class StrategySnapshot(
         get() = catalog.firstOrNull { it.sourceLine == line }?.id
 
     companion object {
-        /** Single seam (CT-I05-6.1): the ONLY builder every view host calls. */
+        /** Single owner-projection builder (Q67): line/hostlist/run identity cannot drift across surfaces. */
+        fun verifiedRunId(state: DpiUiState): Long = state.activeRunId.takeIf {
+            state.attributionStatus == AttributionStatus.VERIFIED && state.stableRunId == it
+        } ?: 0L
+
+        fun capture(state: DpiUiState, catalog: List<StrategyPoolEntry>): StrategySnapshot {
+            val runId = verifiedRunId(state)
+            return capture(
+                line = state.activeStrategy.line,
+                hostlistText = state.selectedHostlistDomains?.joinToString("\n").orEmpty(),
+                label = state.activeStrategy.label,
+                arguments = state.activeStrategy.arguments,
+                runId = runId,
+                catalog = catalog,
+            )
+        }
+
+        /** Explicit-input seam retained for pure catalog/format tests. */
         fun capture(
             line: String?,
             hostlistText: String,

@@ -434,34 +434,22 @@ class DpiVpnAcceptanceTest {
 
             val currentNextAction = requireNotNull(restartedNextAction)
             currentNextAction.send()
-            val inFlightNextAction = awaitNextActionPendingIntent(context, differentFrom = currentNextAction)
-            val nextActionDiagnostic = if (inFlightNextAction == null) {
+            val acceptedNotice = context.getString(R.string.next_admission_accepted)
+            assertNotNull(
+                "The current real Next action must be admitted by the owner",
+                awaitActivityTextContains(scenario, acceptedNotice),
+            )
+            val renderedAfterReadyAction = awaitNextActionPendingIntent(context, differentFrom = currentNextAction)
+            val nextActionDiagnostic = if (renderedAfterReadyAction == null) {
                 describeNextActionState(context, previousAction = currentNextAction)
             } else {
-                "updated action observed"
+                "new READY-bound action observed"
             }
             assertNotNull(
-                "The engine restart must re-render a run-bound Next action for its new run id; " +
+                "The target READY must re-render a run-bound Next action for its new run id; " +
                     nextActionDiagnostic,
-                inFlightNextAction,
+                renderedAfterReadyAction,
             )
-            requireNotNull(inFlightNextAction).send()
-            val busyNotices = listOf(
-                context.getString(R.string.next_admission_busy),
-                context.getString(R.string.next_admission_rollback_watch),
-            )
-            assertNotNull(
-                "A second real Next action must reach sticky Busy feedback while the admitted switch owns the gate",
-                awaitActivityTextContainsAny(scenario, busyNotices),
-            )
-            assertNotNull(
-                "The rejected real Next action must be visible in the shared notification",
-                awaitSharedNotification(
-                    context,
-                    matches = { text -> busyNotices.any { notice -> notice in text } },
-                ),
-            )
-
             revokeVpnFromSystemSettings(device)
             assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
             assertTrue(

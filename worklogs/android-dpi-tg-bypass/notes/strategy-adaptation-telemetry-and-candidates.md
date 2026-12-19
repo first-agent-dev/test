@@ -6,7 +6,7 @@
 
 **Статус:** проектный документ; не является доказательством работы на устройстве и не разрешает неутверждённое production-переключение.
 
-**Ownership amendment (2026-12-17):** активный I06 по [ADR-0001 v1.3](adr-0001-lab-strategy-search-and-telemetry.md) включает всю перенесённую shadow-телеметрию, ручные Lab Diagnose/curated Search/Plan v2/explicit Apply и UI. Q64–Q66 уточняют Next rollback-watch ownership, bounded/privacy-safe diagnostics export and request/admission telemetry; эти продуктовые контракты не являются runtime evidence. Per-app routing Q51–Q53 механически следует за бывшим I06 в **I07**. Generator, periodic refresh и automatic admission/switch — **post-MVP / не авторизованы I06**. Противоречивые формулировки Q50 ниже не закрываются этой editorial-синхронизацией: они остаются P0-LAB product gate (ADR §13).
+**Ownership amendment (2026-12-19):** активный I06 по [ADR-0001 v1.4](adr-0001-lab-strategy-search-and-telemetry.md) включает всю перенесённую shadow-телеметрию, ручные Lab Diagnose/curated Search/Plan v2/explicit Apply и UI. Q65–Q67 уточняют bounded/privacy-safe diagnostics, request/admission telemetry, re-entrant strategy ownership and SSOT projections; Q64 superseded. These product contracts are not runtime evidence. Per-app routing Q51–Q53 механически следует за бывшим I06 в **I07**. Generator, periodic refresh и automatic admission/switch — **post-MVP / не авторизованы I06**. Противоречивые формулировки Q50 ниже не закрываются этой editorial-синхронизацией: они остаются P0-LAB product gate (ADR §13).
 
 ## Коротко
 

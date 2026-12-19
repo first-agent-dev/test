@@ -138,6 +138,17 @@ class PoolLadderPortTest {
         assertEquals(baseEntries[0].sourceLine, target!!.state.strategyLine)
     }
 
+    /** CT-I05-3.2 + Q67: the shipped ten-entry catalog wraps its final row to #1. */
+    @Test
+    fun shippedTenEntryPoolWrapsFromLastToFirst() {
+        val entries = StrategyPool.entries
+        assertEquals(10, entries.size)
+        val (port, _) = fixture(entries = entries, activeLine = entries.last().sourceLine)
+        val target = port.nextTarget(excluded = emptyList())
+        assertNotNull(target)
+        assertEquals(entries.first().sourceLine, target!!.state.strategyLine)
+    }
+
     @Test
     fun excludedCandidatesAreSkippedNotReturned() {
         val (port, _) = fixture(excluded = listOf(baseEntries[1].sourceLine))

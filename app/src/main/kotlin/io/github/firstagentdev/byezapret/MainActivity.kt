@@ -577,7 +577,15 @@ class MainActivity : Activity() {
         // UX-L1: статус якорит активную строку пула (#N sourceLine), а не engine-метку.
         val anchor = StrategyPoolUi.statusAnchor(s.catalog, s.line)
         val status = state.validationError.ifBlank {
-            if (anchor.isNotEmpty()) "Активна: $anchor" else ""
+            if (state.pendingTransition) {
+                "Переключение стратегии…"
+            } else if (anchor.isEmpty()) "" else if (
+                StrategySnapshot.verifiedRunId(state) > 0L
+            ) {
+                "Активна: $anchor"
+            } else {
+                "Выбрана для следующего запуска: $anchor"
+            }
         }
         findViewById<TextView>(R.id.strategy_pool_status).text = status
     }
@@ -604,30 +612,20 @@ class MainActivity : Activity() {
         ) {
             is SessionMaterializeResult.Invalid -> statusView.text = materialized.reason
             is SessionMaterializeResult.Materialized -> {
-                if (!persistSessionState(materialized.state)) {
-                    statusView.text = "Не удалось сохранить выбранную стратегию"
-                    findViewById<TextView>(R.id.validation_error).setText(R.string.last_good_persist_failed)
+                val accepted = orchestrator?.selectStrategy(
+                    SwitchTarget(
+                        arguments = materialized.argv,
+                        label = materialized.label,
+                        state = materialized.state,
+                    ),
+                    warning = materialized.preset.warnings.joinToString("\n"),
+                ) == true
+                if (!accepted) {
+                    statusView.text = orchestrator?.uiState?.validationError
+                        ?.takeIf(String::isNotBlank) ?: "Выбор стратегии не принят"
                     return
                 }
-                orchestrator?.setPreset(
-                    ActiveStrategy(
-                        line = materialized.state.strategyLine,
-                        label = materialized.label,
-                        arguments = materialized.argv,
-                    ),
-                    validated = true,
-                )
-                // Паритет со старым импорт-флоу: warnings/notice парсера — на видимую поверхность.
-                findViewById<TextView>(R.id.validation_error).text =
-                    materialized.preset.warnings.joinToString("\n")
-                renderStrategyViews(
-                    committedSnapshot(
-                        line = materialized.state.strategyLine,
-                        hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
-                        label = materialized.label,
-                        arguments = materialized.argv,
-                    ),
-                )
+                // Owner state is the sole source for the rendered selected/running row and notices.
             }
         }
     }
@@ -1028,26 +1026,20 @@ class MainActivity : Activity() {
                         domainSetPrevious = draft
                         val hostlist = configuration.hostlist
                         val activeLabel = configuration.summary()
-                        if (!persistSessionState(SessionState(preset.sourceLine, hostlist.domains))) {
-                            status.text = "Не удалось сохранить конфигурацию ByeDPI"
+                        val selected = orchestrator?.selectStrategy(
+                            SwitchTarget(
+                                arguments = arguments,
+                                label = activeLabel,
+                                state = SessionState(preset.sourceLine, hostlist.domains),
+                            ),
+                            warning = preset.warnings.joinToString("\n"),
+                            preValidatedWhileStopped = true,
+                        ) == true
+                        if (!selected) {
+                            status.text = orchestrator?.uiState?.validationError
+                                ?.takeIf(String::isNotBlank) ?: "Не удалось применить конфигурацию ByeDPI"
                             return@post
                         }
-                        orchestrator?.setPreset(
-                            ActiveStrategy(
-                                line = preset.sourceLine,
-                                label = activeLabel,
-                                arguments = arguments,
-                            ),
-                            validated = true,
-                        )
-                        renderStrategyViews(
-                            committedSnapshot(
-                                line = preset.sourceLine,
-                                hostlistText = hostlist.domains.joinToString("\n"),
-                                label = activeLabel,
-                                arguments = arguments,
-                            ),
-                        )
                         updateDomainSetPreview()
                         status.text = if (hostlist.domains.isEmpty()) {
                             "Домены обновлены. Обрабатывается весь трафик"
@@ -1096,7 +1088,7 @@ class MainActivity : Activity() {
                 PresetLoadResult.Empty -> {
                     // First-run seed (UX contract, user 2026-12-14): «first-run works
                     // immediately» — a clean install selects the first catalog strategy
-                    // through the very same tap flow (persist + setPreset + render).
+                    // through the same owner selection path as any later pool-row tap.
                     onPoolRowTap(0)
                     return
                 }
@@ -1112,14 +1104,7 @@ class MainActivity : Activity() {
                         arguments = materialized.argv,
                     ),
                     validated = true,
-                )
-                renderStrategyViews(
-                    committedSnapshot(
-                        line = materialized.state.strategyLine,
-                        hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
-                        label = materialized.label,
-                        arguments = materialized.argv,
-                    ),
+                    hostlistDomains = materialized.state.hostlistDomains,
                 )
             }
         }
@@ -1127,43 +1112,15 @@ class MainActivity : Activity() {
 
     /**
      * SLICE-I05-6 (CT-I05-6.1): the ONE snapshot every strategy view renders from —
-     * run truth from the orchestrator DTO, hostlist from one atomic session read,
-     * catalog from the shared user list (same CONFIG_PREFS the ladder steps over).
+     * selected/running truth and paired hostlist from the orchestrator DTO,
+     * catalog from the shared user-list SSOT (same CONFIG_PREFS the ladder steps over).
      * Host-local assembly is mirrored in VpnModeService.strategySnapshot (review F5) —
      * keep the input list in sync when adding a snapshot field.
      */
     private fun strategySnapshot(): StrategySnapshot? {
         val state = orchestrator?.uiState ?: return null
-        val hostlistText = when (
-            val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()
-        ) {
-            is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
-            else -> ""
-        }
-        return StrategySnapshot.capture(
-            line = state.activeStrategy.line,
-            hostlistText = hostlistText,
-            label = state.activeStrategy.label,
-            arguments = state.activeStrategy.arguments,
-            runId = state.activeRunId,
-            catalog = userListStore.load(),
-        )
+        return StrategySnapshot.capture(state, userListStore.load())
     }
-
-    /** Commit-time snapshot: identity from the just-committed values, runId from SSOT. */
-    private fun committedSnapshot(
-        line: String?,
-        hostlistText: String,
-        label: String,
-        arguments: List<String>,
-    ): StrategySnapshot = StrategySnapshot.capture(
-        line = line,
-        hostlistText = hostlistText,
-        label = label,
-        arguments = arguments,
-        runId = orchestrator?.uiState?.activeRunId ?: 0L,
-        catalog = userListStore.load(),
-    )
 
     /**
      * The single render seam (CT-I05-6.1/6.2): session fields, list, status and the
@@ -1237,21 +1194,6 @@ class MainActivity : Activity() {
             warning = reason,
         )
         findViewById<TextView>(R.id.validation_error).text = reason
-        renderStrategyViews(
-            committedSnapshot(
-                line = null,
-                hostlistText = "",
-                label = getString(R.string.active_strategy_default),
-                arguments = neutral,
-            ),
-        )
-    }
-
-    private fun persistSessionState(state: SessionState): Boolean {
-        if (isTestFault(FAULT_LAST_GOOD_PERSIST)) return false
-        // Shared writer (STEP-I05-3.1(d)): one commit-checked path for UI import and
-        // the orchestrator's promote-on-READY (legacy last-good keys removed inside).
-        return SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).write(state)
     }
 
     private fun isTestFault(fault: String): Boolean = BuildConfig.DEBUG &&
@@ -1455,7 +1397,6 @@ class MainActivity : Activity() {
         const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
         const val TEST_SEAM_PREFS = "byedpi.candidate.test"
         const val KEY_FAULT = "fault"
-        const val FAULT_LAST_GOOD_PERSIST = "last-good-persist"
     }
 }
 

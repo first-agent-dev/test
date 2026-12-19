@@ -84,7 +84,6 @@
     <string name="strategy_pool_next">Следующая стратегия</string>
     <string name="next_admission_accepted">Запрос принят; проверяю цель. READY ещё не подтверждён.</string>
     <string name="next_admission_busy">Другая операция выполняется; повторный запрос не поставлен в очередь.</string>
-    <string name="next_admission_rollback_watch">Стратегия готова; защита от поздней ошибки ещё активна.</string>
     <string name="next_admission_stop_pending">Остановка ещё завершается; попробуйте после очистки.</string>
     <string name="next_admission_no_verified_run">Нет подтверждённого запуска ByeDPI; сначала запустите Proxy.</string>
     <string name="next_admission_cold_start">После перезапуска сначала подтвердите запуск ByeDPI.</string>

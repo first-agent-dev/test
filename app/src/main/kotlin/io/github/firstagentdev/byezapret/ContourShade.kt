@@ -126,8 +126,6 @@ internal object ContourShadeRenderer {
         is NextAdmission.Accepted -> context.getString(R.string.next_admission_accepted)
         is NextAdmission.Busy -> when (admission.reason) {
             NextBusyReason.OPERATION_IN_PROGRESS -> context.getString(R.string.next_admission_busy)
-            NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE ->
-                context.getString(R.string.next_admission_rollback_watch)
             NextBusyReason.STOP_CLEANUP_PENDING -> context.getString(R.string.next_admission_stop_pending)
         }
         is NextAdmission.NotReady -> when (admission.reason) {

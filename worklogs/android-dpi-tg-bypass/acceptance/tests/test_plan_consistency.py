@@ -109,8 +109,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("Mechanical rename notice", former)
         for prefix in ("CT-I06-", "TEST-I06-", "STEP-I06-", "SLICE-I06-"):
             self.assertNotIn(prefix, former, f"former outline retained active-I06 identifier {prefix}")
-        self.assertIn("**Версия ADR:** 1.3", adr)
-        self.assertIn("2026-12-17 (repository-effective date)", adr)
+        self.assertIn("**Версия ADR:** 1.4", adr)
+        self.assertIn("2026-12-19 (repository-effective date)", adr)
         self.assertIn("increment-06-telemetry-lab-and-staged-apply.md", adr)
         self.assertIn("increment-07-ux-automation-and-release.md", adr)
         self.assertNotIn("increment-06-ux-automation-and-release.md", adr)
@@ -735,7 +735,7 @@ class PlanConsistency(unittest.TestCase):
         summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 303, "the full JVM @Test source inventory changed; review the Gradle result contract")
+        self.assertEqual(len(expected), 309, "the full JVM @Test source inventory changed; review the Gradle result contract")
         self.assertEqual(len(expected), len(set(expected)), "duplicate discovered JVM selector")
         self.assertIn("discover_source_test_methods", summarizer)
         self.assertIn("read_junit_results", summarizer)
@@ -864,7 +864,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("read_junit_results", summarizer)
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 303)
+        self.assertEqual(len(expected), 309)
         self.assertEqual(len(expected), len(set(expected)))
 
     def test_service_owner_cleanup_is_unconditional_and_vpn_stop_uses_port_closure(self):

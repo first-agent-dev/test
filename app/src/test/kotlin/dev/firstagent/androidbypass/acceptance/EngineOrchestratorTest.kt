@@ -40,6 +40,7 @@ import io.github.firstagentdev.byezapret.TelemetrySink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -829,7 +830,9 @@ class EngineOrchestratorTest {
         f.reachReady()
         f.transactionTrace.clear()
         val target = switchTarget()
+        val nextTarget = switchTarget(line = "third-line", arguments = listOf("--split", "4"))
         f.ladderFake.targets += target
+        f.ladderFake.targets += nextTarget
         assertTrue(f.orchestrator.requestNext())
         assertEquals(listOf("validate", "stop"), f.order.takeLast(2))
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
@@ -850,17 +853,117 @@ class EngineOrchestratorTest {
         assertEquals(target.arguments, f.orchestrator.uiState.activeStrategy.arguments)
         assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
         assertEquals(target.arguments, f.validationFake!!.calls.last())
-        assertTrue("READY is still owned while the post-READY rollback watch is armed", f.orchestrator.operationTokenHeld)
-        val selectedCandidates = f.ladderFake.excludedSeen.size
-        assertFalse("Q64 post-READY watch rejects a second Next without queuing", f.orchestrator.requestNext())
-        assertEquals("a Busy Next must not select another target", selectedCandidates, f.ladderFake.excludedSeen.size)
+        assertTrue("The promoted run remains available as rollback incumbent until an explicit handoff", f.orchestrator.operationTokenHeld)
+        assertTrue("Q67 allows a deliberate later Next to hand off the rollback watch", f.orchestrator.requestNext())
+        assertEquals(nextTarget.arguments, f.validationFake!!.calls.last())
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         val transitions = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }
-        assertEquals(listOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED"), transitions.map { it.phase })
-        assertEquals(1, transitions.map { it.txId }.distinct().size)
-        assertEquals("false", transitions.last().payload["expectedGapOpen"])
-        assertEquals("COMMITTED", transitions.last().payload["outcome"])
+        assertEquals("The old watch settles before the new transaction starts", "CANCELLED", transitions[4].phase)
+        assertEquals(2, transitions.map { it.txId }.distinct().size)
+        assertEquals("GAP_OPEN", transitions.last().phase)
+        assertEquals("true", transitions.last().payload["expectedGapOpen"])
         assertTrue(transitions.last().payload["fromAlias"].orEmpty().matches(Regex("[0-9a-f]{12}")))
         assertTrue(transitions.last().payload["toAlias"].orEmpty().matches(Regex("[0-9a-f]{12}")))
+    }
+
+    /** CT-I06-2.13 / TEST-I06-2.13: repeated deliberate Next survives more than one ten-row pool cycle. */
+    @Test
+    fun repeatedNextAcrossPoolCyclesKeepsOneVerifiedOwnerAtEachStep() {
+        val f = Fixture()
+        val incumbent = SessionState("pool-10", listOf("old.com"))
+        f.sessionFake.current = incumbent
+        f.orchestrator.setPreset(ActiveStrategy("pool-10", "#10", listOf("--port", "1080")), validated = true)
+        f.reachReady(runId = 100L)
+        val targets = (1..12).map { index ->
+            switchTarget(line = "pool-$index", arguments = listOf("--split", index.toString()), label = "#$index")
+        }
+        targets.forEach { f.ladderFake.targets.add(it) }
+
+        var runId = 100L
+        targets.forEachIndexed { index, target ->
+            assertTrue("explicit Next #${index + 1} is admitted after prior READY", f.orchestrator.requestNext())
+            assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, runId))
+            assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, runId))
+            runId++
+            assertTrue(f.ready(runId))
+            assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
+            assertEquals(runId, f.orchestrator.uiState.stableRunId)
+            assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
+        }
+        assertEquals("pool-1", targets.first().state.strategyLine)
+        assertEquals("pool-10", targets[9].state.strategyLine)
+        assertEquals("pool-11", targets[10].state.strategyLine)
+        assertEquals("pool-12", targets[11].state.strategyLine)
+    }
+
+    /** CT-I06-2.13 / TEST-I06-2.13: arbitrary-row selection uses the switch owner and commits only on matching READY. */
+    @Test
+    fun selectedPoolRowUsesOwnerAndBusyTapHasNoSideEffect() {
+        val f = Fixture()
+        val previous = SessionState("old-line", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.orchestrator.setPreset(ActiveStrategy("old-line", "Old", listOf("--port", "1080")), validated = true)
+        f.reachReady(runId = 20L)
+        f.orchestrator.setPreset(ActiveStrategy("stale-row", "Stale", listOf("--split", "77")), validated = true)
+        assertEquals("A restoration callback cannot rewrite a verified running projection", "old-line", f.orchestrator.uiState.activeStrategy.line)
+        val target = switchTarget(line = "chosen-row", arguments = listOf("--split", "9"), label = "Chosen")
+        assertTrue(f.orchestrator.selectStrategy(target))
+        assertEquals("The running projection remains the incumbent during transition", "old-line", f.orchestrator.uiState.activeStrategy.line)
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertFalse("A duplicate incumbent READY cannot promote the newly selected target", f.result(ByedpiEngineService.RESULT_READY, 20L))
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        val sessionWritesBeforeBusy = f.sessionFake.persisted.size
+        assertFalse("A second row tap during transition is rejected", f.orchestrator.selectStrategy(switchTarget(line = "other-row")))
+        assertEquals(sessionWritesBeforeBusy, f.sessionFake.persisted.size)
+        assertEquals("Rejected Busy taps do not replace the incumbent projection", "old-line", f.orchestrator.uiState.activeStrategy.line)
+
+        assertTrue(f.orchestrator.onEngineResult(ByedpiEngineService.RESULT_STOPPING, 20L))
+        assertTrue(f.result(ByedpiEngineService.RESULT_STOPPED, 20L))
+        assertEquals(target.arguments, f.engine.lastArgs)
+        assertTrue(f.ready(21L))
+        assertEquals(target.state, f.sessionFake.persisted.last())
+        assertEquals("chosen-row", f.orchestrator.uiState.activeStrategy.line)
+        assertEquals(21L, f.orchestrator.uiState.stableRunId)
+    }
+
+    /** CT-I06-2.13 / TEST-I06-2.13: invalid explicit row selection never silently advances to another pool candidate. */
+    @Test
+    fun rejectedExplicitPoolRowLeavesIncumbentAndDoesNotAutoSkip() {
+        val f = Fixture(scriptedValidation = listOf(false to "rejected by test"))
+        val previous = SessionState("incumbent", listOf("old.com"))
+        f.sessionFake.current = previous
+        f.orchestrator.setPreset(ActiveStrategy("incumbent", "Incumbent", listOf("--port", "1080")), validated = true)
+        f.reachReady()
+        val selected = switchTarget(line = "explicit-rejected", arguments = listOf("--split", "8"))
+        assertTrue(f.orchestrator.selectStrategy(selected))
+        assertEquals(EngineOpState.READY, f.orchestrator.opState)
+        assertEquals("incumbent", f.orchestrator.uiState.activeStrategy.line)
+        assertEquals(previous, f.sessionFake.current)
+        assertTrue(f.engine.calls.none { it == "stop" })
+        assertTrue(f.orchestrator.uiState.validationError.contains("rejected by test"))
+    }
+
+    /** CT-I06-2.13 / TEST-I06-2.13: a stopped row tap stages selected config without inventing a running run. */
+    @Test
+    fun stoppedPoolRowSelectionStagesThroughOwnerWithoutRunningClaim() {
+        val f = Fixture()
+        val target = switchTarget(line = "staged-row", arguments = listOf("--split", "3"), label = "Staged")
+        assertTrue(f.orchestrator.selectStrategy(target))
+        assertTrue("A stopped selection is staged, not written over the last confirmed SessionState", f.sessionFake.persisted.isEmpty())
+        assertNull(f.sessionFake.current)
+        assertEquals("staged-row", f.orchestrator.uiState.activeStrategy.line)
+        assertFalse("A staged pool row must still be validated on Start", f.orchestrator.uiState.activeArgumentsValidated)
+        assertNull(f.orchestrator.uiState.stableRunId)
+        assertEquals(0L, f.orchestrator.uiState.activeRunId)
+        assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
+
+        assertTrue(f.orchestrator.requestStart(target.arguments, preValidated = false))
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
+        assertTrue("The staged selection is not last-good until matching READY", f.sessionFake.persisted.isEmpty())
+        assertTrue(f.ready(1L))
+        assertEquals(target.state, f.sessionFake.current)
+        assertEquals(target.state, f.sessionFake.persisted.last())
+        assertEquals(1L, f.orchestrator.uiState.stableRunId)
     }
 
     @Test
@@ -930,14 +1033,15 @@ class EngineOrchestratorTest {
     }
 
     /**
-     * CT-I06-2.1 / TEST-I06-2.1: rejected shade Next stays observable through target READY
-     * while its switch owner still holds the Q64 rollback watch.
+     * CT-I06-2.13 / TEST-I06-2.13: Busy stays observable during an in-flight switch;
+     * after matching READY, a fresh shade command atomically hands off rollback ownership.
      */
     @Test
-    fun shadeNextAdmissionKeepsQ64OwnerVisibleAfterTargetReady() {
+    fun shadeNextAdmissionCanSupersedeSettledRollbackWatch() {
         val f = Fixture()
         f.reachReady(runId = 7L)
         f.ladderFake.targets += switchTarget()
+        f.ladderFake.targets += switchTarget(line = "next-shade-line", arguments = listOf("--split", "5"))
 
         val accepted = f.orchestrator.requestNextFromShade(renderedRunId = 7L)
         assertTrue(accepted is NextAdmission.Accepted)
@@ -958,19 +1062,16 @@ class EngineOrchestratorTest {
             f.orchestrator.uiState.nextActionAdmission,
         )
 
-        val selectedCount = f.ladderFake.excludedSeen.size
-        val busy = f.orchestrator.requestNextFromShade(renderedRunId = 8L)
-        assertEquals(
-            NextAdmission.Busy(
-                activeOwner = (accepted as NextAdmission.Accepted).operationId,
-                phase = EngineOpState.READY,
-                reason = NextBusyReason.POST_READY_ROLLBACK_WATCH_ACTIVE,
-            ),
-            busy,
-        )
-        assertEquals("Q64 Busy must not select another target", selectedCount, f.ladderFake.excludedSeen.size)
-        f.orchestrator.reportShadeNextAdmission(busy)
-        assertEquals(busy, f.orchestrator.uiState.nextActionAdmission)
+        val next = f.orchestrator.requestNextFromShade(renderedRunId = 8L)
+        assertTrue("A new explicit request after READY transfers the fallback to that run", next is NextAdmission.Accepted)
+        assertEquals("The accepted handoff is visible in the same sticky owner projection", next, run {
+            f.orchestrator.reportShadeNextAdmission(next)
+            f.orchestrator.uiState.nextActionAdmission
+        })
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertTrue(f.orchestrator.operationTokenHeld)
+        assertEquals("The new transaction has its own operation identity", 2,
+            f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.txId }.distinct().size)
     }
 
     @Test

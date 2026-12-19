@@ -11,7 +11,7 @@ Read `../roadmap.md`, then the active increment, `../acceptance/tests/README.md`
 | `artifact-schema-and-grammar.md` | Planning artifact layout, metadata, traceability and Android selector rules. |
 | `invariants-and-contracts.md` | Stable INV registry. Increment files own CTs and exact TEST-ID mapping. |
 | `open-questions.md` | Q#/RK# decisions and remaining measurement/evidence gates. |
-| `adr-0001-lab-strategy-search-and-telemetry.md` | **Canonical ADR v1.3** for active I06: telemetry attribution/HEV rebase, Q64–Q66 rollback-watch/request/report contracts, isolated Lab, curated Search, Plan v2, explicit Apply, privacy and staged P0/R1/R2/R3 gates. |
+| `adr-0001-lab-strategy-search-and-telemetry.md` | **Canonical ADR v1.4** for active I06: telemetry attribution/HEV rebase, Q65–Q67 rollback-handoff/request/report contracts (Q64 superseded), isolated Lab, curated Search, Plan v2, explicit Apply, privacy and staged P0/R1/R2/R3 gates. |
 | `lab-architecture-walking-skeleton-mvp.md` | Subordinate Design appendix v1.3 with detailed schedules, AST/argv examples and calculations; ADR wins on conflict. |
 
 ## Research and records

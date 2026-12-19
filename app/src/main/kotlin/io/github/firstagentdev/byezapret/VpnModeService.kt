@@ -881,18 +881,7 @@ class VpnModeService : VpnService() {
  */
     private fun strategySnapshot(): StrategySnapshot? {
         val state = AppContainer.orchestrator?.uiState ?: return null
-        val hostlistText = when (val read = SharedSessionStateWriter(feedbackPrefs()).read()) {
-            is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
-            else -> ""
-        }
-        return StrategySnapshot.capture(
-            line = state.activeStrategy.line,
-            hostlistText = hostlistText,
-            label = state.activeStrategy.label,
-            arguments = state.activeStrategy.arguments,
-            runId = state.activeRunId,
-            catalog = userListStore.load(),
-        )
+        return StrategySnapshot.capture(state, userListStore.load())
     }
 
     private fun feedbackRowSpecs(line: String?): List<FeedbackRowSpec> {
@@ -962,7 +951,7 @@ class VpnModeService : VpnService() {
     /** CT-I05-3.5 N1: build the merged notification from the shared sections. */
     private fun shadeNotification(content: ShadeContent, ongoing: Boolean): Notification {
         val state = AppContainer.orchestrator?.uiState
-        val renderedRunId = state?.activeRunId ?: 0L
+        val renderedRunId = state?.let { StrategySnapshot.verifiedRunId(it) } ?: 0L
         val stepIntent =
             if (renderedRunId > 0L && content.stepAction) nextStrategyPendingIntent(renderedRunId) else null
         val openFeedback = PendingIntent.getActivity(
@@ -998,6 +987,8 @@ class VpnModeService : VpnService() {
     private fun currentFeedbackSection(): FeedbackSection? {
         val snapshot = strategySnapshot() ?: return null
         if (snapshot.runId <= 0L) return null
+        val state = AppContainer.orchestrator?.uiState ?: return null
+        if (StrategySnapshot.verifiedRunId(state) != snapshot.runId) return null
         val line = snapshot.line
         val anchor = line?.let { activeLine ->
             FeedbackNotificationContent.strategyAnchor(activeLine, snapshot.activeNumber)
