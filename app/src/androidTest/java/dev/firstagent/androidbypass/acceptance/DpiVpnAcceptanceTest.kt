@@ -457,12 +457,16 @@ class DpiVpnAcceptanceTest {
                 "An explicit Next against the promoted watch must render the accepted handoff feedback",
                 awaitActivityTextContains(scenario, acceptedNotice),
             )
-            assertNotNull(
-                "Handoff feedback must project into the shared notification",
-                awaitSharedNotification(
-                    context,
-                    matches = { text -> acceptedNotice in text },
-                ),
+            // The accepted notice is transient by design ("READY ещё не подтверждён"):
+            // it leaves the shared notification on the next engine lifecycle event, and
+            // the Activity await above can consume the whole visibility window before a
+            // presence-poll starts. Capture every text seen during a bounded window after
+            // the press instead of requiring the notice to persist (projection witness).
+            val seenTexts = captureSharedNotificationTexts(context, windowMs = 3_000L)
+            assertTrue(
+                "Handoff feedback must project into the shared notification; seen=[" +
+                    seenTexts.joinToString(" || ") { text -> text.take(160) } + "]",
+                seenTexts.any { text -> acceptedNotice in text },
             )
             val handoffNextAction = awaitNextActionPendingIntent(context, differentFrom = inFlightNextAction)
             val handoffDiagnostic = if (handoffNextAction == null) {
@@ -545,6 +549,30 @@ class DpiVpnAcceptanceTest {
             SystemClock.sleep(250)
         } while (SystemClock.uptimeMillis() < deadline)
         return null
+    }
+
+    /**
+     * Capture every distinct shared-notification text observed during a bounded
+     * window. Used for transient projection witnesses (e.g. Q67 admission feedback
+     * that is cleared by the next lifecycle event) where a presence-poll can start
+     * after the text already left the notification.
+     */
+    private fun captureSharedNotificationTexts(
+        context: Context,
+        windowMs: Long,
+    ): List<String> {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val deadline = SystemClock.elapsedRealtime() + windowMs
+        val seen = linkedSetOf<String>()
+        do {
+            val active = manager.activeNotifications
+            val shared = active.firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+            val text = shared?.notification?.extras
+                ?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            if (text.isNotBlank()) seen.add(text)
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        return seen.toList()
     }
 
     private fun awaitSharedNotification(
