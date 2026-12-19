@@ -180,9 +180,14 @@ class ByedpiEngineService : Service() {
         callback = receiver
         sendResult(receiver, RESULT_STARTING, null)
         startIdForStop = startId
-        Log.i(TAG, "Starting isolated engine run=$currentRunId with ${arguments.size} native arguments")
+        mainRendererAlive = intent.getBooleanExtra(EXTRA_MAIN_RENDERER_ALIVE, false)
+        Log.i(
+            TAG,
+            "Starting isolated engine run=$currentRunId with ${arguments.size} native arguments " +
+                "mainRendererAlive=$mainRendererAlive",
+        )
         createNotificationChannel()
-        startForegroundCompat(notification(getString(R.string.engine_notification_starting)))
+        startForegroundCompat(initialForegroundNotification())
         ownLine = getString(R.string.engine_notification_starting)
         registerShadeReceiver()
         broadcastShadeSync(line = ownLine, request = true)
@@ -465,6 +470,27 @@ class ByedpiEngineService : Service() {
         ContourShadeRenderer.ensureChannel(this)
     }
 
+    private fun initialForegroundNotification(): Notification {
+        if (mainRendererAlive) {
+            // All contours deliberately share one notification id. Reusing the
+            // main process's already-rendered notification avoids replacing its
+            // run-bound actions with this process's engine-only startup fallback.
+            val shared = runCatching {
+                getSystemService(NotificationManager::class.java).activeNotifications
+                    .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
+                    ?.notification
+            }.onFailure { failure ->
+                Log.w(TAG, "Could not inspect the current shared notification", failure)
+            }.getOrNull()
+            if (shared != null) {
+                Log.i(TAG, "Seeding engine foreground with the active main-renderer notification")
+                return shared
+            }
+            Log.w(TAG, "Main renderer is active but has not posted the shared notification yet")
+        }
+        return notification(getString(R.string.engine_notification_starting))
+    }
+
     private fun notification(text: String): Notification =
         ContourShadeRenderer.build(this, ShadeContent(lines = listOf(text)), ongoing = true)
 
@@ -543,6 +569,7 @@ class ByedpiEngineService : Service() {
         const val EXTRA_RUN_ID = "byedpi.run_id"
         const val EXTRA_ARGUMENTS = "byedpi.arguments"
         const val EXTRA_CALLBACK = "byedpi.callback"
+        const val EXTRA_MAIN_RENDERER_ALIVE = "byedpi.main_renderer_alive"
         const val EXTRA_ERROR = "byedpi.error"
         const val EXTRA_DISPATCH_ID = "byedpi.dispatch_id"
         const val EXTRA_ARGS_DIGEST = "byedpi.args_digest"
