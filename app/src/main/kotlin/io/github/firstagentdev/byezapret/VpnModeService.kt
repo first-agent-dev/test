@@ -1132,9 +1132,13 @@ class VpnModeService : VpnService() {
                 "uiPhase=${AppContainer.orchestrator?.uiState?.vpnPhase} visible=$notificationVisible " +
                 "stopRequested=${stopRequested.get()} content=${text.take(120)}",
         )
-        getSystemService(NotificationManager::class.java).notify(
+        // Another contour may have called startForeground with this shared id
+        // since our last state update. Reassert this VPN renderer as the FGS owner
+        // as well as replacing the content/actions in the shared shade.
+        startForeground(
             ContourShadeRenderer.SHARED_NOTIFICATION_ID,
             renderShade(text, ongoing = !stopRequested.get()),
+            foregroundType(),
         )
     }
 

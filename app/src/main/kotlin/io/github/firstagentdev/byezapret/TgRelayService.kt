@@ -529,10 +529,7 @@ class TgRelayService : Service() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
-            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
-            mergedShadeNotification(),
-        )
+        startForegroundCompat(mergedShadeNotification())
     }
 
     private fun unregisterShadeReceiver() {
@@ -555,10 +552,7 @@ class TgRelayService : Service() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(
-            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
-            mergedShadeNotification(),
-        )
+        startForegroundCompat(mergedShadeNotification())
     }
 
     private fun resolveDebugMediaHostMode(): TgDirectMediaHostMode {
