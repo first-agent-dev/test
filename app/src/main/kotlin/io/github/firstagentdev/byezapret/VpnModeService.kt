@@ -1097,8 +1097,22 @@ class VpnModeService : VpnService() {
         vote: FeedbackVote,
         requestCode: Int,
     ): PendingIntent {
+        // Intent extras do not participate in PendingIntent identity. Request codes are
+        // based on row position, which is reused when the rendered group changes; without
+        // data identity Android updates the old token and a retained RemoteViews row can
+        // cast its old vote against the replacement group/run/config.
+        val identity = android.net.Uri.Builder()
+            .scheme("byezapret")
+            .authority("shade")
+            .appendPath("vote")
+            .appendPath(runId.toString())
+            .appendPath(configToken.orEmpty())
+            .appendPath(group)
+            .appendPath(vote.name)
+            .build()
         val intent = Intent(this, VpnModeService::class.java)
             .setAction(ShadeActionRouter.ACTION_FEEDBACK_VOTE)
+            .setData(identity)
             .putExtra(ShadeActionRouter.EXTRA_RENDERED_RUN_ID, runId)
             .putExtra(ShadeActionRouter.EXTRA_RENDERED_CONFIG_TOKEN, configToken)
             .putExtra(ShadeActionRouter.EXTRA_VOTE_GROUP, group)
