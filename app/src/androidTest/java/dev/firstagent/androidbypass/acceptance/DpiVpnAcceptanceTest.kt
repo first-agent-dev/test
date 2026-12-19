@@ -446,20 +446,34 @@ class DpiVpnAcceptanceTest {
                 inFlightNextAction,
             )
             requireNotNull(inFlightNextAction).send()
-            val busyNotices = listOf(
-                context.getString(R.string.next_admission_busy),
-                context.getString(R.string.next_admission_rollback_watch),
+            // Q67 handoff matrix (CT-I06-2.13): an explicit Next against the promoted
+            // watch is ADMITTED as an atomic ownership transfer
+            // (CANCELLED/EXPLICIT_SUPERSESSION), not busy feedback. Mid-operation and
+            // rollback-window Busy stay pinned on the JVM layer
+            // (EngineOrchestratorTest#selectedPoolRowUsesOwnerAndBusyTapHasNoSideEffect,
+            // #repeatedNextAcrossPoolCyclesKeepsOneVerifiedOwnerAtEachStep).
+            val acceptedNotice = context.getString(R.string.next_admission_accepted)
+            assertNotNull(
+                "An explicit Next against the promoted watch must render the accepted handoff feedback",
+                awaitActivityTextContains(scenario, acceptedNotice),
             )
             assertNotNull(
-                "A second real Next action must reach sticky Busy feedback while the admitted switch owns the gate",
-                awaitActivityTextContainsAny(scenario, busyNotices),
-            )
-            assertNotNull(
-                "The rejected real Next action must be visible in the shared notification",
+                "Handoff feedback must project into the shared notification",
                 awaitSharedNotification(
                     context,
-                    matches = { text -> busyNotices.any { notice -> notice in text } },
+                    matches = { text -> acceptedNotice in text },
                 ),
+            )
+            val handoffNextAction = awaitNextActionPendingIntent(context, differentFrom = inFlightNextAction)
+            val handoffDiagnostic = if (handoffNextAction == null) {
+                describeNextActionState(context, previousAction = inFlightNextAction)
+            } else {
+                "updated action observed"
+            }
+            assertNotNull(
+                "The handoff must re-render a run-bound Next action for its new transaction; " +
+                    handoffDiagnostic,
+                handoffNextAction,
             )
 
             revokeVpnFromSystemSettings(device)
