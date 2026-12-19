@@ -108,6 +108,7 @@ import org.junit.runner.RunWith
 
 private const val OWN_UID_NETWORK_CALLBACK_TAG = "I02OwnUidCallback"
 private const val VPN_CONSENT_TIMEOUT_MS = 10_000L
+private const val TEST_VPN_CONSENT_REQUEST_CODE = 42_024
 
 /** Device-side boundary checks for physical network callbacks, native counters and persistence. */
 @RunWith(AndroidJUnit4::class)
@@ -445,7 +446,7 @@ class DpiTelemetryAcceptanceTest {
             val firstConfigToken = requireNotNull(firstRunState.stableConfigToken)
 
             val device = UiDevice.getInstance(instrumentation)
-            startRealVpnRenderer(context, device, AwaitReceiver())
+            startRealVpnRenderer(context, device, AwaitReceiver(), activeScenario)
             val originalSurface = requireNotNull(
                 awaitFeedbackSurface(context, listOf("YouTube", "Instagram")),
             ) {
@@ -549,7 +550,7 @@ class DpiTelemetryAcceptanceTest {
             val nextConfigToken = requireNotNull(nextRunState.stableConfigToken)
             assertNotEquals("strategy change must produce a new stable config token", firstConfigToken, nextConfigToken)
 
-            startRealVpnRenderer(context, device, AwaitReceiver())
+            startRealVpnRenderer(context, device, AwaitReceiver(), activeScenario)
             val nextSurface = requireNotNull(
                 awaitFeedbackSurface(context, listOf("Discord", "Cloudflare")),
             ) {
@@ -666,17 +667,31 @@ class DpiTelemetryAcceptanceTest {
         return active
     }
 
-    private fun startRealVpnRenderer(context: Context, device: UiDevice, receiver: AwaitReceiver) {
-        approveSystemVpnConsentIfNeeded(context, device)
+    private fun startRealVpnRenderer(
+        context: Context,
+        device: UiDevice,
+        receiver: AwaitReceiver,
+        scenario: ActivityScenario<MainActivity>,
+    ) {
+        approveSystemVpnConsentIfNeeded(context, device, scenario)
         VpnModeService.start(context, receiver.reset().asTargetProcessReceiver(), replaceExistingVpn = false)
         val result = receiver.await(30)
         assertEquals("the actual VpnService renderer must reach READY", VpnModeService.RESULT_READY, result.first)
         assertTrue("the Android VPN network must exist while its real notification is tested", awaitVpnNetwork(context, present = true))
     }
 
-    private fun approveSystemVpnConsentIfNeeded(context: Context, device: UiDevice) {
+    private fun approveSystemVpnConsentIfNeeded(
+        context: Context,
+        device: UiDevice,
+        scenario: ActivityScenario<MainActivity>,
+    ) {
         val consent = VpnService.prepare(context) ?: return
-        context.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // Android's ConfirmDialog must be launched for a result so it can identify the
+        // requesting app package. Use an unused request code so MainActivity's product
+        // consent callback does not start a second VPN service alongside this test.
+        scenario.onActivity { activity ->
+            activity.startActivityForResult(consent, TEST_VPN_CONSENT_REQUEST_CODE)
+        }
         val allow = waitForVpnConsentButton(device, VPN_CONSENT_TIMEOUT_MS)
         assertNotNull(
             "Android must expose the VpnService consent action by its framework button ID or localized label",
