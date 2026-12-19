@@ -153,15 +153,20 @@ class DpiDataAcceptanceTest {
                 onView(withId(R.id.hostlist_input)).perform(scrollTo(), replaceText("baseline.example"), closeSoftKeyboard())
                 tapFirstStrategy(scenario)
                 assertTrue(
-                    "Explicit baseline Import must persist the typed configuration",
+                    "Explicit baseline selection must stage the typed configuration",
                     awaitActiveLabel(scenario, "hostlist 1 domain(s)"),
                 )
-                val baselineLabel = readActiveLabel(scenario)
-                val baselineArguments = readLastGoodArguments(context)
-                assertTrue("Manual reports need a persisted last-good baseline", baselineArguments.isNotEmpty())
                 pressBack()
                 onView(withId(R.id.start_proxy_button)).perform(click())
                 assertTrue("Baseline Proxy must reach a real SOCKS5 greeting", awaitSocks5Greeting())
+                // Review finding (READY-time baseline): capture the comparison baseline
+                // only AFTER the selected configuration runs to READY — a stopped
+                // selection is staged and last-good commits on READY. An earlier capture
+                // recorded the PRIOR configuration's argv and then "voting preserved
+                // argv" compared against the wrong run.
+                val baselineLabel = readActiveLabel(scenario)
+                val baselineArguments = readLastGoodArguments(context)
+                assertTrue("Manual reports need a persisted last-good baseline", baselineArguments.isNotEmpty())
 
                 // The user-reported outcome surface. Rows exist only while a run is active,
                 // so this also proves the panel reflects the live engine state.

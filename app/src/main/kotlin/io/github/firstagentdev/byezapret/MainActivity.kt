@@ -618,30 +618,22 @@ class MainActivity : Activity() {
         ) {
             is SessionMaterializeResult.Invalid -> statusView.text = materialized.reason
             is SessionMaterializeResult.Materialized -> {
-                if (!persistSessionState(materialized.state)) {
-                    statusView.text = "Не удалось сохранить выбранную стратегию"
-                    findViewById<TextView>(R.id.validation_error).setText(R.string.last_good_persist_failed)
+                // Q67 owner routing (review finding): the row tap is a SELECTION — the
+                // switch owner applies it transactionally while running, or stages it
+                // while stopped. Nothing persists here; last-good commits on READY only.
+                val admitted = orchestrator?.selectStrategy(
+                    SwitchTarget(
+                        arguments = materialized.argv,
+                        label = materialized.label,
+                        state = materialized.state,
+                    ),
+                    warning = materialized.preset.warnings.joinToString("\n"),
+                ) ?: false
+                if (!admitted) {
+                    statusView.text = "Выбор не применён: ByeDPI занят или выполняет переход"
                     return
                 }
-                orchestrator?.setPreset(
-                    ActiveStrategy(
-                        line = materialized.state.strategyLine,
-                        label = materialized.label,
-                        arguments = materialized.argv,
-                    ),
-                    validated = true,
-                )
-                // Паритет со старым импорт-флоу: warnings/notice парсера — на видимую поверхность.
-                findViewById<TextView>(R.id.validation_error).text =
-                    materialized.preset.warnings.joinToString("\n")
-                renderStrategyViews(
-                    committedSnapshot(
-                        line = materialized.state.strategyLine,
-                        hostlistText = materialized.state.hostlistDomains.joinToString("\n"),
-                        label = materialized.label,
-                        arguments = materialized.argv,
-                    ),
-                )
+                statusView.text = ""
             }
         }
     }
@@ -1042,26 +1034,22 @@ class MainActivity : Activity() {
                         domainSetPrevious = draft
                         val hostlist = configuration.hostlist
                         val activeLabel = configuration.summary()
-                        if (!persistSessionState(SessionState(preset.sourceLine, hostlist.domains))) {
-                            status.text = "Не удалось сохранить конфигурацию ByeDPI"
+                        // Q67 owner routing (review finding): a domain update is a
+                        // SELECTION of the recomposed configuration — applied through the
+                        // switch owner (transactional while running, staged while stopped).
+                        // Never write SessionState behind the owner's back: that clobbers
+                        // a staged selection or repersists a stale confirmed line.
+                        val admitted = orchestrator?.selectStrategy(
+                            SwitchTarget(
+                                arguments = arguments,
+                                label = activeLabel,
+                                state = SessionState(preset.sourceLine, hostlist.domains),
+                            ),
+                        ) ?: false
+                        if (!admitted) {
+                            status.text = "Домены проверены, но конфигурация не применена: ByeDPI занят"
                             return@post
                         }
-                        orchestrator?.setPreset(
-                            ActiveStrategy(
-                                line = preset.sourceLine,
-                                label = activeLabel,
-                                arguments = arguments,
-                            ),
-                            validated = true,
-                        )
-                        renderStrategyViews(
-                            committedSnapshot(
-                                line = preset.sourceLine,
-                                hostlistText = hostlist.domains.joinToString("\n"),
-                                label = activeLabel,
-                                arguments = arguments,
-                            ),
-                        )
                         updateDomainSetPreview()
                         status.text = if (hostlist.domains.isEmpty()) {
                             "Домены обновлены. Обрабатывается весь трафик"
@@ -1148,12 +1136,15 @@ class MainActivity : Activity() {
      */
     private fun strategySnapshot(): StrategySnapshot? {
         val state = orchestrator?.uiState ?: return null
-        val hostlistText = when (
-            val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()
-        ) {
-            is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
-            else -> ""
-        }
+        // Q67 projection SSOT: the owner's selected hostlist wins (staged selections must
+        // render before any persist); the persisted read is only the boot/restore fallback.
+        val hostlistText = state.selectedHostlistDomains?.joinToString("\n")
+            ?: when (
+                val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()
+            ) {
+                is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
+                else -> ""
+            }
         return StrategySnapshot.capture(
             line = state.activeStrategy.line,
             hostlistText = hostlistText,
@@ -1260,16 +1251,6 @@ class MainActivity : Activity() {
             ),
         )
     }
-
-    private fun persistSessionState(state: SessionState): Boolean {
-        if (isTestFault(FAULT_LAST_GOOD_PERSIST)) return false
-        // Shared writer (STEP-I05-3.1(d)): one commit-checked path for UI import and
-        // the orchestrator's promote-on-READY (legacy last-good keys removed inside).
-        return SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).write(state)
-    }
-
-    private fun isTestFault(fault: String): Boolean = BuildConfig.DEBUG &&
-        getSharedPreferences(TEST_SEAM_PREFS, MODE_PRIVATE).getString(KEY_FAULT, null) == fault
 
     private fun requestVpnStart() {
         if (isProxyStopCascadePending() || vpnConsentPending || vpnStartRequested) return
@@ -1467,9 +1448,6 @@ class MainActivity : Activity() {
     private companion object {
         const val VPN_CONSENT_REQUEST = 4102
         const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
-        const val TEST_SEAM_PREFS = "byedpi.candidate.test"
-        const val KEY_FAULT = "fault"
-        const val FAULT_LAST_GOOD_PERSIST = "last-good-persist"
     }
 }
 

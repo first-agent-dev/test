@@ -49,6 +49,27 @@ Label ignores the step semantics (first step vs advance vs rollback pending). Co
 
 The interim Q64-v2 bounded-canary fix (guard-timer settle, `SETTLED via=…`, gap spanning the whole transaction) is superseded by the Q67 owner-handoff model (product-owner decision): no timer on the watch; explicit command handoff (`CANCELLED`, `EXPLICIT_SUPERSESSION`); health-gap closes at promote and reopens on rollback. The F-A root cause and its witnesses remain valid; the pin amendments converge to Q67 (see `q67-convergence-plan-2026-12-19.md` §2).
 
+
+## Second-agent review note triage (2026-12-19, baseline 8a2745a of `arena/eada209d-test`)
+
+Source-level findings (verified against THIS tree, all confirmed here too; fixed in E450):
+
+- **F-O [P2 · Fixed]** `setPreset()` could erase a terminal failure message during restoration (blank warning overwrote the F-D materialized detail). → Fixed: detail preserved when the projection is FAILED and the warning is blank. JVM pin `setPresetBlankWarningPreservesTerminalFailureDetail`.
+- **F-P [P2 · Fixed]** Rejected preset restoration (guard) skipped observer refresh — renderers reading their own persisted inputs (VPN-shade) went stale. → Fixed: `notifyListeners()` re-publishes the unchanged projection. JVM pin `rejectedPresetRestorationNotifiesObserversWithoutChangingProjection`.
+- **F-Q [P2 · Fixed]** Ordinary status-query terminal results must reconcile a stale READY projection only when no admitted owner/transition renders its own phase. → Fixed: `applyStatusSnapshot` is owner-guarded (F-D lifecycle-read-only semantics kept). JVM pin `statusSnapshotDoesNotPaintOverAdmittedOwner` + existing F-D pin.
+- **F-R [P2 · Fixed]** Stop during VALIDATING (Start not yet dispatched) ran the engine-stop cascade as if a run existed. → Fixed: pre-dispatch plain-start phases cancel locally — no engine Stop, no cascade; late validation/exit callbacks dead by generation. Amended pin `staleValidationAfterNewerStopIsRejected` (product-contract decision).
+- **F-S [P2 · Fixed, test-side]** Android expectations predating Q67 staging: (a) immediate `session_state_json` population after a stopped row tap (invalid timing — the tap is a stage), (b) data-feedback argv baseline captured before the selected run reached READY (compared against the wrong run), (c) preset waits keyed on engine revision only (a different strategy sharing the pinned revision could latch). → Fixed in `DpiConfigAcceptanceTest` (contract rewrite), `DpiPresetAcceptanceTest` (source-line waits + staged-timing), `DpiDataAcceptanceTest` (READY-time baseline).
+
+Open suspicions (NOT confirmed defects; dispositions):
+
+- **S1 — RESOLVED by decision (E450):** the persist-fault seam `last-good-persist` premise was stale (the stopped-selection tap has no write path under owner routing). Decision: retire the seam and rewrite `rejectMalformedCliLineAndKeepLastGood` to the stopped-stage + malformed-rejection contract (the reviewed branch left this open; both their options weighed — the write path moved to commit-on-READY inside the owner, which Android tests reach through Start, not through the tap).
+- **S2 — needs validation:** `composeDomainsAndRejectUnsupportedEntries` missing hostlist preview — clarify expectation done; rerun + inspect selected row/hostlist parse/UI state before classifying.
+- **S3 — needs validation:** `readyCallbackCannotOverwriteNewerStopState` READY-after-STOP ordering — inspect injected run ids and callback sequence before deciding assertion vs product.
+- **S4 — pairs with F-R:** `occupiedPortAndStartupCancellationDoNotReportRunning` Start→Stop one-turn settle — the F-R local-cancel is the intended product fix; needs device rerun to confirm.
+- **S5 — covered by F-D chain (needs device rerun):** failure detail across owner-process teardown rides `persistOutcome` → `toEngineStatus` → `EXTRA_ERROR` → sticky DTO → `applyStatusSnapshot`; verify the scenario truly kills the process.
+- **S6 — RV-PI-01 (unchanged):** stale shade RemoteViews row refresh — same lead as RV-PI-01; no patch before Android-edge evidence.
+- **S7 — needs validation:** preset row selection UI-path (new strategies become first) — the source-line waits (F-Sc) expose it if it breaks; do not weaken back to revision-only.
+
 ## Prior review leads (kept)
 
 - **RV-PI-01 [P2 · Probable]** stale shade feedback `PendingIntent` is position-based while run/group live in extras; a retained RemoteViews action may rebind votes to another group/run. Regression witness authored (A24), not executed on device. Do not patch before Android-edge evidence.

@@ -406,25 +406,24 @@ class PlanConsistency(unittest.TestCase):
         selector = source.split("fun rejectIpSetAndUnknownFlagsWithoutChangingActivePreset()", 1)[1].split("private fun awaitActiveStrategy", 1)[0]
 
         def checks_persisted_rejection(candidate: str) -> bool:
-            # E377: SessionStateStore.write() persists the accepted state as
-            # session_state_json and removes the legacy last_good_argv_json keys,
-            # so the before/after witness must read the live key.
+            # Q67 staging (E450): a stopped selection writes no session state, so the
+            # before/after witness reads the live key around the rejection and proves
+            # rejected CLI leaves the persisted last-good untouched.
             return (
-                'val priorPersistedArgv = configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)' in candidate
-                and "assertNotNull(" in candidate
-                and "priorPersistedArgv)" in candidate
-                and "priorPersistedArgv,\n                    configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)" in candidate
+                'val priorPersistedState = configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)' in candidate
+                and "priorPersistedState,\n                    configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)" in candidate
+                and "staged, not persisted" in candidate
             )
 
         self.assertTrue(checks_persisted_rejection(selector))
         mutant = selector.replace(
-            "priorPersistedArgv,\n                    configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)",
+            "priorPersistedState,\n                    configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)",
             "mutation: omitted persisted state comparison",
             1,
         )
         self.assertFalse(checks_persisted_rejection(mutant))
 
-    def test_persist_failure_fault_seam_is_cleared_after_test_failure_with_mutant_witness(self):
+    def test_stopped_stage_rejection_checks_unchanged_session_state_with_mutant_witness(self):
         source = (
             ROOT
             / "app"
@@ -438,28 +437,25 @@ class PlanConsistency(unittest.TestCase):
             / "DpiConfigAcceptanceTest.kt"
         ).read_text(encoding="utf-8")
 
-        def cleanup_is_unconditional(candidate: str) -> bool:
-            # Batch A fold: the seam cleanup lives in the shared cleanup rule and
-            # must stay unconditional; the hand-rolled after-each method is gone.
-            if "fun clearPersistenceFault" in candidate:
-                return False
-            if "@get:Rule" not in candidate:
-                return False
-            cleanup = candidate.split("@get:Rule", 1)[1].split("private fun awaitError", 1)[0]
+        def checks_stage_contract(candidate: str) -> bool:
+            # Q67 staging (E450): the retired persist-fault seam is replaced by the
+            # stopped-stage + malformed-rejection contract — the tap must not write
+            # session state, and a malformed CLI rejection must leave the staged
+            # preview and the persisted last-good untouched.
             return (
-                "AcceptanceServiceCleanupRule" in cleanup
-                and 'getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)' in cleanup
-                and "testSeam.edit().clear().commit()" in cleanup
+                "staged, not persisted" in candidate
+                and "Malformed rejection must not change the staged preview" in candidate
+                and "Malformed rejection must not write the session state (SSOT key)" in candidate
+                and 'putString("fault"' not in candidate
             )
 
-        self.assertIn('putString("fault", "last-good-persist")', source)
-        self.assertTrue(cleanup_is_unconditional(source))
+        self.assertTrue(checks_stage_contract(source))
         mutant = source.replace(
-            "@get:Rule\n    val persistenceFaultCleanup",
-            "val persistenceFaultCleanup",
+            "Malformed rejection must not write the session state (SSOT key)",
+            "mutation: omitted persisted state witness",
             1,
         )
-        self.assertFalse(cleanup_is_unconditional(mutant))
+        self.assertFalse(checks_stage_contract(mutant))
 
     def test_hostlist_rejection_checks_persisted_last_good_arguments_with_mutant_witness(self):
         source = (
@@ -735,7 +731,7 @@ class PlanConsistency(unittest.TestCase):
         summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 309, "the full JVM @Test source inventory changed; review the Gradle result contract")
+        self.assertEqual(len(expected), 312, "the full JVM @Test source inventory changed; review the Gradle result contract")
         self.assertEqual(len(expected), len(set(expected)), "duplicate discovered JVM selector")
         self.assertIn("discover_source_test_methods", summarizer)
         self.assertIn("read_junit_results", summarizer)
@@ -864,7 +860,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("read_junit_results", summarizer)
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 309)
+        self.assertEqual(len(expected), 312)
         self.assertEqual(len(expected), len(set(expected)))
 
     def test_service_owner_cleanup_is_unconditional_and_vpn_stop_uses_port_closure(self):

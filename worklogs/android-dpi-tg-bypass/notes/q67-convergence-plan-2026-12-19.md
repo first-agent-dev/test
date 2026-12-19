@@ -47,8 +47,9 @@
 ## 4. Порядок работ (объединяет Q67-конвергенцию, LOC и релиз)
 
 - **Phase A (эта заметка + доки):** INV7/Q64/Q67/ADR v1.4/CT-I06-2.13/findings-ledger — **✔ выполнено** (`e892585`, E448).
-- **Phase B (семантика + quick wins):** фидбек #5/#6/#7; откат gap-контракта к promote+rollback-reopen; удаление таймера-settle; `CANCELLED(EXPLICIT_SUPERSESSION)`; `switchTargetReceiptMatches`; `selectStrategy` + staging (`stagedSessionState`/`pendingStartSessionState`, commit-on-READY); setPreset-гард. Тесты: Q64-v2 → Q67-пины (амбанды `switchRuns…`/`switchStopTerminal…` откачены), +4 CT-I06-2.13-пина. **✔ выполнено** (`57de795`, E449; harness 54/54, LOCAL GATE OK).
-- **Phase C (ядро Q67):** `SelectedConfiguration`-консолидация (#3, поверх staging), `admit()`-объединение (#4), роутинг MainActivity на `selectStrategy` (#1 — owner-routed selection writes), рендер-текст состояний. Оставшиеся пины: wrap #10→#1 (ladder), staged-not-last-good на rollback (не наследовать queued selection).
+- **Phase B (семантика + quick wins):** фидбек #5/#6/#7; откат gap-контракта к promote+rollback-reopen; удаление таймера-settle; `CANCELLED(EXPLICIT_SUPERSESSION)`; `switchTargetReceiptMatches`; `selectStrategy` + staging (`stagedSessionState`/`pendingStartSessionState`, commit-on-READY); setPreset-гард. Тесты: Q64-v2 → Q67-пины (амбанды `switchRuns…`/`switchStopTerminal…` откачены), +4 CT-I06-2.13-пина. **✔ выполнено** (`f968887`, E449; harness 54/54, LOCAL GATE OK).
+- **Ревью-триаж (второй агент, baseline `8a2745a`):** подтверждённые дефекты F-O..F-S исправлены + Android-контракты под staging (fault-seam удалён, S1 решён; S2/S3/S7 — needs-validation лиды). **✔ выполнено** (E450; harness 57/57, LOCAL GATE OK).
+- **Phase C (ядро Q67):** ~~роутинг MainActivity (#1)~~ **✔ готов (E450)**; остаток — `SelectedConfiguration`-консолидация (#3, поверх staging), `admit()`-объединение (#4), рендер-текст состояний. Оставшиеся пины: wrap #10→#1 (ladder), staged-not-last-good на rollback (не наследовать queued selection).
 - **Phase D (recon):** `ShadeRenderModel` (#2); инвентаризация остальных multi-read рендеров.
 - **Phase E (LOC):** консолидации C–D уже режут код; добить целевые таргеты (EngineOrchestratorTest dedup, DpiTelemetryAcceptanceTest, VpnModeService, MainActivity, DiagnosticReportExporter, python). Честно отчитаться итоговым числом.
 - **Phase F (выпуск):** `mutate.py` на критичные пины → `test_local.sh` → `git_actions_ci.sh` (полный эмуляторный прогон) → merge в PR #1 → versionCode 6 / `0.6.1` / tag.
@@ -57,5 +58,5 @@
 
 - Единственная ветка: `arena/1a6b86a9-test`; их ветка — только reference (никаких cherry-pick их коммитов целиком — их код не проходил мой harness и содержит дубли полей).
 - Никогда не заявлять device-PASS без устройства пользователя. A18/RV-PI-01/F-E/F-G остаются открытыми лидами.
-- Мета-пины: JVM @Test-инвентарь **309** (обновлён в E449) и 27 android-селекторов — согласовать после Phase C.
+- Мета-пины: JVM @Test-инвентарь **312** (E450) и 27 android-селекторов — согласовать после Phase C; два mutation-witness мета-теста переписаны под staging-контракт (E450).
 - I05 заморожен; инкрементные CT правятся только с записью в ledger.

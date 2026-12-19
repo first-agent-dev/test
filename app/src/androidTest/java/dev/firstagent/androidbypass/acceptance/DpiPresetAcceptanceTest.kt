@@ -27,7 +27,6 @@ import java.net.Socket
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +40,7 @@ class DpiPresetAcceptanceTest {
             submit(scenario, DpiPresetFixtures.BOUNDED_GROUPED_CLI)
             assertTrue(
                 "Typed preset must become active only after native dry validation",
-                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
+                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION, "-s-20000:17:20000+nmh"),
             )
 
             onView(withId(R.id.strategy_preview_label)).check(
@@ -78,7 +77,7 @@ class DpiPresetAcceptanceTest {
             submit(scenario, DpiPresetFixtures.ORDERED_CLI)
             assertTrue(
                 "Imported preset must be activated only after pinned native validation",
-                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
+                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION, "-s3 -s8"),
             )
             onView(withId(R.id.strategy_preview_label))
                 .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
@@ -94,10 +93,15 @@ class DpiPresetAcceptanceTest {
         val configuration = context.getSharedPreferences("byedpi.configuration", Context.MODE_PRIVATE)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
+            // Q67 staging contract (reviewed 2026-12-19): a stopped selection is staged
+            // through the switch owner — the tap has no session-state write path, and
+            // last-good commits only on matching READY. Rejected input must leave the
+            // staged preview AND the persisted last-good untouched.
+            val priorPersistedState = configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)
             submit(scenario, DpiPresetFixtures.ORDERED_CLI)
             assertTrue(
                 "Accepted preset must become active after native dry validation",
-                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION),
+                awaitActiveStrategy(scenario, DpiPresetFixtures.REVISION, "-s3 -s8"),
             )
             onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
                 assertTrue("Typed preview label was not found", noViewFoundException == null)
@@ -108,17 +112,10 @@ class DpiPresetAcceptanceTest {
             }
             onView(withId(R.id.strategy_preview_label))
                 .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
-            // E377: SessionStateStore.write() persists the accepted state as
-            // session_state_json and removes the legacy last_good_argv_json keys;
-            // the contract is that rejected input leaves that accepted state
-            // byte-identical (the ordered strategy line lives inside it).
-            val priorPersistedArgv = configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)
-            assertNotNull("Accepted typed preset must persist exact ordered session state", priorPersistedArgv)
-            val firstSplitOffset = priorPersistedArgv!!.indexOf("-s3")
-            val secondSplitOffset = priorPersistedArgv.indexOf("-s8")
-            assertTrue(
-                "Persisted session state must carry the accepted ordered line",
-                firstSplitOffset >= 0 && secondSplitOffset > firstSplitOffset,
+            assertEquals(
+                "A stopped selection must not write session state (staged, not persisted)",
+                priorPersistedState,
+                configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null),
             )
 
             onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
@@ -139,7 +136,7 @@ class DpiPresetAcceptanceTest {
                 }
                 assertEquals(
                     "Rejected CLI must preserve exact persisted session state: $invalidLine",
-                    priorPersistedArgv,
+                    priorPersistedState,
                     configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null),
                 )
                 assertTrue("Rejected preview must not start the listener", isListenerClosed())
@@ -147,14 +144,23 @@ class DpiPresetAcceptanceTest {
         }
     }
 
-    private fun awaitActiveStrategy(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
+    private fun awaitActiveStrategy(
+        scenario: ActivityScenario<MainActivity>,
+        expected: String,
+        sourceLine: String = "",
+    ): Boolean {
         val deadline = System.nanoTime() + 8_000_000_000L
         while (System.nanoTime() < deadline) {
-            var current = ""
+            var label = ""
+            var status = ""
             scenario.onActivity { activity ->
-                current = activity.findViewById<TextView>(R.id.strategy_preview_label).text.toString()
+                label = activity.findViewById<TextView>(R.id.strategy_preview_label).text.toString()
+                status = activity.findViewById<TextView>(R.id.strategy_pool_status).text.toString()
             }
-            if (expected in current) return true
+            // Review finding: waiting on the engine revision alone can latch onto a
+            // different strategy that shares the pinned revision — require the selected
+            // SOURCE LINE too when the caller knows it.
+            if (expected in label && (sourceLine.isEmpty() || sourceLine in status)) return true
             Thread.sleep(50)
         }
         return false

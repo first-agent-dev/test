@@ -21,41 +21,27 @@ import io.github.firstagentdev.byezapret.R
 import io.github.firstagentdev.byezapret.SessionStateStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Stopped-stage + malformed-input rejection contract (reviewed 2026-12-19): a row tap
+ * while stopped STAGES the selection through the switch owner — it has no session-state
+ * write path on the spot (last-good commits on matching READY, and write-failure
+ * handling lives there). This replaces the retired persist-fault seam premise: the old
+ * test expected a persistence error from the selection tap, an operation that no longer
+ * persists anything. Malformed CLI input is rejected without touching the staged
+ * preview or the persisted last-good.
+ */
 @RunWith(AndroidJUnit4::class)
 class DpiConfigAcceptanceTest {
-    // Batch A fold (§11 #3): seam cleanup moves from a hand-rolled @After into the
-    // shared cleanup rule — one unconditional teardown mechanism across the suite.
-    @get:Rule
-    val persistenceFaultCleanup = AcceptanceServiceCleanupRule {
-        val testSeam = InstrumentationRegistry.getInstrumentation().targetContext
-            .getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)
-        assertTrue("The injected persistence fault must not leak into later acceptance tests", testSeam.edit().clear().commit())
-    }
-
     @Test
     fun rejectMalformedCliLineAndKeepLastGood() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val configuration = context.getSharedPreferences("byedpi.configuration", android.content.Context.MODE_PRIVATE)
         configuration.edit().clear().commit()
-        val testSeam = context.getSharedPreferences("byedpi.candidate.test", android.content.Context.MODE_PRIVATE)
-        testSeam.edit().clear().putString("fault", "last-good-persist").commit()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-            // E377: the active strategy lives in the Application-scoped orchestrator
-            // and survives this test's prefs clear (the activity instance may be
-            // reused), so the contract under test is "rejections leave the preview
-            // untouched" — capture the baseline instead of assuming the neutral default.
-            var baselinePreview = ""
-            onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
-                assertTrue("Preview label must exist before any rejection", noViewFoundException == null)
-                baselinePreview = (view as TextView).text.toString()
-            }
-            assertTrue("Baseline preview must not be empty", baselinePreview.isNotBlank())
-
             InstrumentationRegistry.getInstrumentation().targetContext
                 .getSystemService(ClipboardManager::class.java)
                 .setPrimaryClip(ClipData.newPlainText("cli", "-s 2"))
@@ -67,24 +53,25 @@ class DpiConfigAcceptanceTest {
                 val container = activity.findViewById<LinearLayout>(R.id.settings_strategy_list)
                 (container.getChildAt(0) as TextView).performClick()
             }
-            assertTrue("The persist-failure path must surface its error", awaitError(scenario, "Не удалось сохранить активную конфигурацию"))
-            onView(withId(R.id.validation_error))
-                .check(matches(withText(R.string.last_good_persist_failed)))
-            onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
-                assertTrue("Preview label must survive the persist fault", noViewFoundException == null)
-                assertEquals(
-                    "Persist fault must not change the preview label",
-                    baselinePreview,
-                    (view as TextView).text.toString(),
-                )
-            }
+            // Staged selection renders the selected SOURCE LINE at once (never an
+            // engine-revision-only wait)…
+            assertTrue(
+                "Staged selection must anchor the selected source line",
+                awaitText(scenario, R.id.strategy_pool_status, "-s 2"),
+            )
+            // …but the tap writes no session state: staged, not persisted.
             assertEquals(
-                "Failed persistence must not write the session state (SSOT key)",
+                "A stopped selection must not write session state (staged, not persisted)",
                 priorSessionState,
                 configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null),
             )
+            var stagedPreview = ""
+            onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
+                assertTrue("Staged preview must exist", noViewFoundException == null)
+                stagedPreview = (view as TextView).text.toString()
+            }
+            assertTrue("Staged preview must not be empty", stagedPreview.isNotBlank())
 
-            assertTrue("The injected persistence fault must be cleared before malformed syntax is tested", testSeam.edit().clear().commit())
             onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
             InstrumentationRegistry.getInstrumentation().targetContext
                 .getSystemService(ClipboardManager::class.java)
@@ -95,22 +82,27 @@ class DpiConfigAcceptanceTest {
             onView(withId(R.id.strategy_preview_label)).check { view, noViewFoundException ->
                 assertTrue("Preview label must survive the malformed rejection", noViewFoundException == null)
                 assertEquals(
-                    "Malformed rejection must not change the preview label",
-                    baselinePreview,
+                    "Malformed rejection must not change the staged preview",
+                    stagedPreview,
                     (view as TextView).text.toString(),
                 )
             }
+            assertEquals(
+                "Malformed rejection must not write the session state (SSOT key)",
+                priorSessionState,
+                configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null),
+            )
         }
     }
 
-    private fun awaitError(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
+    private fun awaitText(scenario: ActivityScenario<MainActivity>, viewId: Int, needle: String): Boolean {
         val deadline = System.nanoTime() + 8_000_000_000L
         while (System.nanoTime() < deadline) {
             var current = ""
             scenario.onActivity { activity ->
-                current = activity.findViewById<TextView>(R.id.validation_error).text.toString()
+                current = activity.findViewById<TextView>(viewId).text.toString()
             }
-            if (expected in current) return true
+            if (needle in current) return true
             Thread.sleep(50)
         }
         return false

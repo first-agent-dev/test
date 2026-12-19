@@ -46,6 +46,12 @@ data class DpiUiState(
     // neutral argv (pre-slice field default), never an empty list the validator rejects.
     val activeStrategy: ActiveStrategy = ActiveStrategy(arguments = EngineDefaults.neutralArguments()),
     val activeArgumentsValidated: Boolean = false,
+    /**
+     * Q67 projection SSOT (feedback #3): the hostlist of the selected configuration —
+     * staged or committed. Renderers must read THIS, never re-read persisted state on
+     * their own (that side channel can disagree with the owner mid-transition).
+     */
+    val selectedHostlistDomains: List<String>? = null,
     val validationError: String = "",
     /** State-derived expected-gap window (CT-I05-3.2): true while a switch holds the guard. */
     val expectedGapOpen: Boolean = false,
@@ -309,19 +315,35 @@ class EngineOrchestrator internal constructor(
      * selection goes through [selectStrategy] and its transaction owner. Returns whether
      * the projection was applied (feedback #5: rejections are observable, never silent).
      */
-    fun setPreset(strategy: ActiveStrategy, validated: Boolean, warning: String = ""): Boolean {
+    fun setPreset(
+        strategy: ActiveStrategy,
+        validated: Boolean,
+        warning: String = "",
+        hostlistDomains: List<String>? = null,
+    ): Boolean {
         val live = stableAttribution?.engine
         val liveIdentity = live?.config as? ConfigIdentity.LegacyV1
         val matchesVerifiedRun = liveIdentity?.strategyHash == strategyHashOf(strategy.line.orEmpty()) &&
             live?.argsDigest == argsDigestOf(strategy.arguments)
-        if (startGate.busy || switchActive || (stableAttribution != null && !matchesVerifiedRun)) return false
+        if (startGate.busy || switchActive || (stableAttribution != null && !matchesVerifiedRun)) {
+            // Review finding: a rejected restoration keeps the projection immutable but
+            // must still refresh observers — renderers read their own persisted inputs
+            // (VPN-shade data) and would otherwise stay stale.
+            notifyListeners()
+            return false
+        }
+        // Review finding: a blank restoration warning must never erase a terminal failure
+        // detail — the F-D materialized outcome survives preset restoration.
+        val preserveFailureDetail = uiState.proxyPhase == ProxyUiPhase.FAILED &&
+            warning.isBlank() && uiState.validationError.isNotBlank()
         stagedSessionState = null
         pendingStartSessionState = null
         updateUi {
             it.copy(
                 activeStrategy = strategy.copy(arguments = strategy.arguments.toList()),
                 activeArgumentsValidated = validated,
-                validationError = warning,
+                selectedHostlistDomains = hostlistDomains?.toList(),
+                validationError = if (preserveFailureDetail) it.validationError else warning,
             )
         }
         return true
@@ -398,6 +420,34 @@ class EngineOrchestrator internal constructor(
      * or VPN query failure — visible error either way); true = admitted.
      */
     fun requestStop(): Boolean {
+        // Review finding: a Stop while a plain Start is still pre-dispatch (VALIDATING /
+        // exit-wait / persisting — the engine has not been commanded yet) cancels that
+        // Start locally. No engine Stop is dispatched (there is no run to stop) and no
+        // cascade runs; the late validation/exit callbacks are dead by generation.
+        if (!switchActive && opState in PRE_DISPATCH_START_PHASES) {
+            generation++
+            pendingStartArgs = emptyList()
+            pendingStartSessionState = null
+            pendingRunContext = null
+            pendingDispatchTicket = null
+            coldStartAdopted = false
+            runtimeArgs.clear()
+            clearStableAttribution(AttributionStatus.NONE)
+            startGate.finish()
+            setOpState(EngineOpState.IDLE)
+            updateUi {
+                it.copy(
+                    pendingTransition = false,
+                    nextActionAdmission = null,
+                    proxyError = null,
+                    validationError = "",
+                    attributionStatus = AttributionStatus.NONE,
+                    stableRunId = null,
+                    stableConfigToken = null,
+                )
+            }
+            return true
+        }
         // Reuse the active Start/Next owner, or create a Stop owner when this is a
         // standalone Stop from READY/IDLE. A retry after a failed cascade keeps that
         // same token and is the only path that can resume cleanup.
@@ -465,6 +515,7 @@ class EngineOrchestrator internal constructor(
                 it.copy(
                     activeStrategy = ActiveStrategy(frozen.state.strategyLine, frozen.label, frozen.arguments),
                     activeArgumentsValidated = preValidatedWhileStopped,
+                    selectedHostlistDomains = frozen.state.hostlistDomains.toList(),
                     validationError = warning,
                     nextActionAdmission = null,
                 )
@@ -531,9 +582,12 @@ class EngineOrchestrator internal constructor(
      * F-D: a status snapshot is read-only for lifecycle state but must materialize the
      * settled outcome into the sticky render state — the failure detail has to survive
      * Activity recreation and engine service-process teardown. Live phases stay purely
-     * observational (they can race real lifecycle callbacks); only terminals render.
+     * observational (they can race real lifecycle callbacks); only terminals render,
+     * and only while no admitted owner/transition renders its own phase (review finding:
+     * a stale snapshot must never paint over an in-flight operation).
      */
     private fun applyStatusSnapshot(resultCode: Int, error: String?) {
+        if (startGate.busy || switchActive || stopCleanupPending) return
         when (resultCode) {
             EngineResults.ENGINE_FAILED -> updateUi {
                 it.copy(
@@ -890,6 +944,9 @@ class EngineOrchestrator internal constructor(
                         if (committed != null) {
                             stagedSessionState = null
                             pendingStartSessionState = null
+                            updateUi {
+                                it.copy(selectedHostlistDomains = staged?.hostlistDomains?.toList() ?: it.selectedHostlistDomains)
+                            }
                             publishStableAttribution(committed, readyContext, runId, emitReadyEvent = true)
                         } else {
                             val restored = staged == null || previousSession == null ||
@@ -1567,6 +1624,7 @@ class EngineOrchestrator internal constructor(
                     arguments = target.arguments,
                 ),
                 activeArgumentsValidated = true,
+                selectedHostlistDomains = target.state.hostlistDomains.toList(),
                 // Q67: the health-gap closes at promote — the target is healthy now. The
                 // rollback watch stays armed independently until an explicit command,
                 // Stop, rollback completion, or engine-down hands ownership over.
@@ -1808,6 +1866,7 @@ class EngineOrchestrator internal constructor(
                     arguments = previousArgs,
                 ),
                 activeArgumentsValidated = true,
+                selectedHostlistDomains = previousState?.hostlistDomains?.toList() ?: it.selectedHostlistDomains,
                 proxyError = it.proxyError ?: "Переключение не удалось; восстановлена прошлая стратегия",
                 validationError = "",
             )
@@ -1894,11 +1953,23 @@ class EngineOrchestrator internal constructor(
         for (listener in listeners.toList()) listener(next)
     }
 
+    /** Re-publishes the unchanged projection — used where a rejection must still refresh observers. */
+    private fun notifyListeners() {
+        for (listener in listeners.toList()) listener(uiState)
+    }
+
     private companion object {
         val STOP_DOMAIN = setOf(
             EngineOpState.STOPPING,
             EngineOpState.AWAITING_VPN_TERMINAL,
             EngineOpState.RESUMING_CASCADE,
+        )
+
+        /** Plain-start phases before the engine start command is dispatched. */
+        val PRE_DISPATCH_START_PHASES = setOf(
+            EngineOpState.VALIDATING,
+            EngineOpState.AWAITING_EXIT,
+            EngineOpState.PERSISTING,
         )
 
         /** Defensive bound for the skip loop; the ladder itself returns null when exhausted. */

@@ -444,13 +444,75 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.requestStart(listOf("--port", "1080")))
         assertEquals(EngineOpState.VALIDATING, f.orchestrator.opState)
 
-        // A newer operation (Stop) invalidates the in-flight generation.
+        // Review finding (amended pin): a Stop during pre-dispatch validation cancels the
+        // Start locally — the engine was never commanded, so no engine Stop and no cascade.
         assertTrue(f.orchestrator.requestStop())
+        assertTrue("no engine commands for a Start that never reached the engine", f.engine.calls.isEmpty())
+        assertTrue("local cancel only clears prepared args", f.order.all { it == "clearArgs" })
+        assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
+        assertEquals(ProxyUiPhase.STOPPED, f.orchestrator.uiState.proxyPhase)
+        assertFalse("local cleanup releases the token", f.orchestrator.operationTokenHeld)
+
+        // The stale validation callback is dead by generation — nothing may resurface.
         val callback = validation.pending!!
         callback(true, null)
+        assertTrue("stale validation must not start the engine", f.engine.calls.isEmpty())
+        assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
+    }
 
-        assertTrue("stale validation must not start the engine", f.engine.calls.none { it == "start" })
-        assertEquals(EngineOpState.AWAITING_VPN_TERMINAL, f.orchestrator.opState)
+    /** Review finding: a blank restoration warning must never erase a terminal failure detail. */
+    @Test
+    fun setPresetBlankWarningPreservesTerminalFailureDetail() {
+        val f = Fixture()
+        f.reachReady(runId = 1L)
+        val detail = "ByeDPI завершился до подтверждения готовности (код 4)"
+        assertTrue(f.result(EngineResults.ENGINE_FAILED, 1L, detail))
+        assertEquals(ProxyUiPhase.FAILED, f.orchestrator.uiState.proxyPhase)
+        assertEquals(detail, f.orchestrator.uiState.validationError)
+
+        assertTrue(
+            f.orchestrator.setPreset(
+                ActiveStrategy(line = "restored", label = "R", arguments = listOf("--port", "1080")),
+                validated = true,
+            ),
+        )
+        assertEquals("restored", f.orchestrator.uiState.activeStrategy.line)
+        assertEquals("the failure detail survives preset restoration", detail, f.orchestrator.uiState.validationError)
+    }
+
+    /** Review finding: a rejected restoration keeps the projection immutable but refreshes observers. */
+    @Test
+    fun rejectedPresetRestorationNotifiesObserversWithoutChangingProjection() {
+        val f = Fixture()
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.orchestrator.setPreset(ActiveStrategy("old-line", "Old", listOf("--port", "1080")), validated = true)
+        f.reachReady(runId = 5L)
+        var notifications = 0
+        f.orchestrator.attachListener { notifications++ }
+        val notificationsBefore = notifications
+
+        val applied = f.orchestrator.setPreset(ActiveStrategy("other-line", "Other", listOf("--split", "1")), validated = true)
+        assertFalse("a restoration cannot rewrite a verified running projection", applied)
+        assertEquals("old-line", f.orchestrator.uiState.activeStrategy.line)
+        assertTrue("the rejected restoration must still refresh observers", notifications > notificationsBefore)
+    }
+
+    /** Review finding: a stale status snapshot must never paint over an admitted owner's phase. */
+    @Test
+    fun statusSnapshotDoesNotPaintOverAdmittedOwner() {
+        val f = Fixture(holdValidation = true)
+        f.reachReady(runId = 1L)
+        f.ladderFake.targets += switchTarget()
+        assertTrue(f.orchestrator.requestNext())
+        assertEquals(EngineOpState.VALIDATING, f.orchestrator.opState)
+        val id = f.orchestrator.requestStatusQuery()
+        assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPED, runId = 1L, queryId = id))
+        assertEquals(
+            "an admitted switch owns the render; a stale snapshot must not paint over it",
+            EngineOpState.VALIDATING,
+            f.orchestrator.opState,
+        )
+        assertEquals(ProxyUiPhase.VALIDATING, f.orchestrator.uiState.proxyPhase)
     }
 
     // ---------- guards: stale runId/queryId, STOPPING protection ----------
