@@ -10,13 +10,10 @@ import android.os.ResultReceiver
 /** Explicit control boundary for the selected, one-shot ByeDPI engine process. */
 object ByedpiEngineClient {
     const val REVISION = ByedpiCliImporter.ENGINE_REVISION
-    const val DEFAULT_LISTENER_PORT = 1080
+    const val DEFAULT_LISTENER_PORT = EngineDefaults.DEFAULT_LISTENER_PORT
 
     /** The visible neutral-default profile: no desync operations, loopback SOCKS5 listener only. */
-    fun neutralDefaultArguments(): List<String> = listOf(
-        "--ip", "127.0.0.1",
-        "--port", DEFAULT_LISTENER_PORT.toString(),
-    )
+    fun neutralDefaultArguments(): List<String> = EngineDefaults.neutralArguments()
 
     fun start(context: Context, arguments: List<String>, callback: ResultReceiver, dispatchTicketJson: String? = null) {
         val ticket = dispatchTicketJson?.let(::decodeDispatchTicket)

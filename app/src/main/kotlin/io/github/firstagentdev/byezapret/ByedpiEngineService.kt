@@ -591,10 +591,10 @@ class ByedpiEngineService : Service() {
         const val EXTRA_ERROR = "byedpi.error"
         const val EXTRA_DISPATCH_ID = "byedpi.dispatch_id"
         const val EXTRA_ARGS_DIGEST = "byedpi.args_digest"
-        const val RESULT_READY = 1
-        const val RESULT_FAILED = 2
-        const val RESULT_STOPPED = 3
-        const val RESULT_STARTING = 4
-        const val RESULT_STOPPING = 5
+        const val RESULT_READY = EngineResults.ENGINE_READY
+        const val RESULT_FAILED = EngineResults.ENGINE_FAILED
+        const val RESULT_STOPPED = EngineResults.ENGINE_STOPPED
+        const val RESULT_STARTING = EngineResults.ENGINE_STARTING
+        const val RESULT_STOPPING = EngineResults.ENGINE_STOPPING
     }
 }

@@ -10,9 +10,20 @@ class JSONArray {
 
     constructor(source: Array<*>) { source.forEach { put(it) } }
 
+    constructor(source: String) {
+        val parsed = JsonParser(source).parseDocument()
+        val arr = parsed as? JSONArray ?: throw JSONException("not an array: $source")
+        items.addAll(arr.items)
+    }
+
     fun put(value: Any?): JSONArray { items.add(value ?: JSONObject.NULL); return this }
     fun length(): Int = items.size
     fun getJSONObject(index: Int): JSONObject = items[index] as JSONObject
+    fun getString(index: Int): String = when (val v = items.getOrNull(index)) {
+        null, JSONObject.NULL -> throw JSONException("no string at $index")
+        is String -> v
+        else -> v.toString()
+    }
     fun optJSONObject(index: Int): JSONObject? = items.getOrNull(index) as? JSONObject
     fun optString(index: Int, fallback: String): String = when (val v = items.getOrNull(index)) {
         null, JSONObject.NULL -> fallback
@@ -66,6 +77,7 @@ class JSONObject {
         else -> fallback
     }
     fun isNull(name: String): Boolean = map[name] === NULL || (map[name] == null && map.containsKey(name))
+    fun has(name: String): Boolean = map.containsKey(name)
     fun opt(name: String): Any? = map[name]?.takeIf { it !== NULL }
     fun optLong(name: String): Long = optLong(name, 0L)
     fun optLong(name: String, fallback: Long): Long = when (val v = map[name]) {
