@@ -20,6 +20,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.ResultReceiver
+import android.os.SystemClock
 import android.util.Log
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -66,6 +67,15 @@ class VpnModeService : VpnService() {
     private var currentRunId = 0L
     @Volatile private var nativeReady = false
     private var notificationVisible = false
+    private var lastSharedShadePostAtMs = 0L
+    private var pendingSharedShade: Notification? = null
+    private val pendingSharedShadePost = Runnable {
+        val latest = pendingSharedShade
+        pendingSharedShade = null
+        if (latest != null && notificationVisible && !finishStarted) {
+            postSharedShadeNow(latest)
+        }
+    }
     // CT-I05-3.2 guard window: edges are state-derived from the orchestrator's sticky
     // DTO (never from the switch task's own callbacks); SWITCH_GAP_TIMEOUT_MS bounds
     // the window even if a terminal edge never arrives (cancel/timeout/process death
@@ -226,6 +236,7 @@ class VpnModeService : VpnService() {
         try {
             startForegroundWithSharedShade(
                 renderShade(getString(R.string.vpn_notification_starting), ongoing = true, request = true),
+                immediate = true,
             )
             notificationVisible = true
             Log.i(TAG, "VPN starting shade posted run=$currentRunId generation=$generation")
@@ -667,6 +678,7 @@ class VpnModeService : VpnService() {
     }
 
     override fun onDestroy() {
+        cancelPendingSharedShadePost()
         AppContainer.orchestrator?.detachListener(stateListener)
         unregisterShadeReceiver()
         // Process death / service teardown clears any open guard window (matrix 5).
@@ -1005,25 +1017,52 @@ class VpnModeService : VpnService() {
         return shadeNotification(ContourShadePolicy.buildContent(ContourShadeState.sections), ongoing)
     }
 
-    private fun startForegroundWithSharedShade(notification: Notification) {
-        startForeground(
-            ContourShadeRenderer.SHARED_NOTIFICATION_ID,
-            notification,
-            foregroundType(),
-        )
-        Log.i(
-            TAG,
-            "Shared foreground posted run=$currentRunId text=${notification.extras?.getCharSequence(Notification.EXTRA_TEXT)} " +
-                "actions=${notification.actions?.size ?: 0}; syncing to engine",
-        )
-        // The isolated engine is also a foreground service and can be the platform's
-        // current owner for this shared id. Hand it the complete latest renderer output
-        // so its FGS notification keeps the VPN actions and sticky feedback in sync.
+    private fun startForegroundWithSharedShade(notification: Notification, immediate: Boolean = false) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { startForegroundWithSharedShade(notification, immediate) }
+            return
+        }
+        val waitMs = SHARED_SHADE_MIN_UPDATE_INTERVAL_MS -
+            (SystemClock.elapsedRealtime() - lastSharedShadePostAtMs)
+        if (immediate || lastSharedShadePostAtMs == 0L || waitMs <= 0L) {
+            mainHandler.removeCallbacks(pendingSharedShadePost)
+            pendingSharedShade = null
+            postSharedShadeNow(notification, forceMainForeground = immediate)
+            return
+        }
+        // UI/orchestrator changes can arrive in bursts while the engine is restarting.
+        // Keep only the newest rendered state and post it after a bounded quiet window,
+        // rather than letting NotificationManager coalesce away the one-shot Busy notice.
+        pendingSharedShade = notification
+        mainHandler.removeCallbacks(pendingSharedShadePost)
+        mainHandler.postDelayed(pendingSharedShadePost, waitMs)
+    }
+
+    private fun postSharedShadeNow(notification: Notification, forceMainForeground: Boolean = false) {
+        // Once the isolated engine has advertised its line, let that FGS be the sole
+        // writer for the shared notification id. Concurrent startForeground calls from
+        // both services can leave NotificationManager holding an older snapshot.
+        if (forceMainForeground || ContourShadeState.sections.engineLine == null) {
+            startForeground(
+                ContourShadeRenderer.SHARED_NOTIFICATION_ID,
+                notification,
+                foregroundType(),
+            )
+        }
+        lastSharedShadePostAtMs = SystemClock.elapsedRealtime()
+        // Give the engine the complete renderer output, including its run-bound action
+        // and sticky admission feedback; it owns the shared id while its line is present.
         broadcastShadeSync(renderer = true, sharedNotification = notification)
+    }
+
+    private fun cancelPendingSharedShadePost() {
+        pendingSharedShade = null
+        mainHandler.removeCallbacks(pendingSharedShadePost)
     }
 
     /** CT-I05-3.5 N1 stop protocol: DETACH for survivors, REMOVE as the last contour. */
     private fun releaseShadeForeground() {
+        cancelPendingSharedShadePost()
         ContourShadeState.depositVpn(null, null)
         val remaining = ContourShadeState.sections
         val rendererAlive = remaining.tgLine != null
@@ -1165,6 +1204,8 @@ class VpnModeService : VpnService() {
         }
 
     companion object {
+        private const val SHARED_SHADE_MIN_UPDATE_INTERVAL_MS = 1_000L
+
         @Volatile var isActive: Boolean = false
             private set
 

@@ -437,37 +437,11 @@ class ByedpiEngineService : Service() {
                     }
                 }
                 val sharedNotification = intent.sharedNotification()
-                Log.i(
-                    TAG,
-                    "Shade sync received contour=${intent.getStringExtra(ContourShadeSync.EXTRA_CONTOUR)} " +
-                        "rendererChanged=$rendererChanged was=$wasMainRendererAlive now=$mainRendererAlive " +
-                        "notification=${sharedNotification != null} " +
-                        "text=${sharedNotification?.extras?.getCharSequence(Notification.EXTRA_TEXT)} " +
-                        "actions=${sharedNotification?.actions?.size ?: 0} request=${intent.getBooleanExtra(ContourShadeSync.EXTRA_REQUEST, false)}",
-                )
                 if (mainRendererAlive && sharedNotification != null && state.get() != EngineLifecycleState.TERMINAL) {
                     // On Android, the most recent startForeground caller owns updates for
                     // a shared id. Mirror the main renderer's full Notification into this
                     // isolated FGS so later action/feedback changes cannot stick on an old copy.
                     startForegroundCompat(sharedNotification)
-                    // NotificationManager owns the package-scoped (tag, id) record shared by
-                    // all contours. Re-notify from the FGS process after its foreground
-                    // handoff so the active record is updated even if startForeground on a
-                    // second service with the same id only refreshed that service's FGS state.
-                    val notificationManager = getSystemService(NotificationManager::class.java)
-                    notificationManager.notify(
-                        ContourShadeRenderer.SHARED_NOTIFICATION_ID,
-                        sharedNotification,
-                    )
-                    val activeText = notificationManager.activeNotifications
-                        .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
-                        ?.notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)
-                    Log.i(
-                        TAG,
-                        "Mirrored main shared shade into engine FGS run=$currentRunId " +
-                            "posted=${sharedNotification.extras?.getCharSequence(Notification.EXTRA_TEXT)} " +
-                            "active=$activeText",
-                    )
                 }
                 if (rendererChanged && !wasMainRendererAlive && mainRendererAlive) {
                     // A fresh :engine process may have posted its fallback notification

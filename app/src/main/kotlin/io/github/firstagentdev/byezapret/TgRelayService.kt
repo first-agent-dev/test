@@ -68,7 +68,7 @@ class TgRelayService : Service() {
                 registerShadeReceiver()
                 createNotificationChannel()
                 ContourShadeState.depositTg("TG-прокси запускается...")
-                startForegroundCompat(mergedShadeNotification())
+                startForegroundCompat(mergedShadeNotification(), immediate = true)
                 broadcastShadeSync(line = "TG-прокси запускается...", renderer = true, request = true)
                 val decoded = TgRelayConfigCodec.decode(intent.getStringExtra(EXTRA_CONFIG_JSON))
                 if (decoded is TgConfigValidation.Rejected) {
@@ -84,7 +84,7 @@ class TgRelayService : Service() {
                 registerShadeReceiver()
                 createNotificationChannel()
                 ContourShadeState.depositTg("TG-прокси остановлен")
-                startForegroundCompat(mergedShadeNotification())
+                startForegroundCompat(mergedShadeNotification(), immediate = true)
                 sendResult(RESULT_FAILED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, "Неизвестная команда TG-релея", gen)
                 releaseShadeForeground()
                 stopSelf(startId)
@@ -541,17 +541,16 @@ class TgRelayService : Service() {
         shadeReceiver = null
     }
 
-    private fun startForegroundCompat(notification: Notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification)
+    private fun startForegroundCompat(notification: Notification, immediate: Boolean = false) {
+        // Enter foreground synchronously on ACTION_START; later, when the engine line is
+        // present, let its FGS be the sole writer for this shared notification id.
+        if (immediate || ContourShadeState.sections.engineLine == null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification)
+            }
         }
-        Log.i(
-            TAG,
-            "Shared foreground posted text=${notification.extras?.getCharSequence(Notification.EXTRA_TEXT)} " +
-                "actions=${notification.actions?.size ?: 0}; syncing to engine",
-        )
         broadcastShadeSync(renderer = true, sharedNotification = notification)
     }
 
