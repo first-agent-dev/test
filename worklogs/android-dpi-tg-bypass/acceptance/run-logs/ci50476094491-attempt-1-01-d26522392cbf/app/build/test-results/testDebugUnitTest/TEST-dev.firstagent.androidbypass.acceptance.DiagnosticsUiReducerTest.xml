@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.DiagnosticsUiReducerTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-19T10:28:20.682Z" hostname="runnervmee2he" time="0.005">
+  <properties/>
+  <testcase name="rendersFreshStaleIncompleteMemoryOnlyAndEngineLayerEvidenceHonestly" classname="dev.firstagent.androidbypass.acceptance.DiagnosticsUiReducerTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
