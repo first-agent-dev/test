@@ -1011,6 +1011,11 @@ class VpnModeService : VpnService() {
             notification,
             foregroundType(),
         )
+        Log.i(
+            TAG,
+            "Shared foreground posted run=$currentRunId text=${notification.extras?.getCharSequence(Notification.EXTRA_TEXT)} " +
+                "actions=${notification.actions?.size ?: 0}; syncing to engine",
+        )
         // The isolated engine is also a foreground service and can be the platform's
         // current owner for this shared id. Hand it the complete latest renderer output
         // so its FGS notification keeps the VPN actions and sticky feedback in sync.

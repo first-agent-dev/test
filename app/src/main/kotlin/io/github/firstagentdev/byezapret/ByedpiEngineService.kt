@@ -437,11 +437,20 @@ class ByedpiEngineService : Service() {
                     }
                 }
                 val sharedNotification = intent.sharedNotification()
+                Log.i(
+                    TAG,
+                    "Shade sync received contour=${intent.getStringExtra(ContourShadeSync.EXTRA_CONTOUR)} " +
+                        "rendererChanged=$rendererChanged was=$wasMainRendererAlive now=$mainRendererAlive " +
+                        "notification=${sharedNotification != null} " +
+                        "text=${sharedNotification?.extras?.getCharSequence(Notification.EXTRA_TEXT)} " +
+                        "actions=${sharedNotification?.actions?.size ?: 0} request=${intent.getBooleanExtra(ContourShadeSync.EXTRA_REQUEST, false)}",
+                )
                 if (mainRendererAlive && sharedNotification != null && state.get() != EngineLifecycleState.TERMINAL) {
                     // On Android, the most recent startForeground caller owns updates for
                     // a shared id. Mirror the main renderer's full Notification into this
                     // isolated FGS so later action/feedback changes cannot stick on an old copy.
                     startForegroundCompat(sharedNotification)
+                    Log.i(TAG, "Mirrored main shared shade into engine FGS run=$currentRunId")
                 }
                 if (rendererChanged && !wasMainRendererAlive && mainRendererAlive) {
                     // A fresh :engine process may have posted its fallback notification

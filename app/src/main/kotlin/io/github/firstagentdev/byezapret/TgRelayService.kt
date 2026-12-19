@@ -547,6 +547,11 @@ class TgRelayService : Service() {
         } else {
             startForeground(ContourShadeRenderer.SHARED_NOTIFICATION_ID, notification)
         }
+        Log.i(
+            TAG,
+            "Shared foreground posted text=${notification.extras?.getCharSequence(Notification.EXTRA_TEXT)} " +
+                "actions=${notification.actions?.size ?: 0}; syncing to engine",
+        )
         broadcastShadeSync(renderer = true, sharedNotification = notification)
     }
 
