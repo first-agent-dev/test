@@ -783,6 +783,7 @@ class DpiTelemetryAcceptanceTest {
         return null
     }
 
+    @Suppress("DEPRECATION")
     private fun awaitVpnNetwork(context: Context, present: Boolean, timeoutMs: Long = 8_000L): Boolean {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
