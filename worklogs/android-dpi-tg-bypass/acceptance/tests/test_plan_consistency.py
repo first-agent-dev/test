@@ -132,7 +132,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertTrue(contracts, "no parseable I06 contracts")
         primary_inv = {ct: inv for ct, _, _, inv in contracts}
         self.assertEqual(len(primary_inv), len(contracts), "duplicate I06 CT definition")
-        self.assertEqual({number.split(".")[0] for _, number, _, _ in contracts}, {"1", "2", "3", "4"})
+        self.assertEqual({number.split(".")[0] for _, number, _, _ in contracts}, {"1", "2", "3", "4", "5"})
 
         rows = re.findall(
             r"^\| (CT-I06-[\d.]+) \| (INV\d) \| (TEST-I06-[^ |]+(?: / [^|]+)?) \| ([^|]+?) \| (.+) \|$",
@@ -160,7 +160,7 @@ class PlanConsistency(unittest.TestCase):
                 match = re.search(r"`([A-Za-z][A-Za-z0-9]*)#([A-Za-z][A-Za-z0-9_]*)`", evidence)
                 self.assertIsNotNone(match, f"{test_id} lacks exact Android Class#method selector")
         self.assertEqual(set(primary_jvm), {number for _, number, _, _ in contracts}, "every I06 CT needs one primary JVM selector")
-        for slice_number in ("1", "2", "3", "4"):
+        for slice_number in ("1", "2", "3", "4", "5"):
             self.assertIn(f"### SLICE-I06-{slice_number}", plan)
             self.assertIn(f"**ALLOWED FILES (Slice {slice_number}", plan)
         for token in (":app:testDebugUnitTest --tests", "summarize_jvm_test_results.py", "FULL_TEST_SELECTORS", "summarize_android_test_results.py"):

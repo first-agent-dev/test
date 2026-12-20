@@ -120,6 +120,7 @@ Every CT names exactly one primary `INV1…INV8`; cross-cutting links below do n
 | **SLICE-I06-2** | LAB-S0 productionization + LAB-S1 + LAB-D01…05/11 + R1 | Independent signed dogfood/R1 Diagnose profile; Search/Apply compiled OFF; zero production plan writes |
 | **SLICE-I06-3** | LAB-S2 + LAB-S3 + LAB-D06 | Search/typed Plan v2 integrated behind R2 code-complete flag; **not releasable without Slice 4** |
 | **SLICE-I06-4** | LAB-S4 + LAB-S5 + LAB-D07…10 + E2E extensions | R2 opt-in Search/Apply preview; S5 signed cohort may admit R3 default-visible button; never auto-run/Apply |
+| **SLICE-I06-5** | Test-layer refactor (engineering hardening; no ADR stage) | CT-I06-2.13 re-pinned on JVM + projection policy extracted; device layer shrinks to system-boundary smokes; witness machinery deleted (closes the E461–E468 inversion class); device gate stays OPEN until the next meaningful acceptance run |
 
 ## 6. TDD traceability and exact selectors
 
@@ -227,6 +228,14 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 | CT-I06-4.10 | INV3 | TEST-I06-4.10-A | UI journey | `DpiDiagnosticsAcceptanceTest#unifiedPreviewShareAndClearKeepConfigVotesAndLifecycleIntact` |
 
 ---
+
+### SLICE-I06-5 — test-layer refactor (JVM-first re-pinning)
+
+| Contract | INV | Test-ID | Layer | Exact selector |
+|---|---|---|---|---|
+| CT-I06-2.13 | INV7 | TEST-I06-2.13-A | JVM policy | `NextAdmissionPolicyTest#admissionMatrixAdmitsSupersessionAfterVerifiedReadyAndKeepsBusyForInFlightCompetitors` |
+| CT-I06-5.1 | INV7 | TEST-I06-5.1 | JVM TDD | `SharedShadePolicyTest#urgentOneShotBypassesQuietWindowWhilePendingKeepsNewestAndMergesFeedback` |
+| CT-I06-5.2 | INV7 | TEST-I06-5.2 | JVM TDD | `TestLayerHygieneTest#androidTestCarriesOnlySystemBoundarySmokesWithNoOneShotSamplers` |
 
 ## 7. Vertical slices and ordered TDD steps
 
@@ -392,6 +401,31 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 
 ---
 
+### SLICE-I06-5 — Test-layer refactor: projection/admission policy extraction + JVM-first re-pinning
+
+**INTENT.** Close the E461–E468 inversion class: transient projection/admission policy is proven today through a device witness (baseline `20261220T134701Z-9f2c33c`: `seen=[]` at `DpiVpnAcceptanceTest.kt:483` while the product rendered `next_admission_busy` where the CT-I06-2.13 matrix expects accepted supersession). Extract the shade projection policy and the Next-admission decision into headless classes, pin the matrix on the JVM, delete JVM-duplicate device tests, shrink the device layer to system-boundary smokes, and delete the witness machinery. No new product behavior; strictly-necessary code movement only — plus a contract-violation fix wherever the new pins prove the live path contradicts CT-I06-2.13 (product-defect vs test-sequence-defect is arbitrated on the JVM inside this slice, never by device runs).
+
+**PRODUCTION PRODUCER.** New headless `NextAdmission` (typed outcome `ACCEPTED_SUPERSESSION | BUSY_NO_QUEUE | STALE | ROLLBACK_WATCH | STOP_PENDING | NO_VERIFIED_RUN | COLD_START | NOT_READY`) and `SharedShadePolicy` (quiet-window coalesce, urgent one-shot pass-through, keep-newest pending, bounded queue, feedback-section merge), extracted from `VpnModeService`/`ContourShade`/render path. Consumers (`VpnModeService` notification path, `ContourShade` notice mapping) reference the policy result and `R.string` only — no duplicated literals (SSOT).
+
+**REAL CALLERS / EDGES.** Shade action `PendingIntent` → receiver → owner admission, exercised as the Q67 press sequences: stale action press; explicit Next mid-flight; explicit Next against the promoted watch after verified READY; rollback-window press; post-restart/rebind press; superseded-callback delivery.
+
+**Contract specs:**
+- CT-I06-5.1 [FUNCTIONAL] INV: INV7 — one-shot/projection policy is a headless class over an injected clock: urgent feedback-bearing renders bypass the quiet-window coalescer (E463) while steady-state renders share the window; the pending slot keeps only the newest update and never grows; the feedback section rides into merged content. JVM-pinned; the device layer may observe only non-transient SSOT state.
+- CT-I06-5.2 [CONSTRAINT] INV: INV7 — device tests pin system boundaries only (JNI/HEV process lifecycle, TUN/VPN consent and revoke, FGS promotion, real sockets, SystemUI posting). Transient one-shot text is never sampled on a device; no witness/sampler machinery exists under `app/src/androidTest`; every contract policy carries a registered JVM pin. Enforced by `TestLayerHygieneTest` (JVM) plus the python manifest/plan pins.
+
+**ORDERED STEPS:**
+1. **STEP-I06-5.1 — admission seam + matrix pins (RED → arbitration → GREEN).** Extract `NextAdmission` and route the live admission through it behavior-preserving; add `NextAdmissionPolicyTest` pinning the full matrix as one matrix-driven primary test (TEST-I06-2.13-A: accepted supersession after verified READY against the promoted watch; busy/no-queue/no-write for in-flight competitors; stale action; rollback-window busy; validation failure preserves incumbent; superseded callbacks rejected) plus named matrix-edge methods in the same class; simulate the DpiVpn press sequence against the policy and record the verdict in the ledger; fix the violating side (strictly-necessary product fix, or corrected test precondition if busy was contract-correct); mutation-kill the pins (producer-break), restore.
+2. **STEP-I06-5.2 — `SharedShadePolicy` extraction + projection pins.** Move quiet-window/urgent/keep-newest/merge policy out of `VpnModeService`; pin CT-I06-5.1 (TEST-I06-5.1); the E463 regression pin becomes a JVM test (the device-witness pin is removed; ledger note: a device witness was last-resort and is now unnecessary).
+3. **STEP-I06-5.3 — delete JVM-duplicate device tests.** `DpiConfigAcceptanceTest` (1), `DpiDataAcceptanceTest` (2), `DpiDiagnosticsAcceptanceTest` (1), `DpiTelemetryAcceptanceTest` (6), `DpiPresetAcceptanceTest` (2 of 3): delete each only where its JVM twin pins the exact contract clause; strengthen the twin in the SAME commit otherwise; manifest/plan selector pins move in the SAME commit (Test-Writing Contract rule 6).
+4. **STEP-I06-5.4 — shrink device layer + delete witness machinery.** `DpiNativeLifecycleAcceptanceTest` 8→2–3 (start→ready→stop→restart; error paths never report running; optional telemetry-bytes smoke); `DpiVpnAcceptanceTest` 4→2–3 (preflight; start/probe/stop/revoke + pinned native revision; thin non-transient SSOT check allowed); `DpiProxyAcceptanceTest` 2→1 real-Socks smoke; `TgRelayServiceInstrumentationTest` 2→1 (FGS + loopback rebind). Delete `captureProjectionWitness`, `screenWatcher` and transient samplers; add `TestLayerHygieneTest` (CT-I06-5.2); update `run_i02_hev_acceptance.sh`/`run_android_acceptance.sh`/mutation-harness selectors and their tests (`test_android_test_manifest`, `test_plan_consistency*`, `test_vpn_acceptance_mutations`) in the SAME commit.
+5. **STEP-I06-5.5 — gates + evidence.** `bash scripts/test_local.sh` green; `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug` green (push lane or user gradle); `:app:assembleDebugAndroidTest` compiles; mutation runs for `NextAdmission`/`SharedShadePolicy` recorded in the ledger with kill witnesses. **DEVICE GATE: OPEN** — the smoke set is validated at the next meaningful user acceptance run; no device evidence is claimed from JVM. This slice satisfies no `STEP-I06-0.x` admission gate and closes no device gate.
+
+**ALLOWED FILES (Slice 5, in addition to Common):**
+- Existing main Kotlin: `VpnModeService.kt`, `ContourShade.kt`, `ContourShadeRenderer.kt`, `ShadeActionRouter.kt` (call-site only). New headless: `NextAdmission.kt`, `SharedShadePolicy.kt`.
+- `app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/`: new `NextAdmissionPolicyTest.kt`, new `SharedShadePolicyTest.kt`, new `TestLayerHygieneTest.kt`; twin strengthening in `ByedpiCliImporterTest`, `DomainSetStoreTest`, `DpiFeedbackStoreTest`, `DiagnosticsUiReducerTest`, `DiagnosticReportExporterTest`, `PresetStoreTest`, and the telemetry twins as needed.
+- `app/src/androidTest/...`: the nine test classes plus `AcceptanceServiceCleanup.kt`, `DpiPresetFixtures.kt`.
+- `.github/scripts/run_i02_hev_acceptance.sh`, `.github/scripts/run_android_acceptance.sh`, the acceptance runner/mutation harness and their tests; `worklogs/android-dpi-tg-bypass/notes/`, `worklogs/android-dpi-tg-bypass/ledger.md`.
+
 ## 8. Producer + real-caller mutation matrix
 
 Each row requires **two** adversarial checks where producer and caller differ: break the producer result and bypass/misuse the real caller/EDGE. Restore exact source after each RED witness and rerun the selector.
@@ -408,6 +442,8 @@ Each row requires **two** adversarial checks where producer and caller differ: b
 - CT-I06-1.10 | TEST-I06-1.10 | SITE: `TgRelayService` terminal summary/owner-hop → diagnostic sink | KILL: raw host/exception escapes / unguarded cross-executor publish from stale relay generation / failure writes 👎 or calls ladder/VPN owner.
 - CT-I06-2.1 | TEST-I06-2.1, 2.1-A | SITE: sole token `OperationGate` → `DpiRuntimeSupervisor`/`EngineOrchestrator` Start/Next/Apply/Lab + `VpnModeService` shade caller and lifecycle callbacks | KILL: second/ownerless `LatestOnly` gate, foreign finish closes newer op, gate releases before cleanup, Stop waits behind Lab, Next Busy is ignored or queued, status snapshot replays a lifecycle edge, stale PendingIntent passes after re-render, shade command overwrites a pending ResultReceiver, or callback from A completes B.
 - CT-I06-2.13 | TEST-I06-2.13 | SITE: `EngineOrchestrator` Next/row-select owner → real Activity tap and shade action after READY | KILL: permanent post-READY Busy, rollback context overwritten before explicit handoff, explicit target rejection silently advances, tap persists before admission, selection is displayed as running without matching READY, or stale callback A promotes/rolls back transaction B.
+- CT-I06-5.1 | TEST-I06-5.1 | SITE: `SharedShadePolicy` quiet-window/urgent/pending → `VpnModeService` render path → shared notification | KILL: urgent one-shot coalesced away, steady-state render bypassing the window, pending replaced by keep-oldest, pending queue >1, or feedback section dropped from merged content.
+- CT-I06-5.2 | TEST-I06-5.2 | SITE: androidTest smoke-set composition → acceptance selectors and manifest pins | KILL: a transient one-shot sampler present under `app/src/androidTest`, a device test asserting policy text with no registered JVM pin, or a smoke-set selector outside the system-boundary allowlist.
 - CT-I06-2.2 | TEST-I06-2.2 | SITE: defensive `LabRunContext` → worker schedule/policy editor | KILL: mid-run prefs read / mutable list alias / UI knob exceeds hard cap without policy revision.
 - CT-I06-2.3 | TEST-I06-2.3 | SITE: ordered admission/route fingerprint → `LabOrchestrator` callback invalidation | KILL: missing initial capability order / stale handle ABA / signal jitter penalty / 1500-ms debounce.
 - CT-I06-2.4 | TEST-I06-2.4, 2.4-A | SITE: Messenger admission/death/port oracle → `LabWorkerClient` cleanup | KILL: `BIND_ABOVE_CLIENT`, second MSG_RUN, result accepted before death+1081 close, arbitrary Bundle URL/path.

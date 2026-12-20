@@ -2021,3 +2021,10 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - Root cause: product one-shot at fire time = `next_admission_busy` (NextBusyReason.OPERATION_IN_PROGRESS, ContourShade.kt:136); `next_admission_accepted` (CT-I06-2.13) never rendered on any surface. Witness exonerated (stale section passed in the same run).
 - Wave-8 correction: re-read of 002146Z logcat shows no accepted one-shot in the fire window (base content only) — E468 was built on a misdiagnosis; the accepted-handoff assert has never been green since introduction.
 - Findings + adversarial self-review + rebuilt refactor set: `notes/test-refactor-baseline-2026-12-20.md` (29 androidTest → ~12 deletions as JVM duplicates, admission policy extraction → ~10-15 JVM pins, ~3-4 Robolectric smokes, ~6-8 device smokes; witness machinery deleted).
+
+## E472 — SLICE-I06-5 fixed in I06 plan (2026-12-20)
+
+- New slice SLICE-I06-5 (test-layer refactor, JVM-first re-pinning) recorded in increment-06: §5 mapping, §6 traceability (TEST-I06-2.13-A `NextAdmissionPolicyTest`, TEST-I06-5.1 `SharedShadePolicyTest`, TEST-I06-5.2 `TestLayerHygieneTest`), §7 ordered steps STEP-I06-5.1..5.5 + ALLOWED FILES, §8 mutation rows CT-I06-5.1/5.2.
+- Meta-pin moved in the SAME commit (rule 6, structural extension not weakening): `test_plan_consistency` I06 contract families {"1".."4"} -> {"1".."4","5"} and required-slice loop 1..4 -> 1..5 (now also requires SLICE-I06-5 + ALLOWED FILES (Slice 5)).
+- Robolectric dropped from the refactor (triggers recorded in skill Layer 1.5); note `notes/test-refactor-baseline-2026-12-20.md` updated.
+- DEVICE GATE stays OPEN for the slice; arbitration of the 134701Z busy-vs-accepted verdict happens on the JVM in STEP-I06-5.1.

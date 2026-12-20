@@ -47,11 +47,18 @@ Do **not** fight fragile Espresso UI tests or run APK-rebuild mutation loops on 
    - **What lives here:** CLI/config parsers (`ByedpiCliImporter`), typed persistence (`PresetStore`), state machines & orchestration (`DpiController`, recovery timers, cooldowns), HTTP response classifiers.
    - **CI Gate:** Mandatory on every push/PR alongside `:app:lintDebug` and `:app:assembleDebug`. Fast (~2 min), deterministic, zero emulator flakiness.
 
-   - **Layer 1.5 — Robolectric (when available):** real Android classes on the
-     JVM (service lifecycle, PendingIntent, notification building) test platform
-     wiring in seconds instead of emulator minutes. Doctrine: *Robolectric
-     proves logic; device/emulator proves platform* — real effects (sockets,
-     TUN, engine processes) never move to Robolectric.
+   - **Layer 1.5 — Robolectric (sanctioned on triggers only):** real Android
+     classes on the JVM (service lifecycle, PendingIntent, notification
+     building) test platform wiring in seconds instead of emulator minutes.
+     Install it only when a trigger fires: a UI-heavy increment needs render
+     regression without a device (e.g. a behavioral UI refactor), >5–8 glue
+     tests would otherwise land on the device layer, screenshot testing arrives
+     (Roborazzi/Paparazzi), or a project has no headless seams yet. A handful
+     (3–4) of glue smokes does NOT pay the framework tax (android-all jars,
+     sandbox startup, version matrix) — cover them with pure-JVM fakes/seams or
+     the remaining device smoke instead. Doctrine: *Robolectric proves logic;
+     device/emulator proves platform* — real effects (sockets, TUN, engine
+     processes) never move to Robolectric.
 2. **Layer 2 — Headless Instrumentation (`:app:connectedDebugAndroidTest`) [~20% of tests]**
    - **Where:** Local Windows API 35 emulator or USB-attached device (and manual `workflow_dispatch` in CI).
    - **What lives here:** JNI `.so` loading, `:engine` process start/stop, SOCKS5 handshake, HEV config/TUN integration, `VpnService` lifecycle.
