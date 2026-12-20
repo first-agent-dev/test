@@ -1,6 +1,6 @@
-# Session state (2026-12-20, STEP-I06-5.4 DONE)
+# Session state (2026-12-20, source audit round 2 DONE — E481)
 
-Branch `arena/1a6b86a9-test`, HEAD `bd1812f` (pushed).
+Branch `arena/1a6b86a9-test`, HEAD см. ledger E481 (pushed).
 
 ## Гейт-исполнение (БЕЗОПАСНО)
 
@@ -44,3 +44,12 @@ Java/gradle в песочнице НЕТ — androidTest компилирует 
 - План increment-06: шаги 5.1–5.5 помечены DONE с номерами ledger (E474/E475/E477/E478/E480).
 - Дальше по roadmap: device-приёмка восьми смоков (когда пользователь решит), остановочные проверки фаз, релизная цепочка v0.6.1 (versionCode 6 / tag / PR), Q67 shade backlog. Тег `v0.6.1` пользователь ставит руками.
 - mutate.py: `python3 scripts/mutate.py --mut 'PATH|||OLD|||NEW' --cmd 'bash scripts/test_local.sh --jvm-class X' --expect-failure-regex '...'` (kill только с assertion-witness; «M1: KILLED by the expected assertion-failure witness» в stdout). GA-гейты: push lane = JVM job (включая «Compile instrumentation APKs»); эмуляторные lanes — workflow_dispatch (пользовательский слой).
+
+## СЛЕДУЮЩЕЕ: source audit round 2 (E481, задача 22) — статус
+
+- **Методичный adversarial source audit ВСЕГО production-кода (скилл android-adversarial-review, 5 фаз) ВЫПОЛНЕН.** Полный отчёт: `notes/adversarial-source-audit-round-2.md`.
+- Findings (продукт НЕ трогали, патчи предложены текстом): R4-01 (Medium/Probable/P2 — pre-33 спуф SHADE_SYNC-ресиверов: подмена shade/FGS-уведомления, leak стратегии, crash через malformed Parcelable; фикс = signature-permission 6 сайтов; witness = `am broadcast` из shell на API 29–32); R4-02 (Low/Hardening/P3 — SOCKS thread-per-connection без капа); R4-03 (Low/Hardening/P3 — глобальный cleartext → NetworkSecurityConfig loopback-only); R4-04 (Info/Hardening/P4 — контент уведомления в logcat).
+- Cleared 7 швов (Not a defect): кросс-процессные prefs (intent+digest/AtomicFile), PendingIntent-идентичность (data-URI run-binding), TLS-fronting (system CA + kws*-verifier), изол. валидатор, FileProvider, экспортная поверхность, Gson/scratch.
+- Тесты к R4-xx намеренно НЕ добавлены (каждый пин идёт со своим патчем после апрува владельца — иначе красный suite); спеки тестов в отчёте.
+- Гейты строго после ревью: `test_local.sh` = LOCAL GATE OK; GA run 50659418986 @ `f7d4f6e` зелёный. DEVICE GATE: OPEN (8 смоков).
+- Дальше: апрув патчей R4-xx владельцем; device-приёмка (п. 18, опц. witness R4-01 на API 29–32); релиз 0.6.1; Q67.
