@@ -1127,7 +1127,7 @@ class EngineOrchestratorTest {
         assertEquals((accepted as NextAdmission.Accepted).operationId, midFlight.activeOwner)
         f.orchestrator.reportShadeNextAdmission(midFlight)
         assertEquals(
-            "A busy mid-flight press must not queue or replace the in-flight admission",
+            "The busy report is sticky-visible for the one-shot notice without queueing a competing switch",
             midFlight,
             f.orchestrator.uiState.nextActionAdmission,
         )

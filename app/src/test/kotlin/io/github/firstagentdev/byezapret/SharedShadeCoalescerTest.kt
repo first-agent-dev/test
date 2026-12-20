@@ -16,7 +16,7 @@ class SharedShadeCoalescerTest {
 
     private data class Post(val content: String, val feedback: List<String>)
 
-    private class Harness(val windowMs: Long = 1_000L) {
+    private class Harness(val windowMs: Long = 1_000L, val deferredEligible: () -> Boolean = { true }) {
         var clock = 0L
         val scheduled = ArrayDeque<Pair<Runnable, Long>>()
         val posts = mutableListOf<Triple<Post, Boolean, Boolean>>() // item, forceMainForeground, deferred
@@ -26,6 +26,7 @@ class SharedShadeCoalescerTest {
             nowMs = { clock },
             postDelayed = { r, ms -> scheduled.addLast(r to (clock + ms)) },
             removeCallbacks = { r -> scheduled.removeAll { it.first === r } },
+            deferredEligible = deferredEligible,
             onPost = { item, force, deferred -> posts.add(Triple(item, force, deferred)) },
         )
     }
@@ -75,5 +76,42 @@ class SharedShadeCoalescerTest {
         h.clock = 3000
         h.coalescer.post(Post("imm", emptyList()), immediate = true)
         assertEquals(Triple(Post("imm", emptyList()), true, false), h.posts.last())
+    }
+
+    /** Supporting pin (review round 2): the host gate drop and cancel() contract edges. */
+    @Test
+    fun deferredGateDropAndCancelLeaveNoStaleFlushAndDoNotAdvanceTheWindow() {
+        var eligible = true
+        val h = Harness(deferredEligible = { eligible })
+        h.clock = 1
+        h.coalescer.post(Post("first", emptyList()))
+        h.clock = 100
+        h.coalescer.post(Post("second", emptyList()))
+        assertEquals(1, h.scheduled.size)
+
+        // Gate closed at fire time: the deferred flush drops silently and the window
+        // timestamp does NOT advance (verbatim VpnModeService semantics).
+        eligible = false
+        h.clock = 1001
+        h.scheduled.removeFirst().first.run()
+        assertEquals(1, h.posts.size)
+
+        // So the next regular post is IMMEDIATE — the window stays anchored to the last
+        // ACTUAL post (t=1), never to the dropped flush.
+        h.clock = 1002
+        h.coalescer.post(Post("third", emptyList()))
+        assertEquals(Triple(Post("third", emptyList()), false, false), h.posts.last())
+
+        // cancel() (releaseShadeForeground/onDestroy path) drops the pending item and
+        // its scheduled flush: nothing stale fires afterwards.
+        eligible = true
+        h.clock = 1100
+        h.coalescer.post(Post("fourth", emptyList()))
+        assertEquals(2, h.posts.size)
+        val stalePendingFlush = h.scheduled.single().first
+        h.coalescer.cancel()
+        assertTrue(h.scheduled.isEmpty())
+        stalePendingFlush.run()
+        assertEquals(2, h.posts.size)
     }
 }

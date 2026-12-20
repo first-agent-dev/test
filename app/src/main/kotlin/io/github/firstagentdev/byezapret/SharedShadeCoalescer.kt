@@ -16,6 +16,8 @@ package io.github.firstagentdev.byezapret
  * Deliberately pure Kotlin: scheduling is injected as lambdas over [Runnable], the clock
  * is injected, and deferred dispatch is gated by [deferredEligible] (the host's
  * notificationVisible/!finishStarted gate lives there). No policy/admission/handoff logic.
+ * Callers serialize access themselves (VpnModeService hops to the main thread before
+ * [post], exactly as the pre-extraction band did).
  */
 class SharedShadeCoalescer<T>(
     private val minUpdateIntervalMs: Long,
