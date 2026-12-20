@@ -424,7 +424,12 @@ class DpiVpnAcceptanceTest {
             // of presence-polling a text that may be gone before a poll starts (E461),
             // and instead of trusting posts that the shade quiet-window can coalesce
             // away entirely (E463).
-            val staleWitness = captureProjectionWitness(context, scenario, windowMs = 3_000L) {
+            val staleWitness = captureProjectionWitness(
+                context,
+                scenario,
+                windowMs = 3_000L,
+                activityExpect = listOf(staleNotice),
+            ) {
                 originalNextAction!!.send()
             }
             assertTrue(
@@ -467,7 +472,12 @@ class DpiVpnAcceptanceTest {
             // witness lambda, or its smart-cast contract no longer covers the later
             // non-null PendingIntent parameters (compile trap, caught on device CI).
             val pressedAction = requireNotNull(inFlightNextAction)
-            val handoffWitness = captureProjectionWitness(context, scenario, windowMs = 3_000L) {
+            val handoffWitness = captureProjectionWitness(
+                context,
+                scenario,
+                windowMs = 3_000L,
+                activityExpect = listOf(acceptedNotice),
+            ) {
                 pressedAction.send()
             }
             assertTrue(
@@ -575,9 +585,11 @@ class DpiVpnAcceptanceTest {
         context: Context,
         scenario: ActivityScenario<MainActivity>,
         windowMs: Long,
+        activityExpect: List<String>,
         fire: () -> Unit,
     ): ProjectionWitness {
         val manager = context.getSystemService(NotificationManager::class.java)
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val notificationTexts = linkedSetOf<String>()
         val activityTexts = linkedSetOf<String>()
         fire()
@@ -589,6 +601,14 @@ class DpiVpnAcceptanceTest {
                 ?.toString()?.takeIf { it.isNotBlank() }?.let { notificationTexts.add(it) }
             scenario.onActivity { activity ->
                 collectVisibleText(activity).takeIf { it.isNotBlank() }?.let { activityTexts.add(it) }
+            }
+            // Visible-screen oracle: a shell-launched MainActivity can own the
+            // foreground while ActivityScenario tracks an earlier, invisible
+            // instance (the seam awaitActivityTextContainsAny handles). UiAutomator
+            // reads only the active accessibility tree, so expected feedback is
+            // also checked against what the user actually sees.
+            activityExpect.forEach { expected ->
+                if (device.findObject(By.textContains(expected)) != null) activityTexts.add(expected)
             }
             SystemClock.sleep(100)
         } while (SystemClock.elapsedRealtime() < deadline)
