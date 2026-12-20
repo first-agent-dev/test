@@ -896,6 +896,27 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("profile_summary(selected)", summarizer)
         self.assertNotIn("FULL_EXPECTED", summarizer)
 
+    def test_plan_jvm_row_targets_resolve_to_discovered_source_tests(self):
+        """#REV-3-05-1: every `testDebugUnitTest --tests 'Class[.method]'` row target must
+        resolve to the live app/src/test source inventory (review round 3, R3-05)."""
+        increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
+        discovered, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
+        self.assertEqual(source_errors, [], "app/src/test sources must parse for the inventory")
+        classes = {class_name for class_name, _method in discovered}
+        targets = re.findall(r"testDebugUnitTest --tests '([\w.]+)'", increment)
+        self.assertTrue(targets, "increment-02 must carry JVM twin row targets")
+        for target in targets:
+            tail = target.rsplit(".", 1)[-1]
+            if tail[:1].islower():
+                class_part, method = target.rsplit(".", 1)
+                self.assertIn(
+                    (class_part, method),
+                    discovered,
+                    f"row target method not in app/src/test discovery: {target}",
+                )
+            else:
+                self.assertIn(target, classes, f"row target class not in app/src/test discovery: {target}")
+
     def test_hev_q28_native_dependency_is_pinned_and_linked(self):
         native_root = ROOT / "app" / "src" / "main" / "cpp"
         upstream = native_root / "hev" / "UPSTREAM.md"

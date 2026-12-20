@@ -18,13 +18,13 @@ Record and resolve all before adding exact TEST-ID selectors:
 
 ## Planned deterministic composition checks
 
-### Q25 validator service gate (TEST-I02-1.14 / TEST-I02-1.17)
+### Q25 validator service gate (TEST-I02-1.14)
 
 Run the exact `DpiNativeLifecycleAcceptanceTest` selectors on the API 37 emulator after the pinned NDK library is built:
 
 - `validateInFreshProcessWithoutBindingListener`: hold a dynamically reserved IPv4 loopback port open, pass supported CLI lines through the app-owned Q24 importer and assert pinned native parse success while the reserved port remains owned by the test. Repeat validation and require distinct process-instance identity; unsupported CLI syntax must reject before launching a native process.
-- `invalidNativeArgumentsNeverReportAccepted`: send malformed numeric syntax to the non-exported service boundary and require a native parser rejection, distinguishing this from timeout/library/service failure.
-- Mutation kill target: change the JNI bridge to return success without `parse_args()` or force `parse_args()` success for malformed native input; the invalid-numeric assertion must fail. A second side-effect mutation invokes `main()`/`run()` during validation; the occupied-port acceptance test must fail rather than claim a clean dry parse. Restore both mutations and rerun the exact selectors.
+- The former `invalidNativeArgumentsNeverReportAccepted` selector was retired in SLICE-I06-5.4 as a JVM duplicate: malformed-input rejection is covered by `ByedpiCliImporterTest.rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds` (and `rejectsShellSyntaxInvalidValuesAndHostlistForms`), and the "never accepted" terminal family by `EngineStopTransitionTest.readinessTimeoutRemainsFailureButOnlyAsTerminalOutcome` on the JVM layer.
+- Mutation kill target: change the JNI bridge to return success without `parse_args()` during validation; the `validateInFreshProcessWithoutBindingListener` parse-success assertions must fail. A second side-effect mutation invokes `main()`/`run()` during validation; the occupied-port acceptance test (`occupiedPortAndStartupCancellationDoNotReportRunning`) must fail rather than claim a clean dry parse. Restore both mutations and rerun the exact selectors.
 - This gate verifies parser-only validation in the isolated service process. It does not prove engine start/readiness/stop, SOCKS forwarding, proxy traffic, or VPN/TUN behavior; those remain distinct tests below.
 
 ### A. Import supported profile through the actual UI

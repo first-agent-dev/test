@@ -180,26 +180,6 @@ class DpiNativeLifecycleAcceptanceTest {
         }
     }
 
-    private fun awaitExplicitStopResult(context: Context): Pair<Int, Long> {
-        val delivered = CountDownLatch(1)
-        val callbackCount = AtomicInteger(0)
-        var resultCode = -1
-        var runId = -1L
-        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
-            override fun onReceiveResult(code: Int, resultData: android.os.Bundle?) {
-                callbackCount.incrementAndGet()
-                resultCode = code
-                runId = resultData?.getLong(ByedpiEngineService.EXTRA_RUN_ID, -1L) ?: -1L
-                delivered.countDown()
-            }
-        }
-        ByedpiEngineClient.stop(context, asBinderProxy(receiver))
-        assertTrue("Each terminal Stop request must receive a fresh callback", delivered.await(8, TimeUnit.SECONDS))
-        Thread.sleep(250)
-        assertEquals("One Stop request must not receive a duplicate terminal event", 1, callbackCount.get())
-        assertTrue("Completed engine run id must be present", runId > 0L)
-        return resultCode to runId
-    }
 
     private fun awaitStatus(scenario: ActivityScenario<MainActivity>, expected: String): Boolean {
         val deadline = System.nanoTime() + 8_000_000_000L

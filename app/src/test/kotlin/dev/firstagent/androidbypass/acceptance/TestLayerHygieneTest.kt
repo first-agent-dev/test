@@ -50,17 +50,26 @@ class TestLayerHygieneTest {
         val forbidden = Regex("captureProjectionWitness|screenWatcher|ProjectionWitness|Sampler")
         val violations = mutableListOf<String>()
         val discovered = mutableSetOf<String>()
+        var annotationCount = 0
         for (file in sources) {
             val text = file.readText()
             if (forbidden.containsMatchIn(text)) {
                 violations += "one-shot sampler/witness machinery in ${file.name}"
             }
+            annotationCount += Regex("""@Test\b""").findAll(text).count()
             val className = Regex("""(?:class|object)\s+(\w+)""").find(text)?.groupValues?.get(1) ?: continue
-            Regex("""@Test\s+(?:fun|void)\s+(\w+)\s*\(""").findAll(text).forEach { match ->
+            // Broad enough for `@Test`, `@Test(args)`, `public void` and `private fun` shapes;
+            // anything the count guard below sees but this regex misses is a hidden test.
+            Regex("""@Test(?:\([^)]*\))?\s+(?:public\s+|private\s+|internal\s+)?(?:fun|void)\s+(\w+)\s*\(""").findAll(text).forEach { match ->
                 discovered += "$className#${match.groupValues[1]}"
             }
         }
         assertTrue("sampler/witness machinery must stay deleted: $violations", violations.isEmpty())
+        assertTrue(
+            "every @Test annotation must name one of the eight allowlisted methods; " +
+                "annotations=$annotationCount discovered=${discovered.size} - a hidden shape escapes discovery",
+            annotationCount == discovered.size,
+        )
         assertTrue(
             "androidTest must contain exactly the eight system-boundary smokes; " +
                 "extra=${discovered - allowlist} missing=${allowlist - discovered}",

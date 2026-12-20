@@ -946,26 +946,6 @@ class DpiVpnAcceptanceTest {
         return Triple(resultCode, runId, error)
     }
 
-    private fun awaitVpnStopResult(context: Context): Pair<Int, Long> {
-        val delivered = CountDownLatch(1)
-        val callbackCount = java.util.concurrent.atomic.AtomicInteger(0)
-        var resultCode = -1
-        var runId = -1L
-        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
-            override fun onReceiveResult(code: Int, resultData: Bundle?) {
-                callbackCount.incrementAndGet()
-                resultCode = code
-                runId = resultData?.getLong(VpnModeService.EXTRA_RUN_ID, -1L) ?: -1L
-                delivered.countDown()
-            }
-        }
-        VpnModeService.stop(context, receiver)
-        assertTrue("Each explicit VPN Stop must receive a fresh callback", delivered.await(8, TimeUnit.SECONDS))
-        Thread.sleep(250)
-        assertEquals("One VPN Stop must not deliver duplicate terminal results", 1, callbackCount.get())
-        assertTrue("VPN run id must be included in the acknowledgement", runId >= 0L)
-        return resultCode to runId
-    }
 
     private fun awaitSocks5Stopped(): Boolean = AcceptanceServiceCleanup.awaitPortClosed()
 
