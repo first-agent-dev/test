@@ -97,7 +97,7 @@ Findings against my own earlier three-bucket plan:
 | Bucket | Tests | Action | ROI |
 |---|---|---|---|
 | DELETE as JVM duplicate | DpiConfig (1), DpiData (2), DpiDiagnostics (1), DpiTelemetry (6), DpiPreset (2 of 3: import/typed-groups, reject-ipset) | delete androidTest; verify JVM twin covers the exact contract clause in the SAME commit (add a pin if the twin is weaker) | HIGH (−12 tests, zero coverage loss) |
-| Policy → JVM pins (product extraction, strictly necessary) | handoff/stale one-shot asserts inside DpiVpn (:430+,:483+), shade admission matrix | extract `NextAdmission`/one-shot/coalesce policy (SharedShadePolicy scope) → ~10–15 JVM pins for CT-I06-2.13 matrix | HIGHEST (kills the witness class of failures permanently) |
+| Policy → JVM pins (timeline pin + coalescer extraction, strictly necessary code movement) | handoff/stale one-shot asserts inside DpiVpn (:430+,:483+) | JVM pin of the exact press timeline against the EXISTING `EngineOrchestrator.requestNextFromShade` seam (admission is already headless + pinned at EngineOrchestratorTest :1013/:1031/:1060/:1098; expected verdict: product conforms, device assert demanded a precondition its latch never established) + extract the un-pinned coalescer/urgent timing (VpnModeService.kt:70-74/:1053-1065) into `SharedShadeCoalescer` → 5–8 JVM pins | HIGHEST (kills the witness class of failures permanently) |
 | Robolectric — DROPPED (decision 2026-12-20) | the 3–4 Android-glue smokes dissolve into JVM twins + remaining device smokes + thin-adapter review | revisit only on triggers: I07 behavioral UI refactor, >5–8 glue tests, screenshot testing, project without headless seams (skill Layer 1.5) | framework tax > value at 3–4 smokes |
 | REMAIN device (thin system-boundary smoke) | DpiNativeLifecycle 8→2–3 (one "start→ready→stop→restart" + one "error paths never report running"), DpiVpn 4→2–3 (preflight; start/probe/stop/revoke WITHOUT transient-text asserts; native bridge revision), DpiProxy 2→1 (one real-Socks smoke), TgRelay 2→1 (FGS + loopback bind restart) | rewrite as smores; keep `run_i02_hev_acceptance.sh` as the user-run acceptance entry | REQUIRED (platform truth: JNI, TUN, FGS, SystemUI) |
 
@@ -107,8 +107,10 @@ machinery (`captureProjectionWitness`, `screenWatcher`) is deleted.
 ## 7. Next steps (order)
 
 1. Increment plan slice (CT-ids + traceability rows) for the refactor.
-2. Extract admission/one-shot policy (SharedShadePolicy / NextAdmission scope) — the
-   strictly-necessary product change; pin CT-I06-2.13 matrix on JVM (red → green).
+2. Pin the exact press timeline against the existing `EngineOrchestrator.requestNextFromShade`
+   seam (admission is already headless + JVM-pinned) and record the arbitration verdict;
+   extract the un-pinned coalescer/urgent timing (`VpnModeService.kt:70-74/:1053-1065`)
+   into `SharedShadeCoalescer` — the strictly-necessary code movement.
 3. Delete JVM-duplicate androidTests with twin-strengthening in the same commit.
 4. Robolectric: DROPPED for this refactor (triggers recorded in the skill, Layer 1.5); revisit at I07 UI refactor or if the glue surface exceeds ~5–8 tests.
 5. Shrink device classes to smokes; delete witness machinery; update manifest/plan pins.
