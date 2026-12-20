@@ -529,15 +529,37 @@ class DpiVpnAcceptanceTest {
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
         var lastSnapshot = "<no snapshot>"
         val seenStates = linkedSetOf<String>()
+        // E483: getActiveNotifications() can stay blind for the app's OWN posted record
+        // on API 37 AVDs (dumpsys still holds it), so the shared surface is watched on
+        // two channels: the manager API and the shell dumpsys view of the same record.
+        var shellText = "<shell:not polled yet>"
+        var shellTextNextAt = 0L
+        val shellTextPollMs = 1_000L
         do {
             val active = manager.activeNotifications
             val shared = active.firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
             val current = shared?.notification
             val text = current?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
             if (current != null && matches(text)) return current
+            val now = SystemClock.elapsedRealtime()
+            if (now >= shellTextNextAt) {
+                shellTextNextAt = now + shellTextPollMs
+                shellText = sharedNotificationTextFromShell(context)
+                if (matches(shellText)) {
+                    // The system surface matches: hand callers the manager object when it
+                    // is visible (its action PendingIntents are part of the contract), else
+                    // a text-only stand-in that keeps the text oracles truthful.
+                    return current ?: Notification.Builder(context, ContourShadeRenderer.SHARED_CHANNEL)
+                        .setSmallIcon(android.R.drawable.stat_sys_warning)
+                        .setContentText(shellText)
+                        .build()
+                }
+            }
             // Record every distinct state the shared surface showed (or "<absent>"):
             // on timeout this proves "always absent" vs "present but never matching".
-            seenStates.add(if (current == null) "<absent>" else text.take(160))
+            seenStates.add(
+                (if (current == null) "<absent>" else text.take(120)) + " | shell=" + shellText.take(120),
+            )
             lastSnapshot = active.take(12).joinToString(separator = "; ") { status ->
                 val notification = status.notification
                 val title = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
@@ -592,6 +614,25 @@ class DpiVpnAcceptanceTest {
                 " engineServiceState=[$engineServiceState]",
         )
         return null
+    }
+
+    /**
+     * E483: text of the shared record straight from `dumpsys notification --noredact` —
+     * the system's own view of the same notification, independent of the manager API
+     * that went blind for own-package records on API 37 AVDs. Empty string when the
+     * record is absent or the extras line cannot be parsed (never a guessed match).
+     */
+    private fun sharedNotificationTextFromShell(context: Context): String {
+        val output = executeTestShellCommand("dumpsys notification --noredact", truncateInsteadOfFail = true)
+        val record = output.split("NotificationRecord(").firstOrNull { block ->
+            block.contains("pkg=${context.packageName}") &&
+                block.contains("id=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}")
+        } ?: return ""
+        val raw = Regex("""android\.text=(.*)""").find(record)?.groupValues?.get(1)?.trim().orEmpty()
+        return raw.removePrefix("CharSequence (String)")
+            .removePrefix("String (CharSequence)")
+            .trim()
+            .trim('"')
     }
 
     private fun boundedDiagnosticExcerpt(

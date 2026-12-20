@@ -26,12 +26,16 @@
   # The agent's request (paste exactly what it gives you):
   .\.github\scripts\run_acceptance.ps1 -RunId device-20261219T220500Z -ExpectSha 8a5bbf05628d9c0c0cb1ad3b826e815c26a2a948
 
+  # --flag shapes work too (handy when copying the sibling i02 gate commands):
+  #   .\.github\scripts\run_acceptance.ps1 --adb "C:\path\to\platform-tools\adb.exe" --run-id device-... --expect-sha ...
+
   # Smoke subset (the shade-Next journey class only):
   .\.github\scripts\run_acceptance.ps1 -RunId device-... -ExpectSha ... -Suite smoke
 
   # Write evidence without committing (agent will read the file from chat):
   .\.github\scripts\run_acceptance.ps1 -RunId device-... -ExpectSha ... -NoCommit
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$RunId = "",
     [string]$ExpectSha = "",
@@ -40,11 +44,53 @@ param(
     [string]$Suite = "full",
     [string]$ManualFile = "",
     [switch]$Force,
-    [switch]$NoCommit
+    [switch]$NoCommit,
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$DashDash = @()
 )
 
 $ErrorActionPreference = 'Stop'
 $ScriptVersion = "run_acceptance.ps1/1"
+
+# Accept argparse-style --flags alongside native PowerShell -Flags: the sibling i02
+# gate (run_i02_hev_acceptance.ps1 -> python) takes --adb, and users pass the same
+# shape here on their machines (adb lives at a different path per PC and is always
+# passed explicitly). PositionalBinding is off so a bare --adb can never be silently
+# swallowed by -RunId; unknown tokens fail loudly.
+for ($i = 0; $i -lt $DashDash.Count; $i++) {
+    $token = $DashDash[$i]
+    $name = $token.TrimStart('-')
+    $inline = $null
+    $eq = $name.IndexOf('=')
+    if ($eq -ge 0) {
+        $inline = $name.Substring($eq + 1)
+        $name = $name.Substring(0, $eq)
+    }
+    $name = $name.ToLowerInvariant()
+    $value = $inline
+    if ($name -in @('adb', 'run-id', 'expect-sha', 'suite', 'serial', 'manual-file') -and $null -eq $value) {
+        if ($i + 1 -ge $DashDash.Count) {
+            Write-Error "Missing value for $token (use '$token <value>' or '$token=<value>')"
+            exit 2
+        }
+        $i++
+        $value = $DashDash[$i]
+    }
+    switch ($name) {
+        'adb' { $Adb = $value }
+        'run-id' { $RunId = $value }
+        'expect-sha' { $ExpectSha = $value }
+        'suite' { $Suite = $value }
+        'serial' { $Serial = $value }
+        'manual-file' { $ManualFile = $value }
+        'force' { $Force = $true }
+        'no-commit' { $NoCommit = $true }
+        default {
+            Write-Error "Unknown argument: $token (expected -Adb/-RunId/-ExpectSha/-Suite/-Serial/-ManualFile/-Force/-NoCommit, or the same --flag shapes)"
+            exit 2
+        }
+    }
+}
 
 if (-not (Test-Path -LiteralPath $Adb)) {
     Write-Error "adb not found at '$Adb'. Pass -Adb '<real-path-to-adb.exe>'."

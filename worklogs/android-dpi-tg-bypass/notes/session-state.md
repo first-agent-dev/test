@@ -60,3 +60,9 @@ Java/gradle в песочнице НЕТ — androidTest компилирует 
 - Пины: ContourShadeSyncSecurityTest (5) + Socks5ProxyServerConnectionCapTest (2); инвентарь 321→328 (test_plan_consistency оба сайта). MA-10/MA-11 = M1: KILLED с assertion-witness + restore green. LOCAL GATE OK.
 - R4-03/R4-04 — предложены, не применены (ждут апрува). DEVICE GATE OPEN: 8 смоков + witness R4-01 (`am broadcast` spoof на API 29–32) — пользователь проводит тесты; дальше релиз 0.6.1/Q67.
 - GA push lane: run 50667934729 @ `9ceb109` = success (328-инвентарь + lint/assemble/assembleDebugAndroidTest); первый ран 50667167428 @ `d3cb3e1` упал на `-Werror` (`parentFile: File?` — повтор урока R3-07, fix=elvis). Ключевой урок: **любой `File.parentFile`/platform-nullable в тестах = elvis немедленно**, локальный стаб-гейт -Werror не ловит.
+
+## СЛЕДУЮЩЕЕ: E483 — повторный device-прогон после фикса наблюдателя
+
+- Прогон 2026-12-20 (2 ПК, i02-api37 AVD) падал на :229 «engine-only shared notification» — НЕ регрессия E482: dumpsys держит id=3108, а `getActiveNotifications()` на API 37 AVD слеп к своей записи (первый выход смоуков на этот AVD; раньше был физический A063/Android 15).
+- Фиксы: E483-1 dual-surface await (менеджер + `dumpsys notification --noredact` shell-оракул со stand-in'ом); E483-2 `run_acceptance.ps1` ест `--adb/--run-id/--expect-sha/...` и `-Флаги` (PositionalBinding=$false; мусор — громкая ошибка). LOCAL GATE OK.
+- Остаточный риск: action-оракулы merged/restarted (nextActionPendingIntent/identity) — если менеджер слеп везде, упадут с точным сообщением → следующий шаг FLAG_NO_CREATE/allow_listener. Дальше: пользователь повторяет прогон; затем DEVICE GATE (8 смоков + witness R4-01), релиз 0.6.1.

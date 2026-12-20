@@ -116,4 +116,5 @@ _2026-12-20 · skill: `android-adversarial-review` (docs-and-tests mode: про�
 
 - **Решено (2026-12-20):** R4-01 + R4-02 — «в работу», применены в E482. **Остаются предложенными:** R4-03 (NetworkSecurityConfig loopback-only), R4-04 (лог-гигиена) — апрув владельца.
 - **Exact next test:** device-прогон владельца: 8 смоков DEVICE GATE + witness R4-01 (`adb shell am broadcast -a io.github.firstagentdev.byezapret.action.SHADE_SYNC --es shade.renderer false --es shade.line FAKE` на API 29–32 — не должен менять shade/notification и ронять `:engine`).
+  - _Update 2026-12-20 (E483):_ первый device-прогон (2 ПК, `i02-api37(AVD)`) упал НЕ на R4-01/02: продукт постит уведомление (dumpsys id=3108 ✓), но `getActiveNotifications()` слеп на API 37 AVD — наблюдатель починен dual-surface `dumpsys`-оракулом; `run_acceptance.ps1` теперь ест и `--adb`. Ожидается повторный прогон.
 - **Remaining gates:** DEVICE GATE — OPEN; релиз 0.6.1 и Q67 — после приёмки (п. 17–19).
