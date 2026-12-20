@@ -1,0 +1,375 @@
+12-21 00:23:34.784 14983 14997 I TestRunner: started: preflightTestPackageUidReachesFixtureWithoutVpn(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
+12-21 00:23:34.789 14983 14997 I UiAutomation: Initialized for user 0 on display 0
+12-21 00:23:34.796  1513  1523 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-21 00:23:34.796   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.796   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.798  1513  1751 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 00:23:34.798  1513  1751 I AiAiEcho: EchoTargets: 
+12-21 00:23:34.798  1513  1751 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 00:23:34.798  1513  1751 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 00:23:34.798   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.798  1513  1751 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 00:23:34.799  1513  1751 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 00:23:34.799 14983 15214 V UiAutomation: Init UiAutomation@837bfe8[id=16, displayId=0, flags=0]
+12-21 00:23:34.799  1513  1751 I AiAiEcho: EchoTargets: 
+12-21 00:23:34.799  1513  1751 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 00:23:34.799  1513  1751 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 00:23:34.799  1513  1751 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 00:23:34.799  1513  1751 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 00:23:34.799  1513  1751 I AiAiEcho: EchoTargets: 
+12-21 00:23:34.799  1513  1751 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 00:23:34.799  1513  1751 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 00:23:34.799  1513  1751 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 00:23:34.799  1513  1751 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface ambientcue with targets# 0 (types=[])
+12-21 00:23:34.800   955  1157 I AmbientCueRepository: Receiving SmartSpace targets # 0
+12-21 00:23:34.801   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.801   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.801   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.801   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.802   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.802   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.802   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.802   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.802  1513  1751 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-21 00:23:34.802   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:34.809  1513  1751 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-21 00:23:34.816  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:23:34.817  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:23:34.817  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:23:34.817  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:23:34.817  1093  1093 I SsBaseTemplateCard: Secondary card pane is null
+12-21 00:23:34.886 14983 14997 W UiAutomation: UiAutomation.grantRuntimePermission() is more robust and should be used instead of 'pm grant'
+12-21 00:23:34.910   692  1572 D PermissionMonitor: setUidsPermissionBits in PermissionBpfMap took 127 microseconds.
+12-21 00:23:34.969 14983 14997 I VpnAcceptanceProbe: launch-request id=b7da4692-6b6f-4e51-894d-7f6c8d4c707d path=/not-vpn-check resultPackage=io.github.firstagentdev.byezapret
+12-21 00:23:34.988   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:23:34.988   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:23:34.989   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={10265} in 0ms
+12-21 00:23:34.989   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:23:34.990   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:23:34.990   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={20265} in 2ms
+12-21 00:23:35.006  1085  1085 D CarrierSvcBindHelper: onHandleForceStop: [io.github.firstagentdev.byezapret.test]
+12-21 00:23:35.010  1085  1085 D CarrierSvcBindHelper: No carrier app for: 0
+12-21 00:23:35.017   692   725 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10265/pid_15053
+12-21 00:23:35.020   548   548 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-21 00:23:35.028   480   480 I Zygote  : Process 15053 exited due to signal 9 (Killed)
+12-21 00:23:35.061   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:35.061   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:35.163   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:35.163   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:35.254   692   764 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10265, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:23:35.260  1093  1093 D RecentsView: onTaskDisplayChanged: 160, new displayId = 0
+12-21 00:23:35.264   543   591 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x796d95a3c260) with descriptor: '(not cached)'
+12-21 00:23:35.271  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] -[]
+12-21 00:23:35.273   692   717 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10265, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:23:35.274  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
+12-21 00:23:35.275  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
+12-21 00:23:35.275  1093  1093 W SplitSelectStateCtor: Missing session instanceIds
+12-21 00:23:35.275  1093  1093 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-21 00:23:35.276   611 14150 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:35.276   611 14150 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:35.276   692  3629 W InputChannel-JNI: Channel already disposed.
+12-21 00:23:35.277   955  1015 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-21 00:23:35.281   955  1101 D SplashScreenView: Build android.window.SplashScreenView{8a31cbd V.E...... ......ID 0,0-0,0}
+12-21 00:23:35.281   955  1101 D SplashScreenView: Icon: view: android.widget.ImageView{76302b2 V.ED..... ......I. 0,0-0,0 #1020575 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@7a69203 size: 420
+12-21 00:23:35.281   955  1101 D SplashScreenView: Branding: view: android.view.View{3bb4580 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-21 00:23:35.292   480   480 D Zygote  : Forked child process 15259
+12-21 00:23:35.293   955  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@94c4498
+12-21 00:23:35.300   955  1100 I Surface : Creating surface for consumer unnamed-955-68 with slotExpansion=1 for 64 slots
+12-21 00:23:35.302  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:35.302   955  1100 I Surface : Creating surface for consumer VRI[test]#58(BLAST Consumer)58 with slotExpansion=1 for 64 slots
+12-21 00:23:35.303  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:35.304 15259 15259 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10265/pid_15259
+12-21 00:23:35.315 15259 15259 I Zygote  : Process 15259 created for io.github.firstagentdev.byezapret.test
+12-21 00:23:35.316 15259 15259 I .byezapret.test: Late-enabling -Xcheck:jni
+12-21 00:23:35.324  1093  1093 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
+12-21 00:23:35.335  1085  1225 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-21 00:23:35.336  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-21 00:23:35.336  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:23:35.336  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:23:35.336  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:23:35.342 15259 15259 I .byezapret.test: Using generational CollectorTypeCMC GC.
+12-21 00:23:35.342  1085  1225 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-21 00:23:35.342  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-21 00:23:35.342  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:23:35.342  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:23:35.342  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-21 00:23:35.343  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-21 00:23:35.343  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:23:35.343  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:23:35.343  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:23:35.343  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-21 00:23:35.343  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:23:35.343  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:23:35.343  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:23:35.343  1085  1225 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-21 00:23:35.343  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-21 00:23:35.343  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:23:35.343  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:23:35.343  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-21 00:23:35.343  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-21 00:23:35.343  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:23:35.343  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:23:35.346  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:23:35.347 15259 15259 W .byezapret.test: Unexpected CPU variant for x86: x86_64.
+12-21 00:23:35.347 15259 15259 W .byezapret.test: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-21 00:23:35.353   548   585 I adbd    : jdwp connection from 15259
+12-21 00:23:35.365 15259 15259 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-21 00:23:35.372  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:35.390  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:35.401  1093  1169 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=107 windowingMode=0 user=0 lastActiveTime=19770] null, [id=158 windowingMode=1 user=0 lastActiveTime=78277404] null, [id=160 windowingMode=1 user=0 lastActiveTime=78278622] null]
+12-21 00:23:35.405  1093  1093 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 00:23:35.407   955  1236 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4bb861c
+12-21 00:23:35.428  1093  1093 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-21 00:23:35.450 15259 15259 D nativeloader: Configuring clns-9 for other apk /data/app/~~Irj0bb3tleqakxPmQWYDxQ==/io.github.firstagentdev.byezapret.test-rbV_g2DPSnli38bDged8Yw==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~Irj0bb3tleqakxPmQWYDxQ==/io.github.firstagentdev.byezapret.test-rbV_g2DPSnli38bDged8Yw==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret.test
+12-21 00:23:35.457 15259 15259 D CompatChangeReporter: Compat change id reported: 202956589; UID 10265; state: ENABLED
+12-21 00:23:35.470 15259 15259 V GraphicsEnvironment: Currently set values for:
+12-21 00:23:35.470 15259 15259 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 00:23:35.470 15259 15259 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 00:23:35.470 15259 15259 V GraphicsEnvironment: io.github.firstagentdev.byezapret.test is not listed in per-application setting
+12-21 00:23:35.470 15259 15259 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-21 00:23:35.471   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:35.473 15259 15259 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 00:23:35.542 15259 15259 D CompatChangeReporter: Compat change id reported: 309578419; UID 10265; state: ENABLED
+12-21 00:23:35.552 15259 15259 I VpnTrafficProbe: onCreate requestId=b7da4692-6b6f-4e51-894d-7f6c8d4c707d path=/not-vpn-check
+12-21 00:23:35.556 15259 15273 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-21 00:23:35.558 15259 15273 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-21 00:23:35.567 15259 15273 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:23:35.572   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:35.579 15259 15273 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-21 00:23:35.579 15259 15273 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 00:23:35.585 15259 15259 I VpnTrafficProbe: onResume requestId=b7da4692-6b6f-4e51-894d-7f6c8d4c707d path=/not-vpn-check
+12-21 00:23:35.598 15259 15259 D CompatChangeReporter: Compat change id reported: 349153669; UID 10265; state: ENABLED
+12-21 00:23:35.603 15259 15259 W HWUI    : Unknown dataspace 0
+12-21 00:23:35.615   692  3629 W InputChannel-JNI: Channel already disposed.
+12-21 00:23:35.622 15259 15277 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:23:35.632 15259 15259 D VRI[VpnTrafficProbeActivity]: WindowInsets changed: 1080x1920 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-21 00:23:35.632 15259 15259 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@6b80fe5
+12-21 00:23:35.635 15259 15259 I HWUI    : Using FreeType backend (prop=Auto)
+12-21 00:23:35.649 15259 15259 I Surface : Creating surface for consumer unnamed-15259-0 with slotExpansion=1 for 64 slots
+12-21 00:23:35.653 15259 15259 I Surface : Creating surface for consumer VRI[VpnTrafficProbeActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-21 00:23:35.673   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:35.728   692   714 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity for user 0: +472ms
+12-21 00:23:35.730 14983 14997 I VpnAcceptanceProbe: launch-return id=b7da4692-6b6f-4e51-894d-7f6c8d4c707d path=/not-vpn-check output=Stopping: io.github.firstagentdev.byezapret.test Starting: Intent { cmp=io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity (has extras) } Status: ok LaunchState: COLD Activity: io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity TotalTime: 472 WaitTime: 474 Complete
+12-21 00:23:35.735  1093  1093 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-21 00:23:35.735  1093  1093 D BaseDepthController: setSurface:
+12-21 00:23:35.735  1093  1093 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-21 00:23:35.735  1093  1093 D BaseDepthController: 	mBaseSurface: null
+12-21 00:23:35.735  1093  1093 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-21 00:23:35.742  1093  1093 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-21 00:23:35.742  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:26)
+12-21 00:23:35.742  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:35)
+12-21 00:23:35.742  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:31)
+12-21 00:23:35.742  1093  1093 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-21 00:23:35.742  1093  1093 D KeyboardStateManager: hideKeyboard
+12-21 00:23:35.742  1093  1093 D KeyboardStateManager: isImeShown: false
+12-21 00:23:35.742  1093  1093 D StatsLog: LAUNCHER_ONSTOP
+12-21 00:23:35.742   611 14150 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:35.742   611 14150 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:35.746  1093  1093 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-21 00:23:35.747   955  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-21 00:23:35.754 15259 15259 I VpnTrafficProbe: windowFocusChanged requestId=b7da4692-6b6f-4e51-894d-7f6c8d4c707d path=/not-vpn-check focused=true resumed=true
+12-21 00:23:35.754 15259 15259 I VpnTrafficProbe: probe-start requestId=b7da4692-6b6f-4e51-894d-7f6c8d4c707d path=/not-vpn-check
+12-21 00:23:35.766  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-21 00:23:35.767  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-21 00:23:35.767  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-21 00:23:35.767  1403  1403 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-21 00:23:35.769   692  3629 W InputChannel-JNI: Channel already disposed.
+12-21 00:23:35.771  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-21 00:23:35.788   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:35.789   692   733 I WifiService: isFeatureSupported uid=1000 returns [WIFI_FEATURE_INFRA, WIFI_FEATURE_P2P, WIFI_FEATURE_MOBILE_HOTSPOT, WIFI_FEATURE_WPA3_SAE, WIFI_FEATURE_WPA3_SUITE_B, WIFI_FEATURE_OWE, WIFI_FEATURE_DPP, WIFI_FEATURE_AP_RAND_MAC, WIFI_FEATURE_MBO, WIFI_FEATURE_FILS_SHA256, WIFI_FEATURE_FILS_SHA384, WIFI_FEATURE_SAE_PK, WIFI_FEATURE_DPP_ENROLLEE_RESPONDER, WIFI_FEATURE_PASSPOINT_TERMS_AND_CONDITIONS, WIFI_FEATURE_WFD_R2, WIFI_FEATURE_DECORATED_IDENTITY, WIFI_FEATURE_TRUST_ON_FIRST_USE, WIFI_FEATURE_SET_TLS_MINIMUM_VERSION, WIFI_FEATURE_TLS_V1_3, WIFI_FEATURE_WEP, WIFI_FEATURE_WPA_PERSONAL]
+12-21 00:23:35.887   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:36.038 15259 15264 I .byezapret.test: Compiler allocated 5239KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-21 00:23:36.271   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:23:36.271   692   853 D WifiClientModeImpl[13989:wlan0]: reported txKbps 12000 rxKbps 30000
+12-21 00:23:36.271   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:23:36.271   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:23:36.271   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:23:36.271   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:23:36.271   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:23:36.271   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:23:36.271   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:23:36.272   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:23:36.272   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:23:36.272   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:23:36.272   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:23:36.274   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:23:36.274   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:23:36.274   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:23:36.274   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:23:36.274   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.6, 0.0, 0.0 rx=0.4 bcn=0 [on:0 tx:0 rx:0 period:3005] from screen [on:0 period:-1793080750] score=100
+12-21 00:23:36.278   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:36.278   692  1741 I WifiService: getWifiEnabledState uid=10189 state=3
+12-21 00:23:36.283   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:36.285   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:36.285   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:36.285   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:36.285   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:36.287   692   707 I WifiService: getConnectionInfo uid=10212
+12-21 00:23:36.287   692   707 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10212)
+12-21 00:23:36.288   692   707 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10212 has app-op android:fine_location
+12-21 00:23:36.288   692   707 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10212)
+12-21 00:23:36.290  1269  1287 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-21 00:23:36.293  1269  1287 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-21 00:23:36.295 15259 15281 I VpnTrafficProbe: publish-result requestId=b7da4692-6b6f-4e51-894d-7f6c8d4c707d currentPath=/not-vpn-check phase=complete error=null status=HTTP/1.1 404 Not Found durationMs=534
+12-21 00:23:36.299 14983 14983 I VpnAcceptanceProbe: receiver-delivery expectedId=b7da4692-6b6f-4e51-894d-7f6c8d4c707d receivedId=b7da4692-6b6f-4e51-894d-7f6c8d4c707d action=dev.firstagent.androidbypass.acceptance.VPN_PROBE_RESULT
+12-21 00:23:36.303 14983 14997 I VpnAcceptanceProbe: launch-request id=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 path=/vpn-check resultPackage=io.github.firstagentdev.byezapret
+12-21 00:23:36.308   955  1015 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-21 00:23:36.309   543  1207 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x796d95a33f10) with descriptor: '(not cached)'
+12-21 00:23:36.314 15259 15259 I VpnTrafficProbe: onPause requestId=b7da4692-6b6f-4e51-894d-7f6c8d4c707d path=/not-vpn-check
+12-21 00:23:36.323  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:36.328  1093  1093 D ViewRootImpl: Skipping stats log for color mode
+12-21 00:23:36.328  1093  1093 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
+12-21 00:23:36.328  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[state_resumed|state_user_active]
+12-21 00:23:36.329  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[]
+12-21 00:23:36.329  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] +[state_deferred_resumed]
+12-21 00:23:36.329  1093  1093 D StatsLog: LAUNCHER_ONRESUME
+12-21 00:23:36.334  1513  1751 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 00:23:36.334  1513  1751 I AiAiEcho: EchoTargets: 
+12-21 00:23:36.334  1513  1751 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 00:23:36.334  1513  1751 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 00:23:36.334  1513  1751 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 00:23:36.334  1513  1751 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-21 00:23:36.337  1093  1171 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
+12-21 00:23:36.343  1085  1085 D CarrierSvcBindHelper: onHandleForceStop: [io.github.firstagentdev.byezapret.test]
+12-21 00:23:36.345   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:23:36.345   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:23:36.345   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={10265} in 2ms
+12-21 00:23:36.345   478   522 I netd    : tetherGetStats() -> {[]} <7.19ms>
+12-21 00:23:36.345  1093  1093 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
+12-21 00:23:36.350  1093  1093 I Surface : Creating surface for consumer unnamed-1093-44 with slotExpansion=1 for 64 slots
+12-21 00:23:36.351  1093  1093 I Surface : Creating surface for consumer VRI[NexusLauncherActivity]#34(BLAST Consumer)34 with slotExpansion=1 for 64 slots
+12-21 00:23:36.352  1093  1093 D BaseDepthController: setSurface:
+12-21 00:23:36.352  1093  1093 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-21 00:23:36.352  1093  1093 D BaseDepthController: 	mBaseSurface: Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#1518)/@0xc10e258
+12-21 00:23:36.352  1093  1093 V BaseDepthController: Applying blur: 0 to Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#1518)/@0xc10e258 applyImmediately: false
+12-21 00:23:36.352  1093  1093 D BaseDepthController: shouldBlurWorkspace: false targetState: Normal currentStableState: Normal mCurrentBlur: 0 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{1ddcc04 V.ED..... .......D 0,0-1080,1920 #7f0a0486 app:id/workspace}, com.android.launcher3.Hotseat{eb145ed V.ED..... .......D 0,1449-1080,1920 #7f0a01f6 app:id/hotseat}]
+12-21 00:23:36.353   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:23:36.353   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:23:36.353   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={20265} in 8ms
+12-21 00:23:36.353  1085  1085 D CarrierSvcBindHelper: No carrier app for: 0
+12-21 00:23:36.358   692   802 W InputDispatcher: channel '25272a3 io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-21 00:23:36.358   692   802 E InputDispatcher: channel '25272a3 io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity' ~ Channel is unrecoverably broken and will be disposed!
+12-21 00:23:36.359   548   548 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-21 00:23:36.364   480   480 I Zygote  : Process 15259 exited due to signal 9 (Killed)
+12-21 00:23:36.365   955  1236 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4bb861c
+12-21 00:23:36.367  1403  1403 W InputChannel-JNI: Channel already disposed.
+12-21 00:23:36.369   692   725 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10265/pid_15259
+12-21 00:23:36.535  1093  1169 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=107 windowingMode=0 user=0 lastActiveTime=19770] null, [id=158 windowingMode=1 user=0 lastActiveTime=78277404] null, [id=160 windowingMode=1 user=0 lastActiveTime=78279661] null]
+12-21 00:23:36.592   692   707 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10265, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:23:36.603   692   717 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10265, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:23:36.607   955  1101 D SplashScreenView: Build android.window.SplashScreenView{70c3d37 V.E...... ......ID 0,0-0,0}
+12-21 00:23:36.607   955  1101 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-21 00:23:36.607   955  1101 D SplashScreenView: Branding: view: android.view.View{a6702a4 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-21 00:23:36.615   692  2068 W InputChannel-JNI: Channel already disposed.
+12-21 00:23:36.623   480   480 D Zygote  : Forked child process 15290
+12-21 00:23:36.627   611 14150 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:36.627   611 14150 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:36.630 15290 15290 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10265/pid_15290
+12-21 00:23:36.637   955  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@3266a0e
+12-21 00:23:36.639 15290 15290 I Zygote  : Process 15290 created for io.github.firstagentdev.byezapret.test
+12-21 00:23:36.639 15290 15290 I .byezapret.test: Late-enabling -Xcheck:jni
+12-21 00:23:36.655   955  1100 I Surface : Creating surface for consumer unnamed-955-69 with slotExpansion=1 for 64 slots
+12-21 00:23:36.656   955  1100 I Surface : Creating surface for consumer VRI[test]#59(BLAST Consumer)59 with slotExpansion=1 for 64 slots
+12-21 00:23:36.669  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:36.675 15290 15290 I .byezapret.test: Using generational CollectorTypeCMC GC.
+12-21 00:23:36.675 15290 15290 W .byezapret.test: Unexpected CPU variant for x86: x86_64.
+12-21 00:23:36.675 15290 15290 W .byezapret.test: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-21 00:23:36.679  1093  1093 D RecentsView: onTaskDisplayChanged: 161, new displayId = 0
+12-21 00:23:36.679  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] -[]
+12-21 00:23:36.683  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed] -[state_user_active]
+12-21 00:23:36.684  1093  1093 D BaseActivity: Launcher flags updated: [state_started] -[state_resumed|state_deferred_resumed]
+12-21 00:23:36.686  1093  1093 W SplitSelectStateCtor: Missing session instanceIds
+12-21 00:23:36.686  1093  1093 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-21 00:23:36.698  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:36.698  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:36.700  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:23:36.700  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:23:36.700  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:23:36.701  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:23:36.701  1093  1093 I SsBaseTemplateCard: Secondary card pane is null
+12-21 00:23:36.706   548   585 I adbd    : jdwp connection from 15290
+12-21 00:23:36.719 15290 15290 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-21 00:23:36.776 15290 15290 D nativeloader: Configuring clns-9 for other apk /data/app/~~Irj0bb3tleqakxPmQWYDxQ==/io.github.firstagentdev.byezapret.test-rbV_g2DPSnli38bDged8Yw==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~Irj0bb3tleqakxPmQWYDxQ==/io.github.firstagentdev.byezapret.test-rbV_g2DPSnli38bDged8Yw==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret.test
+12-21 00:23:36.782 15290 15290 D CompatChangeReporter: Compat change id reported: 202956589; UID 10265; state: ENABLED
+12-21 00:23:36.795  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:36.795  1093  1169 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=107 windowingMode=0 user=0 lastActiveTime=19770] null, [id=158 windowingMode=1 user=0 lastActiveTime=78277404] null, [id=161 windowingMode=1 user=0 lastActiveTime=78279954] null]
+12-21 00:23:36.797 15290 15290 V GraphicsEnvironment: Currently set values for:
+12-21 00:23:36.797 15290 15290 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 00:23:36.797 15290 15290 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 00:23:36.797 15290 15290 V GraphicsEnvironment: io.github.firstagentdev.byezapret.test is not listed in per-application setting
+12-21 00:23:36.798 15290 15290 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-21 00:23:36.802 15290 15290 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 00:23:36.825   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:36.854   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:36.861  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:36.871   692  3858 E libbinder.IPCThreadState: Binder transaction failure. id: 6360369, cmd: BR_DEAD_REPLY (29189), error: -22 (Invalid argument)
+12-21 00:23:36.871   692  3858 W Process : Unable to open /proc/15259/status
+12-21 00:23:36.872   955  1236 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4bb861c
+12-21 00:23:36.880  1093  1111 W System  : A resource failed to call release. 
+12-21 00:23:36.880  1093  1111 W System  : A resource failed to call release. 
+12-21 00:23:36.880  1093  1111 W System  : A resource failed to call release. 
+12-21 00:23:36.893  1093  1093 D RecentsView: onTaskRemoved: 160, not handling task stack changes
+12-21 00:23:36.897  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:23:36.902  1093  1093 D RecentsView: onTaskRemoved: 160, not handling task stack changes
+12-21 00:23:36.912 15290 15306 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-21 00:23:36.912   692   930 I Surface : Creating surface for consumer unnamed-692-70 with slotExpansion=1 for 64 slots
+12-21 00:23:36.912   692   930 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-692-70 with slotExpansion=1 for 64 slots
+12-21 00:23:36.912   692   930 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-21 00:23:36.913   543   543 E BpTransactionCompletedListener: Failed to transact (-32)
+12-21 00:23:36.914 15290 15306 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-21 00:23:36.920 15290 15306 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:23:36.931 15290 15306 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-21 00:23:36.931 15290 15306 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 00:23:36.951 15290 15290 D CompatChangeReporter: Compat change id reported: 309578419; UID 10265; state: ENABLED
+12-21 00:23:36.951   692   930 E ConsumerBase: [ImageReader-864x1536f1m1-692-70] abandonLocked: ConsumerBase is abandoned!
+12-21 00:23:36.955   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:36.965 15290 15290 I VpnTrafficProbe: onCreate requestId=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 path=/vpn-check
+12-21 00:23:36.989 15290 15290 I VpnTrafficProbe: onResume requestId=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 path=/vpn-check
+12-21 00:23:36.997 15290 15290 D CompatChangeReporter: Compat change id reported: 349153669; UID 10265; state: ENABLED
+12-21 00:23:36.998 15290 15290 W HWUI    : Unknown dataspace 0
+12-21 00:23:37.009   692  2068 W InputChannel-JNI: Channel already disposed.
+12-21 00:23:37.014 15290 15310 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:23:37.024 15290 15290 D VRI[VpnTrafficProbeActivity]: WindowInsets changed: 1080x1920 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-21 00:23:37.024 15290 15290 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@6b80fe5
+12-21 00:23:37.025 15290 15290 I HWUI    : Using FreeType backend (prop=Auto)
+12-21 00:23:37.038 15290 15290 I Surface : Creating surface for consumer unnamed-15290-0 with slotExpansion=1 for 64 slots
+12-21 00:23:37.040 15290 15290 I Surface : Creating surface for consumer VRI[VpnTrafficProbeActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-21 00:23:37.057   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:37.117   692   714 I ActivityTaskManager: Displayed io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity for user 0: +523ms
+12-21 00:23:37.123 14983 14997 I VpnAcceptanceProbe: launch-return id=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 path=/vpn-check output=Stopping: io.github.firstagentdev.byezapret.test Starting: Intent { cmp=io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity (has extras) } Status: ok LaunchState: COLD Activity: io.github.firstagentdev.byezapret.test/dev.firstagent.androidbypass.acceptance.VpnTrafficProbeActivity TotalTime: 523 WaitTime: 528 Complete
+12-21 00:23:37.134  1093  1093 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-21 00:23:37.134  1093  1093 D BaseDepthController: setSurface:
+12-21 00:23:37.134  1093  1093 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-21 00:23:37.134  1093  1093 D BaseDepthController: 	mBaseSurface: null
+12-21 00:23:37.134  1093  1093 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-21 00:23:37.138  1093  1093 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-21 00:23:37.138  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:26)
+12-21 00:23:37.138  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:35)
+12-21 00:23:37.138  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:31)
+12-21 00:23:37.138  1093  1093 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-21 00:23:37.138  1093  1093 D KeyboardStateManager: hideKeyboard
+12-21 00:23:37.138  1093  1093 D KeyboardStateManager: isImeShown: false
+12-21 00:23:37.138  1093  1093 D StatsLog: LAUNCHER_ONSTOP
+12-21 00:23:37.140   611 14150 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:37.140   611 14150 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:37.145   955  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-21 00:23:37.146  1093  1093 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-21 00:23:37.149  1093  1093 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-21 00:23:37.153 15290 15290 I VpnTrafficProbe: windowFocusChanged requestId=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 path=/vpn-check focused=true resumed=true
+12-21 00:23:37.153 15290 15290 I VpnTrafficProbe: probe-start requestId=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 path=/vpn-check
+12-21 00:23:37.162  1093  1093 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-21 00:23:37.169   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:37.177  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-21 00:23:37.183  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-21 00:23:37.183  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-21 00:23:37.184  1403  1403 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-21 00:23:37.187  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-21 00:23:37.187   692   707 W InputChannel-JNI: Channel already disposed.
+12-21 00:23:37.242  1403  1408 I putmethod.latin: JIT allocated 50KB for compiled code of boolean gum.b(oex, java.lang.Object[])
+12-21 00:23:37.242  1403  1408 I putmethod.latin: Compiler allocated 4390KB to compile boolean gum.b(oex, java.lang.Object[])
+12-21 00:23:37.270   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:23:37.452 15290 15296 I .byezapret.test: Compiler allocated 5239KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-21 00:23:37.696 15290 15314 I VpnTrafficProbe: publish-result requestId=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 currentPath=/vpn-check phase=complete error=null status=HTTP/1.1 200 OK durationMs=538
+12-21 00:23:37.698 14983 14983 I VpnAcceptanceProbe: receiver-delivery expectedId=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 receivedId=359a2aaa-4db2-4b3a-9bd3-cf72c4c02b90 action=dev.firstagent.androidbypass.acceptance.VPN_PROBE_RESULT
+12-21 00:23:37.701   955  1015 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-21 00:23:37.702 14983 14997 I TestRunner: finished: preflightTestPackageUidReachesFixtureWithoutVpn(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)

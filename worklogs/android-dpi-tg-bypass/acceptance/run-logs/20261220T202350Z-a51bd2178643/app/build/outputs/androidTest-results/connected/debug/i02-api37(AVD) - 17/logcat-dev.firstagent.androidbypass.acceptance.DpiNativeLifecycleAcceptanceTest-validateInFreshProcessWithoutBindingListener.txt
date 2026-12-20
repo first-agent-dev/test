@@ -1,0 +1,73 @@
+12-21 00:23:27.933 14983 14997 I TestRunner: started: validateInFreshProcessWithoutBindingListener(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-21 00:23:27.939   692   707 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99020, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:23:27.945   480   480 D Zygote  : Forked child process 15164
+12-21 00:23:27.947   478   522 I netd    : tetherGetStats() -> {[]} <1.15ms>
+12-21 00:23:27.948 15164 15164 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99020
+12-21 00:23:27.949 15164 15164 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99020/pid_15164
+12-21 00:23:27.958 15164 15164 I Zygote  : Process 15164 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-21 00:23:27.958 15164 15164 I alidatorService: Late-enabling -Xcheck:jni
+12-21 00:23:27.969 15164 15164 I alidatorService: Using generational CollectorTypeCMC GC.
+12-21 00:23:27.970 15164 15164 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-21 00:23:27.970 15164 15164 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-21 00:23:27.975   548   585 I adbd    : jdwp connection from 15164
+12-21 00:23:27.985 15164 15164 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-21 00:23:28.051 15164 15164 D nativeloader: Configuring clns-9 for other apk /data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/lib/x86_64:/data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-21 00:23:28.058 15164 15164 D CompatChangeReporter: Compat change id reported: 202956589; UID 99020; state: ENABLED
+12-21 00:23:28.082 15164 15164 I ByedpiValidator: Starting parse-only validation with 6 arguments
+12-21 00:23:28.084 15164 15176 I ByedpiValidator: Calling native parser
+12-21 00:23:28.097 15164 15176 D nativeloader: Load /data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/base.apk!classes3.dex): ok
+12-21 00:23:28.098 15164 15176 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-21 00:23:28.098 15164 15164 I ByedpiValidator: ResultReceiver send returned for response=1
+12-21 00:23:28.094 15164 15164 W byedpi-validato: type=1400 audit(0.0:431): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-21 00:23:28.106   548   548 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-21 00:23:28.107   480   480 I Zygote  : Process 15164 exited due to signal 9 (Killed)
+12-21 00:23:28.108   692   725 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99020/pid_15164
+12-21 00:23:28.108   692   725 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99020
+12-21 00:23:28.836   692   722 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:23:29.436   491  4143 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 4842688
+12-21 00:23:29.436   491  4143 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: joining consumeThread
+12-21 00:23:29.436   491 15020 D android.hardware.audio@7.1-impl.ranchu: consumeThread: exiting
+12-21 00:23:29.587   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:23:29.588   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:23:29.588   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={10120} in 1ms
+12-21 00:23:29.610   692   707 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99021, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:23:29.616   480   480 D Zygote  : Forked child process 15177
+12-21 00:23:29.621 15177 15177 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99021
+12-21 00:23:29.622 15177 15177 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99021/pid_15177
+12-21 00:23:29.635 15177 15177 I Zygote  : Process 15177 created for io.github.firstagentdev.byezapret:validator:io.github.firstagentdev.byezapret.ByedpiValidatorService
+12-21 00:23:29.635 15177 15177 I alidatorService: Late-enabling -Xcheck:jni
+12-21 00:23:29.648 15177 15177 I alidatorService: Using generational CollectorTypeCMC GC.
+12-21 00:23:29.649 15177 15177 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-21 00:23:29.649 15177 15177 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-21 00:23:29.655   548   585 I adbd    : jdwp connection from 15177
+12-21 00:23:29.666 15177 15177 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-21 00:23:29.751 15177 15177 D nativeloader: Configuring clns-9 for other apk /data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/lib/x86_64:/data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-21 00:23:29.754 15177 15177 D CompatChangeReporter: Compat change id reported: 202956589; UID 99021; state: ENABLED
+12-21 00:23:29.790 15177 15177 I ByedpiValidator: Starting parse-only validation with 6 arguments
+12-21 00:23:29.792 15177 15189 I ByedpiValidator: Calling native parser
+12-21 00:23:29.810 15177 15189 D nativeloader: Load /data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/base.apk!/lib/x86_64/libbyedpi.so using class loader ns clns-9 (caller=/data/app/~~6j8D21p2jf85K5WqnbecCw==/io.github.firstagentdev.byezapret-atgZQiNrf9k3r8A-AB32Sw==/base.apk!classes3.dex): ok
+12-21 00:23:29.810 15177 15189 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-21 00:23:29.806 15177 15177 W byedpi-validato: type=1400 audit(0.0:432): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-21 00:23:29.820 15177 15177 I ByedpiValidator: ResultReceiver send returned for response=1
+12-21 00:23:29.830   548   548 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-21 00:23:29.830   692   725 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99021/pid_15177
+12-21 00:23:29.830   692   725 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_99021
+12-21 00:23:29.833   480   480 I Zygote  : Process 15177 exited due to signal 9 (Killed)
+12-21 00:23:30.265   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=1 freq=2437 RxLinkSpeed=2
+12-21 00:23:30.265   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:23:30.265   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:23:30.265   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:23:30.265   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:23:30.265   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:23:30.265   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:23:30.265   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:23:30.265   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:23:30.265   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:23:30.265   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:23:30.265   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:23:30.267   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:23:30.268   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 1Mbps, Tx Link speed: 1Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:23:30.268   692   853 D WifiScoreCard: txRate: 1 txSpeed: 1
+12-21 00:23:30.268   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:23:30.268   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=1 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3005] from screen [on:0 period:-1793086756] score=100
+12-21 00:23:31.323 14983 14997 I TestRunner: finished: validateInFreshProcessWithoutBindingListener(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
