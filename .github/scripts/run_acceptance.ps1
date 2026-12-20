@@ -51,6 +51,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ScriptVersion = "run_acceptance.ps1/1"
+# Target package of the debug APK under test (manifest/tests pin the same name).
+$TargetPackage = "io.github.firstagentdev.byezapret"
 
 # Accept argparse-style --flags alongside native PowerShell -Flags: the sibling i02
 # gate (run_i02_hev_acceptance.ps1 -> python) takes --adb, and users pass the same
@@ -164,6 +166,72 @@ Write-Host "==> Installing on device $Serial..."
 & $Adb -s $Serial install -r $apkPath | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Error "adb install failed."; exit 1 }
 
+# ---- E373: pre-grant POST_NOTIFICATIONS (mirror of the i02 gate's pre-grant step) ----
+# MainActivity.onCreate requests POST_NOTIFICATIONS on API 33+ (I05-3.3); without a
+# pre-grant the system "allow notifications" dialog parks over the activity and every
+# UI smoke dies with NoActivityResumedException (device-20261220T201011Z: 5 failures).
+& $Adb -s $Serial shell pm grant $TargetPackage android.permission.POST_NOTIFICATIONS
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "notification pre-grant failed (pm grant $TargetPackage POST_NOTIFICATIONS); UI smokes may block on the permission dialog"
+}
+
+# ---- host-side VPN HTTP fixture: the same deterministic origin as the i02 gate ----
+# The instrumented suite probes http://10.0.2.2:18080/vpn-check from the emulator;
+# without this fixture preflightTestPackageUidReachesFixtureWithoutVpn fails with
+# ECONNREFUSED (device-20261220T201011Z).
+$fixturePort = 18080
+$runDir = Join-Path 'worklogs/android-dpi-tg-bypass/acceptance/run-logs' $RunId
+New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+$fixtureProc = $null
+$fixtureProbe = $null
+try {
+    $fixtureProbe = Invoke-WebRequest -Uri "http://127.0.0.1:$fixturePort/vpn-check" -TimeoutSec 2 -UseBasicParsing
+} catch {
+    $fixtureProbe = $null
+}
+if ($fixtureProbe -and $fixtureProbe.StatusCode -eq 200 -and "$($fixtureProbe.Content)" -eq 'vpn-fixture-ok') {
+    Write-Host "==> VPN HTTP fixture already serving on port $fixturePort (reusing)"
+} else {
+    $pythonExe = $null
+    $pythonArgs = @()
+    foreach ($probe in @(
+        @{ exe = 'py'; args = @('-3') },
+        @{ exe = 'python'; args = @() },
+        @{ exe = 'python3'; args = @() }
+    )) {
+        $cmd = Get-Command $probe.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $cmd) { continue }
+        $ver = & $cmd.Source @($probe.args) -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null
+        if ($LASTEXITCODE -eq 0 -and "$ver" -match '^\d+\.\d+$') {
+            $pythonExe = $cmd.Source
+            $pythonArgs = @($probe.args)
+            break
+        }
+    }
+    if (-not $pythonExe) {
+        Write-Error "Python 3 is required for the VPN HTTP fixture (.github/scripts/vpn_http_fixture.py) — the same toolchain the i02 gate uses."
+        exit 1
+    }
+    $fixtureReady = Join-Path $runDir 'vpn-http-fixture.ready'
+    $fixtureLog = Join-Path $runDir 'vpn-http-fixture.log'
+    $fixtureErrLog = Join-Path $runDir 'vpn-http-fixture.err.log'
+    Remove-Item -LiteralPath $fixtureReady -Force -ErrorAction SilentlyContinue
+    Write-Host "==> Starting VPN HTTP fixture on port $fixturePort ($pythonExe)..."
+    $fixtureProc = Start-Process -FilePath $pythonExe `
+        -ArgumentList ($pythonArgs + @('.github/scripts/vpn_http_fixture.py', '--port', "$fixturePort", '--ready-file', $fixtureReady)) `
+        -PassThru -NoNewWindow -RedirectStandardOutput $fixtureLog -RedirectStandardError $fixtureErrLog
+    $readyDeadline = (Get-Date).AddSeconds(15)
+    while (-not (Test-Path -LiteralPath $fixtureReady) -and (Get-Date) -lt $readyDeadline) {
+        Start-Sleep -Milliseconds 200
+    }
+    if (-not (Test-Path -LiteralPath $fixtureReady)) {
+        Stop-Process -Id $fixtureProc.Id -Force -ErrorAction SilentlyContinue
+        Write-Error "VPN HTTP fixture failed to become ready (see $fixtureLog / $fixtureErrLog)."
+        exit 1
+    }
+    Write-Host "==> VPN HTTP fixture ready on port $fixturePort"
+}
+
 # ---- run the instrumented suite ----
 $testArgs = @(":app:connectedDebugAndroidTest")
 switch -Regex ($Suite) {
@@ -182,30 +250,39 @@ switch -Regex ($Suite) {
 }
 $started = (Get-Date).ToUniversalTime().ToString("o")
 Write-Host "==> Running instrumented suite: $Suite"
-& .\gradlew.bat @testArgs
-$gradleTestsExit = $LASTEXITCODE
+try {
+    & .\gradlew.bat @testArgs
+    $gradleTestsExit = $LASTEXITCODE
+} finally {
+    if ($fixtureProc) {
+        Stop-Process -Id $fixtureProc.Id -Force -ErrorAction SilentlyContinue
+        Write-Host "==> VPN HTTP fixture stopped"
+    }
+}
 $finished = (Get-Date).ToUniversalTime().ToString("o")
 
 # ---- parse JUnit XML results into handshake items ----
+# Explicit XPath + GetAttribute on purpose: the PowerShell XML adapter's property
+# access is ambiguous for attribute-vs-element names (e.g. `name`) and produced zero
+# items on a well-formed testsuites-rooted AGP report (device-20261220T201011Z).
 $items = @()
 $xmlFiles = Get-ChildItem -Path "app\build\outputs\androidTest-results" -Recurse -Filter *.xml -ErrorAction SilentlyContinue
 foreach ($file in $xmlFiles) {
-    $doc = [xml](Get-Content -LiteralPath $file.FullName -Raw)
-    $suites = @()
-    if ($doc.testsuite) { $suites += $doc.testsuite }
-    if ($doc.testsuites -and $doc.testsuites.testsuite) { $suites += $doc.testsuites.testsuite }
-    foreach ($suite in $suites) {
-        foreach ($case in @($suite.testcase)) {
-            if (-not $case) { continue }
-            $result = "PASS"; $evidence = "$($case.classname)#$($case.name)"
-            if ($case.failure) {
-                $result = "FAIL"
-                $evidence += " :: " + ([string]$case.failure.message).Split("`n")[0]
-            } elseif ($case.skipped) {
-                $result = "SKIP"
-            }
-            $items += [ordered]@{ id = "$($case.classname.Split('.')[-1])#$($case.name)"; result = $result; evidence = $evidence }
+    $doc = New-Object System.Xml.XmlDocument
+    $doc.Load($file.FullName)
+    foreach ($case in $doc.SelectNodes('//testsuite/testcase')) {
+        $class = $case.GetAttribute('classname')
+        $name = $case.GetAttribute('name')
+        $failure = $case.SelectSingleNode('failure|error')
+        $skip = $case.SelectSingleNode('skipped')
+        $result = if ($failure) { "FAIL" } elseif ($skip) { "SKIP" } else { "PASS" }
+        $evidence = "$class#$name"
+        if ($failure) {
+            $msg = $failure.GetAttribute('message')
+            if (-not $msg) { $msg = @("$($failure.InnerText)" -split "`n")[0] }
+            $evidence += " :: $msg"
         }
+        $items += [ordered]@{ id = "$($class.Split('.')[-1])#$name"; result = $result; evidence = $evidence }
     }
 }
 

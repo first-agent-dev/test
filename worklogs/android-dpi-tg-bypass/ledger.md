@@ -2136,3 +2136,16 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - **Остаточный риск:** если менеджер слеп и для merged/restarted-уведомлений (main-процесс), action-оракулы (`nextActionPendingIntent`, identity-сравнения) упадут с точным сообщением — следующая итерация: `FLAG_NO_CREATE`-реконструкция/`cmd notification allow_listener`. Witness R4-01 (спуф-broadcast) на девайсе ещё не выполнялся (прогон падал раньше; на API 37 это проверка «ничего не меняется»).
 - **E483-3 (тулинг, follow-up):** `run_acceptance.ps1` — баг пиннинга serial: `@(...) | ForEach-Object` оборачивал вход пайплайна, а не результат; при ОДНОМ устройстве `$devices` = скалярная строка, `.Count`=1 проходил, `[0]` брал первый символ («e» из «emulator-5554» → `adb install -s e` = device not found). С двумя устройствами ловушка молчала (массив). Фикс: `@(...)` вокруг всего пайплайна + trim/валидация serial + громкая ошибка. Наблюдение пользователя: «кавычки забыл?» — по сути да, только не кавычки, а скобки массива.
 - **Статус:** фиксы запушены; ожидается повторный прогон пользователя (`run_acceptance.ps1` или i02-гейт) на `i02-api37(AVD)`.
+
+## E484 — run_acceptance.ps1: environment parity с i02-гейтом (pre-grant + фикстура + XPath-парсер) (2026-12-20)
+
+- **Прогон device-20261220T201011Z @ `0b4ab7c` (эмулятор i02-api37 AVD, Android 17):** serial-пиннинг починен (E483-3 ✓), дошёл до тестов — **3 PASS / 5 FAIL**. Падения разобраны по бандлам `20261220T201259Z-0b4ab7c5aa7b` + `device-20261220T201011Z` (acceptance-result.json: items=[], INCONCLUSIVE).
+- **Причина-1 (UI-смоуки, 4 из 5 падений):** `NoActivityResumedException`/Espresso baseline в `scenarioState=STARTED` — системный диалог «allow notifications» (POST_NOTIFICATIONS) висит поверх Activity: `MainActivity.onCreate` запрашивает разрешение (I05-3.3), на чистом AVD оно не выдано → диалог → активити остаётся PAUSED. На телефоне «раньше работало», т.к. разрешение было выдано ранее. У i02-гейта есть шаг «notification pre-grant» (E373) — у run_acceptance.ps1 его не было.
+- **Причина-2 (`preflightTestPackageUidReachesFixtureWithoutVpn`):** `ECONNREFUSED 10.0.2.2:18080` — host-side VPN HTTP фикстура (`vpn_http_fixture.py`) не была запущена; i02-гейт её поднимает («VPN HTTP fixture»).
+- **Причина-3 (items=[] в вердикте):** парсер JUnit XML через PS-адаптер свойств (`$doc.testsuites.testsuite` / `$suite.testcase`) вернул ноль элементов при валидном AGP-отчёте (testsuites-root) — вердикт честно, но бесполезно, INCONCLUSIVE.
+- **E484-фикс (все три, `.github/scripts/run_acceptance.ps1`):**
+  1. pre-grant `pm grant io.github.firstagentdev.byezapret android.permission.POST_NOTIFICATIONS` после install (зеркало E373; warning при неудаче);
+  2. управление фикстурой: probe `127.0.0.1:18080/vpn-check` → reuse или старт `vpn_http_fixture.py --ready-file` (Python-дискавери py -3/python/python3, готовность ≤15s, лог в run-logs), остановка в `finally` после тестов;
+  3. парсер → явный XPath `//testsuite/testcase` + `GetAttribute` (+ `failure|error`, message из атрибута или первой строки InnerText).
+  Пины `test_device_evidence_scripts` сохранены; LOCAL GATE OK.
+- **Статус:** запушено; ожидается повторный прогон `run_acceptance.ps1` (все 8 смоков теперь имеют свой environment как у i02-гейта). Прошлый GA run 50672907284 @ `8f7778a` = success (androidTest dual-surface откомпилирован).
