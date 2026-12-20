@@ -105,10 +105,10 @@ _2026-12-20 · skill: `android-adversarial-review` (docs-and-tests mode: про�
 | Layer | Exact command/run/device/API/SHA | Result | Evidence and limitations |
 |---|---|---|---|
 | JVM | `bash scripts/test_local.sh` + `--jvm-class ContourShadeSyncSecurityTest Socks5ProxyServerConnectionCapTest` | PASS (LOCAL GATE OK; 7/7 новых pin'ов) | + mutational witnesses MA-10/MA-11 (M1: KILLED by the expected assertion-failure witness, restore green) |
-| Android instrumentation | GA `assembleDebugAndroidTest` (run см. ledger E482) | см. ledger E482 | компиляция androidTest подтверждается CI |
+| Android instrumentation | GA `assembleDebugAndroidTest` @ `9ceb109` | PASS (компиляция) | запуск instrumented-тестов — только на стенде/приёмке |
 | Physical device | DEVICE GATE (8 smoke) + witness R4-01 (`am broadcast` spoof на API 29–32) | NOT RUN (OPEN) | пользовательский прогон |
-| Build/lint/release artifact | `lintDebug/assembleDebug` (GA push lane) | см. ledger E482 | manifest-плейсхолдер `${applicationId}` проверяется сборкой |
-| CI | см. ledger E482 (последний зелёный до фикса: run 50659418986 @ `f7d4f6e`) | | |
+| Build/lint/release artifact | `lintDebug/assembleDebug` @ `9ceb109` | PASS | manifest-плейсхолдер `${applicationId}` собран |
+| CI | [run 50667934729](https://github.com/first-agent-dev/test/actions/runs/50667934729) @ `9ceb109` | success | 328-инвентарь сошёлся со строгим summarizer'ом; первый ран 50667167428 @ `d3cb3e1` = FAILURE (`-Werror` `parentFile: File?`, fix `9ceb109`) |
 
 Не приписываем незапущенным слоям/девайсам прохождение (методология 002146Z).
 
