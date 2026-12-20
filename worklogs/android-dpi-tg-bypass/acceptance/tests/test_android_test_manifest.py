@@ -54,21 +54,21 @@ class AndroidTestManifestTest(unittest.TestCase):
         full = profile_for(manifest, "full")
         q29 = profile_for(manifest, "q29-diagnostic")
 
-        self.assertEqual(len(full.selectors), 14)
+        self.assertEqual(len(full.selectors), 7)
         self.assertTrue(full.gating)
         self.assertEqual(len(q29.selectors), 2)
         self.assertFalse(q29.gating)
         self.assertTrue({entry.selector_id for entry in q29.selectors}.issubset(
             {entry.selector_id for entry in full.selectors}
         ))
-        self.assertEqual(len(manifest.selectors), 14)
+        self.assertEqual(len(manifest.selectors), 7)
         self.assertEqual(
             {entry.selector for entry in q29.selectors},
             {SELECTOR_TWO, "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats"},
         )
         self.assertEqual(
-            manifest.selectors["A02"].test_ids,
-            ("TEST-I02-CI.2", "TEST-I02-1.5"),
+            manifest.selectors["A18"].test_ids,
+            ("TEST-I02-2.1", "TEST-I06-2.1-A"),
         )
 
     def test_profile_summary_names_gating_and_non_gating_evidence_honestly(self):

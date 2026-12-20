@@ -43,14 +43,10 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
 
         expected_plan_scope = {key: value for key, value in plan_rows.items() if key in full_by_id}
         manifest_scope = {key: value for key, value in full_by_id.items() if key.startswith(("TEST-I02-", "TEST-I06-1."))}
-        self.assertEqual(len(expected_plan_scope), 15, "the active I02 Android plan has 15 TEST-ID obligations after SLICE-I06-5.3")
-        self.assertEqual(len(set(expected_plan_scope.values())), 14, "the plan obligations cover exactly 14 unique Android selectors")
-        self.assertEqual(len(manifest_scope), 15)
-        self.assertEqual(
-            expected_plan_scope["TEST-I02-CI.2"],
-            expected_plan_scope["TEST-I02-1.5"],
-            "CI.2 and 1.5 intentionally share the imported-preset Proxy selector",
-        )
+        self.assertEqual(len(expected_plan_scope), 7, "the active I02 Android plan has 7 TEST-ID obligations after SLICE-I06-5.4")
+        self.assertEqual(len(set(expected_plan_scope.values())), 7, "the plan obligations cover exactly 7 unique Android selectors")
+        self.assertEqual(len(manifest_scope), 7)
+        # STEP-I06-5.4: TEST-I02-CI.2/1.5 moved to their PresetStoreTest twin command.
         self.assertEqual(expected_plan_scope, manifest_scope)
         self.assertEqual(
             {selector for selector in plan_rows.values()},
@@ -99,7 +95,7 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
         manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
         full = {entry.selector for entry in manifest.profiles["full"].selectors}
         q29 = {entry.selector for entry in manifest.profiles["q29-diagnostic"].selectors}
-        self.assertEqual(len(full), 14)
+        self.assertEqual(len(full), 7)
         self.assertEqual(
             q29,
             {

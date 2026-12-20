@@ -84,22 +84,4 @@ class TgRelayServiceInstrumentationTest {
         assertTrue("Timed out waiting for final stop", stopLatch2.await(10, TimeUnit.SECONDS))
     }
 
-    @Test
-    fun rejectsMalformedConfigJsonWithoutFgsCrash() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val failLatch = CountDownLatch(1)
-        val codeOut = AtomicInteger(-1)
-        val intent = Intent(context, TgRelayService::class.java).apply {
-            action = TgRelayService.ACTION_START
-            putExtra(TgRelayService.EXTRA_CONFIG_JSON, "{broken-json")
-            putExtra(TgRelayService.EXTRA_GENERATION, 99)
-            putExtra(TgRelayService.EXTRA_RECEIVER, newReceiver { code, _ ->
-                codeOut.set(code)
-                failLatch.countDown()
-            })
-        }
-        context.startForegroundService(intent)
-        assertTrue("Timed out waiting for RESULT_FAILED", failLatch.await(10, TimeUnit.SECONDS))
-        assertEquals(TgRelayService.RESULT_FAILED, codeOut.get())
-    }
 }

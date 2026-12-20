@@ -70,7 +70,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         helper = RUNNER.read_text(encoding="utf-8")
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
         self.assertIn(".github/android-acceptance-manifest.json", helper)
-        self.assertEqual(len(SELECTORS), 14)
+        self.assertEqual(len(SELECTORS), 7)
         self.assertEqual(len(FOCUSED_SELECTORS), 2)
         self.assertIn("logcat -b main -b system -b crash -v brief", helper)
         self.assertIn('trap cleanup EXIT', helper)
@@ -206,9 +206,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
                         if profile == "full":
-                            self.assertIn("GATING API 35 full Android acceptance: exactly 14 manifest selector(s)", completed.stdout)
+                            self.assertIn("GATING API 35 full Android acceptance: exactly 7 manifest selector(s)", completed.stdout)
                             if gradle_status == 0:
-                                self.assertIn("Merged 14 exact Android testcase result(s)", completed.stdout)
+                                self.assertIn("Merged 7 exact Android testcase result(s)", completed.stdout)
                         if profile == "q29-diagnostic":
                             self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
                             self.assertIn("exactly 2 manifest selector(s)", completed.stdout)

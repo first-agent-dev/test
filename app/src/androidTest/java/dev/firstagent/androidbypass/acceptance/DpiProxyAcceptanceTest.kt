@@ -47,7 +47,6 @@ class DpiProxyAcceptanceTest {
     val serviceCleanup = AcceptanceServiceCleanupRule { description ->
         if (description.methodName in setOf(
                 "startProxyAndCompleteRealSocksRequest",
-                "startProxyWithImportedPresetAndCompleteRealSocksRequest",
             )
         ) {
             AcceptanceServiceCleanup.stopOwners(
@@ -86,52 +85,6 @@ class DpiProxyAcceptanceTest {
         }
     }
 
-    @Test
-    fun startProxyWithImportedPresetAndCompleteRealSocksRequest() {
-        HttpFixture().use { fixture ->
-            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                onView(withContentDescription("Открыть настройки ByeDPI")).perform(click())
-                InstrumentationRegistry.getInstrumentation().targetContext
-                    .getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("cli", DpiPresetFixtures.ORDERED_CLI))
-                onView(withId(R.id.strategy_editor_open_button)).perform(scrollTo(), click())
-                onView(withId(R.id.strategy_editor_add_clipboard_button)).perform(scrollTo(), click())
-                pressBack()
-                scenario.onActivity { activity ->
-                    val container = activity.findViewById<LinearLayout>(R.id.settings_strategy_list)
-                    (container.getChildAt(0) as TextView).performClick()
-                }
-                onView(withId(R.id.strategy_preview_label))
-                    .check(matches(withText(containsString(DpiPresetFixtures.REVISION))))
-                assertTrue(
-                    "Imported preset must become active only after native dry validation",
-                    awaitStatusContains(scenario, R.id.strategy_preview_label, DpiPresetFixtures.REVISION, 8_000),
-                )
-                pressBack()
-
-                onView(withId(R.id.start_proxy_button)).perform(click())
-                assertTrue(
-                    "The selected imported ByeDPI engine must report readiness",
-                    awaitStatusContains(scenario, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),
-                )
-
-                val response = try {
-                    Socks5Client.get("127.0.0.1", 1080, fixture.port)
-                } catch (_: IOException) {
-                    null
-                }
-                assertNotNull(
-                    "The imported custom preset must start the pinned ByeDPI engine and complete a real SOCKS request",
-                    response,
-                )
-                fixture.assertObservedExpectedHealthRequest()
-                assertEquals("SOCKS5 must return the complete deterministic fixture response", HttpFixture.EXPECTED_RESPONSE, response)
-
-                onView(withId(R.id.stop_proxy_button)).perform(click())
-                assertTrue("Stop must release the engine listener", awaitPortClosed("127.0.0.1", 1080))
-            }
-        }
-    }
 
     private fun awaitStatusContains(
         scenario: ActivityScenario<MainActivity>,

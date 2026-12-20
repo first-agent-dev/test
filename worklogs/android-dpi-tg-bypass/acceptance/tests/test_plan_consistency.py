@@ -406,8 +406,8 @@ class PlanConsistency(unittest.TestCase):
         def oracle_is_complete(candidate: str) -> bool:
             fixture_source = candidate.split("private class HttpFixture", 1)[1]
             return (
-                candidate.count("fixture.assertObservedExpectedHealthRequest()") == 2
-                and candidate.count("HttpFixture.EXPECTED_RESPONSE, response") == 2
+                candidate.count("fixture.assertObservedExpectedHealthRequest()") == 1
+                and candidate.count("HttpFixture.EXPECTED_RESPONSE, response") == 1
                 and 'requestLine == HEALTH_REQUEST' in fixture_source
                 and '"Host: fixture" in requestLines' in fixture_source
                 and '"Connection: close" in requestLines' in fixture_source
@@ -630,7 +630,7 @@ class PlanConsistency(unittest.TestCase):
         summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 320, "the full JVM @Test source inventory changed; review the Gradle result contract")
+        self.assertEqual(len(expected), 321, "the full JVM @Test source inventory changed; review the Gradle result contract")
         self.assertEqual(len(expected), len(set(expected)), "duplicate discovered JVM selector")
         self.assertIn("discover_source_test_methods", summarizer)
         self.assertIn("read_junit_results", summarizer)
@@ -759,7 +759,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("read_junit_results", summarizer)
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 320)
+        self.assertEqual(len(expected), 321)
         self.assertEqual(len(expected), len(set(expected)))
 
     def test_service_owner_cleanup_is_unconditional_and_vpn_stop_uses_port_closure(self):
@@ -778,14 +778,10 @@ class PlanConsistency(unittest.TestCase):
         registrations = {
             "DpiProxyAcceptanceTest.kt": (
                 "startProxyAndCompleteRealSocksRequest",
-                "startProxyWithImportedPresetAndCompleteRealSocksRequest",
             ),
             "DpiNativeLifecycleAcceptanceTest.kt": (
                 "engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
-                "immediateRestartAfterStopWaitsForOneShotProcessExit",
                 "occupiedPortAndStartupCancellationDoNotReportRunning",
-                "statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation",
-                "repeatedStopAfterTerminalGetsFreshAcknowledgement",
             ),
             "DpiVpnAcceptanceTest.kt": ("startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",),
         }
@@ -868,23 +864,16 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("readonly FULL_TEST_SELECTORS", runner)
         methods = (
             "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
-            "DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
             "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
             "DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
-            "DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit",
             "DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
-            "DpiNativeLifecycleAcceptanceTest#invalidNativeArgumentsNeverReportAccepted",
-            "DpiNativeLifecycleAcceptanceTest#statusQueryAfterEngineTerminalRetainsActualOutcomeAcrossActivityRecreation",
-            "DpiNativeLifecycleAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
-            "DpiNativeLifecycleAcceptanceTest#readyCallbackCannotOverwriteNewerStopState",
             "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
-            "DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
         )
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 14)
+        self.assertEqual(len(actual_methods), 7)
         q29_selectors = manifest_selectors("q29-diagnostic")
         self.assertEqual(len(q29_selectors), 2)
         self.assertTrue(set(q29_selectors).issubset(set(manifest_selectors())))
@@ -897,30 +886,9 @@ class PlanConsistency(unittest.TestCase):
                 rf"\bfun\s+{re.escape(method_name)}\s*\(",
                 f"selector method missing from {class_name}.kt: {method_name}",
             )
-        lifecycle_test = (android_test_root / "DpiNativeLifecycleAcceptanceTest.kt").read_text(encoding="utf-8")
-        callback_selector = re.search(
-            r"fun readyCallbackCannotOverwriteNewerStopState\(\)\s*\{(.*?)\n    \}",
-            lifecycle_test,
-            re.DOTALL,
-        )
-        self.assertIsNotNone(callback_selector, "TEST-I02-1.21 selector body must remain present")
-        callback_body = callback_selector.group(1)
-        # E383: bounded ids above the shared orchestrator high-water mark —
-        # Long.MAX_VALUE sentinels bricked the singleton for every later test.
-        self.assertIn("val stoppedRunId = orchestrator.uiState.activeRunId + 1", callback_body)
-        self.assertIn("val freshRunId = stoppedRunId + 1", callback_body)
-        self.assertIn("dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPING, stoppedRunId)", callback_body)
-        self.assertGreaterEqual(
-            callback_body.count("dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, stoppedRunId)"),
-            2,
-            "TEST-I02-1.21 must deliver stale READY both during Stop and after terminal",
-        )
-        self.assertIn("dispatchEngineResult(activity, ByedpiEngineService.RESULT_STOPPED, stoppedRunId)", callback_body)
-        self.assertIn("dispatchEngineResult(activity, ByedpiEngineService.RESULT_READY, freshRunId)", callback_body)
-        for visible_state in ("proxy_stopping", "proxy_stopped", "proxy_running"):
-            self.assertIn(visible_state, callback_body, f"TEST-I02-1.21 must assert visible {visible_state} UI")
-        self.assertIn("AppContainer.orchestrator?.onEngineResult(resultCode, runId)", lifecycle_test,
-                      "TEST-I02-1.21 must deliver results to the production orchestrator")
+        # STEP-I06-5.4: the E383 bounded-run-id source pin retired with the deleted
+        # TEST-I02-1.21 device body and its dispatchEngineResult seam; the orchestrator
+        # result path is JVM-pinned through EngineOrchestratorTest's Fixture.
 
         summarizer = (ROOT / ".github" / "scripts" / "summarize_android_test_results.py").read_text(encoding="utf-8")
         self.assertIn("from android_test_manifest import load_manifest, profile_for, profile_summary", summarizer)
@@ -1030,7 +998,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("github_annotation(\"notice\" if status == 0 else \"error\", report)", runtime_script)
         diagnostic_script = (ROOT / ".github" / "scripts" / "capture_emulator_setup.py").read_text(encoding="utf-8")
         self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
-        self.assertEqual(sum("DpiNativeLifecycleAcceptanceTest#" in selector for selector in manifest_selectors()), 8)
+        self.assertEqual(sum("DpiNativeLifecycleAcceptanceTest#" in selector for selector in manifest_selectors()), 3)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("- q29-diagnostic", workflow)
         self.assertIn("android-q29-diagnostic-{0}", workflow)

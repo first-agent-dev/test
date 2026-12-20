@@ -48,9 +48,9 @@ class I02RcReleaseReadinessTest(unittest.TestCase):
         imported_proxy = next(
             entry
             for entry in manifest["selectors"]
-            if entry["id"] == "A02"
+            if entry["id"] == "A18"
         )
-        imported_proxy["test_ids"].remove("TEST-I02-1.5")
+        imported_proxy["test_ids"].remove("TEST-I02-2.1")
         errors = release_readiness_errors(
             self.plan,
             self.runner,
@@ -58,15 +58,15 @@ class I02RcReleaseReadinessTest(unittest.TestCase):
             json.dumps(manifest),
         )
         self.assertTrue(
-            any("TEST-I02-1.5 is absent from the full Android acceptance manifest" in error for error in errors)
+            any("TEST-I02-2.1 is absent from the full Android acceptance manifest" in error for error in errors)
         )
 
     def test_manifest_test_id_must_map_to_the_plan_selector(self) -> None:
         manifest = json.loads(self.manifest)
         selector_by_id = {entry["id"]: entry for entry in manifest["selectors"]}
-        selector_by_id["A02"]["selector"], selector_by_id["A07"]["selector"] = (
+        selector_by_id["A07"]["selector"], selector_by_id["A08"]["selector"] = (
+            selector_by_id["A08"]["selector"],
             selector_by_id["A07"]["selector"],
-            selector_by_id["A02"]["selector"],
         )
         errors = release_readiness_errors(
             self.plan,
@@ -75,7 +75,7 @@ class I02RcReleaseReadinessTest(unittest.TestCase):
             json.dumps(manifest),
         )
         self.assertTrue(
-            any("TEST-I02-1.5 selector differs from the full Android acceptance manifest" in error for error in errors)
+            any("TEST-I02-1.14 selector differs from the full Android acceptance manifest" in error for error in errors)
         )
 
     def test_runner_and_summarizer_must_consume_manifest_profiles(self) -> None:
