@@ -1093,6 +1093,60 @@ class EngineOrchestratorTest {
             f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.txId }.distinct().size)
     }
 
+    /**
+     * CT-I06-2.13 / TEST-I06-2.13-A — the exact shade press timeline, codified by the
+     * device baseline `20261220T134701Z-9f2c33c` arbitration: the product answer
+     * `next_admission_busy` (OPERATION_IN_PROGRESS) at the `DpiVpnAcceptanceTest:475`
+     * press was CONTRACT-CORRECT (mid-flight competitor, no-queue/no-write), while the
+     * device assert demanded the post-READY promoted-watch outcome that its own latch
+     * (`awaitNextActionPendingIntent` — action re-render, never verified READY) never
+     * established. This pin names both windows so transient-text witnesses can never
+     * again serve as the admission-matrix oracle.
+     */
+    @Test
+    fun admissionMatrixAdmitsSupersessionAfterVerifiedReadyAndKeepsBusyForInFlightCompetitors() {
+        val f = Fixture()
+        f.reachReady(runId = 7L)
+        f.ladderFake.targets += switchTarget()
+        f.ladderFake.targets += switchTarget(line = "next-shade-line", arguments = listOf("--split", "5"))
+
+        // T0: an action rendered for a superseded run is typed StaleAction.
+        assertEquals(NextAdmission.StaleAction, f.orchestrator.requestNextFromShade(renderedRunId = 6L))
+
+        // T1: the explicit press against the rendered run is admitted and rebinds.
+        val accepted = f.orchestrator.requestNextFromShade(renderedRunId = 7L)
+        assertTrue(accepted is NextAdmission.Accepted)
+        f.orchestrator.reportShadeNextAdmission(accepted)
+        assertEquals(accepted, f.orchestrator.uiState.nextActionAdmission)
+
+        // T2: the second explicit press mid-flight is busy/no-queue/no-write (the device
+        // baseline case: one-shot next_admission_busy, never next_admission_accepted).
+        val midFlight = f.orchestrator.requestNextFromShade(renderedRunId = 7L)
+        assertTrue(midFlight is NextAdmission.Busy)
+        assertEquals(NextBusyReason.OPERATION_IN_PROGRESS, (midFlight as NextAdmission.Busy).reason)
+        assertEquals((accepted as NextAdmission.Accepted).operationId, midFlight.activeOwner)
+        f.orchestrator.reportShadeNextAdmission(midFlight)
+        assertEquals(
+            "A busy mid-flight press must not queue or replace the in-flight admission",
+            midFlight,
+            f.orchestrator.uiState.nextActionAdmission,
+        )
+        assertEquals(
+            "A busy press must not start a competing transaction",
+            1,
+            f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.txId }.distinct().size,
+        )
+
+        // T3: after verified READY the held rollback watch is handoff-eligible: the same
+        // explicit press is ADMITTED as supersession (promoted watch, Q67 handoff).
+        f.stopRun(7L)
+        assertTrue(f.ready(8L))
+        assertTrue("The target READY must hold the rollback watch (promoted)", f.orchestrator.operationTokenHeld)
+        val superseded = f.orchestrator.requestNextFromShade(renderedRunId = 8L)
+        assertTrue("Explicit Next against the promoted watch is admitted as supersession", superseded is NextAdmission.Accepted)
+        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+    }
+
     /** CT-I06-2.13 / TEST-I06-2.13: repeated deliberate Next survives more than one ten-row pool cycle. */
     @Test
     fun repeatedNextAcrossPoolCyclesKeepsOneVerifiedOwnerAtEachStep() {
