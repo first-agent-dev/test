@@ -72,3 +72,9 @@ Java/gradle в песочнице НЕТ — androidTest компилирует 
 - device-20261220T201011Z: 3 PASS / 5 FAIL — две причины: диалог POST_NOTIFICATIONS (нет pre-grant, есть у i02 как E373) убил UI-смоуки (NoActivityResumedException), host-фикстура :18080 не была запущена (ECONNREFUSED у preflight). Плюс парсер XML давал items=[].
 - Фикс в run_acceptance.ps1: pre-grant pm grant + старт/остановка vpn_http_fixture.py (reuse по probe) + XPath-парсер //testsuite/testcase. LOCAL GATE OK. GA 50672907284 @ 8f7778a = success.
 - Дальше: пользователь повторяет run_acceptance.ps1; ожидание — 8 смоков зелёные (или точечные остатки), затем DEVICE GATE CLOSED (E485), witness R4-01, релиз 0.6.1.
+
+## СЛЕДУЮЩЕЕ: E485 запушен — повторный device-прогон + решение по R4-05/R4-06
+
+- device-20261220T202305Z: 6/8, остатки РАЗОБРАНЫ: (1) DpiProxy-фикстура убита fake-сидом pool-01 (каждый прогон = свежие данные, AGP удаляет APK; seed `onPoolRowTap(0)` от 2026-12-14); (2) startHevVpn — switch-deadlock оркестратора на identity-less «Stop in IDLE» после stale-READY (raw-стоп предыдущего теста в cleanup).
+- E485 (тест-слой): stream-safe pool-02 пин в DpiProxyAcceptanceTest + cleanup через orchestrator.requestStop при живом :1080. R4-05/R4-06 (продукт) задокументированы с патч-предложениями — НЕ тронуты, ждут вердикта пользователя.
+- Дальше: пользователь перегоняет run_acceptance.ps1 (ожидание 8/8) + witness R4-01; пользователь решает: патчить R4-05/R4-06 в продукте или doc-only. Релиз 0.6.1/Q67 — после DEVICE GATE.

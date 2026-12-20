@@ -1058,7 +1058,7 @@ class DpiVpnAcceptanceTest {
         const val PROBE_LOG_TAG = "VpnAcceptanceProbe"
 
         /** Distinctive fragment of the pool-02 line (pure split/disorder, no fake/OOB): stream-safe for the plain-HTTP fixture. */
-        const val POOL_STREAM_SAFE_LINE = "-d1 -s1+s -d3+s -s6+s"
+        const val POOL_STREAM_SAFE_LINE = DpiPresetFixtures.POOL_STREAM_SAFE_LINE
         const val APP_LABEL = "ByeZapret"
         const val CONSENT_TIMEOUT_MS = 10_000L
         const val SETTINGS_TIMEOUT_MS = 10_000L

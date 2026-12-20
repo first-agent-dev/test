@@ -8,8 +8,11 @@ import android.os.Looper
 import android.os.Parcel
 import android.os.ResultReceiver
 import android.os.SystemClock
+import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.ByedpiEngineService
+import io.github.firstagentdev.byezapret.CONFIG_PREFS
+import io.github.firstagentdev.byezapret.KEY_PROXY_STOP_CASCADE_PENDING
 import io.github.firstagentdev.byezapret.VpnModeService
 import java.net.ConnectException
 import java.net.InetSocketAddress
@@ -112,6 +115,22 @@ internal object AcceptanceServiceCleanup {
     }
 
     private fun stopProxy(context: Context) {
+        // E485: while the SOCKS listener is up, settle the product orchestrator's own
+        // stop owner first. A raw service stop alone leaves the orchestrator's admission
+        // state stale-READY (its ResultReceiver never observes the terminal) and the
+        // next UI start is refused — "UI start not admitted by orchestrator"
+        // (device-20261220T202305Z: a failed test's cleanup poisoned the next test).
+        // The raw stop below remains the independent terminal + quiet-port proof; it is
+        // deliberately NOT routed through the orchestrator when the engine is already
+        // down (an identity-less stop terminal would dead-end a fresh cascade).
+        if (isSocksListenerOpen()) {
+            val cascaded = runCatching { AppContainer.orchestrator?.requestStop() }.getOrNull() == true
+            if (cascaded) {
+                check(awaitStopCascadeSettled(context)) {
+                    "ByeDPI stop-cascade marker stayed pending after the orchestrator Stop"
+                }
+            }
+        }
         val code = requestStop("ByeDPI engine", ByedpiEngineService.RESULT_STOPPED, ByedpiEngineService.RESULT_FAILED) { callback ->
             ByedpiEngineClient.stop(context, callback)
         }
@@ -119,6 +138,36 @@ internal object AcceptanceServiceCleanup {
             "Unexpected ByeDPI engine stop result: $code"
         }
         check(awaitPortClosed()) { "ByeDPI SOCKS listener still accepts TCP connections after cleanup Stop" }
+    }
+
+    private fun isSocksListenerOpen(): Boolean {
+        val socket = Socket()
+        return try {
+            socket.connect(InetSocketAddress("127.0.0.1", PORT), 150)
+            true
+        } catch (_: java.io.IOException) {
+            false
+        } finally {
+            try {
+                socket.close()
+            } catch (_: java.io.IOException) {
+                // The probe outcome, not a redundant close, decides.
+            }
+        }
+    }
+
+    /** The persisted cascade marker clears once the orchestrator's stop reaches its terminal. */
+    private fun awaitStopCascadeSettled(
+        context: Context,
+        timeoutMs: Long = OWNER_STOP_TIMEOUT_MS,
+    ): Boolean {
+        val preferences = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (!preferences.getBoolean(KEY_PROXY_STOP_CASCADE_PENDING, false)) return true
+            SystemClock.sleep(50)
+        }
+        return false
     }
 
     private fun stopVpn(context: Context) {

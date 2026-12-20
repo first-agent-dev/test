@@ -35,7 +35,9 @@ import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.startsWith
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -61,6 +63,18 @@ class DpiProxyAcceptanceTest {
     fun startProxyAndCompleteRealSocksRequest() {
         HttpFixture().use { fixture ->
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                // E485: pin the stream-safe pool row before the data-path oracle. The
+                // first-run seed selects pool-01 (fake + TLSREC + disorder), whose fake
+                // machinery rewrites the request line toward a strict plain-HTTP target
+                // (E375 fixture log: "GET /" + binary junk, then an orphaned clean
+                // delivery) and the fixture read times out. The smoke's contract is the
+                // SOCKS5 traversal itself; fake placement has its own ladders. Select
+                // through the product's own tap flow, like
+                // startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke does.
+                onView(withContentDescription(R.string.open_bye_dpi_settings)).perform(click())
+                onView(allOf(withText(containsString(DpiPresetFixtures.POOL_STREAM_SAFE_LINE)), withText(startsWith("#"))))
+                    .perform(scrollTo(), click())
+                onView(withId(R.id.back_from_settings_button)).perform(click())
                 onView(withId(R.id.start_proxy_button)).perform(click())
                 assertTrue(
                     "Engine readiness callback must update the UI after the SOCKS5 greeting",
