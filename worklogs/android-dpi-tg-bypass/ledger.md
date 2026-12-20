@@ -2014,3 +2014,10 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - `android-review-checklist.md` "Tests, CI, and evidence": "Layer placement" checkpoint added.
 - Verification note behind the rules: projection COVERAGE reality check confirmed the split that bit us - ContourShadePolicyTest (6 tests) and EngineOrchestratorTest (57 tests, admission semantics) pin composition/ownership on JVM, while the timing/queueing policy (coalescer, urgent, renderNotificationFromState) has zero JVM pins and lived in VpnModeService; E463's regression pin was a device witness (the inversion).
 - LOCAL GATE OK (python 230, mypy 28, journal 3/3).
+
+## E471 — baseline 134701Z analysis + test-refactor plan (2026-12-20)
+
+- Baseline run `20261220T134701Z-9f2c33c` (ПК2): preflight PASS, `startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke` FAIL @:483 `seen=[]`.
+- Root cause: product one-shot at fire time = `next_admission_busy` (NextBusyReason.OPERATION_IN_PROGRESS, ContourShade.kt:136); `next_admission_accepted` (CT-I06-2.13) never rendered on any surface. Witness exonerated (stale section passed in the same run).
+- Wave-8 correction: re-read of 002146Z logcat shows no accepted one-shot in the fire window (base content only) — E468 was built on a misdiagnosis; the accepted-handoff assert has never been green since introduction.
+- Findings + adversarial self-review + rebuilt refactor set: `notes/test-refactor-baseline-2026-12-20.md` (29 androidTest → ~12 deletions as JVM duplicates, admission policy extraction → ~10-15 JVM pins, ~3-4 Robolectric smokes, ~6-8 device smokes; witness machinery deleted).
