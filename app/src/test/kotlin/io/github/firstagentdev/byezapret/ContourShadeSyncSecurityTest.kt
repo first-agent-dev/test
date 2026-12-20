@@ -32,7 +32,10 @@ class ContourShadeSyncSecurityTest {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (dir != null) {
             val candidate = File(dir, "app/src/main/AndroidManifest.xml")
-            if (candidate.isFile) return candidate.parentFile
+            if (candidate.isFile) {
+                // parentFile is platform-nullable (JDK annotations) — elvis keeps -Werror quiet.
+                return candidate.parentFile ?: error("manifest parent must exist")
+            }
             dir = dir.parentFile
         }
         fail(
