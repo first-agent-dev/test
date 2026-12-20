@@ -67,15 +67,17 @@ class VpnModeService : VpnService() {
     private var currentRunId = 0L
     @Volatile private var nativeReady = false
     private var notificationVisible = false
-    private var lastSharedShadePostAtMs = 0L
-    private var pendingSharedShade: Notification? = null
-    private val pendingSharedShadePost = Runnable {
-        val latest = pendingSharedShade
-        pendingSharedShade = null
-        if (latest != null && notificationVisible && !finishStarted) {
-            postSharedShadeNow(latest)
-        }
-    }
+    // SLICE-I06-5.2: the shared-shade posting band is extracted verbatim into
+    // SharedShadeCoalescer (JVM-pinned by SharedShadeCoalescerTest); only the Android
+    // glue stays here: the main-thread hop, postSharedShadeNow and the deferred gate.
+    private val sharedShadeCoalescer = SharedShadeCoalescer<Notification>(
+        minUpdateIntervalMs = SHARED_SHADE_MIN_UPDATE_INTERVAL_MS,
+        nowMs = { SystemClock.elapsedRealtime() },
+        postDelayed = { r, ms -> mainHandler.postDelayed(r, ms) },
+        removeCallbacks = { r -> mainHandler.removeCallbacks(r) },
+        deferredEligible = { notificationVisible && !finishStarted },
+        onPost = { notification, force, _ -> postSharedShadeNow(notification, forceMainForeground = force) },
+    )
     // CT-I05-3.2 guard window: edges are state-derived from the orchestrator's sticky
     // DTO (never from the switch task's own callbacks); SWITCH_GAP_TIMEOUT_MS bounds
     // the window even if a terminal edge never arrives (cancel/timeout/process death
@@ -1050,20 +1052,7 @@ class VpnModeService : VpnService() {
             mainHandler.post { startForegroundWithSharedShade(notification, immediate, urgent) }
             return
         }
-        val waitMs = SHARED_SHADE_MIN_UPDATE_INTERVAL_MS -
-            (SystemClock.elapsedRealtime() - lastSharedShadePostAtMs)
-        if (immediate || urgent || lastSharedShadePostAtMs == 0L || waitMs <= 0L) {
-            mainHandler.removeCallbacks(pendingSharedShadePost)
-            pendingSharedShade = null
-            postSharedShadeNow(notification, forceMainForeground = immediate)
-            return
-        }
-        // UI/orchestrator changes can arrive in bursts while the engine is restarting.
-        // Keep only the newest rendered state and post it after a bounded quiet window,
-        // rather than letting NotificationManager coalesce away the one-shot Busy notice.
-        pendingSharedShade = notification
-        mainHandler.removeCallbacks(pendingSharedShadePost)
-        mainHandler.postDelayed(pendingSharedShadePost, waitMs)
+        sharedShadeCoalescer.post(notification, immediate, urgent)
     }
 
     private fun postSharedShadeNow(notification: Notification, forceMainForeground: Boolean = false) {
@@ -1077,15 +1066,13 @@ class VpnModeService : VpnService() {
                 foregroundType(),
             )
         }
-        lastSharedShadePostAtMs = SystemClock.elapsedRealtime()
         // Give the engine the complete renderer output, including its run-bound action
         // and sticky admission feedback; it owns the shared id while its line is present.
         broadcastShadeSync(renderer = true, sharedNotification = notification)
     }
 
     private fun cancelPendingSharedShadePost() {
-        pendingSharedShade = null
-        mainHandler.removeCallbacks(pendingSharedShadePost)
+        sharedShadeCoalescer.cancel()
     }
 
     /** CT-I05-3.5 N1 stop protocol: DETACH for survivors, REMOVE as the last contour. */
