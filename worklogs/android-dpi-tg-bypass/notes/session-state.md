@@ -1,6 +1,14 @@
-# Session state (2026-12-20, source audit round 2 DONE — E481)
+# Session state (2026-12-21, task-25 ре-аудит DONE — E486)
 
-Branch `arena/1a6b86a9-test`, HEAD см. ledger E481 (pushed).
+Branch `arena/1a6b86a9-test`, HEAD см. ledger E486 (fix R4-05/R4-06 + 8 JVM-пинов, LOCAL GATE OK).
+
+## СЛЕДУЮЩЕЕ (по решению пользователя — он тесты пока не запускает)
+
+1. Device-прогон `run_acceptance.ps1 --adb … -ExpectSha <FULL_SHA>` после GO от пользователя:
+   целевые смоуки `startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke` + `startProxyAndCompleteRealSocksRequest`.
+2. Witness R4-01 + DEVICE GATE → релиз 0.6.1/Q67 (версия — отдельным release-коммитом).
+3. Открыто: F-E (device/UI renderer trace), A18/RV-PI-01/F-G; R4-03/R4-04 — doc-only.
+Ключевой артефакт ре-аудита: `reports/20261221-switch-source-audit-and-r4-05-06-fix.md`.
 
 ## Гейт-исполнение (БЕЗОПАСНО)
 

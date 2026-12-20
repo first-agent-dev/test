@@ -47,6 +47,8 @@ class ByedpiEngineService : Service() {
     @Volatile private var currentRunId = 0L
     @Volatile private var currentDispatchId: String? = null
     @Volatile private var currentArgsDigest: String? = null
+    /** INV7: the in-flight stop command's request id, echoed in every later acknowledgement. */
+    @Volatile private var ackStopRequestId: Long? = null
     @Volatile private var terminalCode: Int? = null
     @Volatile private var terminalError: String? = null
     @Volatile private var outcomePersistenceFailure: String? = null
@@ -256,6 +258,7 @@ class ByedpiEngineService : Service() {
         Log.i(TAG, "Stop command received in state ${state.get()}")
         val requestReceiver = intent.resultReceiver()
         if (requestReceiver != null) callback = requestReceiver
+        ackStopRequestId = intent.getLongExtra(EXTRA_STOP_REQUEST_ID, 0L).takeIf { it > 0L }
         startIdForStop = startId
         when (retryEngineStopTransition(state::get, state::compareAndSet) { stopRequested.set(true) }) {
             EngineStopTransition.REQUESTED -> {
@@ -385,6 +388,10 @@ class ByedpiEngineService : Service() {
             putLong(EXTRA_RUN_ID, runId)
             currentDispatchId?.let { putString(EXTRA_DISPATCH_ID, it) }
             currentArgsDigest?.let { putString(EXTRA_ARGS_DIGEST, it) }
+            // INV7: every stop acknowledgement is correlated by the caller's request id,
+            // so a fresh/isolated service process (no run echo) still gives the Stop
+            // caller a fresh, matchable acknowledgement (R4-06).
+            ackStopRequestId?.let { if (it > 0L) putLong(EXTRA_STOP_REQUEST_ID, it) }
         }
         runCatching { receiver.send(code, data) }
             .onFailure { Log.w(TAG, "Engine state callback failed", it) }
@@ -596,6 +603,7 @@ class ByedpiEngineService : Service() {
         const val EXTRA_ERROR = "byedpi.error"
         const val EXTRA_DISPATCH_ID = "byedpi.dispatch_id"
         const val EXTRA_ARGS_DIGEST = "byedpi.args_digest"
+        const val EXTRA_STOP_REQUEST_ID = "byedpi.stop_request_id"
         const val RESULT_READY = EngineResults.ENGINE_READY
         const val RESULT_FAILED = EngineResults.ENGINE_FAILED
         const val RESULT_STOPPED = EngineResults.ENGINE_STOPPED

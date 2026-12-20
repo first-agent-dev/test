@@ -143,7 +143,9 @@ private class AndroidEngineClient(
             val error = resultData?.getString(ByedpiEngineService.EXTRA_ERROR)
             val dispatchId = resultData?.getString(ByedpiEngineService.EXTRA_DISPATCH_ID)
             val argsDigest = resultData?.getString(ByedpiEngineService.EXTRA_ARGS_DIGEST)
-            AppContainer.orchestrator?.onEngineResult(resultCode, runId, error, queryId, dispatchId, argsDigest)
+            val stopRequestId = resultData?.takeIf { it.containsKey(ByedpiEngineService.EXTRA_STOP_REQUEST_ID) }
+                ?.getLong(ByedpiEngineService.EXTRA_STOP_REQUEST_ID)
+            AppContainer.orchestrator?.onEngineResult(resultCode, runId, error, queryId, dispatchId, argsDigest, stopRequestId)
         }
     }
 
@@ -157,6 +159,10 @@ private class AndroidEngineClient(
 
     override fun stop() {
         ByedpiEngineClient.stop(context, receiver)
+    }
+
+    override fun stop(requestId: Long) {
+        ByedpiEngineClient.stop(context, receiver, requestId)
     }
 
     override fun queryStatus(queryId: Long) {

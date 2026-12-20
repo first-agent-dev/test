@@ -94,6 +94,18 @@ interface EngineClientPort {
     }
 
     fun stop()
+
+    /**
+     * INV7 callback lifecycle: an explicit stop carries the request id the service
+     * echoes in every acknowledgement, so the Stop caller always receives a fresh
+     * acknowledgement correlated by request identity — even from a fresh/isolated
+     * service process that cannot echo run/dispatch identity. Default delegates to
+     * [stop] so existing fakes keep compiling.
+     */
+    fun stop(requestId: Long) {
+        stop()
+    }
+
     fun queryStatus(queryId: Long)
 }
 
@@ -260,6 +272,16 @@ class EngineOrchestrator internal constructor(
     private var stopRequested: Boolean = false
     private var stopCleanupPending: Boolean = false
     private var stopEngineDispatched: Boolean = false
+    /**
+     * INV7 callback lifecycle: identity of the in-flight engine-stop command. Every
+     * dispatched stop carries a request id; the service echoes it in every ack, and the
+     * correlated terminal settles the stop edge without run-identity echo (R4-06: a
+     * fresh/isolated service process answers Stop without dispatch identity and the
+     * run-identity fences used to drop that fresh acknowledgement forever).
+     */
+    private var pendingStopRequestId: Long? = null
+    private var stopRequestIdCounter: Long = 0L
+    private var stopExitFallbackGeneration: Long = 0L
     private var pendingRunContext: EngineRunContext? = null
     private var pendingDispatchTicket: DispatchTicket? = null
     private var coldStartAdopted: Boolean = false
@@ -607,18 +629,36 @@ class EngineOrchestrator internal constructor(
      * observational (they can race real lifecycle callbacks); only terminals render,
      * and only while no admitted owner/transition renders its own phase (review finding:
      * a stale snapshot must never paint over an in-flight operation).
+     *
+     * R4-05: with NO owner in flight, an authoritative settled answer about the run we
+     * believe is active settles the lifecycle state itself (INV7: on process death no
+     * unverified run is treated as READY; explicit verified recovery is required) —
+     * the projection stops claiming «Активна» for a dead engine and the next command
+     * is admitted instead of reading stale READY forever. Stale answers about an older
+     * run stay render-only.
      */
-    private fun applyStatusSnapshot(resultCode: Int, error: String?) {
+    private fun applyStatusSnapshot(resultCode: Int, runId: Long, error: String?) {
         if (startGate.busy || switchActive || stopCleanupPending) return
+        val aboutCurrentRun = runId == activeRunId
         when (resultCode) {
-            EngineResults.ENGINE_FAILED -> updateUi {
-                it.copy(
-                    proxyPhase = ProxyUiPhase.FAILED,
-                    validationError = error ?: it.validationError,
-                )
+            EngineResults.ENGINE_FAILED -> {
+                if (aboutCurrentRun && !stopRequested) {
+                    applyEngineTerminal(EngineResults.ENGINE_FAILED, runId, error)
+                } else {
+                    updateUi {
+                        it.copy(
+                            proxyPhase = ProxyUiPhase.FAILED,
+                            validationError = error ?: it.validationError,
+                        )
+                    }
+                }
             }
-            EngineResults.ENGINE_STOPPED -> updateUi {
-                it.copy(proxyPhase = ProxyUiPhase.STOPPED)
+            EngineResults.ENGINE_STOPPED -> {
+                if (aboutCurrentRun && !stopRequested) {
+                    applyEngineTerminal(EngineResults.ENGINE_STOPPED, runId, null)
+                } else {
+                    updateUi { it.copy(proxyPhase = ProxyUiPhase.STOPPED) }
+                }
             }
             else -> Unit
         }
@@ -805,6 +845,7 @@ class EngineOrchestrator internal constructor(
         queryId: Long? = null,
         dispatchId: String? = null,
         argsDigest: String? = null,
+        stopRequestId: Long? = null,
     ): Boolean {
         if (queryId != null) {
             if (queryId != statusQueryId) return false
@@ -813,11 +854,41 @@ class EngineOrchestrator internal constructor(
                 // release, no run-id movement, no journal writes) — but the settled
                 // outcome must stay renderable across Activity recreation (review
                 // finding F-D): materialize terminal phase + stored failure detail.
-                applyStatusSnapshot(resultCode, error)
+                applyStatusSnapshot(resultCode, runId, error)
                 return true
             }
             coldStartQueryId = null
             return reconcileColdStartResult(resultCode, runId, error, dispatchId, argsDigest)
+        }
+        // INV7 «every explicit Stop caller receives a fresh acknowledgement»: the reply
+        // that answers OUR dispatched stop carries the echoed request id. Command
+        // acknowledgements correlate by request identity; run-identity fencing below
+        // keeps guarding run lifecycle callbacks and stale watches. A fresh/isolated
+        // service process cannot echo run/dispatch identity, and its correlated ack must
+        // still settle the stop edge (R4-06 — the switch/stop cascade used to deadlock
+        // here and hold the admission gate until process restart).
+        if (stopRequestId != null && stopRequestId == pendingStopRequestId) {
+            when (resultCode) {
+                EngineResults.ENGINE_STOPPED, EngineResults.ENGINE_FAILED -> {
+                    pendingStopRequestId = null
+                    stopExitFallbackGeneration++ // cancel the exit-proof fallback; the ack is authoritative
+                    return applyEngineTerminal(resultCode, runId, error)
+                }
+                EngineResults.ENGINE_STOPPING -> {
+                    // Immediate phase acknowledgement of our stop command only. From here
+                    // the only acceptable completions are the correlated terminal or
+                    // authoritative engine-process exit (R4-06: the stop deadline kill
+                    // sends no terminal at all).
+                    if (opState !in PRE_DISPATCH_START_PHASES && opState != EngineOpState.IDLE &&
+                        opState != EngineOpState.FAILED
+                    ) {
+                        setOpState(EngineOpState.STOPPING)
+                    }
+                    armStopExitFallback(stopRequestId)
+                    return true
+                }
+                else -> Unit
+            }
         }
         val callbackState = when (resultCode) {
             EngineResults.ENGINE_STARTING -> EngineLifecycleState.STARTING
@@ -1001,9 +1072,35 @@ class EngineOrchestrator internal constructor(
                 updateUi { it.copy(pendingTransition = true) }
                 setOpState(EngineOpState.STOPPING)
             }
+            EngineResults.ENGINE_STOPPED, EngineResults.ENGINE_FAILED -> {
+                return applyEngineTerminal(resultCode, runId, error, dispatchId, argsDigest)
+            }
+        }
+        return true
+    }
+
+    /**
+     * The one terminal reducer (run-callback path and correlated stop-ack path share it).
+     * R4-06: a fresh acknowledgement that answers our dispatched stop — or authoritative
+     * engine-process exit — must settle the owner even when the responder cannot echo
+     * run/dispatch identity; run-identity fencing stays at the callers that guard stale
+     * watches.
+     */
+    private fun applyEngineTerminal(
+        resultCode: Int,
+        runId: Long,
+        error: String?,
+        dispatchId: String? = null,
+        argsDigest: String? = null,
+    ): Boolean {
+        // One-shot stop edge: any authoritative terminal settles it and cancels the
+        // exit-proof fallback, so the second edge can never double-enter the reducers.
+        pendingStopRequestId = null
+        stopExitFallbackGeneration++
+        when (resultCode) {
             EngineResults.ENGINE_STOPPED -> {
                 if (ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.STOPPED)
-                if (stableAttribution?.engine?.runId == runId) {
+                if (stableAttribution == null || stableAttribution?.engine?.runId == runId || runId <= 0L) {
                     stableAttribution = null
                     attributionStatus = AttributionStatus.NONE
                     updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = AttributionStatus.NONE, pendingTransition = false) }
@@ -1045,7 +1142,7 @@ class EngineOrchestrator internal constructor(
             }
             EngineResults.ENGINE_FAILED -> {
                 if (ticketEchoMatches(dispatchId, argsDigest)) journalTerminal(RunResult.FAILED)
-                if (stableAttribution?.engine?.runId == runId) {
+                if (stableAttribution == null || stableAttribution?.engine?.runId == runId || runId <= 0L) {
                     stableAttribution = null
                     attributionStatus = AttributionStatus.NONE
                     updateUi { it.copy(stableRunId = null, stableConfigToken = null, attributionStatus = AttributionStatus.NONE, pendingTransition = true) }
@@ -1074,6 +1171,7 @@ class EngineOrchestrator internal constructor(
                     else current.copy(proxyPhase = ProxyUiPhase.FAILED)
                 }
             }
+            else -> return false
         }
         return true
     }
@@ -1369,7 +1467,7 @@ class EngineOrchestrator internal constructor(
         statusQueryId++
         stopEngineDispatched = true
         try {
-            engineClient.stop()
+            dispatchStopCommand()
         } catch (failure: RuntimeException) {
             stopEngineDispatched = false
             fail(failure.message ?: "Не удалось запросить остановку Proxy; повторите действие")
@@ -1506,13 +1604,47 @@ class EngineOrchestrator internal constructor(
         switchStopDispatched = true
         statusQueryId++
         try {
-            engineClient.stop()
+            dispatchStopCommand()
         } catch (failure: RuntimeException) {
             abortSwitch(failure.message ?: "Не удалось запросить остановку ByeDPI для переключения")
             return false
         }
         setOpState(EngineOpState.STOPPING)
         return true
+    }
+
+    /**
+     * INV7 «every explicit Stop caller receives a fresh acknowledgement» + «a timeout is
+     * not a terminal outcome until owner cleanup/termination is authoritative»: dispatch
+     * the engine stop carrying a request id the service echoes in every acknowledgement.
+     * Once the correlated phase ack is in, the stop edge settles exactly once — by the
+     * correlated terminal, or by authoritative engine-process exit ([armStopExitFallback]).
+     */
+    private fun dispatchStopCommand() {
+        pendingStopRequestId = ++stopRequestIdCounter
+        engineClient.stop(requireNotNull(pendingStopRequestId))
+    }
+
+    /**
+     * Second settling edge for the commanded stop: the service's stop-deadline kill
+     * exits the isolated process with no terminal callback at all. The process exit is
+     * authoritative termination (never an inferred timeout), so it settles the stop edge
+     * when the correlated terminal never arrives.
+     */
+    private fun armStopExitFallback(stopRequestId: Long) {
+        val waitGeneration = ++stopExitFallbackGeneration
+        exitWait.awaitExit(
+            onExited = {
+                if (waitGeneration != stopExitFallbackGeneration) return@awaitExit
+                if (pendingStopRequestId != stopRequestId) return@awaitExit
+                pendingStopRequestId = null
+                stopExitFallbackGeneration++
+                applyEngineTerminal(EngineResults.ENGINE_STOPPED, activeRunId, null)
+            },
+            onTimeout = {
+                // Not a terminal (INV7): the correlated ack may still arrive.
+            },
+        )
     }
 
     /** Validation-phase abort: the old strategy is still running — back to READY with a notice. */

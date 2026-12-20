@@ -1837,7 +1837,7 @@ class EngineOrchestratorTest {
      * the status query path (CT-I06-1.6 device witness).
      */
     @Test
-    fun statusSnapshotMaterializesTerminalFailureDetailWithoutLifecycleEffects() {
+    fun statusSnapshotMaterializesTerminalFailureDetailAndSettlesStaleRun() {
         val f = Fixture()
         f.sessionFake.current = SessionState("old-line", listOf("old.com"))
         f.reachReady()
@@ -1847,10 +1847,15 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_FAILED, runId = 1L, error = detail, queryId = id))
         assertEquals(ProxyUiPhase.FAILED, f.orchestrator.uiState.proxyPhase)
         assertEquals(detail, f.orchestrator.uiState.validationError)
-        assertEquals("a snapshot must not release owners or move opState", EngineOpState.READY, f.orchestrator.opState)
+        // R4-05 (supersedes the read-only clause for the no-owner case): an authoritative
+        // settled answer about the believed run settles stale lifecycle state (INV7 — a
+        // dead run is never treated as READY); the in-flight protection stays pinned in
+        // statusSnapshotDoesNotPaintOverAdmittedOwner and EngineStopAckCorrelationTest.
+        assertEquals("stale READY settles on the authoritative settled answer", EngineOpState.FAILED, f.orchestrator.opState)
         assertEquals("a snapshot must not append journal entries", journalCountBefore, f.journal.entries().size)
         val stoppedId = f.orchestrator.requestStatusQuery()
         assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPED, runId = 1L, queryId = stoppedId))
         assertEquals(ProxyUiPhase.STOPPED, f.orchestrator.uiState.proxyPhase)
+        assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
     }
 }

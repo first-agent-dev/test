@@ -52,11 +52,14 @@ object ByedpiEngineClient {
         }
     }
 
-    fun stop(context: Context, callback: ResultReceiver) {
+    fun stop(context: Context, callback: ResultReceiver, requestId: Long = 0L) {
         context.startService(
             Intent(context, ByedpiEngineService::class.java)
                 .setAction(ByedpiEngineService.ACTION_STOP)
-                .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback),
+                .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback)
+                // INV7: the service echoes this request id in every stop acknowledgement,
+                // so the caller always receives a correlated fresh acknowledgement.
+                .putExtra(ByedpiEngineService.EXTRA_STOP_REQUEST_ID, requestId),
         )
     }
 
