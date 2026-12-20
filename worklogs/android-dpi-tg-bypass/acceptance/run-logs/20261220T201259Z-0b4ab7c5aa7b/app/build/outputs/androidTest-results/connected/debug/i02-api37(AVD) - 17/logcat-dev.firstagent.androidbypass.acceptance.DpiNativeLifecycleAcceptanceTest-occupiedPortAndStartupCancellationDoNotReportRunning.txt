@@ -1,0 +1,795 @@
+12-21 00:10:26.830 14081 14096 I TestRunner: started: occupiedPortAndStartupCancellationDoNotReportRunning(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-21 00:10:26.846 14081 14096 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-21 00:10:26.865   692  1741 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10262, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:10:26.874  1093  1093 D RecentsView: onTaskDisplayChanged: 146, new displayId = 0
+12-21 00:10:26.887   543   748 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x796d95a34120) with descriptor: '(not cached)'
+12-21 00:10:26.890  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] -[]
+12-21 00:10:26.899   955  1015 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-21 00:10:26.907   955  1101 D SplashScreenView: Build android.window.SplashScreenView{c417896 V.E...... ......ID 0,0-0,0}
+12-21 00:10:26.907   955  1101 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-21 00:10:26.907   955  1101 D SplashScreenView: Branding: view: android.view.View{4a23c17 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-21 00:10:26.914   611   611 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:26.918   611   611 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:26.940   692  1741 W InputChannel-JNI: Channel already disposed.
+12-21 00:10:26.940  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
+12-21 00:10:26.942  1093  1093 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
+12-21 00:10:26.944  1093  1093 W SplitSelectStateCtor: Missing session instanceIds
+12-21 00:10:26.944  1093  1093 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-21 00:10:26.947   955  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@f1b5fe9
+12-21 00:10:26.975  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:10:26.981   955  1100 I Surface : Creating surface for consumer unnamed-955-50 with slotExpansion=1 for 64 slots
+12-21 00:10:26.986   955  1100 I Surface : Creating surface for consumer VRI[byezapret]#41(BLAST Consumer)41 with slotExpansion=1 for 64 slots
+12-21 00:10:27.030 14081 14081 D DesktopExperienceFlags: Toggle override initialized to: false
+12-21 00:10:27.045  1093  1093 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
+12-21 00:10:27.073 14081 14081 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@ce3bac3 in: PRE_ON_CREATE
+12-21 00:10:27.074 14081 14081 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+12-21 00:10:27.109 14081 14081 D CompatChangeReporter: Compat change id reported: 309578419; UID 10262; state: ENABLED
+12-21 00:10:27.139 14081 14100 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-21 00:10:27.144 14081 14100 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-21 00:10:27.154 14081 14100 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:10:27.158  1093  1169 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=89 windowingMode=0 user=0 lastActiveTime=19769] null, [id=107 windowingMode=0 user=0 lastActiveTime=19770] null, [id=146 windowingMode=1 user=0 lastActiveTime=77490318] null]
+12-21 00:10:27.171  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:10:27.202 14081 14100 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-21 00:10:27.204 14081 14100 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 00:10:27.212  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:10:27.230   955  1236 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4bb861c
+12-21 00:10:27.240   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:27.241  1093  1093 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 00:10:27.248  1093  1093 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-21 00:10:27.314 14081 14081 D CompatChangeReporter: Compat change id reported: 303326708; UID 10262; state: ENABLED
+12-21 00:10:27.342   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:27.417 14081 14081 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-21 00:10:27.417 14081 14081 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-21 00:10:27.446   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:27.510   543   748 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x796d95a2d8a0) with descriptor: '(not cached)'
+12-21 00:10:27.512 14081 14081 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@ce3bac3 in: CREATED
+12-21 00:10:27.512 14081 14081 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@ce3bac3
+12-21 00:10:27.516 14081 14081 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@ce3bac3 in: STARTED
+12-21 00:10:27.517 14081 14081 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@ce3bac3
+12-21 00:10:27.527   955  1015 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-21 00:10:27.537 14081 14081 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@ce3bac3 in: RESUMED
+12-21 00:10:27.537 14081 14081 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@ce3bac3
+12-21 00:10:27.547 14081 14081 D CompatChangeReporter: Compat change id reported: 349153669; UID 10262; state: ENABLED
+12-21 00:10:27.554 14081 14081 W HWUI    : Unknown dataspace 0
+12-21 00:10:27.570   692  1737 W InputChannel-JNI: Channel already disposed.
+12-21 00:10:27.587 14081 14081 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@ce3bac3 in: PAUSED
+12-21 00:10:27.592 14081 14081 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@ce3bac3
+12-21 00:10:27.600 14081 14109 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:10:27.626   478   522 I netd    : tetherGetStats() -> {[]} <0.38ms>
+12-21 00:10:27.657 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:10:27.658 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:10:27.669 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:10:27.670 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:10:27.674 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:10:27.684 14081 14081 D VRI[MainActivity]: WindowInsets changed: 1080x1920 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-21 00:10:27.687 14081 14081 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@5616b4b
+12-21 00:10:27.690 14081 14081 I HWUI    : Using FreeType backend (prop=Auto)
+12-21 00:10:27.711  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:10:27.716   543   748 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10262 pid=14081
+12-21 00:10:27.716   543   748 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10262 => denied (1833 us)
+12-21 00:10:27.717   543   748 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10262 pid=14081
+12-21 00:10:27.717   543   748 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10262 => denied (1020 us)
+12-21 00:10:27.718   543   748 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10262 pid=14081
+12-21 00:10:27.718   543   748 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10262 => denied (549 us)
+12-21 00:10:27.718   543   748 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10262 pid=14081
+12-21 00:10:27.718   543   748 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10262 => denied (490 us)
+12-21 00:10:27.722  1093  1169 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=89 windowingMode=0 user=0 lastActiveTime=19769] null, [id=107 windowingMode=0 user=0 lastActiveTime=19770] null, [id=146 windowingMode=1 user=0 lastActiveTime=77490955] null]
+12-21 00:10:27.744 14081 14081 I Surface : Creating surface for consumer unnamed-14081-0 with slotExpansion=1 for 64 slots
+12-21 00:10:27.747 14081 14081 I Surface : Creating surface for consumer VRI[MainActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-21 00:10:27.754  1369 14110 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-21 00:10:27.755  1369 14110 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-21 00:10:27.762  1369 14110 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:10:27.787  1369 14110 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-21 00:10:27.789  1369 14110 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 00:10:28.040   692   764 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10262 pid=0
+12-21 00:10:28.040   692   764 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10262 => denied (138 us)
+12-21 00:10:28.040   692   764 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10262 pid=0
+12-21 00:10:28.040   692   764 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10262 => denied (36 us)
+12-21 00:10:28.040   692   764 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10262 pid=0
+12-21 00:10:28.040   692   764 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10262 => denied (28 us)
+12-21 00:10:28.040   692   764 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10262 pid=0
+12-21 00:10:28.040   692   764 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10262 => denied (26 us)
+12-21 00:10:28.131   955  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-21 00:10:28.131   611   611 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:28.131   611   611 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:28.267  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-21 00:10:28.271  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-21 00:10:28.282  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=io.github.firstagentdev.byezapret, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-21 00:10:28.282  1403  1403 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-21 00:10:28.287  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-21 00:10:28.306   692  1738 W InputChannel-JNI: Channel already disposed.
+12-21 00:10:28.353  1093  1093 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-21 00:10:28.354  1093  1093 D BaseDepthController: setSurface:
+12-21 00:10:28.354  1093  1093 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-21 00:10:28.354  1093  1093 D BaseDepthController: 	mBaseSurface: null
+12-21 00:10:28.354  1093  1093 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-21 00:10:28.356  1093  1093 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-21 00:10:28.356  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:26)
+12-21 00:10:28.356  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:35)
+12-21 00:10:28.356  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:31)
+12-21 00:10:28.369  1093  1093 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-21 00:10:28.369  1093  1093 D KeyboardStateManager: hideKeyboard
+12-21 00:10:28.369  1093  1093 D KeyboardStateManager: isImeShown: false
+12-21 00:10:28.369  1093  1093 D StatsLog: LAUNCHER_ONSTOP
+12-21 00:10:28.374  1093  1093 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-21 00:10:28.484   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=2 freq=2437 RxLinkSpeed=2
+12-21 00:10:28.484   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:28.484   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:28.486   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:28.486   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:28.486   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:28.486   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:28.486   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:28.487   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:28.487   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:28.487   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:28.487   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:28.495   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:28.495   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 2Mbps, Tx Link speed: 2Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:28.495   692   853 D WifiScoreCard: txRate: 1 txSpeed: 2
+12-21 00:10:28.495   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:28.496   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=2 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3014] from screen [on:0 period:-1793868528] score=100
+12-21 00:10:28.548  1369  1377 I ssioncontroller: Background young concurrent mark compact GC freed 2837KB AllocSpace bytes, 10(200KB) LOS objects, 17% free, 5842KB/7108KB, paused 2.169ms,7.396ms total 263.691ms
+12-21 00:10:28.554  1369  1377 W ssioncontroller: Reducing the number of considered missed Gc histogram windows from 182 to 100
+12-21 00:10:28.567   692   702 I system_server: Background young concurrent mark compact GC freed 26MB AllocSpace bytes, 31(1396KB) LOS objects, 39% free, 36MB/60MB, paused 2.510ms,2.862ms total 222.822ms
+12-21 00:10:28.717  1369  1369 W HWUI    : Unknown dataspace 0
+12-21 00:10:28.733   692  1738 W InputChannel-JNI: Channel already disposed.
+12-21 00:10:28.750  1369 14120 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:10:28.757  1369  1369 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@c4e744c
+12-21 00:10:28.758  1369  1369 D VRI[GrantPermissionsActivity]: WindowInsets changed: 1080x1794 mandatorySystemGestures:[0,0,0,21] 
+12-21 00:10:28.762   543   748 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10227 pid=1369
+12-21 00:10:28.762   543   748 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10227 => denied (448 us)
+12-21 00:10:28.765   543   748 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10227 pid=1369
+12-21 00:10:28.766   543   748 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10227 => denied (3788 us)
+12-21 00:10:28.766   543   748 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10227 pid=1369
+12-21 00:10:28.766   543   748 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10227 => denied (580 us)
+12-21 00:10:28.767   543   748 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10227 pid=1369
+12-21 00:10:28.767   543   748 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10227 => denied (853 us)
+12-21 00:10:28.790  1369  1369 I Surface : Creating surface for consumer unnamed-1369-0 with slotExpansion=1 for 64 slots
+12-21 00:10:28.792  1369  1369 I Surface : Creating surface for consumer VRI[GrantPermissionsActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-21 00:10:28.796  1369  1369 D VRI[GrantPermissionsActivity]: WindowInsets changed: 1024x0 mandatorySystemGestures:null 
+12-21 00:10:28.821   692  2069 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10227 pid=0
+12-21 00:10:28.821   692  2069 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10227 => denied (232 us)
+12-21 00:10:28.821   692  2069 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10227 pid=0
+12-21 00:10:28.821   692  2069 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10227 => denied (98 us)
+12-21 00:10:28.821   692  2069 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10227 pid=0
+12-21 00:10:28.821   692  2069 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10227 => denied (19 us)
+12-21 00:10:28.821   692  2069 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10227 pid=0
+12-21 00:10:28.821   692  2069 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10227 => denied (9 us)
+12-21 00:10:28.835   692   714 I ActivityTaskManager: Displayed com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity for user 0: +1s961ms
+12-21 00:10:28.875   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:28.892  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-21 00:10:28.897   692   927 W InputChannel-JNI: Channel already disposed.
+12-21 00:10:28.899  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-21 00:10:28.900  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.permissioncontroller, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-21 00:10:28.900  1403  1403 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-21 00:10:28.902  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-21 00:10:28.914   692  2069 W PackageInfo: Large parcel: size=182120 pkg=android uid=1000 perm=178240(1104) reqPerm=1920(38) attr=484(9) prevAllowSquashing=false
+12-21 00:10:28.946 14081 14096 I Tracing : Tracer added: class androidx.test.platform.tracing.AndroidXTracer
+12-21 00:10:28.972 14081 14096 I ntdev.byezapret: hiddenapi: Accessing hidden method Landroid/view/ViewConfiguration;->getDoubleTapMinTime()I (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/test/espresso/action/Tap; (domain=app, TargetSdkVersion=35) using reflection: allowed
+12-21 00:10:28.983 14081 14081 W RootViewPicker: No activity currently resumed - waiting: 10ms for one to appear.
+12-21 00:10:28.990   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:29.001 14081 14081 W RootViewPicker: No activity currently resumed - waiting: 50ms for one to appear.
+12-21 00:10:29.053 14081 14081 W RootViewPicker: No activity currently resumed - waiting: 100ms for one to appear.
+12-21 00:10:29.141  1369  1369 D VRI[GrantPermissionsActivity]: WindowInsets changed: 1024x821 
+12-21 00:10:29.151   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:29.154 14081 14081 W RootViewPicker: No activity currently resumed - waiting: 500ms for one to appear.
+12-21 00:10:29.254   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:29.331 14081 14085 I ntdev.byezapret: Compiler allocated 5239KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-21 00:10:29.355   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:29.456   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:29.559   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:29.654 14081 14081 W RootViewPicker: No activity currently resumed - waiting: 2000ms for one to appear.
+12-21 00:10:31.500   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:31.500   692   853 D WifiClientModeImpl[13989:wlan0]: reported txKbps 12000 rxKbps 30000
+12-21 00:10:31.500   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:31.500   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:31.500   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:31.500   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:31.500   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:31.500   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:31.500   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:31.500   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:31.500   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:31.500   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:31.500   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:31.502   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:31.502   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:31.502   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:31.502   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:31.502   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3006] from screen [on:0 period:-1793865522] score=100
+12-21 00:10:31.511   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:31.511   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:31.511   692   927 I WifiService: getWifiEnabledState uid=10189 state=3
+12-21 00:10:31.514   692  1737 I WifiService: getConnectionInfo uid=10212
+12-21 00:10:31.515   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:31.515   692  1737 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10212)
+12-21 00:10:31.516   692  1737 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10212 has app-op android:fine_location
+12-21 00:10:31.516   692  1737 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10212)
+12-21 00:10:31.518   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:31.518  1269  2720 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-21 00:10:31.518  1269  2720 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-21 00:10:31.519   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:31.519   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:31.656 14081 14081 W RootViewPicker: No activity currently resumed - waiting: 30000ms for one to appear.
+12-21 00:10:31.738 14081 14125 D ProfileInstaller: Installing profile for io.github.firstagentdev.byezapret
+12-21 00:10:32.214   478   522 I netd    : tetherGetStats() -> {[]} <0.29ms>
+12-21 00:10:33.096   692   722 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:10:33.619  2155  2334 E TraceManagerImpl: Trace Broadcast to com.google.android.apps.wellbeing.common.receiver.coalescedreceivers.PackageFullyRemovedCoalescedBroadcast_Receiver android.intent.action.PACKAGE_FULLY_REMOVED timed out after 1791061 ms. Complete trace: # npu@c45264d0
+12-21 00:10:33.619  2155  2334 E TraceManagerImpl: npz: 
+12-21 00:10:33.619  2155  2334 E TraceManagerImpl: 	at tk_trace.Update PackageSuspensionHandlerPreferences(Started After:0)
+12-21 00:10:33.619  2155  2334 E TraceManagerImpl: 	at tk_trace.Processing on the broadcast queue workerId PACKAGE_FULLY_REMOVED_COALESCED_BROADCAST_WORKER_ID(Started After:0)
+12-21 00:10:33.619  2155  2334 E TraceManagerImpl: 	at tk_trace.handleBroadcast(Started After:0)
+12-21 00:10:33.619  2155  2334 E TraceManagerImpl: 	at tk_trace.Broadcast to com.google.android.apps.wellbeing.common.receiver.coalescedreceivers.PackageFullyRemovedCoalescedBroadcast_Receiver android.intent.action.PACKAGE_FULLY_REMOVED(Started After:0)
+12-21 00:10:34.506   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:34.506   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:34.506   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:34.506   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:34.506   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:34.506   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:34.506   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:34.506   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:34.506   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:34.506   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:34.506   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:34.506   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:34.508   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:34.508   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:34.509   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:34.509   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:34.509   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3007] from screen [on:0 period:-1793862515] score=100
+12-21 00:10:34.822   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:10:34.822   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:10:34.822   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={10120} in 2ms
+12-21 00:10:35.319  1085  1225 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-21 00:10:35.319  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-21 00:10:35.319  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:35.319  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:35.319  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:35.323  1085  1225 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-21 00:10:35.325  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-21 00:10:35.325  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:35.326  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:35.327  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-21 00:10:35.327  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-21 00:10:35.327  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:35.327  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:35.327  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:35.330  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-21 00:10:35.330  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:35.330  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:35.330  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:35.330  1085  1225 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-21 00:10:35.332  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-21 00:10:35.332  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:35.332  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:35.332  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-21 00:10:35.334  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-21 00:10:35.335  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:35.337  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:35.337  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:37.203   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:10:37.205   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:10:37.205   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={10160} in 2ms
+12-21 00:10:37.205   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:10:37.209   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:10:37.211   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={20160} in 6ms
+12-21 00:10:37.514   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:37.514   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:37.514   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:37.514   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:37.514   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:37.514   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:37.514   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:37.514   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:37.514   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:37.514   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:37.514   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:37.514   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:37.515   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:37.515   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:37.515   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:37.515   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:37.515   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3006] from screen [on:0 period:-1793859509] score=100
+12-21 00:10:38.387   955  1100 E FrameTracker: force finish cuj, time out: J<SPLASHSCREEN_EXIT_ANIM>
+12-21 00:10:40.520   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:40.520   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:40.520   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:40.520   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:40.520   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:40.520   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:40.520   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:40.520   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:40.520   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:40.520   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:40.520   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:40.520   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:40.520   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:40.521   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:40.521   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:40.521   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:40.521   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3006] from screen [on:0 period:-1793856503] score=100
+12-21 00:10:43.528   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:43.528   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:43.528   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:43.528   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:43.528   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:43.528   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:43.528   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:43.528   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:43.528   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:43.528   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:43.528   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:43.528   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:43.529   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:43.529   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:43.529   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:43.529   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:43.529   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3008] from screen [on:0 period:-1793853495] score=100
+12-21 00:10:45.318  1085  1225 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-21 00:10:45.319  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-21 00:10:45.319  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:45.319  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:45.319  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:45.320  1085  1225 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-21 00:10:45.320  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-21 00:10:45.320  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:45.320  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:45.320  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-21 00:10:45.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-21 00:10:45.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:45.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:45.321  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:45.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-21 00:10:45.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:45.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:45.321  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:45.321  1085  1225 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-21 00:10:45.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-21 00:10:45.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:45.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:45.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-21 00:10:45.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-21 00:10:45.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:45.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:45.321  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:46.533   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:46.533   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:46.533   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:46.533   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:46.533   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:46.533   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:46.533   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:46.533   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:46.533   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:46.533   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:46.533   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:46.533   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:46.534   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:46.534   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:46.534   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:46.534   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:46.534   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3005] from screen [on:0 period:-1793850490] score=100
+12-21 00:10:49.538   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:49.538   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:49.538   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:49.538   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:49.538   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:49.538   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:49.538   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:49.538   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:49.539   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:49.539   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:49.539   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:49.539   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:49.539   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:49.541   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:49.541   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:49.541   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:49.542   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3007] from screen [on:0 period:-1793847483] score=100
+12-21 00:10:52.217   478   522 I netd    : tetherGetStats() -> {[]} <0.33ms>
+12-21 00:10:52.544   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:52.544   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:52.544   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:52.544   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:52.544   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:52.544   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:52.544   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:52.544   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:52.545   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:52.545   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:52.545   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:52.545   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:52.545   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:52.545   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:52.546   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:52.546   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:52.546   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3004] from screen [on:0 period:-1793844478] score=100
+12-21 00:10:54.195   692   761 W DeveloperVerifierController$Injector$1: mayInterruptIfRunning not supported - ignoring
+12-21 00:10:54.205  3554  3559 W ndroid.verifier: Reducing the number of considered missed Gc histogram windows from 180 to 100
+12-21 00:10:55.319  1085  1225 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-21 00:10:55.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-21 00:10:55.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:55.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:55.321  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:55.321  1085  1225 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-21 00:10:55.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-21 00:10:55.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:55.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:55.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-21 00:10:55.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-21 00:10:55.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:55.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:55.321  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:55.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-21 00:10:55.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:55.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:55.321  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:55.321  1085  1225 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-21 00:10:55.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-21 00:10:55.321  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:55.321  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:55.321  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-21 00:10:55.322  1085  1225 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-21 00:10:55.322  1085  1225 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-21 00:10:55.322  1085  1225 V SatelliteController: satelliteConfigParser is not ready
+12-21 00:10:55.322  1085  1225 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-21 00:10:55.350   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:10:55.549   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:55.549   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:55.550   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:55.550   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:55.550   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:55.550   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:55.550   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:55.550   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:55.550   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:55.550   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:55.550   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:55.550   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:55.551   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:55.552   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:55.552   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:55.552   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:55.552   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3006] from screen [on:0 period:-1793841472] score=100
+12-21 00:10:58.556   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2
+12-21 00:10:58.557   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:10:58.557   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:10:58.557   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:10:58.557   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:58.557   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:58.557   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:58.557   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:58.557   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:58.557   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:58.557   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:10:58.557   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:10:58.558   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:10:58.558   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:10:58.558   692   853 D WifiScoreCard: txRate: 1 txSpeed: 6
+12-21 00:10:58.559   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:10:58.561   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=6 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3009] from screen [on:0 period:-1793838463] score=100
+12-21 00:10:59.205   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:10:59.205   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:10:59.205   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={10157} in 1ms
+12-21 00:10:59.206   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:10:59.208   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:10:59.208   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={20157} in 3ms
+12-21 00:11:00.050   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:01.565   692   853 D WifiClientModeImpl[13989:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=2 freq=2437 RxLinkSpeed=2
+12-21 00:11:01.565   692   853 D WifiClientModeImpl[13989:wlan0]: reported txKbps 12000 rxKbps 30000
+12-21 00:11:01.565   692   853 D WifiDataStall: tx tput in kbps: 37000
+12-21 00:11:01.565   692   853 D WifiDataStall: rx tput in kbps: 37000
+12-21 00:11:01.565   692   853 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-21 00:11:01.566   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:11:01.566   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:11:01.566   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:11:01.566   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:11:01.566   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:11:01.566   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:11:01.566   692   853 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-21 00:11:01.566   692   853 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-21 00:11:01.566   692   853 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-21 00:11:01.567   692   853 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 2107497618 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 2Mbps, Tx Link speed: 2Mbps, Max Supported Tx Link speed: 54Mbps, Calculated Tx : 0Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Calculated Rx : 0Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-21 00:11:01.567   692   853 D WifiScoreCard: txRate: 1 txSpeed: 2
+12-21 00:11:01.567   692   853 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 439354937 RSSI -50 txSpeed -1
+12-21 00:11:01.567   692   853 D WifiClientModeImpl[13989:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=100 link=2 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3005] from screen [on:0 period:-1793835457] score=100
+12-21 00:11:01.575   692  1737 I WifiService: getWifiEnabledState uid=10189 state=3
+12-21 00:11:01.579  1269  2720 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-21 00:11:01.580  1269  2720 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-21 00:11:01.580   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.580   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.581   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.581   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.581   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.581   692   859 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.581   692   764 I WifiService: getConnectionInfo uid=10212
+12-21 00:11:01.583   692   764 V WifiService: Clearing REDACT_FOR_LOCAL_MAC_ADDRESS for com.google.android.gms(uid=10212)
+12-21 00:11:01.583   692   764 V WifiPermissionsUtil: checkCallersLocationPermission(com.google.android.gms): ok because uid 10212 has app-op android:fine_location
+12-21 00:11:01.584   692   764 V WifiService: Clearing REDACT_FOR_ACCESS_FINE_LOCATION for com.google.android.gms(uid=10212)
+12-21 00:11:01.659 14081 14096 I UiAutomation: Initialized for user 0 on display 0
+12-21 00:11:01.665  1513  3405 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-21 00:11:01.665   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.666  1513  1751 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 00:11:01.666   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.666  1513  1751 I AiAiEcho: EchoTargets: 
+12-21 00:11:01.666  1513  1751 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 00:11:01.666  1513  1751 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 00:11:01.666   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.666   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.666  1513  1751 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 00:11:01.667   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.667   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.667   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.667   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.667   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.667   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.667   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.667   692   692 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.668  1513  1751 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 00:11:01.668  1513  1751 I AiAiEcho: EchoTargets: 
+12-21 00:11:01.668  1513  1751 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 00:11:01.668  1513  1751 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 00:11:01.668  1513  1751 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 00:11:01.668  1513  1751 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 00:11:01.669  1513  1751 I AiAiEcho: EchoTargets: 
+12-21 00:11:01.669  1513  1751 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 00:11:01.669  1513  1751 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 00:11:01.669  1513  1751 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 00:11:01.670  1513  1751 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface ambientcue with targets# 0 (types=[])
+12-21 00:11:01.672  1513  1751 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-21 00:11:01.673   955  1157 I AmbientCueRepository: Receiving SmartSpace targets # 0
+12-21 00:11:01.673  1513  1751 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-21 00:11:01.676 14081 14126 V UiAutomation: Init UiAutomation@ef9b073[id=15, displayId=0, flags=0]
+12-21 00:11:01.684   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:01.704 14081 14081 D DeviceCapture: Found 1 global views to redraw
+12-21 00:11:01.715 14081 14081 I forceRedraw: FrameCommitCallback complete
+12-21 00:11:01.737   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:01.737   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:01.737   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:01.737   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:01.775 14081 14081 I DeviceCapture: got bitmap, returning
+12-21 00:11:01.776 14081 14096 D FileTestStorage: openOutputFile from /sdcard/Android/media/io.github.firstagentdev.byezapret/additional_test_output/view-op-error-1.png
+12-21 00:11:01.786   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:01.797  1452  7080 W MediaProvider: isAppCloneUserPair for user 0: false
+12-21 00:11:01.798  1452  7080 W MediaProvider: isAppCloneUserPair for user 0: false
+12-21 00:11:01.801  1452  7080 W MediaProvider: isAppCloneUserPair for user 0: false
+12-21 00:11:01.811  1269  2270 I UriTaskContentObserver: Throttling content uri change event for content://media/external/file/23 [CONTEXT service_id=218 ]
+12-21 00:11:01.818  1452  1503 D DatabaseBackupAndRecovery: xattr set to 100 for key:user.nextownerid on path: /data/media/0/.transforms/recovery/leveldb-ownership.
+12-21 00:11:01.818  1452  1503 D DatabaseBackupAndRecovery: Updated next owner id to: 100
+12-21 00:11:01.818  1452  1503 V DatabaseBackupAndRecovery: Created relation b/w 50 and io.github.firstagentdev.byezapret::0
+12-21 00:11:01.826  1452  1503 V DatabaseBackupAndRecovery: Got backed up next generation number 1001 for volume external_primary
+12-21 00:11:01.833  1269  2270 I UriTaskContentObserver: Throttling content uri change event for content://media/external/file/24 [CONTEXT service_id=218 ]
+12-21 00:11:01.872   692  1245 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10263, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:11:01.877  1093  1093 D RecentsView: onTaskDisplayChanged: 147, new displayId = 0
+12-21 00:11:01.881   543   748 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x796d95a1f510) with descriptor: '(not cached)'
+12-21 00:11:01.883   955  1015 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-21 00:11:01.888   692   717 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10263, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:11:01.893   955  1101 D SplashScreenView: Build android.window.SplashScreenView{915a8ec V.E...... ......ID 0,0-0,0}
+12-21 00:11:01.893   955  1101 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-21 00:11:01.893   955  1101 D SplashScreenView: Branding: view: android.view.View{a3904b5 G.ED..... ......I. 0,0-0,0 #1020574 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-21 00:11:01.893  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:11:01.895   478   522 I netd    : tetherGetStats() -> {[]} <0.18ms>
+12-21 00:11:01.901   692  1737 W InputChannel-JNI: Channel already disposed.
+12-21 00:11:01.903   480   480 D Zygote  : Forked child process 14128
+12-21 00:11:01.909   611   681 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.909   611   681 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:01.914 14128 14128 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10263
+12-21 00:11:01.915   955  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@eba3397
+12-21 00:11:01.917 14128 14128 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10263/pid_14128
+12-21 00:11:01.920 14128 14128 I Zygote  : Process 14128 created for io.github.firstagentdev.byezapret.test
+12-21 00:11:01.922 14128 14128 I .byezapret.test: Late-enabling -Xcheck:jni
+12-21 00:11:01.934   955  1100 I Surface : Creating surface for consumer unnamed-955-51 with slotExpansion=1 for 64 slots
+12-21 00:11:01.935  1269 14055 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 77525 [CONTEXT service_id=218 ]
+12-21 00:11:01.936   955  1100 I Surface : Creating surface for consumer VRI[test]#42(BLAST Consumer)42 with slotExpansion=1 for 64 slots
+12-21 00:11:01.938 14128 14128 I .byezapret.test: Using generational CollectorTypeCMC GC.
+12-21 00:11:01.939 14128 14128 W .byezapret.test: Unexpected CPU variant for x86: x86_64.
+12-21 00:11:01.939 14128 14128 W .byezapret.test: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-21 00:11:01.947   548   585 I adbd    : jdwp connection from 14128
+12-21 00:11:01.958 14128 14128 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-21 00:11:01.997  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:11:02.000 14128 14128 D nativeloader: Configuring clns-9 for other apk /data/app/~~tF6sr3Z9YvFrrqBfPG4ABA==/io.github.firstagentdev.byezapret.test-22KJ_R36DDnFCjcJoWKZgQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~tF6sr3Z9YvFrrqBfPG4ABA==/io.github.firstagentdev.byezapret.test-22KJ_R36DDnFCjcJoWKZgQ==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret.test
+12-21 00:11:02.005 14128 14128 D CompatChangeReporter: Compat change id reported: 202956589; UID 10263; state: ENABLED
+12-21 00:11:02.007  1093  1169 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=107 windowingMode=0 user=0 lastActiveTime=19770] null, [id=146 windowingMode=1 user=0 lastActiveTime=77525234] null, [id=147 windowingMode=1 user=0 lastActiveTime=77525235] null]
+12-21 00:11:02.017 14128 14128 V GraphicsEnvironment: Currently set values for:
+12-21 00:11:02.017 14128 14128 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 00:11:02.017 14128 14128 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 00:11:02.017 14128 14128 V GraphicsEnvironment: io.github.firstagentdev.byezapret.test is not listed in per-application setting
+12-21 00:11:02.017 14128 14128 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-21 00:11:02.018 14128 14128 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 00:11:02.028  1269 14056 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 149 uptime_millis: 149 exec_start_elapsed_seconds: 77525 [CONTEXT service_id=218 ]
+12-21 00:11:02.087 14128 14128 D CompatChangeReporter: Compat change id reported: 309578419; UID 10263; state: ENABLED
+12-21 00:11:02.105 14128 14143 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-21 00:11:02.111 14128 14128 D CompatChangeReporter: Compat change id reported: 349153669; UID 10263; state: ENABLED
+12-21 00:11:02.113 14128 14128 W HWUI    : Unknown dataspace 0
+12-21 00:11:02.124 14128 14143 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-21 00:11:02.126 14128 14143 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:11:02.135 14128 14148 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-21 00:11:02.139 14128 14143 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-21 00:11:02.140 14128 14143 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 00:11:02.212   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 00:11:02.212   692   859 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 00:11:02.212   692   859 D InetDiagMessage: Destroyed live tcp sockets for uids={10160} in 1ms
+12-21 00:11:02.387   692  1741 W InputChannel-JNI: Channel already disposed.
+12-21 00:11:02.407   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.424   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.424   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.437   543   748 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x796d95a3d650) with descriptor: '(not cached)'
+12-21 00:11:02.442   955  1015 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-21 00:11:02.444 14128 14128 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 1080x1920 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-21 00:11:02.445 14128 14128 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@70331ae
+12-21 00:11:02.448  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:11:02.451   543   591 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10263 pid=14128
+12-21 00:11:02.451   543   591 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10263 => denied (264 us)
+12-21 00:11:02.452   543   591 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10263 pid=14128
+12-21 00:11:02.452   543   591 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10263 => denied (285 us)
+12-21 00:11:02.452   543   591 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10263 pid=14128
+12-21 00:11:02.452   543   591 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10263 => denied (222 us)
+12-21 00:11:02.454   543   591 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10263 pid=14128
+12-21 00:11:02.454   543   591 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10263 => denied (2571 us)
+12-21 00:11:02.464  1369  1369 D VRI[GrantPermissionsActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 00:11:02.464 14128 14128 I Surface : Creating surface for consumer unnamed-14128-0 with slotExpansion=1 for 64 slots
+12-21 00:11:02.465 14081 14081 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 00:11:02.466 14128 14128 I Surface : Creating surface for consumer VRI[InstrumentationActivityInvoker$EmptyActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-21 00:11:02.482 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:11:02.547   692  1737 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10263 pid=0
+12-21 00:11:02.547   692  1737 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10263 => denied (80 us)
+12-21 00:11:02.547   692  1737 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10263 pid=0
+12-21 00:11:02.547   692  1737 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10263 => denied (8 us)
+12-21 00:11:02.547   692  1737 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10263 pid=0
+12-21 00:11:02.547   692  1737 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10263 => denied (6 us)
+12-21 00:11:02.547   692  1737 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10263 pid=0
+12-21 00:11:02.547   692  1737 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10263 => denied (4 us)
+12-21 00:11:02.550   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.551 14081 14081 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@ce3bac3 in: STOPPED
+12-21 00:11:02.551 14081 14081 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@ce3bac3
+12-21 00:11:02.555 14081 14081 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@ce3bac3 in: DESTROYED
+12-21 00:11:02.555 14081 14081 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-21 00:11:02.556 14081 14081 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-21 00:11:02.557 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:11:02.557 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:11:02.557 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:11:02.557 14081 14081 D AutofillManager: view not autofillable - has multiline input type
+12-21 00:11:02.569  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:11:02.572  1369  1369 D ViewRootImpl: Skipping stats log for color mode
+12-21 00:11:02.575  1093  1093 D ViewRootImpl: Skipping stats log for color mode
+12-21 00:11:02.576  1093  1093 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
+12-21 00:11:02.579  1093  1093 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
+12-21 00:11:02.582 14081 14081 D ViewRootImpl: Skipping stats log for color mode
+12-21 00:11:02.585   692  1245 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10262, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 00:11:02.586  1093  1093 I Surface : Creating surface for consumer unnamed-1093-35 with slotExpansion=1 for 64 slots
+12-21 00:11:02.590  1093  1093 I Surface : Creating surface for consumer VRI[NexusLauncherActivity]#25(BLAST Consumer)25 with slotExpansion=1 for 64 slots
+12-21 00:11:02.595  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:11:02.595  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:11:02.595  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:11:02.595  1093  1093 D SsBaseTemplateCard: Passed-in item info is null
+12-21 00:11:02.595  1093  1093 I SsBaseTemplateCard: Secondary card pane is null
+12-21 00:11:02.598  1369  1369 I Surface : Creating surface for consumer unnamed-1369-1 with slotExpansion=1 for 64 slots
+12-21 00:11:02.601   955  1236 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4bb861c
+12-21 00:11:02.601  1369  1369 I Surface : Creating surface for consumer VRI[GrantPermissionsActivity]#1(BLAST Consumer)1 with slotExpansion=1 for 64 slots
+12-21 00:11:02.602  1093  1093 D BaseDepthController: setSurface:
+12-21 00:11:02.602  1093  1093 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-21 00:11:02.602  1093  1093 D BaseDepthController: 	mBaseSurface: Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#1135)/@0xc10e258
+12-21 00:11:02.602  1093  1093 V BaseDepthController: Applying blur: 0 to Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#1135)/@0xc10e258 applyImmediately: false
+12-21 00:11:02.602  1093  1093 D BaseDepthController: shouldBlurWorkspace: false targetState: Normal currentStableState: Normal mCurrentBlur: 0 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{1ddcc04 V.ED..... ......ID 0,0-1080,1920 #7f0a0486 app:id/workspace}, com.android.launcher3.Hotseat{eb145ed V.ED..... .......D 0,1449-1080,1920 #7f0a01f6 app:id/hotseat}]
+12-21 00:11:02.614   692   927 W PackageInfo: Large parcel: size=182120 pkg=android uid=1000 perm=178240(1104) reqPerm=1920(38) attr=484(9) prevAllowSquashing=false
+12-21 00:11:02.620   480   480 D Zygote  : Forked child process 14155
+12-21 00:11:02.627 14155 14155 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10262/pid_14155
+12-21 00:11:02.651 14155 14155 I Zygote  : Process 14155 created for io.github.firstagentdev.byezapret:engine
+12-21 00:11:02.651 14155 14155 I yezapret:engine: Late-enabling -Xcheck:jni
+12-21 00:11:02.677 14155 14155 I yezapret:engine: Using generational CollectorTypeCMC GC.
+12-21 00:11:02.678 14155 14155 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+12-21 00:11:02.678 14155 14155 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-21 00:11:02.679   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.679   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.685   548   585 I adbd    : jdwp connection from 14155
+12-21 00:11:02.702 14155 14155 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-21 00:11:02.713  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:11:02.722  1093  1169 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=107 windowingMode=0 user=0 lastActiveTime=19770] null, [id=147 windowingMode=1 user=0 lastActiveTime=77525788] null, [id=146 windowingMode=1 user=0 lastActiveTime=77525915] null]
+12-21 00:11:02.743   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.744   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.754  1093  1093 D LauncherStateManager: StateManager.cancelAnimation: animation ongoing: false, partial trace:
+12-21 00:11:02.754  1093  1093 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.setCurrentAnimation(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:59)
+12-21 00:11:02.754  1093  1093 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:712)
+12-21 00:11:02.754  1093  1093 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager$WallpaperOpenLauncherAnimationRunner.onAnimationStart(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:135)
+12-21 00:11:02.754  1093  1093 D LauncherStateManager: StateManager.createAtomicAnimation: fromState: Normal, toState: Normal, partial trace:
+12-21 00:11:02.754  1093  1093 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.prepareToAnimate(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:19)
+12-21 00:11:02.754  1093  1093 D LauncherStateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.<init>(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:10)
+12-21 00:11:02.754  1093  1093 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme dc5b05c43537c6aa1d671c685c710819682fcc95b6af33c0ce7f88e1808452b7:753)
+12-21 00:11:02.754  1093  1093 D AllAppsTransitionController: shouldProtectHeader: false skipScrim: true state: Normal stateManager.getState(): Normal
+12-21 00:11:02.754  1093  1093 D KeyboardInsetsHandler: removePendingImeController: pendingImeController=null
+12-21 00:11:02.754  1093  1093 D b/311077782: LauncherAnimationRunner.setAnimation
+12-21 00:11:02.761  1093  1093 D WorkspaceRevealAnim: onAnimationEnd: workspace alpha = 1.0
+12-21 00:11:02.782   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.782   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.790 14128 14128 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 00:11:02.792   611  1979 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:02.798   692   930 I Surface : Creating surface for consumer unnamed-692-52 with slotExpansion=1 for 64 slots
+12-21 00:11:02.798   692   930 I Surface : Creating surface for consumer ImageReader-864x1536f1m1-692-52 with slotExpansion=1 for 64 slots
+12-21 00:11:02.798   692   930 W ImageReader_JNI: Unable to acquire a buffer item, very likely client tried to acquire more than maxImages buffers
+12-21 00:11:02.803   611  1979 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-21 00:11:02.812   955  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-21 00:11:02.822   955   955 W mapper.ranchu: freeBuffer:503: 1 read locks leaked, id=556
+12-21 00:11:02.835   692   813 W InputChannel-JNI: Channel already disposed.
+12-21 00:11:02.837  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-21 00:11:02.838  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-21 00:11:02.838  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.permissioncontroller, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-21 00:11:02.838  1403  1403 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-21 00:11:02.839  1403  1403 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-21 00:11:02.850 14128 14128 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-21 00:11:02.855 14128 14128 D ViewRootImpl: Skipping stats log for color mode
+12-21 00:11:02.886  1093  1093 D RecentsView: onTaskRemoved: 147, not handling task stack changes
+12-21 00:11:02.886  1093  1093 D RecentsView: onTaskRemoved: 147, not handling task stack changes
+12-21 00:11:02.889   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.890   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.895  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 00:11:02.906  1093  1111 W System  : A resource failed to call release. 
+12-21 00:11:02.907  1093  1111 W System  : A resource failed to call release. 
+12-21 00:11:02.907  1093  1111 W System  : A resource failed to call release. 
+12-21 00:11:02.907  1093  1111 W System  : A resource failed to call release. 
+12-21 00:11:02.934   692   930 E ConsumerBase: [ImageReader-864x1536f1m1-692-52] abandonLocked: ConsumerBase is abandoned!
+12-21 00:11:02.950 14155 14155 D nativeloader: Configuring clns-9 for other apk /data/app/~~NdW48WvVjADehMzenFrEKg==/io.github.firstagentdev.byezapret-G46yM-ksrjXr-agoCtobvg==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NdW48WvVjADehMzenFrEKg==/io.github.firstagentdev.byezapret-G46yM-ksrjXr-agoCtobvg==/lib/x86_64:/data/app/~~NdW48WvVjADehMzenFrEKg==/io.github.firstagentdev.byezapret-G46yM-ksrjXr-agoCtobvg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-21 00:11:02.958 14155 14155 D CompatChangeReporter: Compat change id reported: 202956589; UID 10262; state: ENABLED
+12-21 00:11:02.970 14155 14155 V GraphicsEnvironment: Currently set values for:
+12-21 00:11:02.970 14155 14155 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 00:11:02.970 14155 14155 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 00:11:02.970 14155 14155 V GraphicsEnvironment: io.github.firstagentdev.byezapret is not listed in per-application setting
+12-21 00:11:02.972 14155 14155 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-21 00:11:02.976 14155 14155 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 00:11:02.989   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:02.989   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 00:11:03.002 14155 14155 I ByedpiEngine: Stop command received in state IDLE
+12-21 00:11:03.204 14128 14132 I .byezapret.test: Compiler allocated 5231KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-21 00:11:03.268 14155 14155 I Process : Sending signal. PID: 14155 SIG: 9
+12-21 00:11:03.271   548   548 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-21 00:11:03.272   480   480 I Zygote  : Process 14155 exited due to signal 9 (Killed)
+12-21 00:11:03.277   692   725 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10262/pid_14155
+12-21 00:11:03.435 14081 14096 E TestRunner: failed: occupiedPortAndStartupCancellationDoNotReportRunning(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-21 00:11:03.435 14081 14096 E TestRunner: ----- begin exception -----
+12-21 00:11:03.435 14081 14096 E TestRunner: androidx.test.espresso.NoActivityResumedException: No activities in stage RESUMED. Did you forget to launch the activity. (test.getActivity() or similar)?
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at java.lang.Thread.getStackTrace(Thread.java:2852)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:34)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:26)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.espresso.ViewInteraction.desugaredPerform(ViewInteraction.java:212)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.espresso.ViewInteraction.perform(ViewInteraction.java:140)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.occupiedPortAndStartupCancellationDoNotReportRunning(DpiNativeLifecycleAcceptanceTest.kt:132)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at java.lang.reflect.Method.invoke(Native Method)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at dev.firstagent.androidbypass.acceptance.AcceptanceServiceCleanupRule$apply$1.evaluate(AcceptanceServiceCleanup.kt:32)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:128)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:27)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
+12-21 00:11:03.435 14081 14096 E TestRunner: 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+12-21 00:11:03.435 14081 14096 E TestRunner: ----- end exception -----
+12-21 00:11:03.438 14081 14096 I TestRunner: finished: occupiedPortAndStartupCancellationDoNotReportRunning(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
