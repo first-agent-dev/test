@@ -2006,3 +2006,11 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - Fix: the visible-screen oracle runs on its own daemon thread (continuous `device.findObject(By.textContains(...))` until the deadline, self-throttled by query latency), immune to the onActivity blocking; main loop keeps notification + scenario free-text sampling; results joined before assembling the witness.
 - Same-seam sweep: `awaitActivityTextContainsAny` tolerates the blocking (10 s budget, stable texts); revoke tail is UiDevice/latch/ConnectivityManager based — no other short-lived one-shot sampling exists.
 - Verification: LOCAL GATE OK (python 230, mypy 28, journal 3/3).
+
+## E469 — skill: AI-age layer-placement rules (2026-12-20)
+
+- User-approved methodology fixes A-D + review-checklist line, inserted as universal AI-age rules in `android-increment-workflow/SKILL.md`:
+  (A) Test-Writing Contract item 3 "Pin contract policy on the JVM first (layer placement)" with the instrumentation-machinery ALARM; (B) one-shot/event feedback oracle rule (never screen-sample transient text); (C) UI Journey Gate "Test harnesses are code" (pure core + thin adapter, worked example E461-E468); (D) "Agent verification loop (normative - AI-age development)" in Standard Ops (fast loop = JVM/python, device = acceptance).
+- `android-review-checklist.md` "Tests, CI, and evidence": "Layer placement" checkpoint added.
+- Verification note behind the rules: projection COVERAGE reality check confirmed the split that bit us - ContourShadePolicyTest (6 tests) and EngineOrchestratorTest (57 tests, admission semantics) pin composition/ownership on JVM, while the timing/queueing policy (coalescer, urgent, renderNotificationFromState) has zero JVM pins and lived in VpnModeService; E463's regression pin was a device witness (the inversion).
+- LOCAL GATE OK (python 230, mypy 28, journal 3/3).

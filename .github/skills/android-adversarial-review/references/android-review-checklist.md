@@ -54,3 +54,4 @@ Use these as **prompts**, not automatic findings. Apply only to production paths
 - Do artifact paths preserve the diagnostics named by their manifests, and are bundles bounded/sanitized without relaxing completeness checks?
 - Is each claim tied to the exact branch/SHA, run, selector, device/API, and artifact? Separate code evidence, JVM evidence, instrumentation evidence, and physical-device evidence.
 - SSOT producer: are any contract values (texts, ids, timeouts, exit codes, schemas) duplicated in consumer layers instead of referenced from the producer? Is each cross-language contract pair pinned by a parity check?
+- Layer placement: is every piece of contract policy (timing, queuing, coalescing, composition, ownership, admission) covered by a JVM pin? Does any device test contain harness machinery (sampling, windows, multi-surface witnesses) that should be a pure, JVM-tested core?

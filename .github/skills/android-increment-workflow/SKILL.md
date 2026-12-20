@@ -83,6 +83,9 @@ Skill is normative and wins if the note differs.
      justify a weaker pick in KDoc): real effect > product SSOT re-observe >
      semantic UI text > log line > existence. Unranked choice degrades new
      tests toward the convenient oracle.
+   - Short-lived one-shot/event feedback (accepted/busy/stale notices): never
+     screen-sample transient text. Pin the producing policy on JVM (§3); on the
+     device, observe through the product's SSOT read path or a thin event-latch.
    - Storage reads only through the product's exported constants
      (`SessionStateStore.KEY_*`), never string literals — a rename must break
      compilation, not the run.
@@ -93,6 +96,15 @@ Skill is normative and wins if the note differs.
      an assert); `findViewById != null` as a value; exact JSON/argv strings when
      behavior proves the same thing; fixed sleeps; pins on test counts/names
      inside the suite.
+3. **Pin contract policy on the JVM first (layer placement).** Before writing a
+   device test for a contract: if the contract involves POLICY — timing, queuing,
+   coalescing, composition, ownership, admission — that policy must live in a
+   headless Kotlin class with JVM pins (`:app:testDebugUnitTest`), and the device
+   test is a thin smoke that the policy survives the real platform.
+   ALARM: if the device test needs instrumentation machinery (sampling threads,
+   time windows, multi-surface witnesses) — the policy is in the wrong layer.
+   Stop, extract it, pin it on the JVM. The regression pin for a policy bug is a
+   JVM test; a device witness is a last resort and must be justified in KDoc + ledger.
 
 ### UI Journey Gate (mandatory for every Espresso/Compose UI test)
 
@@ -106,6 +118,13 @@ Actions: the shortest user path needed to reach it
 Oracle: the observable result the user gets
 Seeded/bypassed edges: producer/caller paths not exercised, or NONE
 ```
+
+**Test harnesses are code.** Any non-trivial test helper (fake surfaces, clocks,
+sampling, windows) is split: pure logic behind interfaces with its OWN JVM
+tests, plus a thin Android adapter that binds real APIs. A harness grown inline
+inside a device test is the anti-pattern where the oracle becomes more complex
+than the code under test (worked example: five device runs to debug one harness
+— E461–E468, 2026-12-19).
 
 - **Justify the layer.** If no user-visible interaction, accessibility
   semantics, rendering, lifecycle, or Android system boundary is part of the
@@ -438,6 +457,16 @@ The existing PowerShell entrypoint builds the APK by default, validates/pins the
   4. Exact next copy/paste PowerShell command for the user.
 
 ## 6. Standard Ops: env restore → CI → results → mutations
+
+### Agent verification loop (normative — AI-age development)
+
+Your fast loop is the local gate: JVM tests + python suites (seconds — you run
+them yourself). A device/emulator run is ACCEPTANCE EVIDENCE, never a debugging
+loop. Before any change that can only be verified on a device, ask: what policy
+can I extract and pin in the fast loop now? Nothing without a fast-loop check
+leaves for a human-run gate. This is the standard operating model for
+agent-driven Android development: agents iterate on JVM/python evidence, humans
+and devices provide acceptance.
 
 The documented agent entrypoints are `restore.sh`, `test_local.sh`,
 `git_actions_ci.sh`, `gate_add.py`, `mutate.py`, `await_device_evidence.sh`,
