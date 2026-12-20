@@ -38,9 +38,9 @@ readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
 readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 case "$TEST_PROFILE" in
-  full|q29-diagnostic|a24-diagnostic) ;;
+  full|q29-diagnostic) ;;
   *)
-    printf '::error::Unsupported ANDROID_ACCEPTANCE_PROFILE=%s (allowed: full, q29-diagnostic, a24-diagnostic)\n' "$TEST_PROFILE"
+    printf '::error::Unsupported ANDROID_ACCEPTANCE_PROFILE=%s (allowed: full, q29-diagnostic)\n' "$TEST_PROFILE"
     exit 2
     ;;
 esac

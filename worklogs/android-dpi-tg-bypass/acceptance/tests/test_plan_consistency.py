@@ -191,8 +191,9 @@ class PlanConsistency(unittest.TestCase):
         paths_file = ROOT / "app/src/main/res/xml/diagnostics_share_paths.xml"
         layout_file = ROOT / "app/src/main/res/layout/activity_diagnostics.xml"
         strings = (ROOT / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
-        journey = (ROOT / "app/src/androidTest/java/dev/firstagent/androidbypass/acceptance/DpiDiagnosticsAcceptanceTest.kt").read_text(encoding="utf-8")
-
+        # STEP-I06-5.3: the DpiDiagnostics journey behavior loop retired with the
+        # androidTest body; clause coverage lives in DiagnosticsUiReducerTest,
+        # DiagnosticReportExporterTest and DpiFeedbackStoreTest.
         self.assertIn("FileTelemetryPersistence", telemetry)
         self.assertIn("noBackupFilesDir", telemetry)
         self.assertNotIn("TelemetryPrefsPersistence", journal)
@@ -231,13 +232,6 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("FileOutputStream", activity_view, "cache/file writes belong to the export action seam")
         self.assertNotIn("journal.flush()", activity_view, "the Activity delegates report fencing to its controller")
         self.assertIn("journal.flush()", activity, "controller must fence pending telemetry before projection")
-        for behavior in (
-            "FLAG_GRANT_READ_URI_PERMISSION", "ACTION_CREATE_DOCUMENT", "primaryClip",
-            "CANARY-SECRET", "votesForStrategy", "SessionStateStore.KEY_SESSION_STATE_JSON",
-            "previousClip", "Copy preserves the user's vote", "the user's vote survives Clear",
-            "restorePreferences", "restoreVote", "clearReportCache",
-        ):
-            self.assertIn(behavior, journey, f"Android journey must behaviorally cover {behavior}")
 
     def test_i06_runtime_metrics_and_vote_outcomes_reach_their_real_producers(self):
         """CT-I06-1.3/1.5/1.6/1.7/1.10: android-side caller edges only.
@@ -390,104 +384,9 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("User-started local ByeDPI proxy engine", proxy_block,
                       "the separate Proxy service continues to declare its actual special-use reason")
 
-    def test_unsupported_cli_rejection_checks_persisted_last_good_with_mutant_witness(self):
-        source = (
-            ROOT
-            / "app"
-            / "src"
-            / "androidTest"
-            / "java"
-            / "dev"
-            / "firstagent"
-            / "androidbypass"
-            / "acceptance"
-            / "DpiPresetAcceptanceTest.kt"
-        ).read_text(encoding="utf-8")
-        selector = source.split("fun rejectIpSetAndUnknownFlagsWithoutChangingActivePreset()", 1)[1].split("private fun awaitActiveStrategy", 1)[0]
-
-        def checks_persisted_rejection(candidate: str) -> bool:
-            # Q67 staging (E450): a stopped selection writes no session state, so the
-            # before/after witness reads the live key around the rejection and proves
-            # rejected CLI leaves the persisted last-good untouched.
-            return (
-                'val priorPersistedState = configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)' in candidate
-                and "priorPersistedState,\n                    configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)" in candidate
-                and "staged, not persisted" in candidate
-            )
-
-        self.assertTrue(checks_persisted_rejection(selector))
-        mutant = selector.replace(
-            "priorPersistedState,\n                    configuration.getString(SessionStateStore.KEY_SESSION_STATE_JSON, null)",
-            "mutation: omitted persisted state comparison",
-            1,
-        )
-        self.assertFalse(checks_persisted_rejection(mutant))
-
-    def test_stopped_stage_rejection_checks_unchanged_session_state_with_mutant_witness(self):
-        source = (
-            ROOT
-            / "app"
-            / "src"
-            / "androidTest"
-            / "java"
-            / "dev"
-            / "firstagent"
-            / "androidbypass"
-            / "acceptance"
-            / "DpiConfigAcceptanceTest.kt"
-        ).read_text(encoding="utf-8")
-
-        def checks_stage_contract(candidate: str) -> bool:
-            # Q67 staging (E450): the retired persist-fault seam is replaced by the
-            # stopped-stage + malformed-rejection contract — the tap must not write
-            # session state, and a malformed CLI rejection must leave the staged
-            # preview and the persisted last-good untouched.
-            return (
-                "staged, not persisted" in candidate
-                and "Malformed rejection must not change the staged preview" in candidate
-                and "Malformed rejection must not write the session state (SSOT key)" in candidate
-                and 'putString("fault"' not in candidate
-            )
-
-        self.assertTrue(checks_stage_contract(source))
-        mutant = source.replace(
-            "Malformed rejection must not write the session state (SSOT key)",
-            "mutation: omitted persisted state witness",
-            1,
-        )
-        self.assertFalse(checks_stage_contract(mutant))
-
-    def test_hostlist_rejection_checks_persisted_last_good_arguments_with_mutant_witness(self):
-        source = (
-            ROOT
-            / "app"
-            / "src"
-            / "androidTest"
-            / "java"
-            / "dev"
-            / "firstagent"
-            / "androidbypass"
-            / "acceptance"
-            / "DpiDataAcceptanceTest.kt"
-        ).read_text(encoding="utf-8")
-        selector = source.split("fun composeDomainsAndRejectUnsupportedEntries()", 1)[1].split("\n    /**", 1)[0]
-
-            # E384: the witness reads through the SSOT helper readPersistedSessionArgv
-            # (session_state_json); the legacy last_good_argv_json key stays dead.
-        def checks_persisted_rejection(candidate: str) -> bool:
-            return (
-                "val priorPersistedArgv = readPersistedSessionArgv(context)" in candidate
-                and "priorPersistedArgv.isNotEmpty()" in candidate
-                and "priorPersistedArgv,\n                    readPersistedSessionArgv(context)," in candidate
-            )
-
-        self.assertTrue(checks_persisted_rejection(selector))
-        persisted_mutant = selector.replace(
-            "priorPersistedArgv,\n                    readPersistedSessionArgv(context),",
-            "mutation: omitted persisted state comparison",
-            1,
-        )
-        self.assertFalse(checks_persisted_rejection(persisted_mutant))
+    # STEP-I06-5.3: the three device-source witness pins (DpiPreset/DpiConfig/DpiData)
+    # retired with their androidTest bodies; the clauses are JVM-pinned at
+    # ByedpiCliImporterTest/SessionStateStoreTest, PresetStoreTest, DomainSetStoreTest.
 
     def test_proxy_acceptance_observes_exact_fixture_request_and_response_with_mutant_witnesses(self):
         source = (
@@ -731,7 +630,7 @@ class PlanConsistency(unittest.TestCase):
         summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 319, "the full JVM @Test source inventory changed; review the Gradle result contract")
+        self.assertEqual(len(expected), 320, "the full JVM @Test source inventory changed; review the Gradle result contract")
         self.assertEqual(len(expected), len(set(expected)), "duplicate discovered JVM selector")
         self.assertIn("discover_source_test_methods", summarizer)
         self.assertIn("read_junit_results", summarizer)
@@ -860,7 +759,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("read_junit_results", summarizer)
         expected, source_errors = discover_source_test_methods(ROOT / "app" / "src" / "test")
         self.assertEqual(source_errors, [])
-        self.assertEqual(len(expected), 319)
+        self.assertEqual(len(expected), 320)
         self.assertEqual(len(expected), len(set(expected)))
 
     def test_service_owner_cleanup_is_unconditional_and_vpn_stop_uses_port_closure(self):
@@ -954,7 +853,7 @@ class PlanConsistency(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn("bash .github/scripts/run_i02_hev_acceptance.sh", workflow)
         self.assertIn("script: bash .github/scripts/run_android_acceptance.sh", workflow)
-        self.assertIn("a24-diagnostic", workflow)
+        self.assertNotIn("a24-diagnostic", workflow, "A24 retained-vote lane retired (SLICE-I06-5.3): clause JVM-pinned at TelemetryAttributionCoordinatorTest")
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn("run_vpn_acceptance_mutations.py", wrapper)
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "HEV runtime mutation gate is already recorded in ledger E194")
@@ -970,10 +869,6 @@ class PlanConsistency(unittest.TestCase):
         methods = (
             "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
             "DpiProxyAcceptanceTest#startProxyWithImportedPresetAndCompleteRealSocksRequest",
-            "DpiConfigAcceptanceTest#rejectMalformedCliLineAndKeepLastGood",
-            "DpiPresetAcceptanceTest#importBoundedCommunityLineAndShowTypedGroups",
-            "DpiPresetAcceptanceTest#importPresetAndNativeDryValidateWithoutStartingListener",
-            "DpiPresetAcceptanceTest#rejectIpSetAndUnknownFlagsWithoutChangingActivePreset",
             "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
             "DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
             "DpiNativeLifecycleAcceptanceTest#immediateRestartAfterStopWaitsForOneShotProcessExit",
@@ -986,19 +881,10 @@ class PlanConsistency(unittest.TestCase):
             "DpiVpnAcceptanceTest#repeatedStopAfterTerminalGetsFreshAcknowledgement",
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
-            "DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
-            "DpiDataAcceptanceTest#manualConfirmationDoesNotClaimMeasuredConnectivityOrYoutubePlayback",
-            "DpiTelemetryAcceptanceTest#ownUidDefaultCallbackTracksPhysicalUnderlayWhileOwnVpnActive",
-            "DpiTelemetryAcceptanceTest#hevCallbacksRejectStaleTunnelAndGapEpoch",
-            "DpiTelemetryAcceptanceTest#hevStatsAreLockFreeAndRebaseAfterFiniAndEngineOnlySwitch",
-            "DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
-            "DpiTelemetryAcceptanceTest#boundedJournalRecoversCorruptionAndReportsMemoryOnlyTruthfully",
-            "DpiDiagnosticsAcceptanceTest#telemetryJourneyRendersEvidenceStatesAndClearsOnlyDiagnostics",
-            "DpiTelemetryAcceptanceTest#coldStartReconciliationAdoptsOnlyCommittedDispatchReceipt",
         )
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 27)
+        self.assertEqual(len(actual_methods), 14)
         q29_selectors = manifest_selectors("q29-diagnostic")
         self.assertEqual(len(q29_selectors), 2)
         self.assertTrue(set(q29_selectors).issubset(set(manifest_selectors())))

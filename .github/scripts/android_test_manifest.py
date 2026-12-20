@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[1] / "android-acceptance-manifest.json"
-EXPECTED_PROFILES = {"full", "q29-diagnostic", "a24-diagnostic"}
+EXPECTED_PROFILES = {"full", "q29-diagnostic"}
 SELECTOR_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9_-]*$")
 TEST_ID_PATTERN = re.compile(r"^TEST-[A-Z0-9]+(?:-[A-Z0-9]+)*\.[0-9]+(?:\.[0-9]+)*(?:-[A-Z0-9]+)?$")
 SELECTOR_PATTERN = re.compile(
@@ -159,7 +159,7 @@ def parse_manifest(raw: Any, source: str = "<memory>") -> AndroidAcceptanceManif
     full_ids = {entry.selector_id for entry in profiles["full"].selectors}
     if full_ids != set(selectors):
         raise ValueError("full profile must include every manifest selector")
-    for profile_name in ("q29-diagnostic", "a24-diagnostic"):
+    for profile_name in ("q29-diagnostic",):
         profile = profiles[profile_name]
         if profile.gating is not False:
             raise ValueError(f"{profile_name} must be non-gating")

@@ -37,11 +37,11 @@ class I02RcReleaseReadinessTest(unittest.TestCase):
 
     def test_unparseable_connected_selector_is_rejected(self) -> None:
         broken_plan = self.plan.replace(
-            "dev.firstagent.androidbypass.acceptance.DpiDataAcceptanceTest#composeDomainsAndRejectUnsupportedEntries",
+            "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "not-an-exact-selector",
         )
         errors = release_readiness_errors(broken_plan, self.runner, self.summarizer, self.manifest)
-        self.assertTrue(any("TEST-I02-3.1 does not declare a parseable exact" in error for error in errors))
+        self.assertTrue(any("TEST-I02-CI.6 does not declare a parseable exact" in error for error in errors))
 
     def test_test_id_missing_from_manifest_is_rejected(self) -> None:
         manifest = json.loads(self.manifest)
@@ -64,8 +64,8 @@ class I02RcReleaseReadinessTest(unittest.TestCase):
     def test_manifest_test_id_must_map_to_the_plan_selector(self) -> None:
         manifest = json.loads(self.manifest)
         selector_by_id = {entry["id"]: entry for entry in manifest["selectors"]}
-        selector_by_id["A02"]["selector"], selector_by_id["A03"]["selector"] = (
-            selector_by_id["A03"]["selector"],
+        selector_by_id["A02"]["selector"], selector_by_id["A07"]["selector"] = (
+            selector_by_id["A07"]["selector"],
             selector_by_id["A02"]["selector"],
         )
         errors = release_readiness_errors(

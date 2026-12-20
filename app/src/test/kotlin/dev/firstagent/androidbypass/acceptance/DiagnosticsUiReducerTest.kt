@@ -36,6 +36,36 @@ class DiagnosticsUiReducerTest {
 
     private fun event(type: TelemetryEventType, atMs: Long) = TelemetryEvent(type = type, timestampMs = atMs)
 
+    /** STEP-I06-5.3 twin strengthening: manual confirmation claims nothing measured. */
+    @Test
+    fun manualConfirmationEvidenceNeverClaimsMeasuredConnectivityOrYoutubePlayback() {
+        val now = 86_400_000L
+        // USER_VOTE rows (manual confirmation) are not network or capability evidence:
+        // no measured-connectivity or YouTube-playback claim is derivable from them.
+        val voteOnly = DiagnosticsUiReducer.reduce(
+            listOf(event(TelemetryEventType.USER_VOTE, now - 1_000L)),
+            health(),
+            now,
+        )
+        assertEquals("NOT_RUN", voteOnly.capabilityState)
+        assertEquals(DiagnosticsCoverage.NOT_RUN, voteOnly.networkCoverage)
+        assertFalse("a manual vote is not engine evidence", voteOnly.engineLayerOnly)
+
+        // Even an explicit USER_CAPABILITY_VERDICT never renders as a capability claim
+        // (Slice 1: capabilityState is always NOT_RUN) and never fabricates coverage.
+        val withVerdict = DiagnosticsUiReducer.reduce(
+            listOf(
+                event(TelemetryEventType.USER_VOTE, now - 2_000L),
+                event(TelemetryEventType.USER_CAPABILITY_VERDICT, now - 1_000L),
+            ),
+            health(),
+            now,
+        )
+        assertEquals("NOT_RUN", withVerdict.capabilityState)
+        assertEquals(DiagnosticsCoverage.NOT_RUN, withVerdict.networkCoverage)
+        assertFalse(withVerdict.engineLayerOnly)
+    }
+
     @Test
     fun rendersFreshStaleIncompleteMemoryOnlyAndEngineLayerEvidenceHonestly() {
         val now = 86_400_000L

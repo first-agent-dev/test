@@ -38,23 +38,14 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
                 selector = command.split(marker, 1)[1].split("'", 1)[0]
                 plan_rows[test_id] = selector
 
-        i06_path = ROOT / "worklogs/android-dpi-tg-bypass/increments/increment-06-telemetry-lab-and-staged-apply.md"
-        i06 = i06_path.read_text(encoding="utf-8")
-        for row in i06.splitlines():
-            if not row.startswith("|"):
-                continue
-            cells = [cell.strip() for cell in row.strip("|").split("|")]
-            if len(cells) < 5 or not cells[2].startswith("TEST-I06-1.") or not cells[2].endswith("-A"):
-                continue
-            selector = cells[4].strip("`")
-            test_id = cells[2]
-            plan_rows[test_id] = "dev.firstagent.androidbypass.acceptance." + selector
+        # STEP-I06-5.3: TEST-I06-1.x-A Android twin rows retired; every CT-I06-1.x
+        # clause is pinned by its JVM-primary row (TEST-I06-1.x, layer JVM TDD).
 
         expected_plan_scope = {key: value for key, value in plan_rows.items() if key in full_by_id}
         manifest_scope = {key: value for key, value in full_by_id.items() if key.startswith(("TEST-I02-", "TEST-I06-1."))}
-        self.assertEqual(len(expected_plan_scope), 28, "the active I02/I06 Slice-1 plan has 28 TEST-ID obligations")
-        self.assertEqual(len(set(expected_plan_scope.values())), 27, "the plan obligations cover exactly 27 unique Android selectors")
-        self.assertEqual(len(manifest_scope), 28)
+        self.assertEqual(len(expected_plan_scope), 15, "the active I02 Android plan has 15 TEST-ID obligations after SLICE-I06-5.3")
+        self.assertEqual(len(set(expected_plan_scope.values())), 14, "the plan obligations cover exactly 14 unique Android selectors")
+        self.assertEqual(len(manifest_scope), 15)
         self.assertEqual(
             expected_plan_scope["TEST-I02-CI.2"],
             expected_plan_scope["TEST-I02-1.5"],
@@ -104,12 +95,11 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
             "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
         )
 
-    def test_profile_membership_is_exact_for_full_q29_and_a24_diagnostics(self):
+    def test_profile_membership_is_exact_for_full_and_q29_diagnostics(self):
         manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
         full = {entry.selector for entry in manifest.profiles["full"].selectors}
         q29 = {entry.selector for entry in manifest.profiles["q29-diagnostic"].selectors}
-        a24 = {entry.selector for entry in manifest.profiles["a24-diagnostic"].selectors}
-        self.assertEqual(len(full), 27)
+        self.assertEqual(len(full), 14)
         self.assertEqual(
             q29,
             {
@@ -117,14 +107,7 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
                 "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
             },
         )
-        self.assertEqual(
-            a24,
-            {
-                "dev.firstagent.androidbypass.acceptance.DpiTelemetryAcceptanceTest#recreatedShadeAndActivityRejectStaleRunAndGapVotes",
-            },
-        )
         self.assertTrue(q29.issubset(full))
-        self.assertTrue(a24.issubset(full))
 
 
 if __name__ == "__main__":
