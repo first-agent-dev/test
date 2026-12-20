@@ -622,12 +622,16 @@ class DpiVpnAcceptanceTest {
         val manager = context.getSystemService(NotificationManager::class.java)
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
         var lastSnapshot = "<no snapshot>"
+        val seenStates = linkedSetOf<String>()
         do {
             val active = manager.activeNotifications
             val shared = active.firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
             val current = shared?.notification
             val text = current?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
             if (current != null && matches(text)) return current
+            // Record every distinct state the shared surface showed (or "<absent>"):
+            // on timeout this proves "always absent" vs "present but never matching".
+            seenStates.add(if (current == null) "<absent>" else text.take(160))
             lastSnapshot = active.take(12).joinToString(separator = "; ") { status ->
                 val notification = status.notification
                 val title = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
@@ -675,6 +679,7 @@ class DpiVpnAcceptanceTest {
                 " channelImportance=${channel?.importance ?: "<missing>"}" +
                 " expectedId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}" +
                 " vpnServiceActive=${VpnModeService.isActive} vpnOutcome=$vpnOutcome" +
+                " seenStates=[${seenStates.joinToString(" || ")}]" +
                 " lastActive=[$lastSnapshot]" +
                 " postNotificationAppOp=[$notificationAppOp]" +
                 " systemNotificationState=[$systemNotificationState]" +
@@ -688,7 +693,7 @@ class DpiVpnAcceptanceTest {
         maxChars: Int,
         includeLine: (String) -> Boolean,
     ): String = try {
-        val output = executeTestShellCommand(command)
+        val output = executeTestShellCommand(command, truncateInsteadOfFail = true)
         val matchingLines = output.lineSequence().filter(includeLine).take(32).toList()
         matchingLines.joinToString(" | ")
             .take(maxChars)
@@ -840,7 +845,7 @@ class DpiVpnAcceptanceTest {
         }
     }
 
-    private fun executeTestShellCommand(command: String): String {
+    private fun executeTestShellCommand(command: String, truncateInsteadOfFail: Boolean = false): String {
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         val input = FileInputStream(descriptor.fileDescriptor)
         val captured = AtomicReference<String?>()
@@ -854,6 +859,9 @@ class DpiVpnAcceptanceTest {
                     val count = input.read(output)
                     if (count < 0) break
                     if (text.length + count > MAX_SHELL_OUTPUT_CHARS) {
+                        // Diagnostics (e.g. dumpsys notification) can exceed the bound on
+                        // busy systems; truncate instead of losing the whole excerpt.
+                        if (truncateInsteadOfFail) break
                         throw IOException("test shell output exceeded the configured bound")
                     }
                     text.append(String(output, 0, count, Charsets.UTF_8))

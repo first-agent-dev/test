@@ -1985,3 +1985,10 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - Fix: explicit `val pressedAction = requireNotNull(inFlightNextAction)` bound outside the lambda; lambda and both non-null call sites use `pressedAction`. Stale block checked — no post-lambda non-null uses of `originalNextAction`, safe.
 - Lesson pinned in the review checklist (Build section): requireNotNull/!! smart-casts do not survive code motion; androidTest compile errors only surface on device/CI lanes.
 - Verification: LOCAL GATE OK (python 230 incl. structural `_HANDOFF_CALL` pin, mypy 28, journal 3/3). Device proof = next gate run.
+
+## E466 — baseline :253 diagnosis: system-side activeNotifications gap + diagnostics hardening (2026-12-20)
+
+- Run 20261219T235741Z (3451088, ПК2) failed at :253 "engine-only shared notification" (14.7s). Evidence: engine posted FGS id 3108 at 25.78 (starting) and 25.858 (running = the exact matcher text); AMS confirms isForeground=true foregroundId=3108 foregroundNoti present; permission granted (postNotifications=0), notificationsEnabled=true, channel importance=2 — yet `activeNotifications` returned `<none>` for all 100 polls over 10s. `dumpsys notification` excerpt "unavailable" = helper artifact (64KB shell-output guard), not NMS proof.
+- Failing window = engine-only phase: VpnModeService never ran (no render logs) → E463/E464/E465 code paths were NOT exercised; engine path untouched. Product behavior looks correct (AMS proof); the test-side read contradicts the system state.
+- Verdict: INCONCLUSIVE, leaning ENV (system failed to surface the notification to activeNotifications). Single degraded run != verdict; a confirmation run on the same commit is required (it also verifies the E463 urgent fix).
+- Hardening: `awaitSharedNotification` now records every distinct seen state (`<absent>` vs text) into the timeout log — distinguishes "always absent" from "present but never matching" at a glance; `executeTestShellCommand` diagnostics path truncates instead of failing at the 64KB bound (dumpsys excerpts survive).
