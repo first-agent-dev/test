@@ -591,9 +591,23 @@ class DpiVpnAcceptanceTest {
         val manager = context.getSystemService(NotificationManager::class.java)
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val notificationTexts = linkedSetOf<String>()
-        val activityTexts = linkedSetOf<String>()
+        val activityTexts = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
         fire()
         val deadline = SystemClock.elapsedRealtime() + windowMs
+        // Visible-screen oracle on its own thread: scenario.onActivity can block
+        // for seconds when a shell-launched MainActivity owns the foreground while
+        // ActivityScenario tracks an earlier, invisible instance, which starved the
+        // sampling of short-lived one-shot feedback (run 20261220T002146Z). The
+        // watcher polls the active accessibility tree independently of that seam.
+        val screenWatcher = Thread {
+            while (SystemClock.elapsedRealtime() < deadline) {
+                activityExpect.forEach { expected ->
+                    if (device.findObject(By.textContains(expected)) != null) activityTexts.add(expected)
+                }
+            }
+        }
+        screenWatcher.isDaemon = true
+        screenWatcher.start()
         do {
             manager.activeNotifications
                 .firstOrNull { it.id == ContourShadeRenderer.SHARED_NOTIFICATION_ID }
@@ -602,16 +616,9 @@ class DpiVpnAcceptanceTest {
             scenario.onActivity { activity ->
                 collectVisibleText(activity).takeIf { it.isNotBlank() }?.let { activityTexts.add(it) }
             }
-            // Visible-screen oracle: a shell-launched MainActivity can own the
-            // foreground while ActivityScenario tracks an earlier, invisible
-            // instance (the seam awaitActivityTextContainsAny handles). UiAutomator
-            // reads only the active accessibility tree, so expected feedback is
-            // also checked against what the user actually sees.
-            activityExpect.forEach { expected ->
-                if (device.findObject(By.textContains(expected)) != null) activityTexts.add(expected)
-            }
             SystemClock.sleep(100)
         } while (SystemClock.elapsedRealtime() < deadline)
+        screenWatcher.join(2_000L)
         return ProjectionWitness(notificationTexts, activityTexts)
     }
 
