@@ -1,0 +1,241 @@
+Live Android device diagnostics captured after unexpected baseline failure
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 logcat -b main -b system -b crash -b events -d -t 2000 -v threadtime (exit 0)
+<diagnostic excerpt truncated; 9531 characters omitted>
+   717 W ActivityManager: setHasOverlayUi called on unknown pid: 13570
+12-20 23:40:41.909   692  1737 V ActivityManager: Got obituary of 13570:io.github.firstagentdev.byezapret.test
+12-20 23:40:41.911   692   692 I force_gc: bg
+12-20 23:40:41.914   955  1015 V RecentTasksController: Notify recent tasks changed
+12-20 23:40:42.017   692   853 D WifiService: Remove settings for package:io.github.firstagentdev.byezapret.test
+12-20 23:40:42.017   692   853 D WifiConfigManager: Remove all networks for app ApplicationInfo{f235bf2 io.github.firstagentdev.byezapret.test}
+12-20 23:40:42.017   692   853 V WifiScanRequestProxy: Clearing scan request timestamps for uid=10261, packageName=io.github.firstagentdev.byezapret.test
+12-20 23:40:42.017   692   853 I PasspointManager: No app ops listener found for io.github.firstagentdev.byezapret.test
+12-20 23:40:42.018   692   853 W WifiService: Couldn't get PackageInfo for package:io.github.firstagentdev.byezapret.test
+12-20 23:40:42.018   692   853 D WifiService: Remove settings for package:io.github.firstagentdev.byezapret.test
+12-20 23:40:42.018   692   853 D WifiConfigManager: Remove all networks for app ApplicationInfo{73e1243 io.github.firstagentdev.byezapret.test}
+12-20 23:40:42.018   692   853 V WifiScanRequestProxy: Clearing scan request timestamps for uid=10261, packageName=io.github.firstagentdev.byezapret.test
+12-20 23:40:42.018   692   853 I PasspointManager: No app ops listener found for io.github.firstagentdev.byezapret.test
+12-20 23:40:42.022   692  1245 I dvm_lock_sample: [system_server,1,binder:692_B,31,ActivityManagerService.java,14786,int com.android.server.am.ActivityManagerService.bindServiceInstance(android.app.IApplicationThread, android.os.IBinder, android.content.Intent, java.lang.String, android.app.IServiceConnection, long, java.lang.String, boolean, int, java.lang.String, android.app.IApplicationThread, java.lang.String, int),,0,null,6]
+12-20 23:40:42.022   692 13671 D IntervalStats: Unable to parse usage stats packages: [272]
+12-20 23:40:42.024   955  1015 V RecentTasksController: generateList(getRecentTasks)
+12-20 23:40:42.038   692  1582 E HCPackageInfoUtils: NameNotFoundException for io.github.firstagentdev.byezapret.test
+12-20 23:40:42.038   692  1582 E HCPackageInfoUtils: NameNotFoundException for io.github.firstagentdev.byezapret.test
+12-20 23:40:42.038   955  1015 W Looper  : Slow dispatch took 38ms wmshell.main app=com.android.systemui main=false group=FOREGROUND h=android.os.Handler c=com.android.wm.shell.common.ShellExecutor$$ExternalSyntheticLambda0@460eda1 m=0
+12-20 23:40:42.041 13665 13667 I VirtualizationService: virtualizationservice::aidl: ignoring packageRemoved(user_id=0, app_id=10260)
+12-20 23:40:42.053   692   781 W system_server: Long monitor contention with owner binder:692_12 (1738) at long com.android.server.job.JobSchedulerService.getMinJobExecutionGuaranteeMs(com.android.server.job.controllers.JobStatus)(JobSchedulerService.java:4548) waiters=0 in void com.android.server.job.JobSchedulerService$JobHandler.handleMessage(android.os.Message) for 139ms
+12-20 23:40:42.054  1452  1586 D WM-GreedyScheduler: Starting work for 2098a7e4-0c10-473d-9881-f435f0d7012b
+12-20 23:40:42.055  1452  1586 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=2098a7e4-0c10-473d-9881-f435f0d7012b, generation=0)
+12-20 23:40:42.057   692   927 I dvm_lock_sample: [system_server,1,binder:692_5,7,ActivityManagerService.java,14557,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),,0,null,1]
+12-20 23:40:42.066   692  4269 D SafetySourceDataValidat: No cert check requested for package com.google.android.permissioncontroller
+12-20 23:40:42.068   478   522 I netd    : tetherGetStats() -> {[]} <0.47ms>
+12-20 23:40:42.086  1085  1085 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-20 23:40:42.087   611   682 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-20 23:40:42.091   692   723 D ActivityManager: sync unfroze 2906 com.google.android.rkpdapp for 3
+12-20 23:40:42.095   692   791 I am_unfreeze: [2906,com.google.android.rkpdapp,3]
+12-20 23:40:42.107  2906  2906 I RkpdBroadcast: Caught package_removed intent, waking up.
+12-20 23:40:42.109   692   847 I netstats_mobile_sample: [77972,67605,465,412,131070,7665,664,95,1797795642915]
+12-20 23:40:42.109   692   847 I netstats_wifi_sample: [51608816,1533487,37704,12685,51755167,1454073,37999,12454,1797795642915]
+12-20 23:40:42.112   692   723 D ActivityManager: sync unfroze 1679 android.process.media for 3
+12-20 23:40:42.114  2906  2948 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-20 23:40:42.122   692   692 I Telecom : CarModeTracker: Package io.github.firstagentdev.byezapret.test is not tracked.: SSH.oR@AuIрџ”’
+12-20 23:40:42.163  1452 13679 I FuseDaemon: Successfully deleted rows in leveldb for owner_id:  and ownerPackageIdentifier: io.github.firstagentdev.byezapret::0
+12-20 23:40:42.170  1452 13679 D MediaGrants: Removed 0 media_grants for 0 user for [io.github.firstagentdev.byezapret]. Reason: Package orphaned
+12-20 23:40:42.171   692   852 I dvm_lock_sample: [system_server,1,NetworkPolicy.uid,15,ActivityManagerService.java,17936,void com.android.server.am.ActivityManagerService$LocalService.notifyNetworkPolicyRulesUpdated(int, long),OomAdjusterImpl.java,737,void com.android.server.am.psc.OomAdjusterImpl.performUpdateOomAdjPendingTargetsLocked(int),3]
+12-20 23:40:42.171  1452 13679 I MediaServiceV2: Work ended for action [ android.intent.action.PACKAGE_FULLY_REMOVED ]
+12-20 23:40:42.172   692   791 I am_unfreeze: [1679,android.process.media,3]
+12-20 23:40:42.370 10829 13682 I Blockstore: [DataStoreImpl] Allow listed package: com.google.android.apps.searchlite [CONTEXT service_id=258 ]
+12-20 23:40:42.370 10829 13682 I Blockstore: [DataStoreImpl] Removing Blockstore data for packages [io.github.firstagentdev.byezapret.test] [CONTEXT service_id=258 ]
+12-20 23:40:42.379   692  4269 I dvm_lock_sample: [system_server,1,binder:692_1D,16,ActivityManagerService.java,14557,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),,0,null,3]
+12-20 23:40:42.382   692  1741 D SafetySourceDataValidat: No cert check requested for package com.google.android.permissioncontroller
+12-20 23:40:42.387   692  1212 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10212, SourcePkg: null, TargetUid: 10212, TargetPkg: com.google.android.gms
+12-20 23:40:42.389 13665 13667 I VirtualizationService: virtualizationservice::aidl: ignoring packageRemoved(user_id=0, app_id=10261)
+12-20 23:40:42.394 10829 13675 W RWIPackageIntentOps: Registries cleared for package: io.github.firstagentdev.byezapret.test
+12-20 23:40:42.417 10829 10844 I Icing   : doRemovePackageData io.github.firstagentdev.byezapret.test
+12-20 23:40:42.419   692   702 I system_server: Background concurrent mark compact GC freed 31MB AllocSpace bytes, 93(2504KB) LOS objects, 31% free, 51MB/75MB, paused 5.749ms,12.054ms total 900.087ms
+12-20 23:40:42.425   692  2068 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10212, SourcePkg: null, TargetUid: 10212, TargetPkg: com.google.android.gms
+12-20 23:40:42.428  1369  1369 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for io.github.firstagentdev.byezapret.test for u0
+12-20 23:40:42.433   692  2068 I cc_current_allowlist: [0,16]
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 logcat -d -v brief -s ByedpiEngine:* (exit 0)
+--------- beginning of main
+I/ByedpiEngine(13531): Starting isolated engine run=1 with 26 native arguments mainRendererAlive=false
+I/ByedpiEngine(13531): SOCKS5 readiness greeting accepted
+I/ByedpiEngine(13531): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine(13531): Stop command received in state READY
+I/ByedpiEngine(13531): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell dumpsys activity lastanr (exit 0)
+ACTIVITY MANAGER LAST ANR (dumpsys activity lastanr)
+  <no ANR has occurred since boot>
+
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell dumpsys window (exit 0)
+      userId=0
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+    Looper state:
+  mImeParent=ActivityRecord{54943781 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+  mRemoteInsetsControlTarget=RemoteInsetsControlTarget{1aa07f9 displayId=0 requestedVisibleTypes=503 animatingTypes=0}
+  mCurrentFocus=Window{b821a7e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mFocusedApp=ActivityRecord{54943781 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+  mFixedRotationLaunchingApp=null
+
+    mRightGestureHost=Window{464ddbc u0 Taskbar}
+    mBottomGestureHost=Window{464ddbc u0 Taskbar}
+    mFocusedWindow=Window{b821a7e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+    mTopFullscreenOpaqueWindowState=Window{b821a7e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+    mSystemUiControllingWindow=Window{b821a7e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+
+  DisplayWindowSettingsProvider
+    SettingsEntry{mWindowingMode=0, mUserRotationMode=null, mUserRotation=null, mForcedWidth=0, mForcedHeight=0, mForcedDensity=0, mForcedDensityRatio=0.0, mForcedScalingMode=null, mRemoveContentMode=0, mShouldShowWithInsecureKeyguard=null, mShouldShowSystemDecors=null, mIsHomeSupported=null, mShouldShowIme=null, mFixedToUserRotation=null, mIgnoreOrientationRequest=null, mIgnoreDisplayCutout=null, mDontMoveToTop=null, mForceAppsUniversalResizable=null, mCanStealTopFocus=null}
+
+
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell dumpsys activity activities (exit 0)
+      mLastPausedActivity: ActivityRecord{54943781 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+      isSleeping=false
+      topResumedActivity=ActivityRecord{54943781 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+      * Hist  #1: ActivityRecord{54943781 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+        packageName=com.google.android.apps.nexuslauncher processName=com.google.android.apps.nexuslauncher
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{54943781 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+
+  ResumedActivity: ActivityRecord{54943781 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+
+ActivityTaskSupervisor state:
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell dumpsys input (exit 0)
+<diagnostic excerpt truncated; 1376 characters omitted>
+=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Y, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=ComponentData{mPackageName='com.google.android.youtube', mClassName='com.google.android.youtube.app.honeycomb.Shell$HomeActivity'}], allowCaptureByFocusedWindow = true }
+    InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_F, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_FILES'}], allowCaptureByFocusedWindow = true }
+  InputGestureManager:
+    System Shortcuts:
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_SPACE, mModifierState=65536}, action = Action[keyGestureType=5, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_A, mModifierState=65536}, action = Action[keyGestureType=85, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_LEFT, mModifierState=65536}, action = Action[keyGestureType=3, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_LEFT, mModifierState=69632}, action = Action[keyGestureType=27, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_UP, mModifierState=69632}, action = Action[keyGestureType=53, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_V, mModifierState=65538}, action = Action[keyGestureType=76, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_T, mModifierState=65538}, action = Action[keyGestureType=63, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_N, mModifierState=65536}, action = Action[keyGestureType=8, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_6, mModifierState=65538}, action = Action[keyGestureType=66, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_L, mModifierState=65536}, action = Action[keyGestureType=32, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_4, mModifierState=65538}, action = Action[keyGestureType=67, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_LEFT_BRACKET, mModifierState=65536}, action = Action[keyGestureType=68, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_LEFT_BRACKET, mModifierState=69632}, action = Action[keyGestureType=77, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_H, mModifierState=65536}, action = Action[keyGestureType=1, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_MINUS, mModifierState=65536}, action = Action[keyGestureType=70, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DEL, mModifierState=69632}, action = Action[keyGestureType=31, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_D, mModifierState=69632}, action = Action[keyGestureType=62, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_TAB, mModifierState=65536}, action = Action[keyGestureType=2, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_RIGHT, mModifierState=69632}, action = Action[keyGestureType=28, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_DPAD_DOWN, mModifierState=69632}, action = Action[keyGestureType=52, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_W, mModifierState=69632}, action = Action[keyGestureType=81, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_F23, mModifierState=65537}, action = Action[keyGestureType=5, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=65536}, action = Action[keyGestureType=10, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_ESCAPE, mModifierState=65536}, action = Action[keyGestureType=3, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=69632}, action = Action[keyGestureType=83, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_SLASH, mModifierState=65536}, action = Action[keyGestureType=12, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_S, mModifierState=65538}, action = Action[keyGestureType=73, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_Q, mModifierState=65536}, action = Action[keyGestureType=79, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_5, mModifierState=65538}, action = Action[keyGestureType=64, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_RIGHT_BRACKET, mModifierState=65536}, action = Action[keyGestureType=69, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_3, mModifierState=65538}, action = Action[keyGestureType=65, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_RIGHT_BRACKET, mModifierState=69632}, action = Action[keyGestureType=78, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_EQUALS, mModifierState=65536}, action = Action[keyGestureType=71, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65538}, action = Action[keyGestureType=72, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_I, mModifierState=65536}, action = Action[keyGestureType=7, appLaunchData=null], allowCaptureByFocusedWindow = true }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_ENTER, mModifierState=65536}, action = Action[keyGestureType=1, appLaunchData=null], allowCaptureByFocusedWindow = false }
+      InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_I, mModifierState=65538}, action = Action[keyGestureType=87, appLaunchData=null], allowCaptureByFocusedWindow = true }
+    Blocklisted Triggers:
+      KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell dumpsys connectivity (exit 0)
+<diagnostic excerpt truncated; 31546 characters omitted>
+flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOST|BLK
+  uid/pid:10212/1269 activeRequest: null callbackRequest: 149 [NetworkRequest [ LISTEN id=149, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10212 RequestorUid: 10212 RequestorPkg: com.google.android.gms MatchNonThreadLocalNetworks UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOST|UNAVAIL
+  uid/pid:10212/1269 activeRequest: 159 callbackRequest: 158 [NetworkRequest [ TRACK_DEFAULT id=159, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10212 RequestorUid: 10212 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ], NetworkRequest [ REQUEST id=160, [ Transports: SATELLITE Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10212 RequestorUid: 10212 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOST|NC|LP
+  uid/pid:10212/1269 activeRequest: null callbackRequest: 161 [NetworkRequest [ LISTEN id=161, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10212 RequestorUid: 10212 RequestorPkg: com.google.android.gms MatchNonThreadLocalNetworks UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOSING|LOST|NC
+  uid/pid:10162/1598 activeRequest: null callbackRequest: 206 [NetworkRequest [ LISTEN id=206, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10162 RequestorUid: 10162 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOST
+  uid/pid:1000/692 asUid: 10172 activeRequest: 215 callbackRequest: 214 [NetworkRequest [ REQUEST id=215, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10172 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOST|BLK
+  uid/pid:10162/12120 activeRequest: 229 callbackRequest: 228 [NetworkRequest [ REQUEST id=229, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10162 RequestorUid: 10162 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true declaredMethods: AVAIL|LOST|NC|BLK
+
+Network Offers:
+  NetworkOffer [ Provider Id (1) Score(Policies : EVER_EVALUATED&IS_UNMETERED ; KeepConnected : 0) Caps [ Transports: THREAD Capabilities: NOT_METERED&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&LOCAL_NETWORK&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=100Kbps LinkDnBandwidth>=100Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> UnderlyingNetworks: Null] Needed by []]
+  NetworkOffer [ Provider Id (2) Score(Policies : TRANSPORT_PRIMARY&VCN&EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: CELLULAR Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&IA&RCS&XCAP&EIMS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&MCX&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED UnderlyingNetworks: Null] Needed by [2]]
+  NetworkOffer [ Provider Id (3) Score(Policies : EVER_EVALUATED&IS_UNMETERED ; KeepConnected : 0) Caps [ Transports: BLUETOOTH Capabilities: NOT_METERED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Specifier: <L2capNetworkSpecifier(ROLE_SERVER, HEADER_COMPRESSION_ANY, RemoteAddress=null, PSM=PSM_ANY)> ReservationId: * UnderlyingNetworks: Null] Needed by []]
+  NetworkOffer [ Provider Id (3) Score(Policies : EVER_EVALUATED&IS_UNMETERED ; KeepConnected : 0) Caps [ Transports: BLUETOOTH Capabilities: NOT_METERED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Specifier: <L2capNetworkSpecifier(ROLE_CLIENT, HEADER_COMPRESSION_ANY, RemoteAddress=null, PSM=PSM_ANY)> UnderlyingNetworks: Null] Needed by []]
+  NetworkOffer [ Provider Id (5) Score(Policies : EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: CELLULAR|SATELLITE Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&IA&RCS&XCAP&EIMS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&MCX&NOT_VCN_MANAGED&ENTERPRISE&VSIM&BIP&MMTEL&PRIORITIZE_LATENCY&PRIORITIZE_BANDWIDTH&NOT_BANDWIDTH_CONSTRAINED&PRIORITIZE_UNIFIED_COMMUNICATIONS Specifier: <android.net.MatchAllNetworkSpecifier@0> EnterpriseId: 1&2&3&4&5 UnderlyingNetworks: Null] Needed by [2]]
+  NetworkOffer [ Provider Id (6) Score(Policies : EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> SubscriptionIds: {1} UnderlyingNetworks: Null] Needed by [101, 110, 25, 108, 124, 39, 116, 44, 106, 231, 37, 74, 229, 46, 33, 67, 99, 23, 94, 141, 135, 126, 80, 233, 56, 52, 65, 133, 76, 215, 21, 1, 70, 114, 29]]
+  NetworkOffer [ Provider Id (7) Score(Policies : EVER_EVALUATED&IS_INVINCIBLE&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> SubscriptionIds: {1} UnderlyingNetworks: Null] Needed by [101, 110, 25, 108, 124, 39, 116, 44, 106, 231, 37, 74, 229, 46, 33, 67, 99, 23, 94, 141, 135, 126, 80, 233, 56, 52, 65, 133, 76, 215, 21, 1, 70, 114, 29]]
+  NetworkOffer [ Provider Id (8) Score(Policies : EVER_EVALUATED&IS_INVINCIBLE&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> SubscriptionIds: {1} UnderlyingNetworks: Null] Needed by []]
+  NetworkOffer [ Provider Id (9) Score(Policies : EVER_EVALUATED&IS_INVINCIBLE&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&OEM_PAID&OEM_PRIVATE&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> UnderlyingNetworks: Null] Needed by [101, 110, 25, 108, 124, 39, 116, 44, 106, 231, 37, 74, 229, 46, 33, 67, 99, 23, 94, 141, 135, 126, 80, 233, 56, 52, 65, 133, 76, 215, 21, 1, 70, 114, 29]]
+  NetworkOffer [ Provider Id (10) Score(Policies : EVER_EVALUATED&IS_INVINCIBLE&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> UnderlyingNetworks: Null] Needed by [101, 110, 25, 108, 124, 39, 116, 44, 106, 231, 37, 74, 229, 46, 33, 67, 99, 23, 94, 141, 135, 126, 80, 233, 56, 52, 65, 133, 76, 215, 21, 1, 70, 114, 29]]
+
+mLegacyTypeTracker:
+Multicast routing supported: true
+Background firewall chain enabled: true
+IngressToVpnAddressFiltering: true
+mIsOttNetworkSlicingEnabled: true
+
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell ip route show table all (exit 0)
+10.0.2.0/24 dev wlan0 table 1000000015 proto static scope link 
+224.0.0.0/24 dev wlan0 table 1000000015 proto static scope link 
+10.0.2.0/24 dev eth0 table 1000000016 proto static scope link 
+224.0.0.0/24 dev eth0 table 1000000016 proto static scope link 
+default dev dummy0 table 1002 proto static scope link 
+default via 10.0.2.2 dev wlan0 table 1015 proto static 
+10.0.2.0/24 dev wlan0 table 1015 proto static scope link 
+default via 10.0.2.2 dev eth0 table 1016 proto static mtu 1500 
+10.0.2.0/24 dev eth0 table 1016 proto static scope link 
+10.0.2.0/24 dev wlan0 proto kernel scope link src 10.0.2.16 
+10.0.2.0/24 dev eth0 proto kernel scope link src 10.0.2.15 
+local 10.0.2.15 dev eth0 table local proto kernel scope host src 10.0.2.15 
+local 10.0.2.16 dev wlan0 table local proto kernel scope host src 10.0.2.16 
+broadcast 10.0.2.255 dev wlan0 table local proto kernel scope link src 10.0.2.16 
+broadcast 10.0.2.255 dev eth0 table local proto kernel scope link src 10.0.2.15 
+local 127.0.0.0/8 dev lo table local proto kernel scope host src 127.0.0.1 
+local 127.0.0.1 dev lo table local proto kernel scope host src 127.0.0.1 
+broadcast 127.255.255.255 dev lo table local proto kernel scope link src 127.0.0.1 
+fe80::/64 dev wlan0 table 1000000015 proto static metric 1024 pref medium
+fec0::/64 dev wlan0 table 1000000015 proto static metric 1024 pref medium
+fe80::/64 dev dummy0 table 1002 proto kernel metric 256 pref medium
+default dev dummy0 table 1002 proto static metric 1024 pref medium
+fe80::/64 dev wlan0 table 1015 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 table 1015 proto static metric 1024 pref medium
+fec0::/64 dev wlan0 table 1015 proto kernel metric 256 expires 85989sec pref medium
+fec0::/64 dev wlan0 table 1015 proto static metric 1024 pref medium
+default via fe80::2 dev wlan0 table 1015 proto ra metric 1024 expires 1389sec hoplimit 64 pref medium
+fe80::/64 dev eth0 table 1016 proto kernel metric 256 pref medium
+fec0::/64 dev eth0 table 1016 proto kernel metric 256 expires 86187sec pref medium
+default via fe80::2 dev eth0 table 1016 proto ra metric 1024 expires 1587sec hoplimit 64 pref medium
+local ::1 dev lo table local proto kernel metric 0 pref medium
+local fe80::5054:ff:fe12:3456 dev eth0 table local proto kernel metric 0 pref medium
+local fe80::979a:5614:5b43:322b dev wlan0 table local proto kernel metric 0 pref medium
+local fe80::f821:47ff:fec7:41 dev dummy0 table local proto kernel metric 0 pref medium
+local fec0::2273:ac9d:4179:8d10 dev wlan0 table local proto kernel metric 0 pref medium
+local fec0::5054:ff:fe12:3456 dev eth0 table local proto kernel metric 0 pref medium
+local fec0::e325:4236:1dc8:a6b0 dev wlan0 table local proto kernel metric 0 pref medium
+multicast ff00::/8 dev dummy0 table local proto kernel metric 256 pref medium
+multicast ff00::/8 dev wlan0 table local proto kernel metric 256 pref medium
+multicast ff00::/8 dev eth0 table local proto kernel metric 256 pref medium
+
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell cat /proc/pressure/cpu (exit 1)
+cat: /proc/pressure/cpu: Permission denied
+
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell cat /proc/pressure/memory (exit 1)
+cat: /proc/pressure/memory: Permission denied
+
+
+$ C:/Users/r.kolomeichuk.ao/Documents/GitHub/Android/platform-tools/adb.exe -s emulator-5554 shell cat /proc/pressure/io (exit 0)
+some avg10=1.97 avg60=1.27 avg300=0.39 total=21461787
+full avg10=0.07 avg60=0.19 avg300=0.06 total=8407585
+
