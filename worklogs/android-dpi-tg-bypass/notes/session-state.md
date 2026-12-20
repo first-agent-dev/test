@@ -38,11 +38,9 @@ Java/gradle в песочнице НЕТ — androidTest компилирует 
 --expect-failure-regex '...'` (НЕ .github/scripts/ и БЕЗ --jvm-class у mutate). Вывод: падение
 мутанта → restore → "RESTORE GREEN"; kill-свидетельство = первый блок с AssertionError/regex.
 
-## СЛЕДУЮЩЕЕ: STEP-I06-5.5
+## СЛЕДУЮЩЕЕ: STEP-I06-5.5 (mutational audit + закрытие)
 
-- Финальные гейты: `bash scripts/test_local.sh` + полный Gradle-гейт
-  (`./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest`
-  — на стенде пользователя/CI; в песочнице java нет).
-- Mutational audit: собрать kill-записи мутаций всех подшагов в ledger с kill-witness.
-- Затем: остановочные проверки фаз, релизная цепочка, приёмка на устройстве (когда пользователь
-  решит), Q67 shade backlog. План SLICE-I06-5 = increment-06 :406-425.
+- Adversarial review round 3 ЗАВЕРШЁН (`notes/adversarial-test-review-round-3.md`, E479): R3-01…R3-07 исправлены с kill-witness (R3-02 count-guard `annotations=9 discovered=8`; R3-05 `rejectsPhantomRenamedMethod` → KILLED); S1–S8 закрыты.
+- Гейты пройдены ПОСЛЕ ревью (owner order): локально `LOCAL GATE OK`; GA run **50659418986** на `f7d4f6e` = success (JVM tests, lint, debug APK). Run 50653565578 на `bd1812f` был RED (-Werror nullability в TestLayerHygieneTest) — исправлено `#REV-3-07-1`.
+- Осталось для 5.5: mutational audit — свести kill-записи всех мутаций слайса в ledger (5.1: mutate_presets_compose_policy_kills ×2 + policy pin; 5.2: deferred-gate проверка PENDING → фактические witness'ы из E476; 5.3: DiagnosticsUiReducerTest `capabilityState NOT_RUN→MEASURED` KILLED; 5.4: TestLayerHygieneTest `captureProjectionWitness()` KILLED; rev-3: count-guard + row-target KILLED), затем закрыть STEP-I06-5.5 в ledger. Device/emulator-приёмка = пользовательский слой (workflow_dispatch lane=full).
+- mutate.py: `python3 scripts/mutate.py --mut 'PATH|||OLD|||NEW' --cmd '...' --expect-failure-regex '...'` (scripts/, без --jvm-class). Формат пинов: `#REV-3-N-N: необходимость` в сообщениях коммитов.
