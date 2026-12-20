@@ -220,6 +220,25 @@ onView(withContentDescription(R.string.copy_report)).perform(click())
    slice closes — they never ride the gate into the next increment. Instrumented
    (Layer-2) tests require an existing contract: no contract, no instrumented test.
 
+### Complex behavior: designed testable first (AI-age)
+
+Avoid complex test cases at CODE-writing time; do not solve them at
+test-writing time. Before implementing behavior whose proof is not obvious:
+1. **Name the proving test.** If you cannot name the JVM test that proves the
+   behavior, the policy (timing, queuing, one-shot, ownership) is not yet
+   separated from the platform — design the seam first (headless state machine
+   or owner over a thin Android adapter), then implement.
+2. **Transient behavior must be observable as STATE** — events, counters,
+   explicit transitions in the owner — never only as a screen flash or a
+   notification blip. State can be re-observed and pinned; a flash can only be
+   sampled.
+3. **If a case is genuinely platform-bound and needs an instrument anyway**,
+   build it as a product: interfaces for clock/surfaces, pure core with its own
+   JVM tests (blocking, short-lived events, race windows are test cases), thin
+   adapter, one integration smoke. Never grow a sampler inline in a test body.
+   Prefer framework sync (IdlingResource, test orchestrator, Robolectric
+   shadows) over hand-rolled sampling.
+
 ### Platform Baseline
 - `minSdk = 29` (Android 10+ — matches HEV upstream floor; supports legacy devices for OSS).
 - `compileSdk = 35` / `targetSdk = 35` (Android 15 — stable OSS/GitHub-APK target).
@@ -325,7 +344,8 @@ Before Editing — Read the relevant source code first, then state concisely:
   Contract rules apply; for Espresso/Compose tests include the UI boundary, shortest
   actions, user-visible oracle, and seeded/bypassed edges required by the UI Journey
   Gate; grep every selector/copy you touch against `app/src/main` (ghosts die with
-  their feature).
+  their feature). Name the proving JVM test for each behavior in the delta; if a
+  proof can only run on a device, extract the policy first (Contract rule 3).
 - Allowed Files: Exact files permitted to change (existing and new).
 - Concrete Intent & Behavior Delta: Current behavior vs. target behavior.
 - Code Mechanism & Production Safeguards: Key edge cases and failure behavior.
