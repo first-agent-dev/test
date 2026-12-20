@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "run_id": "device-20261220T202305Z",
+  "commit": "a51bd217864388c0b7a967cfc9f1bf0591f3dbe2",
+  "apk_sha256": "4ffe206557ed1bba04328493755b1593d235b7c42eacc1d3951bfff56ec69406",
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "android": "17"
+  },
+  "mode": "instrumented",
+  "started": "2026-12-20T20:23:13.6356795Z",
+  "finished": "2026-12-20T20:24:01.7207518Z",
+  "script_version": "run_acceptance.ps1/1",
+  "forced": false,
+  "items": [
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning"
+    },
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort"
+    },
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener"
+    },
+    {
+      "id": "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+      "result": "FAIL",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest :: java.lang.AssertionError: HTTP fixture failed while reading the request"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
+      "result": "FAIL",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke :: java.lang.AssertionError: Proxy must remain independently available before VPN start"
+    },
+    {
+      "id": "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
+      "result": "PASS",
+      "evidence": "io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash"
+    }
+  ],
+  "overall": "FAIL"
+}
