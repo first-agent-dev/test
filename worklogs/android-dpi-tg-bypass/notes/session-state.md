@@ -38,9 +38,9 @@ Java/gradle в песочнице НЕТ — androidTest компилирует 
 --expect-failure-regex '...'` (НЕ .github/scripts/ и БЕЗ --jvm-class у mutate). Вывод: падение
 мутанта → restore → "RESTORE GREEN"; kill-свидетельство = первый блок с AssertionError/regex.
 
-## СЛЕДУЮЩЕЕ: STEP-I06-5.5 (mutational audit + закрытие)
+## СЛЕДУЮЩЕЕ: SLICE-I06-5 ЗАКРЫТ (E480) — следующие вехи
 
-- Adversarial review round 3 ЗАВЕРШЁН (`notes/adversarial-test-review-round-3.md`, E479): R3-01…R3-07 исправлены с kill-witness (R3-02 count-guard `annotations=9 discovered=8`; R3-05 `rejectsPhantomRenamedMethod` → KILLED); S1–S8 закрыты.
-- Гейты пройдены ПОСЛЕ ревью (owner order): локально `LOCAL GATE OK`; GA run **50659418986** на `f7d4f6e` = success (JVM tests, lint, debug APK). Run 50653565578 на `bd1812f` был RED (-Werror nullability в TestLayerHygieneTest) — исправлено `#REV-3-07-1`.
-- Осталось для 5.5: mutational audit — свести kill-записи всех мутаций слайса в ledger (5.1: mutate_presets_compose_policy_kills ×2 + policy pin; 5.2: deferred-gate проверка PENDING → фактические witness'ы из E476; 5.3: DiagnosticsUiReducerTest `capabilityState NOT_RUN→MEASURED` KILLED; 5.4: TestLayerHygieneTest `captureProjectionWitness()` KILLED; rev-3: count-guard + row-target KILLED), затем закрыть STEP-I06-5.5 в ledger. Device/emulator-приёмка = пользовательский слой (workflow_dispatch lane=full).
-- mutate.py: `python3 scripts/mutate.py --mut 'PATH|||OLD|||NEW' --cmd '...' --expect-failure-regex '...'` (scripts/, без --jvm-class). Формат пинов: `#REV-3-N-N: необходимость` в сообщениях коммитов.
+- **STEP-I06-5.5 DONE (E480):** mutational audit — 9 kill-записей (MA-1…MA-9), все KILLED с assertion-witness + restore green; MA-5 (deferred-gate `SharedShadeCoalescer`) добавлен аудитом как закрытие зазора E476 R2. DoD: `LOCAL GATE OK` + GA run 50659418986 @ `f7d4f6e` (lint+assembleDebug+testDebugUnitTest + **assembleDebugAndroidTest** «Compile instrumentation APKs» + strict 321-саммарайзер) — матрица гейтов закрыта. DEVICE GATE: OPEN (8 смоков — на пользовательском прогоне).
+- План increment-06: шаги 5.1–5.5 помечены DONE с номерами ledger (E474/E475/E477/E478/E480).
+- Дальше по roadmap: device-приёмка восьми смоков (когда пользователь решит), остановочные проверки фаз, релизная цепочка v0.6.1 (versionCode 6 / tag / PR), Q67 shade backlog. Тег `v0.6.1` пользователь ставит руками.
+- mutate.py: `python3 scripts/mutate.py --mut 'PATH|||OLD|||NEW' --cmd 'bash scripts/test_local.sh --jvm-class X' --expect-failure-regex '...'` (kill только с assertion-witness; «M1: KILLED by the expected assertion-failure witness» в stdout). GA-гейты: push lane = JVM job (включая «Compile instrumentation APKs»); эмуляторные lanes — workflow_dispatch (пользовательский слой).
