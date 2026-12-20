@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-20T12:34:42.354Z" hostname="runnervmee2he" time="1.396">
+  <properties/>
+  <testcase name="directMediaHostPinningSelectsOnlyPinnedHostAndLabelsRouteAccurately" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.652"/>
+  <testcase name="sessionSummaryCarriesAttemptsWhenUpstreamConnects" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.006"/>
+  <testcase name="sessionSummaryCarriesAttemptsWhenEveryDialFails" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.009"/>
+  <testcase name="chainExpandsSubAttemptsAndCensorsEveryError" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.013"/>
+  <testcase name="failureStagesAreClassifiedConservativelyFromExceptionClasses" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.001"/>
+  <testcase name="chainRecordsElapsedStageAndRouteOfTypedFailure" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.015"/>
+  <testcase name="cloudflareWebSocketKeepsFailedTlsDialAndReportsPlainRouteOnSuccess" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.042"/>
+  <testcase name="chainFallsBackToExceptionClassificationForUntypedConnectors" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.001"/>
+  <testcase name="httpStageTrackerFollowsDnsTcpTlsUpgradeReadyAndKeepsStageOnFailure" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.001"/>
+  <testcase name="chainKeepsPriorAttemptsOfTheWinningConnection" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.0"/>
+  <testcase name="h2PreflightRecordsAnsweredStageAndSkipsDialWhenEndpointIsCached" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.016"/>
+  <testcase name="correlatesTypedAttemptsWithoutFeedbackOrRuntimeControl" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.001"/>
+  <testcase name="directMediaWebSocketRecordsOneAttemptPerMediaHost" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.615"/>
+  <testcase name="h2PreflightRecordsTcpStageForBothSchemesWhenNothingListens" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.005"/>
+  <testcase name="sessionLogLineCarriesAttemptsAndNeverLeaksDomainsOrSecrets" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.014"/>
+  <testcase name="webSocketStageIsUpgradeWhenEdgeAnsweredAndUnknownWithoutEvidence" classname="dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

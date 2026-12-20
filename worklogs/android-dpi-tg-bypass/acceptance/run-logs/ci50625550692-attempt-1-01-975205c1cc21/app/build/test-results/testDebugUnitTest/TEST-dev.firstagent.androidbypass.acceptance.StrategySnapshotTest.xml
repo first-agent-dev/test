@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-20T12:34:42.322Z" hostname="runnervmee2he" time="0.008">
+  <properties/>
+  <testcase name="composePresetComesFromCurrentSessionNotCache" classname="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" time="0.006"/>
+  <testcase name="captureRoundTripsRunInputsAndRunId" classname="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" time="0.001"/>
+  <testcase name="fromUiStatePrefersStagedHostlistOverPersistedFallback" classname="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" time="0.0"/>
+  <testcase name="activeNumberComesFromCatalogByLineNotSeed" classname="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" time="0.001"/>
+  <testcase name="fromUiStateFallsBackToPersistedHostlistWhenNoStagedSelection" classname="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" time="0.0"/>
+  <testcase name="rowsRenderFromCatalogNotSeed" classname="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" time="0.0"/>
+  <testcase name="activeNumberAndEntryIdAreNullWithoutLine" classname="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" time="0.0"/>
+  <testcase name="entryIdResolvesFromCatalogForVoteProvenance" classname="dev.firstagent.androidbypass.acceptance.StrategySnapshotTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

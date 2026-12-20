@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-20T12:34:42.279Z" hostname="runnervmee2he" time="0.017">
+  <properties/>
+  <testcase name="autosaveFiresOnValidCheckboxChangeOnly" classname="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" time="0.001"/>
+  <testcase name="rowTapOpensPopupOutsideDismissesAndChangeDeleteApply" classname="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" time="0.008"/>
+  <testcase name="editorBackReturnsToSettingsAndSettingsBackReturnsHome" classname="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" time="0.0"/>
+  <testcase name="homeOnlyOpensSettingsAndRejectsDirectSectionEntries" classname="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" time="0.0"/>
+  <testcase name="autosaveSkipsDraftWithEmptyGroupList" classname="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" time="0.001"/>
+  <testcase name="replaceSelectedRejectsInvalidLineAndKeepsPopupOpen" classname="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" time="0.0"/>
+  <testcase name="resetRestoresPinnedStandardList" classname="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" time="0.006"/>
+  <testcase name="clipboardStrategyInsertsAtFirstPositionAndRejectsGarbage" classname="dev.firstagent.androidbypass.acceptance.SettingsMergeUiTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
