@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "run_id": "device-20261220T201011Z",
+  "commit": "0b4ab7c5aa7bd87f10fa243afbece656e45792b3",
+  "apk_sha256": "4ffe206557ed1bba04328493755b1593d235b7c42eacc1d3951bfff56ec69406",
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "android": "17"
+  },
+  "mode": "instrumented",
+  "started": "2026-12-20T20:10:17.2346908Z",
+  "finished": "2026-12-20T20:13:12.1502433Z",
+  "script_version": "run_acceptance.ps1/1",
+  "forced": false,
+  "items": [],
+  "overall": "INCONCLUSIVE"
+}
