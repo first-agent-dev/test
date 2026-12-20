@@ -26,14 +26,14 @@ class TestLayerHygieneTest {
     )
 
     private fun androidTestRoot(): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (dir != null) {
             val candidate = File(dir, "app/src/androidTest")
             if (candidate.isDirectory) return candidate
             dir = dir.parentFile
         }
         fail(
-            "app/src/androidTest not found walking up from ${File(System.getProperty("user.dir")).absolutePath}; " +
+            "app/src/androidTest not found walking up from ${File(System.getProperty("user.dir") ?: ".").absolutePath}; " +
                 "the hygiene contract must fail loudly, never silently pass",
         )
         throw AssertionError("unreachable")
