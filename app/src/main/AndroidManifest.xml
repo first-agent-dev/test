@@ -10,6 +10,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- R4-01: signature-gated SHADE_SYNC channel (same-app broadcast sync between the
+         main, :engine and TG contours; see ContourShadeSync.permissionFor). -->
+    <permission
+        android:name="${applicationId}.permission.SHADE_SYNC"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.SHADE_SYNC" />
+
     <queries>
         <package android:name="org.telegram.messenger" />
         <package android:name="org.telegram.messenger.web" />

@@ -400,19 +400,23 @@ class ByedpiEngineService : Service() {
             .putExtra(ContourShadeSync.EXTRA_GONE, gone)
             .putExtra(ContourShadeSync.EXTRA_REQUEST, request)
         if (line != null) intent.putExtra(ContourShadeSync.EXTRA_LINE, line)
-        sendBroadcast(intent)
+        sendBroadcast(intent, ContourShadeSync.permissionFor(packageName))
     }
 
-    private fun Intent.sharedNotification(): Notification? {
+    private fun Intent.sharedNotification(): Notification? = runCatching {
+        // R4-01 defense-in-depth: a malformed spoofed parcel must never crash :engine.
         if (Build.VERSION.SDK_INT >= 33) {
-            return getParcelableExtra(ContourShadeSync.EXTRA_NOTIFICATION, Notification::class.java)
+            getParcelableExtra(ContourShadeSync.EXTRA_NOTIFICATION, Notification::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            getParcelableExtra(ContourShadeSync.EXTRA_NOTIFICATION) as? Notification
         }
-        @Suppress("DEPRECATION")
-        return getParcelableExtra(ContourShadeSync.EXTRA_NOTIFICATION) as? Notification
-    }
+    }.getOrNull()
 
-    // Pre-33 has no export-flag semantics; the sync intent is package-targeted (setPackage)
-    // and on 33+ we pass RECEIVER_NOT_EXPORTED — lint cannot see through the version branch.
+    // Pre-33 has no export-flag semantics; the sync intent is package-targeted (setPackage),
+    // every send/register site additionally requires the SHADE_SYNC signature permission
+    // (R4-01), and on 33+ we pass RECEIVER_NOT_EXPORTED — lint cannot see through the
+    // version branch.
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private fun registerShadeReceiver() {
         if (shadeReceiver != null) return
@@ -457,11 +461,12 @@ class ByedpiEngineService : Service() {
         }
         shadeReceiver = receiver
         val filter = IntentFilter(ContourShadeSync.ACTION)
+        val permission = ContourShadeSync.permissionFor(packageName)
         if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(receiver, filter, permission, null, Context.RECEIVER_NOT_EXPORTED)
         } else {
             @Suppress("DEPRECATION")
-            registerReceiver(receiver, filter)
+            registerReceiver(receiver, filter, permission, null)
         }
     }
 

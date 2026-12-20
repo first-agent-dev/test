@@ -485,13 +485,15 @@ class TgRelayService : Service() {
         if (sharedNotification != null) {
             intent.putExtra(ContourShadeSync.EXTRA_NOTIFICATION, sharedNotification)
         }
-        sendBroadcast(intent)
+        sendBroadcast(intent, ContourShadeSync.permissionFor(packageName))
     }
 
     private var shadeReceiver: BroadcastReceiver? = null
 
-    // Pre-33 has no export-flag semantics; the sync intent is package-targeted (setPackage)
-    // and on 33+ we pass RECEIVER_NOT_EXPORTED — lint cannot see through the version branch.
+    // Pre-33 has no export-flag semantics; the sync intent is package-targeted (setPackage),
+    // every send/register site additionally requires the SHADE_SYNC signature permission
+    // (R4-01), and on 33+ we pass RECEIVER_NOT_EXPORTED — lint cannot see through the
+    // version branch.
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private fun registerShadeReceiver() {
         if (shadeReceiver != null) return
@@ -519,11 +521,12 @@ class TgRelayService : Service() {
         }
         shadeReceiver = receiver
         val filter = IntentFilter(ContourShadeSync.ACTION)
+        val permission = ContourShadeSync.permissionFor(packageName)
         if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(receiver, filter, permission, null, Context.RECEIVER_NOT_EXPORTED)
         } else {
             @Suppress("DEPRECATION")
-            registerReceiver(receiver, filter)
+            registerReceiver(receiver, filter, permission, null)
         }
     }
 

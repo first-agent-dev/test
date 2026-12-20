@@ -53,3 +53,9 @@ Java/gradle в песочнице НЕТ — androidTest компилирует 
 - Тесты к R4-xx намеренно НЕ добавлены (каждый пин идёт со своим патчем после апрува владельца — иначе красный suite); спеки тестов в отчёте.
 - Гейты строго после ревью: `test_local.sh` = LOCAL GATE OK; GA run 50659418986 @ `f7d4f6e` зелёный. DEVICE GATE: OPEN (8 смоков).
 - Дальше: апрув патчей R4-xx владельцем; device-приёмка (п. 18, опц. witness R4-01 на API 29–32); релиз 0.6.1; Q67.
+
+## СЛЕДУЮЩЕЕ: R4-01/R4-02 ПРИМЕНЕНЫ (E482) — ожидание пользовательских тестов
+
+- По апруву «R4-01, 02 - в работу» применены: signature-permission SHADE_SYNC (манифест + ContourShadeSync.kt + 6 сайтов + runCatching-mirror) и слот-кап Socks5ProxyServer (maxClients=64 + rejected-счётчик).
+- Пины: ContourShadeSyncSecurityTest (5) + Socks5ProxyServerConnectionCapTest (2); инвентарь 321→328 (test_plan_consistency оба сайта). MA-10/MA-11 = M1: KILLED с assertion-witness + restore green. LOCAL GATE OK.
+- R4-03/R4-04 — предложены, не применены (ждут апрува). DEVICE GATE OPEN: 8 смоков + witness R4-01 (`am broadcast` spoof на API 29–32) — пользователь проводит тесты; дальше релиз 0.6.1/Q67.

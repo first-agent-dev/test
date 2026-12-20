@@ -9,24 +9,47 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
 /** A small loopback-only SOCKS5 CONNECT proxy for the app's explicit Proxy mode. */
 internal class Socks5ProxyServer(
     private val port: Int = DEFAULT_PORT,
+    private val maxClients: Int = DEFAULT_MAX_CLIENTS,
 ) : Closeable {
+    init {
+        require(maxClients > 0) { "maxClients must be positive" }
+    }
+
     private val listener = ServerSocket().apply {
         reuseAddress = true
         bind(InetSocketAddress(InetAddress.getByName(LOOPBACK), port))
     }
     private val clients = ConcurrentHashMap.newKeySet<Socket>()
+    private val rejectedClients = AtomicLong()
     @Volatile private var running = true
+
+    /** The actually-bound loopback port (differs from [port] when 0 was requested). */
+    val boundPort: Int get() = listener.localPort
+
+    /** Connections rejected by the concurrency cap (R4-02). */
+    val rejectedClientCount: Long get() = rejectedClients.get()
+
+    /** Currently admitted client sockets holding a concurrency slot. */
+    val activeClientCount: Int get() = clients.size
 
     fun start() {
         thread(name = "socks5-accept", isDaemon = true) {
             while (running) {
                 try {
                     val client = listener.accept()
+                    if (clients.size >= maxClients) {
+                        // R4-02: thread-per-connection is bounded by this hard slot cap —
+                        // beyond it the socket is accepted and closed at once (prompt EOF).
+                        rejectedClients.incrementAndGet()
+                        closeQuietly(client)
+                        continue
+                    }
                     clients += client
                     thread(name = "socks5-client", isDaemon = true) { handle(client) }
                 } catch (_: SocketException) {
@@ -146,6 +169,7 @@ internal class Socks5ProxyServer(
 
     companion object {
         const val DEFAULT_PORT = 1080
+        const val DEFAULT_MAX_CLIENTS = 64
         private const val LOOPBACK = "127.0.0.1"
         private const val SOCKS_VERSION = 5
         private const val NO_AUTH = 0

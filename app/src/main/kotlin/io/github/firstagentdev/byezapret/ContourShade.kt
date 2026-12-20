@@ -111,18 +111,8 @@ internal object ContourShadeState {
 }
 
 /** Same-app broadcast protocol: line sync + renderer election + state request. */
-internal object ContourShadeSync {
-    const val ACTION = "io.github.firstagentdev.byezapret.action.SHADE_SYNC"
-    const val EXTRA_CONTOUR = "shade.contour"
-    const val EXTRA_LINE = "shade.line"
-    const val EXTRA_GONE = "shade.gone"
-    const val EXTRA_RENDERER = "shade.renderer"
-    const val EXTRA_NOTIFICATION = "shade.notification"
-    const val EXTRA_REQUEST = "shade.request"
-    const val ENGINE_NAME = "ENGINE"
-    const val VPN_NAME = "VPN"
-    const val TG_NAME = "TG"
-}
+// ContourShadeSync lives in its own pure-Kotlin file (ContourShadeSync.kt) so the
+// JVM diagnostic harness can compile the R4-01 channel contract without Android types.
 
 /** The single Android-side builder shared by all three services. */
 internal object ContourShadeRenderer {

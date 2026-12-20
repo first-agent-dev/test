@@ -4,7 +4,7 @@ _2026-12-20 · skill: `android-adversarial-review` (docs-and-tests mode: про�
 
 ## Scope and reviewed revision
 
-- **Mode:** review-only для продукта (фиксы только в тестовом слое/планах/доках).
+- **Mode:** review + fix по апруву владельца (2026-12-20: «R4-01, 02 - в работу»): R4-01/R4-02 применены продуктом в E482; R4-03/R4-04 остаются предложенными патчами.
 - **Branch and SHA:** `arena/1a6b86a9-test` @ `676364f` (= последний зелёный GA run 50659418986).
 - **Task/contracts/invariants:** пункты 1–21 (R1–R3 закрыты, SLICE-I06-5 закрыт E480); методология 001410Z/002146Z; roadmap `9f2c33c`.
 - **Files and production paths reviewed (Phase A):** `app/src/main/AndroidManifest.xml`; `app/build.gradle.kts` (SDK-границы); все 59 файлов `app/src/main/kotlin/.../byezapret/` — глубокое чтение швов: `ContourShade.kt` (shade-sync протокол), `ByedpiEngineService.kt` (start-контракт, shade-ресивер, FGS), `VpnModeService.kt` (PendingIntent-идентичность, shade-ресивер, notification), `TgRelayService.kt`, `TgFrontingSocketFactory.kt`/`TgWsTransport.kt` (TLS), `ByedpiValidatorService.kt`, `Socks5ProxyServer.kt`, `SessionStateStore.kt`, `ByeZapretApplication.kt`/`AppContainer.kt` (пер-процессная инициализация, prefs-контур), `DiagnosticsActivity.kt` + `res/xml/diagnostics_share_paths.xml`; выборочно `EngineOrchestrator`/`EngineStopTransition`/`ShadeActionRouter`/store-кодеки (сверка с R2/R3-пинами).
@@ -31,18 +31,18 @@ _2026-12-20 · skill: `android-adversarial-review` (docs-and-tests mode: про�
 - **Affected path and preconditions:** malicious app `sendBroadcast(Intent(ACTION).putExtra(...))` → ресивер сервиса → shade/FGS-эффект. Precondition: сервис жив (обычно — при использовании VPN/TG) и API < 33.
 - **Concrete impact:** пользователь видит уведомление/строку shade с чужим текстом (социальная инженерия: «введите пароль/перейдите по ссылке» под брендом приложения); выбор стратегии утекает отправителю; DoS через крах `:engine`.
 - **Evidence/reproduction:** source-trace (выше). Разрешающий runtime-witness: на API 29–32 устройстве `adb shell am broadcast -a io.github.firstagentdev.byezapret.action.SHADE_SYNC --es shade.renderer false --es shade.line FAKE` (uid shell ≠ app) и наблюдение поста/подмены shade. **Runtime-доказательства в этом раунде нет** — явно.
-- **Proposed correction (не применён — продукт не трогаем):**
-  1. В манифест: `<permission android:name="${applicationId}.permission.SHADE_SYNC" android:protectionLevel="signature" />`.
-  2. Все шесть сайтов (3× send `sendBroadcast(intent, PERM)`, 3× register `registerReceiver(receiver, filter, PERM, null)` — флаг RECEIVER_NOT_EXPORTED оставить для 33+).
-  3. Defense-in-depth: `EXTRA_NOTIFICATION`-зеркало завернуть в `runCatching` и принимать только при `Build.VERSION.SDK_INT >= 33` (или валидировать `sentFromUid` на 34+).
+- **Proposed correction (ПРИМЕНЁН в E482):**
+  1. В манифест: `<permission android:name="${applicationId}.permission.SHADE_SYNC" android:protectionLevel="signature" />` + `<uses-permission>` того же имени (объявлено, запрошено).
+  2. Все шесть сайтов (3× send `sendBroadcast(intent, permission)`, 3× register `registerReceiver(receiver, filter, permission, null[, RECEIVER_NOT_EXPORTED])`) используют `ContourShadeSync.permissionFor(packageName)` (новый чистый файл `ContourShadeSync.kt`).
+  3. Defense-in-depth: `sharedNotification()` завёрнут в `runCatching` — malformed parcel больше не может ронять `:engine`.
   Отклонённый вариант: «просто setPackage на receive-side» — не существует; проверка `intent.\`package\`` не аутентифицирует отправителя.
-- **Regression test:** (1) device-test `Pre33ShadeSyncSpoofTest` (androidTest + `am broadcast` из shell): отправка спуф-интента НЕ меняет shade/notification и НЕ роняет `:engine` (до фикса — FAIL); (2) JVM-контракт `ContourShadeSyncSecurityTest` (Robolectric): регистрация и отправка используют одну и ту же signature-permission-константу (до фикса — FAIL); (3) mutational-kill: убрать permission из register-сайта → тест (2) падает.
-- **Disposition/status:** Open → next action: решение владельца по патчу (P2); тесты ставятся вместе с патчем (иначе красный suite).
+- **Regression test (ПРИМЕНЁН в E482):** `io.github.firstagentdev.byezapret.ContourShadeSyncSecurityTest` (5 pins: derivation, manifest declare+request, senders ×3, receivers both-branch ×3, runCatching-mirror) — до фикса падает; mutational witness **MA-10**: снять permission с pre-33 register в `VpnModeService` → `M1: KILLED by the expected assertion-failure witness` («must register the SHADE_SYNC receiver with the signature permission on BOTH API branches»), restore green. Device-witness (`am broadcast` из shell на API 29–32) остаётся за пользовательским прогоном.
+- **Disposition/status:** fixed-unverified (product + pins applied E482; runtime witness на API 29–32 — за device-прогоном владельца). Дата: 2026-12-20.
 
 ### R4-02 · Socks5ProxyServer: безлимитный thread-per-connection (root cause: отсутствие капа пула/соединений)
 
 - **Impact:** Low — локальный (loopback) DoS: поток 127.0.0.1-соединений исчерпывает FD/память, прокси деградирует. Удалённый attacker через VPN недоступен (bind только на LOOPBACK).
-- **Reachability:** любое локальное приложение; состояние: прокси запущен (обычно при работе VPN/TG).
+- **Reachability:** уточнение по итогам фикса (E482): на `d2c513f` у класса **нет production call-sites** (реальный SOCKS Proxy mode обслуживается native-движком byedpi) — дефект латентный, но класс компилируется в APK и заявлен как прокси для explicit Proxy mode; любая будущая раскладка наследует дефект. Loopback-only → удалённый attacker недоступен.
 - **Confidence:** High (прямой source).
 - **Production status:** Hardening (нет продемонстрированного инцидента).
 - **Priority:** P3.
@@ -50,9 +50,9 @@ _2026-12-20 · skill: `android-adversarial-review` (docs-and-tests mode: про�
 - **Source location and revision:** `Socks5ProxyServer.kt:26-35` @ `676364f`.
 - **Affected path:** malicious local app → `connect()`-флуд → тысячи потоков → memory/FD pressure → падение прокси/приложения.
 - **Evidence/reproduction:** source-level; runtime-witness не собирался.
-- **Proposed correction:** ограниченный executor (cap N=64, напр.) + жёсткий кап одновременных клиентов (`clients.size >= MAX` → accept и немедленный close) + счётчик отклонённых.
-- **Regression test:** JVM `Socks5ProxyServerConnectionCapTest`: открыть >cap одновременных соединений → сервер остаётся жив, активных клиентов ≤ cap, accept-цикл отвечает; до фикса — FAIL. Mutational-kill: убрать кап → FAIL.
-- **Disposition/status:** Open.
+- **Proposed correction (ПРИМЕНЁН в E482):** ограниченный слот-кап `maxClients` (default 64, инжектируемый в конструктор) + жёсткая проверка после `accept` (`clients.size >= maxClients` → счётчик `rejectedClientCount` + немедленный close) — thread-per-connection ограничен числом слотов; `boundPort`/`activeClientCount` для наблюдаемости.
+- **Regression test (ПРИМЕНЁН в E482):** `io.github.firstagentdev.byezapret.Socks5ProxyServerConnectionCapTest` (2 pins: reject-beyond-cap с prompt EOF/reset и живой слот у принятых; resume-handshake после освобождения слота) — различает timeout («держит открытым» = FAIL) и EOF/reset («отклонён» = PASS); до фикса падает. Mutational witness **MA-11**: `if (clients.size >= maxClients)` → `if (false)` → `M1: KILLED by the expected assertion-failure witness` («must be closed promptly»), restore green.
+- **Disposition/status:** fixed-unverified (applied E482). Дата: 2026-12-20.
 
 ### R4-03 · `usesCleartextTraffic="true"` глобально вместо loopback-скоупа (root cause: отсутствие NetworkSecurityConfig)
 
@@ -92,24 +92,28 @@ _2026-12-20 · skill: `android-adversarial-review` (docs-and-tests mode: про�
 
 ## Changes made
 
-- Продукт: **0 изменений** (docs-and-tests mode). Предлагаемые патчи R4-01…R4-04 — только текстом выше.
-- Тестовый слой: новые тесты к R4-01…R4-04 намеренно не добавлялись — каждый пин ложится вместе со своим патчем (иначе suite станет красным до апрува владельца). Точные спеки тестов — в findings.
-- Документация: этот отчёт (`notes/adversarial-source-audit-round-2.md`), запись ledger E481, `session-state.md`.
+- **E482 (по апруву «R4-01, 02 - в работу»):**
+  - R4-01 → `app/src/main/AndroidManifest.xml` (signature-permission + uses-permission), `ContourShadeSync.kt` (вынесен из `ContourShade.kt` в Android-free файл; `permissionFor`), `ByedpiEngineService.kt`/`TgRelayService.kt`/`VpnModeService.kt` (send+register под permission, 6 сайтов; `sharedNotification()` → `runCatching`) → `ContourShadeSyncSecurityTest.kt` (5 pins) + MA-10 kill.
+  - R4-02 → `Socks5ProxyServer.kt` (слот-кап `maxClients`=64 + rejected-счётчик + наблюдаемость) → `Socks5ProxyServerConnectionCapTest.kt` (2 pins) + MA-11 kill.
+  - `worklogs/.../acceptance/tests/test_plan_consistency.py`: inventory-pins 321→328 (оба сайта, «review the Gradle result contract» выполнен: 7 новых селекторов в discover-инвентаре).
+  - 7 новых @Test именованы в этом отчёте как TEST-R4-01.1…5 / TEST-R4-02.1…2 (I06-инкремент закрыт пионами трассировки; активация I07 — roadmap-решение владельца).
+- R4-03/R4-04: патчи остаются предложенными (текстом выше), продукт не менялся.
+- Commit: см. ledger E482.
 
 ## Verification evidence
 
 | Layer | Exact command/run/device/API/SHA | Result | Evidence and limitations |
 |---|---|---|---|
-| JVM | `bash scripts/test_local.sh` (post-audit, `676364f`+) | см. ledger E481 | 321-инвентарь + гейты; валидирует, что аудит ничего не сломал |
-| Android instrumentation | GA `assembleDebugAndroidTest` @ `f7d4f6e` | PASS (компиляция) | запуск instrumented-тестов — только на стенде/приёмке |
-| Physical device | DEVICE GATE (8 smoke) | NOT RUN (OPEN) | пользовательский прогон; разрешающий witness R4-01 требует API 29–32 |
-| Build/lint/release artifact | `lintDebug/assembleDebug` GA @ `f7d4f6e` | PASS | run 50659418986 |
-| CI | [run 50659418986](https://github.com/first-agent-dev/test/actions/runs/50659418986) @ `f7d4f6e` | success | JVM lane + strict inventory + instrumented APK compile |
+| JVM | `bash scripts/test_local.sh` + `--jvm-class ContourShadeSyncSecurityTest Socks5ProxyServerConnectionCapTest` | PASS (LOCAL GATE OK; 7/7 новых pin'ов) | + mutational witnesses MA-10/MA-11 (M1: KILLED by the expected assertion-failure witness, restore green) |
+| Android instrumentation | GA `assembleDebugAndroidTest` (run см. ledger E482) | см. ledger E482 | компиляция androidTest подтверждается CI |
+| Physical device | DEVICE GATE (8 smoke) + witness R4-01 (`am broadcast` spoof на API 29–32) | NOT RUN (OPEN) | пользовательский прогон |
+| Build/lint/release artifact | `lintDebug/assembleDebug` (GA push lane) | см. ledger E482 | manifest-плейсхолдер `${applicationId}` проверяется сборкой |
+| CI | см. ledger E482 (последний зелёный до фикса: run 50659418986 @ `f7d4f6e`) | | |
 
 Не приписываем незапущенным слоям/девайсам прохождение (методология 002146Z).
 
 ## Open questions and next action
 
-- **Decision needed:** апрув патчей R4-01 (signature-permission, P2), R4-02 (connection cap), R4-03 (NetworkSecurityConfig), R4-04 (лог-гигиена) — каждый с готовой спекой теста. R4-03 поведенчески нейтрален для продукта.
-- **Exact next test:** device-witness R4-01 (`am broadcast` spoof на API 29–32) — можно выполнить в рамках приёмки (п. 18), если среди стендов есть старое устройство/эмулятор.
-- **Remaining gates:** DEVICE GATE (8 smoke) — OPEN; релиз 0.6.1 и Q67 — после приёмки (п. 17–19).
+- **Решено (2026-12-20):** R4-01 + R4-02 — «в работу», применены в E482. **Остаются предложенными:** R4-03 (NetworkSecurityConfig loopback-only), R4-04 (лог-гигиена) — апрув владельца.
+- **Exact next test:** device-прогон владельца: 8 смоков DEVICE GATE + witness R4-01 (`adb shell am broadcast -a io.github.firstagentdev.byezapret.action.SHADE_SYNC --es shade.renderer false --es shade.line FAKE` на API 29–32 — не должен менять shade/notification и ронять `:engine`).
+- **Remaining gates:** DEVICE GATE — OPEN; релиз 0.6.1 и Q67 — после приёмки (п. 17–19).
