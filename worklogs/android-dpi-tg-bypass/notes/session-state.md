@@ -63,6 +63,6 @@ Java/gradle в песочнице НЕТ — androidTest компилирует 
 
 ## СЛЕДУЮЩЕЕ: E483 — повторный device-прогон после фикса наблюдателя
 
-- Прогон 2026-12-20 (2 ПК, i02-api37 AVD) падал на :229 «engine-only shared notification» — НЕ регрессия E482: dumpsys держит id=3108, а `getActiveNotifications()` на API 37 AVD слеп к своей записи (первый выход смоуков на этот AVD; раньше был физический A063/Android 15).
+- Прогон 2026-12-20 (2 ПК, i02-api37 AVD) падал на :229 «engine-only shared notification» — НЕ регрессия E482: dumpsys держит id=3108, а `getActiveNotifications()` на API 37 AVD слеп к своей записи. Правка факта: прошлые прогоны шли преимущественно на этом же эмуляторе (не «первый выход»); просто этот engine-only assert (пост-5.4) на девайсе раньше не исполнялся; механизм слепоты не подтверждён.
 - Фиксы: E483-1 dual-surface await (менеджер + `dumpsys notification --noredact` shell-оракул со stand-in'ом); E483-2 `run_acceptance.ps1` ест `--adb/--run-id/--expect-sha/...` и `-Флаги` (PositionalBinding=$false; мусор — громкая ошибка). LOCAL GATE OK.
 - Остаточный риск: action-оракулы merged/restarted (nextActionPendingIntent/identity) — если менеджер слеп везде, упадут с точным сообщением → следующий шаг FLAG_NO_CREATE/allow_listener. Дальше: пользователь повторяет прогон; затем DEVICE GATE (8 смоков + witness R4-01), релиз 0.6.1.

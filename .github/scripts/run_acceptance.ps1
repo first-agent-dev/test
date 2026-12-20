@@ -108,14 +108,24 @@ if ($RunId -notmatch '^device-20\d{6}T\d{6}Z$') {
 
 # ---- pin the adb serial for this script and every child (ANDROID_SERIAL trap) ----
 if (-not $Serial) {
-    $devices = @(& $Adb devices | Select-String -Pattern "\sdevice$") | ForEach-Object {
-        ($_ -split "\s+")[0]
-    }
+    # The @(...) wrap must sit around the WHOLE pipeline result: with exactly one
+    # device a bare pipeline yields a scalar string and $devices[0] would index its
+    # first character ('e' from 'emulator-5554'). An array wrap keeps Count/index
+    # semantics identical for 0, 1 and N devices.
+    $devices = @(
+        & $Adb devices | Select-String -Pattern "\sdevice$" | ForEach-Object {
+            (($_ -split "\s+")[0]).Trim()
+        } | Where-Object { $_ }
+    )
     if ($devices.Count -ne 1) {
         Write-Error "Expected exactly one attached device, found [$($devices -join ', ')]. Pass -Serial <id>."
         exit 1
     }
-    $Serial = $devices[0]
+    $Serial = [string]$devices[0]
+    if (-not $Serial -or $Serial -match "\s") {
+        Write-Error "Parsed an invalid adb serial '$Serial' from 'adb devices'; pass -Serial <id>."
+        exit 1
+    }
 }
 $env:ANDROID_SERIAL = $Serial
 Write-Host "==> Device serial pinned: $Serial"
