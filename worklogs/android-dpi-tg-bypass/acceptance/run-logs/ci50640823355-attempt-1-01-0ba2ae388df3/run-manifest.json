@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-20T15:00:20+00:00",
+  "finished_at_utc": "2026-12-20T15:00:39.030581+00:00",
+  "source_commit": "0ba2ae388df3",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-20T15:00:38.956592+00:00",
+    "source_commit": "0ba2ae388df3904e0d1b490b56af9a22913418b9",
+    "source_branch": "arena/1a6b86a9-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "f8657d5395f08d0951c7909ec59c0c327ad016c94b4d39fdffed408d46f20a15"
+  },
+  "branch": "arena/1a6b86a9-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    ".github/scripts/publish_android_test_logs.py",
+    "--test-exit-code",
+    "1",
+    "--started-at",
+    "2026-12-20T15:00:20Z",
+    "--no-push",
+    "--github-output",
+    "/home/runner/work/_temp/_runner_file_commands/set_output_84ca1dd5-3c30-4ebf-a3f3-014574c3eaa1"
+  ],
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/i02-acceptance-phases/a24-diagnostic/gradle-output.log",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/build/outputs/androidTest-results/connected/TEST-fake.xml",
+      "size_bytes": 269,
+      "sha256": "209a872c43efa4de0315a86ee4e76d054f16b97c2861f05a0fc36c2d9404c177"
+    },
+    {
+      "path": "artifacts/android-acceptance-gradle-a24-diagnostic.log",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "artifacts/android-acceptance-gradle-full.log",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "artifacts/android-acceptance-gradle-q29-diagnostic.log",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "omitted": []
+}
