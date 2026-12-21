@@ -640,7 +640,18 @@ class DpiVpnAcceptanceTest {
      * record is absent or the extras line cannot be parsed (never a guessed match).
      */
     private fun sharedNotificationTextFromShell(context: Context): String {
-        val output = executeTestShellCommand("dumpsys notification --noredact", truncateInsteadOfFail = true)
+        // E487: an unfiltered `dumpsys notification` exceeds the bounded shell
+        // capture (64 KiB) on loaded API-35 ATD images — the app's record then
+        // lands past the cut at an unstable offset, so the parser saw "" while
+        // the record was alive in the system the whole window (GA run
+        // 50728863761: seenStates=[<absent> | shell=] with the NotificationRecord
+        // present in the end-of-timeout dump). Capture just the candidate record
+        // block instead; the parser below is unchanged and still refuses to
+        // guess any text it cannot parse out of the system's own dump.
+        val output = executeTestShellCommand(
+            "dumpsys notification --noredact | grep -A 120 'id=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}'",
+            truncateInsteadOfFail = true,
+        )
         val record = output.split("NotificationRecord(").firstOrNull { block ->
             block.contains("pkg=${context.packageName}") &&
                 block.contains("id=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}")
