@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-21T08:42:49.619160+00:00",
+  "finished_at_utc": "2026-12-21T08:42:50.211045+00:00",
+  "source_commit": "cf7de6688593",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-21T08:42:49.733670+00:00",
+    "source_commit": "cf7de6688593a63debb310b67a45562b3b7828ce",
+    "source_branch": "arena/45855de1-test",
+    "source_tree_clean": false,
+    "tracked_diff_sha256": "4ad1e4be7161b29fec9810a1a16f895b8dcfd79cc0f661f0c2db41d9341ef0ae",
+    "untracked_inputs": [
+      {
+        "path": ".github/scripts/android_attempt_journal.py",
+        "kind": "file",
+        "size_bytes": 8997,
+        "sha256": "9378d31c44224e03b916abbde81cac6b4aaa0754dcdb4600ca0371c83d7ff6db"
+      },
+      {
+        "path": "worklogs/android-dpi-tg-bypass/acceptance/tests/test_android_attempt_journal.py",
+        "kind": "file",
+        "size_bytes": 6784,
+        "sha256": "e20797cac3cfae5e2d8a252bad437459166fe66fd460541c9b6dba162f1d283b"
+      }
+    ],
+    "source_tree_fingerprint_sha256": "f38b71bad46d23918daeb1ed1e4b629a7e6f3ddb3ad0cf791cd3147e8a16aa5d"
+  },
+  "branch": "arena/45855de1-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "/tmp/jdkdl/jdk4py_ex/jdk4py/java-runtime/bin/java",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "/home/user/test/gradle/wrapper/gradle-wrapper.jar",
+    ":app:compileDebugAndroidTestKotlin"
+  ],
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261221T084249-36257.log",
+      "size_bytes": 1908,
+      "sha256": "19cfc6d6033b0852c37d41e62abe6fce810d80c8fd74398846f631a1ef48651b"
+    }
+  ],
+  "omitted": []
+}
