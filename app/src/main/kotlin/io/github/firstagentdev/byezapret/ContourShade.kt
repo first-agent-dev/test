@@ -137,6 +137,20 @@ internal object ContourShadeRenderer {
         NextAdmission.StaleAction -> context.getString(R.string.next_admission_stale)
     }
 
+    /**
+     * Task 2026-12-21: the two-state status text every surface renders — the applied
+     * strategy (`#N <flags>`, pinned format of [FeedbackNotificationContent.strategyAnchor])
+     * or the coarse phase. One mapping so the notification anchor and the Activity top
+     * line cannot drift.
+     */
+    fun projectionText(context: Context, projection: EngineStatusProjection): String = when (projection) {
+        is EngineStatusProjection.Strategy ->
+            FeedbackNotificationContent.strategyAnchor(projection.line, projection.number)
+        EngineStatusProjection.Switching -> context.getString(R.string.projection_switching)
+        EngineStatusProjection.Running -> context.getString(R.string.projection_running)
+        EngineStatusProjection.Stopped -> context.getString(R.string.projection_stopped)
+    }
+
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(SHARED_CHANNEL) == null) {

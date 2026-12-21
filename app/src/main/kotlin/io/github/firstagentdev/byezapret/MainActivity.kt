@@ -286,7 +286,8 @@ class MainActivity : Activity() {
 
     private fun renderControllerState(state: DpiUiState) {
         // SLICE-I05-6 (CT-I05-6.1): every strategy-bearing view renders from one snapshot.
-        strategySnapshot()?.let { renderStrategyViews(it) }
+        val snapshot = strategySnapshot()
+        snapshot?.let { renderStrategyViews(it) }
         if (state.proxyPhase != lastRenderedProxyPhase) {
             val statusText = when (state.proxyPhase) {
                 ProxyUiPhase.STOPPED -> getString(R.string.proxy_stopped)
@@ -301,12 +302,14 @@ class MainActivity : Activity() {
             }
             lastRenderedProxyPhase = state.proxyPhase
         }
-        val nextNotice = state.nextActionAdmission?.let { ContourShadeRenderer.nextAdmissionNotice(this, it) }
+        // Task 2026-12-21: the top line is the same two-state engine projection as the
+        // notification anchor — «показывать только текущий последний статус». Transient
+        // tap claims (Busy/stale/accepted) never render here: they are diagnostics rows.
+        val projectionText =
+            ContourShadeRenderer.projectionText(this, engineStatusProjection(state, snapshot))
         findViewById<TextView>(R.id.next_action_status).apply {
-            val noticeText = nextNotice.orEmpty()
-            if (text.toString() != noticeText) text = noticeText
-            val noticeVisibility = if (nextNotice == null) View.GONE else View.VISIBLE
-            if (visibility != noticeVisibility) visibility = noticeVisibility
+            if (text.toString() != projectionText) text = projectionText
+            if (visibility != View.VISIBLE) visibility = View.VISIBLE
         }
         val error = state.validationError.ifBlank {
             if (state.attributionStatus == AttributionStatus.UNVERIFIED) {

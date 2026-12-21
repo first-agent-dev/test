@@ -48,10 +48,18 @@ internal object DiagnosticReportExporter {
         "result" to setOf("STOPPED", "FAILED", "NETWORK_CHANGE", "ENGINE_STARTING", "ENGINE_READY", "SCHEDULING_GAP", "SWITCH_GAP", "SWITCH_GAP_CLOSED", "ENGINE_TERMINAL", "TUNNEL_LOST"),
         "outcome" to setOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED", "ROLLBACK_STARTED", "ROLLBACK_PENDING", "ROLLED_BACK", "ABORTED", "FAILED", "CANCELLED"),
         "voided" to setOf("GAP", "REBASE", "RESET"),
+        "admissionReason" to setOf(
+            "OPERATION_IN_PROGRESS",
+            "POST_READY_ROLLBACK_WATCH_ACTIVE",
+            "STOP_CLEANUP_PENDING",
+            "NO_VERIFIED_RUN",
+            "COLD_START_REQUIRES_EXPLICIT_START",
+            "ENGINE_NOT_READY",
+        ),
     )
     private val NUMERIC_KEYS = setOf("dcIdx", "bytesUp", "bytesDown", "setupMs", "attemptsCount", "succeededCount", "intervalCount", "latencyMs", "txPackets", "txBytes", "rxPackets", "rxBytes", "sampleCount")
     private val SAFE_GROUPS = setOf("youtube", "instagram", "discord", "cloudflare", "general", "custom")
-    private val SAFE_PHASES = setOf("DISPATCHED", "STARTING", "READY", "STOPPED", "FAILED", "VOTE", "CLOSED", "STARTED", "ENDED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED", "ROLLBACK_STARTED", "ROLLBACK_PENDING", "ROLLED_BACK", "ABORTED", "CANCELLED", "JOURNAL_RECOVERED", "NETWORK_ACTIVE", "NETWORK_PENDING", "NETWORK_LOST", "NETWORK_UNKNOWN", "NETWORK_CALLBACK_UNAVAILABLE")
+    private val SAFE_PHASES = setOf("DISPATCHED", "STARTING", "READY", "STOPPED", "FAILED", "VOTE", "CLOSED", "STARTED", "ENDED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED", "ROLLBACK_STARTED", "ROLLBACK_PENDING", "ROLLED_BACK", "ABORTED", "CANCELLED", "JOURNAL_RECOVERED", "NETWORK_ACTIVE", "NETWORK_PENDING", "NETWORK_LOST", "NETWORK_UNKNOWN", "NETWORK_CALLBACK_UNAVAILABLE", "ACCEPTED", "BUSY", "NOT_READY", "STALE")
 
     fun build(
         events: List<TelemetryEvent>,

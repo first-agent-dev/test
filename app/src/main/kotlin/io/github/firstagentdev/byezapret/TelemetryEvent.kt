@@ -17,6 +17,8 @@ internal enum class TelemetryEventType {
     TELEMETRY_HEALTH,
     TG_ATTEMPT_OUTCOME,
     JOURNAL_RECOVERED,
+    /** Task 2026-12-21: shade Next admission verdicts (debug-grade tap feedback → diagnostics only). */
+    NEXT_ADMISSION,
 }
 
 /**
@@ -73,7 +75,8 @@ internal data class TelemetryEvent(
             TelemetryEventType.USER_CAPABILITY_VERDICT -> txId ?: runId?.toString()
             TelemetryEventType.TELEMETRY_HEALTH,
             TelemetryEventType.TG_ATTEMPT_OUTCOME,
-            TelemetryEventType.JOURNAL_RECOVERED -> txId ?: dispatchId ?: runId?.toString()
+            TelemetryEventType.JOURNAL_RECOVERED,
+            TelemetryEventType.NEXT_ADMISSION -> txId ?: dispatchId ?: runId?.toString()
         }
         return listOf(type.name, identity.orEmpty(), phase ?: "").joinToString("|")
     }

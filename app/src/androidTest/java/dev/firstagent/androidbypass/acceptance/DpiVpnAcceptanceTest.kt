@@ -432,7 +432,8 @@ class DpiVpnAcceptanceTest {
             // rollback-window Busy stay pinned on the JVM layer
             // (EngineOrchestratorTest#admissionMatrixAdmitsSupersessionAfterVerifiedReadyAndKeepsBusyForInFlightCompetitors).
             // Transient one-shot admission feedback is never sampled on the device
-            // (SLICE-I06-5.4): its coverage is TEST-I06-2.13-A + SharedShadeCoalescerTest.
+            // (SLICE-I06-5.4): since task 2026-12-21 claims render nowhere (diagnostics
+            // journal rows only) — coverage is TEST-I06-2.13-A (EngineOrchestratorTest).
             val pressedAction = requireNotNull(inFlightNextAction)
             pressedAction.send()
             val handoffNextAction = awaitNextActionPendingIntent(context, differentFrom = pressedAction)

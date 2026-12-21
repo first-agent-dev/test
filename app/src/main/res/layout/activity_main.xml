@@ -18,7 +18,7 @@
             android:text="@string/app_name"
             android:textSize="24sp" />
 
-        <!-- App-scoped Next admission feedback stays visible across Home/Settings panels. -->
+        <!-- Task 2026-12-21: the two-state engine projection (strategy #N / phase) — synced with the engine. -->
         <TextView
             android:id="@+id/next_action_status"
             android:layout_width="match_parent"

@@ -92,6 +92,9 @@
     <string name="next_admission_cold_start">После перезапуска сначала подтвердите запуск ByeDPI.</string>
     <string name="next_admission_not_ready">Дождитесь подтверждённого READY ByeDPI.</string>
     <string name="next_admission_stale">Действие устарело; используйте Следующую стратегию в актуальном уведомлении.</string>
+    <string name="projection_stopped">Остановлен</string>
+    <string name="projection_running">Работает</string>
+    <string name="projection_switching">Переключение стратегии</string>
     <string name="diagnostics_open">Диагностика</string>
     <string name="diagnostics_clear_failed">Не удалось надёжно очистить сохранённую историю диагностики</string>
     <string name="diagnostics_export_disclosure">Отчёт содержит только разрешённые диагностические сводки, без исходных строк, адресов и текста ошибок. Копирование помещает отчёт в системный буфер обмена.</string>

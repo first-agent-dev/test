@@ -664,11 +664,17 @@ class EngineOrchestrator internal constructor(
         }
     }
 
-    /** The service writes this result into the shared sticky DTO for Activity + shade. */
-    internal fun reportShadeNextAdmission(admission: NextAdmission) {        val visible = when (admission) {
+    /**
+     * The service writes this result into the shared sticky DTO for Activity + shade.
+     * Task 2026-12-21: the verdict itself is debug-grade — it goes to the diagnostics
+     * journal ([nextAdmissionEvent]); status surfaces render only the engine projection.
+     */
+    internal fun reportShadeNextAdmission(admission: NextAdmission) {
+        val visible = when (admission) {
             is NextAdmission.Accepted -> admission.takeIf { switchActive && switchTxId == it.operationId }
             else -> admission
         }
+        telemetrySink?.offer(nextAdmissionEvent(admission, activeRunId, System.currentTimeMillis()))
         updateUi { it.copy(nextActionAdmission = visible) }
     }
 

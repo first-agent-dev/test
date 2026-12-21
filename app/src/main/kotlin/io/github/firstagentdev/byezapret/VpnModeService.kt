@@ -67,17 +67,13 @@ class VpnModeService : VpnService() {
     private var currentRunId = 0L
     @Volatile private var nativeReady = false
     private var notificationVisible = false
-    // SLICE-I06-5.2: the shared-shade posting band is extracted verbatim into
-    // SharedShadeCoalescer (JVM-pinned by SharedShadeCoalescerTest); only the Android
-    // glue stays here: the main-thread hop, postSharedShadeNow and the deferred gate.
-    private val sharedShadeCoalescer = SharedShadeCoalescer<Notification>(
-        minUpdateIntervalMs = SHARED_SHADE_MIN_UPDATE_INTERVAL_MS,
-        nowMs = { SystemClock.elapsedRealtime() },
-        postDelayed = { r, ms -> mainHandler.postDelayed(r, ms) },
-        removeCallbacks = { r -> mainHandler.removeCallbacks(r) },
-        deferredEligible = { notificationVisible && !finishStarted },
-        onPost = { notification, force, _ -> postSharedShadeNow(notification, forceMainForeground = force) },
-    )
+    // Task 2026-12-21: the coalescer quiet-window sleep is REMOVED («уведомление ещё
+    // спит»): the shade is a projection of engine state and re-renders exactly when its
+    // input changes — the apply+hello sync step included — so posts are immediate and
+    // tap claims never drive renders at all (they go to the diagnostics journal).
+    /** Last rendered projection input; the shade re-renders only when this changes. */
+    @Volatile
+    private var lastShadeFingerprint: Triple<String, ShadeRenderModel, ContourSections>? = null
     // CT-I05-3.2 guard window: edges are state-derived from the orchestrator's sticky
     // DTO (never from the switch task's own callbacks); SWITCH_GAP_TIMEOUT_MS bounds
     // the window even if a terminal edge never arrives (cancel/timeout/process death
@@ -933,7 +929,14 @@ class VpnModeService : VpnService() {
         )
     }
 
-    /** Notification content derived from sticky app state plus the service-owned start edge. */
+    /**
+     * Task 2026-12-21: the shade is a PROJECTION of shared engine state — it re-renders
+     * exactly when its input (phase line + render model + contour sections) changes. The
+     * apply+hello sync step lands here: publishStableAttribution flips the projection and
+     * run identity right after the SOCKS5 greeting, and that fresh render reaches the live
+     * engine process. The old render-on-every-emission + quiet-window band are gone; tap
+     * claims never render — they go to the diagnostics journal.
+     */
     private fun renderNotificationFromState(state: DpiUiState) {
         if (!notificationVisible) return
         val phase = when (state.vpnPhase) {
@@ -953,16 +956,12 @@ class VpnModeService : VpnService() {
             VpnUiPhase.FAILED -> getString(R.string.vpn_notification_failed)
             else -> return
         }
-        val notice = state.nextActionAdmission?.let { ContourShadeRenderer.nextAdmissionNotice(this, it) }
-        // One-shot admission feedback (accepted/busy/stale) is a state claim with a
-        // short lifetime: it can clear before the quiet-window rate limiter posts the
-        // newest pending render, which silently coalesced the whole feedback away
-        // (witness run 20261219T232412Z). Feedback-bearing renders bypass the quiet
-        // window (urgent); the sole-writer discipline for the shared id is unchanged.
-        updateNotification(
-            if (notice == null) content else "$content · $notice",
-            urgent = notice != null,
-        )
+        val model = shadeRenderModel()
+        val sections = ContourShadeState.sections
+        val fingerprint = Triple(content, model, sections)
+        if (fingerprint == lastShadeFingerprint) return
+        updateNotification(content)
+        lastShadeFingerprint = fingerprint
     }
 
     /** CT-I05-3.5 N1: build the merged notification from the shared sections. */
@@ -1016,18 +1015,18 @@ class VpnModeService : VpnService() {
         return ShadeRenderModel(
             runId = state?.activeRunId ?: 0L,
             configToken = state?.stableConfigToken,
-            feedback = snapshot?.let { feedbackSectionFor(it) },
+            feedback = if (state != null && snapshot != null) feedbackSectionFor(state, snapshot) else null,
         )
     }
 
-    /** Feedback block for the shade (null until a strategy run renders). */
-    private fun feedbackSectionFor(snapshot: StrategySnapshot): FeedbackSection? {
-        if (snapshot.runId <= 0L) return null
-        val line = snapshot.line
-        val anchor = line?.let { activeLine ->
-            FeedbackNotificationContent.strategyAnchor(activeLine, snapshot.activeNumber)
-        } ?: snapshot.label.ifBlank { getString(R.string.feedback_no_active) }
-        val model = FeedbackNotificationContent.build(anchor, feedbackRowSpecs(line))
+    /**
+     * Task 2026-12-21: the shade block carries the TWO-STATE engine projection as its
+     * anchor — «стратегия #N <flags>» or the coarse phase (stopped/running/switching).
+     * Transient tap claims never render here; they are diagnostics-journal rows.
+     */
+    private fun feedbackSectionFor(state: DpiUiState, snapshot: StrategySnapshot): FeedbackSection {
+        val anchor = ContourShadeRenderer.projectionText(this, engineStatusProjection(state, snapshot))
+        val model = FeedbackNotificationContent.build(anchor, feedbackRowSpecs(snapshot.line))
         return FeedbackSection(
             anchor = model.activeStrategy,
             rows = model.rows,
@@ -1046,13 +1045,15 @@ class VpnModeService : VpnService() {
     private fun startForegroundWithSharedShade(
         notification: Notification,
         immediate: Boolean = false,
-        urgent: Boolean = false,
     ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { startForegroundWithSharedShade(notification, immediate, urgent) }
+            mainHandler.post { startForegroundWithSharedShade(notification, immediate) }
             return
         }
-        sharedShadeCoalescer.post(notification, immediate, urgent)
+        // Task 2026-12-21: no coalescer sleep — post now. The render cadence is bounded
+        // by engine-state changes, so the apply+hello sync render always lands on a live
+        // engine process (nothing batches behind a quiet window anymore).
+        postSharedShadeNow(notification, forceMainForeground = immediate)
     }
 
     private fun postSharedShadeNow(notification: Notification, forceMainForeground: Boolean = false) {
@@ -1072,12 +1073,11 @@ class VpnModeService : VpnService() {
     }
 
     private fun cancelPendingSharedShadePost() {
-        sharedShadeCoalescer.cancel()
+        // Task 2026-12-21: the coalescer band is gone — nothing pending to cancel.
     }
 
     /** CT-I05-3.5 N1 stop protocol: DETACH for survivors, REMOVE as the last contour. */
     private fun releaseShadeForeground() {
-        cancelPendingSharedShadePost()
         ContourShadeState.depositVpn(null, null)
         val remaining = ContourShadeState.sections
         val rendererAlive = remaining.tgLine != null
@@ -1201,16 +1201,18 @@ class VpnModeService : VpnService() {
         )
     }
 
-    private fun updateNotification(text: String, urgent: Boolean = false) {
+    private fun updateNotification(text: String) {
         Log.i(
             TAG,
             "Shared notification update run=$currentRunId lifecycle=$lifecyclePhase " +
                 "uiPhase=${AppContainer.orchestrator?.uiState?.vpnPhase} visible=$notificationVisible " +
                 "stopRequested=${stopRequested.get()} content=${text.take(120)}",
         )
+        // Imperative lifecycle renders (start/stop edges, vote errors) bypass the
+        // projection fingerprint and invalidate it so the next state render refreshes.
+        lastShadeFingerprint = null
         startForegroundWithSharedShade(
             renderShade(text, ongoing = !stopRequested.get()),
-            urgent = urgent,
         )
     }
 
@@ -1223,8 +1225,6 @@ class VpnModeService : VpnService() {
         }
 
     companion object {
-        private const val SHARED_SHADE_MIN_UPDATE_INTERVAL_MS = 1_000L
-
         @Volatile var isActive: Boolean = false
             private set
 
