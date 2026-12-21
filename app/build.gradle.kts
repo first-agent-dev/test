@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.firstagentdev.byezapret"
         minSdk = 29
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.6.1"
+        versionCode = 7
+        versionName = "0.6.1-rc-2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
