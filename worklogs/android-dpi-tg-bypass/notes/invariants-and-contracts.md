@@ -46,6 +46,8 @@ Secrets, complete URLs including query strings, sensitive domain lists and user 
 
 **Diagnostics report bounds (Q65, 2026-12-17):** full Save/Share JSON contains at most 1000 whole events and is strictly smaller than 256 KiB (262,144 UTF-8 bytes); the compact clipboard is independently capped at 64 KiB. Each variant reports exact included/omitted event counts; byte/count truncation never cuts a row or claims source-history completeness.
 
+**AMENDMENT (product-owner decision, 2026-12-21 — WS-R walking-skeleton stage):** на начальном этапе требуются максимально полные логи: в рамках WS-R (ранжирующий скелет, `notes/ws-r-ranking-walking-skeleton.md`) **всё разрешено логировать, записывать и экспортировать** без censoring/redaction/aliasing. Приостановка INV3-цензуры действует только на WS-R-логи (lab-исследовательские журналы и отчёты скелета); для runtime-телеметрии, Diagnostics-экспорта продукта и последующих этапов (Lab UI/Apply, device-кампания, релизные рельсы) INV3 остаётся в полной силе и возвращается к WS-R-наследникам отдельным решением владельца.
+
 Catches: secret/domain leakage, invasive payload-based video claims, unbounded report export or misleading completeness.
 
 ### INV4 — Configuration is validated structured data
