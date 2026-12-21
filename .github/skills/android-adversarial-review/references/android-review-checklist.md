@@ -49,8 +49,9 @@ Use these as **prompts**, not automatic findings. Apply only to production paths
 ## Tests, CI, and evidence
 
 - Does each test exercise the real caller/Android edge as well as the producer where the contract requires it?
+- Before each stateful UI action, does the test establish the contract-specific state required for that path (not merely that a control appeared)? Is an in-flight/Busy precondition intentional when that is the contract?
 - Are positive, rejection, stale, cancellation, process-death, and persistence-failure paths covered at the correct layer?
-- Can a test pass if its selector is missing, skipped, duplicated, or not collected? Are summaries and exits strict?
+- Can a test pass if its selector is missing, skipped, duplicated, or not collected? Are summaries and exits strict? Does the report distinguish not-launched from attempted-without-result without guessing the cause from missing XML alone?
 - Do artifact paths preserve the diagnostics named by their manifests, and are bundles bounded/sanitized without relaxing completeness checks?
 - Is each claim tied to the exact branch/SHA, run, selector, device/API, and artifact? Separate code evidence, JVM evidence, instrumentation evidence, and physical-device evidence.
 - SSOT producer: are any contract values (texts, ids, timeouts, exit codes, schemas) duplicated in consumer layers instead of referenced from the producer? Is each cross-language contract pair pinned by a parity check?
