@@ -101,6 +101,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("capture_emulator_fixture_network_diagnostics", helper)
         self.assertIn("toybox nc -w 3 10.0.2.2 18080", helper)
         self.assertIn('readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/scripts/gradle.sh"', helper)
+        self.assertNotIn('>> "$GITHUB_ENV"', helper, "runner-local paths must not leak from harness subprocesses to later workflow steps")
         self.assertNotIn("command -v gradle", helper)
         self.assertIn('SETUP_ERROR[python]', helper)
         self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
@@ -185,6 +186,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         local_pid_file = sandbox / f"logcat-{case_name}.pid"
                         local_args_file = sandbox / f"gradle-args-{case_name}.json"
                         setup_trace_file = sandbox / f"gradle-setup-trace-{case_name}.jsonl"
+                        github_env_file = sandbox / f"github-env-{case_name}.txt"
                         fake_app_apk = sandbox / f"app-{case_name}.apk"
                         fake_test_apk = sandbox / f"test-{case_name}.apk"
                         fake_app_apk.write_bytes(b"synthetic debug apk")
@@ -203,6 +205,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                                 "ANDROID_LOG_BUNDLE_MANAGED": "1",
                                 "ANDROID_SERIAL": "emulator-5554",
                                 "ANDROID_ACCEPTANCE_PROFILE": profile,
+                                "GITHUB_ENV": str(github_env_file),
                                 "FAKE_ADB_PID_FILE": str(local_pid_file),
                                 "FAKE_ADB_CALLS_FILE": str(adb_calls_file),
                                 "FAKE_GRADLE_SETUP_TRACE_FILE": str(setup_trace_file),
@@ -239,6 +242,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         )
                         expected_exit = gradle_status if gradle_status != 0 else 0
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
+                        self.assertFalse(github_env_file.exists(), "runner subprocess must not leak its local paths into later workflow steps")
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
                         attempt_journal = ROOT / "artifacts" / f"android-acceptance-attempts-{profile}.jsonl"
                         self.assertTrue(log_publisher._is_test_output_file(attempt_journal, ROOT))
