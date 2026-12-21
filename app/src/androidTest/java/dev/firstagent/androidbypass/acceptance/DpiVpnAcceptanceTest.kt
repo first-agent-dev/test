@@ -225,9 +225,11 @@ class DpiVpnAcceptanceTest {
                     text.contains(context.getString(R.string.engine_notification_running)) &&
                         !text.contains(context.getString(R.string.vpn_running))
                 },
+                timeoutMs = SHARED_NOTIFICATION_TIMEOUT_MS,
             )
             assertNotNull(
-                "The :engine process must first own a truthful engine-only shared notification",
+                "The :engine process must first own a truthful engine-only shared notification" +
+                    sharedNotificationTimeoutDiagnosticsSuffix(),
                 engineOnly,
             )
 
@@ -520,11 +522,26 @@ class DpiVpnAcceptanceTest {
         return collectText(activity.findViewById(android.R.id.content)).joinToString(" ")
     }
 
+    /**
+     * E487: appends the captured shared-surface timeout context to assertion
+     * messages so CI annotations carry the diagnosis (permission, channel,
+     * seen surface states) even when logcat bundles are unreachable.
+     */
+    private fun sharedNotificationTimeoutDiagnosticsSuffix(): String {
+        val diagnostics = lastSharedNotificationTimeoutDiagnostics
+        return if (diagnostics.isEmpty()) {
+            ""
+        } else {
+            "\nShared-surface timeout diagnostics: $diagnostics"
+        }
+    }
+
     private fun awaitSharedNotification(
         context: Context,
         matches: (String) -> Boolean,
         timeoutMs: Long = VPN_STATE_TIMEOUT_MS,
     ): Notification? {
+        lastSharedNotificationTimeoutDiagnostics = ""
         val manager = context.getSystemService(NotificationManager::class.java)
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
         var lastSnapshot = "<no snapshot>"
@@ -600,9 +617,8 @@ class DpiVpnAcceptanceTest {
                 .take(240)
                 .ifBlank { "<no app-op output>" }
         }.getOrElse { "<unavailable: ${it.javaClass.simpleName}: ${it.message?.take(160)}>" }
-        Log.e(
-            "DpiVpnAcceptance",
-            "shared notification timeout: package=${context.packageName}" +
+        val timeoutDiagnostics =
+            "package=${context.packageName}" +
                 " postNotifications=$permission enabled=${manager.areNotificationsEnabled()}" +
                 " channelImportance=${channel?.importance ?: "<missing>"}" +
                 " expectedId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}" +
@@ -611,8 +627,9 @@ class DpiVpnAcceptanceTest {
                 " lastActive=[$lastSnapshot]" +
                 " postNotificationAppOp=[$notificationAppOp]" +
                 " systemNotificationState=[$systemNotificationState]" +
-                " engineServiceState=[$engineServiceState]",
-        )
+                " engineServiceState=[$engineServiceState]"
+        lastSharedNotificationTimeoutDiagnostics = timeoutDiagnostics.take(1_200)
+        Log.e("DpiVpnAcceptance", "shared notification timeout: $timeoutDiagnostics")
         return null
     }
 
@@ -1067,5 +1084,23 @@ class DpiVpnAcceptanceTest {
         const val MAX_SHELL_OUTPUT_CHARS = 64 * 1024
         const val VPN_STATE_TIMEOUT_MS = 10_000L
         const val SOCKS_TIMEOUT_MS = 5_000L
+
+        /**
+         * E487: liveness budget for the shared-surface waits specifically. GA run
+         * 50728863761 showed the :engine running post can land later than 10s after
+         * the SOCKS greeting on a loaded API-35 ATD emulator (same selector passed
+         * two earlier phases within budget and lagged past it in later ones). The
+         * content assertion is unchanged — only how long a truthful surface may take
+         * to appear.
+         */
+        const val SHARED_NOTIFICATION_TIMEOUT_MS = 30_000L
+
+        /**
+         * E487: bounded timeout context (permission, channel, seen surface states)
+         * so a red run self-diagnoses through the assertion text itself — CI
+         * annotations carry it even when logcat bundles are unreachable.
+         */
+        @Volatile
+        var lastSharedNotificationTimeoutDiagnostics: String = ""
     }
 }

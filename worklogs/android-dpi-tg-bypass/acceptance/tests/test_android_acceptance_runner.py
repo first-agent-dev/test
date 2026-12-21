@@ -187,12 +187,19 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         )
                         standard_selectors = list(SELECTORS)
                         phase_selectors = standard_selectors if profile == "full" else list(selected)
-                        expected_arguments = [
-                            "--no-daemon",
-                            ":app:connectedDebugAndroidTest",
-                            "-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(phase_selectors),
+                        # E487: one connectedDebugAndroidTest invocation per exact
+                        # selector. AndroidJUnitRunner executes only the LAST
+                        # Class#method entry of a comma-joined class= argument
+                        # (GA run 50728863761: a 7-selector CSV collected 1 of 7),
+                        # so the runner must never batch selectors into one CSV.
+                        expected_calls = [
+                            [
+                                "--no-daemon",
+                                ":app:connectedDebugAndroidTest",
+                                "-Pandroid.testInstrumentationRunnerArguments.class=" + selector,
+                            ]
+                            for selector in phase_selectors
                         ]
-                        expected_calls = [expected_arguments]
                         completed = subprocess.run(
                             ["bash", str(RUNNER)],
                             cwd=work,

@@ -185,38 +185,56 @@ run_gradle_phase() {
   local phase_dir="$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/$phase"
   local phase_log="$REPOSITORY_ROOT/artifacts/android-acceptance-gradle-$phase.log"
   local phase_capture="$phase_dir/gradle-output.log"
-  local selector_csv selector_argument phase_status
+  local phase_status=0
 
   mkdir -p "$phase_dir" "$(dirname "$phase_log")"
   rm -f "$phase_dir"/TEST-*.xml
-  rm -f "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected"/TEST-*.xml
-  find "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected" -type f -name 'TEST-*.xml' -delete 2>/dev/null || true
-  selector_csv=$(IFS=,; printf '%s' "${selectors[*]}")
-  selector_argument="-Pandroid.testInstrumentationRunnerArguments.class=$selector_csv"
 
   printf '\n===== Android instrumentation phase: %s =====\n' "$phase" | tee -a "$GRADLE_LOG_FILE"
-  printf 'Exact selectors (%s): %s\n' "${#selectors[@]}" "$selector_csv" | tee -a "$GRADLE_LOG_FILE"
-  if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest "$selector_argument" > "$phase_capture" 2>&1; then
-    phase_status=0
-  else
-    phase_status=$?
-    "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_gradle_failure.py" "$phase_capture" || true
-  fi
+  printf 'Exact selectors (%s): one connectedDebugAndroidTest invocation per selector\n' "${#selectors[@]}" | tee -a "$GRADLE_LOG_FILE"
+  : > "$phase_capture"
+  local selector selector_status selector_index=0
+  for selector in "${selectors[@]}"; do
+    selector_index=$((selector_index + 1))
+    # E487: AndroidJUnitRunner collapses several Class#method entries passed in a
+    # single class= argument and executes only the last entry (GA run 50728863761
+    # sent a 7-selector CSV and collected 1 of 7 — exactly the CSV's last entry).
+    # Each manifest selector therefore gets its own single-selector invocation:
+    # the exact mechanics run_vpn_acceptance_mutations.py has proven on emulator.
+    find "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected" -type f -name 'TEST-*.xml' -delete 2>/dev/null || true
+    # E373 follow-up: Gradle's own install inside connectedDebugAndroidTest can
+    # land after the pre-grant above; re-grant before every selector invocation
+    # so each one sees POST_NOTIFICATIONS regardless of install ordering.
+    "$ADB_EXECUTABLE" -s "$serial" shell pm grant io.github.firstagentdev.byezapret android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+    printf -- '--- selector %d/%d: %s\n' "$selector_index" "${#selectors[@]}" "$selector" | tee -a "$GRADLE_LOG_FILE"
+    printf 'Exact selector (%d/%d): %s\n' "$selector_index" "${#selectors[@]}" "$selector" >> "$phase_capture"
+    if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$selector" >> "$phase_capture" 2>&1; then
+      selector_status=0
+    else
+      selector_status=$?
+      if [[ "$phase_status" -eq 0 ]]; then
+        phase_status=$selector_status
+      fi
+      "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_gradle_failure.py" "$phase_capture" || true
+    fi
+    local -a reports=()
+    mapfile -t reports < <(find "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected" -type f -name 'TEST-*.xml' -print 2>/dev/null | sort)
+    if [[ "${#reports[@]}" -eq 0 ]]; then
+      printf '::error title=Android instrumentation phase results::%s selector %s produced no JUnit XML\n' "$phase" "$selector"
+      if [[ "$phase_status" -eq 0 ]]; then
+        phase_status=1
+      fi
+    else
+      local report
+      for report in "${reports[@]}"; do
+        cp -- "$report" "$phase_dir/TEST-sel${selector_index}-$(basename "$report")"
+      done
+    fi
+  done
   cat "$phase_capture" | tee "$phase_log" >> "$GRADLE_LOG_FILE"
   if [[ "$phase_status" -ne 0 ]]; then
     printf '::error title=Android instrumentation phase failed::%s exited %s\n' "$phase" "$phase_status"
   fi
-
-  local -a reports=()
-  mapfile -t reports < <(find "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected" -type f -name 'TEST-*.xml' -print 2>/dev/null | sort)
-  if [[ "${#reports[@]}" -eq 0 ]]; then
-    printf '::error title=Android instrumentation phase results::%s produced no JUnit XML\n' "$phase"
-    return 1
-  fi
-  local report
-  for report in "${reports[@]}"; do
-    cp -- "$report" "$phase_dir/$(basename "$report")"
-  done
   return "$phase_status"
 }
 

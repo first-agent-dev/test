@@ -1,14 +1,15 @@
-# Session state (2026-12-21, task-25 ре-аудит DONE — E486)
+# Session state (2026-12-21, E487 — GA full-гейт: скрипт устарел, фикс готов)
 
-Branch `arena/1a6b86a9-test`, HEAD см. ledger E486 (fix R4-05/R4-06 + 8 JVM-пинов, LOCAL GATE OK).
+Branch `arena/1a6b86a9-test`, HEAD = `dfcf8fa` (E486) + E487-изменения (3 файла): `run_android_acceptance.sh` (run_gradle_phase — per-selector connectedDebugAndroidTest + per-selector `pm grant`), `test_android_acceptance_runner.py` (per-selector expected_calls), `DpiVpnAcceptanceTest.kt` (SHARED_NOTIFICATION_TIMEOUT_MS=30s + таймаут-диагностика в тексте AssertionError).
 
-## СЛЕДУЮЩЕЕ (по решению пользователя — он тесты пока не запускает)
+## ТЕКУЩЕЕ (E487): GA full-гейт 50728863761 — скрипт УСТАРЕЛ, фикс готов
 
-1. Device-прогон `run_acceptance.ps1 --adb … -ExpectSha <FULL_SHA>` после GO от пользователя:
-   целевые смоуки `startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke` + `startProxyAndCompleteRealSocksRequest`.
-2. Witness R4-01 + DEVICE GATE → релиз 0.6.1/Q67 (версия — отдельным release-коммитом).
-3. Открыто: F-E (device/UI renderer trace), A18/RV-PI-01/F-G; R4-03/R4-04 — doc-only.
-Ключевой артефакт ре-аудита: `reports/20261221-switch-source-audit-and-r4-05-06-fix.md`.
+- **Доказано:** `run_gradle_phase` слал CSV `Class#m1,…,Class#m7` одним `-P…class=` → AndroidJUnitRunner исполнял только ПОСЛЕДНЮЮ пару (collected=1 = startHevVpn = A18, missing=6). Идентично в 50537926912 (@ `194b03a`) — не регрессия, механика никогда не была зелёной. Мета-гейт был слеп (фейковый gradle разворачивал CSV). Рабочий эталон — `run_vpn_acceptance_mutations.py:613-617` (один селектор на вызов).
+- **E487-фикс:** per-selector инвокации, XML вынос `TEST-sel<i>-` после каждой, продолжение после падений; per-selector `pm grant POST_NOTIFICATIONS` (E373-эскалация); `SHARED_NOTIFICATION_TIMEOUT_MS=30s` только для shared-surface ожиданий (ATD-лаг); диагностика таймаута (postNotifications/channel/seenStates/appOp) В тексте assert — самодиагностика через CI-аннотации (логи GA не скачать, blob вне egress).
+- **СЛЕДУЮЩЕЕ:** commit+push E487 → `gh workflow run android-ci.yml --ref arena/1a6b86a9-test -f lane=full` → poll (`gh run view`, НЕ `gh run watch`) до зелёного. Если engine-only assert снова красный — причина НЕ в гранте, а в шторке/канале: читать диагностику из assert-текста в `gh api /repos/first-agent-dev/test/check-runs/<job-id>/annotations`.
+- После зелёного и GO: witness R4-01, DEVICE GATE (`run_acceptance.ps1 --ExpectSha <FULL_SHA>`), релиз 0.6.1/Q67 (версия — отдельным release-коммитом). Пользователь тесты пока не запускает.
+
+Ключевые артефакты: `reports/20261221-switch-source-audit-and-r4-05-06-fix.md` (E486), ledger E487.
 
 ## Гейт-исполнение (БЕЗОПАСНО)
 
