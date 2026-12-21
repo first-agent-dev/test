@@ -34,8 +34,8 @@
 
 | Метка | Условие |
 |---|---|
-| ✅ WORKING | `n ≥ 3`, `uplift ≥ 0.5`, `passRate ≥ 2/3` |
-| ❌ NOT_WORKING | `n ≥ 3`, `uplift ≤ 0`, `passRate ≤ 1/3` |
+| ✅ WORKING | `n ≥ 3`, `uplift ≥ 0.5`, `passRate ≥ 0.75` |
+| ❌ NOT_WORKING | `n ≥ 3`, `uplift ≤ 0`, `passRate ≤ 0.25` |
 | ⚠️ UNCONFIRMED | всё остальное (в т.ч. `n < 3` и пограничные случаи) |
 
 ## Фикстура ground truth (тестовый сервер)
