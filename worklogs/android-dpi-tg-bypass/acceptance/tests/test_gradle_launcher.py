@@ -34,7 +34,7 @@ class GradleLauncherTest(unittest.TestCase):
             env.update(
                 {
                     "JAVA_HOME": str(java_home),
-                    "GRADLE_BIN": str(gradle),
+                    "ANDROID_GRADLE_BIN": str(gradle),
                     "CAPTURE_ARGS": str(args_path),
                 }
             )
@@ -65,7 +65,7 @@ class GradleLauncherTest(unittest.TestCase):
             gradle.write_text("#!/usr/bin/env bash\necho 'Gradle 8.14.3'\n", encoding="utf-8")
             gradle.chmod(0o755)
             env = os.environ.copy()
-            env.update({"JAVA_HOME": str(java_home), "GRADLE_BIN": str(gradle)})
+            env.update({"JAVA_HOME": str(java_home), "ANDROID_GRADLE_BIN": str(gradle)})
 
             result = subprocess.run(
                 [str(LAUNCHER), "--version"],

@@ -148,7 +148,8 @@ class LocalToolchainDiscoveryTest(unittest.TestCase):
         launcher = (ROOT / "scripts" / "gradle.sh").read_text(encoding="utf-8")
         self.assertIn('readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/scripts/gradle.sh"', runner)
         self.assertIn('exec "$ROOT/gradlew" "$@"', launcher, "default path remains the checked-in Gradle wrapper")
-        self.assertIn('provided_gradle="${GRADLE_BIN:-}"', launcher)
+        self.assertIn('provided_gradle="${ANDROID_GRADLE_BIN:-}"', launcher)
+        self.assertNotIn('provided_gradle="${GRADLE_BIN:-}"', launcher)
         self.assertIn('expected_version', launcher, "offline binaries must match the pinned wrapper version")
 
     def test_setup_failure_is_reported_before_shell_gate_launch(self):
