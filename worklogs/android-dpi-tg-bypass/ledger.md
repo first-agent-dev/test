@@ -2227,3 +2227,10 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - **Foreign branch `arena/45855de1-test` reviewed and integrated (owner request):** 5 substantive commits cherry-picked with authorship preserved (`c501c90`, `5896d3a`, `2c6f9ea`, `54163ce`, `8549ed7`): Android attempt journal (write-ahead), Gradle launcher + GitHub-fallback with wrapper `distributionSha256Sum`, capture-quality shell oracle («truncated capture ≠ absent record»), GITHUB_ENV leak fix, honest Pending-Intent KDoc (the selector never pressed the stale token; policy pinned at JVM layer). `cf7de66` content already present via the E489 merge — skipped; CI test-log commits are generated artifacts — not taken. Review verdict: summarizer strengthened (never relaxed), E487/E489 per-selector mechanics preserved, their tip green in their CI (50777510710).
 - **Pins:** JVM @Test inventory 342→349 (+7); `test_plan_consistency.py` both sentinels. LOCAL GATE OK; `git diff --check` clean.
 - **Status:** pushed; GA run required on the combined state.
+
+## SLICE-I06-1 ЗАКРЫТ (product-owner decision, 2026-12-21) — DoD выполнен; device-строки остаются device-обязательствами
+
+- Владелец продукта закрыл SLICE-I06-1 («Attributed shadow telemetry + Diagnostics/export UI»): **DoD слайса выполнен**. Селекторы CT-I06-1.1…1.10 присутствуют в дереве и зелёные в полном JVM-наборе (хостед-гейты GA; инвентарь 349 @ `414d566`).
+- Device-строки `TEL-D01…03` и `E2E-13/14/15` **не заявляются PASS ретроспективно** («informal prior dogfooding is not a formal transferred PASS»): они остаются device-обязательствами и выполняются в общей device-кампании (вместе с валидацией восьми смоков DEVICE GATE после SLICE-I06-5).
+- План обновлён в том же коммите: STATUS-строка в §7 SLICE-I06-1, STEP-I06-1.1…1.5 → `[x]`; STEP-I06-1.6 — hosted-часть DONE, device-строки NOT RUN с явной пометкой.
+- Дальше по плану: закрыть P0-A/P0-TEL (книжный ревью-долг) → P0-LAB (product gate, ADR §13.7–8) → STEP-I06-2.0 (LAB-S0) / STEP-I06-2.1.
