@@ -192,10 +192,10 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         fake_app_apk.write_bytes(b"synthetic debug apk")
                         fake_test_apk.write_bytes(b"synthetic androidTest apk")
                         env = os.environ.copy()
-                        # CI runners may provide a global Gradle override; keep this
-                        # harness test pinned to its fake wrapper/Java process.
-                        env.pop("GRADLE_BIN", None)
-                        env.pop("GRADLE_HOME", None)
+                        # CI may populate generic Gradle variables; project launcher
+                        # must ignore them and stay on the pinned wrapper by default.
+                        env["GRADLE_BIN"] = "gradle"
+                        env["GRADLE_HOME"] = str(sandbox / "unrelated-global-gradle")
                         env["GRADLE_GITHUB_FALLBACK"] = "0"
                         env.update(
                             {

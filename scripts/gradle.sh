@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Project Gradle entrypoint: reuse the sandbox JDK and permit an explicitly
 # pre-provisioned Gradle distribution when the wrapper download host is blocked.
+# Project-scoped override names avoid CI actions' generic GRADLE_BIN/GRADLE_HOME.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,31 +30,31 @@ if [[ -z "$expected_version" ]]; then
   exit 2
 fi
 
-provided_gradle="${GRADLE_BIN:-}"
-if [[ -z "$provided_gradle" && -n "${GRADLE_HOME:-}" ]]; then
-  provided_gradle="$GRADLE_HOME/bin/gradle"
+provided_gradle="${ANDROID_GRADLE_BIN:-}"
+if [[ -z "$provided_gradle" && -n "${ANDROID_GRADLE_HOME:-}" ]]; then
+  provided_gradle="$ANDROID_GRADLE_HOME/bin/gradle"
 fi
 if [[ -n "$provided_gradle" ]]; then
   if [[ "$provided_gradle" == */* ]]; then
     if [[ ! -x "$provided_gradle" ]]; then
-      printf 'Gradle launcher: GRADLE_BIN is not executable: %s\n' "$provided_gradle" >&2
+      printf 'Gradle launcher: ANDROID_GRADLE_BIN is not executable: %s\n' "$provided_gradle" >&2
       exit 2
     fi
     gradle_executable="$provided_gradle"
   else
     gradle_executable=$(command -v -- "$provided_gradle" || true)
     if [[ -z "$gradle_executable" ]]; then
-      printf 'Gradle launcher: GRADLE_BIN was not found on PATH: %s\n' "$provided_gradle" >&2
+      printf 'Gradle launcher: ANDROID_GRADLE_BIN was not found on PATH: %s\n' "$provided_gradle" >&2
       exit 2
     fi
   fi
 
   version_output=$("$gradle_executable" --version 2>&1) || {
-    printf 'Gradle launcher: could not query GRADLE_BIN version (%s).\n%s\n' "$gradle_executable" "$version_output" >&2
+    printf 'Gradle launcher: could not query ANDROID_GRADLE_BIN version (%s).\n%s\n' "$gradle_executable" "$version_output" >&2
     exit 2
   }
   if ! grep -Fxq "Gradle $expected_version" <<< "$version_output"; then
-    printf 'Gradle launcher: expected Gradle %s to match the wrapper, but GRADLE_BIN reported:\n%s\n' \
+    printf 'Gradle launcher: expected Gradle %s to match the wrapper, but ANDROID_GRADLE_BIN reported:\n%s\n' \
       "$expected_version" "$version_output" >&2
     exit 2
   fi

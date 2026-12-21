@@ -535,8 +535,9 @@ separate and untouched.
    compilation/acceptance. It adopts the toolchain JDK rebuilt by
    `./scripts/restore.sh --env-only` when `JAVA_HOME` is unset, then delegates
    to the pinned wrapper. If the wrapper distribution host is unreachable, a
-   pre-provisioned Gradle 9.6.0 may be selected with `GRADLE_HOME` or
-   `GRADLE_BIN`; the launcher verifies its version against the wrapper before
+   pre-provisioned Gradle 9.6.0 may be selected with `ANDROID_GRADLE_HOME` or
+   `ANDROID_GRADLE_BIN`; project-scoped names avoid CI action variables. The
+   launcher verifies its version against the wrapper before
    running. `GRADLE_GITHUB_FALLBACK=1` opts into downloading the same pinned
    distribution from Gradle's GitHub release; the SHA-256 is checked before
    extraction, and a failed fallback returns to the standard wrapper URL. Do
