@@ -1,0 +1,560 @@
+12-21 06:29:18.263  9265  9301 I TestRunner: started: startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
+12-21 06:29:18.272  9265  9301 I MainActivity: baseline-grant done in 0ms
+12-21 06:29:18.274  9265  9301 I UiDevice: Creating a new instance, old instance exists: false
+12-21 06:29:18.277  9265  9301 I UiAutomation: Initialized for user 0 on display 0
+12-21 06:29:18.282   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.283   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.284   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.284   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.285  1420  2621 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-21 06:29:18.285  1420  1715 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 06:29:18.285  1420  1715 I AiAiEcho: EchoTargets: 
+12-21 06:29:18.285  1420  1715 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 06:29:18.285  1420  1715 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 06:29:18.285  1420  1715 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 06:29:18.285  1420  1715 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 06:29:18.285  1420  1715 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 06:29:18.285  1420  1715 I AiAiEcho: EchoTargets: 
+12-21 06:29:18.285  1420  1715 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 06:29:18.285  1420  1715 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 06:29:18.285  1420  1715 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 06:29:18.285  1420  1715 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 06:29:18.286  1420  1715 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-21 06:29:18.286  1420  1715 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-21 06:29:18.286   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.286   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.287   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.292   914   914 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-21 06:29:18.299   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.299   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.300   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.300   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.300   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.301  9265  9301 D UiDevice: Setting accessibility service flags: 65618
+12-21 06:29:18.302  9265  9306 V UiAutomation: Init UiAutomation@ec45ee7[id=8, displayId=0, flags=0]
+12-21 06:29:18.304  1502  1728 I A       : NGA disabled since it's running Panthera and at least one a11y feature is on.
+12-21 06:29:18.309  1502  1728 I A       : (REDACTED) Nga state changed to %s
+12-21 06:29:18.310  1502  1728 I A       : (REDACTED) isTngActive=%s
+12-21 06:29:18.316   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.317   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.317   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.318   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.319   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.320  1453  1758 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-21 06:29:18.320   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.322  1453  1796 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-21 06:29:18.322  1453  1796 I A       : Unsubscribed to apa or classic variant change.
+12-21 06:29:18.324   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.324   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:18.327  9265  9301 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-21 06:29:18.331  1420  2893 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-21 06:29:18.331  1420  1715 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 06:29:18.332  1420  1715 I AiAiEcho: EchoTargets: 
+12-21 06:29:18.332  1420  1715 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 06:29:18.332  1420  1715 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 06:29:18.332  1420  1715 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 06:29:18.332  1420  1715 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 06:29:18.334   926  8137 D AccessibilitySourceService: enabled a11y services count 0
+12-21 06:29:18.332  1420  1715 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-21 06:29:18.334  1420  1715 I AiAiEcho: EchoTargets: 
+12-21 06:29:18.334  1420  1715 I AiAiEcho: Filtered by AiAi flag check: 
+12-21 06:29:18.334  1420  1715 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 06:29:18.334  1420  1715 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-21 06:29:18.334  1420  1715 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-21 06:29:18.334  1420  1715 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-21 06:29:18.334  1420  1715 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-21 06:29:18.334   914   914 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-21 06:29:18.336   926  8137 D AccessibilitySourceService: a11y source sending 0 issue to sc
+12-21 06:29:18.340   561  2160 D SafetySourceDataValidat: No cert check requested for package com.google.android.permissioncontroller
+12-21 06:29:18.344   561   579 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10231, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 06:29:18.362   360   360 I netd    : tetherGetStats() -> {[]} <7.60ms>
+12-21 06:29:18.363  1160  1160 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=29, baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10008000 cmp=io.github.firstagentdev.byezapret/.MainActivity }
+12-21 06:29:18.368  1099  1099 W ElapsedTimeUtils: getElapsedTime: sSuwFinishedTimeStamp is null
+12-21 06:29:18.369   914   966 D SplashScreenView: Build android.window.SplashScreenView{4fcb5b4 V.E...... ......ID 0,0-0,0}
+12-21 06:29:18.369   914   966 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-21 06:29:18.369   914   966 D SplashScreenView: Branding: view: android.view.View{c2e65dd G.ED..... ......I. 0,0-0,0 #1020503 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-21 06:29:18.388   431   431 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-21 06:29:18.455  1099  1140 D EGL_emulation: app_time_stats: avg=1349.77ms min=5.39ms max=15920.36ms count=12
+12-21 06:29:18.542  9265  9265 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@d0e12f5 in: PRE_ON_CREATE
+12-21 06:29:18.543  9265  9265 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+12-21 06:29:18.549  9265  9265 D CompatChangeReporter: Compat change id reported: 279646685; UID 10231; state: ENABLED
+12-21 06:29:18.551  9265  9265 D CompatChangeReporter: Compat change id reported: 309578419; UID 10231; state: ENABLED
+12-21 06:29:18.561  1099  1099 D VRI[Settings$VpnSettingsActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 06:29:18.567  9265  9265 D CompatChangeReporter: Compat change id reported: 63938206; UID 10231; state: ENABLED
+12-21 06:29:18.673  9265  9265 D CompatChangeReporter: Compat change id reported: 303326708; UID 10231; state: ENABLED
+12-21 06:29:18.746  9265  9265 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-21 06:29:18.746  9265  9265 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-21 06:29:18.808  9265  9265 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@d0e12f5 in: CREATED
+12-21 06:29:18.808  9265  9265 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@d0e12f5
+12-21 06:29:18.809  9265  9265 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@d0e12f5 in: STARTED
+12-21 06:29:18.810  9265  9265 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@d0e12f5
+12-21 06:29:18.813  9265  9265 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@d0e12f5 in: RESUMED
+12-21 06:29:18.814  9265  9265 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@d0e12f5
+12-21 06:29:18.820  9265  9265 W HWUI    : Unknown dataspace 0
+12-21 06:29:18.823   431   431 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-21 06:29:18.857  9265  9265 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@d0e12f5 in: PAUSED
+12-21 06:29:18.858  9265  9265 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@d0e12f5
+12-21 06:29:18.878   561   827 D WifiConfigStore: Writing to stores completed in 9 ms.
+12-21 06:29:18.884   926   926 D AutofillManager: Fill dialog is enabled:false, hints=[password, passwordAuto, creditCardNumber, creditCardSecurityCode, creditCardExpirationDate]
+12-21 06:29:18.929   926  7975 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+12-21 06:29:18.934   926  7975 I EGL_emulation: Opening libGLESv2_emulation.so
+12-21 06:29:18.966  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:18.966  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:18.974   926  7975 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 06:29:18.981  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:18.983  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:18.985  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:19.019   561   582 I ActivityTaskManager: Displayed com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity for user 0: +669ms
+12-21 06:29:19.034   431   779 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10231 pid=0
+12-21 06:29:19.034   431   779 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10231 => denied (124 us)
+12-21 06:29:19.034   431   779 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10231 pid=0
+12-21 06:29:19.034   431   779 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10231 => denied (119 us)
+12-21 06:29:19.035   431   779 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10231 pid=0
+12-21 06:29:19.035   431   779 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10231 => denied (631 us)
+12-21 06:29:19.036  9265  9307 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+12-21 06:29:19.037  9265  9307 I EGL_emulation: Opening libGLESv2_emulation.so
+12-21 06:29:19.064  9265  9307 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 06:29:19.069   561   683 I ImeTracker: com.google.android.permissioncontroller:1953c539: onRequestHide at ORIGIN_SERVER reason HIDE_ALWAYS_HIDDEN_STATE fromUser false
+12-21 06:29:19.069   561   683 I ImeTracker: com.google.android.permissioncontroller:1953c539: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-21 06:29:19.077  1363  1363 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3157 
+12-21 06:29:19.086  1363  1363 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+12-21 06:29:19.086  1363  1363 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.permissioncontroller, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-21 06:29:19.090  1363  1363 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-21 06:29:19.090  1363  1363 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+12-21 06:29:19.127   914  1018 D EGL_emulation: app_time_stats: avg=4660.14ms min=3.19ms max=18139.69ms count=4
+12-21 06:29:19.127   148   148 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-21 06:29:19.129  9265  9307 I Gralloc4: mapper 4.x is not supported
+12-21 06:29:19.393  1160  1551 D EGL_emulation: app_time_stats: avg=56036.02ms min=56036.02ms max=56036.02ms count=1
+12-21 06:29:19.856  9265  9271 I ntdev.byezapret: Compiler allocated 4219KB to compile void android.widget.TextView.<init>(android.content.Context, android.util.AttributeSet, int, int)
+12-21 06:29:20.088   561  1724 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10231 pid=0
+12-21 06:29:20.088   561  1724 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10231 => denied (409 us)
+12-21 06:29:20.089   561  1724 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10231 pid=0
+12-21 06:29:20.091   561  1724 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10231 => denied (2977 us)
+12-21 06:29:20.091   561  1724 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10231 pid=0
+12-21 06:29:20.092   561  1724 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10231 => denied (53 us)
+12-21 06:29:20.116  9265  9265 I Choreographer: Skipped 70 frames!  The application may be doing too much work on its main thread.
+12-21 06:29:20.120  9265  9283 I HWUI    : Davey! duration=1197ms; Flags=1, FrameTimelineVsyncId=25653, IntendedVsync=556477228337, Vsync=556527228335, InputEventId=0, HandleInputStart=556532994947, AnimationStart=556532995989, PerformTraversalsStart=556532996550, DrawStart=556933419532, FrameDeadline=556493895003, FrameInterval=556532982884, FrameStartTime=16666666, SyncQueued=556973901252, SyncStart=557025031425, IssueDrawCommandsStart=557025493167, SwapBuffers=557623647092, FrameCompleted=557726300614, DequeueBufferDuration=3136, QueueBufferDuration=180026, GpuCompleted=557726224431, SwapBuffersCompleted=557726300614, DisplayPresentTime=35192962091368, CommandSubmissionCompleted=557623647092, 
+12-21 06:29:20.130   914   963 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda11@33082d9
+12-21 06:29:20.148   561  2160 W InputManager-JNI: Input channel object '92c3063 Splash Screen io.github.firstagentdev.byezapret (client)' was disposed without first being removed with the input manager!
+12-21 06:29:20.188   360   360 I netd    : tetherGetStats() -> {[]} <0.40ms>
+12-21 06:29:20.231  9265  9301 I MainActivity: baseline-scenario launch returned in 1868ms state=STARTED
+12-21 06:29:20.243  9265  9301 I Tracing : Tracer added: class androidx.test.platform.tracing.AndroidXTracer
+12-21 06:29:20.276  9265  9281 I HWUI    : Davey! duration=1293ms; Flags=0, FrameTimelineVsyncId=25713, IntendedVsync=556577228333, Vsync=557743894953, InputEventId=0, HandleInputStart=557755841074, AnimationStart=557755842225, PerformTraversalsStart=557756765670, DrawStart=557757063707, FrameDeadline=557743894953, FrameInterval=557755713625, FrameStartTime=16666666, SyncQueued=557785823995, SyncStart=557785848510, IssueDrawCommandsStart=557785945982, SwapBuffers=557789462400, FrameCompleted=557870687102, DequeueBufferDuration=4208, QueueBufferDuration=41934524, GpuCompleted=557870609116, SwapBuffersCompleted=557870687102, DisplayPresentTime=0, CommandSubmissionCompleted=557789462400, 
+12-21 06:29:20.288  9265  9265 W ntdev.byezapret: Accessing hidden method Landroid/os/MessageQueue;->next()Landroid/os/Message; (unsupported, reflection, allowed)
+12-21 06:29:20.289  9265  9265 W ntdev.byezapret: Accessing hidden field Landroid/os/MessageQueue;->mMessages:Landroid/os/Message; (unsupported, reflection, allowed)
+12-21 06:29:20.290  9265  9265 W ntdev.byezapret: Accessing hidden method Landroid/os/Message;->recycleUnchecked()V (unsupported, reflection, allowed)
+12-21 06:29:20.291  9265  9265 W RootViewPicker: No activity currently resumed - waiting: 10ms for one to appear.
+12-21 06:29:20.308  9265  9265 W RootViewPicker: No activity currently resumed - waiting: 50ms for one to appear.
+12-21 06:29:20.355  9265  9271 I ntdev.byezapret: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-21 06:29:20.359  9265  9265 W RootViewPicker: No activity currently resumed - waiting: 100ms for one to appear.
+12-21 06:29:20.460  9265  9265 W RootViewPicker: No activity currently resumed - waiting: 500ms for one to appear.
+12-21 06:29:20.960  9265  9265 W RootViewPicker: No activity currently resumed - waiting: 2000ms for one to appear.
+12-21 06:29:22.962  9265  9265 W RootViewPicker: No activity currently resumed - waiting: 30000ms for one to appear.
+12-21 06:29:24.063   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 06:29:24.064   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 06:29:24.064   561   834 D InetDiagMessage: Destroyed live tcp sockets for uids={10140} in 2ms
+12-21 06:29:24.064   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 06:29:24.064   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 06:29:24.065   561   834 D InetDiagMessage: Destroyed live tcp sockets for uids={20140} in 1ms
+12-21 06:29:24.082  9265  9322 D ProfileInstaller: Installing profile for io.github.firstagentdev.byezapret
+12-21 06:29:24.813   360   360 I netd    : tetherGetStats() -> {[]} <0.39ms>
+12-21 06:29:25.019  1416  1430 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.apk' with 1 weak references
+12-21 06:29:27.493   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 06:29:27.493   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 06:29:27.493   561   834 D InetDiagMessage: Destroyed live tcp sockets for uids={10100} in 1ms
+12-21 06:29:27.915   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 06:29:27.915   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 06:29:27.915   561   834 D InetDiagMessage: Destroyed live tcp sockets for uids={99000} in 0ms
+12-21 06:29:28.298   561   594 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:28.326   561   594 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:29.788   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 06:29:29.788   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 06:29:29.788   561   834 D InetDiagMessage: Destroyed live tcp sockets for uids={10142} in 1ms
+12-21 06:29:29.789   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-21 06:29:29.789   561   834 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-21 06:29:29.789   561   834 D InetDiagMessage: Destroyed live tcp sockets for uids={20142} in 1ms
+12-21 06:29:32.928  1416  1416 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-21 06:29:33.469   360   360 I netd    : tetherGetStats() -> {[]} <0.37ms>
+12-21 06:29:39.969  1453  1831 I BistoHotwordHelper: (REDACTED) getHotwordActive::active query: %s, watch: %s, devices connected: %s
+12-21 06:29:40.672   561   834 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:40.674  1225  1836 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-21 06:29:40.674  1225  1836 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-21 06:29:40.675   561   834 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:40.675   561   834 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:40.675   561   834 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:40.675   561   834 W IPCThreadState: Sending oneway calls to frozen process.
+12-21 06:29:40.677  3361  3419 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-21 06:29:40.678  3361  3600 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[07ddcd1e-b1f9]>Handler" thread_id=68 ]
+12-21 06:29:40.682  3361  3600 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=68 ]
+12-21 06:29:41.392  3132  3132 W TimedProcessReaper: Memory state is: 125
+12-21 06:29:41.392  3132  3132 D TimedProcessReaper: Attempted to reap process, but was too important
+12-21 06:29:41.688  3361  3361 W TimedProcessReaper: Memory state is: 125
+12-21 06:29:41.688  3361  3361 D TimedProcessReaper: Attempted to reap process, but was too important
+12-21 06:29:46.308  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTube/YouTube.apk' with 1 weak references
+12-21 06:29:46.308  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationCorner/DisplayCutoutEmulationCornerOverlay.apk' with 1 weak references
+12-21 06:29:46.308  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.extservices/priv-app/GoogleExtServices@350820300/GoogleExtServices.apk' with 1 weak references
+12-21 06:29:46.308  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationDouble/DisplayCutoutEmulationDoubleOverlay.apk' with 1 weak references
+12-21 06:29:46.308  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/TelephonyProvider/TelephonyProvider.apk' with 1 weak references
+12-21 06:29:46.308  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/TelephonyProvider__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.308  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DynamicSystemInstallationService/DynamicSystemInstallationService.apk' with 1 weak references
+12-21 06:29:46.308  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/Velvet/Velvet.apk' with 1 weak references
+12-21 06:29:46.309  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.apk' with 1 weak references
+12-21 06:29:46.309  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/CalendarProvider/CalendarProvider.apk' with 1 weak references
+12-21 06:29:46.309  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleOneTimeInitializer/GoogleOneTimeInitializer.apk' with 1 weak references
+12-21 06:29:46.309  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/GoogleExtShared/GoogleExtShared.apk' with 1 weak references
+12-21 06:29:46.309  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk' with 1 weak references
+12-21 06:29:46.310  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/HTMLViewer/HTMLViewer.apk' with 1 weak references
+12-21 06:29:46.310  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CompanionDeviceManager/CompanionDeviceManager.apk' with 1 weak references
+12-21 06:29:46.310  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProvider/DownloadProvider.apk' with 1 weak references
+12-21 06:29:46.310  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk' with 1 weak references
+12-21 06:29:46.310  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/SoundPickerPrebuilt/SoundPickerPrebuilt.apk' with 1 weak references
+12-21 06:29:46.310  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.mediaprovider/priv-app/MediaProviderGoogle@350820300/MediaProviderGoogle.apk' with 1 weak references
+12-21 06:29:46.310  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/SafetyHubPrebuilt/SafetyHubPrebuilt.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProviderUi/DownloadProviderUi.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.wifi/app/OsuLoginGoogle@350820300/OsuLoginGoogle.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/PacProcessor/PacProcessor.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/SimAppDialog/SimAppDialog.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/SimAppDialog__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.adservices/priv-app/AdServicesApkGoogle@350820260/AdServicesApkGoogle.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationHole/DisplayCutoutEmulationHoleOverlay.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationTall/DisplayCutoutEmulationTallOverlay.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CertInstaller/CertInstaller.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/talkback/talkback.apk' with 1 weak references
+12-21 06:29:46.311  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/EmulatorTalkBackOverlay/EmulatorTalkBackOverlay.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NavigationBarMode3Button/NavigationBarMode3ButtonOverlay.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Camera2/Camera2.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/EasterEgg/EasterEgg.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MtpService/MtpService.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.nfcservices/priv-app/NfcNciApexGoogle@AE3A.240806.043/NfcNciApexGoogle.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/Stk/Stk.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltDeskClockGoogle/PrebuiltDeskClockGoogle.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NavigationBarMode2Button/NavigationBarMode2ButtonOverlay.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/DevicePersonalizationPrebuiltPixel2021-aiai_20240329.00_RC16/DevicePersonalizationPrebuiltPixel2021-aiai_20240329.00_RC16.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGmail/PrebuiltGmail.apk' with 1 weak references
+12-21 06:29:46.312  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.permission/priv-app/GooglePermissionController@350820360/GooglePermissionController.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/GooglePermissionControllerOverlay.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.btservices/app/BluetoothGoogle@342010060/BluetoothGoogle.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/SettingsProvider/SettingsProvider.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/LargeScreenSettingsProviderOverlay.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/SettingsProvider__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/PrintSpooler/PrintSpooler.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/BasicDreams/BasicDreams.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/DeviceIntelligenceNetworkPrebuilt-astrea_20240329.00_RC02/DeviceIntelligenceNetworkPrebuilt-astrea_20240329.00_RC02.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/InputDevices/InputDevices.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.devicelock/priv-app/DeviceLockControllerGoogle@AE3A.240806.043/DeviceLockControllerGoogle.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleDialer/GoogleDialer.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/BuiltInPrintService/BuiltInPrintService.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/BuiltInPrintService__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CaptivePortalLoginGoogle/CaptivePortalLoginGoogle.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MusicFX/MusicFX.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Drive/Drive.apk' with 1 weak references
+12-21 06:29:46.313  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Maps/Maps.apk' with 1 weak references
+12-21 06:29:46.314  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/ModuleMetadataGoogle/ModuleMetadataGoogle.apk' with 1 weak references
+12-21 06:29:46.314  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationEmu01/DisplayCutoutEmulationEmu01Overlay.apk' with 1 weak references
+12-21 06:29:46.314  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/AvatarPickerGoogle/AvatarPickerGoogle.apk' with 1 weak references
+12-21 06:29:46.314  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/MarkupGoogle_v2/MarkupGoogle_v2.apk' with 1 weak references
+12-21 06:29:46.314  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/NetworkStackGoogle/NetworkStackGoogle.apk' with 1 weak references
+12-21 06:29:46.314  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.rkpd/priv-app/rkpdapp.google@350820300/rkpdapp.google.apk' with 1 weak references
+12-21 06:29:46.314  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleContacts/GoogleContacts.apk' with 1 weak references
+12-21 06:29:46.315  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/Telecom/Telecom.apk' with 1 weak references
+12-21 06:29:46.315  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/Telecom__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.315  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/KeyChain/KeyChain.apk' with 1 weak references
+12-21 06:29:46.315  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~PNzvdHdI_IZk01D0ueCCHA==/com.android.chrome-nF385zcuwAD7Ew7d6JbIFw==/Chrome.apk' with 1 weak references
+12-21 06:29:46.316  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~owXLC79m8yLxxqS7S5UKXQ==/com.google.android.trichromelibrary_636771938-vNTQQ_picBQ4vzXN7_Y5AA==/TrichromeLibrary.apk' with 1 weak references
+12-21 06:29:46.316  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk' with 1 weak references
+12-21 06:29:46.316  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PixelThemesStub/PixelThemesStub.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/GoogleServicesFramework/GoogleServicesFramework.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/TagGoogle/TagGoogle.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/CallLogBackup/CallLogBackup.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PartnerSetupPrebuilt/PartnerSetupPrebuilt.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CameraExtensionsProxy/CameraExtensionsProxy.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/NexusWallpapersStubPrebuilt2018/NexusWallpapersStubPrebuilt2018.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/NexusLauncherRelease/NexusLauncherRelease.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CarrierDefaultApp/CarrierDefaultApp.apk' with 1 weak references
+12-21 06:29:46.317  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/CredentialManager/CredentialManager.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/FontNotoSerifSource/FontNotoSerifSourceOverlay.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DeviceAsWebcam/DeviceAsWebcam.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ProxyHandler/ProxyHandler.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.permission/priv-app/GoogleSafetyCenterResources@350820360/GoogleSafetyCenterResources.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationWaterfall/DisplayCutoutEmulationWaterfallOverlay.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/IntentResolver/IntentResolver.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/TransparentNavigationBar/TransparentNavigationBarOverlay.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/E2eeContactKeysProvider/E2eeContactKeysProvider.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.tethering/priv-app/ServiceConnectivityResourcesGoogle@350820300/ServiceConnectivityResourcesGoogle.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/goldfish_overlay_connectivity_google.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/GoogleFeedback/GoogleFeedback.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/GooglePrintRecommendationService/GooglePrintRecommendationService.apk' with 1 weak references
+12-21 06:29:46.318  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Photos/Photos.apk' with 1 weak references
+12-21 06:29:46.319  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/CalendarGooglePrebuilt/CalendarGooglePrebuilt.apk' with 1 weak references
+12-21 06:29:46.319  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ManagedProvisioning/ManagedProvisioning.apk' with 1 weak references
+12-21 06:29:46.319  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/SoundPicker/SoundPicker.apk' with 1 weak references
+12-21 06:29:46.319  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DocumentsUIGoogle/DocumentsUIGoogle.apk' with 1 weak references
+12-21 06:29:46.319  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGoogleTelemetryTvp/PrebuiltGoogleTelemetryTvp.apk' with 1 weak references
+12-21 06:29:46.319  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/MultiDisplayProvider/MultiDisplayProvider.apk' with 1 weak references
+12-21 06:29:46.320  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DeviceDiagnostics/DeviceDiagnostics.apk' with 1 weak references
+12-21 06:29:46.320  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/DeviceDiagnostics__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.320  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NotesRoleEnabled/NotesRoleEnabledOverlay.apk' with 1 weak references
+12-21 06:29:46.320  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/LiveWallpapersPicker/LiveWallpapersPicker.apk' with 1 weak references
+12-21 06:29:46.321  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGoogleAdservicesTvp/PrebuiltGoogleAdservicesTvp.apk' with 1 weak references
+12-21 06:29:46.321  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.healthfitness/priv-app/HealthConnectControllerGoogle@350820300/HealthConnectControllerGoogle.apk' with 1 weak references
+12-21 06:29:46.321  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/KidsSupervisionStub/KidsSupervisionStub.apk' with 1 weak references
+12-21 06:29:46.321  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/StorageManager/StorageManager.apk' with 1 weak references
+12-21 06:29:46.321  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/StorageManager__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.321  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/BookmarkProvider/BookmarkProvider.apk' with 1 weak references
+12-21 06:29:46.321  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/SettingsGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/SettingsIntelligenceGooglePrebuilt/SettingsIntelligenceGooglePrebuilt.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.uwb/priv-app/ServiceUwbResourcesGoogle@350820300/ServiceUwbResourcesGoogle.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.wifi/priv-app/ServiceWifiResourcesGoogle@350820300/ServiceWifiResourcesGoogle.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/ThemePicker/ThemePicker.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/WallpaperPickerGoogleRelease/WallpaperPickerGoogleRelease.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/OdadPrebuilt/OdadPrebuilt.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/TeleService/TeleService.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/TeleService__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/TeleService__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/Shell/Shell.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/BlockedNumberProvider/BlockedNumberProvider.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/UserDictionaryProvider/UserDictionaryProvider.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/app/EmergencyInfoGoogleNoUi/EmergencyInfoGoogleNoUi.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/FusedLocation/FusedLocation.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SystemUIGoogle/SystemUIGoogle.apk' with 1 weak references
+12-21 06:29:46.322  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTubeMusicPrebuilt/YouTubeMusicPrebuilt.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/BluetoothMidiService/BluetoothMidiService.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/Traceur/Traceur.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.cellbroadcast/priv-app/GoogleCellBroadcastApp@350820300/GoogleCellBroadcastApp.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ContactsProvider/ContactsProvider.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/ContactsProvider__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/LatinIMEGooglePrebuilt/LatinIMEGooglePrebuilt.apk' with 1 weak references
+12-21 06:29:46.323  9239  9245 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleRestorePrebuilt-v526684/GoogleRestorePrebuilt-v526684.apk' with 1 weak references
+12-21 06:29:52.982  9265  9265 D DeviceCapture: Found 1 global views to redraw
+12-21 06:29:52.998  9265  9307 D EGL_emulation: app_time_stats: avg=2738.83ms min=26.04ms max=32095.04ms count=12
+12-21 06:29:52.999  9265  9265 I forceRedraw: FrameCommitCallback complete
+12-21 06:29:53.130  9265  9265 I DeviceCapture: got bitmap, returning
+12-21 06:29:53.131  9265  9301 D FileTestStorage: openOutputFile from /sdcard/Android/media/io.github.firstagentdev.byezapret/additional_test_output/view-op-error-1.png
+12-21 06:29:53.137  1419  2583 W MediaProvider: isAppCloneUserPair for user 0: false
+12-21 06:29:53.169  1225  8779 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 590 [CONTEXT service_id=218 ]
+12-21 06:29:53.171  1225  9300 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 17 uptime_millis: 17 exec_start_elapsed_seconds: 590 [CONTEXT service_id=218 ]
+12-21 06:29:53.310   561   579 W FastPrintWriter: Write failure
+12-21 06:29:53.310   561   579 W FastPrintWriter: java.io.IOException: write failed: EPIPE (Broken pipe)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at libcore.io.IoBridge.write(IoBridge.java:651)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at java.io.FileOutputStream.write(FileOutputStream.java:432)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.internal.util.FastPrintWriter.flushBytesLocked(FastPrintWriter.java:355)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.internal.util.FastPrintWriter.flushLocked(FastPrintWriter.java:378)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.internal.util.FastPrintWriter.flush(FastPrintWriter.java:413)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.wm.ActivityTaskManagerService.dumpActivity(ActivityTaskManagerService.java:4477)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.wm.ActivityTaskManagerService.dumpActivity(ActivityTaskManagerService.java:4435)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.wm.ActivityTaskManagerService$LocalService.dumpActivity(ActivityTaskManagerService.java:6978)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.am.ActivityManagerService.doDump(ActivityManagerService.java:11042)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.am.ActivityManagerService.-$$Nest$mdoDump(ActivityManagerService.java:0)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.am.ActivityManagerService$1.dump(ActivityManagerService.java:804)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.utils.PriorityDump.dump(PriorityDump.java:182)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.am.ActivityManagerService.dump(ActivityManagerService.java:10477)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at android.os.Binder.doDump(Binder.java:1166)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at android.os.Binder.dump(Binder.java:1156)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at android.os.Binder.onTransact(Binder.java:1022)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:5675)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2812)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at android.os.Binder.execTransactInternal(Binder.java:1505)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at android.os.Binder.execTransact(Binder.java:1444)
+12-21 06:29:53.310   561   579 W FastPrintWriter: Caused by: android.system.ErrnoException: write failed: EPIPE (Broken pipe)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at libcore.io.Linux.writeBytes(Native Method)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at libcore.io.Linux.write(Linux.java:296)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at libcore.io.ForwardingOs.write(ForwardingOs.java:943)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at libcore.io.BlockGuardOs.write(BlockGuardOs.java:448)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	at libcore.io.IoBridge.write(IoBridge.java:646)
+12-21 06:29:53.310   561   579 W FastPrintWriter: 	... 19 more
+12-21 06:29:53.327   926   926 W FastPrintWriter: Write failure
+12-21 06:29:53.327   926   926 W FastPrintWriter: java.io.IOException: write failed: EPIPE (Broken pipe)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at libcore.io.IoBridge.write(IoBridge.java:651)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at java.io.FileOutputStream.write(FileOutputStream.java:432)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at com.android.internal.util.FastPrintWriter.flushBytesLocked(FastPrintWriter.java:355)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at com.android.internal.util.FastPrintWriter.flushLocked(FastPrintWriter.java:378)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at com.android.internal.util.FastPrintWriter.flush(FastPrintWriter.java:413)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at android.app.ActivityThread.handleDumpActivity(ActivityThread.java:5111)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at android.app.ActivityThread.-$$Nest$mhandleDumpActivity(Unknown Source:0)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2567)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at android.os.Looper.loop(Looper.java:317)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at java.lang.reflect.Method.invoke(Native Method)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-21 06:29:53.327   926   926 W FastPrintWriter: Caused by: android.system.ErrnoException: write failed: EPIPE (Broken pipe)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at libcore.io.Linux.writeBytes(Native Method)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at libcore.io.Linux.write(Linux.java:296)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at libcore.io.ForwardingOs.write(ForwardingOs.java:943)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at libcore.io.BlockGuardOs.write(BlockGuardOs.java:448)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at libcore.io.ForwardingOs.write(ForwardingOs.java:943)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	at libcore.io.IoBridge.write(IoBridge.java:646)
+12-21 06:29:53.327   926   926 W FastPrintWriter: 	... 14 more
+12-21 06:29:53.371   561   579 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10232, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 06:29:53.380   561   586 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10232, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 06:29:53.382  1160  1160 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=30, baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity }
+12-21 06:29:53.384   914   966 D SplashScreenView: Build android.window.SplashScreenView{f150bf3 V.E...... ......ID 0,0-0,0}
+12-21 06:29:53.384   914   966 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-21 06:29:53.384   914   966 D SplashScreenView: Branding: view: android.view.View{68c50b0 G.ED..... ......I. 0,0-0,0 #1020503 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-21 06:29:53.397   361   361 D Zygote  : Forked child process 9347
+12-21 06:29:53.405   431   509 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-21 06:29:53.418   360   360 I netd    : tetherGetStats() -> {[]} <3.38ms>
+12-21 06:29:53.427  9347  9347 I .byezapret.test: Late-enabling -Xcheck:jni
+12-21 06:29:53.450  9347  9347 I .byezapret.test: Using CollectorTypeCMC GC.
+12-21 06:29:53.451  9347  9347 W .byezapret.test: Unexpected CPU variant for x86: x86_64.
+12-21 06:29:53.451  9347  9347 W .byezapret.test: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-21 06:29:53.455   440   448 I adbd    : jdwp connection from 9347
+12-21 06:29:53.488  9347  9347 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-21 06:29:53.626  1160  1551 D EGL_emulation: app_time_stats: avg=34232.87ms min=34232.87ms max=34232.87ms count=1
+12-21 06:29:53.637  9265  9265 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 06:29:53.660  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:53.721   926   926 D VRI[GrantPermissionsActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 06:29:53.773   914  1018 D EGL_emulation: app_time_stats: avg=17259.30ms min=4.58ms max=34514.02ms count=2
+12-21 06:29:53.796  9347  9347 W ziparchive: Unable to open '/data/app/~~HnyDNsAEreMLUJCL9_h2dQ==/io.github.firstagentdev.byezapret.test-mjCaHKet_Q1pUY6aqN30eQ==/base.dm': No such file or directory
+12-21 06:29:53.797  9347  9347 W ziparchive: Unable to open '/data/app/~~HnyDNsAEreMLUJCL9_h2dQ==/io.github.firstagentdev.byezapret.test-mjCaHKet_Q1pUY6aqN30eQ==/base.dm': No such file or directory
+12-21 06:29:53.821  9347  9347 D nativeloader: Configuring clns-7 for other apk /data/app/~~HnyDNsAEreMLUJCL9_h2dQ==/io.github.firstagentdev.byezapret.test-mjCaHKet_Q1pUY6aqN30eQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~HnyDNsAEreMLUJCL9_h2dQ==/io.github.firstagentdev.byezapret.test-mjCaHKet_Q1pUY6aqN30eQ==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret.test
+12-21 06:29:53.826  9347  9347 D CompatChangeReporter: Compat change id reported: 202956589; UID 10232; state: ENABLED
+12-21 06:29:53.832  9347  9347 V GraphicsEnvironment: Currently set values for:
+12-21 06:29:53.832  9347  9347 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 06:29:53.832  9347  9347 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 06:29:53.832  9347  9347 V GraphicsEnvironment: Global.Settings values are invalid: number of packages: 0, number of values: 0
+12-21 06:29:53.833  9347  9347 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 06:29:53.861  9347  9347 D CompatChangeReporter: Compat change id reported: 279646685; UID 10232; state: ENABLED
+12-21 06:29:53.863  9347  9347 D CompatChangeReporter: Compat change id reported: 309578419; UID 10232; state: ENABLED
+12-21 06:29:53.874  9347  9347 W HWUI    : Unknown dataspace 0
+12-21 06:29:53.886  1160  1160 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=29, baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10008000 cmp=io.github.firstagentdev.byezapret/.MainActivity }
+12-21 06:29:53.888   431   431 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-21 06:29:53.899   431   779 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10232 pid=0
+12-21 06:29:53.899   431   779 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10232 => denied (150 us)
+12-21 06:29:53.899   431   779 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10232 pid=0
+12-21 06:29:53.899   431   779 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10232 => denied (109 us)
+12-21 06:29:53.900   431   512 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10232 pid=9347
+12-21 06:29:53.900   431   512 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10232 => denied (187 us)
+12-21 06:29:53.901   431   779 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10232 pid=0
+12-21 06:29:53.901   431   779 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10232 => denied (1105 us)
+12-21 06:29:53.901  9347  9362 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+12-21 06:29:53.901  9347  9362 I EGL_emulation: Opening libGLESv2_emulation.so
+12-21 06:29:53.920  9347  9362 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 06:29:53.951   148   148 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-21 06:29:53.951  9347  9362 I Gralloc4: mapper 4.x is not supported
+12-21 06:29:54.047   561   644 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10232 pid=0
+12-21 06:29:54.047   561   644 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10232 => denied (676 us)
+12-21 06:29:54.047   561   644 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10232 pid=0
+12-21 06:29:54.047   561   644 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10232 => denied (63 us)
+12-21 06:29:54.048   561   644 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10232 pid=0
+12-21 06:29:54.048   561   644 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10232 => denied (57 us)
+12-21 06:29:54.050   926   926 D VRI[GrantPermissionsActivity]: visibilityChanged oldVisibility=false newVisibility=true
+12-21 06:29:54.114  9265  9265 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@d0e12f5 in: STOPPED
+12-21 06:29:54.114  9265  9265 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=io.github.firstagentdev.byezapret.MainActivity@d0e12f5
+12-21 06:29:54.117  9265  9265 D LifecycleMonitor: Lifecycle status change: io.github.firstagentdev.byezapret.MainActivity@d0e12f5 in: DESTROYED
+12-21 06:29:54.117  9265  9265 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-21 06:29:54.117  9265  9265 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda11@a51c3a0
+12-21 06:29:54.118  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:54.118  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:54.118  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:54.118  9265  9265 D AutofillManager: view not autofillable - has multiline input type
+12-21 06:29:54.124   561  1724 W InputManager-JNI: Input channel object 'a9ca71c io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.MainActivity (client)' was disposed without first being removed with the input manager!
+12-21 06:29:54.248   561   683 I ImeTracker: com.google.android.permissioncontroller:60ef7154: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
+12-21 06:29:54.249   561   683 I ImeTracker: com.google.android.permissioncontroller:60ef7154: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-21 06:29:54.250  1363  1363 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3157 
+12-21 06:29:54.251  1363  1363 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+12-21 06:29:54.251  1363  1363 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.permissioncontroller, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-21 06:29:54.253  1363  1363 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-21 06:29:54.253  1363  1363 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+12-21 06:29:54.315  9347  9347 D VRI[InstrumentationActivityInvoker$EmptyActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-21 06:29:54.401  9347  9347 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda11@c07f870
+12-21 06:29:54.433   561   644 W InputManager-JNI: Input channel object 'c484145 io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity (client)' was disposed without first being removed with the input manager!
+12-21 06:29:54.436   914   963 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda11@96a744f
+12-21 06:29:54.446   561  1724 W InputManager-JNI: Input channel object 'd0b9701 Splash Screen io.github.firstagentdev.byezapret.test (client)' was disposed without first being removed with the input manager!
+12-21 06:29:54.450   360   360 I netd    : tetherGetStats() -> {[]} <9.56ms>
+12-21 06:29:54.452  1160  1160 I TopTaskTracker: onTaskRemoved: taskId=30
+12-21 06:29:54.453  1160  1160 I TopTaskTracker: onTaskRemoved: taskId=30
+12-21 06:29:54.622  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:54.628   561  1723 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10231, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-21 06:29:54.635   361   361 D Zygote  : Forked child process 9372
+12-21 06:29:54.660  9372  9372 I yezapret:engine: Late-enabling -Xcheck:jni
+12-21 06:29:54.679  9372  9372 I yezapret:engine: Using CollectorTypeCMC GC.
+12-21 06:29:54.679  9372  9372 W yezapret:engine: Unexpected CPU variant for x86: x86_64.
+12-21 06:29:54.679  9372  9372 W yezapret:engine: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-21 06:29:54.680   440   448 I adbd    : jdwp connection from 9372
+12-21 06:29:54.683  9372  9372 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-21 06:29:54.700  9372  9372 W ziparchive: Unable to open '/data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.dm': No such file or directory
+12-21 06:29:54.700  9372  9372 W ziparchive: Unable to open '/data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.dm': No such file or directory
+12-21 06:29:54.728  9347  9352 I .byezapret.test: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-21 06:29:54.729  9372  9372 D nativeloader: Configuring clns-7 for other apk /data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/lib/x86_64:/data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-21 06:29:54.732  9372  9372 D CompatChangeReporter: Compat change id reported: 202956589; UID 10231; state: ENABLED
+12-21 06:29:54.736  9372  9372 V GraphicsEnvironment: Currently set values for:
+12-21 06:29:54.736  9372  9372 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 06:29:54.736  9372  9372 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 06:29:54.736  9372  9372 V GraphicsEnvironment: Global.Settings values are invalid: number of packages: 0, number of values: 0
+12-21 06:29:54.736  9372  9372 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 06:29:54.745  9372  9372 I ByedpiEngine: Stop command received in state IDLE
+12-21 06:29:54.752  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:54.803  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:54.854  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:54.906  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:54.956  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:55.004  9372  9372 I Process : Sending signal. PID: 9372 SIG: 9
+12-21 06:29:55.008  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:55.009   440   440 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-21 06:29:55.010   361   361 I Zygote  : Process 9372 exited due to signal 9 (Killed)
+12-21 06:29:55.010   561   597 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_10231/pid_9372
+12-21 06:29:55.059  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:55.110  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:55.161  9265  9301 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-21 06:29:55.162  9265  9301 E TestRunner: failed: startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)
+12-21 06:29:55.163  9265  9301 E TestRunner: ----- begin exception -----
+12-21 06:29:55.163  9265  9301 E TestRunner: java.lang.AssertionError: Baseline first Espresso check failed at scenarioState=STARTED; window=[      screenState=SCREEN_STATE_ON
+12-21 06:29:55.163  9265  9301 E TestRunner:   mCurrentFocus=Window{ab2737f u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity}
+12-21 06:29:55.163  9265  9301 E TestRunner:   mFocusedApp=ActivityRecord{5bd9016 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t29}
+12-21 06:29:55.163  9265  9301 E TestRunner:     mAwake=true mScreenOnEarly=true mScreenOnFully=true] top=[<top activity dump unavailable>] trail=[12-21 06:29:19.019   561   582 I ActivityTaskManager: Displayed com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity for user 0: +669ms] timings: grant=0ms launch=1868ms check=33180ms
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(DpiVpnAcceptanceTest.kt:199)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at java.lang.reflect.Method.invoke(Native Method)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at dev.firstagent.androidbypass.acceptance.AcceptanceServiceCleanupRule$apply$1.evaluate(AcceptanceServiceCleanup.kt:35)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:128)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:27)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
+12-21 06:29:55.163  9265  9301 E TestRunner: Caused by: androidx.test.espresso.NoActivityResumedException: No activities in stage RESUMED. Did you forget to launch the activity. (test.getActivity() or similar)?
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at java.lang.Thread.getStackTrace(Thread.java:1841)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:34)
+12-21 06:29:55.163  9265  9301 E TestRunner: 	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:26)
+12-21 06:29:55.164  9265  9301 E TestRunner: 	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+12-21 06:29:55.164  9265  9301 E TestRunner: 	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+12-21 06:29:55.164  9265  9301 E TestRunner: 	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+12-21 06:29:55.164  9265  9301 E TestRunner: 	at androidx.test.espresso.ViewInteraction.check(ViewInteraction.java:366)
+12-21 06:29:55.164  9265  9301 E TestRunner: 	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(DpiVpnAcceptanceTest.kt:163)
+12-21 06:29:55.164  9265  9301 E TestRunner: 	... 34 more
+12-21 06:29:55.164  9265  9301 E TestRunner: ----- end exception -----
+12-21 06:29:55.170  9265  9301 I TestRunner: finished: startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest)

@@ -1,0 +1,54 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="i02-phased-instrumentation" tests="7" failures="3" errors="0" skipped="0" time="121.090"><testcase name="startProxyAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="5.619" />
+  <testcase name="validateInFreshProcessWithoutBindingListener" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.326" />
+  <testcase name="engineReportsReadyAfterSocksGreetingAndStopReleasesPort" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="36.190">
+      <failure>androidx.test.espresso.NoActivityResumedException: No activities in stage RESUMED. Did you forget to launch the activity. (test.getActivity() or similar)?
+	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+	at java.lang.Thread.getStackTrace(Thread.java:1841)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:34)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:26)
+	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+	at androidx.test.espresso.ViewInteraction.desugaredPerform(ViewInteraction.java:212)
+	at androidx.test.espresso.ViewInteraction.perform(ViewInteraction.java:140)
+	at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.engineReportsReadyAfterSocksGreetingAndStopReleasesPort(DpiNativeLifecycleAcceptanceTest.kt:103)
+</failure>
+    </testcase>
+  <testcase name="occupiedPortAndStartupCancellationDoNotReportRunning" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="36.743">
+      <failure>androidx.test.espresso.NoActivityResumedException: No activities in stage RESUMED. Did you forget to launch the activity. (test.getActivity() or similar)?
+	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+	at java.lang.Thread.getStackTrace(Thread.java:1841)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:34)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:26)
+	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+	at androidx.test.espresso.ViewInteraction.desugaredPerform(ViewInteraction.java:212)
+	at androidx.test.espresso.ViewInteraction.perform(ViewInteraction.java:140)
+	at dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest.occupiedPortAndStartupCancellationDoNotReportRunning(DpiNativeLifecycleAcceptanceTest.kt:132)
+</failure>
+    </testcase>
+  <testcase name="hevNativeBridgeLoadsPinnedRevisionAndExposesStats" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.007" />
+  <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="2.309" />
+  <testcase name="startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="36.896">
+      <failure>java.lang.AssertionError: Baseline first Espresso check failed at scenarioState=STARTED; window=[      screenState=SCREEN_STATE_ON
+  mCurrentFocus=Window{ab2737f u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity}
+  mFocusedApp=ActivityRecord{5bd9016 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t29}
+    mAwake=true mScreenOnEarly=true mScreenOnFully=true] top=[&lt;top activity dump unavailable&gt;] trail=[12-21 06:29:19.019   561   582 I ActivityTaskManager: Displayed com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity for user 0: +669ms] timings: grant=0ms launch=1868ms check=33180ms
+	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(DpiVpnAcceptanceTest.kt:199)
+	... 33 trimmed
+Caused by: androidx.test.espresso.NoActivityResumedException: No activities in stage RESUMED. Did you forget to launch the activity. (test.getActivity() or similar)?
+	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+	at java.lang.Thread.getStackTrace(Thread.java:1841)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:34)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:26)
+	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+	at androidx.test.espresso.ViewInteraction.check(ViewInteraction.java:366)
+	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(DpiVpnAcceptanceTest.kt:163)
+	... 34 more
+</failure>
+    </testcase>
+  </testsuite>

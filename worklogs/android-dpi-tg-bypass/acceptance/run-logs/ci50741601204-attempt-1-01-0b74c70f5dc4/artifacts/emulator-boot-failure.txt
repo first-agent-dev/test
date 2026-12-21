@@ -1,0 +1,415 @@
+Emulator boot/test failure diagnostics
+
+Engine lifecycle logcat (E381, targeted live dump):
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10211; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+I/ActivityManager(  561): Start proc 4665:io.github.firstagentdev.byezapret:engine/u0a211 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 4665): Starting isolated engine run=1 with 26 native arguments mainRendererAlive=false
+I/ByedpiEngine( 4665): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 4665): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 4665): Stop command received in state READY
+I/ByedpiEngine( 4665): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 4665) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10211; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<fg-service-launch,reasonCode:SERVICE_LAUNCH,duration:30000,callingUid:10211>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCo...
+I/ActivityManager(  561): Start proc 5184:io.github.firstagentdev.byezapret:engine/u0a211 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 5184): Starting isolated engine run=2 with 26 native arguments mainRendererAlive=false
+I/ByedpiEngine( 5184): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 5184): Shared notification update run=2 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 5184): Stop command received in state READY
+I/ByedpiEngine( 5184): Shared notification update run=2 granted=true mainRendererAlive=true renderOp=IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 5184) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10211; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+I/ActivityManager(  561): Start proc 5286:io.github.firstagentdev.byezapret:engine/u0a211 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 5286): Starting isolated engine run=3 with 16 native arguments mainRendererAlive=true
+I/ByedpiEngine( 5286): Seeding engine foreground with the active main-renderer notification
+I/ByedpiEngine( 5286): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 5286): Shared notification update run=3 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 5286): Stop command received in state READY
+I/ByedpiEngine( 5286): Shared notification update run=3 granted=true mainRendererAlive=true renderOp=IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 5286) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10211; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+I/ActivityManager(  561): Start proc 5316:io.github.firstagentdev.byezapret:engine/u0a211 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 5316): Starting isolated engine run=4 with 18 native arguments mainRendererAlive=true
+I/ByedpiEngine( 5316): Seeding engine foreground with the active main-renderer notification
+I/ByedpiEngine( 5316): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 5316): Shared notification update run=4 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 5316): Stop command received in state READY
+I/ByedpiEngine( 5316): Shared notification update run=4 granted=true mainRendererAlive=false renderOp=RENDER
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 5316) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 5389:io.github.firstagentdev.byezapret:engine/u0a211 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 5389): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 5389) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 5767:io.github.firstagentdev.byezapret:engine/u0a213 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 5767): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 5767) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10215; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+I/ActivityManager(  561): Start proc 6121:io.github.firstagentdev.byezapret:engine/u0a215 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 6121): Starting isolated engine run=1 with 26 native arguments mainRendererAlive=false
+I/ByedpiEngine( 6121): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6121): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6121): Stop command received in state READY
+I/ByedpiEngine( 6121): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6121): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 6121) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10217; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+I/ActivityManager(  561): Start proc 6593:io.github.firstagentdev.byezapret:engine/u0a217 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 6593): Starting isolated engine run=1 with 26 native arguments mainRendererAlive=false
+I/ByedpiEngine( 6593): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6593): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6593): Stop command received in state READY
+I/ByedpiEngine( 6593): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 6593) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10217; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<fg-service-launch,reasonCode:SERVICE_LAUNCH,duration:30000,callingUid:10217>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCo...
+I/ActivityManager(  561): Start proc 6786:io.github.firstagentdev.byezapret:engine/u0a217 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 6786): Starting isolated engine run=2 with 26 native arguments mainRendererAlive=false
+I/ByedpiEngine( 6786): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6786): Shared notification update run=2 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6786): Stop command received in state READY
+I/ByedpiEngine( 6786): Shared notification update run=2 granted=true mainRendererAlive=true renderOp=IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 6786) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10217; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+I/ActivityManager(  561): Start proc 6874:io.github.firstagentdev.byezapret:engine/u0a217 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 6874): Starting isolated engine run=3 with 16 native arguments mainRendererAlive=true
+I/ByedpiEngine( 6874): Seeding engine foreground with the active main-renderer notification
+I/ByedpiEngine( 6874): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6874): Shared notification update run=3 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 6874): Stop command received in state READY
+I/ByedpiEngine( 6874): Shared notification update run=3 granted=true mainRendererAlive=true renderOp=IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 6874) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10217; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+I/ActivityManager(  561): Start proc 6903:io.github.firstagentdev.byezapret:engine/u0a217 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 6903): Starting isolated engine run=4 with 18 native arguments mainRendererAlive=true
+I/ByedpiEngine( 6903): Seeding engine foreground with the active main-renderer notification
+I/ByedpiEngine( 6903): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6903): Shared notification update run=4 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 6903): Stop command received in state READY
+I/ByedpiEngine( 6903): Shared notification update run=4 granted=true mainRendererAlive=false renderOp=RENDER
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 6903) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 6963:io.github.firstagentdev.byezapret:engine/u0a217 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 6963): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 6963) has died: cch+5 CEM 
+I/ActivityManager(  561): Background started FGS: Allowed [callingPackage: io.github.firstagentdev.byezapret; callingUid: 10219; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=io.github.firstagentdev.byezapret.action.START_BYEDPI cmp=io.github.firstagentdev.byezapret/.ByedpiEngineService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+I/ActivityManager(  561): Start proc 7355:io.github.firstagentdev.byezapret:engine/u0a219 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 7355): Starting isolated engine run=1 with 26 native arguments mainRendererAlive=false
+I/ByedpiEngine( 7355): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 7355): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 7355): Stop command received in state READY
+I/ByedpiEngine( 7355): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 7355) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 7389:io.github.firstagentdev.byezapret:engine/u0a219 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 7389): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 7389) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 8022:io.github.firstagentdev.byezapret:engine/u0a223 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 8022): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 8022) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 8386:io.github.firstagentdev.byezapret:engine/u0a225 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 8386): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 8386) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 9372:io.github.firstagentdev.byezapret:engine/u0a231 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 9372): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 9372) has died: cch+5 CEM 
+
+Crash/exception and validator stack-frame context:
+<older crash/exception lines truncated>
+Job is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+I/SemanticLocation( 1416): [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.db.OdlhDatabaseCleanupJob.OdlhDatabaseCleanup is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+I/SemanticLocation( 1416): [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.edit.EditMergeJob.EditMergeJob is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+I/SemanticLocation( 1416): [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.db.OdlhRemovedAccountsCleanupJob.OdlhRemovedAccountsCleanup is scheduled to run EVERY_14_DAYS [CONTEXT service_id=173 ]
+I/SemanticLocation( 1416): [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.db.OdlhUserEditSyncJob.OdlhUserEditSync is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+I/SemanticLocation( 1416): [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.monitoring.MonitoringService.MonitoringService is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+I/SemanticLocation( 1416): [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.deidentifieddata.storevisits.StoreVisitsProcessingService.StoreVisitsProcessing is scheduled to run EVERY_6_HOURS [CONTEXT service_id=173 ]
+I/ChimeraConfigurator( 1416): Detected pending changes for urgent request: [mlkit.barcode.ui]. Pending module sets: container:2423359190800+mlkit.barcode.ui+vision.barcode,tflite_dynamite:2640104055100800+tflite_dynamite
+D/PackageUpdatedTask( 1160): Package updated: mOp=UPDATE packages=[com.google.android.gms]
+W/AllAppsList( 1160): updatePromiseInstallInfo: no Activities matched updated package, removing all apps from package=com.google.android.gms
+
+Engine-specific stage/process evidence:
+<older engine lines truncated>
+te run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 7355): Stop command received in state READY
+I/ByedpiEngine( 7355): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 7355) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 7389:io.github.firstagentdev.byezapret:engine/u0a219 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 7389): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 7389) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 8022:io.github.firstagentdev.byezapret:engine/u0a223 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 8022): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 8022) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 8386:io.github.firstagentdev.byezapret:engine/u0a225 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 8386): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 8386) has died: cch+5 CEM 
+I/ActivityManager(  561): Start proc 9372:io.github.firstagentdev.byezapret:engine/u0a231 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ByedpiEngine( 9372): Stop command received in state IDLE
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 9372) has died: cch+5 CEM 
+
+Validator-specific stage/process evidence:
+<older validator lines truncated>
+pping io.github.firstagentdev.byezapret appid=10229 user=0: finished inst
+I/ActivityManager(  561): Killing 8903:io.github.firstagentdev.byezapret/u0a229 (adj 0): stop io.github.firstagentdev.byezapret due to finished inst
+V/ActivityManager(  561): Got obituary of 8903:io.github.firstagentdev.byezapret
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret appid=10229 user=-1: deletePackageX
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret appid=10229 user=0: pkg removed
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret.test appid=10230 user=-1: deletePackageX
+I/ActivityManager(  561): Killing 8991:io.github.firstagentdev.byezapret.test/u0a230 (adj 900): stop io.github.firstagentdev.byezapret.test due to deletePackageX
+V/ActivityManager(  561): Got obituary of 8991:io.github.firstagentdev.byezapret.test
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret.test appid=10230 user=0: pkg removed
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret appid=-1 user=-1: set debug app
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret appid=10231 user=0: start instr
+I/ActivityManager(  561): Start proc 9265:io.github.firstagentdev.byezapret/u0a231 for added application io.github.firstagentdev.byezapret
+I/ActivityTaskManager(  561): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10008000 cmp=io.github.firstagentdev.byezapret/.MainActivity} with LAUNCH_MULTIPLE from uid 10231 (BAL_ALLOW_PERMISSION) result code=0
+I/ActivityTaskManager(  561): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity} with LAUNCH_MULTIPLE from uid 10231 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+I/ActivityManager(  561): Start proc 9347:io.github.firstagentdev.byezapret.test/u0a232 for next-top-activity {io.github.firstagentdev.byezapret.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}
+I/ActivityManager(  561): Start proc 9372:io.github.firstagentdev.byezapret:engine/u0a231 for service {io.github.firstagentdev.byezapret/io.github.firstagentdev.byezapret.ByedpiEngineService}
+I/ActivityManager(  561): Process io.github.firstagentdev.byezapret:engine (pid 9372) has died: cch+5 CEM 
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret appid=10231 user=0: finished inst
+I/ActivityManager(  561): Killing 9265:io.github.firstagentdev.byezapret/u0a231 (adj 0): stop io.github.firstagentdev.byezapret due to finished inst
+V/ActivityManager(  561): Got obituary of 9265:io.github.firstagentdev.byezapret
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret appid=10231 user=-1: deletePackageX
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret appid=10231 user=0: pkg removed
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret.test appid=10232 user=-1: deletePackageX
+I/ActivityManager(  561): Killing 9347:io.github.firstagentdev.byezapret.test/u0a232 (adj 900): stop io.github.firstagentdev.byezapret.test due to deletePackageX
+V/ActivityManager(  561): Got obituary of 9347:io.github.firstagentdev.byezapret.test
+I/ActivityManager(  561): Force stopping io.github.firstagentdev.byezapret.test appid=10232 user=0: pkg removed
+
+$ df -h /home/runner/.android/avd (exit 0)
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   62G   83G  43% /
+
+$ du -sh /home/runner/.android/avd (exit 0)
+1.6G	/home/runner/.android/avd
+
+$ adb devices -l (exit 0)
+List of devices attached
+
+$ pgrep -af emulator|qemu-system (exit 0)
+9470 python3 .github/scripts/capture_emulator_boot_failure.py
+
+Instrumentation-time logcat tail (/home/runner/work/test/test/artifacts/instrumentation-logcat.txt; relevant lines):
+I/AF::TrackHandle(  427): opChanged OP_PLAY_AUDIO callback received for 
+D/CloseableReentrantLock( 1419): Successfully released lock com.android.providers.media.photopicker.sync.CloseableReentrantLock@cabd096[Unlocked]. Lock Name = CLOUD_PROVIDER_LOCK. Threads that may be waiting to acquire this lock = []
+W/JobInfo (  561): Job 'com.google.android.providers.media.module/com.android.providers.media.MediaService#-300' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+W/WifiService(  561): Couldn't get PackageInfo for package:io.github.firstagentdev.byezapret.test
+D/WifiService(  561): Remove settings for package:io.github.firstagentdev.byezapret.test
+D/WifiConfigManager(  561): Remove all networks for app ApplicationInfo{63dfe9c io.github.firstagentdev.byezapret.test}
+I/PasspointManager(  561): No app ops listener found for io.github.firstagentdev.byezapret.test
+I/RollbackManager(  561): broadcast=ACTION_PACKAGE_FULLY_REMOVED pkg=io.github.firstagentdev.byezapret.test
+I/A       ( 1453): Initialize
+I/ogle.android.as( 1420): Background concurrent mark compact GC freed 4604KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 8477KB/16MB, paused 357us,25.017ms total 998.505ms
+D/ControlsListingControllerImpl(  914): ServiceConfig reloaded, count: 0
+I/NgaEntryPointEventSendr( 1453): (REDACTED) State changed: %s => %s
+I/A       ( 1453): (REDACTED) on opa visibility changed %s
+I/A       ( 1453): (REDACTED) on opa visibility changed %s
+I/s.nexuslauncher( 1160): Background concurrent mark compact GC freed 2519KB AllocSpace bytes, 23(1004KB) LOS objects, 49% free, 6488KB/12MB, paused 151us,74.110ms total 1.037s
+I/Icing   ( 1416): doRemovePackageData io.github.firstagentdev.byezapret
+W/s.nexuslauncher( 1160): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.apk' with 1 weak references
+E/TaskPersister(  561): File error accessing recents directory (directory doesn't exist?).
+D/ShortcutService(  561): Saving package item com.google.android.as to /data/system_ce/0/shortcut_service/launchers/com.google.android.as0.xml
+D/ShortcutService(  561): Saving package item com.google.android.apps.nexuslauncher to /data/system_ce/0/shortcut_service/launchers/com.google.android.apps.nexuslauncher0.xml
+I/netd    (  360): tetherGetStats() -> {[]} <1.13ms>
+I/AiAiEcho( 1420): EchoSearch: WidgetFetcherImpl is initialized with [33] widgets [reason=package removed for userId: 0]
+I/ProximityAuth( 1225): [RecentAppsMediator] Package removed: (user=UserHandle{0}) io.github.firstagentdev.byezapret
+I/NgaEntryPointEventSendr( 1453): onServiceConnected
+I/A       ( 1502): Calling beginBinderSession().
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/Velvet/Velvet.apk' with 1 weak references
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SystemUIGoogle/SystemUIGoogle.apk' with 1 weak references
+D/SafetySourceDataValidat(  561): No cert check requested for package com.google.android.permissioncontroller
+I/Fitness ( 1225): FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_REMOVED [CONTEXT service_id=17 ]
+I/MediaProvider( 1419): Begin Intent { act=android.intent.action.PACKAGE_FULLY_REMOVED dat=package: flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+D/MediaProvider( 1419): Deleted 0 Android/media items belonging to io.github.firstagentdev.byezapret.test on /data/user/0/com.google.android.providers.media.module/databases/external.db
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '/vendor/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+I/INV.SystemUI( 1453): showGestureNav
+D/PersistedStoragePackageUninstalledReceiver(  926): Received android.intent.action.PACKAGE_FULLY_REMOVED for io.github.firstagentdev.byezapret.test for u0
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+I/Blockstore( 1416): [DataStoreImpl] Clearing all the restore credential for 1 packages [CONTEXT service_id=258 ]
+W/Blockstore( 1416): [DataStoreImpl] Does not contain gms package key space. [CONTEXT service_id=258 ]
+I/Blockstore( 1416): [PackageIntentOperation] Deleted restore credential for package io.github.firstagentdev.byezapret.test is successful: true [CONTEXT service_id=258 ]
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Drive/Drive.apk' with 1 weak references
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Maps/Maps.apk' with 1 weak references
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Photos/Photos.apk' with 1 weak references
+I/ProximityAuth( 1225): [RecentAppsMediator] Package removed: (user=UserHandle{0}) io.github.firstagentdev.byezapret.test
+I/Blockstore( 1416): [DataStoreImpl] Clearing all the Blockstore Data for package io.github.firstagentdev.byezapret.test [CONTEXT service_id=258 ]
+I/Blockstore( 1416): [DataStoreImpl] Clearing all the Blockstore Data for 1 packages [CONTEXT service_id=258 ]
+I/Blockstore( 1416): [DataStoreImpl] Removing Blockstore data for packages [io.github.firstagentdev.byezapret.test] [CONTEXT service_id=258 ]
+I/INV.SystemUI( 1453): (REDACTED) setUiHints(hints = %s)
+I/A       ( 1453): Successfully initialized all components
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/WellbeingPrebuilt/WellbeingPrebuilt.apk' with 1 weak references
+I/A       ( 1453): (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+W/SQLiteLog( 1416): (28) double-quoted string literal: "io.github.firstagentdev.byezapret"
+E/RoleControllerServiceImpl(  561): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+I/RoleService(  561): Granting default roles...
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTubeMusicPrebuilt/YouTubeMusicPrebuilt.apk' with 1 weak references
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/CalendarGooglePrebuilt/CalendarGooglePrebuilt.apk' with 1 weak references
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleContacts/GoogleContacts.apk' with 1 weak references
+I/Fitness ( 1225): FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_REMOVED [CONTEXT service_id=17 ]
+I/INV.SystemUI( 1453): setUiHints: finished successfully
+D/MediaGrants( 1419): Removed 0 media_grants for 0 user for [io.github.firstagentdev.byezapret.test]. Reason: Package orphaned
+I/MediaProvider( 1419): End Intent { act=android.intent.action.PACKAGE_FULLY_REMOVED dat=package: flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+W/Role    (  561): Default holder doesn't have required signing certificate: com.google.android.retaildemo:6547c73dee150c103980bfdffe55cc9a011d785dd694a5f99afd8205bcaf1f80
+E/RoleControllerServiceImpl(  561): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+I/netd    (  360): tetherGetStats() -> {[]} <0.40ms>
+W/Role    (  561): Default holder doesn't have required signing certificate: com.google.android.apps.work.clouddpc:23962F4B43B9857638EA66F4D419518EAE282491ACDA4B94707BD59003C45E58
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTube/YouTube.apk' with 1 weak references
+E/RoleControllerServiceImpl(  561): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+W/ogle.android.as( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.apk' with 1 weak references
+E/RoleControllerServiceImpl(  561): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.devicelockcontroller, role: android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER
+W/system_server(  561): Long monitor contention with owner NetworkStats (823) at void android.net.connectivity.com.android.server.net.NetworkStatsService$4.onReceive(android.content.Context, android.content.Intent)(NetworkStatsService.java:2274) waiters=0 in void android.net.connectivity.com.android.server.net.NetworkStatsService.noteUidForeground(int, boolean) for 119ms
+W/MagnificationConnectionManager(  561): requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+I/CredentialManager(  561): updateProvidersWhenPackageRemoved
+W/IPCThreadState(  561): Sending oneway calls to frozen process.
+W/IPCThreadState(  561): Sending oneway calls to frozen process.
+W/IPCThreadState(  561): Sending oneway calls to frozen process.
+W/SQLiteLog( 1416): (28) double-quoted string literal: "io.github.firstagentdev.byezapret.test"
+I/Icing   ( 1416): doRemovePackageData io.github.firstagentdev.byezapret.test
+I/VirtualizationService( 9476): virtualizationservice::aidl: ignoring packageRemoved(user_id=0, app_id=10232)
+I/AiAiEcho( 1420): AppFetcherImplV2 onPackageRemoved io.github.firstagentdev.byezapret.test.
+D/LauncherAppsCallbackImpl( 1160): package removed received io.github.firstagentdev.byezapret.test
+I/AppWidgetServiceImpl(  561): getInstalledProvidersForProfiles() 0
+I/PBSessionCacheImpl( 1502): (REDACTED) Deleted sessionId[%d] from persistence.
+I/NgaEntryPointEventSendr( 1453): (REDACTED) State changed: %s => %s (%s)
+W/A       ( 1502): (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+I/GsaVoiceInteractionSrv( 1453): (REDACTED) O received %s
+I/AiAiEcho( 1420): [pnb-agg] Reload pnb aggregation on events deleted
+I/AiAiEcho( 1420): [pnb-agg] pnb aggregation disabled.
+D/PackageUpdatedTask( 1160): Package updated: mOp=REMOVE packages=[io.github.firstagentdev.byezapret.test]
+D/PackageUpdatedTask( 1160): REMOVE: removing package=io.github.firstagentdev.byezapret.test
+D/PackageUpdatedTask( 1160): OP_REMOVE: removing packages=[io.github.firstagentdev.byezapret.test]
+D/ModelWriter( 1160): removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[io.github.firstagentdev.byezapret.test] removedComponents=[]]
+D/BoundBrokerSvc( 1416): onBind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+D/BoundBrokerSvc( 1416): Loading bound service for intent: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+W/.gms.persistent( 1225): Long monitor contention with owner netscheduler-queue-handler (2525) at int dbyt.l(dbyf, bcsk)(:com.google.android.gms@242335041@24.23.35 (190800-646585959):826) waiters=0 in void dbyt.t(boolean, bpmd) for 220ms
+I/NetworkScheduler.Stats( 1225): Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 594 [CONTEXT service_id=218 ]
+I/NetworkScheduler.Stats( 1225): Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 179 uptime_millis: 179 exec_start_elapsed_seconds: 594 [CONTEXT service_id=218 ]
+I/ndroid.systemui(  914): Background concurrent mark compact GC freed 2479KB AllocSpace bytes, 5(100KB) LOS objects, 50% free, 22MB/44MB, paused 314us,10.947ms total 1.399s
+W/ndroid.systemui(  914): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.apk' with 1 weak references
+V/ClearcutMetricXmitter( 1453): Transmission is done.
+W/ndroid.systemui(  914): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~HnyDNsAEreMLUJCL9_h2dQ==/io.github.firstagentdev.byezapret.test-mjCaHKet_Q1pUY6aqN30eQ==/base.apk' with 1 weak references
+W/.apps.wellbeing( 9239): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTube/YouTube.apk' with 1 weak references
+W/.apps.wellbeing( 9239): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationCorner/DisplayCutoutEmulationCornerOverlay.apk' with 1 weak references
+W/.apps.wellbeing( 9239): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.extservices/priv-app/GoogleExtServices@350820300/GoogleExtServices.apk' with 1 weak references
+W/.apps.wellbeing( 9239): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationDouble/DisplayCutoutEmulationDoubleOverlay.apk' with 1 weak references
+W/.apps.wellbeing( 9239): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/TelephonyProvider/TelephonyProvider.apk' with 1 weak references
+W/system_server(  561): ApkAssets: Deleting an ApkAssets object '/product/overlay/AccessibilityMenu__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+W/system_server(  561): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/Velvet/Velvet.apk' with 1 weak references
+W/system_server(  561): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~-XSXusw2Zfq9U98iwzcqxQ==/io.github.firstagentdev.byezapret-xRC20gzxlKyxiKuf1ffEsg==/base.apk' with 1 weak references
+W/system_server(  561): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~HnyDNsAEreMLUJCL9_h2dQ==/io.github.firstagentdev.byezapret.test-mjCaHKet_Q1pUY6aqN30eQ==/base.apk' with 1 weak references
+I/AiAiTextClassifier( 1420): [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+I/AiAiTextClassifier( 1420): [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+I/AiAiTextClassifier( 1420): [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+I/AiAiTextClassifier( 1420): [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+I/AiAiTextClassifier( 1420): [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+D/TileServices(  914): Couldn't find tile for ComponentInfo{com.google.android.apps.wellbeing/com.google.android.apps.wellbeing.focusmode.quicksettings.FocusModeTileService}(0)
+W/AppInfoHelper( 9239): <DWB> Application not found: io.github.firstagentdev.byezapret.test
+W/AppInfoHelper( 9239): android.content.pm.PackageManager$NameNotFoundException: io.github.firstagentdev.byezapret.test
+W/AppInfoHelper( 9239): 	at android.app.ApplicationPackageManager.getApplicationInfoAsUser(ApplicationPackageManager.java:524)
+W/AppInfoHelper( 9239): 	at android.app.ApplicationPackageManager.getApplicationInfo(ApplicationPackageManager.java:507)
+W/AppInfoHelper( 9239): 	at android.app.ApplicationPackageManager.getApplicationInfo(ApplicationPackageManager.java:501)
+W/AppInfoHelper( 9239): 	at deu.e(PG:7)
+W/AppInfoHelper( 9239): 	at deu.f(PG:35)
+
+QEMU stdout/stderr tail (/home/runner/work/test/test/artifacts/emulator-process.log):
+INFO         | queryConfigs: Host EGL config 0x3f was not added
+INFO         | queryConfigs: Host EGL config 0x40 was not added
+INFO         | queryConfigs: Host EGL config 0x41 was not added
+INFO         | queryConfigs: Host EGL config 0x42 was not added
+INFO         | queryConfigs: Host EGL config 0x43 was not added
+INFO         | queryConfigs: Host EGL config 0x44 was not added
+INFO         | queryConfigs: Host EGL config 0x45 was not added
+INFO         | queryConfigs: Host EGL config 0x46 was not added
+INFO         | queryConfigs: Host EGL config 0x47 was not added
+INFO         | queryConfigs: Host EGL config 0x48 was not added
+INFO         | queryConfigs: Host EGL config 0x49 was not added
+INFO         | queryConfigs: Host EGL config 0x4a was not added
+INFO         | queryConfigs: Host EGL config 0x4b was not added
+INFO         | queryConfigs: Host EGL config 0x1 was not added
+INFO         | queryConfigs: Host EGL config 0x2 was not added
+INFO         | queryConfigs: Host EGL config 0x3 was not added
+INFO         | queryConfigs: Host EGL config 0x5 was not added
+INFO         | queryConfigs: Host EGL config 0x6 was not added
+INFO         | queryConfigs: Host EGL config 0x7 was not added
+INFO         | queryConfigs: Host EGL config 0x8 was not added
+INFO         | queryConfigs: Host EGL config 0xa was not added
+INFO         | queryConfigs: Host EGL config 0xb was not added
+INFO         | queryConfigs: Host EGL config 0xc was not added
+INFO         | queryConfigs: Host EGL config 0xd was not added
+INFO         | queryConfigs: Host EGL config 0xe was not added
+INFO         | queryConfigs: Host EGL config 0xf was not added
+INFO         | Initializing VkEmulation features:
+INFO         |     glInteropSupported: false
+INFO         |     useDeferredCommands: true
+INFO         |     createResourceWithRequirements: true
+INFO         |     useVulkanComposition: false
+INFO         |     useVulkanNativeSwapchain: false
+INFO         |     enable guestRenderDoc: false
+INFO         |     enable Ycbcr emulation: false
+INFO         |     guestVulkanOnly: false
+INFO         |     useDedicatedAllocations: false
+INFO         |     guestVulkanMaxApiVersion: 1.3.0
+INFO         |     enableProtectedMemoryEmulation: false
+INFO         |     VulkanDisableShaderFloatControls2: disabled ((vk_util::extensionSupported(mDeviceInfo.extensions, VK_KHR_SHADER_FLOAT_CONTROLS_2_EXTENSION_NAME) || mDeviceInfo.physdevProps.apiVersion >= VK_API_VERSION_1_4) && mDeviceInfo.physdevProps.vendorID == 0x1010)
+INFO         | Graphics Adapter Vendor Google (Google Inc.)
+INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)
+INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_floa...
+INFO         | Graphics Device Extensions N/A
+INFO         | Disabling sparse binding feature support
+INFO         | Sending adb public key [QAAAAAWz+FUz3j7FeDfjZgPw+vfZIl+wC8ti+GrSultmPy6HS7zB9se4fHssFW06L/57bATikOB2O38J6Be1bgdmVPjmHGXp3b3TGLLDtZRgGz+mnuDRayPXYytBnyKJhCbO/osFWvtgGmpEPaYn1JUF89hjp6gOz5dUhg9xlfvOR1Stsp+Ca8uCxUC4YIBr91+OJZMK5yNS04Lh4QIUvnWkhb5iHsurJ3/pERefQV4nMclBNdARNYuD+0C4J7fiXG4YDu1wwxt9JHqu6vWn0GTkoji2zG63DHWRA4UYXAlD8oegBUhosxRrZXWszV/tAV1CSxng6xf1zfTEye8DmCfchqJSu32wJJDb4BL2XuTaOa/Dn808nzpaGbf+5lOZE2sQQ10uxZg8sStpDM0aQBTMQDSER1TPRpS3NUfmwAATcM7YaX5q42mDNi/wyXEOXNhxq+er7j...
+INFO         | Userspace boot properties:
+INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+INFO         |   androidboot.dalvik.vm.heapsize=576m
+INFO         |   androidboot.debug.hwui.renderer=skiagl
+INFO         |   androidboot.debug.sf.nobootanimation=1
+INFO         |   androidboot.hardware=ranchu
+INFO         |   androidboot.hardware.gltransport=pipe
+INFO         |   androidboot.hardware.vulkan=ranchu
+INFO         |   androidboot.logcat=*:V
+INFO         |   androidboot.opengles.version=196608
+INFO         |   androidboot.qemu=1
+INFO         |   androidboot.qemu.adb.pubkey=QAAAAAWz+FUz3j7FeDfjZgPw+vfZIl+wC8ti+GrSultmPy6HS7zB9se4fHssFW06L/57bATikOB2O38J6Be1bgdmVPjmHGXp3b3TGLLDtZRgGz+mnuDRayPXYytBnyKJhCbO/osFWvtgGmpEPaYn1JUF89hjp6gOz5dUhg9xlfvOR1Stsp+Ca8uCxUC4YIBr91+OJZMK5yNS04Lh4QIUvnWkhb5iHsurJ3/pERefQV4nMclBNdARNYuD+0C4J7fiXG4YDu1wwxt9JHqu6vWn0GTkoji2zG63DHWRA4UYXAlD8oegBUhosxRrZXWszV/tAV1CSxng6xf1zfTEye8DmCfchqJSu32wJJDb4BL2XuTaOa/Dn808nzpaGbf+5lOZE2sQQ10uxZg8sStpDM0aQBTMQDSER1TPRpS3NUfmwAATcM7YaX5q42mDNi/wyXEOXNhx...
+INFO         |   androidboot.qemu.avd_name=test
+INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+INFO         |   androidboot.qemu.camera_protocol_ver=1
+INFO         |   androidboot.qemu.cpuvulkan.version=4206592
+INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+INFO         |   androidboot.qemu.gltransport.name=pipe
+INFO         |   androidboot.qemu.hwcodec.avcdec=2
+INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+INFO         |   androidboot.qemu.skin=1080x1920
+INFO         |   androidboot.qemu.virtiowifi=1
+INFO         |   androidboot.qemu.vsync=60
+INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e01715fce5b82d60beed097ead264
+INFO         |   androidboot.vbmeta.hash_alg=sha256
+INFO         |   androidboot.vbmeta.size=6720
+INFO         |   androidboot.veritymode=enforcing
+WARNING: cannnot unmap ptr 0x7f3e43c01000 as it is in the protected range from 0x7f3da3c00000 to 0x7f3e43e00000
+INFO         | Monitoring duration of emulator setup.
+INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Setting display: 0 configuration to: 1080x1920, dpi: 420x420 
+INFO         | setDisplayActiveConfig: id:0, 1080x1920
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 35290 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+ERROR        | bad color buffer handle 557
+ERROR        | bad color buffer handle 595
+ERROR        | bad color buffer handle 674
+INFO         | Wait for emulator (pid 4578) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
+
+USER_INFO    | Snapshots have been disabled by the user, save request is ignored.
+INFO         | Saving snapshot 'default_boot' took 0 ms
+
+[emulator invocation] -kill 4578 -sleep 20
+WARNING      | Emulator client has not yet been configured.. Call configure me first!
+INFO         | removeAll
+WARNING      | Netsim Wifi dns:///localhost:35233 is gone due to Stream removed (CANCELLED)
+
+No AVD *.log files found.
+
+AVD image/log file sizes:
+69206016 bytes /home/runner/.android/avd/test.avd/cache.img
+18874368 bytes /home/runner/.android/avd/test.avd/encryptionkey.img
+0 bytes /home/runner/.android/avd/test.avd/multiinstance.lock
+6356992 bytes /home/runner/.android/avd/test.avd/userdata-qemu.img
