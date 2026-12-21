@@ -737,6 +737,75 @@ class EngineOrchestratorTest {
         assertEquals("w", last.validationError)
     }
 
+    // ---------- F3/F5 (adversarial review 2026-12-21): boundary order + verdict ids ----------
+
+    @Test
+    fun admissionTxIdsStayUniqueWithinTheSameMillisecond() {
+        val f = Fixture()
+        val busy = NextAdmission.Busy(
+            activeOwner = "stop",
+            phase = EngineOpState.READY,
+            reason = NextBusyReason.OPERATION_IN_PROGRESS,
+        )
+        f.orchestrator.reportShadeNextAdmission(busy)
+        f.orchestrator.reportShadeNextAdmission(busy)
+        val ids = f.telemetryEvents.map { requireNotNull(it.txId) }
+        assertEquals(2, ids.size)
+        assertTrue("same-millisecond verdicts must not collide (F5)", ids[0] != ids[1])
+        assertTrue(
+            "admission txIds carry the monotonic sequence, never a process-unstable hashCode (F5): $ids",
+            ids.all { it.matches(Regex("admit-\\d+-\\d+-\\d+")) },
+        )
+        assertTrue(f.telemetryEvents.all { it.phase == "BUSY" })
+    }
+
+    // ---------- F3 (adversarial review 2026-12-21): boundary emission order ----------
+
+    @Test
+    fun stopRequestNeverRendersPendingTransitionWhilePhaseStillRunning() {
+        val f = Fixture()
+        f.reachReady()
+        val states = mutableListOf<DpiUiState>()
+        f.orchestrator.attachListener { states += it }
+        states.clear()
+
+        assertTrue(f.orchestrator.requestStop())
+
+        val pending = states.filter { it.pendingTransition }
+        assertTrue("the stop cascade must render pendingTransition states", pending.isNotEmpty())
+        assertTrue(
+            "a stop must never flash the stale RUNNING phase while its transition is pending: $pending",
+            pending.none { it.proxyPhase == ProxyUiPhase.RUNNING },
+        )
+        assertEquals(
+            "the first pendingTransition render of a stop is already the stopping phase",
+            ProxyUiPhase.STOPPING,
+            pending.first().proxyPhase,
+        )
+    }
+
+    @Test
+    fun startRequestNeverRendersPendingTransitionWhilePhaseStillStopped() {
+        val f = Fixture()
+        val states = mutableListOf<DpiUiState>()
+        f.orchestrator.attachListener { states += it }
+        states.clear()
+
+        assertTrue(f.orchestrator.requestStart(listOf("--port", "1080")))
+
+        val pending = states.filter { it.pendingTransition }
+        assertTrue("a start must render pendingTransition states", pending.isNotEmpty())
+        assertTrue(
+            "a start must never flash the stale STOPPED phase while its transition is pending: $pending",
+            pending.none { it.proxyPhase == ProxyUiPhase.STOPPED },
+        )
+        assertTrue(
+            "the first pendingTransition render of a start is already a transition phase",
+            pending.first().proxyPhase == ProxyUiPhase.VALIDATING ||
+                pending.first().proxyPhase == ProxyUiPhase.STARTING,
+        )
+    }
+
     // ---------- CT-I05-2.4: cold start / adopt / resume ----------
 
     @Test

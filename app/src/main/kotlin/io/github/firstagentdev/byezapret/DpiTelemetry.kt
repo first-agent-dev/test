@@ -37,34 +37,6 @@ internal fun acceptedUserVoteEvent(
     ),
 )
 
-/**
- * Task 2026-12-21: one shade Next admission verdict as a diagnostics row. Claims are
- * debug-grade tap feedback — they belong to the journal («пишется в диагностику»),
- * never to the notification or the Activity status line. Each verdict is its own fact
- * (fresh txId), payload carries enum names only.
- */
-internal fun nextAdmissionEvent(
-    admission: NextAdmission,
-    runId: Long,
-    timestampMs: Long,
-): TelemetryEvent = TelemetryEvent(
-    type = TelemetryEventType.NEXT_ADMISSION,
-    timestampMs = timestampMs,
-    runId = runId.takeIf { it > 0L },
-    txId = "admit-$timestampMs-${admission.hashCode().toString(16)}",
-    phase = when (admission) {
-        is NextAdmission.Accepted -> "ACCEPTED"
-        is NextAdmission.Busy -> "BUSY"
-        is NextAdmission.NotReady -> "NOT_READY"
-        NextAdmission.StaleAction -> "STALE"
-    },
-    payload = when (admission) {
-        is NextAdmission.Busy -> mapOf("admissionReason" to admission.reason.name)
-        is NextAdmission.NotReady -> mapOf("admissionReason" to admission.reason.name)
-        else -> emptyMap()
-    },
-)
-
 internal object DpiTelemetry : TelemetryRuntimePort {
     @Volatile private var journal: DpiTelemetryJournal? = null
     @Volatile private var appContext: Context? = null

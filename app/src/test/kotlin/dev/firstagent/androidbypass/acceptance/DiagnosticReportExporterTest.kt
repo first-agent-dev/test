@@ -144,6 +144,17 @@ class DiagnosticReportExporterTest {
                 phase = "CLOSED",
                 payload = mapOf("result" to "SCHEDULING_GAP", "txBytes" to "700", "sampleCount" to "3"),
             ),
+            TelemetryEvent(
+                type = TelemetryEventType.NEXT_ADMISSION,
+                timestampMs = 7_200_000L,
+                runId = 42L,
+                txId = "admit-7200000-42-1",
+                phase = "BUSY",
+                payload = mapOf(
+                    "admissionReason" to "OPERATION_IN_PROGRESS",
+                    "rawInternalDetail" to "CANARY-ADMISSION-DETAIL",
+                ),
+            ),
         )
         val report = DiagnosticReportExporter.build(
             events = events,
@@ -168,6 +179,12 @@ class DiagnosticReportExporterTest {
         assertFalse(report.fileJson.contains("aabbccddeeff"))
         assertTrue(report.fileJson.contains("\"txBytes\":\"500\""))
         assertTrue("scheduling-gap close rows survive the allowlist", report.fileJson.contains("SCHEDULING_GAP"))
+        // F4 (adversarial review 2026-12-21): NEXT_ADMISSION verdict rows survive the
+        // exporter allowlist — SAFE_PHASES keeps the claim phase, ENUM_VALUES keeps the
+        // enum-names-only payload — and unknown payload keys still drop fail-closed.
+        assertTrue(report.fileJson.contains("\"phase\":\"BUSY\""))
+        assertTrue(report.fileJson.contains("\"admissionReason\":\"OPERATION_IN_PROGRESS\""))
+        assertFalse(report.fileJson.contains("CANARY-ADMISSION-DETAIL"))
         assertTrue(report.fileJson.contains("\"sampleCount\":\"2\""))
         assertTrue(report.fileJson.contains("ROLLED_BACK"))
         assertTrue(report.fileJson.contains("\"fromAlias\":\"cfg-3\""))

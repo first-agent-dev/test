@@ -216,6 +216,44 @@ sealed interface NextAdmission {
 }
 
 /**
+ * Task 2026-12-21: one shade Next admission verdict as a diagnostics row. Claims are
+ * debug-grade tap feedback — they belong to the journal («пишется в диагностику»),
+ * never to the notification or the Activity status line. Each verdict is its own fact
+ * (fresh txId), payload carries enum names only.
+ *
+ * Lives beside [NextAdmission] (moved from the Android-tainted DpiTelemetry.kt,
+ * adversarial review 2026-12-21 F1) so pure code and the JVM-class diagnostic closure
+ * compile it without dragging Android sources into the set; the fixed journal-subset
+ * closure keeps compiling without this file.
+ *
+ * F5 (same review): txId = `admit-<ms>-<runId>-<sequence>` — unique within the service
+ * via the caller's monotonic sequence and process-stable (no `hashCode`, whose value
+ * differs between JVM and ART and collides for same-millisecond verdicts).
+ */
+internal fun nextAdmissionEvent(
+    admission: NextAdmission,
+    runId: Long,
+    timestampMs: Long,
+    sequence: Long,
+): TelemetryEvent = TelemetryEvent(
+    type = TelemetryEventType.NEXT_ADMISSION,
+    timestampMs = timestampMs,
+    runId = runId.takeIf { it > 0L },
+    txId = "admit-$timestampMs-$runId-$sequence",
+    phase = when (admission) {
+        is NextAdmission.Accepted -> "ACCEPTED"
+        is NextAdmission.Busy -> "BUSY"
+        is NextAdmission.NotReady -> "NOT_READY"
+        NextAdmission.StaleAction -> "STALE"
+    },
+    payload = when (admission) {
+        is NextAdmission.Busy -> mapOf("admissionReason" to admission.reason.name)
+        is NextAdmission.NotReady -> mapOf("admissionReason" to admission.reason.name)
+        else -> emptyMap()
+    },
+)
+
+/**
  * Single owner of all engine operations (SLICE-I05-2, design doc §4/§10).
  *
  * - Single client of the engine: owns the one result path (callers forward results
@@ -248,6 +286,9 @@ class EngineOrchestrator internal constructor(
 ) {
     private val listeners = LinkedHashSet<(DpiUiState) -> Unit>()
     private val startGate = LatestOnly()
+
+    /** F5 (adversarial review 2026-12-21): monotonic admission-verdict discriminator for txIds. */
+    private val admissionSequence = java.util.concurrent.atomic.AtomicLong()
 
     var opState: EngineOpState = EngineOpState.IDLE
         private set
@@ -434,6 +475,10 @@ class EngineOrchestrator internal constructor(
         switchPreviousDispatchTicket = null
         attributionStatus = AttributionStatus.PENDING
         stableAttribution = null
+        // F3 (adversarial review 2026-12-21): the transition phase lands BEFORE the
+        // pendingTransition render — a start must never flash «Остановлен» from the
+        // stale STOPPED phase while its transition is already in flight.
+        setOpState(if (preValidated) EngineOpState.AWAITING_EXIT else EngineOpState.VALIDATING)
         updateUi {
             it.copy(
                 proxyError = null,
@@ -446,9 +491,8 @@ class EngineOrchestrator internal constructor(
             )
         }
         if (preValidated) {
-            beginExitWait(generation)
+            awaitExitForStart(generation)
         } else {
-            setOpState(EngineOpState.VALIDATING)
             val requestGeneration = generation
             validation.validate(arguments) { accepted, error ->
                 onValidationResult(requestGeneration, accepted, error)
@@ -503,12 +547,16 @@ class EngineOrchestrator internal constructor(
         stopRequested = true
         stopCleanupPending = true
         stopEngineDispatched = false
-        updateUi { it.copy(pendingTransition = true, nextActionAdmission = null) }
         if (!markers.isPending() && !markers.persistStopMarkers()) {
             fail("Не удалось сохранить ожидающую остановку VPN")
             return false
         }
+        // F3 (adversarial review 2026-12-21): the stopping phase lands BEFORE the
+        // pendingTransition render — a stop must never flash «Переключение стратегии»
+        // from the stale RUNNING phase (the projection's Stopped branch then wins from
+        // the very first emission, matching the D56 start-flash lesson in reverse).
         setOpState(EngineOpState.AWAITING_VPN_TERMINAL)
+        updateUi { it.copy(pendingTransition = true, nextActionAdmission = null) }
         try {
             vpn.queryStatus()
         } catch (failure: RuntimeException) {
@@ -674,7 +722,14 @@ class EngineOrchestrator internal constructor(
             is NextAdmission.Accepted -> admission.takeIf { switchActive && switchTxId == it.operationId }
             else -> admission
         }
-        telemetrySink?.offer(nextAdmissionEvent(admission, activeRunId, System.currentTimeMillis()))
+        telemetrySink?.offer(
+            nextAdmissionEvent(
+                admission,
+                activeRunId,
+                System.currentTimeMillis(),
+                admissionSequence.incrementAndGet(),
+            ),
+        )
         updateUi { it.copy(nextActionAdmission = visible) }
     }
 
@@ -1409,6 +1464,11 @@ class EngineOrchestrator internal constructor(
 
     private fun beginExitWait(requestGeneration: Int) {
         setOpState(EngineOpState.AWAITING_EXIT)
+        awaitExitForStart(requestGeneration)
+    }
+
+    /** F3: exit-wait half of [beginExitWait] — the caller owns the phase transition order. */
+    private fun awaitExitForStart(requestGeneration: Int) {
         exitWait.awaitExit(
             onExited = {
                 if (requestGeneration != generation) return@awaitExit

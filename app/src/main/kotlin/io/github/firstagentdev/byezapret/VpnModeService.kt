@@ -72,8 +72,9 @@ class VpnModeService : VpnService() {
     // input changes — the apply+hello sync step included — so posts are immediate and
     // tap claims never drive renders at all (they go to the diagnostics journal).
     /** Last rendered projection input; the shade re-renders only when this changes. */
-    @Volatile
-    private var lastShadeFingerprint: Triple<String, ShadeRenderModel, ContourSections>? = null
+    // F2 (adversarial review 2026-12-21): atomic latest-wins gate — the plain
+    // compare-then-act on a @Volatile fingerprint raced across the two emitter threads.
+    private val shadeRenderGate = ShadeRenderGate<Triple<String, ShadeRenderModel, ContourSections>>()
     // CT-I05-3.2 guard window: edges are state-derived from the orchestrator's sticky
     // DTO (never from the switch task's own callbacks); SWITCH_GAP_TIMEOUT_MS bounds
     // the window even if a terminal edge never arrives (cancel/timeout/process death
@@ -938,6 +939,9 @@ class VpnModeService : VpnService() {
      * claims never render — they go to the diagnostics journal.
      */
     private fun renderNotificationFromState(state: DpiUiState) {
+        // F2: stamp the attempt at ENTRY — later entry is the fresher intent, so the
+        // gate's newest-wins decision is well-defined even when emitters interleave.
+        val attempt = shadeRenderGate.begin()
         if (!notificationVisible) return
         val phase = when (state.vpnPhase) {
             VpnUiPhase.STARTING, VpnUiPhase.RUNNING, VpnUiPhase.STOPPING, VpnUiPhase.FAILED -> state.vpnPhase
@@ -959,9 +963,9 @@ class VpnModeService : VpnService() {
         val model = shadeRenderModel()
         val sections = ContourShadeState.sections
         val fingerprint = Triple(content, model, sections)
-        if (fingerprint == lastShadeFingerprint) return
+        if (!shadeRenderGate.shouldRender(attempt, fingerprint)) return
         updateNotification(content)
-        lastShadeFingerprint = fingerprint
+        shadeRenderGate.markRendered(fingerprint)
     }
 
     /** CT-I05-3.5 N1: build the merged notification from the shared sections. */
@@ -1210,7 +1214,7 @@ class VpnModeService : VpnService() {
         )
         // Imperative lifecycle renders (start/stop edges, vote errors) bypass the
         // projection fingerprint and invalidate it so the next state render refreshes.
-        lastShadeFingerprint = null
+        shadeRenderGate.reset()
         startForegroundWithSharedShade(
             renderShade(text, ongoing = !stopRequested.get()),
         )
