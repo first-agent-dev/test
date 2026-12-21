@@ -200,7 +200,15 @@ jobs:
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
           if [[ "$RELEASE_STATE" == "absent" ]]; then
-            create_args=(--repo "$repo" --verify-tag --draft --title "ByeZapret $TAG" --generate-notes)
+            # Curated notes convention: worklogs/android-dpi-tg-bypass/release/<tag>.md
+            # (see its README); fall back to auto-changelog when no curated file exists.
+            notes_file="worklogs/android-dpi-tg-bypass/release/${TAG}.md"
+            create_args=(--repo "$repo" --verify-tag --draft --title "ByeZapret $TAG")
+            if [[ -f "$notes_file" ]]; then
+              create_args+=(--notes-file "$notes_file")
+            else
+              create_args+=(--generate-notes)
+            fi
             if [[ "$PRERELEASE" == "true" ]]; then
               create_args+=(--prerelease)
             fi
