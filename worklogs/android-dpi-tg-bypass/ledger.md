@@ -2234,3 +2234,8 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - Device-строки `TEL-D01…03` и `E2E-13/14/15` **не заявляются PASS ретроспективно** («informal prior dogfooding is not a formal transferred PASS»): они остаются device-обязательствами и выполняются в общей device-кампании (вместе с валидацией восьми смоков DEVICE GATE после SLICE-I06-5).
 - План обновлён в том же коммите: STATUS-строка в §7 SLICE-I06-1, STEP-I06-1.1…1.5 → `[x]`; STEP-I06-1.6 — hosted-часть DONE, device-строки NOT RUN с явной пометкой.
 - Дальше по плану: закрыть P0-A/P0-TEL (книжный ревью-долг) → P0-LAB (product gate, ADR §13.7–8) → STEP-I06-2.0 (LAB-S0) / STEP-I06-2.1.
+
+## P0-LAB — решение по калибровке ProbeCatalog (2026-12-21): владелец = агент, проверка практикой
+
+- **Calibration owner (ADR §13.8):** агент готовит всё — built-in каталог проб (`ProbeCatalog`/`ProbeTargetProfile`/`ExpectedHttpOutcome`), калибровочные записи и fake-server тесты классификатора; **пользователь проверяет на практике** (Wi-Fi/LTE прогоны). Механизмы — по документам (ADR §5.4, appendix v1.3).
+- P0-LAB (условия 1–6: Q3, Q50-M, Q50-B запрещён, INV5 wording, HTTPS-only Diagnose, callback-owner без coroutines) остаётся на явную авторизацию владельца после выдачи свода инвариантов (запрошено 2026-12-21).
