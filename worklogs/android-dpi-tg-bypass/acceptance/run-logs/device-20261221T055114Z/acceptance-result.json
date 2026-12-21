@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "run_id": "device-20261221T055114Z",
+  "commit": "39d54bd595d2abb7c5f57dba41c5bec2c433c568",
+  "apk_sha256": "df94f3b7e30d4136de354e53d4f2ec265d4936775bb6ee4d8b413ba015f2a01a",
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "android": "17"
+  },
+  "mode": "instrumented",
+  "started": "2026-12-21T05:52:38.0753104Z",
+  "finished": "2026-12-21T05:54:16.7818842Z",
+  "script_version": "run_acceptance.ps1/1",
+  "forced": false,
+  "items": [
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning"
+    },
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort"
+    },
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener"
+    },
+    {
+      "id": "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
+      "result": "FAIL",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke :: java.lang.AssertionError: The handoff must re-render a run-bound Next action for its new transaction; owner={op=READY, run=6, stableRun=6, proxy=RUNNING, vpn=RUNNING, attribution=VERIFIED, pending=false, gap=false, admission=Busy(OPERATION_IN_PROGRESS), hasProxyError=false, hasValidationError=false}; renderer={id=3108, text=ByeDPI работает в локальном режиме SOCKS5 · VPN активен; HEV инициализирован · Другая операция выполняется; повторный запрос не поставлен в очередь., nextActions=1, refreshedActions=0}; handoff=[I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/ByedpiEngine(17557): Shared notification update run=5 granted=true mainRendererAlive=true renderOp=IDLE | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/ByedpiEngine(17630): Starting isolated engine run=6 with 16 native arguments mainRendererAlive=true | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/ByedpiEngine(17630): SOCKS5 readiness greeting accepted | I/ByedpiEngine(17630): Shared notification update run=6 granted=true mainRendererAlive=true renderOp=IDLE | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false]"
+    },
+    {
+      "id": "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
+      "result": "PASS",
+      "evidence": "io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash"
+    }
+  ],
+  "overall": "FAIL"
+}
