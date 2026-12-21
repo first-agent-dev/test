@@ -68,6 +68,16 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                          "the 4096M experiment booted but did not resolve SystemUI focus; avoid an unnecessary RAM override")
 
         helper = RUNNER.read_text(encoding="utf-8")
+        notification_setup = helper.split("prepare_app_notifications() {", 1)[1].split("\n}", 1)[0]
+        self.assertLess(notification_setup.index('install -r "$apk"'), notification_setup.index("shell pm grant"))
+        self.assertNotIn("|| true", notification_setup, "install/grant failures must not be swallowed")
+        phase_body = helper.split("run_gradle_phase() {", 1)[1].split("\ncapture_failure_diagnostics()", 1)[0]
+        selector_body = phase_body.split("for selector in", 1)[1].split("local -a reports", 1)[0]
+        self.assertLess(
+            selector_body.index('prepare_app_notifications "$serial"'),
+            selector_body.index('"$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest'),
+            "the target APK must be reinstalled and granted before every isolated Gradle selector",
+        )
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
         self.assertIn(".github/android-acceptance-manifest.json", helper)
         self.assertEqual(len(SELECTORS), 7)
@@ -111,9 +121,11 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             bin_dir.mkdir()
             pid_file = sandbox / "logcat.pid"
             args_file = sandbox / "gradle-args.json"
+            adb_calls_file = sandbox / "adb-calls.txt"
             adb = bin_dir / "adb"
             adb.write_text(
                 "#!/usr/bin/env bash\n"
+                "printf '%s\\n' \"$*\" >> \"$FAKE_ADB_CALLS_FILE\"\n"
                 "if [[ \" $* \" == *\" wait-for-device \"* ]]; then exit 0; fi\n"
                 "if [[ \" $* \" == *\" install -r \"* ]]; then echo Success; exit 0; fi\n"
                 "if [[ \" $* \" == *\" devices -l \"* ]]; then printf 'List of devices attached\\nemulator-5554 device product:sdk\\n'; exit 0; fi\n"
@@ -129,6 +141,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                 "#!/usr/bin/env bash\n"
                 "python3 -c 'import json,os,sys,xml.etree.ElementTree as ET; from pathlib import Path; "
                 "args=sys.argv[1:]; p=Path(os.environ[\"FAKE_GRADLE_ARGS_FILE\"]); calls=json.loads(p.read_text()) if p.exists() else []; calls.append(args); p.write_text(json.dumps(calls)); "
+                "adb_calls=Path(os.environ[\"FAKE_ADB_CALLS_FILE\"]).read_text().splitlines(); trace=Path(os.environ[\"FAKE_GRADLE_SETUP_TRACE_FILE\"]); "
+                "trace.open(\"a\").write(json.dumps(adb_calls[-2:])+\"\\n\"); "
                 "selectors=next(a.split(\"=\",1)[1] for a in args if a.startswith(\"-Pandroid.testInstrumentationRunnerArguments.class=\")).split(\",\"); "
                 "status=int(os.environ[\"FAKE_GRADLE_STATUS\"]); root=Path(os.environ[\"FAKE_RESULTS_ROOT\"]); root.mkdir(parents=True,exist_ok=True); "
                 "suite=ET.Element(\"testsuite\",tests=str(len(selectors))); "
@@ -164,6 +178,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         work.mkdir()
                         local_pid_file = sandbox / f"logcat-{case_name}.pid"
                         local_args_file = sandbox / f"gradle-args-{case_name}.json"
+                        setup_trace_file = sandbox / f"gradle-setup-trace-{case_name}.jsonl"
                         fake_app_apk = sandbox / f"app-{case_name}.apk"
                         fake_test_apk = sandbox / f"test-{case_name}.apk"
                         fake_app_apk.write_bytes(b"synthetic debug apk")
@@ -178,6 +193,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                                 "ANDROID_SERIAL": "emulator-5554",
                                 "ANDROID_ACCEPTANCE_PROFILE": profile,
                                 "FAKE_ADB_PID_FILE": str(local_pid_file),
+                                "FAKE_ADB_CALLS_FILE": str(adb_calls_file),
+                                "FAKE_GRADLE_SETUP_TRACE_FILE": str(setup_trace_file),
                                 "FAKE_GRADLE_ARGS_FILE": str(local_args_file),
                                 "FAKE_RESULTS_ROOT": str(ROOT / "app/build/outputs/androidTest-results/connected"),
                                 "FAKE_GRADLE_STATUS": str(gradle_status),
@@ -212,6 +229,17 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         expected_exit = gradle_status if gradle_status != 0 else 0
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
+                        setup_calls = [
+                            json.loads(line)
+                            for line in setup_trace_file.read_text(encoding="utf-8").splitlines()
+                        ]
+                        self.assertEqual(len(setup_calls), len(phase_selectors))
+                        for install_and_grant in setup_calls:
+                            self.assertIn("install -r", install_and_grant[0])
+                            self.assertIn(
+                                "shell pm grant io.github.firstagentdev.byezapret android.permission.POST_NOTIFICATIONS",
+                                install_and_grant[1],
+                            )
                         if profile == "full":
                             self.assertIn("GATING API 35 full Android acceptance: exactly 7 manifest selector(s)", completed.stdout)
                             if gradle_status == 0:

@@ -177,6 +177,28 @@ capture_window_focus_diagnostics() {
   } | tee "$output"
 }
 
+prepare_app_notifications() {
+  local serial="$1"
+  local apk="${ANDROID_ACCEPTANCE_APP_APK:-$REPOSITORY_ROOT/app/build/outputs/apk/debug/app-debug.apk}"
+  local output
+
+  if [[ ! -f "$apk" ]]; then
+    printf '::error title=Android notification pre-grant::Prebuilt app APK is missing: %s\n' "$apk"
+    return 1
+  fi
+  if ! output=$(timeout --signal=TERM --kill-after=5s 60s "$ADB_EXECUTABLE" -s "$serial" install -r "$apk" 2>&1); then
+    printf '::error title=Android notification pre-grant::Could not install app APK before selector: %s\n' "${output:-<no adb output>}"
+    return 1
+  fi
+  printf 'Android app install before selector: %s\n' "${output:-Success}"
+
+  if ! output=$(timeout --signal=TERM --kill-after=5s 30s "$ADB_EXECUTABLE" -s "$serial" shell pm grant io.github.firstagentdev.byezapret android.permission.POST_NOTIFICATIONS 2>&1); then
+    printf '::error title=Android notification pre-grant::Could not grant POST_NOTIFICATIONS before selector: %s\n' "${output:-<no adb output>}"
+    return 1
+  fi
+  printf 'Android POST_NOTIFICATIONS grant before selector: %s\n' "${output:-Success}"
+}
+
 run_gradle_phase() {
   local phase="$1"
   shift
@@ -202,10 +224,15 @@ run_gradle_phase() {
     # Each manifest selector therefore gets its own single-selector invocation:
     # the exact mechanics run_vpn_acceptance_mutations.py has proven on emulator.
     find "$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected" -type f -name 'TEST-*.xml' -delete 2>/dev/null || true
-    # E373 follow-up: Gradle's own install inside connectedDebugAndroidTest can
-    # land after the pre-grant above; re-grant before every selector invocation
-    # so each one sees POST_NOTIFICATIONS regardless of install ordering.
-    "$ADB_EXECUTABLE" -s "$serial" shell pm grant io.github.firstagentdev.byezapret android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+    # E489: AGP may uninstall the target APK after each connectedDebugAndroidTest
+    # invocation. Reinstall the prebuilt APK, then grant POST_NOTIFICATIONS before
+    # EVERY selector. A grant against an uninstalled package exits nonzero; never
+    # swallow it and let MainActivity open GrantPermissionsActivity over Espresso.
+    if ! prepare_app_notifications "$serial"; then
+      printf 'Selector setup failed; not launching %s without the notification grant.\n' "$selector" | tee -a "$phase_capture"
+      if [[ "$phase_status" -eq 0 ]]; then phase_status=1; fi
+      continue
+    fi
     printf -- '--- selector %d/%d: %s\n' "$selector_index" "${#selectors[@]}" "$selector" | tee -a "$GRADLE_LOG_FILE"
     printf 'Exact selector (%d/%d): %s\n' "$selector_index" "${#selectors[@]}" "$selector" >> "$phase_capture"
     if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$selector" >> "$phase_capture" 2>&1; then
@@ -255,18 +282,6 @@ rm -rf "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT" "$REPOSITORY_ROOT/$MERGED_RESULTS_
 mkdir -p "$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT"
 readonly CONNECTED_RESULTS_ROOT="$REPOSITORY_ROOT/app/build/outputs/androidTest-results/connected"
 mkdir -p "$CONNECTED_RESULTS_ROOT"
-
-# E373: MainActivity.onCreate requests POST_NOTIFICATIONS (I05-3.3); without a
-# pre-grant the GrantPermissionsActivity dialog stays resumed on top and every
-# Espresso check fails with NoActivityResumedException. The mutation suite's
-# last phase uninstalls the app, so install the prebuilt debug APK over that
-# fresh state and pre-grant here (best effort: a missing APK is left to Gradle's
-# own install, and a real permission problem surfaces as a test failure).
-prebuilt_apk="$REPOSITORY_ROOT/app/build/outputs/apk/debug/app-debug.apk"
-if [[ -f "$prebuilt_apk" ]]; then
-  "$ADB_EXECUTABLE" -s "$serial" install -r "$prebuilt_apk" >/dev/null 2>&1 || true
-  "$ADB_EXECUTABLE" -s "$serial" shell pm grant io.github.firstagentdev.byezapret android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-fi
 
 test_started_at=$SECONDS
 overall_status=0
