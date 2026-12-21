@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-21T09:04:05+00:00",
+  "finished_at_utc": "2026-12-21T09:04:14.563020+00:00",
+  "source_commit": "69940dce8a74",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-21T09:04:14.420314+00:00",
+    "source_commit": "69940dce8a744117fac1cf3d36e7377eee6e5dd0",
+    "source_branch": "arena/45855de1-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "a086a1ec9517bd51c89ece3539a34ad20654b5f690cd50f377dfed986835004c"
+  },
+  "branch": "arena/45855de1-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    ".github/scripts/publish_android_test_logs.py",
+    "--test-exit-code",
+    "1",
+    "--started-at",
+    "2026-12-21T09:04:05Z",
+    "--no-push",
+    "--github-output",
+    "/home/runner/work/_temp/_runner_file_commands/set_output_de93689f-9a01-4d3f-986c-422bf51cd491"
+  ],
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "app/build/i02-acceptance-phases/q29-diagnostic/gradle-output.log",
+      "size_bytes": 3832,
+      "sha256": "09d9dd3856684734c087f53f1fbc2ba4aa94e1e3f420e737f710bb711846d392"
+    },
+    {
+      "path": "artifacts/android-acceptance-attempts-full.jsonl",
+      "size_bytes": 5115,
+      "sha256": "166881e0baa9144bd4f775241243ad1fbdba281fed6768569c3739bdb0911faa"
+    },
+    {
+      "path": "artifacts/android-acceptance-attempts-q29-diagnostic.jsonl",
+      "size_bytes": 1816,
+      "sha256": "0410038b9e3fbb5992458dba60179a1baa5b3c61251541455bd29911e1992f2d"
+    },
+    {
+      "path": "artifacts/android-acceptance-gradle-full.log",
+      "size_bytes": 13380,
+      "sha256": "5c4eee6f86af1d01ce8b14a25a7bcdd7bccbf927613584fb4ecfa689fc38b299"
+    },
+    {
+      "path": "artifacts/android-acceptance-gradle-q29-diagnostic.log",
+      "size_bytes": 3832,
+      "sha256": "09d9dd3856684734c087f53f1fbc2ba4aa94e1e3f420e737f710bb711846d392"
+    },
+    {
+      "path": "worklogs/android-dpi-tg-bypass/reports/20261220-device-smoke-failures-adversarial-audit-a51bd2178643.md",
+      "size_bytes": 7059,
+      "sha256": "3635f9bd4b8844f64179e8ea3d4b7e2a3ab4cbb5d2f0eb6a237fabf2454ad7b6"
+    },
+    {
+      "path": "worklogs/android-dpi-tg-bypass/reports/20261221-switch-source-audit-and-r4-05-06-fix.md",
+      "size_bytes": 10415,
+      "sha256": "00f214f4cfd241dd4d24162b8a55381f42254e9c9586298171f3a042141f4dcd"
+    }
+  ],
+  "omitted": []
+}
