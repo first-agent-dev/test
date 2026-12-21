@@ -1,0 +1,45 @@
+Android activity/window focus snapshot before emulator teardown
+
+--- dumpsys window (focus/window state) ---
+      currentUser=-10000
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+      KeyguardStateMonitor
+--
+  overrideConfig={1.0 310mcc260mnc [en_US] ldltr sw411dp w411dp h731dp 420dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 1920) mAppBounds=Rect(0, 0 - 1080, 1920) mMaxBounds=Rect(0, 0 - 1080, 1920) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.20 fontWeightAdjustment=0}
+  mLayoutSeq=378
+  mCurrentFocus=Window{e1aac38 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+  mFocusedApp=ActivityRecord{9c56cb u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+
+  mHoldScreenWindow=null
+--
+    mRightGestureHost=Window{e01d9e u0 Taskbar}
+    mBottomGestureHost=Window{e01d9e u0 Taskbar}
+    mFocusedWindow=Window{e1aac38 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mTopFullscreenOpaqueWindowState=Window{e1aac38 u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mSystemBarColorApps={ActivityRecord{9c56cb u0 com.android.settings/.Settings$VpnSettingsActivity t13}}
+
+--- dumpsys activity activities (resumed/top activity) ---
+    mLastNonFullscreenBounds=Rect(215, 420 - 865, 1500)
+    isSleeping=false
+    topResumedActivity=ActivityRecord{9c56cb u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+    * Hist  #0: ActivityRecord{9c56cb u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+      packageName=com.android.settings processName=com.android.settings
+--
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{9c56cb u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+
+  ResumedActivity: ActivityRecord{9c56cb u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+
+ActivityTaskSupervisor state:
+
+--- dumpsys input (focused input window) ---
+  InputFilterEnabled: false
+  FocusedDisplayId: 0
+  FocusedApplications:
+    displayId=0, name='ActivityRecord{9c56cb u0 com.android.settings/.Settings$VpnSettingsActivity t13}', dispatchingTimeout=5000ms
+  FocusedWindows:
+    displayId=0, name='e1aac38 com.android.settings/com.android.settings.Settings$VpnSettingsActivity'
+  FocusRequests:

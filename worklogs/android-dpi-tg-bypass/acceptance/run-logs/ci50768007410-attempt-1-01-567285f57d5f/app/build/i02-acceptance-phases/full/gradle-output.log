@@ -1,0 +1,112 @@
+Exact selector (1/7): dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest
+Gradle launcher: expected Gradle 9.6.0 to match the wrapper, but GRADLE_BIN reported:
+
+------------------------------------------------------------
+Gradle 9.9.4
+------------------------------------------------------------
+
+Build time:    2026-12-10 13:31:58 UTC
+Revision:      2ba2e7612d71111c28a471d1c68e0a7bf8605a7c
+
+Kotlin:        2.4.21
+Groovy:        4.0.33
+Ant:           Apache Ant(TM) version 1.10.17 compiled on April 6 2026
+Launcher JVM:  17.0.21.1 (Eclipse Adoptium 17.0.21.1+2)
+Daemon JVM:    /usr/lib/jvm/temurin-17-jdk-amd64 (no Daemon JVM specified, using current Java home)
+OS:            Linux 7.0.0-1024-azure amd64
+Exact selector (2/7): dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener
+Gradle launcher: expected Gradle 9.6.0 to match the wrapper, but GRADLE_BIN reported:
+
+------------------------------------------------------------
+Gradle 9.9.4
+------------------------------------------------------------
+
+Build time:    2026-12-10 13:31:58 UTC
+Revision:      2ba2e7612d71111c28a471d1c68e0a7bf8605a7c
+
+Kotlin:        2.4.21
+Groovy:        4.0.33
+Ant:           Apache Ant(TM) version 1.10.17 compiled on April 6 2026
+Launcher JVM:  17.0.21.1 (Eclipse Adoptium 17.0.21.1+2)
+Daemon JVM:    /usr/lib/jvm/temurin-17-jdk-amd64 (no Daemon JVM specified, using current Java home)
+OS:            Linux 7.0.0-1024-azure amd64
+Exact selector (3/7): dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort
+Gradle launcher: expected Gradle 9.6.0 to match the wrapper, but GRADLE_BIN reported:
+
+------------------------------------------------------------
+Gradle 9.9.4
+------------------------------------------------------------
+
+Build time:    2026-12-10 13:31:58 UTC
+Revision:      2ba2e7612d71111c28a471d1c68e0a7bf8605a7c
+
+Kotlin:        2.4.21
+Groovy:        4.0.33
+Ant:           Apache Ant(TM) version 1.10.17 compiled on April 6 2026
+Launcher JVM:  17.0.21.1 (Eclipse Adoptium 17.0.21.1+2)
+Daemon JVM:    /usr/lib/jvm/temurin-17-jdk-amd64 (no Daemon JVM specified, using current Java home)
+OS:            Linux 7.0.0-1024-azure amd64
+Exact selector (4/7): dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning
+Gradle launcher: expected Gradle 9.6.0 to match the wrapper, but GRADLE_BIN reported:
+
+------------------------------------------------------------
+Gradle 9.9.4
+------------------------------------------------------------
+
+Build time:    2026-12-10 13:31:58 UTC
+Revision:      2ba2e7612d71111c28a471d1c68e0a7bf8605a7c
+
+Kotlin:        2.4.21
+Groovy:        4.0.33
+Ant:           Apache Ant(TM) version 1.10.17 compiled on April 6 2026
+Launcher JVM:  17.0.21.1 (Eclipse Adoptium 17.0.21.1+2)
+Daemon JVM:    /usr/lib/jvm/temurin-17-jdk-amd64 (no Daemon JVM specified, using current Java home)
+OS:            Linux 7.0.0-1024-azure amd64
+Exact selector (5/7): dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats
+Gradle launcher: expected Gradle 9.6.0 to match the wrapper, but GRADLE_BIN reported:
+
+------------------------------------------------------------
+Gradle 9.9.4
+------------------------------------------------------------
+
+Build time:    2026-12-10 13:31:58 UTC
+Revision:      2ba2e7612d71111c28a471d1c68e0a7bf8605a7c
+
+Kotlin:        2.4.21
+Groovy:        4.0.33
+Ant:           Apache Ant(TM) version 1.10.17 compiled on April 6 2026
+Launcher JVM:  17.0.21.1 (Eclipse Adoptium 17.0.21.1+2)
+Daemon JVM:    /usr/lib/jvm/temurin-17-jdk-amd64 (no Daemon JVM specified, using current Java home)
+OS:            Linux 7.0.0-1024-azure amd64
+Exact selector (6/7): dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn
+Gradle launcher: expected Gradle 9.6.0 to match the wrapper, but GRADLE_BIN reported:
+
+------------------------------------------------------------
+Gradle 9.9.4
+------------------------------------------------------------
+
+Build time:    2026-12-10 13:31:58 UTC
+Revision:      2ba2e7612d71111c28a471d1c68e0a7bf8605a7c
+
+Kotlin:        2.4.21
+Groovy:        4.0.33
+Ant:           Apache Ant(TM) version 1.10.17 compiled on April 6 2026
+Launcher JVM:  17.0.21.1 (Eclipse Adoptium 17.0.21.1+2)
+Daemon JVM:    /usr/lib/jvm/temurin-17-jdk-amd64 (no Daemon JVM specified, using current Java home)
+OS:            Linux 7.0.0-1024-azure amd64
+Exact selector (7/7): dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke
+Gradle launcher: expected Gradle 9.6.0 to match the wrapper, but GRADLE_BIN reported:
+
+------------------------------------------------------------
+Gradle 9.9.4
+------------------------------------------------------------
+
+Build time:    2026-12-10 13:31:58 UTC
+Revision:      2ba2e7612d71111c28a471d1c68e0a7bf8605a7c
+
+Kotlin:        2.4.21
+Groovy:        4.0.33
+Ant:           Apache Ant(TM) version 1.10.17 compiled on April 6 2026
+Launcher JVM:  17.0.21.1 (Eclipse Adoptium 17.0.21.1+2)
+Daemon JVM:    /usr/lib/jvm/temurin-17-jdk-amd64 (no Daemon JVM specified, using current Java home)
+OS:            Linux 7.0.0-1024-azure amd64
