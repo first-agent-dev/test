@@ -63,6 +63,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
@@ -552,6 +553,13 @@ class DpiVpnAcceptanceTest {
         }
     }
 
+    /**
+     * UI boundary: observe the real system-posted shared notification text after the
+     * scenario's owner action. Oracle: NotificationManager when visible, with a
+     * bounded system-dumpsys read when that API does not expose the record. The fallback
+     * reports capture quality and never turns an incomplete/unknown dump into a match.
+     * Seeded/bypassed edges: none; callers exercise the real app entry point.
+     */
     private fun awaitSharedNotification(
         context: Context,
         matches: (String) -> Boolean,
@@ -562,10 +570,10 @@ class DpiVpnAcceptanceTest {
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
         var lastSnapshot = "<no snapshot>"
         val seenStates = linkedSetOf<String>()
-        // E483: getActiveNotifications() can stay blind for the app's OWN posted record
-        // on API 37 AVDs (dumpsys still holds it), so the shared surface is watched on
-        // two channels: the manager API and the shell dumpsys view of the same record.
-        var shellText = "<shell:not polled yet>"
+        // E483: getActiveNotifications() may omit the app's own posted record on API 37
+        // AVDs while dumpsys still shows it. Keep both observations, but never infer
+        // channel blindness or record absence from an empty manager list alone.
+        var shellObservation = SharedNotificationObservation("", "not-polled", usableForMatch = false)
         var shellTextNextAt = 0L
         val shellTextPollMs = 1_000L
         do {
@@ -577,21 +585,24 @@ class DpiVpnAcceptanceTest {
             val now = SystemClock.elapsedRealtime()
             if (now >= shellTextNextAt) {
                 shellTextNextAt = now + shellTextPollMs
-                shellText = sharedNotificationTextFromShell(context)
-                if (matches(shellText)) {
+                shellObservation = sharedNotificationTextFromShell(context)
+                if (shellObservation.usableForMatch && matches(shellObservation.text)) {
                     // The system surface matches: hand callers the manager object when it
                     // is visible (its action PendingIntents are part of the contract), else
                     // a text-only stand-in that keeps the text oracles truthful.
                     return current ?: Notification.Builder(context, ContourShadeRenderer.SHARED_CHANNEL)
                         .setSmallIcon(android.R.drawable.stat_sys_warning)
-                        .setContentText(shellText)
+                        .setContentText(shellObservation.text)
                         .build()
                 }
             }
-            // Record every distinct state the shared surface showed (or "<absent>"):
-            // on timeout this proves "always absent" vs "present but never matching".
+            // Record whether each channel observed a match; "not-observed" is not
+            // a claim that the system record was absent. Capture state distinguishes an
+            // incomplete shell read from a complete read that did not locate the target.
             seenStates.add(
-                (if (current == null) "<absent>" else text.take(120)) + " | shell=" + shellText.take(120),
+                "managerActive=${active.size}" +
+                    (if (current == null) " sharedId=not-observed" else " sharedId=observed:${text.take(120)}") +
+                    " | shell=${shellObservation.captureState}:${shellObservation.text.take(120)}",
             )
             lastSnapshot = active.take(12).joinToString(separator = "; ") { status ->
                 val notification = status.notification
@@ -638,6 +649,7 @@ class DpiVpnAcceptanceTest {
                 " postNotifications=$permission enabled=${manager.areNotificationsEnabled()}" +
                 " channelImportance=${channel?.importance ?: "<missing>"}" +
                 " expectedId=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}" +
+                " shellCapture=${shellObservation.captureState}" +
                 " vpnServiceActive=${VpnModeService.isActive} vpnOutcome=$vpnOutcome" +
                 " seenStates=[${seenStates.joinToString(" || ")}]" +
                 " lastActive=[$lastSnapshot]" +
@@ -649,34 +661,69 @@ class DpiVpnAcceptanceTest {
         return null
     }
 
+    private data class SharedNotificationObservation(
+        val text: String,
+        val captureState: String,
+        val usableForMatch: Boolean,
+    )
+
     /**
-     * E483: text of the shared record straight from `dumpsys notification --noredact` —
-     * the system's own view of the same notification, independent of the manager API
-     * that went blind for own-package records on API 37 AVDs. Empty string when the
-     * record is absent or the extras line cannot be parsed (never a guessed match).
+     * Read the system's notification record without converting an unusable or
+     * unrecognized capture into a false "absent" result. Partial text from a truncated
+     * capture is diagnostic-only and is never accepted as a matching observation.
      */
-    private fun sharedNotificationTextFromShell(context: Context): String {
-        // E487: an unfiltered `dumpsys notification` exceeds the bounded shell
-        // capture (64 KiB) on loaded API-35 ATD images — the app's record then
-        // lands past the cut at an unstable offset, so the parser saw "" while
-        // the record was alive in the system the whole window (GA run
-        // 50728863761: seenStates=[<absent> | shell=] with the NotificationRecord
-        // present in the end-of-timeout dump). Capture just the candidate record
-        // block instead; the parser below is unchanged and still refuses to
-        // guess any text it cannot parse out of the system's own dump.
-        val output = executeTestShellCommand(
-            "dumpsys notification --noredact | grep -A 120 'id=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}'",
-            truncateInsteadOfFail = true,
-        )
+    private fun sharedNotificationTextFromShell(context: Context): SharedNotificationObservation {
+        // E487: constrain dumpsys to the candidate record so unrelated system output
+        // does not consume the bounded shell capture. Preserve the truncation fact for
+        // negative observations: a cut dump cannot prove that the record was absent.
+        val capture = try {
+            executeTestShellCapture(
+                "dumpsys notification --noredact | grep -A 120 'id=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}'",
+                truncateInsteadOfFail = true,
+            )
+        } catch (failure: AssertionError) {
+            return SharedNotificationObservation(
+                text = "",
+                captureState = "capture-error:${failure.javaClass.simpleName}",
+                usableForMatch = false,
+            )
+        } catch (failure: Exception) {
+            return SharedNotificationObservation(
+                text = "",
+                captureState = "capture-error:${failure.javaClass.simpleName}",
+                usableForMatch = false,
+            )
+        }
+        val output = capture.text
         val record = output.split("NotificationRecord(").firstOrNull { block ->
             block.contains("pkg=${context.packageName}") &&
                 block.contains("id=${ContourShadeRenderer.SHARED_NOTIFICATION_ID}")
-        } ?: return ""
+        }
+        if (record == null) {
+            val state = when {
+                capture.truncated -> "truncated-no-target"
+                output.isBlank() -> "complete-empty"
+                !output.contains("NotificationRecord(") -> "complete-no-record-headers"
+                else -> "complete-target-not-found"
+            }
+            return SharedNotificationObservation("", state, usableForMatch = false)
+        }
         val raw = Regex("""android\.text=(.*)""").find(record)?.groupValues?.get(1)?.trim().orEmpty()
-        return raw.removePrefix("CharSequence (String)")
+        val text = raw.removePrefix("CharSequence (String)")
             .removePrefix("String (CharSequence)")
             .trim()
             .trim('"')
+        val state = when {
+            text.isBlank() && capture.truncated -> "truncated-record-without-text"
+            text.isBlank() -> "complete-record-without-text"
+            capture.truncated -> "parsed-target-text-truncated-tail"
+            else -> "parsed-target-text"
+        }
+        return SharedNotificationObservation(
+            text = text,
+            captureState = state,
+            usableForMatch = !capture.truncated && text.isNotBlank(),
+        )
     }
 
     private fun boundedDiagnosticExcerpt(
@@ -684,11 +731,12 @@ class DpiVpnAcceptanceTest {
         maxChars: Int,
         includeLine: (String) -> Boolean,
     ): String = try {
-        val output = executeTestShellCommand(command, truncateInsteadOfFail = true)
-        val matchingLines = output.lineSequence().filter(includeLine).take(32).toList()
-        matchingLines.joinToString(" | ")
+        val capture = executeTestShellCapture(command, truncateInsteadOfFail = true)
+        val matchingLines = capture.text.lineSequence().filter(includeLine).take(32).toList()
+        val captureState = if (capture.truncated) "truncated@${MAX_SHELL_OUTPUT_CHARS}" else "complete"
+        "capture=$captureState " + matchingLines.joinToString(" | ")
             .take(maxChars)
-            .ifBlank { "<no matching rows; dumpChars=${output.length}>" }
+            .ifBlank { "<no matching rows; dumpChars=${capture.text.length}>" }
     } catch (failure: Throwable) {
         "<unavailable: ${failure.javaClass.simpleName}: ${failure.message?.take(160)}>"
     }
@@ -868,11 +916,23 @@ class DpiVpnAcceptanceTest {
         }
     }
 
-    private fun executeTestShellCommand(command: String, truncateInsteadOfFail: Boolean = false): String {
+    private data class TestShellCapture(
+        val text: String,
+        val truncated: Boolean,
+    )
+
+    private fun executeTestShellCommand(command: String, truncateInsteadOfFail: Boolean = false): String =
+        executeTestShellCapture(command, truncateInsteadOfFail).text
+
+    private fun executeTestShellCapture(
+        command: String,
+        truncateInsteadOfFail: Boolean = false,
+    ): TestShellCapture {
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         val input = FileInputStream(descriptor.fileDescriptor)
         val captured = AtomicReference<String?>()
         val readFailure = AtomicReference<Throwable?>()
+        val truncated = AtomicBoolean(false)
         val completed = CountDownLatch(1)
         Thread({
             try {
@@ -882,9 +942,12 @@ class DpiVpnAcceptanceTest {
                     val count = input.read(output)
                     if (count < 0) break
                     if (text.length + count > MAX_SHELL_OUTPUT_CHARS) {
-                        // Diagnostics (e.g. dumpsys notification) can exceed the bound on
-                        // busy systems; truncate instead of losing the whole excerpt.
-                        if (truncateInsteadOfFail) break
+                        // Keep truncation as explicit evidence; a negative result from
+                        // this capture cannot prove that an unseen row was absent.
+                        if (truncateInsteadOfFail) {
+                            truncated.set(true)
+                            break
+                        }
                         throw IOException("test shell output exceeded the configured bound")
                     }
                     text.append(String(output, 0, count, Charsets.UTF_8))
@@ -916,7 +979,7 @@ class DpiVpnAcceptanceTest {
             throw AssertionError("Timed out reading test shell command after ${SHELL_COMMAND_TIMEOUT_MS}ms: $command")
         }
         readFailure.get()?.let { throw AssertionError("Test shell command failed: $command", it) }
-        return captured.get().orEmpty()
+        return TestShellCapture(captured.get().orEmpty(), truncated.get())
     }
 
     // API 29-32 require the legacy overload; API 33+ below sets RECEIVER_EXPORTED explicitly.

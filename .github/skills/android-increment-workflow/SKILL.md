@@ -90,6 +90,12 @@ Skill is normative and wins if the note differs.
      justify a weaker pick in KDoc): real effect > product SSOT re-observe >
      semantic UI text > log line > existence. Unranked choice degrades new
      tests toward the convenient oracle.
+   - **Stateful UI actions need contract-specific preconditions.** Before each
+     action, establish the observable state required by the scenario being
+     tested; the control merely appearing or re-rendering is not proof that the
+     command is admissible. Do not always wait for a settled/READY state: a
+     Busy or in-flight state may itself be the contract. Name the precondition
+     and use a bounded state-based await, not a fixed sleep.
    - Short-lived one-shot/event feedback (accepted/busy/stale notices): never
      screen-sample transient text. Pin the producing policy on JVM (§3); on the
      device, observe through the product's SSOT read path or a thin event-latch.
@@ -317,6 +323,10 @@ BBD `ServiceManager` (object + single-flight command queue), DPIMech `BypassVpnS
 UI (Activity)  →  owner/orchestrator (Service or app-scoped object)  →  pure Kotlin (stores, state machines, ladders)  →  executors (:engine, JNI, HEV)
 ```
 - Pure Kotlin layers are JVM-testable — that is where contracts (`CT-*`) get proven (pyramid Layer 1).
+- Keep test-only helpers in test source sets or test-support modules. Do not put code in
+  production `main` solely to make test code JVM-testable; promote a helper only when
+  production has a real use for that responsibility. Add interfaces/modules only where
+  they enforce a dependency boundary or isolate a real effect, not by template.
 - Carry runId/generation through every async hop; the owner serializes transitions and rejects stale callbacks (rule 4).
 - Isolate native/crash-prone code in a separate process (`:engine`) so a native crash never kills the app or VPN.
 - Distinguish "intentional stop" from "crash" with an explicit flag before recovery logic acts.
@@ -521,7 +531,17 @@ separate and untouched.
    `mypy --config-file mypy.ini` over `.github/scripts` and `scripts/`, and the
    exact journal JVM subset. Only this default mode prints `LOCAL GATE OK`;
    skipped JVM cases fail the subset.
-3. `./scripts/git_actions_ci.sh` — hosted CI for the current committed `HEAD`:
+3. `./scripts/gradle.sh <tasks...>` — project Gradle entrypoint for Android
+   compilation/acceptance. It adopts the toolchain JDK rebuilt by
+   `./scripts/restore.sh --env-only` when `JAVA_HOME` is unset, then delegates
+   to the pinned wrapper. If the wrapper distribution host is unreachable, a
+   pre-provisioned Gradle 9.6.0 may be selected with `GRADLE_HOME` or
+   `GRADLE_BIN`; the launcher verifies its version against the wrapper before
+   running. `GRADLE_GITHUB_FALLBACK=1` opts into downloading the same pinned
+   distribution from Gradle's GitHub release; the SHA-256 is checked before
+   extraction, and a failed fallback returns to the standard wrapper URL. Do
+   not weaken the pinned version or checksum to work around network failures.
+4. `./scripts/git_actions_ci.sh` — hosted CI for the current committed `HEAD`:
    refuses tracked edits or untracked non-run-log files, pushes the current
    branch (including a first push when `origin/<branch>` does not exist), waits
    for the matching full `android-ci` run, and reports its conclusion/SHA/branch
@@ -592,6 +612,16 @@ never "retry until green". Keep signatures mechanism-level and generic;
 instance-specific patterns rot. `INCONCLUSIVE` is a first-class outcome: gather
 the durable per-test bundle and the product's own decision logs next.
 
+**Red-gate triage (normative):** a red run is not yet a product diagnosis. In
+order: (1) compare manifest-expected selectors with runner-attempted selectors
+and collected XML; (2) check whether the failing oracle completed a valid,
+non-truncated observation; (3) only then classify the evidence as product,
+test-contract, harness, or environment. Missing XML alone proves none of those
+causes. Keep every incomplete/mismatched run red, but label an uncollected
+result as unresolved unless evidence proves the selector was not launched. Cite
+run-specific artifacts or annotations; a plausible explanation without evidence
+is a hypothesis, not a root cause.
+
 ### JVM and instrumentation selector registration
 The JVM CI gate runs `:app:testDebugUnitTest` **without `--tests` filters**.
 `.github/scripts/summarize_jvm_test_results.py` discovers JUnit `@Test` methods
@@ -613,6 +643,12 @@ manifest and correct profile, map it to its plan contract/test ID, and update th
 manifest/plan host tests in the same change. The Android summarizer derives its
 expected set from the manifest; do not add instrumentation selectors through
 Gradle `--tests` or a JVM registration helper.
+
+The existing JVM source-inventory count is an intentional tripwire against
+silent test deletion, not a coverage metric or an implementation-shape pin. Keep
+it small and explain any count change with the corresponding test-inventory
+review; do not add per-class/per-file count pins as a substitute for contract
+coverage.
 
 After either kind of test change, run `./scripts/test_local.sh` →
 `./scripts/git_actions_ci.sh` for committed changes. The JVM summarizer and

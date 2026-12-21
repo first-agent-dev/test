@@ -16,6 +16,7 @@ RUNNER = ROOT / ".github" / "scripts" / "run_android_acceptance.sh"
 sys.path.insert(0, str(ROOT / ".github" / "scripts"))
 
 from android_test_manifest import load_manifest, profile_for  # noqa: E402
+import publish_android_test_logs as log_publisher  # noqa: E402
 
 _MANIFEST = load_manifest()
 FOCUSED_SELECTORS = tuple(
@@ -78,6 +79,11 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
             selector_body.index('"$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest'),
             "the target APK must be reinstalled and granted before every isolated Gradle selector",
         )
+        self.assertLess(
+            selector_body.index("selector_started"),
+            selector_body.index('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"'),
+            "write the launch event before invoking Gradle so interrupted runs remain distinguishable",
+        )
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
         self.assertIn(".github/android-acceptance-manifest.json", helper)
         self.assertEqual(len(SELECTORS), 7)
@@ -94,7 +100,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertIn("capture_window_focus_diagnostics", helper)
         self.assertIn("capture_emulator_fixture_network_diagnostics", helper)
         self.assertIn("toybox nc -w 3 10.0.2.2 18080", helper)
-        self.assertIn('readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/gradlew"', helper)
+        self.assertIn('readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/scripts/gradle.sh"', helper)
         self.assertNotIn("command -v gradle", helper)
         self.assertIn('SETUP_ERROR[python]', helper)
         self.assertIn('timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE"', helper)
@@ -229,6 +235,24 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         expected_exit = gradle_status if gradle_status != 0 else 0
                         self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
                         self.assertEqual(json.loads(local_args_file.read_text(encoding="utf-8")), expected_calls)
+                        attempt_journal = ROOT / "artifacts" / f"android-acceptance-attempts-{profile}.jsonl"
+                        self.assertTrue(log_publisher._is_test_output_file(attempt_journal, ROOT))
+                        attempt_events = [
+                            json.loads(line)
+                            for line in attempt_journal.read_text(encoding="utf-8").splitlines()
+                        ]
+                        self.assertEqual(attempt_events[0]["event"], "run_started")
+                        self.assertEqual(attempt_events[0]["expected_selectors"], list(phase_selectors))
+                        self.assertEqual(
+                            [event["selector"] for event in attempt_events if event["event"] == "selector_started"],
+                            list(phase_selectors),
+                        )
+                        finished_events = [event for event in attempt_events if event["event"] == "selector_finished"]
+                        self.assertEqual(len(finished_events), len(phase_selectors))
+                        self.assertTrue(all(event["xml_files"] for event in finished_events))
+                        self.assertEqual({event["exit_code"] for event in finished_events}, {gradle_status})
+                        self.assertEqual(attempt_events[-1]["event"], "run_finished")
+                        self.assertEqual(attempt_events[-1]["exit_code"], gradle_status)
                         setup_calls = [
                             json.loads(line)
                             for line in setup_trace_file.read_text(encoding="utf-8").splitlines()

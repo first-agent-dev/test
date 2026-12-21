@@ -9,6 +9,7 @@ readonly MERGED_RESULTS_ROOT='app/build/outputs/androidTest-results/connected/i0
 # Android selector profiles, TEST-IDs, and gating metadata live in .github/android-acceptance-manifest.json.
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly REPOSITORY_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+readonly ATTEMPT_JOURNAL_CLI="$SCRIPT_DIR/android_attempt_journal.py"
 readonly ADB_EXECUTABLE="${ANDROID_ADB:-adb}"
 gate_python="${GATE_PYTHON:-}"
 if [[ -z "$gate_python" ]]; then
@@ -28,15 +29,20 @@ readonly GATE_PYTHON="$gate_python"
 if [[ "${ANDROID_LOG_BUNDLE_MANAGED:-}" != "1" ]]; then
   exec "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/run_test_with_logs.py" -- bash "$0" "$@"
 fi
-if [[ ! -x "$REPOSITORY_ROOT/gradlew" ]]; then
-  echo "SETUP_ERROR[gradle]: repository Gradle wrapper is missing or not executable"
+if [[ ! -x "$REPOSITORY_ROOT/scripts/gradle.sh" ]]; then
+  echo "SETUP_ERROR[gradle]: project Gradle launcher is missing or not executable"
   exit 2
 fi
-readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/gradlew"
+readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/scripts/gradle.sh"
 readonly VPN_FIXTURE_READY="artifacts/vpn-http-fixture.ready"
 readonly VPN_FIXTURE_LOG="artifacts/vpn-http-fixture.log"
 readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
+readonly ATTEMPT_JOURNAL_PATH="$REPOSITORY_ROOT/artifacts/android-acceptance-attempts-$TEST_PROFILE.jsonl"
+export ANDROID_ATTEMPT_JOURNAL="$ATTEMPT_JOURNAL_PATH"
+if [[ -n "${GITHUB_ENV:-}" ]]; then
+  printf 'ANDROID_ATTEMPT_JOURNAL=%s\n' "$ATTEMPT_JOURNAL_PATH" >> "$GITHUB_ENV"
+fi
 case "$TEST_PROFILE" in
   full|q29-diagnostic) ;;
   *)
@@ -199,6 +205,15 @@ prepare_app_notifications() {
   printf 'Android POST_NOTIFICATIONS grant before selector: %s\n' "${output:-Success}"
 }
 
+append_attempt_event() {
+  local journal_path="$1"
+  local event_type="$2"
+  local phase="$3"
+  shift 3
+  "$GATE_PYTHON" "$ATTEMPT_JOURNAL_CLI" "$journal_path" "$event_type" \
+    --profile "$TEST_PROFILE" --phase "$phase" "$@"
+}
+
 run_gradle_phase() {
   local phase="$1"
   shift
@@ -207,15 +222,25 @@ run_gradle_phase() {
   local phase_dir="$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/$phase"
   local phase_log="$REPOSITORY_ROOT/artifacts/android-acceptance-gradle-$phase.log"
   local phase_capture="$phase_dir/gradle-output.log"
+  local attempt_journal="$REPOSITORY_ROOT/artifacts/android-acceptance-attempts-$phase.jsonl"
   local phase_status=0
 
   mkdir -p "$phase_dir" "$(dirname "$phase_log")"
-  rm -f "$phase_dir"/TEST-*.xml
+  rm -f "$phase_dir"/TEST-*.xml "$attempt_journal"
 
   printf '\n===== Android instrumentation phase: %s =====\n' "$phase" | tee -a "$GRADLE_LOG_FILE"
   printf 'Exact selectors (%s): one connectedDebugAndroidTest invocation per selector\n' "${#selectors[@]}" | tee -a "$GRADLE_LOG_FILE"
   : > "$phase_capture"
-  local selector selector_status selector_index=0
+  local -a expected_event_args=()
+  local selector
+  for selector in "${selectors[@]}"; do
+    expected_event_args+=(--expected-selector "$selector")
+  done
+  if ! append_attempt_event "$attempt_journal" run_started "$phase" "${expected_event_args[@]}"; then
+    printf '::error title=Android attempt journal::Could not write run_started before selector execution\n'
+    return 2
+  fi
+  local selector_status selector_index=0
   for selector in "${selectors[@]}"; do
     selector_index=$((selector_index + 1))
     # E487: AndroidJUnitRunner collapses several Class#method entries passed in a
@@ -230,11 +255,22 @@ run_gradle_phase() {
     # swallow it and let MainActivity open GrantPermissionsActivity over Espresso.
     if ! prepare_app_notifications "$serial"; then
       printf 'Selector setup failed; not launching %s without the notification grant.\n' "$selector" | tee -a "$phase_capture"
+      if ! append_attempt_event "$attempt_journal" selector_setup_failed "$phase" \
+        --selector "$selector" --selector-index "$selector_index" --detail 'notification pre-grant setup failed'; then
+        printf '::error title=Android attempt journal::Could not record selector setup failure\n'
+        phase_status=2
+        break
+      fi
       if [[ "$phase_status" -eq 0 ]]; then phase_status=1; fi
       continue
     fi
     printf -- '--- selector %d/%d: %s\n' "$selector_index" "${#selectors[@]}" "$selector" | tee -a "$GRADLE_LOG_FILE"
     printf 'Exact selector (%d/%d): %s\n' "$selector_index" "${#selectors[@]}" "$selector" >> "$phase_capture"
+    if ! append_attempt_event "$attempt_journal" selector_started "$phase" --selector "$selector" --selector-index "$selector_index"; then
+      printf '::error title=Android attempt journal::Could not record selector launch before Gradle\n'
+      phase_status=2
+      break
+    fi
     if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$selector" >> "$phase_capture" 2>&1; then
       selector_status=0
     else
@@ -257,7 +293,21 @@ run_gradle_phase() {
         cp -- "$report" "$phase_dir/TEST-sel${selector_index}-$(basename "$report")"
       done
     fi
+    local -a xml_event_args=()
+    for report in "${reports[@]}"; do
+      xml_event_args+=(--xml-file "$(basename "$report")")
+    done
+    if ! append_attempt_event "$attempt_journal" selector_finished "$phase" \
+      --selector "$selector" --selector-index "$selector_index" --exit-code "$selector_status" "${xml_event_args[@]}"; then
+      printf '::error title=Android attempt journal::Could not record selector completion\n'
+      phase_status=2
+      break
+    fi
   done
+  if ! append_attempt_event "$attempt_journal" run_finished "$phase" --exit-code "$phase_status"; then
+    printf '::error title=Android attempt journal::Could not record run completion\n'
+    phase_status=2
+  fi
   cat "$phase_capture" | tee "$phase_log" >> "$GRADLE_LOG_FILE"
   if [[ "$phase_status" -ne 0 ]]; then
     printf '::error title=Android instrumentation phase failed::%s exited %s\n' "$phase" "$phase_status"
@@ -291,6 +341,8 @@ if [[ "$TEST_PROFILE" != "full" ]]; then
   else
     overall_status=$?
   fi
+  phase_results="$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/$TEST_PROFILE"
+  summary_root="$phase_results"
 else
   if run_gradle_phase full "${selected_selectors[@]}"; then
     :
@@ -298,34 +350,30 @@ else
     overall_status=$?
   fi
 
-  phase_reports=("$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/full"/TEST-*.xml)
+  phase_results="$REPOSITORY_ROOT/$PHASE_RESULTS_ROOT/full"
+  summary_root="$phase_results"
+  phase_reports=("$phase_results"/TEST-*.xml)
   report_args=()
   for report in "${phase_reports[@]}"; do
     [[ -f "$report" ]] && report_args+=("$report")
   done
-  if [[ "${#report_args[@]}" -eq 0 ]]; then
-    printf '::error title=Android instrumentation results::No phase JUnit XML was captured\n'
-    if [[ "$overall_status" -eq 0 ]]; then
-      overall_status=1
-    fi
-  else
+  if [[ "${#report_args[@]}" -gt 0 ]]; then
     merged_report="$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT/TEST-i02-phased.xml"
-    if ! "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/merge_android_test_results.py" --output "$merged_report" "${report_args[@]}"; then
-      if [[ "$overall_status" -eq 0 ]]; then
-        overall_status=1
-      fi
+    if "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/merge_android_test_results.py" --output "$merged_report" "${report_args[@]}"; then
+      summary_root="$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT"
     else
-      export ANDROID_TEST_RESULTS_ROOT="$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT"
-      if [[ -n "${GITHUB_ENV:-}" ]]; then
-        printf 'ANDROID_TEST_RESULTS_ROOT=%s\n' "$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT" >> "$GITHUB_ENV"
-      fi
-      if ! "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_android_test_results.py" "$REPOSITORY_ROOT/$MERGED_RESULTS_ROOT"; then
-        if [[ "$overall_status" -eq 0 ]]; then
-          overall_status=1
-        fi
-      fi
+      if [[ "$overall_status" -eq 0 ]]; then overall_status=1; fi
     fi
   fi
+fi
+
+export ANDROID_TEST_RESULTS_ROOT="$summary_root"
+if [[ -n "${GITHUB_ENV:-}" ]]; then
+  printf 'ANDROID_TEST_RESULTS_ROOT=%s\n' "$summary_root" >> "$GITHUB_ENV"
+fi
+if ! "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_android_test_results.py" \
+  "$summary_root" "$REPOSITORY_ROOT/artifacts"; then
+  if [[ "$overall_status" -eq 0 ]]; then overall_status=1; fi
 fi
 
 command_seconds=$((SECONDS - test_started_at))

@@ -143,10 +143,13 @@ class LocalToolchainDiscoveryTest(unittest.TestCase):
                 self.assertTrue(java_log.is_file(), "Gradle's Java command must run despite the Python alias")
                 self.assertIn("gradle-wrapper.jar", java_log.read_text(encoding="utf-8"))
 
-    def test_repository_wrapper_wins_over_a_global_gradle(self):
+    def test_acceptance_uses_project_launcher_with_checked_offline_override(self):
         runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
-        self.assertIn('readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/gradlew"', runner)
-        self.assertNotIn('command -v gradle', runner)
+        launcher = (ROOT / "scripts" / "gradle.sh").read_text(encoding="utf-8")
+        self.assertIn('readonly GRADLE_EXECUTABLE="$REPOSITORY_ROOT/scripts/gradle.sh"', runner)
+        self.assertIn('exec "$ROOT/gradlew" "$@"', launcher, "default path remains the checked-in Gradle wrapper")
+        self.assertIn('provided_gradle="${GRADLE_BIN:-}"', launcher)
+        self.assertIn('expected_version', launcher, "offline binaries must match the pinned wrapper version")
 
     def test_setup_failure_is_reported_before_shell_gate_launch(self):
         args = argparse.Namespace(adb="adb", sdk=None, bash=None, no_publish_logs=True)

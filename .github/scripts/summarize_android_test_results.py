@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
 
+from android_attempt_journal import AttemptJournalError, classify_selectors, load_events
 from android_test_manifest import load_manifest, profile_for, profile_summary
 
 
@@ -205,6 +206,54 @@ def main() -> int:
         f"Reported instrumentation test time: {test_time_seconds:.1f}s total "
         "(sum of JUnit testcase durations; excludes emulator boot and Gradle setup)."
     )
+
+    attempt_statuses: dict[str, str] = {}
+    attempt_journal = os.environ.get("ANDROID_ATTEMPT_JOURNAL")
+    if attempt_journal:
+        try:
+            attempt_events = load_events(Path(attempt_journal))
+            attempt_statuses = classify_selectors(
+                expected_formatted,
+                actual_formatted,
+                attempt_events,
+            )
+            run_exit_codes = [
+                event["exit_code"] for event in attempt_events if event["event"] == "run_finished"
+            ]
+            if run_exit_codes:
+                summary.append(f"Android runner phase exit code: {run_exit_codes[0]}.")
+                if run_exit_codes[0] != 0:
+                    errors.append(
+                        f"Android runner phase exited {run_exit_codes[0]}; inspect its Gradle console log."
+                    )
+            else:
+                summary.append("Android runner phase has no run_finished event; completion is unresolved.")
+                errors.append("Android runner phase completion was not recorded.")
+            summary.append(
+                "Selector execution evidence: "
+                + "; ".join(
+                    f"{selector}={attempt_statuses[selector]}"
+                    for selector in sorted(attempt_statuses)
+                )
+            )
+        except AttemptJournalError as exc:
+            errors.append(f"Attempt journal is unusable: {exc}")
+        for selector, status in sorted(attempt_statuses.items()):
+            if status == "REPORTED":
+                continue
+            messages = {
+                "NOT_LAUNCHED": "HARNESS INCOMPLETE: selector was not launched during a completed runner pass",
+                "NOT_LAUNCHED_SETUP_FAILED": "selector setup failed before Gradle launch",
+                "ATTEMPT_INCOMPLETE": "Gradle launch was recorded without a completion event; result is unresolved",
+                "ATTEMPTED_NO_REPORT": "Gradle attempt completed without JUnit XML; cause is unresolved",
+                "REPORT_NOT_COLLECTED": "runner recorded XML output that is absent from the collected reports",
+                "JOURNAL_XML_MISMATCH": "collected selector has no XML file recorded by the runner",
+                "UNACCOUNTED_REPORT": "collected selector has no matching runner attempt record",
+                "UNEXPECTED_REPORT": "runner collected a selector outside the selected manifest profile",
+                "RUN_INCOMPLETE_UNKNOWN": "runner ended without proving whether this selector was launched",
+            }
+            message = messages.get(status, f"unexpected execution status {status}")
+            errors.append(f"{selector}: {message}.")
 
     focus_cases = [
         (class_name, method)
