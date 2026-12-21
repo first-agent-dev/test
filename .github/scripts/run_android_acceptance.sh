@@ -40,9 +40,6 @@ readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 readonly ATTEMPT_JOURNAL_PATH="$REPOSITORY_ROOT/artifacts/android-acceptance-attempts-$TEST_PROFILE.jsonl"
 export ANDROID_ATTEMPT_JOURNAL="$ATTEMPT_JOURNAL_PATH"
-if [[ -n "${GITHUB_ENV:-}" ]]; then
-  printf 'ANDROID_ATTEMPT_JOURNAL=%s\n' "$ATTEMPT_JOURNAL_PATH" >> "$GITHUB_ENV"
-fi
 case "$TEST_PROFILE" in
   full|q29-diagnostic) ;;
   *)
@@ -368,9 +365,6 @@ else
 fi
 
 export ANDROID_TEST_RESULTS_ROOT="$summary_root"
-if [[ -n "${GITHUB_ENV:-}" ]]; then
-  printf 'ANDROID_TEST_RESULTS_ROOT=%s\n' "$summary_root" >> "$GITHUB_ENV"
-fi
 if ! "$GATE_PYTHON" "$REPOSITORY_ROOT/.github/scripts/summarize_android_test_results.py" \
   "$summary_root" "$REPOSITORY_ROOT/artifacts"; then
   if [[ "$overall_status" -eq 0 ]]; then overall_status=1; fi
