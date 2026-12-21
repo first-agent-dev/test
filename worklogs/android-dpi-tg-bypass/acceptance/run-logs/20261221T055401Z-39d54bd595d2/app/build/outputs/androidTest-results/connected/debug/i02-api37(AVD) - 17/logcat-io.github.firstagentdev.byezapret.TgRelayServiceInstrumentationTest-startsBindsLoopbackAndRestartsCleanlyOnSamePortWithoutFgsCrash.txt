@@ -1,0 +1,30 @@
+12-21 09:53:53.073 17020 17033 I TestRunner: started: startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash(io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest)
+12-21 09:53:53.081 17020 17020 D ViewRootImpl: Skipping stats log for color mode
+12-21 09:53:53.099  1093  1093 D RecentsView: onTaskRemoved: 174, not handling task stack changes
+12-21 09:53:53.100  1093  1093 D RecentsView: onTaskRemoved: 174, not handling task stack changes
+12-21 09:53:53.105   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 09:53:53.105   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 09:53:53.117  1093  1093 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-21 09:53:53.121   692   930 E ConsumerBase: [ImageReader-864x1536f1m1-692-90] abandonLocked: ConsumerBase is abandoned!
+12-21 09:53:53.170   692   990 D ConnectivityService: requestNetwork for uid/pid:10266/17020 activeRequest: null callbackRequest: 288 [NetworkRequest [ REQUEST id=289, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|NC
+12-21 09:53:53.172   692   859 D ConnectivityService: NetReassign [289 : null → 100] [c 0] [a 0] [i 0]
+12-21 09:53:53.173   692   853 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=289, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.173   692   853 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=289, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.173   692   853 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=289, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.173   692   853 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=289, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.173   692   853 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=289, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.173 17020 17668 I TgRelayService: TG local listener bound on 127.0.0.1:11443
+12-21 09:53:53.199 17020 17668 I TgRelayService: TG stats summary: close_handshake_rejected=1, sessions_total=1
+12-21 09:53:53.203 17020 17672 W TgRelayService: TG session (dc=null, via=null, close=HANDSHAKE_REJECTED, up=0B, down=0B, setupMs=0, dur=6ms, error=Client closed before 64-byte obf2 init, attempts=[])
+12-21 09:53:53.209   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 09:53:53.209   543   598 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-21 09:53:53.233   692  1212 D ConnectivityService: requestNetwork for uid/pid:10266/17020 activeRequest: null callbackRequest: 290 [NetworkRequest [ REQUEST id=291, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|NC
+12-21 09:53:53.234 17020 17675 I TgRelayService: TG local listener bound on 127.0.0.1:11443
+12-21 09:53:53.234   692   859 D ConnectivityService: NetReassign [291 : null → 100] [c 0] [a 1] [i 0]
+12-21 09:53:53.242   692   853 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=291, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.242   692   853 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=291, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.242   692   853 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=291, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.242   692   853 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=291, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.242   692   853 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=291, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10266 RequestorUid: 10266 RequestorPkg: io.github.firstagentdev.byezapret UnderlyingNetworks: Null] ]
+12-21 09:53:53.263 17020 17675 I TgRelayService: TG stats summary: empty
+12-21 09:53:53.274 17020 17033 I TestRunner: finished: startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash(io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest)

@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="8" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-12-21T05:53:54" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" tests="3" failures="0" errors="0" skipped="0" time="15.488" timestamp="2026-12-21T05:53:54" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="occupiedPortAndStartupCancellationDoNotReportRunning" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="8.109" />
+    <testcase name="engineReportsReadyAfterSocksGreetingAndStopReleasesPort" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.903" />
+    <testcase name="validateInFreshProcessWithoutBindingListener" classname="dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest" time="3.476" />
+  </testsuite>
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" tests="1" failures="0" errors="0" skipped="0" time="5.200" timestamp="2026-12-21T05:53:54" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="startProxyAndCompleteRealSocksRequest" classname="dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest" time="5.200" />
+  </testsuite>
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" tests="3" failures="1" errors="0" skipped="0" time="38.290" timestamp="2026-12-21T05:53:54" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="hevNativeBridgeLoadsPinnedRevisionAndExposesStats" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="0.013" />
+    <testcase name="preflightTestPackageUidReachesFixtureWithoutVpn" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="4.364" />
+    <testcase name="startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="33.913">
+      <failure>java.lang.AssertionError: The handoff must re-render a run-bound Next action for its new transaction; owner={op=READY, run=6, stableRun=6, proxy=RUNNING, vpn=RUNNING, attribution=VERIFIED, pending=false, gap=false, admission=Busy(OPERATION_IN_PROGRESS), hasProxyError=false, hasValidationError=false}; renderer={id=3108, text=ByeDPI работает в локальном режиме SOCKS5 · VPN активен; HEV инициализирован · Другая операция выполняется; повторный запрос не поставлен в очередь., nextActions=1, refreshedActions=0}; handoff=[I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/ByedpiEngine(17557): Shared notification update run=5 granted=true mainRendererAlive=true renderOp=IDLE | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/ByedpiEngine(17630): Starting isolated engine run=6 with 16 native arguments mainRendererAlive=true | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/ByedpiEngine(17630): SOCKS5 readiness greeting accepted | I/ByedpiEngine(17630): Shared notification update run=6 granted=true mainRendererAlive=true renderOp=IDLE | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false | I/VpnModeService(17020): Shared notification update run=3 lifecycle=READY uiPhase=RUNNING visible=true stopRequested=false]
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(DpiVpnAcceptanceTest.kt:428)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest" tests="1" failures="0" errors="0" skipped="0" time="0.191" timestamp="2026-12-21T05:53:54" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash" classname="io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest" time="0.191" />
+  </testsuite>
+</testsuites>
