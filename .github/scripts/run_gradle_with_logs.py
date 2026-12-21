@@ -67,6 +67,13 @@ def run(command: list[str], root: Path = ROOT) -> int:
             console.seek(0)
             console_size = os.fstat(console.fileno()).st_size
 
+            failures_only = os.environ.get("GRADLE_AUTO_LOG_FAILURES_ONLY", "").lower() in {
+                "1", "true", "yes"
+            }
+            if failures_only and exit_code == 0:
+                print("Gradle succeeded; automatic run-log bundle suppressed (failure-only mode)")
+                return exit_code
+
             changed = publisher._changed_log_inputs(root, before)
             if not changed and not _looks_like_test_task(command):
                 return exit_code

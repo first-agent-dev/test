@@ -156,9 +156,15 @@ if ($ExpectSha) {
 }
 
 # ---- build from source (provenance) ----
+# This handshake already commits its own device verdict and logcat. Suppress only
+# successful nested Gradle bundles (the XML/evidence is recorded below); keep the
+# automatic publisher enabled for Gradle failures, when its console/build logs matter.
 Write-Host "==> Building debug APK + androidTest APK..."
+$previousGradleFailureOnly = [Environment]::GetEnvironmentVariable('GRADLE_AUTO_LOG_FAILURES_ONLY', 'Process')
+$env:GRADLE_AUTO_LOG_FAILURES_ONLY = '1'
 & .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
-if ($LASTEXITCODE -ne 0) { Write-Error "gradle build failed."; exit 1 }
+$gradleBuildExit = $LASTEXITCODE
+if ($gradleBuildExit -ne 0) { Write-Error "gradle build failed."; exit 1 }
 
 $apkPath = "app\build\outputs\apk\debug\app-debug.apk"
 if (-not (Test-Path -LiteralPath $apkPath)) { Write-Error "APK not found at $apkPath"; exit 1 }
@@ -271,6 +277,11 @@ try {
     if ($fixtureProc) {
         Stop-Process -Id $fixtureProc.Id -Force -ErrorAction SilentlyContinue
         Write-Host "==> VPN HTTP fixture stopped"
+    }
+    if ($null -eq $previousGradleFailureOnly) {
+        Remove-Item Env:GRADLE_AUTO_LOG_FAILURES_ONLY -ErrorAction SilentlyContinue
+    } else {
+        $env:GRADLE_AUTO_LOG_FAILURES_ONLY = $previousGradleFailureOnly
     }
 }
 if ($gradleTestsExit -ne 0) {
