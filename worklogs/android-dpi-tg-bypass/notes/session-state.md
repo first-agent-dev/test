@@ -1,4 +1,13 @@
-# Session state (2026-12-21, E487 — GA full-гейт: скрипт устарел, фикс готов)
+# Session state (2026-12-21, E488 — device 7/8: Q67-handoff гонка теста закрыта)
+
+Branch `arena/1a6b86a9-test`, HEAD = `39d54bd` + E488-изменения: `DpiVpnAcceptanceTest.kt` (awaitPromotedWatch перед supersession-нажатием), `run_acceptance.ps1` (`-Suite method:<Class#method>` + нота про баннер BUILD FAILED).
+
+## ТЕКУЩЕЕ (E488): device-20261221T055114Z @ `39d54bd` = 7/8; последний FAIL разобран до корня
+
+- **Прогресс:** engine-only шторка (E487-fix-2), VPN, пробы, каскад, ревок — всё PASS. FAIL только `startHevVpn…` на Q67-handoff assert (:429).
+- **Корень = ГОНКА ТЕСТА:** первый Next → switch 5→6 («Starting isolated engine run=6» в handoff-tail); action-ре-рендер на DISPATCH; второй Next жмётся ДО промоушена → контрактный `Busy(OPERATION_IN_PROGRESS)` («never supersedes in-flight work»). Продукт корректен.
+- **E488:** `awaitPromotedWatch` (READY + activeRunId==stableRunId + VERIFIED + !pending + !gap) перед вторым нажатием; `-Suite method:Class#name` в run_acceptance.ps1 для быстрых циклов; нота «BUILD FAILED = любой упавший task, не только сборка».
+- **СЛЕДУЮЩЕЕ:** пользователь прогоняет `-Suite method:dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke`; параллельно `gh workflow run android-ci.yml --ref arena/1a6b86a9-test -f lane=full` до зелёного (аннотации: `gh api /repos/first-agent-dev/test/check-runs/<job-id>/annotations`). После зелёного и GO: witness R4-01, DEVICE GATE `--ExpectSha <FULL_SHA>`, релиз 0.6.1/Q67 (версия отдельным release-коммитом).
 
 Branch `arena/1a6b86a9-test`, HEAD = `dfcf8fa` (E486) + E487-изменения (3 файла): `run_android_acceptance.sh` (run_gradle_phase — per-selector connectedDebugAndroidTest + per-selector `pm grant`), `test_android_acceptance_runner.py` (per-selector expected_calls), `DpiVpnAcceptanceTest.kt` (SHARED_NOTIFICATION_TIMEOUT_MS=30s + таймаут-диагностика в тексте AssertionError).
 

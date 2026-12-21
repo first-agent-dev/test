@@ -32,6 +32,9 @@
   # Smoke subset (the shade-Next journey class only):
   .\.github\scripts\run_acceptance.ps1 -RunId device-... -ExpectSha ... -Suite smoke
 
+  # One exact Class#method for fast debug loops (e.g. the handoff journey):
+  .\.github\scripts\run_acceptance.ps1 -RunId device-... -ExpectSha ... -Suite method:dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke
+
   # Write evidence without committing (agent will read the file from chat):
   .\.github\scripts\run_acceptance.ps1 -RunId device-... -ExpectSha ... -NoCommit
 #>
@@ -243,8 +246,19 @@ switch -Regex ($Suite) {
         $fqcn = $Suite.Substring(6)
         $testArgs += "--project-prop=android.testInstrumentationRunnerArguments.class=$fqcn"
     }
+    '^method:.+' {
+        # E488: single Class#method selector for fast debug loops — the exact
+        # single-selector mechanics the mutation runner and the E487 lane use
+        # (a CSV of Class#method entries is last-wins in AndroidJUnitRunner).
+        $selector = $Suite.Substring(7)
+        if ($selector -notmatch '^[A-Za-z0-9_.$]+#[A-Za-z0-9_]+$') {
+            Write-Error "Invalid -Suite 'method:' selector '$selector' (expected <Class#method>)."
+            exit 1
+        }
+        $testArgs += "--project-prop=android.testInstrumentationRunnerArguments.class=$selector"
+    }
     default {
-        Write-Error "Unknown -Suite '$Suite' (use: full | smoke | class:<FQCN>)."
+        Write-Error "Unknown -Suite '$Suite' (use: full | smoke | class:<FQCN> | method:<Class#method>)."
         exit 1
     }
 }
@@ -258,6 +272,12 @@ try {
         Stop-Process -Id $fixtureProc.Id -Force -ErrorAction SilentlyContinue
         Write-Host "==> VPN HTTP fixture stopped"
     }
+}
+if ($gradleTestsExit -ne 0) {
+    # Gradle prints "BUILD FAILED" whenever ANY task fails — including a
+    # test-only failure with a fully assembled APK. The parsed verdict below
+    # separates assembly from test results; do not read the banner as a build break.
+    Write-Host "==> Gradle banner note: 'BUILD FAILED' is Gradle's status for any failed task (connectedDebugAndroidTest included); APK assembly itself may have succeeded — see the parsed items in the verdict below."
 }
 $finished = (Get-Date).ToUniversalTime().ToString("o")
 

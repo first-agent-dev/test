@@ -43,8 +43,10 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.firstagentdev.byezapret.AppContainer
+import io.github.firstagentdev.byezapret.AttributionStatus
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
 import io.github.firstagentdev.byezapret.ContourShadeRenderer
+import io.github.firstagentdev.byezapret.EngineOpState
 import io.github.firstagentdev.byezapret.HevNativeBridge
 import io.github.firstagentdev.byezapret.LifecycleContour
 import io.github.firstagentdev.byezapret.LifecycleOutcomeCodec
@@ -410,6 +412,20 @@ class DpiVpnAcceptanceTest {
                     nextActionDiagnostic,
                 inFlightNextAction,
             )
+            // E488: the fresh action above is rendered at DISPATCH — mid-operation.
+            // Wait for the settled/promoted watch before the supersession press so the
+            // press lands on the Q67 handoff row, not on the mid-operation Busy row.
+            val promoted = awaitPromotedWatch()
+            val promoteDiagnostic = if (promoted) {
+                "promoted watch observed"
+            } else {
+                describeNextActionState(context, previousAction = requireNotNull(inFlightNextAction))
+            }
+            assertTrue(
+                "The engine restart must settle into a promoted watch before the Q67 handoff press; " +
+                    promoteDiagnostic,
+                promoted,
+            )
             // Q67 handoff matrix (CT-I06-2.13): an explicit Next against the promoted
             // watch is ADMITTED as an atomic ownership transfer
             // (CANCELLED/EXPLICIT_SUPERSESSION), not busy feedback. Mid-operation and
@@ -736,6 +752,38 @@ class DpiVpnAcceptanceTest {
         }
         val handoffTrace = shadeHandoffTrace()
         return "owner={$owner}; renderer={$renderer}; handoff=[$handoffTrace]"
+    }
+
+    /**
+     * E488: Q67 handoff precondition. The run-bound Next action is re-rendered at
+     * DISPATCH — before the switch settles — so pressing it "as soon as it appears"
+     * races the promotion and is contractually answered Busy(OPERATION_IN_PROGRESS)
+     * (mid-operation Busy rows are pinned on the JVM layer). The supersession press
+     * must be issued against the settled/promoted watch: READY + promoted stable run
+     * + VERIFIED attribution + no pending transition or open gap. Observed on device
+     * 20261221T055114Z: pressing right after the dispatch render hit the Busy row
+     * while run=6 was still starting.
+     */
+    private fun awaitPromotedWatch(timeoutMs: Long = SHARED_NOTIFICATION_TIMEOUT_MS): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < deadline) {
+            val orchestrator = AppContainer.orchestrator
+            val state = orchestrator?.uiState
+            if (
+                orchestrator != null &&
+                state != null &&
+                orchestrator.opState == EngineOpState.READY &&
+                state.activeRunId > 0L &&
+                state.activeRunId == state.stableRunId &&
+                state.attributionStatus == AttributionStatus.VERIFIED &&
+                !state.pendingTransition &&
+                !state.expectedGapOpen
+            ) {
+                return true
+            }
+            SystemClock.sleep(100)
+        }
+        return false
     }
 
     /** Failure-only trace for the existing A18 timeout; never changes its action or oracle. */
