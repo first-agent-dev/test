@@ -77,13 +77,16 @@ import org.junit.runner.RunWith
 
 /**
  * TEST-I02-2.1 and the shared-existing-seam Android witness for CT-I06-2.1 / TEST-I06-2.1-A.
- * UI boundary: the user-started Proxy+VPN journey must hand the shared shade from :engine to
- * the VPN renderer, keep its real Next PendingIntent run-bound, and render stale/Busy feedback.
- * Actions: choose the stream-safe pool row, start Proxy and VPN through MainActivity, complete
- * the system consent, then retain/send the actual notification action across a Proxy restart.
- * Oracle: routed fixture traffic stays truthful; merged notification contains both contour lines
- * and one Next action; the old token is rejected; Busy reaches Activity + shade; status and Next
- * do not steal the lifecycle ResultReceiver before system revoke.
+ * UI boundary: the user-started Proxy+VPN journey hands the shared shade from :engine to the
+ * VPN renderer, keeps Next PendingIntent identities run-bound across a Proxy restart, and merges
+ * both contour lines. Actions: choose the stream-safe pool row, start Proxy and VPN through
+ * MainActivity, complete system consent, retain the pre-restart token for identity comparison,
+ * then send the current post-restart action after VPN restart.
+ * Oracle: routed fixture traffic stays truthful; the merged notification contains both contour
+ * lines and one Next action; the pre/post-restart tokens differ; status and Next do not steal the
+ * lifecycle ResultReceiver before system revoke. This selector does not press the old token or
+ * sample transient stale/Busy feedback; stale admission and Busy/no-queue policy are pinned by
+ * ShadeActionRouterTest and EngineOrchestratorTest.
  * Seeded/bypassed edges: the separate test-UID probe performs the HTTP request; a duplicate
  * VpnModeService.start and an explicit status query seed callback ownership after the UI start.
  */
@@ -399,7 +402,6 @@ class DpiVpnAcceptanceTest {
             assertEquals("A snapshot after a lifecycle callback must remain read-only", VpnModeService.RESULT_READY, postCallbackSnapshot.first)
             assertEquals("Both observations must refer to the same service-owned run", statusSnapshot.second, postCallbackSnapshot.second)
 
-            val staleNotice = context.getString(R.string.next_admission_stale)
             val currentNextAction = requireNotNull(restartedNextAction)
             currentNextAction.send()
             val inFlightNextAction = awaitNextActionPendingIntent(context, differentFrom = currentNextAction)
