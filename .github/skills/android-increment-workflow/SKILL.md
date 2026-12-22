@@ -213,7 +213,7 @@ onView(withContentDescription(R.string.copy_report)).perform(click())
    a representative defect is weak evidence — improve the test before believing it.
 6. **Never weaken a gate to go green.** Changing an assert/pin is a
    product-contract decision, recorded in the ledger. Meta-pins
-   (`test_plan_consistency.py`: selectors, counts, message literals) move in the
+   (`test_plan_consistency.py`: selectors, message literals) move in the
    SAME commit as the test they pin.
 7. **Triage every failure — classify the OUTCOME first, then the bucket.**
    Outcome: product assertion vs infrastructure/setup (preflight, AVD, adb
@@ -631,11 +631,7 @@ duplicate, failed, errored, skipped, or absent results. Add a JVM test to its
 normal source file; do not edit a manual Gradle selector list or a maintained
 `EXPECTED` selector set. `scripts/gate_add.py` is now a read-only compatibility
 validator: it checks a selector against that same source inventory and makes no
-changes. Source-count meta-pins live in `test_plan_consistency.py` (search for
-the inventory-count assertions); they are inventory sentinels, not per-test
-registration. When the source inventory intentionally changes, review and
-update those pins in the same commit — never let a stale count rot into a false
-gate. Never write the expected count into prose or docs where it will rot.
+changes.
 
 Android instrumentation is a separate exact manifest gate. The single source of
 truth is `.github/android-acceptance-manifest.json` (current full profile: 27
@@ -644,12 +640,6 @@ manifest and correct profile, map it to its plan contract/test ID, and update th
 manifest/plan host tests in the same change. The Android summarizer derives its
 expected set from the manifest; do not add instrumentation selectors through
 Gradle `--tests` or a JVM registration helper.
-
-The existing JVM source-inventory count is an intentional tripwire against
-silent test deletion, not a coverage metric or an implementation-shape pin. Keep
-it small and explain any count change with the corresponding test-inventory
-review; do not add per-class/per-file count pins as a substitute for contract
-coverage.
 
 After either kind of test change, run `./scripts/test_local.sh` →
 `./scripts/git_actions_ci.sh` for committed changes. The JVM summarizer and

@@ -2278,3 +2278,13 @@ E409  DECIDED  Skill family delivered per the review plan: android-pocock and
     item), content-complete per SKILL-FAMILY-REVIEW.md; collapse to one favourite
     deferred by the owner. Phase 5 wiring registry landed as INSTANCE-WIRING.md;
     porting runbook stays owner-side by request.
+
+## Count-pin removal (owner decision), 2026-12-22
+
+E410  DECIDED  Reversal of E407 (owner decision): exact JVM @Test inventory count
+    pins removed from test_plan_consistency (both sentinels), count-pin maintenance
+    text removed from all three skills, and the skill-content pin test
+    test_recovery_skill_uses_nonbranch_refs_and_guards_commit_contents dropped.
+    Rationale: count pins churn mechanically without catching what matters. What
+    remains: the exact manifest gate (selector sets/order), message-literal
+    meta-pins, and discovery duplicate-detection (len == len(set)).
