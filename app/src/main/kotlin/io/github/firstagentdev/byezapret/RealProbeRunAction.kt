@@ -39,6 +39,7 @@ internal object RealProbeRunAction {
         fetcher: ProbeFetcher,
         catalog: List<ProbeTargetProfile> = ProbeCatalog.builtIn(),
         rounds: Int = DEFAULT_ROUNDS,
+        engineReachability: () -> Boolean = { true },
     ): () -> RankingRunOutput = {
         val strategy = if (mode == RealRunMode.STRATEGY) entries.firstOrNull() else null
         val config = RealRunConfig(
@@ -48,7 +49,7 @@ internal object RealProbeRunAction {
             strategyLine = strategy?.sourceLine ?: NEUTRAL_STRATEGY_LINE,
             rounds = rounds,
         )
-        val result = RealProbeRun.run(config, catalog, fetcher)
+        val result = RealProbeRun.run(config, catalog, fetcher, engineReachability = engineReachability)
         RankingRunOutput(
             entries = result.ranked,
             reportText = result.reportText,

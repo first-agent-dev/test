@@ -26,6 +26,7 @@ internal object RealProbeReport {
         projected: List<StrategyRun>,
         ranked: List<RankedStrategy>,
         abortedReason: String?,
+        engineAlive: Boolean = true,
     ): String {
         val out = StringBuilder()
         out.appendLine("=== WS-R REAL PROBE RUN (FULL LOG, NO REDACTION) ===")
@@ -36,6 +37,14 @@ internal object RealProbeReport {
         out.appendLine("# strategyId=${config.strategyId}")
         out.appendLine("# strategyLine=${config.strategyLine}")
         out.appendLine("# rounds=${config.rounds}")
+        if (engineAlive) {
+            out.appendLine("# engineArm=OK (listener reachable at run start)")
+        } else {
+            out.appendLine(
+                "# engineArm=DEAD (listener 127.0.0.1:${EngineDefaults.DEFAULT_LISTENER_PORT} refused at run start; " +
+                    "CANDIDATE arm void)",
+            )
+        }
         for (profile in profiles) {
             out.appendLine(
                 "# probe ${profile.probeId} group=${profile.groupId} host=${profile.host} " +
@@ -92,6 +101,13 @@ internal object RealProbeReport {
 
         if (abortedReason != null) {
             out.appendLine("--- ABORTED reason=$abortedReason (no scoring) ---")
+            if (abortedReason == "ENGINE_LISTENER_UNREACHABLE") {
+                out.appendLine(
+                    "--- ACTION REQUIRED: start the engine and rerun / " +
+                        "Запустите движок и повторите прогон: слушатель " +
+                        "127.0.0.1:${EngineDefaults.DEFAULT_LISTENER_PORT} недоступен ---",
+                )
+            }
         } else if (ranked.isEmpty()) {
             out.appendLine("--- NO SCORING (calibration run) ---")
         } else {

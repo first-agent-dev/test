@@ -69,7 +69,13 @@ internal object WsRankingWiring {
             executor = Executors.newSingleThreadExecutor(),
             callbackExecutor = Executor { Handler(Looper.getMainLooper()).post(it) },
             store = store(appContext),
-            runTask = RealProbeRunAction.runTaskFor(mode, network, entries, fetcher),
+            runTask = RealProbeRunAction.runTaskFor(
+                mode,
+                network,
+                entries,
+                fetcher,
+                engineReachability = { EngineListenerProbe.reachable() },
+            ),
             clock = { System.currentTimeMillis() },
             onState = onState,
         )

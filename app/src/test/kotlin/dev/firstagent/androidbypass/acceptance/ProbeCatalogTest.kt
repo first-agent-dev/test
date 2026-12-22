@@ -98,4 +98,28 @@ class ProbeCatalogTest {
         )
         assertTrue(errors.any { it.contains("c1: control host www.googlevideo.com suffix-overlaps") })
     }
+
+    /**
+     * TEST-WSR-L3-01 calibration record (2026-12-22, runs ws-r-run-2..5 + labeled
+     * rerun): yt-home's observed reachable signature is the mobile redirect
+     * 302 -> https://m.youtube.com/ (one genuine observation, Wi-Fi direct); the
+     * desktop-200 alternative stays admitted and googlevideo stays provisional.
+     */
+    @Test
+    fun builtInCatalogCarriesCalibratedYoutubeSignatures() {
+        assertEquals("ws-r-probe-catalog-3", ProbeCatalog.CATALOG_REVISION)
+        val yt = ProbeCatalog.builtIn().first { it.probeId == "yt-home" }
+        assertEquals(
+            listOf(
+                ExpectedHttpOutcome.ExpectedRedirect(setOf(302), setOf("https://m.youtube.com/"), "yt-home-302-m"),
+                ExpectedHttpOutcome.FinalStatus(setOf(200), "yt-home-200"),
+            ),
+            yt.acceptedOutcomes,
+        )
+        val googlevideo = ProbeCatalog.builtIn().first { it.probeId == "googlevideo-sn" }
+        assertEquals(
+            listOf(ExpectedHttpOutcome.FinalStatus(setOf(200), "googlevideo-sn-200")),
+            googlevideo.acceptedOutcomes,
+        )
+    }
 }

@@ -211,4 +211,58 @@ class RealProbeRunTest {
         assertTrue(text.contains("ATT seq=2 round=1 arm=CANDIDATE probe=t1 via=engine"))
         assertTrue(text.contains("END attempts=4 rounds=1 mode=STRATEGY"))
     }
+
+    /**
+     * TEST-WSR-L3-03 engine preflight (calibration lesson 2026-12-22: two device
+     * batches were silently void with a dead listener): a STRATEGY run must fail
+     * fast before any attempt.
+     */
+    @Test
+    fun strategyRunAbortsWhenEngineListenerIsUnreachable() {
+        var fetched = 0
+        val result = RealProbeRun.run(
+            config = config(),
+            profiles = listOf(control(), target()),
+            fetcher = FakeFetcher({ _, _ -> fetched += 1; ok() }),
+            urlFactory = { "fake://${it.probeId}" },
+            clock = { 0L },
+            engineReachability = { false },
+        )
+        assertEquals("ENGINE_LISTENER_UNREACHABLE", result.abortedReason)
+        assertEquals(0L, fetched.toLong())
+        assertEquals(emptyList<io.github.firstagentdev.byezapret.RealProbeRound>(), result.rounds)
+        assertTrue(result.reportText.contains("--- ABORTED reason=ENGINE_LISTENER_UNREACHABLE"))
+        assertTrue(result.reportText.contains("engineArm=DEAD"))
+        assertTrue(result.reportText.contains("ACTION REQUIRED"))
+    }
+
+    /**
+     * TEST-WSR-L3-03: a NEUTRAL_FLAG calibration run still collects direct-arm
+     * evidence with a dead engine, but the report banners the dead arm.
+     */
+    @Test
+    fun neutralFlagRunSurvivesDeadEngineWithLoudBanner() {
+        val result = RealProbeRun.run(
+            config = config(mode = RealRunMode.NEUTRAL_FLAG),
+            profiles = listOf(control(), target()),
+            fetcher = FakeFetcher({ _, _ -> ok() }),
+            urlFactory = { "fake://${it.probeId}" },
+            clock = { 0L },
+            engineReachability = { false },
+        )
+        assertEquals(null, result.abortedReason)
+        assertEquals(12L, result.calibration.sumOf { it.count }.toLong())
+        assertTrue(result.reportText.contains("engineArm=DEAD"))
+    }
+
+    /**
+     * TEST-WSR-L3-03: a reachable listener keeps the run alive and reports the
+     * healthy arm (default preflight is wired by the production controller).
+     */
+    @Test
+    fun reachableEngineIsBannerAsOk() {
+        val result = run()
+        assertEquals(null, result.abortedReason)
+        assertTrue(result.reportText.contains("engineArm=OK"))
+    }
 }

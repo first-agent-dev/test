@@ -46,12 +46,38 @@ internal object RealProbeRun {
         fetcher: ProbeFetcher,
         urlFactory: (ProbeTargetProfile) -> String = ProbeUrls::https,
         clock: () -> Long = System::currentTimeMillis,
+        engineReachability: () -> Boolean = { true },
     ): RealRunResult {
         require(config.rounds >= 1) { "rounds must be >= 1" }
         require(profiles.isNotEmpty()) { "catalog must not be empty" }
         val controls = profiles.filter { it.groupId == ProbeCatalog.CONTROL_GROUP }
         val targets = profiles.filter { it.groupId != ProbeCatalog.CONTROL_GROUP }
         require(controls.isNotEmpty() && targets.isNotEmpty()) { "need control and target probes" }
+
+        // Engine-arm preflight (2026-12-22 calibration lesson): a dead listener
+        // makes every CANDIDATE attempt a silent void. STRATEGY runs (whose only
+        // purpose is engine measurement) fail fast; NEUTRAL_FLAG calibration runs
+        // still collect direct-arm evidence but must banner the dead arm.
+        val engineAlive = engineReachability()
+        if (!engineAlive && config.mode == RealRunMode.STRATEGY) {
+            return RealRunResult(
+                config = config,
+                catalogRevision = profiles.first().catalogRevision,
+                rounds = emptyList(),
+                ranked = emptyList(),
+                calibration = emptyList(),
+                reportText = RealProbeReport.render(
+                    config,
+                    profiles,
+                    emptyList(),
+                    emptyList(),
+                    emptyList(),
+                    "ENGINE_LISTENER_UNREACHABLE",
+                    engineAlive = false,
+                ),
+                abortedReason = "ENGINE_LISTENER_UNREACHABLE",
+            )
+        }
 
         val rounds = ArrayList<RealProbeRound>(config.rounds)
         var seq = 0
@@ -90,7 +116,7 @@ internal object RealProbeRun {
                 rounds = rounds,
                 ranked = emptyList(),
                 calibration = RealProbeReport.observations(allAttempts),
-                reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), "CAPTIVE_PORTAL_SUSPECT"),
+                reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), "CAPTIVE_PORTAL_SUSPECT", engineAlive),
                 abortedReason = "CAPTIVE_PORTAL_SUSPECT",
             )
         }
@@ -105,7 +131,7 @@ internal object RealProbeRun {
                 rounds = rounds,
                 ranked = emptyList(),
                 calibration = RealProbeReport.observations(allAttempts),
-                reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), "CONTROL_CATALOG_UNSTABLE"),
+                reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), "CONTROL_CATALOG_UNSTABLE", engineAlive),
                 abortedReason = "CONTROL_CATALOG_UNSTABLE",
             )
         }
@@ -121,7 +147,7 @@ internal object RealProbeRun {
             rounds = rounds,
             ranked = ranked,
             calibration = RealProbeReport.observations(allAttempts),
-            reportText = RealProbeReport.render(config, profiles, rounds, projected, ranked, null),
+            reportText = RealProbeReport.render(config, profiles, rounds, projected, ranked, null, engineAlive),
             abortedReason = null,
         )
     }

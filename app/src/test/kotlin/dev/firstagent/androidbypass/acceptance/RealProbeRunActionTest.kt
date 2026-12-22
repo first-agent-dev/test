@@ -1,6 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.ByedpiCliImporter
+import io.github.firstagentdev.byezapret.EngineListenerProbe
 import io.github.firstagentdev.byezapret.ExpectedHttpOutcome
 import io.github.firstagentdev.byezapret.ImportResult
 import io.github.firstagentdev.byezapret.ObservedHttpOutcome
@@ -19,9 +20,13 @@ import io.github.firstagentdev.byezapret.RealRunMode
 import io.github.firstagentdev.byezapret.RealRunSelection
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.nio.file.Files
 
 /**
@@ -171,5 +176,38 @@ class RealProbeRunActionTest {
         assertEquals(ProbeNetwork.WIFI, selection.network)
         assertEquals(ProbeNetwork.LTE, selection.toggledNetwork().network)
         assertEquals(ProbeNetwork.WIFI, selection.toggledNetwork().toggledNetwork().network)
+    }
+
+    /**
+     * TEST-WSR-L3-04: the action forwards the engine preflight — a dead listener
+     * aborts a STRATEGY run before any attempt (calibration lesson 2026-12-22).
+     */
+    @Test
+    fun deadEngineAbortsStrategyRunBeforeAnyAttempt() {
+        val entries = listOf(entry("pool-01", "-o1+s -f-1"))
+        val output = RealProbeRunAction.runTaskFor(
+            mode = RealRunMode.STRATEGY,
+            network = ProbeNetwork.WIFI,
+            entries = entries,
+            fetcher = FakeFetcher(),
+            engineReachability = { false },
+        ).invoke()
+        assertTrue(output.reportText.contains("--- ABORTED reason=ENGINE_LISTENER_UNREACHABLE"))
+        assertTrue(output.reportText.contains("engineArm=DEAD"))
+        assertFalse(output.commitSnapshot)
+    }
+
+    /**
+     * TEST-WSR-L3-04: the loopback listener probe reflects real TCP state —
+     * reachable while bound, refused once closed.
+     */
+    @Test
+    fun engineListenerProbeReflectsRealTcpState() {
+        val loopback = InetAddress.getLoopbackAddress()
+        val server = ServerSocket(0, 1, loopback)
+        val port = server.localPort
+        assertTrue(EngineListenerProbe.reachable(loopback, port, 500))
+        server.close()
+        assertFalse(EngineListenerProbe.reachable(loopback, port, 500))
     }
 }
