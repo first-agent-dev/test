@@ -1,0 +1,13 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/runner/work/test/test/app/build/intermediates/tmp/ProcessLibraryManifest/testFixtures/debug/tempAndroidManifest6935910933290387257.xml:2:13-83
+INJECTED from /home/runner/work/test/test/app/build/intermediates/tmp/ProcessLibraryManifest/testFixtures/debug/tempAndroidManifest6935910933290387257.xml:2:13-83
+	package
+		INJECTED from /home/runner/work/test/test/app/build/intermediates/tmp/ProcessLibraryManifest/testFixtures/debug/tempAndroidManifest6935910933290387257.xml
+	xmlns:android
+		ADDED from /home/runner/work/test/test/app/build/intermediates/tmp/ProcessLibraryManifest/testFixtures/debug/tempAndroidManifest6935910933290387257.xml:2:23-81
+uses-sdk
+INJECTED from /home/runner/work/test/test/app/build/intermediates/tmp/ProcessLibraryManifest/testFixtures/debug/tempAndroidManifest6935910933290387257.xml reason: use-sdk injection requested
+INJECTED from /home/runner/work/test/test/app/build/intermediates/tmp/ProcessLibraryManifest/testFixtures/debug/tempAndroidManifest6935910933290387257.xml
+	android:minSdkVersion
+		INJECTED from /home/runner/work/test/test/app/build/intermediates/tmp/ProcessLibraryManifest/testFixtures/debug/tempAndroidManifest6935910933290387257.xml
