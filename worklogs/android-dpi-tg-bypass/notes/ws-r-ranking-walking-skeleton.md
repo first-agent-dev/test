@@ -14,11 +14,15 @@
 
 Дополнительно зафиксировано: Q50-B (auto-admission, production monitor/probes, degradation-triggered switch, periodic refresh, generator) — **за горизонтом MVP** («до MVP как до луны») и в скелете отсутствует физически.
 
-## Слои (что собираем в первую очередь)
+## Карта слоёв и схождение с I06 (что далее по плану)
 
-1. **Слой 1 — JVM-ядро (ПЕРВЫМ):** реальный `StrategyPoolEntry` пул → парные прогоны (кандидат ↔ neutral) против тестового сервера с ground truth, с bracketing-controls → conservative score → ранж по убыванию → метки ✅/⚠️/❌ → полный отчёт (каждый аттемпт, без redaction). Acceptance-тесты доказывают: порядок ground truth восстановлен, ложных победителей нет, INVALID-раунды исключены, лог полон.
-2. **Слой 2 — Android-витрина:** тот же отсортированный список с баллами и метками на экране; только отображение; никаких записей в production-план.
-3. **Слой 3 — реальность:** настоящий `ProbeCatalog` + калибровочные записи (агент готовит всё, пользователь проверяет на практике — Wi-Fi/LTE).
+> Дельта к appendix: не только §1.2 («Apply и поиск победителя отсутствуют» — `lab-architecture-walking-skeleton-mvp.md:18`), но и к лестнице UI (там walking skeleton = кнопка диагностики, `:748`, `:793`): первый UI-слой WS-R — ранж-витрина по решению владельца 2026-12-21.
+
+1. **L1 — JVM-ядро + фикстура: ✅ ГОТОВО** (`0dcf2a7`; CI run 50868686193 green; 7/7 acceptance; LOCAL GATE OK). Пул → парные прогоны → conservative score → ранж → метки → полный отчёт.
+2. **L2 — встраивание в приложение: ▶ СЛЕДУЮЩИЙ СРЕЗ** (полная спека ниже): debug-only витрина основного списка (сортировка по убыванию + метки) поверх on-device прогона против синтетической фикстуры; display-only, без production-записей.
+3. **L3 — реальность:** настоящий `ProbeCatalog` + калибровочные записи (агент готовит всё, пользователь проверяет на практике — Wi-Fi/LTE); fixture-target заменяется реальными пробами тем же runner'ом (почему в L2 заложен transport-seam).
+4. **Схождение с производственной лестницей I06 (не WS-R):** `STEP-I06-2.0` (device LAB-S0 — остаётся под P0-LAB, не стартует) → `2.1` (OperationGate-матрица) → `2.2` (FGS) → `2.3` (Diagnose vertical + LabOutcomeStore) → `2.4` (LabActivity) → `2.5` (device-кампания) → SLICE-I06-3 (Search/Plan v2) → SLICE-I06-4 (Apply/Revert, R2) → S5/R3. **WS-R не закрывает и не заменяет ни один селектор I06.** Ядро L1 (runner/scorer/report) — кандидат на переиспользование в LAB-S2+ после замены синтетического скоринга на модель ADR §9.3 (utility/agreement gate).
+5. **Релизные рельсы не меняются:** R1 = Diagnose, «Search/Apply отсутствуют» (ADR-0001:644); R2 = opt-in preview (`:645`); R3 = default-visible только после S5 (`:646`).
 
 ## Модель скоринга (детерминированная, объяснимая)
 
@@ -68,3 +72,73 @@ Loopback HTTP (эфемерный порт): `/control?round=N` (контрол�
 - Авто-выбор/старт стратегии из отсортированного списка — запрещено; сортировка = отображение.
 - S5-redaction/aliasing/байтовые лимиты экспорта — отложены (решение о полных логах); вернутся на этапах Lab UI/Apply и релизных рельсах отдельным решением.
 - Device LAB-S0 / STEP-I06-2.0 (native route proofs, one-shot worker, raw HTTPS classifier) — остаются под P0-LAB гейтом и **не стартуют**; WS-R — авторизованный первый шаг, JVM-only.
+
+---
+
+## Платформенные границы ядра (сверено с кодом и CI, 2026-12-21)
+
+- `RankingGroundTruthServer` использует `com.sun.net.httpserver` — **JDK-only API, в android.jar/Android runtime его нет**. CI на `0dcf2a7` зелёный (run 50868686193: compile/dex проходят — подозрение о сломанной сборке опровергнуто), но любой on-device вызов упадёт с `NoClassDefFoundError`. Класс остаётся JVM-тестовой фикстурой, помечается KDoc «device-unreachable»; для устройства — `WsFixtureServer` на raw `ServerSocket` с теми же расписаниями (паритет-тест на JVM).
+- `RankingTrialRunner` / `RankingScorer` / `RankingReport` — чистый Kotlin + `java.net.HttpURLConnection` / `java.util.Locale`, на Android работают как есть; единственная зашитая зависимость — тип фикстуры в конструкторе раннера (устраняется шагом 0 L2: `baseUrl: String`).
+- Потоки — только `Handler` + single-thread `ExecutorService`, без coroutines/Room/Hilt/WorkManager (appendix §4.1 `lab-architecture-walking-skeleton-mvp.md:86`; P0-LAB условие «callback-owner без coroutines»).
+
+## WS-R L2 — витрина в приложении (спека следующего среза)
+
+**Цель (одна фраза):** на debug-сборке пользователь одним тапом запускает синтетический WS-R прогон в приложении и видит основной список стратегий, отсортированный по убыванию балла с метками ✅/⚠️/❌ и полный лог прогона — выбор/старт стратегии и production-конфигурация не меняются.
+
+**Не-цели:** реальные пробы и `ProbeCatalog` (L3); Apply/CONFIRM/canary (Q50-M, SLICE-I06-4); авто-выбор/старт/переключение (Q50-B — запрещён); появление в release/R1-профиле («Search/Apply отсутствуют», ADR-0001:644); utility-score ADR §9.3 (WS-R скор синтетический); coroutines/WorkManager/новые зависимости.
+
+**Контракты (обязательные):**
+
+1. **Единственный render-seam:** ранж-данные входят только через `StrategySnapshot` («Single seam», `StrategySnapshot.kt:38-39`); view-слои ничего не читают сами.
+2. **Тап-идентичность (ловушка L1-дизайна):** сегодня тап резолвится по display-индексу в каталог (`MainActivity.kt:583` → `StrategyPoolUi.stateForTap` `StrategyPoolUi.kt:30` → `entries.getOrNull(index)`), а first-run seed делает `onPoolRowTap(0)` = «первая стратегия КАТАЛОГА» (UX-контракт «first-run works immediately», `MainActivity.kt:1096-1102`). При сортировке display-индекс ≠ каталожный — обе точки обязаны перейти на резолюцию по entry (`sourceLine`/id): тап → `Row.entry` → `SessionState`; first-run → `catalog.first()` по идентичности. Мутация «сортировка без entry-маппинга» обязана падать отдельным witness-тестом.
+3. **Нумерация D1:** `#N`-якорь списка и shade/status — одна нумерация (`StrategySnapshot.kt:25-31`); при активном рейтинге обе используют display-позицию, якорь сохраняет `sourceLine` после `#N` — текст остаётся однозначным. `activeNumber`/`statusAnchor` считаются от display-порядка.
+4. **Синтетика-провенанс (V-05, ADR-0001:75):** каждая строка рейтинга, каждый бейдж и лог несут маркировку `SYNTHETIC (WS-R fixture)`; формулировки запрещают заявлять official-app capability («не обещание YouTube/VOD»). Метка ✅ = «проходит в синтетическом прогоне», никогда «улучшит …».
+5. **Display-only (INV5, `invariants-and-contracts.md:59-61`):** сортировка/метки не влияют на выбор, старт, лестницу (`DpiStrategyLadder`), `last-good` («A laboratory run must not … replace its active strategy, or overwrite its persisted last-good»); production-записи = 0.
+6. **Один прогон, fail-closed:** single-flight (повторный запуск → `Busy`, без очередей); терминальный атомарный коммит снапшота (tmp→rename) по паттерну `RunJournal` (`RunJournal.kt:36-40`); смерть процесса посреди прогона → частичных снапшотов не бывает; повреждённый стор → fail-closed пустой (каталожный порядок).
+7. **Release-инвариант:** точка входа и создание снапшота возможны только при `BuildConfig.DEBUG`; в release-сборках список рендерится как сегодня (каталожный порядок, без бейджей, без входа) — R1-контракт ADR-0001:644 остаётся истинным; витрина не является R3 «default-visible Search» (`:646`).
+8. **Полный лог (INV3-AMENDMENT, реестр `invariants-and-contracts.md:51`):** всё пишется без redaction; один файл на прогон (`filesDir/ws-r/ws-r-run-<seq>.log`), последовательность seq ограничена (перезапись старых) — это гигиена хранения, не цензура; share — через существующий FileProvider-механизм, отдельным файлом (не трогать Q65-бюджеты Diagnostics-отчёта).
+
+**Минимальная архитектура и владение:**
+
+| Компонент | Владение/тип | Статус |
+|---|---|---|
+| `WsFixtureServer` (raw `ServerSocket`, loopback, эфемерный порт, те же расписания) | новый, debug-путь | шаг 1 |
+| `RankingTrialRunner` (seam `baseUrl: String`) | существующий, минимальный рефакторинг | шаг 0 |
+| `RankingScorer` / `RankingReport` | существующие, без изменений | готово |
+| `RankingRunController` (single-thread `ExecutorService` + main-`Handler`; состояния `Idle/Running/Busy/Done/Failed`) | новый | шаг 3 |
+| `RankingSnapshotStore` (малый bounded JSON-store, fail-closed, атомарный терминальный коммит) | новый, паттерн `RunJournal` | шаг 2 |
+| `StrategyPoolUi` / `StrategySnapshot` (display-order + бейджи + тап-по-entry) | расширение чистой логики | шаг 4 |
+| `MainActivity.renderStrategyPool` (`MainActivity.kt:561-587`) + `DiagnosticsActivity` (debug-кнопка «WS-R: синтетический прогон») | тонкие view-правки | шаг 5 |
+
+Ранжируются только каталог-записи с уникальными id (pool-пресеты); кастомные строки со `STRATEGY_ID_CUSTOM` (`RunJournal.kt:39`, `UserStrategyListStore.kt:26`) не ранжируются и рендерятся без бейджа в каталожном порядке ниже scored-строк.
+
+**Затронутые файлы:** `app/src/main/kotlin/io/github/firstagentdev/byezapret/` — `RankingTrialRunner.kt`, `StrategyPoolUi.kt`, `StrategySnapshot.kt`, `MainActivity.kt`, `DiagnosticsActivity.kt`, новые `WsFixtureServer.kt`, `RankingRunController.kt`, `RankingSnapshotStore.kt`; `app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/` — новые тесты ниже; пины `test_plan_consistency.py:634/:764` (356 → новое значение). **Не трогать:** `EngineOrchestrator`, `DpiStrategyLadder`, `PresetStore`/`SessionStateStore`, телеметрию, `DiagnosticReportExporter`.
+
+**Порядок шагов (реализатор не гадает):**
+
+0. **Транспорт-шов + маркировка:** `RankingTrialRunner(server)` → `RankingTrialRunner(baseUrl)`; KDoc «device-unreachable» на `RankingGroundTruthServer`; все 7 тестов L1 остаются зелёными.
+1. `WsFixtureServer` + JVM-тест паритета расписаний с `RankingGroundTruthServer` (WORKS/BROKEN/NOISY_HALF/TRUNCATED_BODY/NEUTRAL_LIKE × BLOCKED/OPEN).
+2. `RankingSnapshotStore` + JVM-тесты: round-trip, corrupt → fail-closed пусто, bounded seq-перезапись, атомарность терминального коммита.
+3. `RankingRunController` (чистый редьюсер состояний + executor-обёртка) + JVM-тесты: single-flight `Busy`, cancel, терминальный коммит только при успехе, смерть до терминала → нет снапшота.
+4. `StrategyPoolUi`/`StrategySnapshot`: display-order (score desc, tie-band из скорера; unscored ниже), тап-по-entry, first-run по идентичности, fallback (нет снапшота/не-DEBUG = сегодняшнее поведение) + JVM-тесты (все пункты контрактов 2-3).
+5. `MainActivity` бейджи в `renderStrategyPool` + резолюция тапа по entry; `DiagnosticsActivity` debug-кнопка запуска и статус прогона.
+6. Полный лог: writer `ws-r-run-<seq>.log` на терминале прогона + debug-share через существующий FileProvider.
+7. Пересчёт пинов инвентаря, полный локальный гейт, CI green, ledger-запись; device-строки перечислены ниже как NOT RUN-обязательства.
+
+**Поведение при отказах:** второй запуск во время прогона → `Busy` (без очереди); отмена/уничтожение Activity → прогон не переживает владелец-контроллер (Kill = терминал без коммита); сбой фикстуры/порта → `Failed` с причиной, список без изменений; повреждение снапшота → каталожный порядок (fail-closed); любые network/IO-исключения в runner'е → запись в полный лог с `status=-1`, стратегия не получает ложный ✅ (INVALID ≠ «плохая стратегия», INV5).
+
+**Тесты:**
+
+- **JVM (CI):** паритет фикстур; store (4 сценария); controller-редьюсер (4 сценария); display-order/тап-идентичность/first-run/fallback (контракты 2-3 + мутационный witness на «сортировка без entry-маппинга»); провенанс-маркировка в отчёте.
+- **Android instrumentation (device-обязательства, статус NOT RUN до device-кампании):** debug-вход виден только в DEBUG; end-to-end прогон на устройстве → список отсортирован, тап выбирает ту же стратегию; kill mid-run → холодный старт без частичного снапшота; сборка release-варианта → входа и бейджей нет.
+
+**Бинарный DoD:**
+
+1. CI (`android-ci.yml`) green: lint + assembleDebug + полный unit-набор со счётчиком пинов, обновлённым под новые тесты.
+2. Debug-сборка: один тап в Diagnostics → прогон → основной список пересортирован по убыванию балла с метками ✅/⚠️/❌; полный лог каждого аттемпта в файле.
+3. Тап по любой отсортированной строке выбирает ту же стратегию (сверка по `sourceLine`), что и до сортировки; first-run seed выбирает первую каталожную стратегию.
+4. Release-сборка ведёт себя как сегодня (каталожный порядок, 0 бейджей, 0 новых записей, входа нет) — fallback-тест + отсутствие не-DEBUG пути.
+5. Повторный запуск во время прогона → `Busy`; параллельных прогонов нет.
+6. Kill процесса во время прогона → после перезапуска нет частичного снапшота.
+7. Провенанс `SYNTHETIC (WS-R)` присутствует в каждой строке рейтинга и в шапке лога.
+8. Пины инвентаря обновлены, локальный гейт OK, `git diff --check` чистый, ledger-запись сделана; device-строки перечислены как NOT RUN.

@@ -21,6 +21,8 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 
 **Evidence status at activation:** ADR/plan structural checks and host Python consistency tests may be run locally. New app JVM tests, Android instrumentation, Nothing Phone (3a) tests and R1/R2/R3 releases are **NOT RUN** until their exact commands/records appear in the ledger. Local JDK 21/no-standard-SDK output never substitutes for pinned CI JDK 17 + Android SDK or arm64 device evidence.
 
+**WS-R track (owner-authorized 2026-12-21, pre-LAB-S0):** владелец утвердил «ранжирующий walking skeleton» (JVM-ядро → debug-витрина → реальный ProbeCatalog) как первый демонстрационный трек — см. [`../notes/ws-r-ranking-walking-skeleton.md`](../notes/ws-r-ranking-walking-skeleton.md). WS-R не является ADR-стадией и **не закрывает и не заменяет ни один STEP-I06-2.x селектор**; device LAB-S0 (`STEP-I06-2.0`) остаётся под `STEP-I06-0.3 / P0-LAB` и не стартует без явной авторизации владельца. WS-R-скор синтетический и не является utility/agreement gate §9.3. Логи WS-R попадают под INV3-amendment (полные логи без censoring) только в пределах WS-R.
+
 ### Admission gates (ADR §13)
 
 - [ ] **STEP-I06-0.1 / P0-A:** land one docs/meta baseline commit containing ADR v1.4, this plan, roadmap I05-closed/I06-active/I07-outlined, mechanical I07 reference sync, telemetry research erratum, superseding ledger entry, historical SSOT/API-35 hygiene, the F-01…F-10 crosswalk and decisions Q64–Q67, and the matching E2E-14 process-death/rollback-handoff contract. Exit: host planning checks + `git diff --check` PASS, production diff `0`, named reviewer recorded. **Static PASS only.**
