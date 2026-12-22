@@ -44,7 +44,7 @@ class RankingSkeletonTest {
     ): FixtureResult {
         val entries = entriesOverride ?: profiles.keys.sorted().map { entry(it) }
         RankingGroundTruthServer(neutralMode, profiles, brokenControlRounds).use { server ->
-            val runs = RankingTrialRunner(server, roundsPerStrategy).run(entries)
+            val runs = RankingTrialRunner(server.baseUrl, roundsPerStrategy).run(entries)
             val ranked = RankingScorer.rank(runs)
             val header = listOf("neutralMode=$neutralMode", "roundsPerStrategy=$roundsPerStrategy") +
                 profiles.entries.sortedBy { it.key }.map { "profile ${it.key}=${it.value}" }

@@ -15,6 +15,9 @@ internal const val FULL_BODY_BYTES = 1024
 
 internal const val CONTROL_BODY_BYTES = 64
 
+/** Short body of a [GroundTruthProfile.TRUNCATED_BODY] response: 200 status, not a pass. */
+internal const val TRUNCATED_BODY_BYTES = 32
+
 internal const val NEUTRAL_STRATEGY_ID = "neutral"
 
 /** Ground-truth schedule of one strategy inside the fake blocking/open network. */

@@ -10,9 +10,13 @@ import java.net.URL
  * Round layout: CONTROL_PRE -> CANDIDATE -> NEUTRAL -> CONTROL_POST.
  * A round is valid only when both controls return 200; invalid rounds are
  * kept in the log with `reason = CONTROL_FAILED` and excluded from scoring.
+ *
+ * Transport seam (WS-R L2 step 0): the runner targets any fixture/probe endpoint
+ * by [baseUrl] string — never a fixture class — so the same runner serves the JVM
+ * fixture, the on-device [WsFixtureServer] and later real probes (L3).
  */
 internal class RankingTrialRunner(
-    private val server: RankingGroundTruthServer,
+    private val baseUrl: String,
     private val roundsPerStrategy: Int,
 ) {
 
@@ -62,7 +66,7 @@ internal class RankingTrialRunner(
         var status = -1
         var bodyBytes = 0
         try {
-            val connection = URL(server.baseUrl + path).openConnection() as HttpURLConnection
+            val connection = URL(baseUrl + path).openConnection() as HttpURLConnection
             connection.connectTimeout = 2000
             connection.readTimeout = 2000
             connection.setRequestProperty("Connection", "close")
