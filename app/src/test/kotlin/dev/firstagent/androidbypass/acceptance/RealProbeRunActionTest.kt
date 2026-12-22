@@ -1,0 +1,160 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.ExpectedHttpOutcome
+import io.github.firstagentdev.byezapret.ObservedHttpOutcome
+import io.github.firstagentdev.byezapret.ProbeBodyProfile
+import io.github.firstagentdev.byezapret.ProbeCatalog
+import io.github.firstagentdev.byezapret.ProbeFetcher
+import io.github.firstagentdev.byezapret.ProbeNetwork
+import io.github.firstagentdev.byezapret.ProbeTargetProfile
+import io.github.firstagentdev.byezapret.RankingCommitResult
+import io.github.firstagentdev.byezapret.RankingRunController
+import io.github.firstagentdev.byezapret.RankingRunState
+import io.github.firstagentdev.byezapret.RankingSnapshotStore
+import io.github.firstagentdev.byezapret.RealProbeRun
+import io.github.firstagentdev.byezapret.RealProbeRunAction
+import io.github.firstagentdev.byezapret.RealRunMode
+import io.github.firstagentdev.byezapret.RealRunSelection
+import io.github.firstagentdev.byezapret.StrategyPoolEntry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+/**
+ * TEST-WSR-L3-04 (WS-R L3-3; owner decisions 2026-12-22: neutral flag is switched
+ * manually on the engine, the STRATEGY run defaults to the FIRST list entry):
+ * the real-run action tags mode/network/strategy provenance (V-05), and a real
+ * run NEVER commits the ranking snapshot — only the bounded run log lands
+ * (INV5: measurement, not state; V-05: ranking display keeps synthetic claims).
+ */
+class RealProbeRunActionTest {
+
+    private class FakeFetcher : ProbeFetcher {
+        override fun fetch(url: String, viaEngine: Boolean): ObservedHttpOutcome =
+            ObservedHttpOutcome(200, emptyList(), 1200, false)
+    }
+
+    private fun tempDir(): File = Files.createTempDirectory("wsr-real-action").toFile()
+
+    private fun entry(id: String, line: String): StrategyPoolEntry =
+        StrategyPoolEntry(id, "name-$id", line, "pool")
+
+    private fun miniCatalog(): List<ProbeTargetProfile> = listOf(
+        ProbeTargetProfile(
+            probeId = "c1",
+            groupId = ProbeCatalog.CONTROL_GROUP,
+            host = "control.example",
+            path = "/",
+            bodyProfile = ProbeBodyProfile.COMPLETE_SMALL_BODY,
+            acceptedOutcomes = listOf(ExpectedHttpOutcome.FinalStatus(setOf(200), "c-200")),
+            catalogRevision = "ws-r-probe-catalog-1",
+        ),
+        ProbeTargetProfile(
+            probeId = "t1",
+            groupId = ProbeCatalog.TARGET_GROUP,
+            host = "target.example",
+            path = "/",
+            bodyProfile = ProbeBodyProfile.READ_TO_CAP,
+            acceptedOutcomes = listOf(ExpectedHttpOutcome.FinalStatus(setOf(200), "t-200")),
+            catalogRevision = "ws-r-probe-catalog-1",
+        ),
+    )
+
+    @Test
+    fun strategyRunDefaultsToFirstListEntryAndTagsProvenance() {
+        val entries = listOf(entry("pool-01", "--split-pos 1"), entry("pool-02", "--split-pos 2"))
+        val output = RealProbeRunAction.runTaskFor(
+            mode = RealRunMode.STRATEGY,
+            network = ProbeNetwork.LTE,
+            entries = entries,
+            fetcher = FakeFetcher(),
+            catalog = miniCatalog(),
+        ).invoke()
+        assertTrue(output.reportText.contains("# mode=STRATEGY"))
+        assertTrue(output.reportText.contains("# network=LTE"))
+        assertTrue(output.reportText.contains("# strategyId=pool-01"))
+        assertTrue(output.reportText.contains("# strategyLine=--split-pos 1"))
+        assertEquals(false, output.commitSnapshot)
+    }
+
+    @Test
+    fun neutralFlagRunTagsTheEmptyStrategy() {
+        val entries = listOf(entry("pool-01", "--split-pos 1"))
+        val output = RealProbeRunAction.runTaskFor(
+            mode = RealRunMode.NEUTRAL_FLAG,
+            network = ProbeNetwork.WIFI,
+            entries = entries,
+            fetcher = FakeFetcher(),
+            catalog = miniCatalog(),
+        ).invoke()
+        assertTrue(output.reportText.contains("# mode=NEUTRAL_FLAG"))
+        assertTrue(output.reportText.contains("# strategyId=${RealProbeRun.NEUTRAL_FLAG_STRATEGY_ID}"))
+        assertTrue(output.reportText.contains("# strategyLine="))
+        assertTrue(output.reportText.contains("--- NO SCORING (calibration run) ---"))
+    }
+
+    @Test
+    fun realRunWritesTheRunLogButNeverCommitsTheRankingSnapshot() {
+        val persistence = MemoryPayloadPersistence()
+        persistence.payload = """{"epochMillis":1,"entries":[]}"""
+        val dir = tempDir()
+        val store = RankingSnapshotStore(persistence, dir)
+        val states = ArrayList<RankingRunState>()
+        val entries = listOf(entry("pool-01", "--split-pos 1"))
+        val controller = RankingRunController(
+            executor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+                Thread(r).apply { isDaemon = true }
+            },
+            callbackExecutor = java.util.concurrent.Executor { it.run() },
+            store = store,
+            runTask = RealProbeRunAction.runTaskFor(
+                mode = RealRunMode.STRATEGY,
+                network = ProbeNetwork.WIFI,
+                entries = entries,
+                fetcher = FakeFetcher(),
+                catalog = miniCatalog(),
+            ),
+            clock = { 0L },
+            onState = { states.add(it) },
+        )
+        controller.start()
+        val deadline = System.currentTimeMillis() + 5000L
+        while (states.none { it is RankingRunState.Done || it is RankingRunState.Failed } &&
+            System.currentTimeMillis() < deadline
+        ) {
+            Thread.sleep(10L)
+        }
+        val done = states.last() as? RankingRunState.Done ?: error("terminal=$states")
+        assertEquals(1L, done.entryCount.toLong()) // one scored target probe
+        // The ranking snapshot payload was NOT rewritten by the real run (INV5/V-05).
+        assertEquals("""{"epochMillis":1,"entries":[]}""", persistence.payload)
+        // The run log landed in the bounded sequence.
+        val logFile = File(dir, "ws-r-run-${done.logSeq}.log")
+        assertTrue(logFile.isFile)
+        assertTrue(logFile.readText(Charsets.UTF_8).contains("WS-R REAL PROBE RUN"))
+    }
+
+    @Test
+    fun appendRunLogWritesBoundedLogWithoutTouchingThePayload() {
+        val persistence = MemoryPayloadPersistence()
+        val dir = tempDir()
+        val store = RankingSnapshotStore(persistence, dir, maxRunLogs = 3)
+        for (i in 1..4) {
+            val result = store.appendRunLog("log-$i")
+            assertTrue(result is RankingCommitResult.Committed)
+        }
+        assertEquals(null, persistence.payload)
+        val names = (dir.list() ?: emptyArray()).filter { it.endsWith(".log") }.sorted()
+        assertEquals(listOf("ws-r-run-2.log", "ws-r-run-3.log", "ws-r-run-4.log"), names)
+    }
+
+    @Test
+    fun networkSelectionTogglesBetweenWifiAndLte() {
+        val selection = RealRunSelection()
+        assertEquals(ProbeNetwork.WIFI, selection.network)
+        assertEquals(ProbeNetwork.LTE, selection.toggledNetwork().network)
+        assertEquals(ProbeNetwork.WIFI, selection.toggledNetwork().toggledNetwork().network)
+    }
+}

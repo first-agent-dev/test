@@ -7,6 +7,12 @@ import java.util.concurrent.ExecutorService
 internal data class RankingRunOutput(
     val entries: List<RankedStrategy>,
     val reportText: String,
+    /**
+     * False for real probe runs (WS-R L3): only the bounded run log is written,
+     * the ranking snapshot payload stays untouched (V-05: the ranking display
+     * carries synthetic-run claims; INV5: measurement, not state).
+     */
+    val commitSnapshot: Boolean = true,
 )
 
 internal sealed interface RankingStartResult {
@@ -91,7 +97,11 @@ internal class RankingRunController(
         var commitResult: RankingCommitResult? = null
         synchronized(lock) {
             if (generation == activeGeneration && !cancelRequested) {
-                commitResult = store.commit(snapshot, output.reportText)
+                commitResult = if (output.commitSnapshot) {
+                    store.commit(snapshot, output.reportText)
+                } else {
+                    store.appendRunLog(output.reportText)
+                }
             }
         }
         when (val result = commitResult) {

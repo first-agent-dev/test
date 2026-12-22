@@ -72,5 +72,36 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/diagnostics_wsr_share_button" />
+
+        <TextView
+            android:id="@+id/diagnostics_wsr_real_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/diagnostics_wsr_real_idle" />
+
+        <Button
+            android:id="@+id/diagnostics_wsr_real_network_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_wsr_real_network_wifi" />
+
+        <Button
+            android:id="@+id/diagnostics_wsr_real_neutral_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_wsr_real_neutral_run" />
+
+        <Button
+            android:id="@+id/diagnostics_wsr_real_strategy_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_wsr_real_strategy_run" />
+
+        <Button
+            android:id="@+id/diagnostics_wsr_real_share_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_wsr_real_share_button" />
     </LinearLayout>
 </ScrollView>

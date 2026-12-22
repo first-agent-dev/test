@@ -28,8 +28,7 @@ class DiagnosticsActivity : Activity() {
     private lateinit var body: TextView
     private var previewJson: String? = null
     private var pendingSaveJson: String? = null
-    private var wsrController: RankingRunController? = null
-    private var wsrLogText: String? = null
+    private var wsrEntry: WsRankingEntryUi? = null
 
     /** Instrumentation seam for observing the exact clip immediately before system write. */
     internal var clipboardPreWriteObserverForTest: ((ClipData) -> Unit)? = null
@@ -47,79 +46,20 @@ class DiagnosticsActivity : Activity() {
         findViewById<Button>(R.id.diagnostics_save_button).setOnClickListener { saveReport() }
         findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { shareReport() }
         findViewById<Button>(R.id.diagnostics_clear_button).setOnClickListener { confirmClear() }
-        setupWsRankingEntry()
+        wsrEntry = WsRankingEntryUi(this).also { it.attach(savedInstanceState) }
         render()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        wsrEntry?.saveState(outState)
     }
 
     override fun onDestroy() {
         // WS-R (contract 6): the run does not outlive its owner — kill/destroy settles
         // at Idle with no terminal commit, never a partial snapshot.
-        wsrController?.cancel()
+        wsrEntry?.cancel()
         super.onDestroy()
-    }
-
-    /** WS-R debug entry (contract 7): hidden entirely outside DEBUG builds (ADR-0001:644). */
-    private fun setupWsRankingEntry() {
-        val runButton = findViewById<Button>(R.id.diagnostics_wsr_run_button)
-        val shareButton = findViewById<Button>(R.id.diagnostics_wsr_share_button)
-        val statusView = findViewById<TextView>(R.id.diagnostics_wsr_status)
-        if (!BuildConfig.DEBUG) {
-            runButton.visibility = View.GONE
-            shareButton.visibility = View.GONE
-            statusView.visibility = View.GONE
-            return
-        }
-        shareButton.visibility = View.GONE
-        runButton.setOnClickListener { onWsrRunTap() }
-        shareButton.setOnClickListener { onWsrShareTap() }
-    }
-
-    private fun onWsrRunTap() {
-        val controller = wsrController
-            ?: WsRankingWiring.newController(this) { state -> renderWsrState(state) }.also { wsrController = it }
-        when (val start = controller.start()) {
-            is RankingStartResult.Busy ->
-                findViewById<TextView>(R.id.diagnostics_wsr_status).text =
-                    getString(R.string.diagnostics_wsr_busy)
-            is RankingStartResult.Accepted -> Unit
-        }
-    }
-
-    private fun renderWsrState(state: RankingRunState) {
-        val statusView = findViewById<TextView>(R.id.diagnostics_wsr_status)
-        val shareButton = findViewById<Button>(R.id.diagnostics_wsr_share_button)
-        when (state) {
-            RankingRunState.Idle -> {
-                statusView.text = getString(R.string.diagnostics_wsr_idle)
-                shareButton.visibility = View.GONE
-            }
-            is RankingRunState.Running -> {
-                statusView.text = getString(R.string.diagnostics_wsr_running)
-                shareButton.visibility = View.GONE
-            }
-            is RankingRunState.Done -> {
-                val logFile = File(filesDir, "ws-r/ws-r-run-${state.logSeq}.log")
-                wsrLogText = runCatching { logFile.readText(Charsets.UTF_8) }.getOrNull()
-                statusView.text = getString(R.string.diagnostics_wsr_done, state.logSeq, state.entryCount)
-                shareButton.visibility = if (wsrLogText == null) View.GONE else View.VISIBLE
-            }
-            is RankingRunState.Failed -> {
-                statusView.text = getString(R.string.diagnostics_wsr_failed, state.reason)
-                shareButton.visibility = View.GONE
-            }
-        }
-    }
-
-    private fun onWsrShareTap() {
-        val text = wsrLogText ?: return
-        val logSeq = (wsrController?.state as? RankingRunState.Done)?.logSeq ?: return
-        val intent = DiagnosticsExportActions.createPlainShareIntent(
-            context = this,
-            fileName = "ws-r-run-$logSeq.log",
-            text = text,
-            clipLabel = "WS-R log",
-        ) ?: return
-        startActivity(Intent.createChooser(intent, getString(R.string.diagnostics_wsr_share_button)))
     }
 
     private fun render() {

@@ -128,6 +128,34 @@ internal class RankingSnapshotStore(
             return RankingCommitResult.Failed("log dir unavailable: ${logDir.path}")
         }
         val logSeq = nextLogSeq()
+        val logFile = writeRunLog(logSeq, reportText)
+            ?: return RankingCommitResult.Failed("log write failed for seq=$logSeq")
+        pruneOldestLogs(logSeq)
+        if (!persistence.write(snapshot.toJson())) {
+            return RankingCommitResult.Failed("snapshot payload write failed")
+        }
+        return RankingCommitResult.Committed(logFile, logSeq)
+    }
+
+    /**
+     * Evidence-only log write (WS-R L3 real probe runs): the report lands in the
+     * same bounded `ws-r-run-<seq>.log` sequence, but the ranking snapshot payload
+     * is NEVER touched (V-05: the ranking display carries synthetic-run claims
+     * only; INV5: a real run is measurement, not state).
+     */
+    fun appendRunLog(reportText: String): RankingCommitResult {
+        if (!logDir.isDirectory && !logDir.mkdirs()) {
+            return RankingCommitResult.Failed("log dir unavailable: ${logDir.path}")
+        }
+        val logSeq = nextLogSeq()
+        val logFile = writeRunLog(logSeq, reportText)
+            ?: return RankingCommitResult.Failed("log write failed for seq=$logSeq")
+        pruneOldestLogs(logSeq)
+        return RankingCommitResult.Committed(logFile, logSeq)
+    }
+
+    /** Atomic tmp->rename write of one run log; null on failure (no partial log). */
+    private fun writeRunLog(logSeq: Int, reportText: String): File? {
         val logFile = File(logDir, "ws-r-run-$logSeq.log")
         val tmpFile = File(logDir, "ws-r-run-$logSeq.log.tmp")
         val written = runCatching {
@@ -141,13 +169,9 @@ internal class RankingSnapshotStore(
         }.getOrDefault(false)
         if (!written) {
             tmpFile.delete()
-            return RankingCommitResult.Failed("log write failed for seq=$logSeq")
+            return null
         }
-        pruneOldestLogs(logSeq)
-        if (!persistence.write(snapshot.toJson())) {
-            return RankingCommitResult.Failed("snapshot payload write failed")
-        }
-        return RankingCommitResult.Committed(logFile, logSeq)
+        return logFile
     }
 
     private fun nextLogSeq(): Int {
