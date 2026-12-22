@@ -92,6 +92,17 @@ class JSONObject {
         is Number -> v.toLong()
         else -> fallback
     }
+    fun getDouble(name: String): Double = when (val v = map[name]) {
+        is Number -> v.toDouble()
+        is String -> v.toDoubleOrNull() ?: throw JSONException("no double: $name")
+        else -> throw JSONException("no double: $name")
+    }
+    fun optDouble(name: String): Double = optDouble(name, 0.0)
+    fun optDouble(name: String, fallback: Double): Double = when (val v = map[name]) {
+        is Number -> v.toDouble()
+        is String -> v.toDoubleOrNull() ?: fallback
+        else -> fallback
+    }
     fun optBoolean(name: String): Boolean = optBoolean(name, false)
     fun optBoolean(name: String, fallback: Boolean): Boolean = when (val v = map[name]) {
         is Boolean -> v
