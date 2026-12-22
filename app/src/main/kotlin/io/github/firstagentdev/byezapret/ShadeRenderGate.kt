@@ -46,9 +46,10 @@ internal class ShadeRenderGate<K : Any> {
     }
 
     /**
-     * Re-record [key] after an imperative post that ran through [reset] — the projection
-     * path restores its dedup key so identical follow-up state renders stay suppressed
-     * (mirrors the old `lastShadeFingerprint = fingerprint` line after the post).
+     * Re-record [key] after a post ran through [reset] — the poster records what it
+     * ACTUALLY rendered so identical follow-up renders stay suppressed (device-20261222T090554Z:
+     * unrecorded imperative posts left the gate empty and each state change burst-posted
+     * duplicate enqueues until the NMS rate limiter shed one and froze the stale content).
      */
     @Synchronized
     fun markRendered(key: K) {

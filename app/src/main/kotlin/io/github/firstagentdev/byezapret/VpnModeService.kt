@@ -233,8 +233,9 @@ class VpnModeService : VpnService() {
         val generation = ++startupGeneration
         Log.i(TAG, "Starting VPN run=$currentRunId generation=$generation")
         try {
-            startForegroundWithSharedShade(
-                renderShade(getString(R.string.vpn_notification_starting), ongoing = true, request = true),
+            updateNotification(
+                getString(R.string.vpn_notification_starting),
+                request = true,
                 immediate = true,
             )
             notificationVisible = true
@@ -964,8 +965,10 @@ class VpnModeService : VpnService() {
         val sections = ContourShadeState.sections
         val fingerprint = Triple(content, model, sections)
         if (!shadeRenderGate.shouldRender(attempt, fingerprint)) return
+        // updateNotification records the authoritative post-render key itself (the
+        // pre-render fingerprint here would clobber it and re-open the duplicate-post
+        // window — device-20261222T090554Z).
         updateNotification(content)
-        shadeRenderGate.markRendered(fingerprint)
     }
 
     /** CT-I05-3.5 N1: build the merged notification from the shared sections. */
@@ -1205,7 +1208,7 @@ class VpnModeService : VpnService() {
         )
     }
 
-    private fun updateNotification(text: String) {
+    private fun updateNotification(text: String, request: Boolean = false, immediate: Boolean = false) {
         Log.i(
             TAG,
             "Shared notification update run=$currentRunId lifecycle=$lifecyclePhase " +
@@ -1215,9 +1218,15 @@ class VpnModeService : VpnService() {
         // Imperative lifecycle renders (start/stop edges, vote errors) bypass the
         // projection fingerprint and invalidate it so the next state render refreshes.
         shadeRenderGate.reset()
-        startForegroundWithSharedShade(
-            renderShade(text, ongoing = !stopRequested.get()),
-        )
+        val notification = renderShade(text, ongoing = !stopRequested.get(), request = request)
+        // device-20261222T090554Z: record what THIS post actually rendered (content +
+        // model + sections AFTER renderShade's deposit) so an identical follow-up
+        // projection render stays suppressed. Without this record each state change
+        // burst-posts 2-3 identical enqueues; the NMS enqueue-rate limiter then sheds
+        // one mid-burst and the shared notification freezes on stale content
+        // («Restarted VPN must reclaim the merged shared notification»).
+        shadeRenderGate.markRendered(Triple(text, shadeRenderModel(), ContourShadeState.sections))
+        startForegroundWithSharedShade(notification, immediate = immediate)
     }
 
 

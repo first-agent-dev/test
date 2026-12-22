@@ -73,4 +73,31 @@ class ShadeRenderGateTest {
         gate.reset()
         assertTrue("after an imperative post the projection re-renders", gate.shouldRender(gate.begin(), "content"))
     }
+
+    /**
+     * device-20261222T090554Z regression witness: a post that ran through [ShadeRenderGate.reset]
+     * must RECORD the key it rendered ([ShadeRenderGate.markRendered]) — then an identical
+     * follow-up render stays suppressed while a changed key still renders. Without the
+     * record every state change burst-posts duplicate enqueues and the NMS enqueue-rate
+     * limiter sheds one mid-burst, freezing the notification on stale content.
+     */
+    @Test
+    fun imperativePostRecordsRenderedKeySoIdenticalFollowUpStaysSuppressed() {
+        val gate = ShadeRenderGate<String>()
+        // Императивный пост: reset → пост → record фактически отрендеренного ключа.
+        gate.reset()
+        gate.markRendered("RUNNING|model|sections")
+
+        val duplicate = gate.begin()
+        assertTrue(
+            "идентичный follow-up рендер обязан быть подавлен",
+            !gate.shouldRender(duplicate, "RUNNING|model|sections"),
+        )
+
+        val changed = gate.begin()
+        assertTrue(
+            "изменившийся ключ (контент/секции) обязан рендериться",
+            gate.shouldRender(changed, "RUNNING|model|sections2"),
+        )
+    }
 }
