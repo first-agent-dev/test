@@ -6,15 +6,26 @@ package io.github.firstagentdev.byezapret
  *
  * Composition (owner decision 2026-12-22): the YouTube set — www.youtube.com,
  * www.google.com and a googlevideo `rr3---sn-*` host — plus connectivity controls.
- * All target outcomes are PROVISIONAL until calibrated on Wi-Fi AND LTE
- * (V-05 honesty): they describe nothing about any network yet. Calibration
- * records refine acceptedOutcomes and bump [CATALOG_REVISION]; the run reports
- * always carry the revision they ran against (WSR_PROVENANCE).
+ * Calibration record (2026-12-22, runs ws-r-run-2..5, catalog-1, two network
+ * profiles: RST/hang ~4-20s vs blackhole 65-123s; Wi-Fi/LTE mapping pending
+ * operator confirmation):
+ *  - ctrl-example-200  CALIBRATED: 24/24 observed (200, no Location, 577 B).
+ *  - ctrl-gstatic-204  CALIBRATED: 24/24 observed (204, no Location, 0 B).
+ *  - google-home-200   CALIBRATED (direct arm): 6/6 observed (200, no Location,
+ *                      complete body ~219 KiB < cap).
+ *  - yt-home-200       PROVISIONAL: 0 successes (12/12 direct TransportFailure
+ *                      on both profiles — blocked without bypass).
+ *  - googlevideo-sn-200 PROVISIONAL: 0 successes (12/12 direct TransportFailure).
+ * The engine arm was dead in these runs (listener refused: every via-engine
+ * attempt failed in 4-11 ms), so engine-side evidence is void and target
+ * outcomes for the blocked hosts need a working-engine recalibration.
+ * Run reports carry the revision they ran against ([CATALOG_REVISION], real
+ * provenance in RealProbeReport.WSR_REAL_PROVENANCE).
  */
 internal object ProbeCatalog {
 
     /** Catalog version; bump on every acceptedOutcomes/content change. */
-    const val CATALOG_REVISION: String = "ws-r-probe-catalog-1"
+    const val CATALOG_REVISION: String = "ws-r-probe-catalog-2"
 
     /** Control scope id; controls witness connectivity, never bypass quality. */
     const val CONTROL_GROUP: String = "control"
@@ -28,10 +39,10 @@ internal object ProbeCatalog {
     /**
      * The built-in catalog (revision [CATALOG_REVISION]).
      *
-     * Provisional outcomes (pending Wi-Fi+LTE calibration): final 200 for the HTML
-     * homes, final 204 for the gstatic connectivity witness, final 200 for the
-     * googlevideo probe path. The calibration runs (NEUTRAL_FLAG then STRATEGY,
-     * owner-executed) replace these with observed records.
+     * Outcomes at revision 2: controls and google-home carry observed records
+     * (calibrated 2026-12-22, see the calibration record above); yt-home and
+     * googlevideo-sn stay PROVISIONAL (blocked on every observed network —
+     * their success signatures await a working-engine recalibration).
      */
     fun builtIn(): List<ProbeTargetProfile> = listOf(
         // Controls (must not suffix-overlap target scope: example.com / gstatic.com).
@@ -53,7 +64,7 @@ internal object ProbeCatalog {
             acceptedOutcomes = listOf(ExpectedHttpOutcome.FinalStatus(setOf(204), "ctrl-gstatic-204")),
             catalogRevision = CATALOG_REVISION,
         ),
-        // YouTube set targets (provisional until calibration).
+        // YouTube set targets (google-home calibrated; yt/googlevideo provisional).
         ProbeTargetProfile(
             probeId = "yt-home",
             groupId = TARGET_GROUP,

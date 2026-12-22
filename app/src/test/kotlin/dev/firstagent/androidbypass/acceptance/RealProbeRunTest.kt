@@ -7,11 +7,13 @@ import io.github.firstagentdev.byezapret.ProbeCatalog
 import io.github.firstagentdev.byezapret.ProbeFetcher
 import io.github.firstagentdev.byezapret.ProbeNetwork
 import io.github.firstagentdev.byezapret.ProbeTargetProfile
+import io.github.firstagentdev.byezapret.RealProbeReport
 import io.github.firstagentdev.byezapret.RealProbeRun
 import io.github.firstagentdev.byezapret.RealRunConfig
 import io.github.firstagentdev.byezapret.RealRunMode
 import io.github.firstagentdev.byezapret.RealRunResult
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -140,7 +142,8 @@ class RealProbeRunTest {
         val result = run(mode = RealRunMode.NEUTRAL_FLAG)
         assertEquals(emptyList<io.github.firstagentdev.byezapret.RankedStrategy>(), result.ranked)
         assertTrue(result.reportText.contains("--- NO SCORING (calibration run) ---"))
-        assertTrue(result.reportText.contains("CALIB probe=t1 status=200"))
+        assertTrue(result.reportText.contains("CALIB probe=t1 via=engine status=200"))
+        assertTrue(result.reportText.contains("CALIB probe=t1 via=direct status=200"))
         assertTrue(result.calibration.isNotEmpty())
         val total = result.calibration.sumOf { it.count }
         assertEquals(12L, total.toLong()) // 3 rounds * 4 attempts
@@ -197,7 +200,9 @@ class RealProbeRunTest {
     fun reportCarriesFullProvenanceAndEveryAttempt() {
         val result = run(rounds = 1)
         val text = result.reportText
-        assertTrue(text.contains("# provenance="))
+        assertTrue(text.contains("# provenance=${RealProbeReport.WSR_REAL_PROVENANCE}"))
+        assertTrue(text.contains("provenance=REAL (device probe, owner-executed)"))
+        assertFalse("real runs must not claim fixture provenance", text.contains("SYNTHETIC"))
         assertTrue(text.contains("# catalogRevision=${ProbeCatalog.CATALOG_REVISION}"))
         assertTrue(text.contains("# network=WIFI"))
         assertTrue(text.contains("# probe t1 group=${ProbeCatalog.TARGET_GROUP}"))

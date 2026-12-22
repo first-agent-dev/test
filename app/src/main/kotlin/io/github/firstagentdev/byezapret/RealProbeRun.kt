@@ -232,9 +232,15 @@ internal data class RealProbeRound(
     val attempts: List<RealProbeAttempt>,
 )
 
-/** One observed outcome bucket for calibration records (acceptedOutcomes candidates). */
+/**
+ * One observed outcome bucket for calibration records (acceptedOutcomes
+ * candidates). [viaEngine] separates engine-arm evidence from the direct
+ * baseline: a broken engine must not contaminate acceptedOutcomes records
+ * (calibration log analysis 2026-12-22).
+ */
 internal data class CalibrationObservation(
     val probeId: String,
+    val viaEngine: Boolean,
     val status: Int,
     val locations: List<String>,
     val truncated: Boolean,

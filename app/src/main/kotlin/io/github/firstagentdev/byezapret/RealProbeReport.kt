@@ -11,6 +11,14 @@ package io.github.firstagentdev.byezapret
  */
 internal object RealProbeReport {
 
+    /**
+     * Provenance of real probe logs (V-05 honesty). The synthetic ranking
+     * reports keep [WSR_PROVENANCE]; real device runs must never claim fixture
+     * provenance (observed bug in calibration logs 2026-12-22: real runs were
+     * labeled `SYNTHETIC (WS-R fixture)` because both reports shared one const).
+     */
+    const val WSR_REAL_PROVENANCE: String = "REAL (device probe, owner-executed)"
+
     fun render(
         config: RealRunConfig,
         profiles: List<ProbeTargetProfile>,
@@ -21,7 +29,7 @@ internal object RealProbeReport {
     ): String {
         val out = StringBuilder()
         out.appendLine("=== WS-R REAL PROBE RUN (FULL LOG, NO REDACTION) ===")
-        out.appendLine("# provenance=$WSR_PROVENANCE")
+        out.appendLine("# provenance=$WSR_REAL_PROVENANCE")
         out.appendLine("# catalogRevision=${profiles.first().catalogRevision}")
         out.appendLine("# mode=${config.mode}")
         out.appendLine("# network=${config.network}")
@@ -75,7 +83,8 @@ internal object RealProbeReport {
         for (observation in observations) {
             val locations = if (observation.locations.isEmpty()) "-" else observation.locations.joinToString("|")
             out.appendLine(
-                "CALIB probe=${observation.probeId} status=${observation.status} loc=$locations " +
+                "CALIB probe=${observation.probeId} via=${if (observation.viaEngine) "engine" else "direct"} " +
+                    "status=${observation.status} loc=$locations " +
                     "trunc=${observation.truncated} count=${observation.count} class=${observation.classification}",
             )
         }
@@ -115,11 +124,19 @@ internal object RealProbeReport {
 
     /** Calibration observations: distinct observed outcomes per probe with counts. */
     fun observations(attempts: List<RealProbeAttempt>): List<CalibrationObservation> {
-        data class Key(val probeId: String, val status: Int, val locations: List<String>, val truncated: Boolean, val classification: String)
+        data class Key(
+            val probeId: String,
+            val viaEngine: Boolean,
+            val status: Int,
+            val locations: List<String>,
+            val truncated: Boolean,
+            val classification: String,
+        )
         val counts = LinkedHashMap<Key, Int>()
         for (attempt in attempts) {
             val key = Key(
                 attempt.profile.probeId,
+                attempt.viaEngine,
                 attempt.status,
                 attempt.locations,
                 attempt.truncated,
@@ -128,7 +145,7 @@ internal object RealProbeReport {
             counts[key] = (counts[key] ?: 0) + 1
         }
         return counts.map { (key, count) ->
-            CalibrationObservation(key.probeId, key.status, key.locations, key.truncated, count, key.classification)
+            CalibrationObservation(key.probeId, key.viaEngine, key.status, key.locations, key.truncated, count, key.classification)
         }
     }
 
