@@ -347,7 +347,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
 
             self.assertEqual(completed.returncode, 1)
             self.assertIn(f"{missing}=NOT_LAUNCHED", completed.stdout)
-            self.assertIn("HARNESS INCOMPLETE: selector was not launched", completed.stdout)
+            self.assertIn("NOT LAUNCHED: selector was not launched", completed.stdout)
             self.assertIn("Selector collection mismatch", completed.stdout)
 
     def test_started_selector_without_finish_is_unresolved_not_harness_failure(self):
@@ -415,7 +415,7 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertEqual(completed.returncode, 1)
             self.assertIn(f"{interrupted}=ATTEMPT_INCOMPLETE", completed.stdout)
             self.assertIn("result is unresolved", completed.stdout)
-            self.assertNotIn("HARNESS INCOMPLETE: selector was not launched", completed.stdout)
+            self.assertNotIn("NOT LAUNCHED: selector was not launched", completed.stdout)
 
     def test_unknown_profile_is_rejected_instead_of_falling_back_to_full_or_subset(self):
         env = os.environ.copy()

@@ -242,7 +242,7 @@ def main() -> int:
             if status == "REPORTED":
                 continue
             messages = {
-                "NOT_LAUNCHED": "HARNESS INCOMPLETE: selector was not launched during a completed runner pass",
+                "NOT_LAUNCHED": "NOT LAUNCHED: selector was not launched during a completed runner pass",
                 "NOT_LAUNCHED_SETUP_FAILED": "selector setup failed before Gradle launch",
                 "ATTEMPT_INCOMPLETE": "Gradle launch was recorded without a completion event; result is unresolved",
                 "ATTEMPTED_NO_REPORT": "Gradle attempt completed without JUnit XML; cause is unresolved",
