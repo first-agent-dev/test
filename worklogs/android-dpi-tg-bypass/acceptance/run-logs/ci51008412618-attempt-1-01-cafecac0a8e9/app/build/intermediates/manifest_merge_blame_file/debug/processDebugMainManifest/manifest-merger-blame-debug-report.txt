@@ -1,0 +1,268 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="io.github.firstagentdev.byezapret"
+4    android:versionCode="8"
+5    android:versionName="0.6.1-rc-3" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="29"
+8-->INJECTED
+9        android:targetSdkVersion="35" />
+9-->INJECTED
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:4:5-67
+11-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:4:22-64
+12    <!-- Android 17 targetSdk 37 blocks app-owned SOCKS egress to local IPs without this permission. -->
+13    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+13-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:6:5-79
+13-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:6:22-76
+14    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+14-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:7:5-79
+14-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:7:22-76
+15    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+15-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:8:5-77
+15-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:8:22-74
+16    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+16-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:9:5-89
+16-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:9:22-86
+17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+17-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:10:5-93
+17-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:10:22-90
+18    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+18-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:11:5-77
+18-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:11:22-74
+19
+20    <!--
+21         R4-01: signature-gated SHADE_SYNC channel (same-app broadcast sync between the
+22         main, :engine and TG contours; see ContourShadeSync.permissionFor).
+23    -->
+24    <permission
+24-->INJECTED
+25        android:name="io.github.firstagentdev.byezapret.permission.SHADE_SYNC"
+25-->INJECTED
+26        android:protectionLevel="signature" />
+26-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:17:9-44
+27
+28    <uses-permission android:name="io.github.firstagentdev.byezapret.permission.SHADE_SYNC" />
+28-->INJECTED
+28-->INJECTED
+29
+30    <queries>
+30-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:20:5-27:15
+31        <package android:name="org.telegram.messenger" />
+31-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:21:9-58
+31-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:21:18-55
+32        <package android:name="org.telegram.messenger.web" />
+32-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:22:9-62
+32-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:22:18-59
+33
+34        <intent>
+34-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:23:9-26:18
+35            <action android:name="android.intent.action.VIEW" />
+35-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:24:13-65
+35-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:24:21-62
+36
+37            <data android:scheme="tg" />
+37-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:25:13-41
+37-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:25:19-38
+38        </intent>
+39    </queries>
+40
+41    <permission
+41-->[androidx.core:core:1.15.0] /home/runner/.gradle/caches/9.6.0/transforms/6a7184ea9c064eb7c9afddb6987dd944/transformed/core-1.15.0/AndroidManifest.xml:22:5-24:47
+42        android:name="io.github.firstagentdev.byezapret.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+42-->[androidx.core:core:1.15.0] /home/runner/.gradle/caches/9.6.0/transforms/6a7184ea9c064eb7c9afddb6987dd944/transformed/core-1.15.0/AndroidManifest.xml:23:9-81
+43        android:protectionLevel="signature" />
+43-->[androidx.core:core:1.15.0] /home/runner/.gradle/caches/9.6.0/transforms/6a7184ea9c064eb7c9afddb6987dd944/transformed/core-1.15.0/AndroidManifest.xml:24:9-44
+44
+45    <uses-permission android:name="io.github.firstagentdev.byezapret.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+45-->[androidx.core:core:1.15.0] /home/runner/.gradle/caches/9.6.0/transforms/6a7184ea9c064eb7c9afddb6987dd944/transformed/core-1.15.0/AndroidManifest.xml:26:5-97
+45-->[androidx.core:core:1.15.0] /home/runner/.gradle/caches/9.6.0/transforms/6a7184ea9c064eb7c9afddb6987dd944/transformed/core-1.15.0/AndroidManifest.xml:26:22-94
+46
+47    <application
+47-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:29:5-92:19
+48        android:name="io.github.firstagentdev.byezapret.ByeZapretApplication"
+48-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:30:9-45
+49        android:allowBackup="false"
+49-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:31:9-36
+50        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+50-->[androidx.core:core:1.15.0] /home/runner/.gradle/caches/9.6.0/transforms/6a7184ea9c064eb7c9afddb6987dd944/transformed/core-1.15.0/AndroidManifest.xml:28:18-86
+51        android:debuggable="true"
+52        android:extractNativeLibs="false"
+52-->INJECTED
+53        android:label="@string/app_name"
+53-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:32:9-41
+54        android:supportsRtl="true"
+54-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:33:9-35
+55        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+55-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:34:9-72
+56        android:usesCleartextTraffic="true" >
+56-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:35:9-44
+57        <activity
+57-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:36:9-38:40
+58            android:name="io.github.firstagentdev.byezapret.DiagnosticsActivity"
+58-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:37:13-48
+59            android:exported="false" />
+59-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:38:13-37
+60
+61        <provider
+61-->INJECTED
+62            android:name="androidx.core.content.FileProvider"
+62-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:40:13-62
+63            android:authorities="io.github.firstagentdev.byezapret.diagnostics"
+63-->INJECTED
+64            android:exported="false"
+64-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:42:13-37
+65            android:grantUriPermissions="true" >
+65-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:43:13-47
+66            <meta-data
+66-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:44:13-46:67
+67                android:name="android.support.FILE_PROVIDER_PATHS"
+67-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:45:17-67
+68                android:resource="@xml/diagnostics_share_paths" />
+68-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:46:17-64
+69        </provider>
+70
+71        <activity
+71-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:48:9-55:20
+72            android:name="io.github.firstagentdev.byezapret.MainActivity"
+72-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:49:13-41
+73            android:exported="true" >
+73-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:50:13-36
+74            <intent-filter>
+74-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:51:13-54:29
+75                <action android:name="android.intent.action.MAIN" />
+75-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:52:17-69
+75-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:52:25-66
+76
+77                <category android:name="android.intent.category.LAUNCHER" />
+77-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:53:17-77
+77-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:53:27-74
+78            </intent-filter>
+79        </activity>
+80
+81        <service
+81-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:56:9-65:19
+82            android:name="io.github.firstagentdev.byezapret.ByedpiEngineService"
+82-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:57:13-48
+83            android:exported="false"
+83-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:58:13-37
+84            android:foregroundServiceType="specialUse"
+84-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:59:13-55
+85            android:process=":engine"
+85-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:60:13-38
+86            android:stopWithTask="false" >
+86-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:61:13-41
+87            <property
+87-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:62:13-64:74
+88                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+88-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:63:17-76
+89                android:value="User-started local ByeDPI proxy engine" />
+89-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:64:17-71
+90        </service>
+91        <!-- Android's active-VPN systemExempted eligibility is checked at runtime; the lint rule only models exact-alarm exemptions. -->
+92        <service
+92-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:67:9-76:19
+93            android:name="io.github.firstagentdev.byezapret.VpnModeService"
+93-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:68:13-43
+94            android:exported="true"
+94-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:69:13-36
+95            android:foregroundServiceType="systemExempted"
+95-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:71:13-59
+96            android:permission="android.permission.BIND_VPN_SERVICE" >
+96-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:70:13-69
+97            <intent-filter>
+97-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:73:13-75:29
+98                <action android:name="android.net.VpnService" />
+98-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:74:17-65
+98-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:74:25-62
+99            </intent-filter>
+100        </service>
+101        <service
+101-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:77:9-85:19
+102            android:name="io.github.firstagentdev.byezapret.TgRelayService"
+102-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:78:13-43
+103            android:exported="false"
+103-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:79:13-37
+104            android:foregroundServiceType="specialUse"
+104-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:80:13-55
+105            android:stopWithTask="false" >
+105-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:81:13-41
+106            <property
+106-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:62:13-64:74
+107                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+107-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:63:17-76
+108                android:value="User-started local Telegram MTProto-to-WebSocket relay" />
+108-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:64:17-71
+109        </service>
+110        <service
+110-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:86:9-91:43
+111            android:name="io.github.firstagentdev.byezapret.ByedpiValidatorService"
+111-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:87:13-51
+112            android:exported="false"
+112-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:88:13-37
+113            android:isolatedProcess="true"
+113-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:89:13-43
+114            android:process=":validator"
+114-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:90:13-41
+115            android:stopWithTask="true" />
+115-->/home/runner/work/test/test/app/src/main/AndroidManifest.xml:91:13-40
+116
+117        <provider
+117-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:24:9-32:20
+118            android:name="androidx.startup.InitializationProvider"
+118-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:25:13-67
+119            android:authorities="io.github.firstagentdev.byezapret.androidx-startup"
+119-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:26:13-68
+120            android:exported="false" >
+120-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:27:13-37
+121            <meta-data
+121-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
+122                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+122-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
+123                android:value="androidx.startup" />
+123-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
+124        </provider>
+125
+126        <receiver
+126-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
+127            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+127-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
+128            android:directBootAware="false"
+128-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
+129            android:enabled="true"
+129-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
+130            android:exported="true"
+130-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
+131            android:permission="android.permission.DUMP" >
+131-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
+132            <intent-filter>
+132-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
+133                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+133-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
+133-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
+134            </intent-filter>
+135            <intent-filter>
+135-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
+136                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+136-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
+136-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
+137            </intent-filter>
+138            <intent-filter>
+138-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
+139                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+139-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
+139-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
+140            </intent-filter>
+141            <intent-filter>
+141-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
+142                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+142-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
+142-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/runner/.gradle/caches/9.6.0/transforms/8b066d3200170051c856df36453efd59/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
+143            </intent-filter>
+144        </receiver>
+145    </application>
+146
+147</manifest>
