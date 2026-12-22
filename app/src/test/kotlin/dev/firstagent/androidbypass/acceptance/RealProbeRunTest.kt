@@ -265,4 +265,37 @@ class RealProbeRunTest {
         assertEquals(null, result.abortedReason)
         assertTrue(result.reportText.contains("engineArm=OK"))
     }
+
+    /**
+     * TEST-WSR-L3-03 run-budget bound (WS-R-ADV-1, adversarial review
+     * 2026-12-22): a dead network must not burn every round before the run
+     * declares itself unusable — aborts stop after the failing round.
+     */
+    @Test
+    fun unstableControlsAbortEarlyInsteadOfBurningAllRounds() {
+        val result = run(rounds = 3) { url, _ ->
+            if (url == "fake://c1") ObservedHttpOutcome(500, emptyList(), 0, false) else ok()
+        }
+        assertEquals("CONTROL_CATALOG_UNSTABLE", result.abortedReason)
+        assertTrue("early stop expected, got rounds=${result.rounds.size}", result.rounds.size < 3)
+    }
+
+    @Test
+    fun captivePortalAbortsAfterTheFirstPoisonedRound() {
+        val redirect = ObservedHttpOutcome(302, listOf("https://captive.portal.example/login"), 0, false)
+        val result = run(rounds = 3) { _, _ -> redirect }
+        assertEquals("CAPTIVE_PORTAL_SUSPECT", result.abortedReason)
+        assertEquals(1L, result.rounds.size.toLong())
+    }
+
+    /**
+     * TEST-WSR-L3-03 provenance honesty (WS-R-ADV-2/3): the log must not imply
+     * the engine ran the pool line or that the network label was measured.
+     */
+    @Test
+    fun reportMarksUnverifiedProvenanceHonestly() {
+        val text = run().reportText
+        assertTrue(text.contains("# engineArgv=NOT_VERIFIED"))
+        assertTrue(text.contains("# network=WIFI (operator-asserted label; INV5 display-only)"))
+    }
 }

@@ -1,0 +1,55 @@
+# WS-R core — strict adversarial review (2026-12-22)
+
+- **Mode:** review+fix (owner standing mode «Ты делаешь всё, я проверяю на практике» + «смотри сам»; skill `android-adversarial-review`).
+- **Review unit:** WS-R L3 core shipped in L3-1..L3-4 — `RealProbeRun.kt`, `RealProbeReport.kt`, `RealProbeRunAction.kt`, `ProbeFetcher.kt` (+`DeadlineProbeFetcher`), `ProbeOutcomeClassifier.kt`, `ProbeCatalog.kt`/`ProbeTargetProfile.kt`, `RankingSkeleton.kt` (`RankingScorer`), `RankingSnapshotStore` run-log path, `EngineListenerProbe.kt`, `WsRankingWiring.newRealController`, TEST-WSR-L3-01..04.
+- **Revision under review:** `e089e4f8` (v0.6.2-rc4) on `arena/1a6b86a9-test`; production call path: DiagnosticsActivity → `WsRankingEntryUi` → `RankingRunController` (daemon executor) → `RealProbeRunAction.runTaskFor` → `RealProbeRun.run` → `HttpProbeFetcher` (direct / SOCKS 127.0.0.1:1080) → `ProbeOutcomeClassifier` → `RealProbeReport.render` → `RankingSnapshotStore.appendRunLog` (cap 8).
+- **Settled contracts checked against:** V-05 (honest provenance, no fake passes), INV5 (engine is operator-managed; probe never touches it), HTTPS-only :443 (ADR §5.4), built-in/versioned catalog with no self-learning, 8 s/attempt design budget, 300 s FGS budget, CT-I06-1.7 (UI ≤250), «environment is never a penalty».
+
+## WS-R-ADV-1 — attempt wall-clock unbounded; run can outlive the 300 s FGS budget — **Confirmed**, High, P1, **verified-fixed** (`fix-run-budget` commit)
+
+- **Impact:** Availability. On blackhole networks a single attempt ran 65–123 s (device evidence: ws-r-run-4/5 first wave, ws-r-run-1/2 second wave on LTE); run-5 consumed ~290 s of the 300 s FGS budget. A fully-blackholed 30-attempt run would be killed mid-flight and lose its log. The next calibration wave runs on LTE (the blackhole case).
+- **Reachability:** any real probe run on a network that blackholes a target host; DNS/connect-stack time is outside `connectTimeout=8s`/`readTimeout=8s` (those bound only their phases).
+- **Confidence:** High — reproduced on device twice (elapsed 65863/64829/64867/123430/88392/64916 ms), source-traced (`HttpURLConnection` phases do not cover name resolution / SYN retries).
+- **Root cause:** `RealProbeRun.attempt` calls the fetcher synchronously with no deadline; `HttpProbeFetcher` bounds connect+read phases but not DNS; abort predicates (captive / `degradedControls > 2`) ran only after ALL rounds.
+- **Correction (landed):** `DeadlineProbeFetcher` decorator (daemon-thread join, `ATTEMPT_DEADLINE_MS = 12_000` — covers 8 s + 8 s phases plus DNS slack; preserves the genuine 8.9 s yt-home 302 observation) wrapped around every fetch in `RealProbeRunAction.runTaskFor`; abort predicates moved inside the round loop (identical predicates and thresholds — `suspectCaptivePortal` per round, `degradedControls > 2` running counter — evaluated per completed round). Worst-case run now bounded ≈ 2 rounds × 10 attempts × 12 s = 240 s < 300 s.
+- **Regression test:** TEST-WSR-L3-03 `unstableControlsAbortEarlyInsteadOfBurningAllRounds`, `captivePortalAbortsAfterTheFirstPoisonedRound`; TEST-WSR-L3-04 `hungAttemptIsCutByTheWallClockDeadline`, `fastAttemptPassesThroughTheDeadlineWrapper`. Mutations: deadline fallback `-1`→`200` **KILLED**; `degradedControls > 2`→`false` **KILLED**.
+
+## WS-R-ADV-2 — log implies the engine ran the pool line (V-05 provenance overclaim) — **Confirmed**, Medium, P2, **verified-fixed**
+
+- **Impact:** Honesty/interpretation. `# strategyLine=` was the only strategy fact in the log and read as “the engine ran this line”. Device evidence: both calibration waves logged `--udp-fake 0` as the strategy while the engine actually ran `-f-1 -Qr -r1+s -d8+s` (owner 2026-12-22); the operator himself was misled. INV5 says the argv is operator-managed and never verified — the log must say so.
+- **Correction (landed):** every real-run report now carries `# engineArgv=NOT_VERIFIED (INV5: engine config is operator-managed; strategyId/strategyLine are pool provenance only)`.
+- **Regression test:** TEST-WSR-L3-03 `reportMarksUnverifiedProvenanceHonestly`.
+
+## WS-R-ADV-3 — `# network=` is a user-toggled label presented as fact — **Confirmed**, Low, P3, **verified-fixed**
+
+- **Impact:** Interpretation. Wave 1 logs carried `network=WIFI` on all four runs while two were on LTE (the display-only toggle was not flipped); a reader cannot tell label from measurement.
+- **Correction (landed):** `# network=<value> (operator-asserted label; INV5 display-only)`.
+- **Regression test:** same test as ADV-2.
+
+## WS-R-ADV-4 — locally-poisoned DNS defeats the engine arm (proxy receives the poisoned IP) — **Probable**, Medium, P3, **open (needs validation)**
+
+- **Evidence:** sandbox spike (2026-12-22): `URL.openConnection(Proxy.SOCKS)` sends **unresolvable** hosts to the proxy as SOCKS5 DOMAIN (engine resolves — correct bypass semantics), but **locally-resolvable** names as IPv4. A poisoned local resolver that answers with a bogus IP therefore hands the engine the bogus IP and the strategy cannot recover.
+- **Not blocking the next wave:** the owner's networks resolve YouTube correctly (the direct 302 → `https://m.youtube.com/` proves it), so local resolution is currently benign there.
+- **Resolves when:** one run on a DNS-poisoned network, or a socks-spy capture on device (see spike script in the review session) showing ATYP=1 for a probe host. Fix direction if confirmed: manual SOCKS5 CONNECT with DOMAIN for the engine arm.
+
+## WS-R-ADV-5 — run-log cap 8 rotates calibration evidence — **Hardening**, Low, P3, **open (owner decision)**
+
+- Eight runs are kept (`RankingSnapshotStore.maxRunLogs`); a 12-run session before pulling logs loses the oldest four. Current waves are 4 runs — acceptable if the owner pulls logs promptly; otherwise raise the cap or export-on-run.
+
+## WS-R-ADV-6 — fetcher cleanup detail — **Hardening**, Informational, P4, **open**
+
+- `connection.disconnect()` is not on a finally path and a mid-body IOException collapses to `status=-1` (partial evidence lost). No user-visible impact observed; cleanup only.
+
+## Rejected leads (Not a defect)
+
+- **SOCKS DNS leak (hypothesis):** rejected by spike — unresolvable hosts traverse the SOCKS hop as DOMAIN (engine-side resolution); see ADV-4 for the poisoned-resolver residual.
+- **BodyTruncated false-negative on large google-home body:** rejected — `ProbeOutcomeClassifier` punishes truncation only for `COMPLETE_SMALL_BODY`; `READ_TO_CAP` is status-judged (code evidence).
+- **Per-probe scoring exclusions invisible in the log:** rejected — `EXCL strategy=<probe> round=<n> reason=NEUTRAL_ENVIRONMENT` lines ARE rendered (device log run-4 line 53).
+- **`RankingScorer` division by zero on 0 valid rounds:** rejected — guarded (`n == 0` → 0.0/0.0/1.0), and `workability` requires ≥3 valid rounds (UNCONFIRMED otherwise; matches run-4 `validRounds=2 → UNCONFIRMED`).
+- **Exact Location match misses `m.youtube.com` variants (no slash / `?hl=`):** by design (ADR §5.4 forbids wildcards and self-learning); alternatives are added per observed record only.
+
+## Gates
+
+- JVM unit/contract: full local gate **OK** (248 + 5 new = green); targeted classes 15/15 (L3-03) + 10/10 (L3-04) + 6/6 (L3-01) + 11/11 (L3-02).
+- Mutations: 2/2 KILLED (deadline fallback, early-abort gate) + prior session kills intact.
+- Instrumentation/device: not run in this review (device evidence from the two owner-run waves is cited as reproduction).

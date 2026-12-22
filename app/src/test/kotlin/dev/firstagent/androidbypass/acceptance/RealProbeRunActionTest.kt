@@ -210,4 +210,44 @@ class RealProbeRunActionTest {
         server.close()
         assertFalse(EngineListenerProbe.reachable(loopback, port, 500))
     }
+
+    /**
+     * TEST-WSR-L3-04 run-budget bound (WS-R-ADV-1): the action wraps every fetch
+     * in a hard wall-clock deadline — a hung attempt (DNS/connect-stack blackhole,
+     * observed 65-123 s on device) becomes a transport failure instead of
+     * burning the FGS budget.
+     */
+    @Test
+    fun hungAttemptIsCutByTheWallClockDeadline() {
+        val hung = ProbeFetcher { _, _ ->
+            Thread.sleep(60_000)
+            ObservedHttpOutcome(200, emptyList(), 0, false)
+        }
+        val started = System.nanoTime()
+        val output = RealProbeRunAction.runTaskFor(
+            mode = RealRunMode.NEUTRAL_FLAG,
+            network = ProbeNetwork.WIFI,
+            entries = emptyList(),
+            fetcher = hung,
+            rounds = 1,
+            attemptDeadlineMs = 150,
+        ).invoke()
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        assertTrue("run must finish fast, took ${elapsedMs}ms", elapsedMs < 10_000)
+        assertTrue(output.reportText.contains("status=-1"))
+        assertTrue(output.reportText.contains("class=TransportFailure"))
+    }
+
+    @Test
+    fun fastAttemptPassesThroughTheDeadlineWrapper() {
+        val fast = ProbeFetcher { _, _ -> ObservedHttpOutcome(204, emptyList(), 0, false) }
+        val output = RealProbeRunAction.runTaskFor(
+            mode = RealRunMode.NEUTRAL_FLAG,
+            network = ProbeNetwork.WIFI,
+            entries = emptyList(),
+            fetcher = fast,
+            rounds = 1,
+        ).invoke()
+        assertTrue(output.reportText.contains("status=204"))
+    }
 }

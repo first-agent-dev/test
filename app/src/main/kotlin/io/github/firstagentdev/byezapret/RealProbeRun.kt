@@ -105,36 +105,26 @@ internal object RealProbeRun {
                     attempts = attempts,
                 ),
             )
+            // Incremental abort checks (WS-R-ADV-1, run-budget bound): identical
+            // predicates as the former post-hoc checks, evaluated per completed
+            // round so a dead network cannot burn the whole 300 s FGS budget
+            // before the run declares itself unusable.
+            if (ProbeOutcomeClassifier.suspectCaptivePortal(attempts.map { it.classification })) {
+                return finish(config, profiles, rounds, emptyList(), "CAPTIVE_PORTAL_SUSPECT", engineAlive)
+            }
+            val degradedControls = rounds.sumOf { r ->
+                r.attempts.count {
+                    (it.arm == ARM_CONTROL_PRE || it.arm == ARM_CONTROL_POST) &&
+                        it.classification !is ProbeClassification.Matched
+                }
+            }
+            if (degradedControls > 2) {
+                return finish(config, profiles, rounds, emptyList(), "CONTROL_CATALOG_UNSTABLE", engineAlive)
+            }
         }
 
         val allAttempts = rounds.flatMap { it.attempts }
         val projected = targets.map { projectRun(it, rounds) }
-        if (rounds.any { ProbeOutcomeClassifier.suspectCaptivePortal(it.attempts.map { a -> a.classification }) }) {
-            return RealRunResult(
-                config = config,
-                catalogRevision = profiles.first().catalogRevision,
-                rounds = rounds,
-                ranked = emptyList(),
-                calibration = RealProbeReport.observations(allAttempts),
-                reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), "CAPTIVE_PORTAL_SUSPECT", engineAlive),
-                abortedReason = "CAPTIVE_PORTAL_SUSPECT",
-            )
-        }
-        val degradedControls = allAttempts.count {
-            (it.arm == ARM_CONTROL_PRE || it.arm == ARM_CONTROL_POST) &&
-                it.classification !is ProbeClassification.Matched
-        }
-        if (degradedControls > 2) {
-            return RealRunResult(
-                config = config,
-                catalogRevision = profiles.first().catalogRevision,
-                rounds = rounds,
-                ranked = emptyList(),
-                calibration = RealProbeReport.observations(allAttempts),
-                reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), "CONTROL_CATALOG_UNSTABLE", engineAlive),
-                abortedReason = "CONTROL_CATALOG_UNSTABLE",
-            )
-        }
 
         val ranked = if (config.mode == RealRunMode.STRATEGY) {
             RankingScorer.rank(projected)
@@ -149,6 +139,26 @@ internal object RealProbeRun {
             calibration = RealProbeReport.observations(allAttempts),
             reportText = RealProbeReport.render(config, profiles, rounds, projected, ranked, null, engineAlive),
             abortedReason = null,
+        )
+    }
+
+    private fun finish(
+        config: RealRunConfig,
+        profiles: List<ProbeTargetProfile>,
+        rounds: List<RealProbeRound>,
+        projected: List<StrategyRun>,
+        abortedReason: String,
+        engineAlive: Boolean,
+    ): RealRunResult {
+        val allAttempts = rounds.flatMap { it.attempts }
+        return RealRunResult(
+            config = config,
+            catalogRevision = profiles.first().catalogRevision,
+            rounds = rounds,
+            ranked = emptyList(),
+            calibration = RealProbeReport.observations(allAttempts),
+            reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), abortedReason, engineAlive),
+            abortedReason = abortedReason,
         )
     }
 

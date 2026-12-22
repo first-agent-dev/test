@@ -13,9 +13,10 @@ import java.net.URL
  * engine configuration under test is applied by the operator through the existing
  * start flow before the run:
  *
- * - [RealRunMode.NEUTRAL_FLAG] — the engine is started with the neutral flag
- *   (empty strategy line): the engine runs, no bypass technique is applied;
- *   this run is the calibration/baseline run.
+ * - [RealRunMode.NEUTRAL_FLAG] — the engine is started with the neutral line
+ *   ([RealProbeRunAction.NEUTRAL_STRATEGY_LINE], `--udp-fake 0`): the engine
+ *   runs the listener profile only, no bypass technique is applied; this run
+ *   is the calibration/baseline run.
  * - [RealRunMode.STRATEGY] — the engine runs one real strategy; this run measures
  *   that strategy's bypass against the same catalog.
  *
@@ -84,5 +85,32 @@ internal class HttpProbeFetcher(
         } catch (_: Exception) {
             ObservedHttpOutcome(-1, emptyList(), 0, false)
         }
+    }
+}
+
+/**
+ * Hard wall-clock deadline per fetch (WS-R-ADV-1; calibration defect observed
+ * on device 2026-12-22: DNS/connect-stack hangs outlived the 8s+8s phase
+ * budgets — 65-123 s attempts nearly exhausted the 300 s FGS budget). A hung
+ * [delegate] fetch is abandoned on a daemon thread and reported as transport
+ * failure; `elapsedMs` in the run log keeps the observed truth.
+ */
+internal class DeadlineProbeFetcher(
+    private val delegate: ProbeFetcher,
+    private val deadlineMs: Long = ATTEMPT_DEADLINE_MS,
+) : ProbeFetcher {
+
+    override fun fetch(url: String, viaEngine: Boolean): ObservedHttpOutcome {
+        var observed: ObservedHttpOutcome? = null
+        val worker = Thread({ observed = delegate.fetch(url, viaEngine) }, "ws-r-probe-fetch")
+        worker.isDaemon = true
+        worker.start()
+        worker.join(deadlineMs)
+        return observed ?: ObservedHttpOutcome(-1, emptyList(), 0, false)
+    }
+
+    companion object {
+        /** Covers the 8 s connect + 8 s read phase budgets plus DNS slack. */
+        const val ATTEMPT_DEADLINE_MS: Long = 12_000
     }
 }
