@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "run_id": "device-20261222T090554Z",
+  "commit": "bfbe06dd96096019aa70d5769e2e42d89bddbd8a",
+  "apk_sha256": "f8a90f56ba416d0d01a9bf2e86cae0eaf0ec01196270086dc76e1a057ad13a9b",
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "android": "17"
+  },
+  "mode": "instrumented",
+  "started": "2026-12-22T09:07:27.7530066Z",
+  "finished": "2026-12-22T09:08:37.6201572Z",
+  "script_version": "run_acceptance.ps1/1",
+  "forced": false,
+  "items": [
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning"
+    },
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort"
+    },
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener"
+    },
+    {
+      "id": "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
+      "result": "FAIL",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke :: java.lang.AssertionError: Restarted VPN must reclaim the merged shared notification"
+    },
+    {
+      "id": "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
+      "result": "PASS",
+      "evidence": "io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash"
+    }
+  ],
+  "overall": "FAIL"
+}
