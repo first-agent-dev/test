@@ -19,6 +19,7 @@ import sys
 WS = pathlib.Path(__file__).resolve().parent.parent
 TESTROOT = WS / "app/src/test"
 MAIN = WS / "app/src/main"
+FIXTURES = WS / "app/src/testFixtures"
 KC = pathlib.Path("/tmp/ktdl/npmkc/package/bin/kotlinc-jvm")
 STUBS = pathlib.Path("/tmp/f4stubs/classes")
 BATCH_OUT = pathlib.Path("/tmp/f4stubs/batch")
@@ -167,7 +168,7 @@ def find_definition(sym: str) -> pathlib.Path | None:
     pat = re.compile(rf"(?:class|object|interface|enum\s+class|fun|val|var)\s+{re.escape(sym)}\b")
     top = re.compile(rf"^(?:internal |private |public )*(?:class|object|interface|enum\s+class|fun|val|var)\s+{re.escape(sym)}\b")
     hits = []
-    for root in (MAIN, TESTROOT):
+    for root in (MAIN, TESTROOT, FIXTURES):
         for f in root.rglob("*.kt"):
             try:
                 txt = f.read_text(encoding="utf-8", errors="ignore")
