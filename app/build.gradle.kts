@@ -63,6 +63,10 @@ android {
     lint {
         abortOnError = true
     }
+
+    testFixtures {
+        enable = true
+    }
 }
 
 // Kotlin type-hygiene gate: the compiler already type-checks; this promotes every
@@ -90,4 +94,9 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
+
+    // Capture-observation policy shared by app/src/test pins and androidTest use
+    // (test-support source set — never production main).
+    testImplementation(testFixtures(project(":app")))
+    androidTestImplementation(testFixtures(project(":app")))
 }

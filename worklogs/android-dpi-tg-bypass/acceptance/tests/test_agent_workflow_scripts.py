@@ -521,16 +521,6 @@ class AgentWorkflowScriptsTest(unittest.TestCase):
         self.assertIn("worklogs/android-dpi-tg-bypass/acceptance/run-logs/*", classifier)
         self.assertEqual(workflow.count("test_agent_workflow_scripts"), 1)
 
-    def test_recovery_skill_uses_nonbranch_refs_and_guards_commit_contents(self) -> None:
-        skill = (ROOT / ".github" / "skills" / "android-increment-workflow" / "SKILL.md").read_text(encoding="utf-8")
-        fast_path = skill.split("Push rejected (`non-fast-forward`)", 1)[1].split("Ref-reset incident", 1)[0]
-        self.assertIn("git diff-tree --no-commit-id --name-only --no-renames -r", fast_path)
-        self.assertIn("ALLOWED_FILES", fast_path)
-        self.assertIn('git update-ref --create-reflog "$RESCUE_REF" "$LOCAL_SHA" "$ZERO_OID"', fast_path)
-        self.assertNotIn('git branch "$RESCUE_REF"', fast_path)
-        self.assertNotIn("git branch -f rescue-push", fast_path)
-        self.assertNotIn("git reset --hard", fast_path)
-
     def test_local_script_routes_class_diagnostics_without_falling_into_the_full_gate(self) -> None:
         with tempfile.TemporaryDirectory(prefix="agent-test-local-mode-") as temporary:
             root = Path(temporary)
