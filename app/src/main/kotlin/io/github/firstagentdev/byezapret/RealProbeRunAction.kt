@@ -18,6 +18,16 @@ internal object RealProbeRunAction {
     const val DEFAULT_ROUNDS: Int = 3
 
     /**
+     * The neutral strategy line for calibration runs (owner operational contract
+     * 2026-12-22): the importer REJECTS blank lines («Строка стратегии пуста») and
+     * requires >=1 operation per group, so "no bypass" is expressed as
+     * `--udp-fake 0` — the one admitted operation that does nothing (zero UDP
+     * fakes; HTTPS probes are unaffected). The engine then runs the listener
+     * profile only (EngineDefaults.neutralArguments: 127.0.0.1:1080).
+     */
+    const val NEUTRAL_STRATEGY_LINE: String = "--udp-fake 0"
+
+    /**
      * Builds the one-shot controller task for a real run. [entries] is the
      * strategy pool; in [RealRunMode.STRATEGY] mode the first entry is the
      * strategy under test (provenance only — the operator runs the engine).
@@ -35,7 +45,7 @@ internal object RealProbeRunAction {
             mode = mode,
             network = network,
             strategyId = strategy?.id ?: RealProbeRun.NEUTRAL_FLAG_STRATEGY_ID,
-            strategyLine = strategy?.sourceLine ?: "",
+            strategyLine = strategy?.sourceLine ?: NEUTRAL_STRATEGY_LINE,
             rounds = rounds,
         )
         val result = RealProbeRun.run(config, catalog, fetcher)

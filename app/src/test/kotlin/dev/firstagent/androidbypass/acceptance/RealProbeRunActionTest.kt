@@ -1,6 +1,8 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.ByedpiCliImporter
 import io.github.firstagentdev.byezapret.ExpectedHttpOutcome
+import io.github.firstagentdev.byezapret.ImportResult
 import io.github.firstagentdev.byezapret.ObservedHttpOutcome
 import io.github.firstagentdev.byezapret.ProbeBodyProfile
 import io.github.firstagentdev.byezapret.ProbeCatalog
@@ -80,7 +82,7 @@ class RealProbeRunActionTest {
     }
 
     @Test
-    fun neutralFlagRunTagsTheEmptyStrategy() {
+    fun neutralFlagRunTagsTheNeutralStrategyLine() {
         val entries = listOf(entry("pool-01", "--split-pos 1"))
         val output = RealProbeRunAction.runTaskFor(
             mode = RealRunMode.NEUTRAL_FLAG,
@@ -91,8 +93,21 @@ class RealProbeRunActionTest {
         ).invoke()
         assertTrue(output.reportText.contains("# mode=NEUTRAL_FLAG"))
         assertTrue(output.reportText.contains("# strategyId=${RealProbeRun.NEUTRAL_FLAG_STRATEGY_ID}"))
-        assertTrue(output.reportText.contains("# strategyLine="))
+        assertTrue(output.reportText.contains("# strategyLine=${RealProbeRunAction.NEUTRAL_STRATEGY_LINE}"))
         assertTrue(output.reportText.contains("--- NO SCORING (calibration run) ---"))
+    }
+
+    @Test
+    fun neutralStrategyLineIsTheAdmittedNoOpAndBlankStaysRejected() {
+        // Operational contract (owner 2026-12-22): what to type for the no-strategy run.
+        val accepted = ByedpiCliImporter.parse(RealProbeRunAction.NEUTRAL_STRATEGY_LINE)
+        assertTrue("neutral line must import", accepted is ImportResult.Accepted)
+        val ops = (accepted as ImportResult.Accepted).preset.groups.flatMap { it.operations }
+        assertEquals(1, ops.size.toLong())
+        assertEquals("udp-fake(0)", ops.single().summary())
+        // The importer grammar refuses blank/junk lines — the neutral line is required.
+        assertTrue(ByedpiCliImporter.parse("") is ImportResult.Rejected)
+        assertTrue(ByedpiCliImporter.parse("нейтрально") is ImportResult.Rejected)
     }
 
     @Test
