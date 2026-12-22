@@ -61,10 +61,8 @@ internal object ProbeOutcomeClassifier {
         if (profile.bodyProfile == ProbeBodyProfile.COMPLETE_SMALL_BODY && observed.truncated) {
             return ProbeClassification.BodyTruncated
         }
-        val redirects = profile.acceptedOutcomes.filterIsInstance<ExpectedHttpOutcome.ExpectedRedirect>()
-            .filter { observed.status in it.statuses }
         if (observed.status in 300..399) {
-            return classifyRedirect(redirects, observed)
+            return classifyRedirect(profile, observed)
         }
         if (observed.locations.isNotEmpty()) {
             // Final status carrying a Location the catalog does not expect.
@@ -82,12 +80,11 @@ internal object ProbeOutcomeClassifier {
     }
 
     private fun classifyRedirect(
-        redirects: List<ExpectedHttpOutcome.ExpectedRedirect>,
+        profile: ProbeTargetProfile,
         observed: ObservedHttpOutcome,
     ): ProbeClassification {
-        if (redirects.isEmpty()) {
-            return ProbeClassification.UnexpectedRedirect("UNEXPECTED_STATUS_${observed.status}")
-        }
+        val allRedirects = profile.acceptedOutcomes.filterIsInstance<ExpectedHttpOutcome.ExpectedRedirect>()
+        val redirects = allRedirects.filter { observed.status in it.statuses }
         if (observed.locations.size != 1) {
             val reason = if (observed.locations.isEmpty()) "MISSING_LOCATION" else "MULTI_LOCATION"
             return ProbeClassification.CatalogMismatch(reason)
@@ -101,6 +98,12 @@ internal object ProbeOutcomeClassifier {
         }
         for (outcome in redirects) {
             if (location in outcome.locations) return ProbeClassification.Matched(outcome.outcomeId)
+        }
+        // Location is well-formed but not accepted at this status. A known location on
+        // an unexpected 3xx status is the "unknown 3xx" environment class; anything else
+        // is a foreign host / unexpected path (the captive-portal signal).
+        if (allRedirects.any { location in it.locations }) {
+            return ProbeClassification.UnexpectedRedirect("UNEXPECTED_STATUS_${observed.status}")
         }
         return if (location.startsWith("/")) {
             ProbeClassification.CatalogMismatch("UNEXPECTED_PATH")

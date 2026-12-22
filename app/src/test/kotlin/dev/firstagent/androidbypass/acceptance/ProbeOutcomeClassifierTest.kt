@@ -69,7 +69,12 @@ class ProbeOutcomeClassifierTest {
 
     @Test
     fun unknown3xxIsUnexpectedRedirectEnvironmentClass() {
-        val result = ProbeOutcomeClassifier.classify(profile(), observed(305, locations = listOf("/x")))
+        val redirecting = profile(
+            outcomes = listOf(
+                ExpectedHttpOutcome.ExpectedRedirect(setOf(302), setOf("/consent"), "consent-302"),
+            ),
+        )
+        val result = ProbeOutcomeClassifier.classify(redirecting, observed(305, locations = listOf("/consent")))
         assertTrue(result is ProbeClassification.UnexpectedRedirect)
     }
 

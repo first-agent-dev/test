@@ -1,0 +1,209 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.ExpectedHttpOutcome
+import io.github.firstagentdev.byezapret.ObservedHttpOutcome
+import io.github.firstagentdev.byezapret.ProbeBodyProfile
+import io.github.firstagentdev.byezapret.ProbeCatalog
+import io.github.firstagentdev.byezapret.ProbeFetcher
+import io.github.firstagentdev.byezapret.ProbeNetwork
+import io.github.firstagentdev.byezapret.ProbeTargetProfile
+import io.github.firstagentdev.byezapret.RealProbeRun
+import io.github.firstagentdev.byezapret.RealRunConfig
+import io.github.firstagentdev.byezapret.RealRunMode
+import io.github.firstagentdev.byezapret.RealRunResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+/**
+ * TEST-WSR-L3-03 (WS-R L3; owner hybrid decision 2026-12-22): the real-run core
+ * keeps the paired layout (CONTROL_PRE -> CANDIDATE -> NEUTRAL -> CONTROL_POST),
+ * tags CANDIDATE as the engine arm, excludes CONTROL_FAILED and environment
+ * rounds from scoring (ADR §5.4: environment is never a candidate penalty),
+ * aborts on captive-portal suspects and CONTROL_CATALOG_UNSTABLE, scores
+ * STRATEGY runs through the unchanged layer-1 model (INV5: transport failure is
+ * never a fake pass) and emits calibration observations without scoring for
+ * NEUTRAL_FLAG runs (V-05: no claims without calibration).
+ */
+class RealProbeRunTest {
+
+    private class FakeFetcher(val handler: (String, Boolean) -> ObservedHttpOutcome) : ProbeFetcher {
+        val calls = ArrayList<Pair<String, Boolean>>()
+
+        override fun fetch(url: String, viaEngine: Boolean): ObservedHttpOutcome {
+            calls.add(url to viaEngine)
+            return handler(url, viaEngine)
+        }
+    }
+
+    private fun target(id: String = "t1"): ProbeTargetProfile = ProbeTargetProfile(
+        probeId = id,
+        groupId = ProbeCatalog.TARGET_GROUP,
+        host = "$id.example",
+        path = "/",
+        bodyProfile = ProbeBodyProfile.READ_TO_CAP,
+        acceptedOutcomes = listOf(ExpectedHttpOutcome.FinalStatus(setOf(200), "$id-200")),
+        catalogRevision = ProbeCatalog.CATALOG_REVISION,
+    )
+
+    private fun control(id: String = "c1"): ProbeTargetProfile = ProbeTargetProfile(
+        probeId = id,
+        groupId = ProbeCatalog.CONTROL_GROUP,
+        host = "$id.example",
+        path = "/",
+        bodyProfile = ProbeBodyProfile.COMPLETE_SMALL_BODY,
+        acceptedOutcomes = listOf(ExpectedHttpOutcome.FinalStatus(setOf(200), "$id-200")),
+        catalogRevision = ProbeCatalog.CATALOG_REVISION,
+    )
+
+    private fun config(mode: RealRunMode = RealRunMode.STRATEGY, rounds: Int = 3): RealRunConfig = RealRunConfig(
+        mode = mode,
+        network = ProbeNetwork.WIFI,
+        strategyId = "pool-01",
+        strategyLine = "--split-pos 1 --fake",
+        rounds = rounds,
+    )
+
+    private fun ok(): ObservedHttpOutcome = ObservedHttpOutcome(200, emptyList(), 1200, false)
+
+    private fun run(
+        mode: RealRunMode = RealRunMode.STRATEGY,
+        rounds: Int = 3,
+        profiles: List<ProbeTargetProfile> = listOf(control(), target()),
+        handler: (String, Boolean) -> ObservedHttpOutcome = { _, _ -> ok() },
+    ): RealRunResult {
+        val fetcher = FakeFetcher(handler)
+        return RealProbeRun.run(
+            config = config(mode, rounds),
+            profiles = profiles,
+            fetcher = fetcher,
+            urlFactory = { "fake://${it.probeId}" },
+            clock = { 0L },
+        )
+    }
+
+    @Test
+    fun pairedRoundLayoutMarksOnlyCandidateAsEngineArm() {
+        val result = run(profiles = listOf(control("c1"), target("t1"), target("t2")))
+        assertEquals(3L, result.rounds.size.toLong())
+        val first = result.rounds[0]
+        assertEquals(
+            listOf("CONTROL_PRE", "CANDIDATE", "CANDIDATE", "NEUTRAL", "NEUTRAL", "CONTROL_POST"),
+            first.attempts.map { it.arm },
+        )
+        assertEquals(listOf(true, true, false, false), first.attempts.drop(1).dropLast(1).map { it.viaEngine })
+        assertEquals((1L..6L).toList(), first.attempts.map { it.seq.toLong() })
+        assertEquals(7L, result.rounds[1].attempts[0].seq.toLong())
+    }
+
+    @Test
+    fun controlFailureKeepsRoundInLogButExcludesItFromScoring() {
+        var controlCalls = 0
+        val result = run { url, _ ->
+            if (url == "fake://c1") {
+                controlCalls += 1
+                if (controlCalls == 3) ObservedHttpOutcome(503, emptyList(), 0, false) else ok()
+            } else {
+                ok()
+            }
+        }
+        assertEquals(true, result.rounds[0].valid)
+        assertEquals(false, result.rounds[1].valid)
+        assertEquals("CONTROL_FAILED", result.rounds[1].invalidReason)
+        assertEquals(4L, result.rounds[1].attempts.size.toLong()) // kept in the log (contract 8)
+        val row = result.ranked.single()
+        assertEquals(2L, row.score.validRounds.toLong())
+    }
+
+    @Test
+    fun strategyModeScoresThroughLayerOneModel() {
+        // Candidate always passes through the engine; neutral direct is blocked (INV5: -1 stays a fail).
+        val result = run { url, via ->
+            if (url == "fake://t1" && !via) ObservedHttpOutcome(-1, emptyList(), 0, false) else ok()
+        }
+        val row = result.ranked.single()
+        assertEquals(3L, row.score.validRounds.toLong())
+        assertEquals(3L, row.score.candidatePasses.toLong())
+        assertEquals(0L, row.score.neutralPasses.toLong())
+        assertTrue("passRate=1.0", abs(row.score.passRate - 1.0) < 1e-9)
+        assertTrue("uplift=1.0", abs(row.score.uplift - 1.0) < 1e-9)
+        // score = 100 * (0.6 + 0.4) * (1 - 1/(2*3)) = 83.333...
+        assertTrue("score=${row.score.score}", abs(row.score.score - 83.3333333) < 1e-3)
+        assertTrue(result.reportText.contains("mode=STRATEGY"))
+        assertTrue(result.reportText.contains("strategyLine=--split-pos 1 --fake"))
+        assertEquals(null, result.abortedReason)
+    }
+
+    @Test
+    fun neutralFlagModeEmitsCalibrationObservationsWithoutScoring() {
+        val result = run(mode = RealRunMode.NEUTRAL_FLAG)
+        assertEquals(emptyList<io.github.firstagentdev.byezapret.RankedStrategy>(), result.ranked)
+        assertTrue(result.reportText.contains("--- NO SCORING (calibration run) ---"))
+        assertTrue(result.reportText.contains("CALIB probe=t1 status=200"))
+        assertTrue(result.calibration.isNotEmpty())
+        val total = result.calibration.sumOf { it.count }
+        assertEquals(12L, total.toLong()) // 3 rounds * 4 attempts
+    }
+
+    @Test
+    fun transportFailureIsNeverAFakePass() {
+        val result = run { url, _ ->
+            if (url == "fake://t1") ObservedHttpOutcome(-1, emptyList(), 0, false) else ok()
+        }
+        val row = result.ranked.single()
+        assertEquals(0L, row.score.candidatePasses.toLong())
+        assertEquals(0L, row.score.neutralPasses.toLong())
+        assertTrue(result.reportText.contains("class=TransportFailure"))
+    }
+
+    @Test
+    fun environmentRoundIsExcludedNotFailed() {
+        // Only the engine arm sees the foreign redirect (environment); the direct
+        // neutral arm answers fine. The candidate must not be failed for it (V-05).
+        val result = run { url, via ->
+            if (url == "fake://t1" && via) {
+                ObservedHttpOutcome(302, listOf("https://captive.portal.example/login"), 0, false)
+            } else {
+                ok()
+            }
+        }
+        assertEquals(null, result.abortedReason) // mixed attempts: not captive
+        val row = result.ranked.single()
+        assertEquals(0L, row.score.validRounds.toLong()) // every round excluded as environment
+        assertTrue(result.reportText.contains("reason=CANDIDATE_ENVIRONMENT"))
+        assertTrue(result.reportText.contains("class=CatalogMismatch(FOREIGN_HOST)"))
+    }
+
+    @Test
+    fun captivePortalSuspectAbortsTheRun() {
+        val redirect = ObservedHttpOutcome(302, listOf("https://captive.portal.example/login"), 0, false)
+        val result = run(rounds = 2) { _, _ -> redirect }
+        assertEquals("CAPTIVE_PORTAL_SUSPECT", result.abortedReason)
+        assertEquals(emptyList<io.github.firstagentdev.byezapret.RankedStrategy>(), result.ranked)
+        assertTrue(result.reportText.contains("--- ABORTED reason=CAPTIVE_PORTAL_SUSPECT (no scoring) ---"))
+    }
+
+    @Test
+    fun moreThanTwoDegradedControlsTerminateAsCatalogUnstable() {
+        val result = run(rounds = 2) { url, _ ->
+            if (url == "fake://c1") ObservedHttpOutcome(500, emptyList(), 0, false) else ok()
+        }
+        assertEquals("CONTROL_CATALOG_UNSTABLE", result.abortedReason)
+        assertTrue(result.reportText.contains("--- ABORTED reason=CONTROL_CATALOG_UNSTABLE (no scoring) ---"))
+    }
+
+    @Test
+    fun reportCarriesFullProvenanceAndEveryAttempt() {
+        val result = run(rounds = 1)
+        val text = result.reportText
+        assertTrue(text.contains("# provenance="))
+        assertTrue(text.contains("# catalogRevision=${ProbeCatalog.CATALOG_REVISION}"))
+        assertTrue(text.contains("# network=WIFI"))
+        assertTrue(text.contains("# probe t1 group=${ProbeCatalog.TARGET_GROUP}"))
+        assertTrue(text.contains("--- ATTEMPTS (full detail) ---"))
+        assertTrue(text.contains("ATT seq=1 round=1 arm=CONTROL_PRE probe=c1 via=direct"))
+        assertTrue(text.contains("ATT seq=2 round=1 arm=CANDIDATE probe=t1 via=engine"))
+        assertTrue(text.contains("END attempts=4 rounds=1 mode=STRATEGY"))
+    }
+}
