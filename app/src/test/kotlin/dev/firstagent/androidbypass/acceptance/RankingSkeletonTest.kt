@@ -11,6 +11,7 @@ import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.StrategyRun
 import io.github.firstagentdev.byezapret.Workability
 import io.github.firstagentdev.byezapret.RankedStrategy
+import io.github.firstagentdev.byezapret.WSR_PROVENANCE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -215,5 +216,19 @@ class RankingSkeletonTest {
         // 2/3 noisy passes stay below the 0.75 confirmation threshold.
         assertEquals(Workability.UNCONFIRMED, byId.getValue(entries[2].id).workability)
         assertEquals(Workability.NOT_WORKING, byId.getValue(entries[1].id).workability)
+    }
+
+    @Test
+    fun rankingRowsAndHeaderCarryTheSyntheticProvenance() {
+        val profiles = mapOf("pr-a" to GroundTruthProfile.WORKS, "pr-b" to GroundTruthProfile.BROKEN)
+        val result = runFixture(NeutralMode.BLOCKED, profiles, roundsPerStrategy = 3)
+
+        assertTrue(result.report.contains("provenance=$WSR_PROVENANCE"))
+        val rankedLines = result.report.lineSequence().filter { it.startsWith("[tier ") }.toList()
+        assertEquals(2, rankedLines.size)
+        assertTrue(
+            "каждая строка рейтинга несёт синтетический провенанс (DoD-7)",
+            rankedLines.all { it.endsWith(WSR_PROVENANCE) },
+        )
     }
 }

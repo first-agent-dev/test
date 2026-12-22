@@ -19,6 +19,7 @@ internal object RankingReport {
     ): String {
         val out = StringBuilder()
         out.appendLine("=== WS-R RANKING REPORT (FULL LOG, NO REDACTION) ===")
+        out.appendLine("# provenance=$WSR_PROVENANCE")
         for (line in fixtureHeader) {
             out.appendLine("# $line")
         }
@@ -53,7 +54,7 @@ internal object RankingReport {
         for (r in ranked) {
             out.appendLine(
                 "[tier ${r.tier}] ${fmt1(r.score.score)} pts ${r.workability} " +
-                    "${r.entry.id} ${r.entry.name}",
+                    "${r.entry.id} ${r.entry.name} $WSR_PROVENANCE",
             )
         }
         val attempts = runs.sumOf { run -> run.rounds.sumOf { it.attempts.size } }

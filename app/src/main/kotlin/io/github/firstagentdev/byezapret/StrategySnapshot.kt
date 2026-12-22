@@ -21,14 +21,16 @@ internal data class StrategySnapshot(
     val runId: Long,
     /** Catalog = the only source of positions/ids (CT-I05-6.3). */
     val catalog: List<StrategyPoolEntry>,
+    /** WS-R ranking snapshot (display-only); null = plain catalog order everywhere. */
+    val ranking: RankingSnapshot? = null,
 ) {
-    /** List rows in catalog order — one numbering for list AND shade anchor (D1). */
+    /** List rows — catalog order without ranking, rank order with it. One numbering for list AND shade anchor (D1). */
     val rows: List<StrategyPoolUi.Row>
-        get() = StrategyPoolUi.rowsFrom(catalog)
+        get() = StrategyPoolUi.rowsFrom(catalog, ranking)
 
-    /** 1-based catalog position of [line]; null when no line or line not in catalog. */
+    /** 1-based DISPLAY position of [line] in [rows]; null when no line or line not in rows. */
     val activeNumber: Int?
-        get() = StrategyPoolUi.activeRow(catalog, line)?.plus(1)
+        get() = StrategyPoolUi.activeRowIn(rows, line)?.plus(1)
 
     /** Catalog entry id for vote provenance (CT-I05-6.3); null = caller falls back to custom. */
     val entryId: String?
@@ -43,6 +45,7 @@ internal data class StrategySnapshot(
             arguments: List<String>,
             runId: Long,
             catalog: List<StrategyPoolEntry>,
+            ranking: RankingSnapshot? = null,
         ): StrategySnapshot = StrategySnapshot(
             line,
             hostlistText,
@@ -51,6 +54,7 @@ internal data class StrategySnapshot(
             arguments.toList(),
             runId,
             catalog.toList(),
+            ranking,
         )
 
         /**
@@ -64,6 +68,7 @@ internal data class StrategySnapshot(
             state: DpiUiState,
             persistedHostlistText: String,
             catalog: List<StrategyPoolEntry>,
+            ranking: RankingSnapshot? = null,
         ): StrategySnapshot = capture(
             line = state.activeStrategy.line,
             hostlistText = state.selectedHostlistDomains?.joinToString("\n") ?: persistedHostlistText,
@@ -71,6 +76,7 @@ internal data class StrategySnapshot(
             arguments = state.activeStrategy.arguments,
             runId = state.activeRunId,
             catalog = catalog,
+            ranking = ranking,
         )
     }
 }

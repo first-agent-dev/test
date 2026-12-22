@@ -18,6 +18,13 @@ internal const val CONTROL_BODY_BYTES = 64
 /** Short body of a [GroundTruthProfile.TRUNCATED_BODY] response: 200 status, not a pass. */
 internal const val TRUNCATED_BODY_BYTES = 32
 
+/**
+ * Mandatory provenance marker (WS-R contract 4 / TEST-WSR-L2-05, V-05 honesty):
+ * every ranked row in reports and UI badges carries it — synthetic fixture results
+ * never claim official-app capability. Single producer for both renderers.
+ */
+internal const val WSR_PROVENANCE = "SYNTHETIC (WS-R fixture)"
+
 internal const val NEUTRAL_STRATEGY_ID = "neutral"
 
 /** Ground-truth schedule of one strategy inside the fake blocking/open network. */
