@@ -53,5 +53,24 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/diagnostics_clear_button" />
+
+        <TextView
+            android:id="@+id/diagnostics_wsr_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/diagnostics_wsr_idle" />
+
+        <Button
+            android:id="@+id/diagnostics_wsr_run_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_wsr_run_button" />
+
+        <Button
+            android:id="@+id/diagnostics_wsr_share_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/diagnostics_wsr_share_button" />
     </LinearLayout>
 </ScrollView>

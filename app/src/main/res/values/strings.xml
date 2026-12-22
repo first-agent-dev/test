@@ -121,6 +121,13 @@
     <string name="diagnostics_save_button">Сохранить отчёт</string>
     <string name="diagnostics_share_button">Поделиться отчётом</string>
     <string name="diagnostics_clear_button">Очистить диагностику</string>
+    <string name="diagnostics_wsr_run_button">WS-R: синтетический прогон</string>
+    <string name="diagnostics_wsr_share_button">WS-R: поделиться логом</string>
+    <string name="diagnostics_wsr_idle">WS-R: не запускался · SYNTHETIC (WS-R fixture)</string>
+    <string name="diagnostics_wsr_running">WS-R: прогон идёт · SYNTHETIC (WS-R fixture)</string>
+    <string name="diagnostics_wsr_busy">WS-R: прогон уже идёт (Busy) · SYNTHETIC (WS-R fixture)</string>
+    <string name="diagnostics_wsr_done">WS-R: готово — лог #%1$d (строк: %2$d) · SYNTHETIC (WS-R fixture)</string>
+    <string name="diagnostics_wsr_failed">WS-R: сбой: %1$s · SYNTHETIC (WS-R fixture)</string>
     <string name="diagnostics_clear_title">Очистить диагностику?</string>
     <string name="diagnostics_clear_message">Будут удалены только локальная телеметрия и кэш отчётов. Стратегии, голоса и состояние Proxy/VPN не изменятся.</string>
     <string name="diagnostics_clear_cancel">Отмена</string>

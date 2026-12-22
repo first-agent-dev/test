@@ -566,7 +566,9 @@ class MainActivity : Activity() {
         container.removeAllViews()
         s.rows.forEach { row ->
             val view = TextView(this)
-            view.text = row.anchor
+            // WS-R (contract 4/DoD-7): каждая отранжированная строка несёт бейдж с
+            // провенансом; производит текст только StrategyPoolUi.badgeLabel (SSOT).
+            view.text = row.anchor + (row.badge?.let { StrategyPoolUi.badgeLabel(it) } ?: "")
             view.maxLines = 1
             view.ellipsize = TextUtils.TruncateAt.END
             view.textSize = 14f
@@ -592,7 +594,8 @@ class MainActivity : Activity() {
     private fun renderStrategyPoolStatus(s: StrategySnapshot) {
         val state = orchestrator?.uiState ?: return
         // UX-L1: статус якорит активную строку пула (#N sourceLine), а не engine-метку.
-        val anchor = StrategyPoolUi.statusAnchor(s.catalog, s.line)
+        // WS-R D1 (contract 3): одна display-нумерация со списком — от s.rows.
+        val anchor = StrategyPoolUi.statusAnchorFor(s.rows, s.line)
         val status = state.validationError.ifBlank {
             if (anchor.isNotEmpty()) "Активна: $anchor" else ""
         }
@@ -611,11 +614,41 @@ class MainActivity : Activity() {
                 return
             }
         }
-        val session = StrategyPoolUi.stateForTap(userListStore.load(), index, hostlist)
+        // WS-R contract 2 (TEST-WSR-L2-04): display row → его entry-идентичность,
+        // НИКОГДА catalog[displayIndex] — display-порядок может быть ранж-сортирован.
+        val session = StrategyPoolUi.stateForTapRow(
+            StrategyPoolUi.rowsFrom(userListStore.load(), currentRanking()),
+            index,
+            hostlist,
+        )
         if (session == null) {
             Log.w("StrategyPool", "pool tap ignored: row $index out of range")
             return
         }
+        applyPoolSession(statusView, session)
+    }
+
+    /**
+     * First-run seed (UX contract, user 2026-12-14) by IDENTITY (WS-R contract 2):
+     * the first CATALOG entry — never display index 0, which rank-sorted display
+     * would turn into the top-scored entry (TEST-WSR-L2-04).
+     */
+    private fun seedFirstRunStrategy() {
+        val seed = StrategyPoolUi.firstRunSeedEntry(userListStore.load()) ?: return
+        val statusView = findViewById<TextView>(R.id.strategy_pool_status)
+        val hostlist = when (
+            val parsed = ByedpiHostlist.parse(findViewById<EditText>(R.id.hostlist_input).text.toString())
+        ) {
+            is HostlistResult.Accepted -> parsed.hostlist.domains
+            is HostlistResult.Rejected -> {
+                statusView.text = "Hostlist отклонён: ${parsed.reason}"
+                return
+            }
+        }
+        applyPoolSession(statusView, SessionState(seed.sourceLine, hostlist))
+    }
+
+    private fun applyPoolSession(statusView: TextView, session: SessionState) {
         when (
             val materialized = SessionStateStore.materialize(session, ByedpiEngineClient.neutralDefaultArguments())
         ) {
@@ -1102,7 +1135,9 @@ class MainActivity : Activity() {
                     // First-run seed (UX contract, user 2026-12-14): «first-run works
                     // immediately» — a clean install selects the first catalog strategy
                     // through the very same tap flow (persist + setPreset + render).
-                    onPoolRowTap(0)
+                    // WS-R contract 2: по идентичности (первая каталожная запись), а не
+                    // по display-индексу 0.
+                    seedFirstRunStrategy()
                     return
                 }
             }
@@ -1147,8 +1182,11 @@ class MainActivity : Activity() {
             is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
             else -> ""
         }
-        return StrategySnapshot.fromUiState(state, hostlistFallback, userListStore.load())
+        return StrategySnapshot.fromUiState(state, hostlistFallback, userListStore.load(), currentRanking())
     }
+
+    /** WS-R display input (contract 1/7): ranking enters ONLY via StrategySnapshot, DEBUG-only. */
+    private fun currentRanking(): RankingSnapshot? = WsRankingWiring.rankingSnapshot(this)
 
     /** Commit-time snapshot: identity from the just-committed values, runId from SSOT. */
     private fun committedSnapshot(
@@ -1163,6 +1201,7 @@ class MainActivity : Activity() {
         arguments = arguments,
         runId = orchestrator?.uiState?.activeRunId ?: 0L,
         catalog = userListStore.load(),
+        ranking = currentRanking(),
     )
 
     /**
