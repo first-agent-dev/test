@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.ByedpiCliImporter
 import io.github.firstagentdev.byezapret.EngineListenerProbe
+import io.github.firstagentdev.byezapret.EngineStateFacts
 import io.github.firstagentdev.byezapret.ExpectedHttpOutcome
 import io.github.firstagentdev.byezapret.ImportResult
 import io.github.firstagentdev.byezapret.ObservedHttpOutcome
@@ -249,5 +250,33 @@ class RealProbeRunActionTest {
             rounds = 1,
         ).invoke()
         assertTrue(output.reportText.contains("status=204"))
+    }
+
+    /**
+     * TEST-WSR-L3-04 (WS-R-ADV-2/3, owner correction 2026-12-22): the run log
+     * carries the engine state really loaded at task start and the measured
+     * transport — supplied display-only by the wiring.
+     */
+    @Test
+    fun runLogCarriesEngineStateFactsAndMeasuredTransport() {
+        val output = RealProbeRunAction.runTaskFor(
+            mode = RealRunMode.STRATEGY,
+            network = ProbeNetwork.LTE,
+            entries = listOf(entry("pool-01", "--split-pos 1")),
+            fetcher = FakeFetcher(),
+            rounds = 1,
+            engineState = {
+                EngineStateFacts(
+                    line = "-f-1 -Qr -r1+s -d8+s",
+                    argv = "-f-1 -Qr -r1+s -d8+s --ip 127.0.0.1 --port 1080",
+                )
+            },
+            transportProbe = { "CELLULAR" },
+        ).invoke()
+        assertTrue(output.reportText.contains("# engineStrategy=-f-1 -Qr -r1+s -d8+s"))
+        assertTrue(output.reportText.contains("# engineArgv=-f-1 -Qr -r1+s -d8+s --ip 127.0.0.1 --port 1080"))
+        assertTrue(output.reportText.contains("# transport=CELLULAR (measured at run start)"))
+        assertTrue(output.reportText.contains("# network=LTE"))
+        assertFalse(output.commitSnapshot)
     }
 }

@@ -1,6 +1,8 @@
 package io.github.firstagentdev.byezapret
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import java.io.File
@@ -75,6 +77,25 @@ internal object WsRankingWiring {
                 entries,
                 fetcher,
                 engineReachability = { EngineListenerProbe.reachable() },
+                engineState = {
+                    val active = AppContainer.orchestrator?.uiState?.activeStrategy
+                    EngineStateFacts(
+                        line = active?.line,
+                        argv = active?.arguments?.joinToString(" ") ?: "",
+                    )
+                },
+                transportProbe = {
+                    val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                    val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+                    when {
+                        caps == null -> "UNKNOWN"
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "WIFI"
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "CELLULAR"
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ETHERNET"
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+                        else -> "UNKNOWN"
+                    }
+                },
             ),
             clock = { System.currentTimeMillis() },
             onState = onState,

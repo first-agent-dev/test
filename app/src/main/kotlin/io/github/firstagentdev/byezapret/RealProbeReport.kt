@@ -33,13 +33,12 @@ internal object RealProbeReport {
         out.appendLine("# provenance=$WSR_REAL_PROVENANCE")
         out.appendLine("# catalogRevision=${profiles.first().catalogRevision}")
         out.appendLine("# mode=${config.mode}")
-        out.appendLine("# network=${config.network} (operator-asserted label; INV5 display-only)")
+        out.appendLine("# network=${config.network}")
+        out.appendLine("# transport=${config.transport} (measured at run start)")
         out.appendLine("# strategyId=${config.strategyId}")
         out.appendLine("# strategyLine=${config.strategyLine}")
-        out.appendLine(
-            "# engineArgv=NOT_VERIFIED (INV5: engine config is operator-managed; " +
-                "strategyId/strategyLine are pool provenance only)",
-        )
+        out.appendLine("# engineStrategy=${config.engineStrategyLine ?: "(none; neutral default)"}")
+        out.appendLine("# engineArgv=${config.engineStrategyArgv}")
         out.appendLine("# rounds=${config.rounds}")
         if (engineAlive) {
             out.appendLine("# engineArm=OK (listener reachable at run start)")

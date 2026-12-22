@@ -59,12 +59,21 @@ class RealProbeRunTest {
         catalogRevision = ProbeCatalog.CATALOG_REVISION,
     )
 
-    private fun config(mode: RealRunMode = RealRunMode.STRATEGY, rounds: Int = 3): RealRunConfig = RealRunConfig(
+    private fun config(
+        mode: RealRunMode = RealRunMode.STRATEGY,
+        rounds: Int = 3,
+        engineStrategyLine: String? = null,
+        engineStrategyArgv: String = "",
+        transport: String = "UNKNOWN",
+    ): RealRunConfig = RealRunConfig(
         mode = mode,
         network = ProbeNetwork.WIFI,
         strategyId = "pool-01",
         strategyLine = "--split-pos 1 --fake",
         rounds = rounds,
+        engineStrategyLine = engineStrategyLine,
+        engineStrategyArgv = engineStrategyArgv,
+        transport = transport,
     )
 
     private fun ok(): ObservedHttpOutcome = ObservedHttpOutcome(200, emptyList(), 1200, false)
@@ -289,13 +298,34 @@ class RealProbeRunTest {
     }
 
     /**
-     * TEST-WSR-L3-03 provenance honesty (WS-R-ADV-2/3): the log must not imply
-     * the engine ran the pool line or that the network label was measured.
+     * TEST-WSR-L3-03 provenance honesty (WS-R-ADV-2/3, owner correction
+     * 2026-12-22): the log states the REAL engine strategy and the MEASURED
+     * transport — facts, not disclaimers.
      */
     @Test
-    fun reportMarksUnverifiedProvenanceHonestly() {
+    fun reportCarriesRealEngineStrategyAndMeasuredTransport() {
         val text = run().reportText
-        assertTrue(text.contains("# engineArgv=NOT_VERIFIED"))
-        assertTrue(text.contains("# network=WIFI (operator-asserted label; INV5 display-only)"))
+        assertTrue(text.contains("# engineStrategy=(none; neutral default)"))
+        assertTrue(text.contains("# engineArgv="))
+        assertTrue(text.contains("# transport=UNKNOWN (measured at run start)"))
+        assertFalse("no disclaimer lines", text.contains("NOT_VERIFIED"))
+    }
+
+    @Test
+    fun reportShowsTheEngineStrategyActuallyLoaded() {
+        val result = RealProbeRun.run(
+            config = config(
+                engineStrategyLine = "-f-1 -Qr -r1+s -d8+s",
+                engineStrategyArgv = "-f-1 -Qr -r1+s -d8+s --ip 127.0.0.1 --port 1080",
+                transport = "CELLULAR",
+            ),
+            profiles = listOf(control(), target()),
+            fetcher = FakeFetcher({ _, _ -> ok() }),
+            urlFactory = { "fake://${it.probeId}" },
+            clock = { 0L },
+        )
+        assertTrue(result.reportText.contains("# engineStrategy=-f-1 -Qr -r1+s -d8+s"))
+        assertTrue(result.reportText.contains("# engineArgv=-f-1 -Qr -r1+s -d8+s --ip 127.0.0.1 --port 1080"))
+        assertTrue(result.reportText.contains("# transport=CELLULAR (measured at run start)"))
     }
 }

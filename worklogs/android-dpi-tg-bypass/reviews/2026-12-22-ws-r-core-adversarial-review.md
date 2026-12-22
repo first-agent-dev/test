@@ -14,17 +14,19 @@
 - **Correction (landed):** `DeadlineProbeFetcher` decorator (daemon-thread join, `ATTEMPT_DEADLINE_MS = 12_000` — covers 8 s + 8 s phases plus DNS slack; preserves the genuine 8.9 s yt-home 302 observation) wrapped around every fetch in `RealProbeRunAction.runTaskFor`; abort predicates moved inside the round loop (identical predicates and thresholds — `suspectCaptivePortal` per round, `degradedControls > 2` running counter — evaluated per completed round). Worst-case run now bounded ≈ 2 rounds × 10 attempts × 12 s = 240 s < 300 s.
 - **Regression test:** TEST-WSR-L3-03 `unstableControlsAbortEarlyInsteadOfBurningAllRounds`, `captivePortalAbortsAfterTheFirstPoisonedRound`; TEST-WSR-L3-04 `hungAttemptIsCutByTheWallClockDeadline`, `fastAttemptPassesThroughTheDeadlineWrapper`. Mutations: deadline fallback `-1`→`200` **KILLED**; `degradedControls > 2`→`false` **KILLED**.
 
-## WS-R-ADV-2 — log implies the engine ran the pool line (V-05 provenance overclaim) — **Confirmed**, Medium, P2, **verified-fixed**
+## WS-R-ADV-2 — log implies the engine ran the pool line (V-05 provenance overclaim) — **Confirmed**, Medium, P2, **verified-fixed (v2, owner correction)**
 
-- **Impact:** Honesty/interpretation. `# strategyLine=` was the only strategy fact in the log and read as “the engine ran this line”. Device evidence: both calibration waves logged `--udp-fake 0` as the strategy while the engine actually ran `-f-1 -Qr -r1+s -d8+s` (owner 2026-12-22); the operator himself was misled. INV5 says the argv is operator-managed and never verified — the log must say so.
-- **Correction (landed):** every real-run report now carries `# engineArgv=NOT_VERIFIED (INV5: engine config is operator-managed; strategyId/strategyLine are pool provenance only)`.
-- **Regression test:** TEST-WSR-L3-03 `reportMarksUnverifiedProvenanceHonestly`.
+- **Impact:** Honesty/interpretation. `# strategyLine=` was the only strategy fact in the log and read as “the engine ran this line”. Device evidence: both calibration waves logged `--udp-fake 0` as the strategy while the engine actually ran `-f-1 -Qr -r1+s -d8+s` (owner 2026-12-22); the operator himself was misled.
+- **Correction v1 (superseded):** `# engineArgv=NOT_VERIFIED …` disclaimer — owner rejected («в логах должно быть написано, какая стратегия реально загружена в движок в данный момент. и все.»).
+- **Correction v2 (landed, owner 2026-12-22):** the report states the FACTS read display-only from the orchestrator active-strategy triple at task start (INV5 read is allowed): `# engineStrategy=<line actually applied | (none; neutral default)>` and `# engineArgv=<argv the engine process runs>`. `# strategyLine=` stays as pool provenance.
+- **Regression test:** TEST-WSR-L3-03 `reportCarriesRealEngineStrategyAndMeasuredTransport` (also pins the absence of NOT_VERIFIED), `reportShowsTheEngineStrategyActuallyLoaded`; TEST-WSR-L3-04 `runLogCarriesEngineStateFactsAndMeasuredTransport`. Mutation (engineStrategy render → static) **KILLED**.
 
-## WS-R-ADV-3 — `# network=` is a user-toggled label presented as fact — **Confirmed**, Low, P3, **verified-fixed**
+## WS-R-ADV-3 — `# network=` is a user-toggled label presented as fact — **Confirmed**, Low, P3, **verified-fixed (v2, owner correction)**
 
-- **Impact:** Interpretation. Wave 1 logs carried `network=WIFI` on all four runs while two were on LTE (the display-only toggle was not flipped); a reader cannot tell label from measurement.
-- **Correction (landed):** `# network=<value> (operator-asserted label; INV5 display-only)`.
-- **Regression test:** same test as ADV-2.
+- **Impact:** Interpretation. Wave 1 logs carried `network=WIFI` on all four runs while two were on LTE; a reader cannot tell label from measurement.
+- **Correction v1 (superseded):** `(operator-asserted label; INV5 display-only)` suffix — owner prefers facts over disclaimers and confirms the toggle must keep changing `# network=` («пусть кнопка тоггл меняет значение. оно ведь так сейчас?» — yes, unchanged).
+- **Correction v2 (landed, owner 2026-12-22):** `# network=` stays exactly the toggle value; a new measured fact `# transport=WIFI|CELLULAR|ETHERNET|VPN|UNKNOWN (measured at run start)` is read via ConnectivityManager (`ACCESS_NETWORK_STATE` already in the manifest). Auto-detection is possible, so it is done; the toggle remains the manual value.
+- **Regression test:** same tests as ADV-2 v2.
 
 ## WS-R-ADV-4 — locally-poisoned DNS defeats the engine arm (proxy receives the poisoned IP) — **Probable**, Medium, P3, **open (needs validation)**
 

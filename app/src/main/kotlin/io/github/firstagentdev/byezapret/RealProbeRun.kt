@@ -244,6 +244,16 @@ internal data class RealRunConfig(
     val strategyId: String,
     val strategyLine: String,
     val rounds: Int,
+    /**
+     * The strategy REALLY loaded in the engine at run start (owner correction
+     * 2026-12-22, WS-R-ADV-2): read from the orchestrator active-strategy triple
+     * (display-only read, INV5). `null` = no source line (neutral/default argv).
+     */
+    val engineStrategyLine: String? = null,
+    /** The argv the engine process actually runs (activeStrategy.arguments). */
+    val engineStrategyArgv: String = "",
+    /** Transport measured via ConnectivityManager at run start (WS-R-ADV-3). */
+    val transport: String = "UNKNOWN",
 )
 
 /** One real probe attempt, post-classification (full evidence, no redaction). */

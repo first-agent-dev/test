@@ -41,14 +41,20 @@ internal object RealProbeRunAction {
         rounds: Int = DEFAULT_ROUNDS,
         engineReachability: () -> Boolean = { true },
         attemptDeadlineMs: Long = DeadlineProbeFetcher.ATTEMPT_DEADLINE_MS,
+        engineState: () -> EngineStateFacts = { EngineStateFacts(null, "") },
+        transportProbe: () -> String = { "UNKNOWN" },
     ): () -> RankingRunOutput = {
         val strategy = if (mode == RealRunMode.STRATEGY) entries.firstOrNull() else null
+        val engine = engineState()
         val config = RealRunConfig(
             mode = mode,
             network = network,
             strategyId = strategy?.id ?: RealProbeRun.NEUTRAL_FLAG_STRATEGY_ID,
             strategyLine = strategy?.sourceLine ?: NEUTRAL_STRATEGY_LINE,
             rounds = rounds,
+            engineStrategyLine = engine.line,
+            engineStrategyArgv = engine.argv,
+            transport = transportProbe(),
         )
         val deadlineFetcher = DeadlineProbeFetcher(fetcher, attemptDeadlineMs)
         val result = RealProbeRun.run(config, catalog, deadlineFetcher, engineReachability = engineReachability)
@@ -71,3 +77,15 @@ internal data class RealRunSelection(
     fun toggledNetwork(): RealRunSelection =
         copy(network = if (network == ProbeNetwork.WIFI) ProbeNetwork.LTE else ProbeNetwork.WIFI)
 }
+
+/**
+ * What the engine REALLY runs at run start (WS-R-ADV-2, owner correction
+ * 2026-12-22: the log must state the loaded strategy, not a disclaimer).
+ * Read display-only from the orchestrator's active-strategy triple (INV5).
+ */
+internal data class EngineStateFacts(
+    /** Source line currently applied; null = no line (neutral/default argv). */
+    val line: String?,
+    /** The argv the engine process actually runs. */
+    val argv: String,
+)
