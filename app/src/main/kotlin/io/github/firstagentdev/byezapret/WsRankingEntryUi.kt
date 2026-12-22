@@ -117,7 +117,7 @@ internal class WsRankingEntryUi(
         val text = syntheticLogText ?: return
         val logSeq = (controller?.state as? RankingRunState.Done)?.logSeq ?: return
         val intent = DiagnosticsExportActions.createPlainShareIntent(
-            context = this,
+            context = activity,
             fileName = "ws-r-run-$logSeq.log",
             text = text,
             clipLabel = "WS-R log",
@@ -180,7 +180,7 @@ internal class WsRankingEntryUi(
         val text = realLogText ?: return
         val logSeq = realLogSeq ?: return
         val intent = DiagnosticsExportActions.createPlainShareIntent(
-            context = this,
+            context = activity,
             fileName = "ws-r-run-$logSeq.log",
             text = text,
             clipLabel = "WS-R real log",
