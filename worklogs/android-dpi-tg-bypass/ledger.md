@@ -2253,3 +2253,28 @@ E405  FIX  F1/F2 confirmed in the E404 adversarial review fixed under CT-I06-1.5
 - **Вердикт: ACCEPT WITH REQUIRED CHANGES.** Спека следующего среза (WS-R L2) записана в `notes/ws-r-ranking-walking-skeleton.md` (карта слоёв + контракты + файлы + шаги 0-7 + бинарный DoD); в `increments/increment-06-…md` §0 добавлен WS-R-бридж (без новых строк/тестов). Код в этом ревью не менялся.
 - **Ключевые находки:** (F1) `com.sun.net.httpserver` — JDK-only: CI `0dcf2a7` зелёный (run 50868686193 — подозрение о сломанной сборке опровергнуто), но on-device вызов фикстуры упадёт → шаг 0 спеки: `WsFixtureServer` на `ServerSocket` + transport-seam `baseUrl` в раннере. (F2) тап-контракт по display-индексу (`MainActivity.kt:583`, `:1102` first-run `onPoolRowTap(0)`, `StrategyPoolUi.stateForTap:30`) ломается при сортировке → тап-резолюция по entry, first-run = первая КАТАЛОЖНАЯ, нумерация D1 единая display-позиция. (F3) источник данных L2 зафиксирован: on-device прогон против фикстуры (debug-only), не импорт снапшота. (F4) витрина — Search-подобная поверхность → `BuildConfig.DEBUG`-вход, release/R1-инвариант (ADR-0001:644). (F5) синтетический скор ≠ §9.3 utility — маркировка `SYNTHETIC (WS-R)` (V-05, ADR-0001:75). (F6) полный лог на устройстве = файл на прогон с ограниченной seq-последовательностью + атомарный терминальный коммит снапшота (паттерн `RunJournal`).
 - **Незакрытые вопросы владельцу:** (1) нужна ли витрина в RC/прочных сборках для практики (по умолчанию — нет, только DEBUG); (2) калибровочный протокол L3 (Wi-Fi/LTE) — отдельным шагом. Непроверенное: device-instrumentation строки остаются NOT RUN-обязательствами; поведение `com.sun.*`-класса на железе не воспроизводилось локально (платформенный факт по android.jar).
+
+## Skill family + capture-evidence decisions (Phase 2-5), 2026-12-22
+
+E406  DECIDED  Q67 handoff contract audit executed as a narrow contract audit of
+    DpiVpnAcceptanceTest (awaitPromotedWatch resolved the audit candidate); scope
+    frozen at contract preconditions - deliberately NOT a UI mass-rework: audit what
+    the contract requires, not the surface.
+
+E407  DECIDED  JVM @Test source-inventory count pins (test_plan_consistency sentinels,
+    356 -> 362) kept as the deliberate tripwire against silent test deletion - not a
+    coverage metric or an implementation-shape pin; updated mechanically in the same
+    commit as the inventory change (skill rule R15). Documented compromise, not a defect.
+
+E408  DECIDED  Evidence-model completion (Phase 2-3): NOT_LAUNCHED label made fact-based
+    (was "HARNESS INCOMPLETE"); shell capture gains completion states
+    (COMPLETED/TRUNCATED/TIMED_OUT/ERROR) with ShellObservationPolicy in
+    app/src/testFixtures (test-support - never production main, B5 rule); policy pinned
+    on the JVM loop; mutation M1 (UNDETERMINED -> ABSENT) killed by the regression pins;
+    verdict reported in capture evidence lines.
+
+E409  DECIDED  Skill family delivered per the review plan: android-pocock and
+    android-pstack variants (the pstack rule table R1-R24 = the Phase 4 rule-table
+    item), content-complete per SKILL-FAMILY-REVIEW.md; collapse to one favourite
+    deferred by the owner. Phase 5 wiring registry landed as INSTANCE-WIRING.md;
+    porting runbook stays owner-side by request.
