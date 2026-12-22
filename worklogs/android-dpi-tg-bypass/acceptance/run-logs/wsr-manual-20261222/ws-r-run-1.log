@@ -1,0 +1,189 @@
+=== WS-R RANKING REPORT (FULL LOG, NO REDACTION) ===
+# provenance=SYNTHETIC (WS-R fixture)
+# fixture=WsFixtureServer neutralMode=BLOCKED
+# roundsPerStrategy=3
+# profile pool-01=WORKS
+# profile pool-02=NOISY_HALF
+# profile pool-03=BROKEN
+# profile pool-04=TRUNCATED_BODY
+# profile pool-05=NEUTRAL_LIKE
+# profile pool-06=WORKS
+# profile pool-07=NOISY_HALF
+# profile pool-08=BROKEN
+# profile pool-09=TRUNCATED_BODY
+# profile pool-10=NEUTRAL_LIKE
+
+--- SCORED STRATEGY RUNS (full detail) ---
+STRATEGY pool-01 name=Fake + TLSREC + disorder (compact) validRounds=3 passes=3 neutralPasses=0 passRate=1.000 uplift=1.000 score=83.3
+ROUND strategy=pool-01 round=1 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-01 round=1 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-01 round=2 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-01 round=2 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-01 round=3 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-01 round=3 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-02 name=Multi split/disorder ladder validRounds=3 passes=2 neutralPasses=0 passRate=0.667 uplift=0.667 score=50.0
+ROUND strategy=pool-02 round=1 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-02 round=1 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-02 round=2 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-02 round=2 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-02 round=3 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-02 round=3 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-03 name=OOB + fake + TLSREC + TTL validRounds=3 passes=0 neutralPasses=0 passRate=0.000 uplift=0.000 score=0.0
+ROUND strategy=pool-03 round=1 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-03 round=1 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-03 round=2 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-03 round=2 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-03 round=3 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-03 round=3 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-04 name=Offset/repeat/step heavy + fake-TLS mod validRounds=3 passes=0 neutralPasses=0 passRate=0.000 uplift=0.000 score=0.0
+ROUND strategy=pool-04 round=1 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-04 round=1 arm=CANDIDATE status=200 bytes=32
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-04 round=2 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-04 round=2 arm=CANDIDATE status=200 bytes=32
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-04 round=3 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-04 round=3 arm=CANDIDATE status=200 bytes=32
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-05 name=Split + disoob + mod-http validRounds=3 passes=0 neutralPasses=0 passRate=0.000 uplift=0.000 score=0.0
+ROUND strategy=pool-05 round=1 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-05 round=1 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-05 round=2 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-05 round=2 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-05 round=3 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-05 round=3 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-06 name=OOB-data + TLS-minor mix validRounds=3 passes=3 neutralPasses=0 passRate=1.000 uplift=1.000 score=83.3
+ROUND strategy=pool-06 round=1 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-06 round=1 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-06 round=2 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-06 round=2 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-06 round=3 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-06 round=3 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-07 name=Fake-offset + split validRounds=3 passes=2 neutralPasses=0 passRate=0.667 uplift=0.667 score=50.0
+ROUND strategy=pool-07 round=1 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-07 round=1 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-07 round=2 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-07 round=2 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-07 round=3 valid=true reason=- candidate=PASS neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-07 round=3 arm=CANDIDATE status=200 bytes=1024
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-08 name=Disoob-heavy + fake validRounds=3 passes=0 neutralPasses=0 passRate=0.000 uplift=0.000 score=0.0
+ROUND strategy=pool-08 round=1 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-08 round=1 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-08 round=2 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-08 round=2 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-08 round=3 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-08 round=3 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-09 name=White-SNI literal (google.com) + fake/TLSREC validRounds=3 passes=0 neutralPasses=0 passRate=0.000 uplift=0.000 score=0.0
+ROUND strategy=pool-09 round=1 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-09 round=1 arm=CANDIDATE status=200 bytes=32
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-09 round=2 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-09 round=2 arm=CANDIDATE status=200 bytes=32
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-09 round=3 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-09 round=3 arm=CANDIDATE status=200 bytes=32
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+STRATEGY pool-10 name=Multi-entry white-SNI pool + fake/TLSREC validRounds=3 passes=0 neutralPasses=0 passRate=0.000 uplift=0.000 score=0.0
+ROUND strategy=pool-10 round=1 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=1 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-10 round=1 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=1 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=1 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-10 round=2 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=2 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-10 round=2 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=2 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=2 arm=CONTROL_POST status=200 bytes=64
+ROUND strategy=pool-10 round=3 valid=true reason=- candidate=FAIL neutral=FAIL
+ATTEMPT strategy=control round=3 arm=CONTROL_PRE status=200 bytes=64
+ATTEMPT strategy=pool-10 round=3 arm=CANDIDATE status=502 bytes=0
+ATTEMPT strategy=neutral round=3 arm=NEUTRAL status=502 bytes=0
+ATTEMPT strategy=control round=3 arm=CONTROL_POST status=200 bytes=64
+
+--- RANKED MAIN LIST (descending score; display-only ordering) ---
+[tier 0] 83.3 pts WORKING pool-01 Fake + TLSREC + disorder (compact) SYNTHETIC (WS-R fixture)
+[tier 0] 83.3 pts WORKING pool-06 OOB-data + TLS-minor mix SYNTHETIC (WS-R fixture)
+[tier 1] 50.0 pts UNCONFIRMED pool-02 Multi split/disorder ladder SYNTHETIC (WS-R fixture)
+[tier 1] 50.0 pts UNCONFIRMED pool-07 Fake-offset + split SYNTHETIC (WS-R fixture)
+[tier 2] 0.0 pts NOT_WORKING pool-03 OOB + fake + TLSREC + TTL SYNTHETIC (WS-R fixture)
+[tier 2] 0.0 pts NOT_WORKING pool-04 Offset/repeat/step heavy + fake-TLS mod SYNTHETIC (WS-R fixture)
+[tier 2] 0.0 pts NOT_WORKING pool-05 Split + disoob + mod-http SYNTHETIC (WS-R fixture)
+[tier 2] 0.0 pts NOT_WORKING pool-08 Disoob-heavy + fake SYNTHETIC (WS-R fixture)
+[tier 2] 0.0 pts NOT_WORKING pool-09 White-SNI literal (google.com) + fake/TLSREC SYNTHETIC (WS-R fixture)
+[tier 2] 0.0 pts NOT_WORKING pool-10 Multi-entry white-SNI pool + fake/TLSREC SYNTHETIC (WS-R fixture)
+=== END (attempts=120, strategies=10) ===
