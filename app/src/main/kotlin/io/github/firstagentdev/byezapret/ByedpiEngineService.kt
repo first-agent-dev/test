@@ -481,6 +481,7 @@ class ByedpiEngineService : Service() {
                     // a shared id. Mirror the main renderer's full Notification into this
                     // isolated FGS so later action/feedback changes cannot stick on an old copy.
                     startForegroundCompat(sharedNotification)
+                    Log.i(TAG, "Applied the main renderer's notification run=$currentRunId")
                 }
                 if (rendererChanged && !wasMainRendererAlive && mainRendererAlive) {
                     // A fresh :engine process may have posted its fallback notification

@@ -266,6 +266,12 @@ def _capture_live_device_diagnostics(root: Path, adb: Sequence[str], phase_dir: 
             "engine lifecycle logcat",
             ["logcat", "-d", "-v", "brief", "-s", "ByedpiEngine:*"],
         ),
+        (
+            # Android drops updates of a shown notification above about 5 per second and says so
+            # only in the system buffer, which the per-test logcat does not contain.
+            "notification service logcat",
+            ["logcat", "-b", "system", "-d", "-v", "threadtime", "-s", "NotificationService:*"],
+        ),
         ("last ANR", ["shell", "dumpsys", "activity", "lastanr"]),
         ("window focus", ["shell", "dumpsys", "window"]),
         ("activity state", ["shell", "dumpsys", "activity", "activities"]),
