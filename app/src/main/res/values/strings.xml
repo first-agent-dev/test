@@ -134,7 +134,7 @@
     <string name="diagnostics_wsr_real_done">WS-R: готово — лог #%1$d (строк: %2$d) · REAL (probe catalog)</string>
     <string name="diagnostics_wsr_real_failed">WS-R: сбой: %1$s · REAL (probe catalog)</string>
     <string name="diagnostics_wsr_real_aborted">WS-R: прервано — %1$s (лог #%2$d) · REAL (probe catalog)</string>
-    <string name="diagnostics_wsr_real_abort_engine_unreachable">движок не запущен: слушатель 127.0.0.1:1080 недоступен — запустите движок и повторите</string>
+    <string name="diagnostics_wsr_real_abort_engine_unreachable">не удалось подключиться к слушателю движка (%1$s) — движок не запущен или слушает другой адрес/порт</string>
     <string name="diagnostics_wsr_real_abort_captive">сеть похожа на captive-портал — прогон остановлен</string>
     <string name="diagnostics_wsr_real_abort_unstable">контрольные адреса нестабильны — прогон остановлен</string>
     <string name="diagnostics_wsr_real_network_wifi">WS-R реальный: сеть Wi-Fi (нажмите — LTE)</string>

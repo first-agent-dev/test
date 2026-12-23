@@ -76,7 +76,7 @@ internal object WsRankingWiring {
                 network,
                 entries,
                 fetcher,
-                engineReachability = { EngineListenerProbe.reachable() },
+                engineProbe = { EngineListenerProbe.probeWithRetry() },
                 engineState = {
                     val active = AppContainer.orchestrator?.uiState?.activeStrategy
                     EngineStateFacts(

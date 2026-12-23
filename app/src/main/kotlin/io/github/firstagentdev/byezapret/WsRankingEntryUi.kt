@@ -113,9 +113,9 @@ internal class WsRankingEntryUi(
         }
     }
 
-    private fun abortReasonText(reason: String): String = when (reason) {
+    private fun abortReasonText(reason: String, detail: String?): String = when (reason) {
         "ENGINE_LISTENER_UNREACHABLE" ->
-            activity.getString(R.string.diagnostics_wsr_real_abort_engine_unreachable)
+            activity.getString(R.string.diagnostics_wsr_real_abort_engine_unreachable, detail ?: "?")
         "CAPTIVE_PORTAL_SUSPECT" ->
             activity.getString(R.string.diagnostics_wsr_real_abort_captive)
         "CONTROL_CATALOG_UNSTABLE" ->
@@ -179,7 +179,7 @@ internal class WsRankingEntryUi(
                     // WS-R-ADV-7: an aborted run must never present itself as «Готово».
                     activity.getString(
                         R.string.diagnostics_wsr_real_aborted,
-                        abortReasonText(state.abortedReason),
+                        abortReasonText(state.abortedReason, state.abortedDetail),
                         state.logSeq,
                     )
                 } else {

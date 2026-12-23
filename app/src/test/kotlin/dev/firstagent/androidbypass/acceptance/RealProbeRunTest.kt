@@ -1,5 +1,6 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.EngineListenerProbe
 import io.github.firstagentdev.byezapret.ExpectedHttpOutcome
 import io.github.firstagentdev.byezapret.ObservedHttpOutcome
 import io.github.firstagentdev.byezapret.ProbeBodyProfile
@@ -235,13 +236,21 @@ class RealProbeRunTest {
             fetcher = FakeFetcher({ _, _ -> fetched += 1; ok() }),
             urlFactory = { "fake://${it.probeId}" },
             clock = { 0L },
-            engineReachability = { false },
+            engineProbe = { EngineListenerProbe.Result(false, "127.0.0.1:9 Connection refused (test)") },
         )
         assertEquals("ENGINE_LISTENER_UNREACHABLE", result.abortedReason)
         assertEquals(0L, fetched.toLong())
         assertEquals(emptyList<io.github.firstagentdev.byezapret.RealProbeRound>(), result.rounds)
         assertTrue(result.reportText.contains("--- ABORTED reason=ENGINE_LISTENER_UNREACHABLE"))
         assertTrue(result.reportText.contains("engineArm=DEAD"))
+        // WS-R-ADV-9: the DEAD caption itself must echo the probe's REAL detail
+        // verbatim (its dialled endpoints and the exception text) — a hardcoded
+        // host/verdict on this line is exactly the lie the owner found.
+        assertTrue(
+            result.reportText.contains(
+                "# engineArm=DEAD (127.0.0.1:9 Connection refused (test); CANDIDATE arm void)",
+            ),
+        )
         assertTrue(result.reportText.contains("ACTION REQUIRED"))
     }
 
@@ -257,7 +266,7 @@ class RealProbeRunTest {
             fetcher = FakeFetcher({ _, _ -> ok() }),
             urlFactory = { "fake://${it.probeId}" },
             clock = { 0L },
-            engineReachability = { false },
+            engineProbe = { EngineListenerProbe.Result(false, "127.0.0.1:9 Connection refused (test)") },
         )
         assertEquals(null, result.abortedReason)
         assertEquals(12L, result.calibration.sumOf { it.count }.toLong())

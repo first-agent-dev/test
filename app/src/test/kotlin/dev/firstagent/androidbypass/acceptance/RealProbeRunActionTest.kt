@@ -28,6 +28,7 @@ import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.nio.file.Files
 
 /**
@@ -191,12 +192,59 @@ class RealProbeRunActionTest {
             network = ProbeNetwork.WIFI,
             entries = entries,
             fetcher = FakeFetcher(),
-            engineReachability = { false },
+            engineProbe = { EngineListenerProbe.Result(false, "127.0.0.1:9 Connection refused (test)") },
         ).invoke()
         assertTrue(output.reportText.contains("--- ABORTED reason=ENGINE_LISTENER_UNREACHABLE"))
         assertTrue(output.reportText.contains("engineArm=DEAD"))
         assertFalse(output.commitSnapshot)
         assertEquals("ENGINE_LISTENER_UNREACHABLE", output.abortedReason)
+        assertEquals("127.0.0.1:9 Connection refused (test)", output.abortedDetail)
+    }
+
+    /**
+     * TEST-WSR-05 (WS-R-ADV-9): the preflight reports BOTH loopback endpoints
+     * with each side's REAL outcome — the failure text is the runtime
+     * exception's own message, so the log caption can never disagree with what
+     * the socket actually dialled and experienced.
+     */
+    @Test
+    fun engineListenerProbeReportsRealEndpointsAndRealFailureText() {
+        val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+        val port = server.localPort
+        val open = EngineListenerProbe.probe(port, 500)
+        assertTrue(open.listenerOpen)
+        assertTrue(open.detail, open.detail.contains("127.0.0.1:$port open"))
+        assertTrue(open.detail, open.detail.contains("[::1]:$port"))
+        server.close()
+
+        val expectedFailure = runCatching {
+            Socket().use { it.connect(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 500) }
+        }.exceptionOrNull()?.message
+        val closed = EngineListenerProbe.probe(port, 500)
+        assertFalse(closed.listenerOpen)
+        assertTrue(closed.detail, expectedFailure != null && closed.detail.contains(expectedFailure))
+    }
+
+    /**
+     * TEST-WSR-05 (WS-R-ADV-9): a listener that binds moments after the check
+     * starts must NOT false-DEAD — the preflight retries a bounded number of
+     * times before declaring the engine unreachable.
+     */
+    @Test
+    fun engineListenerProbeRetrySeesAListenerThatBindsLate() {
+        val port = ServerSocket(0).use { it.localPort }
+        val binder = Thread {
+            Thread.sleep(200)
+            ServerSocket(port, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+                server.soTimeout = 4000
+                runCatching { server.accept() }
+            }
+        }
+        binder.isDaemon = true
+        binder.start()
+        val result = EngineListenerProbe.probeWithRetry(port, timeoutMs = 250, attempts = 4, gapMs = 300)
+        assertTrue(result.listenerOpen)
+        binder.join(4000)
     }
 
     /**

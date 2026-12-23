@@ -187,6 +187,7 @@ class RankingRunControllerTest {
                 reportText = "ABORT LOG line",
                 commitSnapshot = false,
                 abortedReason = "ENGINE_LISTENER_UNREACHABLE",
+                abortedDetail = "127.0.0.1:9 Connection refused (test)",
             )
         }) { states.add(it) }
 
@@ -195,6 +196,7 @@ class RankingRunControllerTest {
 
         val done = states.filterIsInstance<RankingRunState.Done>().single()
         assertEquals("ENGINE_LISTENER_UNREACHABLE", done.abortedReason)
+        assertEquals("127.0.0.1:9 Connection refused (test)", done.abortedDetail)
         assertEquals(0, done.entryCount)
         assertEquals(null, store.load())
     }

@@ -39,7 +39,7 @@ internal object RealProbeRunAction {
         fetcher: ProbeFetcher,
         catalog: List<ProbeTargetProfile> = ProbeCatalog.builtIn(),
         rounds: Int = DEFAULT_ROUNDS,
-        engineReachability: () -> Boolean = { true },
+        engineProbe: () -> EngineListenerProbe.Result = { EngineListenerProbe.Result(true, "synthetic: probe not run") },
         attemptDeadlineMs: Long = DeadlineProbeFetcher.ATTEMPT_DEADLINE_MS,
         engineState: () -> EngineStateFacts = { EngineStateFacts(null, "") },
         transportProbe: () -> String = { "UNKNOWN" },
@@ -57,12 +57,13 @@ internal object RealProbeRunAction {
             transport = transportProbe(),
         )
         val deadlineFetcher = DeadlineProbeFetcher(fetcher, attemptDeadlineMs)
-        val result = RealProbeRun.run(config, catalog, deadlineFetcher, engineReachability = engineReachability)
+        val result = RealProbeRun.run(config, catalog, deadlineFetcher, engineProbe = engineProbe)
         RankingRunOutput(
             entries = result.ranked,
             reportText = result.reportText,
             commitSnapshot = false,
             abortedReason = result.abortedReason,
+            abortedDetail = result.abortedDetail,
         )
     }
 }

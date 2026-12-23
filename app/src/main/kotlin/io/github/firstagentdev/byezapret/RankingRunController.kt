@@ -21,6 +21,8 @@ internal data class RankingRunOutput(
      * готово»).
      */
     val abortedReason: String? = null,
+    /** Verbatim probe detail for the abort (WS-R-ADV-9): shown as-is in the status. */
+    val abortedDetail: String? = null,
 )
 
 internal sealed interface RankingStartResult {
@@ -33,7 +35,7 @@ internal sealed interface RankingStartResult {
 internal sealed interface RankingRunState {
     object Idle : RankingRunState
     data class Running(val generation: Long) : RankingRunState
-    data class Done(val logSeq: Int, val entryCount: Int, val abortedReason: String? = null) : RankingRunState
+    data class Done(val logSeq: Int, val entryCount: Int, val abortedReason: String? = null, val abortedDetail: String? = null) : RankingRunState
     data class Failed(val reason: String) : RankingRunState
 }
 
@@ -115,7 +117,7 @@ internal class RankingRunController(
         when (val result = commitResult) {
             null -> complete(generation, RankingRunState.Idle)
             is RankingCommitResult.Committed ->
-                complete(generation, RankingRunState.Done(result.logSeq, output.entries.size, output.abortedReason))
+                complete(generation, RankingRunState.Done(result.logSeq, output.entries.size, output.abortedReason, output.abortedDetail))
             is RankingCommitResult.Failed ->
                 complete(generation, RankingRunState.Failed("commit failed: ${result.reason}"))
         }

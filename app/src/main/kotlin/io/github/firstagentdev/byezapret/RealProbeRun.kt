@@ -46,7 +46,7 @@ internal object RealProbeRun {
         fetcher: ProbeFetcher,
         urlFactory: (ProbeTargetProfile) -> String = ProbeUrls::https,
         clock: () -> Long = System::currentTimeMillis,
-        engineReachability: () -> Boolean = { true },
+        engineProbe: () -> EngineListenerProbe.Result = { EngineListenerProbe.Result(true, "synthetic: probe not run") },
     ): RealRunResult {
         require(config.rounds >= 1) { "rounds must be >= 1" }
         require(profiles.isNotEmpty()) { "catalog must not be empty" }
@@ -58,7 +58,8 @@ internal object RealProbeRun {
         // makes every CANDIDATE attempt a silent void. STRATEGY runs (whose only
         // purpose is engine measurement) fail fast; NEUTRAL_FLAG calibration runs
         // still collect direct-arm evidence but must banner the dead arm.
-        val engineAlive = engineReachability()
+        val engineProbeResult = engineProbe()
+        val engineAlive = engineProbeResult.listenerOpen
         if (!engineAlive && config.mode == RealRunMode.STRATEGY) {
             return RealRunResult(
                 config = config,
@@ -74,8 +75,10 @@ internal object RealProbeRun {
                     emptyList(),
                     "ENGINE_LISTENER_UNREACHABLE",
                     engineAlive = false,
+                    engineProbeDetail = engineProbeResult.detail,
                 ),
                 abortedReason = "ENGINE_LISTENER_UNREACHABLE",
+                abortedDetail = engineProbeResult.detail,
             )
         }
 
@@ -110,7 +113,7 @@ internal object RealProbeRun {
             // round so a dead network cannot burn the whole 300 s FGS budget
             // before the run declares itself unusable.
             if (ProbeOutcomeClassifier.suspectCaptivePortal(attempts.map { it.classification })) {
-                return finish(config, profiles, rounds, emptyList(), "CAPTIVE_PORTAL_SUSPECT", engineAlive)
+                return finish(config, profiles, rounds, emptyList(), "CAPTIVE_PORTAL_SUSPECT", engineAlive, engineProbeResult.detail)
             }
             val degradedControls = rounds.sumOf { r ->
                 r.attempts.count {
@@ -119,7 +122,7 @@ internal object RealProbeRun {
                 }
             }
             if (degradedControls > 2) {
-                return finish(config, profiles, rounds, emptyList(), "CONTROL_CATALOG_UNSTABLE", engineAlive)
+                return finish(config, profiles, rounds, emptyList(), "CONTROL_CATALOG_UNSTABLE", engineAlive, engineProbeResult.detail)
             }
         }
 
@@ -137,7 +140,7 @@ internal object RealProbeRun {
             rounds = rounds,
             ranked = ranked,
             calibration = RealProbeReport.observations(allAttempts),
-            reportText = RealProbeReport.render(config, profiles, rounds, projected, ranked, null, engineAlive),
+            reportText = RealProbeReport.render(config, profiles, rounds, projected, ranked, null, engineAlive, engineProbeResult.detail),
             abortedReason = null,
         )
     }
@@ -149,6 +152,7 @@ internal object RealProbeRun {
         projected: List<StrategyRun>,
         abortedReason: String,
         engineAlive: Boolean,
+        engineProbeDetail: String,
     ): RealRunResult {
         val allAttempts = rounds.flatMap { it.attempts }
         return RealRunResult(
@@ -157,8 +161,9 @@ internal object RealProbeRun {
             rounds = rounds,
             ranked = emptyList(),
             calibration = RealProbeReport.observations(allAttempts),
-            reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), abortedReason, engineAlive),
+            reportText = RealProbeReport.render(config, profiles, rounds, projected, emptyList(), abortedReason, engineAlive, engineProbeDetail),
             abortedReason = abortedReason,
+            abortedDetail = engineProbeDetail,
         )
     }
 
@@ -302,4 +307,6 @@ internal data class RealRunResult(
     val calibration: List<CalibrationObservation>,
     val reportText: String,
     val abortedReason: String?,
+    /** The probe's verbatim detail when aborted; null otherwise (WS-R-ADV-9). */
+    val abortedDetail: String? = null,
 )
