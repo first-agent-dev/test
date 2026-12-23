@@ -1,6 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.ClientHello
+import io.github.firstagentdev.byezapret.EngineDefaults
 import io.github.firstagentdev.byezapret.Outcome
 import io.github.firstagentdev.byezapret.Relay
 import io.github.firstagentdev.byezapret.TcpSocketState
@@ -124,5 +125,14 @@ class RelayTest {
         val v6 = listOf(address("2001:db8::1"), address("2001:db8::2"))
         assertEquals(listOf(v6[0], address("192.0.2.1")), Relay.pickAddresses(v6 + address("192.0.2.1")))
         assertEquals(v6, Relay.pickAddresses(v6))
+    }
+
+    @Test
+    fun onlyTheEnginePortChangesBehindTheRelay() {
+        val arguments = listOf("--ip", "127.0.0.1", "--port", "1080", "-s3+s", "-H", ":1080.example.com")
+        assertEquals(
+            listOf("--ip", "127.0.0.1", "--port", "40123", "-s3+s", "-H", ":1080.example.com"),
+            EngineDefaults.behindRelay(arguments, 40123),
+        )
     }
 }
