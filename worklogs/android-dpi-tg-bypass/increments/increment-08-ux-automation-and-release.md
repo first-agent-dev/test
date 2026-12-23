@@ -52,6 +52,7 @@ INTENT: VPN consent/revoke, foreground state, opt-in boot, independent QuickTile
 DEPENDENCIES: I02/I03 lifecycle ownership and stable state model.
 PRODUCTION PRODUCER: App controls, platform receivers/services and diagnostics export.
 REAL CALLER / EDGE: Android system permission/revoke/boot/notification paths and a local diagnostic artifact exported only after an explicit user action; permission absence, redaction and no-background-export are negative cases.
+NOTE (E500, 2026-12-24): Android «Always-on VPN» with «Block connections without VPN» would guarantee that YouTube never sends an open request past us. Not usable yet: `VpnModeService` rejects the start command the system sends (`android.net.VpnService`), and Telegram is excluded from the VPN, so the block would cut it off.
 
 ### SLICE-I08-3: Data update and release E2E
 
