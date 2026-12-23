@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -81,7 +82,8 @@ import org.junit.runner.RunWith
  * VPN renderer, keeps Next PendingIntent identities run-bound across a Proxy restart, and merges
  * both contour lines. Actions: choose the stream-safe pool row, start Proxy and VPN through
  * MainActivity, complete system consent, retain the pre-restart token for identity comparison,
- * then send the current post-restart action after VPN restart.
+ * then send the current post-restart action after VPN restart. TEST-I07-2.5-A: both presses of
+ * Next change the strategy inside the same :engine process.
  * Oracle: routed fixture traffic stays truthful; the merged notification contains both contour
  * lines and one Next action; the pre/post-restart tokens differ; status and Next do not steal the
  * lifecycle ResultReceiver before system revoke. This selector does not press the old token or
@@ -402,6 +404,8 @@ class DpiVpnAcceptanceTest {
             assertEquals("Both observations must refer to the same service-owned run", statusSnapshot.second, postCallbackSnapshot.second)
 
             val currentNextAction = requireNotNull(restartedNextAction)
+            val enginePid = requireNotNull(engineProcessId(context)) { "The engine must be running before Next" }
+            val runBeforeNext = requireNotNull(AppContainer.orchestrator).uiState.activeRunId
             currentNextAction.send()
             val inFlightNextAction = awaitNextActionPendingIntent(context, differentFrom = currentNextAction)
             val nextActionDiagnostic = if (inFlightNextAction == null) {
@@ -410,12 +414,11 @@ class DpiVpnAcceptanceTest {
                 "updated action observed"
             }
             assertNotNull(
-                "The engine restart must re-render a run-bound Next action for its new run id; " +
+                "The switch must re-render a run-bound Next action for its new run id; " +
                     nextActionDiagnostic,
                 inFlightNextAction,
             )
-            // E488: the fresh action above is rendered at DISPATCH — mid-operation.
-            // Wait for the settled/promoted watch before the supersession press so the
+            // E488: wait for the settled/promoted watch before the supersession press so the
             // press lands on the Q67 handoff row, not on the mid-operation Busy row.
             val promoted = awaitPromotedWatch()
             val promoteDiagnostic = if (promoted) {
@@ -424,7 +427,7 @@ class DpiVpnAcceptanceTest {
                 describeNextActionState(context, previousAction = requireNotNull(inFlightNextAction))
             }
             assertTrue(
-                "The engine restart must settle into a promoted watch before the Q67 handoff press; " +
+                "The switch must settle into a promoted watch before the Q67 handoff press; " +
                     promoteDiagnostic,
                 promoted,
             )
@@ -449,6 +452,14 @@ class DpiVpnAcceptanceTest {
                     handoffDiagnostic,
                 handoffNextAction,
             )
+            // CT-I07-2.5 / TEST-I07-2.5-A: two strategies later it is the same engine process.
+            assertEquals("Next must not restart the engine", enginePid, engineProcessId(context))
+            assertEquals(
+                "Every accepted switch is a run of its own",
+                runBeforeNext + 2,
+                requireNotNull(AppContainer.orchestrator).uiState.activeRunId,
+            )
+            assertTrue("The Proxy keeps answering after the switches", awaitSocks5Greeting())
 
             revokeVpnFromSystemSettings(device)
             assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
@@ -754,6 +765,11 @@ class DpiVpnAcceptanceTest {
         "<unavailable: ${failure.javaClass.simpleName}: ${failure.message?.take(160)}>"
     }
 
+    private fun engineProcessId(context: Context): Int? =
+        context.getSystemService(ActivityManager::class.java).runningAppProcesses
+            ?.firstOrNull { it.processName == "${context.packageName}:engine" }
+            ?.pid
+
     private fun nextActionPendingIntent(context: Context, notification: Notification): PendingIntent? {
         val expectedTitle = context.getString(R.string.strategy_pool_next)
         return notification.actions
@@ -816,14 +832,10 @@ class DpiVpnAcceptanceTest {
     }
 
     /**
-     * E488: Q67 handoff precondition. The run-bound Next action is re-rendered at
-     * DISPATCH — before the switch settles — so pressing it "as soon as it appears"
-     * races the promotion and is contractually answered Busy(OPERATION_IN_PROGRESS)
-     * (mid-operation Busy rows are pinned on the JVM layer). The supersession press
-     * must be issued against the settled/promoted watch: READY + promoted stable run
-     * + VERIFIED attribution + no pending transition or open gap. Observed on device
-     * 20261221T055114Z: pressing right after the dispatch render hit the Busy row
-     * while run=6 was still starting.
+     * E488: Q67 handoff precondition. A press while a switch is in flight is contractually
+     * answered Busy(OPERATION_IN_PROGRESS) (mid-operation Busy rows are pinned on the JVM
+     * layer). The supersession press must be issued against the settled/promoted watch:
+     * READY + promoted stable run + VERIFIED attribution + no pending transition or open gap.
      */
     private fun awaitPromotedWatch(timeoutMs: Long = SHARED_NOTIFICATION_TIMEOUT_MS): Boolean {
         val deadline = SystemClock.elapsedRealtime() + timeoutMs

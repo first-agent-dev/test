@@ -7,7 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.ResultReceiver
 
-/** Explicit control boundary for the selected, one-shot ByeDPI engine process. */
+/** Explicit control boundary for the ByeDPI engine process. */
 object ByedpiEngineClient {
     const val REVISION = ByedpiCliImporter.ENGINE_REVISION
     const val DEFAULT_LISTENER_PORT = EngineDefaults.DEFAULT_LISTENER_PORT
@@ -16,23 +16,7 @@ object ByedpiEngineClient {
     fun neutralDefaultArguments(): List<String> = EngineDefaults.neutralArguments()
 
     fun start(context: Context, arguments: List<String>, callback: ResultReceiver, dispatchTicketJson: String? = null) {
-        val ticket = dispatchTicketJson?.let(::decodeDispatchTicket)
-        if (dispatchTicketJson != null && ticket == null) {
-            throw IllegalArgumentException("Invalid pre-dispatch ticket")
-        }
-        if (ticket != null) {
-            if (ticket.commitState != DispatchCommitState.PREPARED || argsDigestOf(arguments) != ticket.argsDigest) {
-                throw IllegalArgumentException("Dispatch ticket does not match the effective engine arguments")
-            }
-            val durable = FileDispatchTicketStore(context.noBackupFilesDir).read()
-            if (durable != ticket) {
-                throw IllegalStateException("Could not verify the prepared engine dispatch ticket")
-            }
-        }
-        val intent = Intent(context, ByedpiEngineService::class.java)
-            .setAction(ByedpiEngineService.ACTION_START)
-            .putExtra(ByedpiEngineService.EXTRA_ARGUMENTS, arguments.toTypedArray())
-            .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback)
+        val intent = command(context, ByedpiEngineService.ACTION_START, arguments, callback, dispatchTicketJson)
             // :engine is a fresh process after each completed run. Seed its renderer
             // election before startForeground can replace a live VPN/TG shade notice.
             .putExtra(
@@ -41,16 +25,45 @@ object ByedpiEngineClient {
                     ContourShadeState.sections.tgLine != null ||
                     VpnModeService.isActive || TgRelayService.isActive,
             )
-        if (ticket != null) {
-            intent.putExtra(ByedpiEngineService.EXTRA_DISPATCH_ID, ticket.dispatchId)
-            intent.putExtra(ByedpiEngineService.EXTRA_ARGS_DIGEST, ticket.argsDigest)
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.startForegroundService(intent)
         } else {
             context.startService(intent)
         }
     }
+
+    /** Another strategy in the running engine. A dead one gets no command: that would start it without a strategy. */
+    fun switchTo(context: Context, arguments: List<String>, callback: ResultReceiver, dispatchTicketJson: String) {
+        val intent = command(context, ByedpiEngineService.ACTION_SWITCH, arguments, callback, dispatchTicketJson)
+        if (isEngineProcessRunning(context)) context.startService(intent)
+    }
+
+    private fun command(
+        context: Context,
+        action: String,
+        arguments: List<String>,
+        callback: ResultReceiver,
+        dispatchTicketJson: String?,
+    ): Intent {
+        val intent = Intent(context, ByedpiEngineService::class.java)
+            .setAction(action)
+            .putExtra(ByedpiEngineService.EXTRA_ARGUMENTS, arguments.toTypedArray())
+            .putExtra(ByedpiEngineService.EXTRA_CALLBACK, callback)
+        if (dispatchTicketJson == null) return intent
+        val ticket = requireNotNull(decodeDispatchTicket(dispatchTicketJson)) { "Invalid pre-dispatch ticket" }
+        require(ticket.commitState == DispatchCommitState.PREPARED && argsDigestOf(arguments) == ticket.argsDigest) {
+            "Dispatch ticket does not match the effective engine arguments"
+        }
+        check(FileDispatchTicketStore(context.noBackupFilesDir).read() == ticket) {
+            "Could not verify the prepared engine dispatch ticket"
+        }
+        return intent.putExtra(ByedpiEngineService.EXTRA_DISPATCH_ID, ticket.dispatchId)
+            .putExtra(ByedpiEngineService.EXTRA_ARGS_DIGEST, ticket.argsDigest)
+    }
+
+    internal fun isEngineProcessRunning(context: Context): Boolean =
+        context.getSystemService(ActivityManager::class.java).runningAppProcesses
+            ?.any { it.processName == "${context.packageName}:engine" } == true
 
     fun stop(context: Context, callback: ResultReceiver, requestId: Long = 0L) {
         context.startService(
@@ -65,11 +78,7 @@ object ByedpiEngineClient {
 
     /** Reads the live service state without starting or stopping the native engine. */
     fun queryStatus(context: Context, callback: ResultReceiver, queryId: Long) {
-        val processes = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val engineProcessName = "${context.packageName}:engine"
-        val engineProcessRunning = processes.runningAppProcesses
-            ?.any { it.processName == engineProcessName } == true
-        if (!engineProcessRunning) {
+        if (!isEngineProcessRunning(context)) {
             val outcome = lifecycleOutcomeAfterOwnerExit(
                 LifecycleOutcomeStore(context, LifecycleContour.BYEDPI_ENGINE).read(),
             )

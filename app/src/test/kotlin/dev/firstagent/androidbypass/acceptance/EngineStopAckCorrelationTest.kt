@@ -33,9 +33,9 @@ import org.junit.Test
  *
  * - every explicit Stop caller receives a fresh acknowledgement, correlated by the
  *   stop request id the service echoes — a fresh/isolated service process that cannot
- *   echo run/dispatch identity must still settle the switch/stop cascade (the observed
- *   device deadlock: switch stop-in-IDLE ack rejected by run-identity fencing, the
- *   Start button then refused with «UI start not admitted by orchestrator» forever);
+ *   echo run/dispatch identity must still settle the stop cascade (the observed device
+ *   deadlock: the stop-in-IDLE ack was rejected by run-identity fencing, the Start
+ *   button then refused with «UI start not admitted by orchestrator» forever);
  * - run-identity fencing still rejects uncorrelated identity-less terminals;
  * - with no owner in flight, an authoritative settled snapshot about the believed run
  *   settles stale READY/FAILED state instead of rendering a healthy dead engine.
@@ -55,6 +55,11 @@ class EngineStopAckCorrelationTest {
 
         override fun start(arguments: List<String>, dispatchTicketJson: String?) {
             start(arguments)
+            lastDispatchTicketJson = dispatchTicketJson
+        }
+
+        override fun switchTo(arguments: List<String>, dispatchTicketJson: String) {
+            calls += "switchTo"; lastArgs = arguments
             lastDispatchTicketJson = dispatchTicketJson
         }
 
@@ -226,43 +231,7 @@ class EngineStopAckCorrelationTest {
 
     // ---------- R4-06: correlated stop acknowledgement settles the owner ----------
 
-    /**
-     * The observed device deadlock (startHevVpn…): a strategy switch dispatches a stop,
-     * a fresh/isolated engine service answers the stop-in-IDLE terminal WITHOUT run or
-     * dispatch echo, run-identity fencing drops that fresh acknowledgement, the switch
-     * transaction never reaches exit-wait and the admission gate is held forever — the
-     * next Start returns «UI start not admitted by orchestrator».
-     */
-    @Test
-    fun switchStopAckWithoutRunIdentityCompletesSwitchToPromote() {
-        val f = Fixture()
-        f.session.current = SessionState("old-line", listOf("old.com"))
-        f.orchestrator.setPreset(ActiveStrategy("old-line", "Old", listOf("--port", "1080")), validated = true)
-        f.reachReady(runId = 3L)
-        val target = f.switchTarget()
-
-        assertTrue("row tap is admitted as a validated switch", f.orchestrator.selectStrategy(target))
-        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
-        val stopRequestId = f.engine.stopRequestIds.single()
-        assertTrue("the dispatched stop carries a request id", stopRequestId > 0L)
-
-        // Fresh service process: retained outcome runId echoes, dispatch identity does not.
-        assertTrue(
-            "the correlated fresh acknowledgement settles the switch stop edge",
-            f.identityLessStopAck(stopRequestId = stopRequestId, retainedRunId = 3L),
-        )
-        f.exitWait.fireExit()
-        assertEquals("switch proceeds to the target start", target.arguments, f.engine.lastArgs)
-
-        assertTrue(f.ready(4L))
-        assertEquals(EngineOpState.READY, f.orchestrator.opState)
-        assertEquals("target promoted", "chosen-row", f.orchestrator.uiState.activeStrategy.line)
-        assertEquals(4L, f.orchestrator.uiState.stableRunId)
-        assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
-        assertTrue("promoted run holds the rollback watch", f.orchestrator.operationTokenHeld)
-    }
-
-    /** The same fresh acknowledgement settles the plain stop cascade (Stop button):
+    /** A fresh/isolated engine service answers the Stop button without run or dispatch echo:
      *  a NoPriorRun-style answer (runId 0) used to be dropped by `callbackRunId <
      *  activeRunId` and left `stopCleanupPending` stuck until process restart. */
     @Test
@@ -283,27 +252,26 @@ class EngineStopAckCorrelationTest {
     }
 
     /** Run-identity fencing is preserved: uncorrelated identity-less terminals cannot
-     *  settle (or advance) the switch owner — only the correlated fresh acknowledgement
-     *  or a run-identity-matching terminal may. */
+     *  settle (or advance) the switch owner — only a run-identity-matching terminal may. */
     @Test
     fun uncorrelatedIdentityLessTerminalStaysRejectedDuringSwitch() {
         val f = Fixture()
         f.session.current = SessionState("old-line", listOf("old.com"))
         f.reachReady(runId = 3L)
         assertTrue(f.orchestrator.selectStrategy(f.switchTarget()))
-        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
 
         assertFalse(
             "an identity-less terminal without request correlation is not a fresh acknowledgement",
             f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPED, runId = 3L),
         )
-        assertEquals("the switch owner stays unresolved", EngineOpState.STOPPING, f.orchestrator.opState)
+        assertEquals("the switch owner stays unresolved", EngineOpState.STARTING, f.orchestrator.opState)
 
         assertFalse(
-            "a foreign request id does not settle our stop edge",
+            "a foreign request id does not make it one",
             f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPED, runId = 3L, stopRequestId = 999L),
         )
-        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
     }
 
     /**
@@ -311,12 +279,11 @@ class EngineStopAckCorrelationTest {
      * The authoritative process exit — never an inferred timeout — settles the stop edge.
      */
     @Test
-    fun switchStopDeadlineExitWithoutTerminalCompletesSwitch() {
+    fun stopDeadlineExitWithoutTerminalSettlesTheCascade() {
         val f = Fixture()
-        f.session.current = SessionState("old-line", listOf("old.com"))
         f.reachReady(runId = 2L)
-        val target = f.switchTarget()
-        assertTrue(f.orchestrator.selectStrategy(target))
+        assertTrue(f.orchestrator.requestStop())
+        assertTrue(f.orchestrator.onVpnCascadeResult(EngineResults.VPN_STOPPED))
         val stopRequestId = f.engine.stopRequestIds.single()
 
         // Correlated phase ack arms the exit-proof fallback; then the process dies.
@@ -325,12 +292,9 @@ class EngineStopAckCorrelationTest {
         )
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         f.exitWait.fireExit()
-        f.exitWait.fireExit()
-        assertEquals("switch proceeds to the target start after engine-process exit", target.arguments, f.engine.lastArgs)
-
-        assertTrue(f.ready(3L))
-        assertEquals("target promoted", "chosen-row", f.orchestrator.uiState.activeStrategy.line)
-        assertEquals(3L, f.orchestrator.uiState.stableRunId)
+        assertEquals(EngineOpState.IDLE, f.orchestrator.opState)
+        assertFalse(f.markers.pending)
+        assertTrue("the next Start is admitted", f.orchestrator.requestStart(listOf("--port", "1080")))
     }
 
     // ---------- R4-05: authoritative snapshot settles stale lifecycle state ----------
@@ -363,11 +327,11 @@ class EngineStopAckCorrelationTest {
         val f = Fixture()
         f.reachReady(runId = 1L)
         assertTrue(f.orchestrator.selectStrategy(f.switchTarget()))
-        assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
+        assertEquals(EngineOpState.STARTING, f.orchestrator.opState)
 
         val queryId = f.orchestrator.requestStatusQuery()
         assertTrue(f.orchestrator.onEngineResult(EngineResults.ENGINE_STOPPED, runId = 1L, queryId = queryId))
-        assertEquals("in-flight switch owns the state", EngineOpState.STOPPING, f.orchestrator.opState)
+        assertEquals("in-flight switch owns the state", EngineOpState.STARTING, f.orchestrator.opState)
     }
 
     /** A settled answer about an OLDER run must not settle the believed current run. */

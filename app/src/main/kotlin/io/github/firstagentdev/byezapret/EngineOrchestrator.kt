@@ -93,6 +93,12 @@ interface EngineClientPort {
         start(arguments)
     }
 
+    /**
+     * CT-I07-2.5: another strategy in the running engine. The answer is READY with a new run id, or
+     * ENGINE_SWITCH_REFUSED: then the engine goes on with the strategy it had.
+     */
+    fun switchTo(arguments: List<String>, dispatchTicketJson: String)
+
     fun stop()
 
     /**
@@ -306,13 +312,12 @@ class EngineOrchestrator internal constructor(
 
     // SWITCHING_STRATEGY single-flight operation state (CT-I05-3.2, STEP-I05-3.1(d)).
     private var switchActive = false
-    private var switchStopDispatched = false
     private var switchPromoted = false
     private var switchRollingBack = false
     private var switchTarget: SwitchTarget? = null
     private var switchExcluded: List<String> = emptyList()
     private var switchAttempts = 0
-    private var switchPreviousArgs: List<String> = emptyList()
+    private var switchPreviousStart: StartSnapshot = StartSnapshot()
     private var switchPreviousState: SessionState? = null
     private var switchPreviousLabel: String = ""
     private var switchTxId: String? = null
@@ -530,11 +535,11 @@ class EngineOrchestrator internal constructor(
     }
 
     /**
-     * SWITCHING_STRATEGY (CT-I05-3.2): validate → engine-only stop → await process
-     * exit → persist target args → start → promote SessionState on RESULT_READY for
-     * the target runId. Single-flight via [startGate] ("switch"); admission only
-     * from READY with no pending cascade. Invalid/conflicting candidates are skipped
-     * with a visible notice (bounded); F-01 terminals roll back to last-good.
+     * SWITCHING_STRATEGY (CT-I07-2.5): validate → switch inside the running engine → promote
+     * SessionState on RESULT_READY for the target runId. Single-flight via [startGate] ("switch");
+     * admission only from READY with no pending cascade. A candidate the validator or the engine
+     * refuses is skipped with a visible notice (bounded), and the engine goes on with the strategy
+     * it had. Only an engine that died or does not answer is restarted, with the last-good one (F-01).
      */
     fun requestNext(): Boolean = requestNextInternal(java.util.UUID.randomUUID().toString())
 
@@ -705,7 +710,6 @@ class EngineOrchestrator internal constructor(
         generation++
         statusQueryId++
         switchActive = true
-        switchStopDispatched = false
         switchPromoted = false
         switchRollingBack = false
         switchTarget = selectedTarget?.copy(
@@ -717,7 +721,7 @@ class EngineOrchestrator internal constructor(
         switchAttempts = 0
         switchTxId = operationId
         recordSwitchTransition("STARTED", expectedGapOpen = false)
-        switchPreviousArgs = pendingStart.arguments.toList()
+        switchPreviousStart = pendingStart
         switchPreviousRunContext = pendingRunContext
         switchPreviousDispatchTicket = pendingDispatchTicket
         switchPreviousState = sessionState.current()
@@ -898,6 +902,21 @@ class EngineOrchestrator internal constructor(
                         setOpState(EngineOpState.STOPPING)
                     }
                     armStopExitFallback(stopRequestId)
+                    return true
+                }
+                else -> Unit
+            }
+        }
+        // The engine's own answer to our switch. It names the ticket it refused, not the live run.
+        if (switchAwaitsAnswer && ticketEchoMatches(dispatchId, argsDigest)) {
+            when (resultCode) {
+                EngineResults.ENGINE_SWITCH_REFUSED -> {
+                    onSwitchRefused(error ?: "ByeDPI отказался от стратегии")
+                    return true
+                }
+                EngineResults.ENGINE_FAILED -> {
+                    terminalObserved = true // there is no engine left that could go on
+                    beginRollback("Переключение не удалось: ${error ?: "ByeDPI не работает"}")
                     return true
                 }
                 else -> Unit
@@ -1096,28 +1115,14 @@ class EngineOrchestrator internal constructor(
                     recordSwitchTransition("FAILED", expectedGapOpen = false, extras = mapOf("engineDown" to "true"))
                     clearSwitchState() // truthful terminal rollback failure/engine-down closes the Q64 watch
                 }
-                if (switchActive && !switchRollingBack) {
-                    when {
-                        // F-01 / matrix (6): terminal after READY while the switch is ACTIVE.
-                        switchPromoted -> {
-                            terminalObserved = true
-                            beginRollback("Переключение прервано: движок остановился после готовности")
-                            return true
-                        }
-                        // Switch stop terminal continues into exit-wait → persist → start.
-                        switchStopDispatched -> {
-                            terminalObserved = true
-                            // The target ticket is installed fresh at its own dispatch.
-                            spendDispatchContext()
-                            beginSwitchExitWait()
-                            return true
-                        }
-                        else -> {
-                            terminalObserved = true
-                            beginRollback("Переключение прервано: движок остановился во время подготовки")
-                            return true
-                        }
-                    }
+                if (switchActive) {
+                    // F-01 / matrix (6): the engine ended while the switch is ACTIVE.
+                    terminalObserved = true
+                    beginRollback(
+                        if (switchPromoted) "Переключение прервано: движок остановился после готовности"
+                        else "Переключение прервано: движок остановился во время подготовки",
+                    )
+                    return true
                 }
                 terminalObserved = true
                 stopRequested = false
@@ -1275,6 +1280,12 @@ class EngineOrchestrator internal constructor(
         // Once rollback starts, a duplicate terminal from the promoted target is not a
         // rollback outcome. Only the separately dispatched rollback ticket may settle it.
         if (switchActive && switchRollingBack && ticket.role != RunRole.ROLLBACK) return false
+        if (switchAwaitsAnswer) {
+            // The engine may die with the strategy it still had, before it answers for the new one.
+            val incumbent = switchPreviousDispatchTicket ?: return false
+            return dispatchId == incumbent.dispatchId && argsDigest == incumbent.argsDigest &&
+                runId == incumbent.committedRunId
+        }
         if (!readyIdentityMatches(ticket, context, runId, dispatchId, argsDigest)) return false
         return ticket.commitState != DispatchCommitState.COMMITTED || ticket.committedRunId == runId
     }
@@ -1319,6 +1330,11 @@ class EngineOrchestrator internal constructor(
             )
         }
     }
+
+    /** The command to switch is out, and the engine has not said yet what became of it. */
+    private val switchAwaitsAnswer: Boolean
+        get() = switchActive && !switchPromoted && !switchRollingBack &&
+            pendingDispatchTicket != null && pendingDispatchTicket != switchPreviousDispatchTicket
 
     private fun ticketEchoMatches(dispatchId: String?, argsDigest: String?): Boolean {
         val ticket = pendingDispatchTicket ?: return false
@@ -1536,37 +1552,25 @@ class EngineOrchestrator internal constructor(
         if (opState != EngineOpState.VALIDATING) return false
         if (switchTarget !== target) return false
         if (!accepted) {
-            if (explicitSwitchTarget) {
-                // Q67 (CT-I06-2.13): an invalid explicit row selection never silently
-                // advances to another pool candidate — abort back to the incumbent.
-                abortSwitch("Выбранная стратегия «${target.label}» отклонена: ${error ?: "ошибка валидации"}")
-                return false
-            }
-            // Step-time skip (CT-I05-3.2): record the reject, notice, try the next candidate.
-            switchExcluded = switchExcluded + target.state.strategyLine
-            updateUi {
-                it.copy(
-                    validationError = "Стратегия «${target.label}» отклонена: " +
-                        "${error ?: "ошибка валидации"} — пробую следующую",
-                )
-            }
-            advanceSwitch()
+            rejectTarget(target, error ?: "ошибка валидации")
             return false
         }
-        // The guard window opens BEFORE the engine stop (state-derived edge).
         recordSwitchTransition("TARGET_SELECTED", expectedGapOpen = false)
-        updateUi { it.copy(expectedGapOpen = true) }
-        recordSwitchTransition("GAP_OPEN", expectedGapOpen = true)
-        switchStopDispatched = true
-        statusQueryId++
-        try {
-            dispatchStopCommand()
-        } catch (failure: RuntimeException) {
-            abortSwitch(failure.message ?: "Не удалось запросить остановку ByeDPI для переключения")
-            return false
-        }
-        setOpState(EngineOpState.STOPPING)
+        dispatchSwitch(target)
         return true
+    }
+
+    private fun rejectTarget(target: SwitchTarget, reason: String) {
+        if (explicitSwitchTarget) {
+            // Q67 (CT-I06-2.13): an invalid explicit row selection never silently
+            // advances to another pool candidate — abort back to the incumbent.
+            abortSwitch("Выбранная стратегия «${target.label}» отклонена: $reason")
+            return
+        }
+        // Step-time skip (CT-I05-3.2): record the reject, notice, try the next candidate.
+        switchExcluded = switchExcluded + target.state.strategyLine
+        updateUi { it.copy(validationError = "Стратегия «${target.label}» отклонена: $reason — пробую следующую") }
+        advanceSwitch()
     }
 
     /**
@@ -1603,9 +1607,10 @@ class EngineOrchestrator internal constructor(
         )
     }
 
-    /** Validation-phase abort: the old strategy is still running — back to READY with a notice. */
+    /** The old strategy is still running — back to READY with a notice. */
     private fun abortSwitch(reason: String) {
         recordSwitchTransition("ABORTED", expectedGapOpen = false)
+        pendingStart = switchPreviousStart // the next switch must not take the refused line for the incumbent
         clearSwitchState()
         startGate.finish()
         setOpState(EngineOpState.READY)
@@ -1615,7 +1620,6 @@ class EngineOrchestrator internal constructor(
     /** Clears transaction identity without publishing an intermediate UI projection (Q67 handoff). */
     private fun resetSwitchTransaction() {
         switchActive = false
-        switchStopDispatched = false
         switchPromoted = false
         switchRollingBack = false
         switchTarget = null
@@ -1636,39 +1640,12 @@ class EngineOrchestrator internal constructor(
         }
     }
 
-    private fun beginSwitchExitWait() {
-        setOpState(EngineOpState.AWAITING_EXIT)
-        val requestGeneration = generation
-        exitWait.awaitExit(
-            onExited = {
-                if (requestGeneration != generation || !switchActive ||
-                    switchPromoted || switchRollingBack
-                ) {
-                    return@awaitExit
-                }
-                persistAndStartSwitch()
-            },
-            onTimeout = {
-                if (requestGeneration == generation && switchActive &&
-                    !switchPromoted && !switchRollingBack
-                ) {
-                    beginRollback("Изолированный процесс ByeDPI не завершился перед переключением")
-                }
-            },
-        )
-    }
-
-    private fun persistAndStartSwitch() {
-        val target = switchTarget
-        if (target == null) {
-            beginRollback("Целевая стратегия потеряна")
-            return
-        }
+    /**
+     * CT-I07-2.5: the engine keeps running, so nothing here may cost the user the strategy he has.
+     * Whatever fails before the command is out puts the incumbent's records back.
+     */
+    private fun dispatchSwitch(target: SwitchTarget) {
         setOpState(EngineOpState.PERSISTING)
-        if (!runtimeArgs.persist(target.arguments)) {
-            beginRollback("Не удалось сохранить аргументы переключения")
-            return
-        }
         statusQueryId++
         runStartedAt = System.currentTimeMillis()
         runProfileKey = pendingStart.profileKey
@@ -1679,28 +1656,69 @@ class EngineOrchestrator internal constructor(
             profileKey = runProfileKey,
             strategyId = pendingStart.strategyId,
         )
-        if (!persistPreparedTicket(ticket)) {
-            beginRollback("Не удалось сохранить билет целевой стратегии")
-            return
-        }
-        pendingDispatchTicket = ticket
-        pendingRunContext = EngineRunContext.create(
+        val context = EngineRunContext.create(
             runId = 0L,
             role = ticket.role,
             line = target.state.strategyLine,
-            strategyId = ticket.config.let { (it as ConfigIdentity.LegacyV1).strategyId },
+            strategyId = pendingStart.strategyId,
             profileKey = runProfileKey,
             arguments = target.arguments,
             startedAtMs = runStartedAt,
         )
-        try {
-            engineClient.start(target.arguments, encodeDispatchTicket(ticket))
-        } catch (failure: RuntimeException) {
-            beginRollback(failure.message ?: "Не удалось запустить целевую стратегию")
+        val failure = when {
+            !persistPreparedTicket(ticket) -> "Не удалось сохранить билет целевой стратегии"
+            else -> runCatching { engineClient.switchTo(target.arguments, encodeDispatchTicket(ticket)) }
+                .exceptionOrNull()?.let { it.message ?: "Не удалось запросить переключение ByeDPI" }
+        }
+        if (failure != null) {
+            keepIncumbent(failure) // no other candidate would fare better
             return
         }
-        pendingStart = pendingStart.copy(arguments = target.arguments)
+        pendingDispatchTicket = ticket
+        pendingRunContext = context
         setOpState(EngineOpState.STARTING)
+        exitWait.awaitExit(
+            onExited = {
+                if (switchAwaitsAnswer && pendingDispatchTicket == ticket) {
+                    terminalObserved = true
+                    beginRollback("ByeDPI завершился во время переключения")
+                }
+            },
+            onTimeout = {
+                if (switchAwaitsAnswer && pendingDispatchTicket == ticket) {
+                    beginRollback("ByeDPI не ответил на переключение")
+                }
+            },
+        )
+    }
+
+    private fun onSwitchRefused(reason: String) {
+        val target = switchTarget ?: return
+        if (restoreIncumbentRecords()) rejectTarget(target, reason) else keepIncumbent(reason)
+    }
+
+    /** Ends the switch. The old strategy works on; without its proof on disk it is no longer a verified run. */
+    private fun keepIncumbent(reason: String) {
+        if (restoreIncumbentRecords()) {
+            abortSwitch(reason)
+        } else {
+            clearStableAttribution(AttributionStatus.UNVERIFIED)
+            abortSwitch("$reason; прежняя стратегия работает, но её подтверждение не сохранено — перезапустите Proxy")
+        }
+    }
+
+    /** The command to switch has replaced the incumbent's ticket, on disk too. */
+    private fun restoreIncumbentRecords(): Boolean {
+        val ticket = switchPreviousDispatchTicket ?: return false
+        val runId = ticket.committedRunId ?: return false
+        pendingDispatchTicket = ticket
+        pendingRunContext = switchPreviousRunContext
+        pendingStart = switchPreviousStart
+        val prepared = ticket.copy(commitState = DispatchCommitState.PREPARED, committedRunId = null)
+        return runCatching {
+            dispatchTicketStore.read() == ticket ||
+                (dispatchTicketStore.write(prepared) && dispatchTicketStore.commit(ticket.dispatchId, runId))
+        }.getOrDefault(false)
     }
 
     /**
@@ -1710,7 +1728,7 @@ class EngineOrchestrator internal constructor(
      */
     private fun switchTargetReceiptMatches(ticket: DispatchTicket, context: EngineRunContext): Boolean {
         val target = switchTarget ?: return false
-        return switchStopDispatched && ticket.role == RunRole.NORMAL && context.role == RunRole.NORMAL &&
+        return ticket.role == RunRole.NORMAL && context.role == RunRole.NORMAL &&
             ticket.dispatchId != switchPreviousDispatchTicket?.dispatchId &&
             ticket.argsDigest == argsDigestOf(target.arguments) &&
             context.argsDigest == ticket.argsDigest && context.strategyLine == target.state.strategyLine
@@ -1785,6 +1803,7 @@ class EngineOrchestrator internal constructor(
     /**
      * F-01 rollback: persist the outcome (previous SessionState restored), restart
      * the previous materialized argv exactly once; a second failure ends engine-down.
+     * An engine that is still alive is stopped first: the restart needs a fresh process.
      * The window stays open across the rollback restart and closes with the switch.
      */
     private fun beginRollback(reason: String) {
@@ -1804,7 +1823,7 @@ class EngineOrchestrator internal constructor(
             )
         }
         switchRollingBack = true
-        if (switchPreviousArgs.isEmpty()) {
+        if (switchPreviousStart.arguments.isEmpty()) {
             finalSwitchFailure(
                 "$reason; нет прошлой стратегии для отката",
                 engineDownKnown = terminalObserved,
@@ -1832,21 +1851,22 @@ class EngineOrchestrator internal constructor(
                 activeStrategy = ActiveStrategy(
                     line = previousState?.strategyLine,
                     label = switchPreviousLabel,
-                    arguments = switchPreviousArgs,
+                    arguments = switchPreviousStart.arguments,
                 ),
                 proxyError = reason,
                 validationError = reason,
             )
         }
         setOpState(EngineOpState.AWAITING_EXIT)
+        // No answer is needed: the exit of the process is the proof the restart waits for.
+        if (!terminalObserved) runCatching { engineClient.stop(++stopRequestIdCounter) }
         val requestGeneration = generation
-        val previousArgs = switchPreviousArgs
         exitWait.awaitExit(
             onExited = {
                 if (requestGeneration != generation || !switchActive || !switchRollingBack) {
                     return@awaitExit
                 }
-                rollbackPersistAndStart(previousArgs)
+                rollbackPersistAndStart()
             },
             onTimeout = {
                 if (requestGeneration == generation && switchActive && switchRollingBack) {
@@ -1856,7 +1876,8 @@ class EngineOrchestrator internal constructor(
         )
     }
 
-    private fun rollbackPersistAndStart(previousArgs: List<String>) {
+    private fun rollbackPersistAndStart() {
+        val previousArgs = switchPreviousStart.arguments
         setOpState(EngineOpState.PERSISTING)
         if (!runtimeArgs.persist(previousArgs)) {
             finalSwitchFailure("Не удалось восстановить аргументы прошлой стратегии", engineDownKnown = true)
@@ -1903,12 +1924,12 @@ class EngineOrchestrator internal constructor(
             finalSwitchFailure(failure.message ?: "Не удалось перезапустить прошлую стратегию")
             return
         }
-        pendingStart = pendingStart.copy(arguments = previousArgs)
+        pendingStart = switchPreviousStart
         setOpState(EngineOpState.STARTING)
     }
 
     private fun completeRollback(ticket: DispatchTicket, context: EngineRunContext, runId: Long) {
-        val previousArgs = switchPreviousArgs
+        val previousArgs = switchPreviousStart.arguments
         val previousLabel = switchPreviousLabel
         val previousState = switchPreviousState
         val previousLine = previousState?.strategyLine

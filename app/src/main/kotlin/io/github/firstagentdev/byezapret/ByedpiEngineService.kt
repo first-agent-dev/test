@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 internal fun Context.connectionJournalDirectory() = File(noBackupFilesDir, ConnectionJournal.DIRECTORY)
 
-/** One-shot native runner in :engine; the process is the reset and final stop fallback. */
+/** One start per process in :engine, any number of switches; the process is the reset and final stop fallback. */
 class ByedpiEngineService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val runner = Executors.newSingleThreadExecutor { runnable ->
@@ -69,6 +69,7 @@ class ByedpiEngineService : Service() {
         }
         when (intent.action) {
             ACTION_START -> startEngine(intent, startId)
+            ACTION_SWITCH -> switchEngine(intent)
             ACTION_STOP -> stopEngine(intent, startId)
             ACTION_STATUS -> reportStatus(intent, startId)
             else -> {
@@ -122,32 +123,14 @@ class ByedpiEngineService : Service() {
 
     private fun startEngine(intent: Intent, startId: Int) {
         val receiver = intent.resultReceiver()
-        val arguments = intent.getStringArrayExtra(EXTRA_ARGUMENTS)
-        if (receiver == null || arguments.isNullOrEmpty() || arguments.any { it.isEmpty() || '\u0000' in it } ||
-            !EngineDefaults.lineOf(arguments.toList()).fits
-        ) {
-            Log.w(TAG, "start rejected: invalid arguments (receiver=${receiver != null}, args=${arguments?.size ?: 0})")
-            sendResult(receiver, RESULT_FAILED, "Некорректные аргументы запуска ByeDPI")
+        val command = try {
+            requireNotNull(receiver) { "Некому ответить о запуске ByeDPI" }
+            Command(intent)
+        } catch (failure: IllegalArgumentException) {
+            Log.w(TAG, "start rejected: ${failure.message}")
+            sendResult(receiver, RESULT_FAILED, failure.message)
             stopSelf(startId)
             return
-        }
-        val dispatchId = intent.getStringExtra(EXTRA_DISPATCH_ID)
-        val argsDigest = intent.getStringExtra(EXTRA_ARGS_DIGEST)
-        if ((dispatchId == null) != (argsDigest == null)) {
-            sendResult(receiver, RESULT_FAILED, "Неполная атрибуция запуска ByeDPI")
-            stopSelf(startId)
-            return
-        }
-        val ticket = dispatchId?.let { FileDispatchTicketStore(noBackupFilesDir).read() }
-        if (dispatchId != null) {
-            if (ticket == null || ticket.commitState != DispatchCommitState.PREPARED ||
-                ticket.dispatchId != dispatchId || ticket.argsDigest != argsDigest ||
-                argsDigestOf(arguments.toList()) != argsDigest
-            ) {
-                sendResult(receiver, RESULT_FAILED, "Не удалось подтвердить билет запуска ByeDPI")
-                stopSelf(startId)
-                return
-            }
         }
         if (!state.compareAndSet(EngineLifecycleState.IDLE, EngineLifecycleState.STARTING)) {
             Log.w(TAG, "start rejected: CAS IDLE->STARTING failed, state=${state.get()}")
@@ -179,8 +162,8 @@ class ByedpiEngineService : Service() {
             stopSelf(startId)
             return
         }
-        currentDispatchId = dispatchId
-        currentArgsDigest = argsDigest
+        currentDispatchId = command.ticket?.dispatchId
+        currentArgsDigest = command.ticket?.argsDigest
         terminalCode = null
         terminalError = null
         outcomePersistenceFailure = null
@@ -190,7 +173,7 @@ class ByedpiEngineService : Service() {
         mainRendererAlive = intent.getBooleanExtra(EXTRA_MAIN_RENDERER_ALIVE, false)
         Log.i(
             TAG,
-            "Starting isolated engine run=$currentRunId with ${arguments.size} native arguments " +
+            "Starting isolated engine run=$currentRunId with ${command.line.arguments.size} native arguments " +
                 "mainRendererAlive=$mainRendererAlive",
         )
         createNotificationChannel()
@@ -201,8 +184,7 @@ class ByedpiEngineService : Service() {
 
         runner.execute {
             val result = runCatching {
-                val line = EngineDefaults.lineOf(arguments.toList())
-                engineRelay().also { relay = it }.run(strategyIdOf(ticket?.config), line, servicesOf(line))
+                engineRelay().also { relay = it }.run(command.strategyId, command.line, servicesOf(command.line))
             }
             val (code, error) = synchronized(lifecycleLock) {
                 val readinessExpired = readinessTimedOut.get()
@@ -259,6 +241,57 @@ class ByedpiEngineService : Service() {
                 scheduleKillFallback()
             }
         }
+    }
+
+    /**
+     * CT-I07-2.5: another strategy without a restart. REFUSED means the engine goes on as before, so an
+     * engine that is not running answers FAILED: there is nothing to go on with.
+     */
+    private fun switchEngine(intent: Intent) {
+        val receiver = intent.resultReceiver() ?: return
+        val dispatchId = intent.getStringExtra(EXTRA_DISPATCH_ID)
+        val argsDigest = intent.getStringExtra(EXTRA_ARGS_DIGEST)
+        val present = relay
+        if (present == null || state.get() != EngineLifecycleState.READY) {
+            Log.w(TAG, "switch without a running engine, state=${state.get()}")
+            sendResult(receiver, RESULT_FAILED, "ByeDPI не работает", dispatchId = dispatchId, argsDigest = argsDigest)
+            if (state.compareAndSet(EngineLifecycleState.IDLE, EngineLifecycleState.TERMINAL)) stopForegroundAndExit()
+            return
+        }
+        readiness.execute { // not the main thread: a copy may take up to two seconds to start
+            var reason = "ByeDPI не запустился с этой стратегией"
+            val switched = try {
+                val command = Command(intent)
+                present.switchTo(command.strategyId, command.line, servicesOf(command.line)) {
+                    synchronized(lifecycleLock) { beginSwitchedRun(command).also { if (!it) reason = "ByeDPI не принял переключение" } }
+                }
+            } catch (failure: IllegalArgumentException) {
+                reason = failure.message ?: reason
+                false
+            }
+            if (switched) {
+                Log.i(TAG, "Strategy switched run=$currentRunId")
+                callback = receiver
+                sendResult(receiver, RESULT_READY, null)
+            } else {
+                Log.w(TAG, "Switch refused: $reason")
+                sendResult(receiver, RESULT_SWITCH_REFUSED, reason, dispatchId = dispatchId, argsDigest = argsDigest)
+            }
+        }
+    }
+
+    /** A switch is a run of its own: votes and records must not mix two strategies under one number. */
+    private fun beginSwitchedRun(command: Command): Boolean {
+        if (state.get() != EngineLifecycleState.READY) return false // a stop came first
+        currentRunId++
+        if (!persistOutcome(LifecycleOutcomePhase.READY)) {
+            currentRunId--
+            outcomePersistenceFailure = null // the present run is not to blame when it ends
+            return false
+        }
+        currentDispatchId = command.ticket?.dispatchId
+        currentArgsDigest = command.ticket?.argsDigest
+        return true
     }
 
     private fun stopEngine(intent: Intent, startId: Int) {
@@ -344,7 +377,28 @@ class ByedpiEngineService : Service() {
         false
     }
 
-    private fun strategyIdOf(config: ConfigIdentity?) = (config as? ConfigIdentity.LegacyV1)?.strategyId ?: "unknown"
+    /** What a start and a switch carry, checked: the line fits, and the ticket on disk is the one that was sent. */
+    private inner class Command(intent: Intent) {
+        val line: EngineLine
+        val ticket: DispatchTicket?
+        val strategyId: String get() = (ticket?.config as? ConfigIdentity.LegacyV1)?.strategyId ?: "unknown"
+
+        init {
+            val arguments = intent.getStringArrayExtra(EXTRA_ARGUMENTS)?.toList().orEmpty()
+            line = EngineDefaults.lineOf(arguments)
+            require(arguments.isNotEmpty() && arguments.none { it.isEmpty() || '\u0000' in it } && line.fits) {
+                "Некорректные аргументы запуска ByeDPI"
+            }
+            val dispatchId = intent.getStringExtra(EXTRA_DISPATCH_ID)
+            val argsDigest = intent.getStringExtra(EXTRA_ARGS_DIGEST)
+            require((dispatchId == null) == (argsDigest == null)) { "Неполная атрибуция запуска ByeDPI" }
+            ticket = dispatchId?.let { FileDispatchTicketStore(noBackupFilesDir).read() }
+            require(
+                dispatchId == null || ticket != null && ticket.commitState == DispatchCommitState.PREPARED &&
+                    ticket.dispatchId == dispatchId && ticket.argsDigest == argsDigest && argsDigestOf(arguments) == argsDigest,
+            ) { "Не удалось подтвердить билет запуска ByeDPI" }
+        }
+    }
 
     private fun servicesOf(line: EngineLine) =
         ServiceHosts.of(line.hosts, DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json"))))
@@ -409,14 +463,16 @@ class ByedpiEngineService : Service() {
         error: String?,
         queryId: Long? = null,
         runId: Long = currentRunId,
+        dispatchId: String? = currentDispatchId,
+        argsDigest: String? = currentArgsDigest,
     ) {
         if (receiver == null) return
         val data = Bundle().apply {
             if (error != null) putString(EXTRA_ERROR, error)
             if (queryId != null && queryId >= 0L) putLong(EXTRA_STATUS_QUERY_ID, queryId)
             putLong(EXTRA_RUN_ID, runId)
-            currentDispatchId?.let { putString(EXTRA_DISPATCH_ID, it) }
-            currentArgsDigest?.let { putString(EXTRA_ARGS_DIGEST, it) }
+            dispatchId?.let { putString(EXTRA_DISPATCH_ID, it) }
+            argsDigest?.let { putString(EXTRA_ARGS_DIGEST, it) }
             // INV7: every stop acknowledgement is correlated by the caller's request id,
             // so a fresh/isolated service process (no run echo) still gives the Stop
             // caller a fresh, matchable acknowledgement (R4-06).
@@ -622,6 +678,7 @@ class ByedpiEngineService : Service() {
         private const val NETWORK_MAX_AGE_MS = 1_000L
 
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_BYEDPI"
+        const val ACTION_SWITCH = "io.github.firstagentdev.byezapret.action.SWITCH_BYEDPI"
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_BYEDPI"
         const val ACTION_STATUS = "io.github.firstagentdev.byezapret.action.STATUS_BYEDPI"
         const val EXTRA_STATUS_QUERY_ID = "byedpi.status_query_id"
@@ -638,5 +695,6 @@ class ByedpiEngineService : Service() {
         const val RESULT_STOPPED = EngineResults.ENGINE_STOPPED
         const val RESULT_STARTING = EngineResults.ENGINE_STARTING
         const val RESULT_STOPPING = EngineResults.ENGINE_STOPPING
+        const val RESULT_SWITCH_REFUSED = EngineResults.ENGINE_SWITCH_REFUSED
     }
 }

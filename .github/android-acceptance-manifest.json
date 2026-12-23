@@ -48,7 +48,8 @@
       "selector": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
       "test_ids": [
         "TEST-I02-2.1",
-        "TEST-I06-2.1-A"
+        "TEST-I06-2.1-A",
+        "TEST-I07-2.5-A"
       ]
     },
     {

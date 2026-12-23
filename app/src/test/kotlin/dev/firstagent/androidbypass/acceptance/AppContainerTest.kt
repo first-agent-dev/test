@@ -41,6 +41,7 @@ class AppContainerTest {
     private class NoopPorts {
         val engine = object : EngineClientPort {
             override fun start(arguments: List<String>) = Unit
+            override fun switchTo(arguments: List<String>, dispatchTicketJson: String) = Unit
             override fun stop() = Unit
             override fun queryStatus(queryId: Long) = Unit
         }

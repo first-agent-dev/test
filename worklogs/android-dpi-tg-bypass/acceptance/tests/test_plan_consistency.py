@@ -452,8 +452,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("ACTION_STATUS -> reportStatus", engine)
         query_client = client.split("fun queryStatus(", 1)[1]
         self.assertIn("ACTION_STATUS", query_client)
-        self.assertIn("if (!engineProcessRunning)", query_client)
-        self.assertLess(query_client.index("if (!engineProcessRunning)"), query_client.index("context.startService("),
+        self.assertIn("if (!isEngineProcessRunning(context))", query_client)
+        self.assertLess(query_client.index("if (!isEngineProcessRunning(context))"), query_client.index("context.startService("),
                         "an ordinary stopped UI refresh must not spawn an isolated engine process")
         self.assertIn("stopSelfResult(startId)", engine.split("private fun reportStatus(", 1)[1].split("private fun startEngine", 1)[0],
                       "an idle query must not schedule the explicit-stop delayed process kill")

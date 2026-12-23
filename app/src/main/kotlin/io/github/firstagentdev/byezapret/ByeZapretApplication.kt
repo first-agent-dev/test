@@ -1,6 +1,5 @@
 package io.github.firstagentdev.byezapret
 
-import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
@@ -163,6 +162,10 @@ private class AndroidEngineClient(
         ByedpiEngineClient.start(context, arguments, receiver, dispatchTicketJson)
     }
 
+    override fun switchTo(arguments: List<String>, dispatchTicketJson: String) {
+        ByedpiEngineClient.switchTo(context, arguments, receiver, dispatchTicketJson)
+    }
+
     override fun stop() {
         ByedpiEngineClient.stop(context, receiver)
     }
@@ -212,7 +215,7 @@ private class AndroidExitWait(
         lateinit var poll: Runnable
         poll = Runnable {
             if (requestGeneration != generation) return@Runnable
-            if (!isEngineProcessRunning()) {
+            if (!ByedpiEngineClient.isEngineProcessRunning(context)) {
                 generation++
                 onExited()
             } else if (attempts >= ENGINE_EXIT_WAIT_ATTEMPTS) {
@@ -224,13 +227,6 @@ private class AndroidExitWait(
             }
         }
         poll.run()
-    }
-
-    private fun isEngineProcessRunning(): Boolean {
-        val manager = context.getSystemService(ActivityManager::class.java)
-        return manager.runningAppProcesses?.any {
-            it.processName == "${context.packageName}:engine"
-        } == true
     }
 }
 
