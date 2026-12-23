@@ -979,7 +979,7 @@ Post-MVP generator / opt-in refresh / automatic recovery research
 
 **Хранение (старт):** два файла по 1 МБ, не дольше 7 дней. Файл живёт в `noBackupFilesDir`, его пишет только `:engine`. Запись идёт из очереди на 256 строк. Очередь полна — строку теряем, счётчик потерь показываем в «Диагностике».
 
-**Что удаляем вместе с появлением журнала:** `DpiTelemetry`, `DpiTelemetryJournal`, `TelemetrySegmentCoordinator`, `HevTelemetrySampler`, `RxZeroWindowDetector`, `EngineAttribution`, `NetworkSessionTracker`, их экран и экспорт. `RunJournal` остаётся. Голоса уходят в отдельную историю (INV13).
+**Удалено вместе с появлением журнала (STEP-I07-1.4):** `DpiTelemetry`, `DpiTelemetryJournal`, `TelemetrySegmentCoordinator`, `HevTelemetrySampler`, `RxZeroWindowDetector`, `NetworkSessionTracker`, их экран и экспорт. `RunJournal` остаётся. `EngineAttribution` тоже остаётся: на нём держатся голоса и смена стратегии. Голоса уходят в отдельную историю (INV13).
 
 ### 17.4 Проверка стратегий
 

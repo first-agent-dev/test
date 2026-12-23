@@ -121,7 +121,7 @@ internal class FakeEngine : AutoCloseable {
         val command = input.readUnsignedByte()
         input.readUnsignedByte()
         check(input.readUnsignedByte() == 1) { "the relay must send an address, not a name" }
-        val ip = InetAddress.getByAddress(ByteArray(4).also(input::readFully)).hostAddress
+        val ip = InetAddress.getByAddress(ByteArray(4).also(input::readFully)).hostAddress.orEmpty()
         input.readUnsignedShort()
         if (command == 3) return associate(socket)
         output.write(byteArrayOf(5, if (ip in refuse) 5 else 0, 0, 1, 0, 0, 0, 0, 0, 0))
@@ -144,7 +144,7 @@ internal class FakeEngine : AutoCloseable {
                     val packet = DatagramPacket(ByteArray(65_535), 65_535).also(udp::receive)
                     val head = packet.data.copyOf(10)
                     val to = destination ?: head.also { destination = it }
-                    udpDestinations += InetAddress.getByAddress(to.copyOfRange(4, 8)).hostAddress
+                    udpDestinations += InetAddress.getByAddress(to.copyOfRange(4, 8)).hostAddress.orEmpty()
                     val answer = to + packet.data.copyOfRange(10, packet.length)
                     udp.send(DatagramPacket(answer, answer.size, packet.socketAddress))
                 }

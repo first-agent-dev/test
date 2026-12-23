@@ -4,19 +4,26 @@ import org.json.JSONObject
 
 internal data class ServiceSummary(val service: String, val paths: List<PathSummary>)
 
-/** One service through one strategy on one network. [failures]: outcome or [ConnectionSummary.STALLED] to count. */
+/**
+ * One service through one strategy on one network ([net]). [failures] count against the strategy:
+ * outcome or [ConnectionSummary.STALLED] to count. [network] failures (DNS, TCP) do not.
+ */
 internal data class PathSummary(
-    val network: String,
+    val net: String,
     val strategy: String,
     val ok: Int,
     val failures: Map<String, Int>,
+    val network: Map<String, Int>,
     val unrated: Int,
-)
+) {
+    val rated: Int get() = ok + failures.values.sum()
+}
 
 /** CT-I07-1.7 (INV10): the journal counted per service. It shows connections, not whether a video plays. */
 internal object ConnectionSummary {
     const val STALLED = "stalled"
     private val UNRATED = setOf(Outcome.CANCELLED.wire, Outcome.UNKNOWN.wire)
+    private val STRATEGY = Outcome.entries.filter { it.blamesStrategy }.map { it.wire } + STALLED
 
     /** Services and paths come in the order of their first connection. Damaged lines are skipped. */
     fun of(lines: List<String>, since: Long): List<ServiceSummary> =
@@ -26,6 +33,10 @@ internal object ConnectionSummary {
             .map { (service, connections) ->
                 ServiceSummary(service, connections.groupBy { it.network to it.strategy }.map { (path, own) -> path(path, own) })
             }
+
+    /** Records that never reached the disk. */
+    fun lost(lines: List<String>, since: Long): Long =
+        lines.filter { (ConnectionJournal.timeOf(it) ?: 0) >= since }.sumOf { JSONObject(it).optLong("lost") }
 
     private class Connection(val service: String, val network: String, val strategy: String, val result: String)
 
@@ -42,12 +53,13 @@ internal object ConnectionSummary {
     }
 
     private fun path(path: Pair<String, String>, connections: List<Connection>): PathSummary {
-        val counts = connections.groupingBy { it.result }.eachCount()
+        val counts = connections.groupingBy { it.result }.eachCount().toList().sortedByDescending { it.second }.toMap()
         return PathSummary(
-            network = path.first,
+            net = path.first,
             strategy = path.second,
             ok = counts[Outcome.OK.wire] ?: 0,
-            failures = counts.filterKeys { it != Outcome.OK.wire && it !in UNRATED }.toList().sortedByDescending { it.second }.toMap(),
+            failures = counts.filterKeys { it in STRATEGY },
+            network = counts.filterKeys { it != Outcome.OK.wire && it !in STRATEGY && it !in UNRATED },
             unrated = UNRATED.sumOf { counts[it] ?: 0 },
         )
     }

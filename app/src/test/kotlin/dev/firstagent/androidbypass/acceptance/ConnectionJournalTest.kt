@@ -152,6 +152,8 @@ class ConnectionJournalTest {
             selected(record())
             other(Outcome.OK, up = 100, down = 2_000)
             other(Outcome.RESET, up = 50, down = 0)
+            other(Outcome.DNS, up = 0, down = 0) // the network's fault, not the strategy's
+            other(Outcome.NO_TCP, up = 0, down = 0)
             close()
         }
         val record = lines().single { it.has("service") }
@@ -163,7 +165,7 @@ class ConnectionJournalTest {
         assertEquals(1, attempt.getJSONArray("tcp").getJSONObject(0).getInt("unacked"))
 
         val other = lines().single { it.has("other") }.getJSONObject("other")
-        assertEquals("connections, ok, failed, up, down", listOf(2L, 1L, 1L, 150L, 2_000L),
+        assertEquals("connections, ok, failed, up, down", listOf(4L, 1L, 1L, 150L, 2_000L),
             listOf("connections", "ok", "failed", "up", "down").map(other::getLong))
     }
 }

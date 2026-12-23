@@ -46,9 +46,6 @@ internal data class ConnectionRecord(
     val pauseMs: Long,
     val end: ConnectionEnd,
 ) {
-    /** The connection went wrong in a way that counts against the strategy. */
-    val bad: Boolean get() = attempts.last().outcome.blamesStrategy || stall == Stall.RECORD || stall == Stall.ANSWER
-
     fun json(): JSONObject = JSONObject()
         .put("net", network)
         .put("service", service)

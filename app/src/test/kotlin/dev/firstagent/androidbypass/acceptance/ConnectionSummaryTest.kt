@@ -30,6 +30,7 @@ class ConnectionSummaryTest {
                 record(Outcome.OK, stall = Stall.ANSWER),
                 record(Outcome.HELLO_LOST),
                 record(Outcome.NO_TCP),
+                record(Outcome.OK, firstTry = Outcome.NO_TCP), // the second address worked
                 record(Outcome.CANCELLED),
                 record(Outcome.UNKNOWN, proto = "udp"),
                 record(Outcome.OK, strategy = "pool-12"),
@@ -39,18 +40,22 @@ class ConnectionSummaryTest {
         )
         File(directory, "connections.jsonl").appendText("{\"time\":\"2026-") // the engine was killed while writing
 
+        File(directory, "connections.jsonl").appendText("\n{\"lost\":3,\"time\":\"2026-12-23T10:00:00Z\"}\n{\"lost\":4,\"time\":\"2026-12-23T10:01:00Z\"}\n")
+
         val summary = ConnectionSummary.of(ConnectionJournal.read(directory), since = 50_000)
 
         assertEquals(listOf("youtube", "discord"), summary.map { it.service })
         assertEquals(
             listOf(
-                PathSummary("wifi", "pool-11", ok = 2, mapOf(ConnectionSummary.STALLED to 2, "hello-lost" to 1, "no-tcp" to 1), unrated = 2),
-                PathSummary("wifi", "pool-12", ok = 1, emptyMap(), unrated = 0),
-                PathSummary("cellular", "pool-11", ok = 0, mapOf("silent" to 1), unrated = 0),
+                PathSummary("wifi", "pool-11", ok = 3, mapOf(ConnectionSummary.STALLED to 2, "hello-lost" to 1), network = mapOf("no-tcp" to 1), unrated = 2),
+                PathSummary("wifi", "pool-12", ok = 1, emptyMap(), emptyMap(), unrated = 0),
+                PathSummary("cellular", "pool-11", ok = 0, mapOf("silent" to 1), emptyMap(), unrated = 0),
             ),
             summary.first().paths,
         )
         assertEquals("the most frequent failure comes first", ConnectionSummary.STALLED, summary.first().paths.first().failures.keys.first())
+
+        assertEquals("lost records are shown", 7L, ConnectionSummary.lost(ConnectionJournal.read(directory), since = 50_000))
 
         assertTrue(ConnectionJournal.clear(directory))
         assertEquals(emptyList<String>(), ConnectionJournal.read(directory))
@@ -70,9 +75,10 @@ class ConnectionSummaryTest {
         network: String = "wifi",
         strategy: String = "pool-11",
         proto: String = "tcp",
+        firstTry: Outcome? = null,
     ) = ConnectionRecord(
         time = 0, network, service, host = "example.com", proto, helloBytes = 517,
-        attempts = listOf(Attempt(strategy, "10.0.0.1", outcome, ms = 5)),
+        attempts = listOfNotNull(firstTry, outcome).map { Attempt(strategy, "10.0.0.1", it, ms = 5) },
         firstByteMs = null, up = 0, down = 0, stall, pauseMs = 0, end = ConnectionEnd.APP,
     )
 }

@@ -49,7 +49,10 @@ class DiagnosticsActivity : Activity() {
     private fun refresh() = aside(
         work = {
             val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
-            describe(ConnectionSummary.of(ConnectionJournal.read(connectionJournalDirectory()), since))
+            val lines = ConnectionJournal.read(connectionJournalDirectory())
+            val lost = ConnectionSummary.lost(lines, since)
+            describe(ConnectionSummary.of(lines, since)) +
+                if (lost > 0) "\n\n" + getString(R.string.diagnostics_lost, lost) else ""
         },
         show = { body.text = it },
     )
@@ -64,14 +67,14 @@ class DiagnosticsActivity : Activity() {
     }
 
     private fun describe(path: PathSummary): List<String> {
-        val rated = path.ok + path.failures.values.sum()
-        val network = when (path.network) {
+        val network = when (path.net) {
             "wifi" -> getString(R.string.diagnostics_network_wifi)
             "cellular" -> getString(R.string.diagnostics_network_cellular)
             else -> getString(R.string.diagnostics_network_other)
         }
-        return listOf(getString(R.string.diagnostics_path, network, path.strategy, path.ok, rated)) +
+        return listOf(getString(R.string.diagnostics_path, network, path.strategy, path.ok, path.rated)) +
             path.failures.map { (failure, count) -> getString(R.string.diagnostics_failure, describe(failure), count) } +
+            path.network.map { (failure, count) -> getString(R.string.diagnostics_network_failure, describe(failure), count) } +
             listOfNotNull(path.unrated.takeIf { it > 0 }?.let { getString(R.string.diagnostics_unrated, it) })
     }
 
