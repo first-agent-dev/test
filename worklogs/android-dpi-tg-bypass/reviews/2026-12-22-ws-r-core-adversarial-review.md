@@ -55,3 +55,21 @@
 - JVM unit/contract: full local gate **OK** (248 + 5 new = green); targeted classes 15/15 (L3-03) + 10/10 (L3-04) + 6/6 (L3-01) + 11/11 (L3-02).
 - Mutations: 2/2 KILLED (deadline fallback, early-abort gate) + prior session kills intact.
 - Instrumentation/device: not run in this review (device evidence from the two owner-run waves is cited as reproduction).
+
+## Addendum 2026-12-22 (wave-3 owner report: «проверка падает в „готово“»)
+
+- **WS-R-ADV-7 — Confirmed → fixed this commit (Medium/UI-Trust):** an aborted run
+  (ENGINE_LISTENER_UNREACHABLE / CAPTIVE_PORTAL_SUSPECT / CONTROL_CATALOG_UNSTABLE)
+  ended as `Done(logSeq, 0)` and rendered as «Готово» — the reason existed only in
+  the run log. Owner: «проверка запускается и падает в готово». Fix: `RankingRunOutput.abortedReason`
+  rides the terminal `Done` state; the real-run status renders «Прервано: …» with the
+  mapped cause + log number (RU strings `diagnostics_wsr_real_aborted` + per-reason);
+  an aborted run still never commits a ranking snapshot (pinned by
+  RankingRunControllerTest#abortedRunCarriesTheReasonAndNeverCommitsASnapshot).
+- **WS-R-ADV-8 — Probable → fixed (Hardening):** `InetAddress.getLoopbackAddress()`
+  in EngineListenerProbe/WsRankingWiring can resolve to `::1` while byedpi binds the
+  IPv4 literal `127.0.0.1` (ByedpiEngineService:311) — a false `engineArm=DEAD` on
+  dual-stack devices. Fix: `EngineDefaults.LISTENER_HOST = "127.0.0.1"` literal used
+  by the probe default and the SOCKS address; pinned by the default-host assertion in
+  RealProbeRunActionTest#engineListenerProbeReflectsRealTcpState.
+

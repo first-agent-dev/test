@@ -62,6 +62,7 @@ internal object RealProbeRunAction {
             entries = result.ranked,
             reportText = result.reportText,
             commitSnapshot = false,
+            abortedReason = result.abortedReason,
         )
     }
 }

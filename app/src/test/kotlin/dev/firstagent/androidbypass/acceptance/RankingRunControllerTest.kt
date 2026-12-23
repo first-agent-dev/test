@@ -170,4 +170,32 @@ class RankingRunControllerTest {
         assertTrue("reason must name the commit failure: ${failed.reason}", failed.reason.contains("commit failed"))
         assertEquals(null, store.load())
     }
+
+    /**
+     * TEST-WSR-L2-03 (WS-R-ADV-7, owner report 2026-12-22 «падает в готово»):
+     * an aborted run surfaces its abort reason on the terminal state — the UI
+     * must never render a policy abort as a plain done — and never commits a
+     * ranking snapshot.
+     */
+    @Test
+    fun abortedRunCarriesTheReasonAndNeverCommitsASnapshot() {
+        val store = RankingSnapshotStore(MemoryPayloadPersistence(), tempDir(), maxRunLogs = 3)
+        val states = java.util.Collections.synchronizedList(mutableListOf<RankingRunState>())
+        val controller = controller(store, {
+            RankingRunOutput(
+                entries = emptyList(),
+                reportText = "ABORT LOG line",
+                commitSnapshot = false,
+                abortedReason = "ENGINE_LISTENER_UNREACHABLE",
+            )
+        }) { states.add(it) }
+
+        assertTrue(controller.start() is RankingStartResult.Accepted)
+        awaitCondition(what = "run reaches Done") { states.any { it is RankingRunState.Done } }
+
+        val done = states.filterIsInstance<RankingRunState.Done>().single()
+        assertEquals("ENGINE_LISTENER_UNREACHABLE", done.abortedReason)
+        assertEquals(0, done.entryCount)
+        assertEquals(null, store.load())
+    }
 }

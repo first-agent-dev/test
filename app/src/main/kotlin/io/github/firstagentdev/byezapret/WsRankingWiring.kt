@@ -63,7 +63,7 @@ internal object WsRankingWiring {
         val entries = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load()
         val fetcher = HttpProbeFetcher(
             engineSocks = InetSocketAddress(
-                InetAddress.getLoopbackAddress(),
+                EngineDefaults.LISTENER_HOST,
                 EngineDefaults.DEFAULT_LISTENER_PORT,
             ),
         )

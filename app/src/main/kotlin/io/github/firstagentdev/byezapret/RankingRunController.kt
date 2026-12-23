@@ -13,6 +13,14 @@ internal data class RankingRunOutput(
      * carries synthetic-run claims; INV5: measurement, not state).
      */
     val commitSnapshot: Boolean = true,
+    /**
+     * Non-null when the run ended by its own policy before/without scoring
+     * (e.g. ENGINE_LISTENER_UNREACHABLE): the log is still committed, but the
+     * terminal state must SAY the abort — never present it as a plain «Готово»
+     * (WS-R-ADV-7, owner report 2026-12-22: «проверка запускается и падает в
+     * готово»).
+     */
+    val abortedReason: String? = null,
 )
 
 internal sealed interface RankingStartResult {
@@ -25,7 +33,7 @@ internal sealed interface RankingStartResult {
 internal sealed interface RankingRunState {
     object Idle : RankingRunState
     data class Running(val generation: Long) : RankingRunState
-    data class Done(val logSeq: Int, val entryCount: Int) : RankingRunState
+    data class Done(val logSeq: Int, val entryCount: Int, val abortedReason: String? = null) : RankingRunState
     data class Failed(val reason: String) : RankingRunState
 }
 
@@ -107,7 +115,7 @@ internal class RankingRunController(
         when (val result = commitResult) {
             null -> complete(generation, RankingRunState.Idle)
             is RankingCommitResult.Committed ->
-                complete(generation, RankingRunState.Done(result.logSeq, output.entries.size))
+                complete(generation, RankingRunState.Done(result.logSeq, output.entries.size, output.abortedReason))
             is RankingCommitResult.Failed ->
                 complete(generation, RankingRunState.Failed("commit failed: ${result.reason}"))
         }

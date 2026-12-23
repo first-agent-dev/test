@@ -196,6 +196,7 @@ class RealProbeRunActionTest {
         assertTrue(output.reportText.contains("--- ABORTED reason=ENGINE_LISTENER_UNREACHABLE"))
         assertTrue(output.reportText.contains("engineArm=DEAD"))
         assertFalse(output.commitSnapshot)
+        assertEquals("ENGINE_LISTENER_UNREACHABLE", output.abortedReason)
     }
 
     /**
@@ -208,8 +209,12 @@ class RealProbeRunActionTest {
         val server = ServerSocket(0, 1, loopback)
         val port = server.localPort
         assertTrue(EngineListenerProbe.reachable(loopback, port, 500))
+        // The DEFAULT host must be the IPv4 literal the engine binds (WS-R-ADV-8):
+        // a default-host probe reaches a 127.0.0.1-bound listener even where
+        // InetAddress.getLoopbackAddress() would pick ::1.
+        assertTrue(EngineListenerProbe.reachable(port = port, timeoutMs = 500))
         server.close()
-        assertFalse(EngineListenerProbe.reachable(loopback, port, 500))
+        assertFalse(EngineListenerProbe.reachable(port = port, timeoutMs = 500))
     }
 
     /**

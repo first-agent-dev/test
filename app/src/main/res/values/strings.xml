@@ -133,6 +133,10 @@
     <string name="diagnostics_wsr_real_busy">WS-R: прогон уже идёт (Busy) · REAL (probe catalog)</string>
     <string name="diagnostics_wsr_real_done">WS-R: готово — лог #%1$d (строк: %2$d) · REAL (probe catalog)</string>
     <string name="diagnostics_wsr_real_failed">WS-R: сбой: %1$s · REAL (probe catalog)</string>
+    <string name="diagnostics_wsr_real_aborted">WS-R: прервано — %1$s (лог #%2$d) · REAL (probe catalog)</string>
+    <string name="diagnostics_wsr_real_abort_engine_unreachable">движок не запущен: слушатель 127.0.0.1:1080 недоступен — запустите движок и повторите</string>
+    <string name="diagnostics_wsr_real_abort_captive">сеть похожа на captive-портал — прогон остановлен</string>
+    <string name="diagnostics_wsr_real_abort_unstable">контрольные адреса нестабильны — прогон остановлен</string>
     <string name="diagnostics_wsr_real_network_wifi">WS-R реальный: сеть Wi-Fi (нажмите — LTE)</string>
     <string name="diagnostics_wsr_real_network_lte">WS-R реальный: сеть LTE (нажмите — Wi-Fi)</string>
     <string name="diagnostics_wsr_real_neutral_run">WS-R: реальный прогон · нейтральный флаг</string>

@@ -113,6 +113,16 @@ internal class WsRankingEntryUi(
         }
     }
 
+    private fun abortReasonText(reason: String): String = when (reason) {
+        "ENGINE_LISTENER_UNREACHABLE" ->
+            activity.getString(R.string.diagnostics_wsr_real_abort_engine_unreachable)
+        "CAPTIVE_PORTAL_SUSPECT" ->
+            activity.getString(R.string.diagnostics_wsr_real_abort_captive)
+        "CONTROL_CATALOG_UNSTABLE" ->
+            activity.getString(R.string.diagnostics_wsr_real_abort_unstable)
+        else -> reason
+    }
+
     private fun onWsrShareTap() {
         val text = syntheticLogText ?: return
         val logSeq = (controller?.state as? RankingRunState.Done)?.logSeq ?: return
@@ -165,8 +175,16 @@ internal class WsRankingEntryUi(
                 val logFile = File(activity.filesDir, "ws-r/ws-r-run-${state.logSeq}.log")
                 realLogText = runCatching { logFile.readText(Charsets.UTF_8) }.getOrNull()
                 realLogSeq = state.logSeq
-                statusView.text =
+                statusView.text = if (state.abortedReason != null) {
+                    // WS-R-ADV-7: an aborted run must never present itself as «Готово».
+                    activity.getString(
+                        R.string.diagnostics_wsr_real_aborted,
+                        abortReasonText(state.abortedReason),
+                        state.logSeq,
+                    )
+                } else {
                     activity.getString(R.string.diagnostics_wsr_real_done, state.logSeq, state.entryCount)
+                }
                 shareButton.visibility = if (realLogText == null) View.GONE else View.VISIBLE
             }
             is RankingRunState.Failed -> {

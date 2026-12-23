@@ -18,7 +18,7 @@ import java.net.Socket
 internal object EngineListenerProbe {
 
     fun reachable(
-        host: InetAddress = InetAddress.getLoopbackAddress(),
+        host: InetAddress = InetAddress.getByName(EngineDefaults.LISTENER_HOST),
         port: Int = EngineDefaults.DEFAULT_LISTENER_PORT,
         timeoutMs: Int = 750,
     ): Boolean = try {
