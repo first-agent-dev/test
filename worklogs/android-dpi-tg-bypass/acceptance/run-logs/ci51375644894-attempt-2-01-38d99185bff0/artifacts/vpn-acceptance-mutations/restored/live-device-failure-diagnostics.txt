@@ -1,0 +1,223 @@
+Live Android device diagnostics captured after unexpected restored failure
+
+$ adb -s emulator-5554 logcat -b main -b system -b crash -b events -d -t 2000 -v threadtime (exit 0)
+<diagnostic excerpt truncated; 12485 characters omitted>
+tyManagerService.java,14000,android.content.ComponentName com.android.server.am.ActivityManagerService.startService(android.app.IApplicationThread, android.content.Intent, java.lang.String, boolean, java.lang.String, java.lang.String, int, boolean, int, java.lang.String, java.lang.String),ProcessList.java,5630,android.util.Pair com.android.server.am.ProcessList.getNumForegroundServices(),44]
+12-23 16:08:30.786   558  1599 W system_server: Long monitor contention with owner binder:558_7 (996) at java.util.List com.android.server.appop.AppOpsService.getPackagesForOpsForDevice(int[], java.lang.String)(AppOpsService.java:1772) waiters=0 in java.util.List com.android.server.appop.AppOpsService.getPackagesForOpsForDevice(int[], java.lang.String) for 143ms
+12-23 16:08:30.786   558  1599 I dvm_lock_sample: [system_server,1,binder:558_11,143,AppOpsService.java,1744,java.util.List com.android.server.appop.AppOpsService.getPackagesForOpsForDevice(int[], java.lang.String),-,1772,java.util.List com.android.server.appop.AppOpsService.getPackagesForOpsForDevice(int[], java.lang.String),28]
+12-23 16:08:30.915   558   823 W system_server: Long monitor contention with owner NetworkStats (820) at void android.net.connectivity.com.android.server.net.NetworkStatsService$4.onReceive(android.content.Context, android.content.Intent)(NetworkStatsService.java:2274) waiters=0 in void android.net.connectivity.com.android.server.net.NetworkStatsService.noteUidForeground(int, boolean) for 563ms
+12-23 16:08:30.915   558   823 I dvm_lock_sample: [system_server,1,NetworkPolicy.uid,563,NetworkStatsService.java,1981,void android.net.connectivity.com.android.server.net.NetworkStatsService.noteUidForeground(int, boolean),-,2274,void android.net.connectivity.com.android.server.net.NetworkStatsService$4.onReceive(android.content.Context, android.content.Intent),100]
+12-23 16:08:30.942   558  1840 W system_server: Long monitor contention with owner ActivityManager (589) at void com.android.server.am.BroadcastQueueModernImpl.updateRunningList()(BroadcastQueueModernImpl.java:450) waiters=0 in java.lang.String com.android.server.am.ActivityManagerService.getTagForIntentSender(android.content.IIntentSender, java.lang.String) for 117ms
+12-23 16:08:30.942   558  1840 I dvm_lock_sample: [system_server,1,binder:558_16,117,ActivityManagerService.java,5846,java.lang.String com.android.server.am.ActivityManagerService.getTagForIntentSender(android.content.IIntentSender, java.lang.String),BroadcastQueueModernImpl.java,450,void com.android.server.am.BroadcastQueueModernImpl.updateRunningList(),23]
+12-23 16:08:30.946  1498  1498 I GsaVoiceInteractionSrv: (REDACTED) O received %s
+12-23 16:08:30.949   558   665 I RoleService: Granting default roles...
+12-23 16:08:30.982   558  1841 I sysui_multi_action: [757,1721,758,4,908,com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiAugmentedAutofillService,1722,3]
+12-23 16:08:30.997   558  1451 I sysui_multi_action: [757,1721,758,4,908,com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiAugmentedAutofillService,1722,3]
+12-23 16:08:31.003   558  1599 I dvm_lock_sample: [system_server,1,binder:558_11,27,ActivityManagerService.java,14230,int com.android.server.am.ActivityManagerService.bindServiceInstance(android.app.IApplicationThread, android.os.IBinder, android.content.Intent, java.lang.String, android.app.IServiceConnection, long, java.lang.String, boolean, int, java.lang.String, android.app.IApplicationThread, java.lang.String, int),,0,null,5]
+12-23 16:08:31.004   558  1599 D ActivityManager: sync unfroze 1543 com.google.android.googlequicksearchbox:search for 6
+12-23 16:08:31.004   558  1599 D ActivityManager: sync unfroze 3400 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-23 16:08:31.011   558   662 I am_unfreeze: [1543,com.google.android.googlequicksearchbox:search,6]
+12-23 16:08:31.011   558   662 I am_unfreeze: [3400,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,6]
+12-23 16:08:31.032  1543  2503 D TrafficStats: tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-23 16:08:31.033   918   918 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for io.github.firstagentdev.byezapret for u0
+12-23 16:08:31.035   558   831 D ConnectivityService: releasing NetworkRequest [ REQUEST id=148, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Forbidden: LOCAL_NETWORK Uid: 10144 RequestorUid: 10144 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-23 16:08:31.035   558   831 I ConnectivityService: Update capabilities for net 101 : -FOREGROUND
+12-23 16:08:31.040   356   356 I netd    : networkSetPermissionForNetwork(101, 1) <4.77ms>
+12-23 16:08:31.055  1375  7005 I Blockstore: [DataStoreImpl] Clearing all the restore credential for 1 packages [CONTEXT service_id=258 ]
+12-23 16:08:31.090   558   558 W IPCThreadState: Sending oneway calls to frozen process.
+12-23 16:08:31.090   558   558 W IPCThreadState: Sending oneway calls to frozen process.
+12-23 16:08:31.090   558   869 D ShortcutService: Saving package item com.android.systemui to /data/system_ce/0/shortcut_service/launchers/com.android.systemui0.xml
+12-23 16:08:31.091   558   570 I system_server: Background concurrent mark compact GC freed 20MB AllocSpace bytes, 58(1408KB) LOS objects, 43% free, 30MB/54MB, paused 89.151ms,12.160ms total 1.466s
+12-23 16:08:31.094   558   572 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~oYQTvkpcz2_e-7hoi_grrQ==/io.github.firstagentdev.byezapret-FF8hyNd_Qs7t9GBw_DTu5g==/base.apk' with 1 weak references
+12-23 16:08:31.097   558   572 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~i8dkhVRekXNXxxgakyTbsw==/io.github.firstagentdev.byezapret.test-jj9A0iRm0ra-wQdT1-ctWQ==/base.apk' with 1 weak references
+12-23 16:08:31.097   558  1034 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-23 16:08:31.098   558   995 I dvm_lock_sample: [system_server,0,binder:558_6,41,ActivityManagerService.java,14287,void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int, android.content.Intent),,0,null,8]
+12-23 16:08:31.103   558   572 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/LatinIMEGooglePrebuilt/LatinIMEGooglePrebuilt.apk' with 1 weak references
+12-23 16:08:31.104   558   572 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-23 16:08:31.105   558   588 I CredentialManager: [REDACTED]
+12-23 16:08:31.105   558   572 W system_server: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/EmulatorTalkBackOverlay/EmulatorTalkBackOverlay.apk' with 1 weak references
+12-23 16:08:31.109   558  1601 I dvm_lock_sample: [system_server,1,binder:558_12,13,ActivityManagerService.java,14230,int com.android.server.am.ActivityManagerService.bindServiceInstance(android.app.IApplicationThread, android.os.IBinder, android.content.Intent, java.lang.String, android.app.IServiceConnection, long, java.lang.String, boolean, int, java.lang.String, android.app.IApplicationThread, java.lang.String, int),,0,null,2]
+12-23 16:08:31.130   558   572 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/Velvet/Velvet.apk' with 1 weak references
+12-23 16:08:31.131   558   572 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk' with 1 weak references
+
+$ adb -s emulator-5554 logcat -d -v brief -s ByedpiEngine:* (exit 0)
+--------- beginning of main
+I/ByedpiEngine( 4916): Starting isolated engine run=1 with 24 native arguments mainRendererAlive=false
+I/ByedpiEngine( 4916): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 4916): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 4916): Stop command received in state READY
+I/ByedpiEngine( 4916): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 5176): Starting isolated engine run=2 with 24 native arguments mainRendererAlive=false
+I/ByedpiEngine( 5176): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 5176): Shared notification update run=2 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 5176): Stop command received in state READY
+I/ByedpiEngine( 5176): Shared notification update run=2 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 5267): Starting isolated engine run=3 with 10 native arguments mainRendererAlive=true
+I/ByedpiEngine( 5267): Seeding engine foreground with the active main-renderer notification
+I/ByedpiEngine( 5267): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 5267): Shared notification update run=3 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 5267): Stop command received in state READY
+I/ByedpiEngine( 5267): Shared notification update run=3 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 5298): Starting isolated engine run=4 with 10 native arguments mainRendererAlive=true
+I/ByedpiEngine( 5298): Seeding engine foreground with the active main-renderer notification
+I/ByedpiEngine( 5298): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 5298): Shared notification update run=4 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 5298): Stop command received in state READY
+I/ByedpiEngine( 5298): Shared notification update run=4 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 5377): Stop command received in state IDLE
+I/ByedpiEngine( 5740): Stop command received in state IDLE
+I/ByedpiEngine( 6094): Starting isolated engine run=1 with 24 native arguments mainRendererAlive=false
+I/ByedpiEngine( 6094): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6094): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6094): Stop command received in state READY
+I/ByedpiEngine( 6094): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6094): Stop command received in state IDLE
+I/ByedpiEngine( 6572): Starting isolated engine run=1 with 24 native arguments mainRendererAlive=false
+I/ByedpiEngine( 6572): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6572): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6572): Stop command received in state READY
+I/ByedpiEngine( 6572): Shared notification update run=1 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6763): Starting isolated engine run=2 with 24 native arguments mainRendererAlive=false
+I/ByedpiEngine( 6763): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6763): Shared notification update run=2 granted=true mainRendererAlive=false renderOp=RENDER
+I/ByedpiEngine( 6763): Stop command received in state READY
+I/ByedpiEngine( 6763): Shared notification update run=2 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 6856): Starting isolated engine run=3 with 10 native arguments mainRendererAlive=true
+I/ByedpiEngine( 6856): Seeding engine foreground with the active main-renderer notification
+I/ByedpiEngine( 6856): SOCKS5 readiness greeting accepted
+I/ByedpiEngine( 6856): Shared notification update run=3 granted=true mainRendererAlive=true renderOp=IDLE
+I/ByedpiEngine( 6856): Stop command received in state READY
+I/ByedpiEngine( 6856): Shared notification update run=3 granted=true mainRendererAlive=false renderOp=RENDER
+
+
+$ adb -s emulator-5554 shell dumpsys activity lastanr (exit 0)
+ACTIVITY MANAGER LAST ANR (dumpsys activity lastanr)
+  <no ANR has occurred since boot>
+
+
+$ adb -s emulator-5554 shell dumpsys window (exit 0)
+      currentUser=-10000
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+      KeyguardStateMonitor
+  overrideConfig={1.0 310mcc260mnc [en_US] ldltr sw411dp w411dp h731dp 420dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 1920) mAppBounds=Rect(0, 0 - 1080, 1920) mMaxBounds=Rect(0, 0 - 1080, 1920) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.20 fontWeightAdjustment=0}
+  mLayoutSeq=374
+  mCurrentFocus=Window{a11fa0b u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+  mFocusedApp=ActivityRecord{4ed72ca u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+
+  mHoldScreenWindow=null
+    mRightGestureHost=Window{89d29c2 u0 Taskbar}
+    mBottomGestureHost=Window{89d29c2 u0 Taskbar}
+    mFocusedWindow=Window{a11fa0b u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mTopFullscreenOpaqueWindowState=Window{a11fa0b u0 com.android.settings/com.android.settings.Settings$VpnSettingsActivity}
+    mSystemBarColorApps={ActivityRecord{4ed72ca u0 com.android.settings/.Settings$VpnSettingsActivity t13}}
+
+$ adb -s emulator-5554 shell dumpsys activity activities (exit 0)
+    mLastNonFullscreenBounds=Rect(215, 420 - 865, 1500)
+    isSleeping=false
+    topResumedActivity=ActivityRecord{4ed72ca u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+    * Hist  #0: ActivityRecord{4ed72ca u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+      packageName=com.android.settings processName=com.android.settings
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{4ed72ca u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+
+  ResumedActivity: ActivityRecord{4ed72ca u0 com.android.settings/.Settings$VpnSettingsActivity t13}
+
+ActivityTaskSupervisor state:
+
+$ adb -s emulator-5554 shell dumpsys input (exit 0)
+  InputFilterEnabled: false
+  FocusedDisplayId: 0
+  FocusedApplications:
+    displayId=0, name='ActivityRecord{4ed72ca u0 com.android.settings/.Settings$VpnSettingsActivity t13}', dispatchingTimeout=5000ms
+  FocusedWindows:
+    displayId=0, name='a11fa0b com.android.settings/com.android.settings.Settings$VpnSettingsActivity'
+  FocusRequests:
+
+$ adb -s emulator-5554 shell dumpsys connectivity (exit 0)
+<diagnostic excerpt truncated; 26808 characters omitted>
+51, 1, 95, 115, 32, 54, 77, 104, 39, 80, 41, 112, 75, 23, 60, 102, 56, 58, 143]]
+  NetworkOffer [ Provider Id (7) Score(Policies : EVER_EVALUATED&IS_INVINCIBLE&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <android.net.MatchAllNetworkSpecifier@0> SubscriptionIds: {1} UnderlyingNetworks: Null] Needed by []]
+  NetworkOffer [ Provider Id (4) Score(Policies : EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0) Caps [ Transports: CELLULAR|SATELLITE Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&IA&RCS&XCAP&EIMS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&MCX&NOT_VCN_MANAGED&ENTERPRISE&MMTEL&PRIORITIZE_LATENCY&PRIORITIZE_BANDWIDTH&NOT_BANDWIDTH_CONSTRAINED Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> EnterpriseId: 1&2&3&4&5 UnderlyingNetworks: Null] Needed by [2]]
+
+mLegacyTypeTracker:
+
+mNetworkRequestInfoLogs (most recent first):
+  2026-12-23T16:08:31.035587 - RELEASE uid/pid:10144/1543 activeRequest: 148 callbackRequest: 148 [NetworkRequest [ REQUEST id=148, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Forbidden: LOCAL_NETWORK Uid: 10144 RequestorUid: 10144 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+  2026-12-23T16:08:28.300758 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 149 [NetworkRequest [ LISTEN id=149, [ Capabilities: NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-23T16:07:47.030912 - RELEASE uid/pid:1000/1101 activeRequest: null callbackRequest: 147 [NetworkRequest [ LISTEN id=147, [ Capabilities: NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+  2026-12-23T16:07:26.067246 - REGISTER uid/pid:10144/1543 activeRequest: null callbackRequest: 148 [NetworkRequest [ REQUEST id=148, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Forbidden: LOCAL_NETWORK Uid: 10144 RequestorUid: 10144 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-23T16:07:24.293632 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 147 [NetworkRequest [ LISTEN id=147, [ Capabilities: NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-23T16:06:57.594673 - RELEASE uid/pid:1000/1101 activeRequest: null callbackRequest: 146 [NetworkRequest [ LISTEN id=146, [ Capabilities: NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+  2026-12-23T16:05:49.711917 - RELEASE uid/pid:1000/1101 activeRequest: null callbackRequest: 145 [NetworkRequest [ LISTEN id=145, [ Capabilities: NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+  2026-12-23T16:05:35.996499 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 145 [NetworkRequest [ LISTEN id=145, [ Capabilities: NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: true
+  2026-12-23T16:05:03.055235 - RELEASE uid/pid:10144/1543 activeRequest: 116 callbackRequest: 116 [NetworkRequest [ REQUEST id=116, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Forbidden: LOCAL_NETWORK Uid: 10144 RequestorUid: 10144 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+  2026-12-23T16:04:51.710303 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 142 [NetworkRequest [ REQUEST id=143, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: true
+  2026-12-23T16:04:51.708215 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 141 [NetworkRequest [ LISTEN id=141, [ Transports: WIFI Capabilities: NOT_VPN RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: true
+  2026-12-23T16:04:51.671866 - RELEASE uid/pid:1000/1101 activeRequest: 139 callbackRequest: 138 [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false
+  2026-12-23T16:04:51.671789 - RELEASE uid/pid:1000/1101 activeRequest: null callbackRequest: 137 [NetworkRequest [ LISTEN id=137, [ Transports: WIFI Capabilities: NOT_VPN RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false
+  2026-12-23T16:04:51.383689 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 138 [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: true
+  2026-12-23T16:04:51.382195 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 137 [NetworkRequest [ LISTEN id=137, [ Transports: WIFI Capabilities: NOT_VPN RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: true
+  2026-12-23T16:04:38.887911 - RELEASE uid/pid:1000/1101 activeRequest: 135 callbackRequest: 134 [NetworkRequest [ REQUEST id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false
+  2026-12-23T16:04:38.878421 - RELEASE uid/pid:1000/1101 activeRequest: null callbackRequest: 133 [NetworkRequest [ LISTEN id=133, [ Transports: WIFI Capabilities: NOT_VPN RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: false
+  2026-12-23T16:04:37.288260 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 134 [NetworkRequest [ REQUEST id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 1000 RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: true
+  2026-12-23T16:04:37.280362 - REGISTER uid/pid:1000/1101 activeRequest: null callbackRequest: 133 [NetworkRequest [ LISTEN id=133, [ Transports: WIFI Capabilities: NOT_VPN RequestorUid: 1000 RequestorPkg: com.android.settings UnderlyingNetworks: Null] ]] callback flags: 1 order: 2147483647 isUidTracked: true
+
+mNetworkInfoBlockingLogs (most recent first):
+
+$ adb -s emulator-5554 shell ip route show table all (exit 0)
+10.0.2.0/24 dev eth0 table 1000000015 proto static scope link 
+224.0.0.0/24 dev eth0 table 1000000015 proto static scope link 
+10.0.2.0/24 dev wlan0 table 1000000016 proto static scope link 
+224.0.0.0/24 dev wlan0 table 1000000016 proto static scope link 
+default dev dummy0 table 1002 proto static scope link 
+default via 10.0.2.2 dev eth0 table 1015 proto static mtu 1500 
+10.0.2.0/24 dev eth0 table 1015 proto static scope link 
+default via 10.0.2.2 dev wlan0 table 1016 proto static 
+10.0.2.0/24 dev wlan0 table 1016 proto static scope link 
+10.0.2.0/24 dev wlan0 proto kernel scope link src 10.0.2.16 
+10.0.2.0/24 dev eth0 proto kernel scope link src 10.0.2.15 
+local 10.0.2.15 dev eth0 table local proto kernel scope host src 10.0.2.15 
+local 10.0.2.16 dev wlan0 table local proto kernel scope host src 10.0.2.16 
+broadcast 10.0.2.255 dev wlan0 table local proto kernel scope link src 10.0.2.16 
+broadcast 10.0.2.255 dev eth0 table local proto kernel scope link src 10.0.2.15 
+local 127.0.0.0/8 dev lo table local proto kernel scope host src 127.0.0.1 
+local 127.0.0.1 dev lo table local proto kernel scope host src 127.0.0.1 
+broadcast 127.255.255.255 dev lo table local proto kernel scope link src 127.0.0.1 
+fe80::/64 dev wlan0 table 1000000016 proto static metric 1024 pref medium
+fec0::/64 dev wlan0 table 1000000016 proto static metric 1024 pref medium
+fe80::/64 dev dummy0 table 1002 proto kernel metric 256 pref medium
+default dev dummy0 table 1002 proto static metric 1024 pref medium
+fe80::/64 dev eth0 table 1015 proto kernel metric 256 pref medium
+fec0::/64 dev eth0 table 1015 proto kernel metric 256 expires 86253sec pref medium
+default via fe80::2 dev eth0 table 1015 proto ra metric 1024 expires 1653sec hoplimit 64 pref medium
+fe80::/64 dev wlan0 table 1016 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 table 1016 proto static metric 1024 pref medium
+fec0::/64 dev wlan0 table 1016 proto kernel metric 256 expires 86085sec pref medium
+fec0::/64 dev wlan0 table 1016 proto static metric 1024 pref medium
+default via fe80::2 dev wlan0 table 1016 proto ra metric 1024 expires 1485sec hoplimit 64 pref medium
+local ::1 dev lo table local proto kernel metric 0 pref medium
+local fe80::c1:c8ff:fe76:4c24 dev dummy0 table local proto kernel metric 0 pref medium
+local fe80::5054:ff:fe12:3456 dev eth0 table local proto kernel metric 0 pref medium
+local fe80::afd9:8358:2ece:7520 dev wlan0 table local proto kernel metric 0 pref medium
+local fec0::a40:dcd5:fc66:fcba dev wlan0 table local proto kernel metric 0 pref medium
+local fec0::4670:fefe:45ed:e8f2 dev wlan0 table local proto kernel metric 0 pref medium
+local fec0::5054:ff:fe12:3456 dev eth0 table local proto kernel metric 0 pref medium
+multicast ff00::/8 dev dummy0 table local proto kernel metric 256 pref medium
+multicast ff00::/8 dev wlan0 table local proto kernel metric 256 pref medium
+multicast ff00::/8 dev eth0 table local proto kernel metric 256 pref medium
+
+
+$ adb -s emulator-5554 shell cat /proc/pressure/cpu (exit 1)
+cat: /proc/pressure/cpu: Permission denied
+
+
+$ adb -s emulator-5554 shell cat /proc/pressure/memory (exit 1)
+cat: /proc/pressure/memory: Permission denied
+
+
+$ adb -s emulator-5554 shell cat /proc/pressure/io (exit 1)
+cat: /proc/pressure/io: Permission denied
+
