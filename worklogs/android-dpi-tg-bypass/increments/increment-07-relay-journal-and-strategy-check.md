@@ -57,6 +57,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-1.4 | INV10 | TEST-I07-1.4-D | Device USB | `TCP_INFO` читается в `:engine` на Nothing Phone (3a), Wi-Fi и LTE |
 | CT-I07-1.5 | INV10 | TEST-I07-1.5 | JVM TDD | `ConnectionJournalTest#staysBoundedCountsLossesAndNeverBlocksTraffic` |
 | CT-I07-1.6 | INV13 | TEST-I07-1.6 | JVM TDD | `EmptySelectionNoticeTest#asksToChooseServicesOnlyWhenNothingIsSelected` |
+| CT-I07-1.7 | INV10 | TEST-I07-1.7 | JVM TDD | `ConnectionSummaryTest#countsPathsPerServiceNetworkAndStrategyFromTheJournal` |
 | CT-I07-2.1 | INV9 | TEST-I07-2.1 | JVM TDD | `EnginePortsTest#oneStrategyPerPortAndAFailedCopyDisablesOnlyItself` |
 | CT-I07-2.1 | INV9 | TEST-I07-2.1-D | Device USB | Шесть копий через `dlopen`, 50 замен строки, память |
 | CT-I07-2.2 | INV9 | TEST-I07-2.2 | JVM TDD | `RelayTest#switchMovesOnlyNewConnections` |
@@ -79,11 +80,12 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 - CT-I07-1.4 [FUNCTIONAL] INV: INV10 — пока ответа нет, релей читает `TCP_INFO` сокетов к этому адресу. Если подходящие сокеты говорят разное, вывода нет.
 - CT-I07-1.5 [CONSTRAINT] INV: INV10 — журнал не больше 2 МБ и 7 дней, не блокирует трафик, потери считаются, файлом делится только пользователь.
 - CT-I07-1.6 [FUNCTIONAL] INV: INV13 — прокси запустили в блоке ByeDPI без единого выбранного сервиса: приложение показывает окно «Выберите, для чего применять обход в настройках. Иначе будет обрабатываться весь трафик, что нежелательно.» с кнопкой «ок». Движок запускается независимо от окна.
+- CT-I07-1.7 [FUNCTIONAL] INV: INV10 — «Диагностика» показывает за сутки, сколько соединений сервиса прошло и чем закончились остальные, отдельно по сети и стратегии. QUIC и отменённые соединения не оцениваются.
 
 **STEPS:**
 - [x] **STEP-I07-1.1:** окно при пустом выборе (CT-I07-1.6).
 - [ ] **STEP-I07-1.2:** релей (1.1): порт 1080 у релея, движок на внутреннем порту, порядок остановки VPN → релей → движок.
-- [ ] **STEP-I07-1.3:** журнал, обрывы, `TCP_INFO` (1.2–1.5), сводка по сервисам и «Поделиться журналом» в «Диагностике».
+- [ ] **STEP-I07-1.3:** журнал, обрывы, `TCP_INFO` (1.2, 1.3, 1.4, 1.5), сводка по сервисам (1.7) и «Поделиться журналом» в «Диагностике».
 - [ ] **STEP-I07-1.4:** удалить старую телеметрию (список в ADR §17.3) вместе с её тестами и проверками плана.
 - [ ] **STEP-I07-1.5:** телефон, Wi-Fi и LTE — всё, что накопилось:
   - `TCP_INFO` в `:engine` читается;
@@ -136,6 +138,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 - CT-I07-1.4 | TEST-I07-1.4 | SITE: JNI-обёртка `:engine` → журнал | KILL: вывод сделан, хотя сокеты говорят разное.
 - CT-I07-1.5 | TEST-I07-1.5 | SITE: очередь журнала | KILL: переполнение блокирует соединение или теряет строки без счётчика.
 - CT-I07-1.6 | TEST-I07-1.6 | SITE: `MainActivity.startProxy` | KILL: окно при выбранном сервисе, нет окна при пустом выборе.
+- CT-I07-1.7 | TEST-I07-1.7 | SITE: журнал → «Диагностика» | KILL: успешная вторая попытка показана как сбой, отменённое соединение засчитано стратегии.
 - CT-I07-2.1 | TEST-I07-2.1 | SITE: запуск копий | KILL: сбой одной копии останавливает остальные.
 - CT-I07-2.2 | TEST-I07-2.2 | SITE: выбор порта в релее ← «Следующая» | KILL: переключение закрывает открытое соединение или перезапускает движок.
 - CT-I07-2.3 | TEST-I07-2.3 | SITE: UDP в релее | KILL: закрыт QUIC невыбранного сервиса.

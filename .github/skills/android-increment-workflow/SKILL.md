@@ -552,9 +552,6 @@ separate and untouched.
 
 ### Local test modes and results
 - Full local gate: `./scripts/test_local.sh`.
-- Journal-only subset: `./scripts/test_local.sh --jvm-journal`. This runs the
-  same fixed three methods and pinned compile subset used inside the full gate;
-  it does not claim the Python or mypy gates passed.
 - One or more JVM test classes:
   `./scripts/test_local.sh --jvm-class <TestClass...>`. This is a best-effort
   diagnostic closure and runs every discovered `@Test` in those classes; it is
@@ -660,17 +657,11 @@ proof of a product failure. Classes reaching Android framework types
 Proof for those = `./scripts/git_actions_ci.sh`.
 
 ### Mutation testing on demand (Test-Writing Contract rule 5)
-Built-in F4/CT-I06-1.7 preset (M1–M3):
-
-```bash
-python3 scripts/mutate.py --preset journal-f4
-```
-
-Custom mutation mode remains available; provide a regex that uniquely identifies
+Provide the test command, the mutation and a regex that uniquely identifies
 a real test assertion failure (example for the local Kotlin runner):
 
 ```bash
-python3 scripts/mutate.py --cmd './scripts/test_local.sh --jvm-journal' \
+python3 scripts/mutate.py --cmd './scripts/test_local.sh --jvm-class RelayTest' \
     --expect-failure-regex '(?m)^FAIL ' \
     --mut 'path/File.kt|||exact old text|||replacement' [--mut ...]
 ```
@@ -678,8 +669,7 @@ python3 scripts/mutate.py --cmd './scripts/test_local.sh --jvm-journal' \
 The engine first verifies a GREEN baseline. Each mutation counts as killed only
 when the command exits nonzero **and** emits the expected failure witness; a
 compile/setup error or timeout is an invalid/incomplete run, not sensitivity
-evidence. The built-in preset also requires the Kotlin runner's failing-test
-summary. Choose `--expect-failure-regex` to match a real assertion outcome
+evidence. Choose `--expect-failure-regex` to match a real assertion outcome
 (`^FAIL `), and prefer witnesses that name the broken behavior (assert message
 fragment), not just any failure. **Layered defenses:** when a mutation to one
 guard SURVIVES while a second guard covers the same behavior (e.g. a busy check

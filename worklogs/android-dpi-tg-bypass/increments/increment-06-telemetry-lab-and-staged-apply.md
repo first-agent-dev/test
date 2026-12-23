@@ -148,6 +148,8 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 
 ### SLICE-I06-1 — telemetry, attribution, Diagnostics and export
 
+**Снято 2026-12-23 (STEP-I07-1.4):** CT-I06-1.1, 1.3, 1.6–1.10 удалены вместе с прежней телеметрией, их тестов в репозитории больше нет. Замена — CT-I07-1.2…1.5 и 1.7. CT-I06-1.2 и 1.4 действуют. CT-I06-1.5 теперь проверяет `VoteGuardTest#votesOnlyForTheRunningStrategyTheUserSaw`.
+
 | CT | Primary INV | TEST-ID | Layer | Exact selector / evidence |
 |---|---|---|---|---|
 | CT-I06-1.1 | INV7 | TEST-I06-1.1 | JVM TDD | `NetworkSessionTrackerTest#publishesCallbackOrderedBasicEpochAndClosesSegmentsOnNetworkChange` |

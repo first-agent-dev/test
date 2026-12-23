@@ -215,42 +215,12 @@ sealed interface NextAdmission {
     data object StaleAction : NextAdmission
 }
 
-/**
- * Task 2026-12-21: one shade Next admission verdict as a diagnostics row. Claims are
- * debug-grade tap feedback — they belong to the journal («пишется в диагностику»),
- * never to the notification or the Activity status line. Each verdict is its own fact
- * (fresh txId), payload carries enum names only.
- *
- * Lives beside [NextAdmission] (moved from the Android-tainted DpiTelemetry.kt,
- * adversarial review 2026-12-21 F1) so pure code and the JVM-class diagnostic closure
- * compile it without dragging Android sources into the set; the fixed journal-subset
- * closure keeps compiling without this file.
- *
- * F5 (same review): txId = `admit-<ms>-<runId>-<sequence>` — unique within the service
- * via the caller's monotonic sequence and process-stable (no `hashCode`, whose value
- * differs between JVM and ART and collides for same-millisecond verdicts).
- */
-internal fun nextAdmissionEvent(
-    admission: NextAdmission,
-    runId: Long,
-    timestampMs: Long,
-    sequence: Long,
-): TelemetryEvent = TelemetryEvent(
-    type = TelemetryEventType.NEXT_ADMISSION,
-    timestampMs = timestampMs,
-    runId = runId.takeIf { it > 0L },
-    txId = "admit-$timestampMs-$runId-$sequence",
-    phase = when (admission) {
-        is NextAdmission.Accepted -> "ACCEPTED"
-        is NextAdmission.Busy -> "BUSY"
-        is NextAdmission.NotReady -> "NOT_READY"
-        NextAdmission.StaleAction -> "STALE"
-    },
-    payload = when (admission) {
-        is NextAdmission.Busy -> mapOf("admissionReason" to admission.reason.name)
-        is NextAdmission.NotReady -> mapOf("admissionReason" to admission.reason.name)
-        else -> emptyMap()
-    },
+/** One step of a strategy switch, for the log. Never carries error texts or strategy lines. */
+internal data class SwitchStep(
+    val operationId: String,
+    val phase: String,
+    val expectedGapOpen: Boolean,
+    val details: Map<String, String>,
 )
 
 /**
@@ -280,15 +250,11 @@ class EngineOrchestrator internal constructor(
     private val runJournal: RunJournal? = null,
     private val profileKeyProvider: (() -> PoolProfileKey)? = null,
     private val strategyIdProvider: (String) -> String = { STRATEGY_ID_CUSTOM },
-    private val telemetrySink: TelemetrySink? = null,
-    private val telemetryRuntime: TelemetryRuntimePort? = null,
+    private val onSwitchStep: (SwitchStep) -> Unit = {},
     private val dispatchTicketStore: DispatchTicketStore,
 ) {
     private val listeners = LinkedHashSet<(DpiUiState) -> Unit>()
     private val startGate = LatestOnly()
-
-    /** F5 (adversarial review 2026-12-21): monotonic admission-verdict discriminator for txIds. */
-    private val admissionSequence = java.util.concurrent.atomic.AtomicLong()
 
     var opState: EngineOpState = EngineOpState.IDLE
         private set
@@ -350,9 +316,6 @@ class EngineOrchestrator internal constructor(
     private var switchPreviousState: SessionState? = null
     private var switchPreviousLabel: String = ""
     private var switchTxId: String? = null
-    private var switchStartedAtMs: Long = 0L
-    private var switchFromAlias: String? = null
-    private var switchToAlias: String? = null
     /** Q67 (CT-I06-2.13): an explicit row selection is validated and rolled with its one
      *  target — never auto-skipped to another pool candidate on reject. */
     private var explicitSwitchTarget = false
@@ -714,22 +677,14 @@ class EngineOrchestrator internal constructor(
 
     /**
      * The service writes this result into the shared sticky DTO for Activity + shade.
-     * Task 2026-12-21: the verdict itself is debug-grade — it goes to the diagnostics
-     * journal ([nextAdmissionEvent]); status surfaces render only the engine projection.
+     * Task 2026-12-21: status surfaces render only the engine projection, never the verdict;
+     * the service writes the verdict to the log.
      */
     internal fun reportShadeNextAdmission(admission: NextAdmission) {
         val visible = when (admission) {
             is NextAdmission.Accepted -> admission.takeIf { switchActive && switchTxId == it.operationId }
             else -> admission
         }
-        telemetrySink?.offer(
-            nextAdmissionEvent(
-                admission,
-                activeRunId,
-                System.currentTimeMillis(),
-                admissionSequence.incrementAndGet(),
-            ),
-        )
         updateUi { it.copy(nextActionAdmission = visible) }
     }
 
@@ -761,9 +716,6 @@ class EngineOrchestrator internal constructor(
         switchExcluded = emptyList()
         switchAttempts = 0
         switchTxId = operationId
-        switchStartedAtMs = System.currentTimeMillis()
-        switchFromAlias = (stableAttribution?.engine?.config as? ConfigIdentity.LegacyV1)?.strategyHash?.take(12)
-        switchToAlias = null
         recordSwitchTransition("STARTED", expectedGapOpen = false)
         switchPreviousArgs = pendingStart.arguments.toList()
         switchPreviousRunContext = pendingRunContext
@@ -1011,36 +963,10 @@ class EngineOrchestrator internal constructor(
         if (ticketEchoMatches(dispatchId, argsDigest) && runId > 0L) {
             pendingRunContext = pendingRunContext?.copy(runId = runId)
         }
-        if ((resultCode == EngineResults.ENGINE_STOPPED || resultCode == EngineResults.ENGINE_FAILED) &&
-            ticketEchoMatches(dispatchId, argsDigest) && ticketCommittedForRun(runId)
-        ) {
-            val terminalPhase = if (resultCode == EngineResults.ENGINE_STOPPED) "STOPPED" else "FAILED"
-            telemetryRuntime?.onEngineTerminal(runId, terminalPhase)
-            telemetrySink?.offer(
-                TelemetryEvent(
-                    type = TelemetryEventType.ENGINE_RUN_TERMINAL,
-                    timestampMs = System.currentTimeMillis(),
-                    dispatchId = dispatchId,
-                    runId = runId,
-                    phase = terminalPhase,
-                    payload = mapOf("result" to terminalPhase),
-                ),
-            )
-        }
         when (resultCode) {
             EngineResults.ENGINE_STARTING -> {
                 if (ticketEchoMatches(dispatchId, argsDigest)) {
                     pendingRunContext = pendingRunContext?.copy(runId = runId)
-                    pendingRunContext?.let { context -> telemetryRuntime?.onEngineStarting(context.toAttribution()) }
-                    telemetrySink?.offer(
-                        TelemetryEvent(
-                            type = TelemetryEventType.ENGINE_RUN_STARTING,
-                            timestampMs = System.currentTimeMillis(),
-                            dispatchId = dispatchId,
-                            runId = runId,
-                            phase = "STARTING",
-                        ),
-                    )
                 } else {
                     attributionStatus = AttributionStatus.UNVERIFIED
                     updateUi { it.copy(attributionStatus = AttributionStatus.UNVERIFIED, stableRunId = null, stableConfigToken = null, pendingTransition = false) }
@@ -1100,7 +1026,7 @@ class EngineOrchestrator internal constructor(
                             updateUi {
                                 it.copy(selectedHostlistDomains = staged?.hostlistDomains?.toList() ?: it.selectedHostlistDomains)
                             }
-                            publishStableAttribution(committed, readyContext, runId, emitReadyEvent = true)
+                            publishStableAttribution(committed, readyContext, runId)
                         } else {
                             // Q67 invariant (staged-not-last-good): a failed commit drops the
                             // queued selection — the incumbent restore below is exact and a
@@ -1277,10 +1203,7 @@ class EngineOrchestrator internal constructor(
                     val adoptedContext = EngineRunContext.fromTicket(adoptedTicket, runId)
                     pendingRunContext = adoptedContext
                     setOpState(EngineOpState.READY)
-                    publishStableAttribution(adoptedTicket, adoptedContext, runId, emitReadyEvent = false)
-                    // A fresh process reattaches telemetry only after proof matches; it does
-                    // not synthesize another ENGINE_RUN_READY report row.
-                    stableAttribution?.let { telemetryRuntime?.onEngineReady(it) }
+                    publishStableAttribution(adoptedTicket, adoptedContext, runId)
                 } else {
                     pendingRunContext = null
                     clearStableAttribution(AttributionStatus.UNVERIFIED)
@@ -1379,7 +1302,6 @@ class EngineOrchestrator internal constructor(
         committedTicket: DispatchTicket,
         context: EngineRunContext,
         runId: Long,
-        emitReadyEvent: Boolean,
     ) {
         val adoptedContext = context.copy(runId = runId)
         val stable = StableAttribution(adoptedContext.toAttribution(), committedTicket.dispatchId)
@@ -1387,19 +1309,6 @@ class EngineOrchestrator internal constructor(
         pendingRunContext = adoptedContext
         stableAttribution = stable
         attributionStatus = AttributionStatus.VERIFIED
-        if (emitReadyEvent) {
-            telemetryRuntime?.onEngineReady(stable)
-            telemetrySink?.offer(
-                TelemetryEvent(
-                    type = TelemetryEventType.ENGINE_RUN_READY,
-                    timestampMs = System.currentTimeMillis(),
-                    dispatchId = committedTicket.dispatchId,
-                    runId = runId,
-                    phase = "READY",
-                    payload = mapOf("role" to committedTicket.role.name),
-                ),
-            )
-        }
         updateUi {
             it.copy(
                 activeRunId = runId,
@@ -1417,23 +1326,6 @@ class EngineOrchestrator internal constructor(
         return dispatchId != null && argsDigest != null &&
             dispatchId == ticket.dispatchId && argsDigest == ticket.argsDigest &&
             argsDigest == context.argsDigest
-    }
-
-    private fun ticketCommittedForRun(runId: Long): Boolean =
-        pendingDispatchTicket?.let { ticket ->
-            ticket.commitState == DispatchCommitState.COMMITTED && ticket.committedRunId == runId
-        } == true
-
-    private fun offerDispatched(ticket: DispatchTicket) {
-        telemetrySink?.offer(
-            TelemetryEvent(
-                type = TelemetryEventType.ENGINE_RUN_DISPATCHED,
-                timestampMs = ticket.createdAtMs,
-                dispatchId = ticket.dispatchId,
-                phase = "DISPATCHED",
-                payload = mapOf("role" to ticket.role.name),
-            ),
-        )
     }
 
     /** Create an immutable, pre-dispatch identity; dispatchId is echoed by :engine. */
@@ -1505,7 +1397,6 @@ class EngineOrchestrator internal constructor(
             return
         }
         pendingDispatchTicket = ticket
-        offerDispatched(ticket)
         pendingRunContext = EngineRunContext.create(
             runId = 0L,
             role = ticket.role,
@@ -1663,7 +1554,6 @@ class EngineOrchestrator internal constructor(
             return false
         }
         // The guard window opens BEFORE the engine stop (state-derived edge).
-        switchToAlias = strategyHashOf(target.state.strategyLine.orEmpty()).take(12)
         recordSwitchTransition("TARGET_SELECTED", expectedGapOpen = false)
         updateUi { it.copy(expectedGapOpen = true) }
         recordSwitchTransition("GAP_OPEN", expectedGapOpen = true)
@@ -1733,9 +1623,6 @@ class EngineOrchestrator internal constructor(
         switchExcluded = emptyList()
         switchAttempts = 0
         switchTxId = null
-        switchStartedAtMs = 0L
-        switchFromAlias = null
-        switchToAlias = null
     }
 
     private fun clearSwitchState() {
@@ -1797,7 +1684,6 @@ class EngineOrchestrator internal constructor(
             return
         }
         pendingDispatchTicket = ticket
-        offerDispatched(ticket)
         pendingRunContext = EngineRunContext.create(
             runId = 0L,
             role = ticket.role,
@@ -1844,7 +1730,7 @@ class EngineOrchestrator internal constructor(
             return false
         }
         switchPromoted = true
-        publishStableAttribution(committedTicket, context, runId, emitReadyEvent = true)
+        publishStableAttribution(committedTicket, context, runId)
         updateUi {
             it.copy(
                 activeStrategy = ActiveStrategy(
@@ -1925,7 +1811,6 @@ class EngineOrchestrator internal constructor(
             )
             return
         }
-        switchToAlias = switchFromAlias
         // A post-READY failure must reopen the same guard window before rollback dispatch.
         recordSwitchTransition("ROLLBACK_STARTED", expectedGapOpen = uiState.expectedGapOpen)
         val previousState = switchPreviousState
@@ -2003,7 +1888,6 @@ class EngineOrchestrator internal constructor(
             return
         }
         pendingDispatchTicket = ticket
-        offerDispatched(ticket)
         pendingRunContext = EngineRunContext(
             runId = 0L,
             role = RunRole.ROLLBACK,
@@ -2056,7 +1940,7 @@ class EngineOrchestrator internal constructor(
             )
             return
         }
-        publishStableAttribution(committedTicket, context, runId, emitReadyEvent = true)
+        publishStableAttribution(committedTicket, context, runId)
         recordSwitchTransition(
             "ROLLED_BACK",
             expectedGapOpen = false,
@@ -2111,24 +1995,7 @@ class EngineOrchestrator internal constructor(
         extras: Map<String, String> = emptyMap(),
     ) {
         val txId = switchTxId ?: return
-        val now = System.currentTimeMillis()
-        telemetrySink?.offer(
-            TelemetryEvent(
-                type = TelemetryEventType.SWITCH_TRANSITION,
-                timestampMs = now,
-                txId = txId,
-                runId = stableAttribution?.engine?.runId ?: activeRunId.takeIf { it > 0L },
-                phase = phase,
-                payload = buildMap {
-                    put("outcome", phase)
-                    put("expectedGapOpen", expectedGapOpen.toString())
-                    put("latencyMs", (now - switchStartedAtMs).coerceAtLeast(0L).toString())
-                    switchFromAlias?.let { put("fromAlias", it) }
-                    switchToAlias?.let { put("toAlias", it) }
-                    putAll(extras)
-                },
-            ),
-        )
+        onSwitchStep(SwitchStep(txId, phase, expectedGapOpen, extras))
     }
 
     private fun setOpState(next: EngineOpState) {

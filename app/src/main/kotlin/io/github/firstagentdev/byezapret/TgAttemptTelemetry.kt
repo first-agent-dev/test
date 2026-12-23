@@ -226,38 +226,3 @@ internal object TgSessionLog {
             "setupMs=${summary.setupMs}, dur=${durationMs}ms, error=$safeError, attempts=$attempts)"
     }
 }
-
-/**
- * CT-I06-1.10: owner-hop from the `TgRelayService` terminal summary to the diagnostic sink.
- *
- * Only allowlisted typed fields are projected (enum names, counts, bytes) — never raw
- * hosts, exception text or secrets. A stale relay generation is rejected (null) so a
- * late session from a previous relay instance can never publish. This function has no
- * path into feedback, ladder, evaluator or restart decisions.
- */
-internal fun tgAttemptOutcomeEvent(
-    summary: TgSessionSummary,
-    relayGeneration: Int,
-    expectedGeneration: Int,
-    timestampMs: Long,
-): TelemetryEvent? {
-    if (relayGeneration != expectedGeneration) return null
-    val first = summary.attempts.firstOrNull()
-    return TelemetryEvent(
-        type = TelemetryEventType.TG_ATTEMPT_OUTCOME,
-        timestampMs = timestampMs,
-        txId = "$relayGeneration-${java.util.UUID.randomUUID()}",
-        payload = mapOf(
-            "dcIdx" to (summary.dcIdx?.toString() ?: ""),
-            "transportKind" to (summary.transportKind?.name ?: ""),
-            "closedBy" to summary.closedBy.name,
-            "bytesUp" to summary.bytesClientToUpstream.toString(),
-            "bytesDown" to summary.bytesUpstreamToClient.toString(),
-            "setupMs" to summary.setupMs.toString(),
-            "attemptsCount" to summary.attempts.size.toString(),
-            "succeededCount" to summary.attempts.count { it.succeeded }.toString(),
-            "firstStage" to (first?.stage?.name ?: ""),
-            "firstRoute" to (first?.route?.name ?: ""),
-        ),
-    )
-}

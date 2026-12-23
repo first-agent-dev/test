@@ -42,22 +42,18 @@ handshake-строку агента (там уже подставлены RUN_ID
 
 ## C. Кто чем владеет (напоминание)
 
-- `scripts/test_local.sh` (python 230 + mypy + journal JVM) — быстрая истина агента, каждый диф.
+- `scripts/test_local.sh` (python 230 + mypy + релей и журнал на JVM) — быстрая истина агента, каждый диф.
 - `scripts/git_actions_ci.sh` — истина CI для закоммиченного HEAD (JVM-полный + аннотации).
 - `run_i02_hev_acceptance.ps1` — истина эмулятора + мутационная чувствительность VPN-пути.
 - `run_acceptance.ps1` + `await_device_evidence.sh` — истина физического устройства (handshake).
 - `scripts/triage_ci_run.py` — классификация отказов CI (среда/продукт/непонятно).
 
-## D. Правило размещения чистого кода (closure-истина, сага F1)
+## D. Где держать чистый код
 
-**Pure-фабрики событий и прочие чистые top-level функции кладите в файлы, входящие в ОБА
-локальных closure, — практически: рядом с их DTO** (`NextAdmission` → в `EngineOrchestrator.kt`,
-события `TelemetryEventType` → в `TelemetryEvent.kt`). Иначе локальная истина ломается тихо:
-фиксированный journal-subset (`test_local.sh` [3/3]) компилирует свой закрытый список файлов
-и не тянет зависимости извне, а `--jvm-class`-closure эвристически подключает файлы только по
-именам классов (lowercase-символы сам не подтягивает) — функция из «чужого» файла даёт
-`closure stalled; unresolved reference` и на новом тесте, и на существующих. Андорид-загрязнённые
-файлы (`DpiTelemetry.kt` и т.п.) в JVM-closure не входят вовсе: чистый код из них не вызывать.
-Проверка перед коммитом: `bash scripts/test_local.sh --jvm-class <КлассТеста>` — closure обязан
-собраться. (Прецедент: F1 ревью 2026-12-21 — `nextAdmissionEvent` в Android-файле ломал
-`EngineOrchestratorTest` целиком; GA при этом был зелёный.)
+`--jvm-class` и шаг [3/3] полного прогона собирают тест вместе с файлами, до которых дотягиваются
+по именам классов. Файл с `android.net`, `android.util.Log` и подобным так не соберётся, а функцию
+с маленькой буквы из чужого файла сборщик сам не найдёт (`unresolved reference`).
+
+- Логику держите в файле без Android, рядом с её типами.
+- Вызовы Android держите отдельно и тонко (`SaveVote.kt`, `ByedpiEngineService.kt`).
+- Перед коммитом: `bash scripts/test_local.sh --jvm-class <КлассТеста>`.

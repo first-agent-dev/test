@@ -15,6 +15,5 @@ internal fun Context.saveVote(record: FeedbackRecord, strategyLine: String): Boo
     val result = feedbackHistory().accept(store, record, strategyLine)
     if (!result.vote.persisted) return false
     if (!result.historySaved) Log.w("FeedbackHistory", "vote saved, history line lost")
-    DpiTelemetry.recordAcceptedVote(this, record.sessionRunId, record.group, record.vote, result.vote, record.strategyHash.take(12))
     return true
 }

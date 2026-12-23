@@ -17,7 +17,7 @@ Verify: `grep -rn "android-dpi-tg-bypass\|byezapret\|firstagent" .github/scripts
 - `run_vpn_acceptance_mutations.py`, `run_hev_smoke_mutations.py` — mutate this product's sources/selectors.
 - `capture_emulator_boot_failure.py` — product log patterns (`byezapret|Byedpi|validator`).
 - `verify_i02_rc_release_readiness.py` — release-readiness rules for this product.
-- `scripts/_local_jvm_run.py` — `JOURNAL_SOURCE_FILES` / `JOURNAL_TEST_FILES` lists.
+- `scripts/_local_jvm_run.py` — `GATE_CLASSES` list.
 - `scripts/local_jvm/stubs/` — stubs mirror this product's API surface.
 
 ## Already-parameterized seams (pass env; do not hardcode)

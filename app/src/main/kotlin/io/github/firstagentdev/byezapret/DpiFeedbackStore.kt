@@ -18,7 +18,7 @@ internal data class FeedbackToggleOutcome(
 /**
  * One 👍/👎 binding. Display/toggle key = `(strategyHash, group)`
  * (CT-I05-3.3 amendment 2026-12-13, BUG-F1); `sessionRunId` := the engine
- * runId of the vote's run — provenance for telemetry only; `strategyId` +
+ * runId of the vote's run — provenance only; `strategyId` +
  * `strategyHash` pin the strategy identity; `networkType` +
  * `activeDomainSetHash` + `engineRevision` pin the profile context of the vote.
  */
@@ -56,8 +56,7 @@ internal class DpiFeedbackStore(
     fun toggle(record: FeedbackRecord): Boolean = toggleTyped(record).persisted
 
     /**
-     * CT-I06-1.5: typed accepted-mutation result. Telemetry records only an accepted
-     * mutation; persistence failure is reported truthfully via [FeedbackToggleOutcome.persisted].
+     * CT-I06-1.5: typed accepted-mutation result; persistence failure is reported truthfully via [FeedbackToggleOutcome.persisted].
      */
     fun toggleTyped(record: FeedbackRecord): FeedbackToggleOutcome {
         val records = load()

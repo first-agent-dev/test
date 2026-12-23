@@ -4,7 +4,7 @@ package io.github.firstagentdev.byezapret
  * CT-I06-1.4 (ADR §8.3): immutable run context bound to the dispatched argv/config.
  *
  * Selection (`DpiUiState.activeStrategy`) is only the next Start input; a run-bound
- * view, vote, journal or telemetry entry uses this context (or the [StableAttribution]
+ * view, vote or journal entry uses this context (or the [StableAttribution]
  * published from it). Later session/hostlist transitions never rewrite it.
  */
 internal data class EngineRunContext(

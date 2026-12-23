@@ -19,13 +19,17 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Process
 import android.os.ResultReceiver
+import android.os.SystemClock
 import android.util.Log
+import java.io.File
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+
+internal fun Context.connectionJournalDirectory() = File(noBackupFilesDir, ConnectionJournal.DIRECTORY)
 
 /** One-shot native runner in :engine; the process is the reset and final stop fallback. */
 class ByedpiEngineService : Service() {
@@ -52,6 +56,7 @@ class ByedpiEngineService : Service() {
     @Volatile private var terminalCode: Int? = null
     @Volatile private var terminalError: String? = null
     @Volatile private var outcomePersistenceFailure: String? = null
+    @Volatile private var relay: EngineRelay? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -133,8 +138,8 @@ class ByedpiEngineService : Service() {
             stopSelf(startId)
             return
         }
+        val ticket = dispatchId?.let { FileDispatchTicketStore(noBackupFilesDir).read() }
         if (dispatchId != null) {
-            val ticket = FileDispatchTicketStore(noBackupFilesDir).read()
             if (ticket == null || ticket.commitState != DispatchCommitState.PREPARED ||
                 ticket.dispatchId != dispatchId || ticket.argsDigest != argsDigest ||
                 argsDigestOf(arguments.toList()) != argsDigest
@@ -195,7 +200,9 @@ class ByedpiEngineService : Service() {
         broadcastShadeSync(line = ownLine, request = true)
 
         runner.execute {
-            val result = runCatching { ByedpiNativeBridge.nativeRun(arguments) }
+            val result = runCatching {
+                engineRelay(ticket?.config).also { relay = it }.run(arguments.toList())
+            }
             val (code, error) = synchronized(lifecycleLock) {
                 val readinessExpired = readinessTimedOut.get()
                 val outcome = engineTerminalOutcome(stopRequested.get(), readinessExpired)
@@ -337,7 +344,28 @@ class ByedpiEngineService : Service() {
         false
     }
 
+    private fun engineRelay(config: ConfigIdentity?): EngineRelay {
+        var network = ""
+        var networkReadAt = 0L
+        return EngineRelay(
+            journalDirectory = connectionJournalDirectory(),
+            strategy = (config as? ConfigIdentity.LegacyV1)?.strategyId ?: "unknown",
+            services = ServiceHosts.of(DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json")))),
+            network = {
+                // Asked for every connection; the answer costs several calls to the system.
+                val now = SystemClock.elapsedRealtime()
+                if (network.isEmpty() || now - networkReadAt > NETWORK_MAX_AGE_MS) {
+                    network = currentNetworkType(this).name.lowercase()
+                    networkReadAt = now
+                }
+                network
+            },
+            onLinkFailure = { Log.e(TAG, "Relay lost one connection", it) },
+        )
+    }
+
     private fun requestNativeStop() {
+        relay?.stopTraffic()
         runCatching { ByedpiNativeBridge.nativeRequestStop() }
             .onFailure { Log.w(TAG, "Native stop request failed", it) }
     }
@@ -591,6 +619,7 @@ class ByedpiEngineService : Service() {
         private const val READY_TIMEOUT_MS = 8_000L
         private const val STOP_TIMEOUT_MS = 2_000L
         private const val PROCESS_EXIT_GRACE_MS = 250L
+        private const val NETWORK_MAX_AGE_MS = 1_000L
 
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_BYEDPI"
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_BYEDPI"

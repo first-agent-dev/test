@@ -12,7 +12,18 @@ object EngineDefaults {
      */
     const val LISTENER_HOST: String = "127.0.0.1"
 
+    /**
+     * The public local port: HEV, probes and proxy apps know only it. The relay owns it (INV9),
+     * the engine itself listens behind the relay on a free port chosen at start.
+     */
     const val DEFAULT_LISTENER_PORT = 1080
+
+    /** The same engine arguments with the engine moved to [port]. */
+    fun behindRelay(arguments: List<String>, port: Int): List<String> {
+        val value = arguments.indexOf("--port") + 1
+        require(value in 1 until arguments.size) { "engine arguments have no --port" }
+        return arguments.toMutableList().apply { this[value] = port.toString() }
+    }
 
     /** The visible neutral-default profile: no desync operations, loopback SOCKS5 listener only. */
     fun neutralArguments(): List<String> = listOf(

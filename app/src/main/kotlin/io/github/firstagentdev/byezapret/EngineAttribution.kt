@@ -6,7 +6,7 @@ import java.security.MessageDigest
  * CT-I06-1.4 / CT-I06-1.5 (ADR-0001 v1.2 §8.3, D-16/D-21): canonical attribution vocabulary.
  *
  * Selection is not attribution: `DpiUiState.activeStrategy` is only the `selectedConfig`
- * (next Start input / editor display). A run-bound view, vote, journal or telemetry entry
+ * (next Start input / editor display). A run-bound view, vote or journal entry
  * uses [StableAttribution], published exclusively from a committed READY run whose
  * [DispatchTicket] matches the `:engine` echo of `dispatchId` + `argsDigest`.
  */
@@ -104,7 +104,7 @@ internal sealed interface VoteGuardDecision {
     data class Reject(val reason: VoteRejectReason) : VoteGuardDecision
 }
 
-/** One shared pure guard input for Activity, shade and telemetry recording (CT-I06-1.5). */
+/** One shared pure guard input for Activity and shade (CT-I06-1.5). */
 internal data class VoteGuardInput(
     val renderedRunId: Long,
     val renderedConfigToken: String?,

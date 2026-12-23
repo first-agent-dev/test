@@ -14,33 +14,14 @@
             android:id="@+id/diagnostics_disclosure"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/diagnostics_export_disclosure" />
+            android:text="@string/diagnostics_connections_disclosure" />
 
         <TextView
             android:id="@+id/diagnostics_body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:contentDescription="@string/diagnostics_body_content_description_default"
             android:textIsSelectable="true" />
-
-        <Button
-            android:id="@+id/diagnostics_preview_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_preview_button" />
-
-        <Button
-            android:id="@+id/diagnostics_copy_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_copy_button" />
-
-        <Button
-            android:id="@+id/diagnostics_save_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_save_button" />
 
         <Button
             android:id="@+id/diagnostics_share_button"

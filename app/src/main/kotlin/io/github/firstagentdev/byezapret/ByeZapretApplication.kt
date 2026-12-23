@@ -66,8 +66,7 @@ class ByeZapretApplication : Application() {
                 combinedUserList.load().firstOrNull { entry -> entry.sourceLine == line }?.id
                     ?: STRATEGY_ID_CUSTOM
             },
-            telemetrySink = DpiTelemetry.sink(appContext),
-            telemetryRuntime = DpiTelemetry,
+            onSwitchStep = { Log.i("StrategySwitch", it.toString()) },
             dispatchTicketStore = FileDispatchTicketStore(appContext.noBackupFilesDir),
             profileKeyProvider = {
                 PoolProfileKey(

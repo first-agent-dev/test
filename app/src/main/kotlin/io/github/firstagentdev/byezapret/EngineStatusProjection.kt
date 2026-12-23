@@ -8,8 +8,8 @@ package io.github.firstagentdev.byezapret
  *  2) the coarse phase — stopped / running / switching.
  *
  * Transient tap claims (Busy / stale / accepted / not-ready) are NOT part of this
- * projection: they are debug-grade feedback and belong to the diagnostics journal
- * ([TelemetryEventType.NEXT_ADMISSION]), never to a status surface.
+ * projection: they are debug-grade feedback and belong to the system log, never to a
+ * status surface.
  *
  * Pure Kotlin, JVM-tested: one mapping from the sticky DTO + the shared
  * [StrategySnapshot]. The apply+hello sync step lands here by construction —

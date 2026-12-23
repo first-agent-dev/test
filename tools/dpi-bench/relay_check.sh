@@ -33,15 +33,7 @@ ip netns exec s python3 "$HERE/server.py" &
 ip netns exec c "$WORK/engine-host" serve "$WORK" 1090 "" "-s1+s" "-d1" "-o1 -r-6+se -s3+s" > "$WORK/host.log" 2>&1 &
 ip netns exec c "$JAVA" -Xmx64m -cp "$WORK/relay:$STDLIB" RelayKt 1080 1090 3 > "$WORK/relay.log" 2>&1 &
 
-# The HEV config is taken from the app source, so the bench runs what the phone runs.
-python3 - "$HERE/../../app/src/main/kotlin/io/github/firstagentdev/byezapret/HevVpnConfig.kt" > "$WORK/hev.yml" <<'P'
-import re, sys, textwrap
-source = open(sys.argv[1], encoding="utf-8").read()
-values = dict(re.findall(r'const val (\w+) = "?([^"\n]+)"?', source))
-text = source[source.index('"""') + 3:source.rindex('"""')]
-text = textwrap.dedent(re.sub(r"\$(\w+)", lambda m: values[m.group(1)], text))
-print(text.replace("tunnel:\n", "tunnel:\n  name: tun0\n", 1))
-P
+"$HERE/hev_config.py" > "$WORK/hev.yml"
 ip netns exec c "$WORK/hevrun" "$WORK/hev.yml" > "$WORK/hev.log" 2>&1 &
 for _ in $(seq 60); do grep -q READY "$WORK/relay.log" && grep -q READY "$WORK/host.log" && break; sleep 0.1; done
 sleep 0.5

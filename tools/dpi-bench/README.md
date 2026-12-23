@@ -11,6 +11,7 @@ sudo DPI_BENCH_REPEATS=10 ./strategies.py    # перед добавлением
 sudo ./net.sh down
 
 sudo ./relay_check.sh                        # приложение → HEV → релей → 3 копии ByeDPI → DPI → сервер
+sudo ./product_check.sh                      # то же, но с релеем и журналом из приложения
 ```
 
 Нужны Linux, root, `gcc`, `node`, `python3`, `openssl`. Файлы сборки лежат в `/tmp/dpi-bench` (`DPI_BENCH_DIR`). Запускайте команды по одной: порт 1080 общий.
@@ -27,4 +28,8 @@ sudo ./relay_check.sh                        # приложение → HEV → 
 - `RELAY FLOW` — запись журнала релея. `stall=record` — поток замер посреди записи TLS, `stall=answer` — нет ответа на запрос, `stall=idle` — соединение просто молчит, это норма.
 - `ENGINE TCP` — состояние сокета движка. `acked=1` — ClientHello не дошёл до сервера; `acked` больше при `received=0` — дошёл, но ответа нет.
 
-`relay/Relay.kt` — прототип для стенда, в приложение он не входит.
+`relay/Relay.kt` — прототип среза 2 (копии движка, закрытый QUIC), в приложение он не входит.
+
+## Как читать `product_check.sh`
+
+Стенд собирает `Relay.kt`, `ConnectionJournal.kt` и `tcp_sockets.c` из `app/src/main` и печатает записи журнала. В заголовке каждого сценария — ожидаемый исход, при другом исходе скрипт падает. Подключение релея к сервису Android этот стенд не проверяет.

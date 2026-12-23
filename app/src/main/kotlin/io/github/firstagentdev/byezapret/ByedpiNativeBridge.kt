@@ -10,4 +10,7 @@ object ByedpiNativeBridge {
     external fun nativeRun(arguments: Array<String>): Int
     external fun nativeRequestStop()
     external fun nativeListenerBound(): Boolean
+
+    /** `TCP_INFO` of this process' sockets to the address; see [TcpSocketState.parse]. Null: cannot be read. */
+    external fun nativeTcpSockets(address: ByteArray, port: Int): LongArray?
 }

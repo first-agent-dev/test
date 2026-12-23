@@ -9,7 +9,7 @@ import io.github.firstagentdev.byezapret.FeedbackPersistence
 import io.github.firstagentdev.byezapret.FeedbackRecord
 import io.github.firstagentdev.byezapret.FeedbackRowSpec
 import io.github.firstagentdev.byezapret.FeedbackVote
-import io.github.firstagentdev.byezapret.acceptedUserVoteEvent
+import io.github.firstagentdev.byezapret.FeedbackToggleKind
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.strategyHashOf
 import org.junit.Assert.assertEquals
@@ -24,7 +24,7 @@ import org.junit.Test
  * `(strategyHash, group)` for display and toggling — visible across ladder
  * cycles, app restarts and context changes (BUG-F1: the old `sessionRunId`
  * key hid votes because every ladder step mints a new engine runId).
- * `sessionRunId` stays in the record as provenance for telemetry.
+ * `sessionRunId` stays in the record as provenance.
  * Absence of a vote IS UNTESTED (no explicit state row); plus the pure
  * FeedbackNotificationContent builder with the 6-row cap.
  * CT-I05-3.5 (TEST-I05-3.5): shade anchor `#N <flags>` + per-row selected
@@ -72,21 +72,19 @@ class DpiFeedbackStoreTest {
         assertTrue(reloaded.votesForStrategy(strategyHashOf("-f-1")).isEmpty())
     }
 
-    /** CT-I06-1.5 / TEST-I06-1.5: telemetry uses persisted SET/REPLACED/CLEARED, never requested vote. */
+    /** CT-I06-1.5 / TEST-I06-1.5: the caller learns what was saved, not what was requested. */
     @Test
     fun togglingSameVoteClearsAndSwitchingReplaces() {
         val persistence = FakePersistence()
         val store = DpiFeedbackStore(persistence)
         val set = store.toggleTyped(record(FeedbackVote.CONFIRMED))
-        val setEvent = acceptedUserVoteEvent(42L, "youtube", FeedbackVote.CONFIRMED, set, "abcdef012345", 1_100L, "tx-set")
-        assertEquals("SET", setEvent.payload["mutation"])
-        assertEquals("abcdef012345", setEvent.payload["configAlias"])
+        assertEquals(FeedbackToggleKind.SET, set.kind)
         val cleared = store.toggleTyped(record(FeedbackVote.CONFIRMED)) // same vote again → back to UNTESTED
-        assertEquals("CLEARED", acceptedUserVoteEvent(42L, "youtube", FeedbackVote.CONFIRMED, cleared, "abcdef012345", 1_200L, "tx-clear").payload["voteKind"])
+        assertEquals(FeedbackToggleKind.CLEARED, cleared.kind)
         assertTrue(store.votesForStrategy(strategyHashOf("-f-1 -Qr")).isEmpty())
         store.toggleTyped(record(FeedbackVote.CONFIRMED))
         val replaced = store.toggleTyped(record(FeedbackVote.REJECTED)) // switching replaces in place
-        assertEquals("REPLACED", acceptedUserVoteEvent(42L, "youtube", FeedbackVote.REJECTED, replaced, "abcdef012345", 1_300L, "tx-replace").payload["mutation"])
+        assertEquals(FeedbackToggleKind.REPLACED, replaced.kind)
         assertEquals(
             mapOf("youtube" to FeedbackVote.REJECTED),
             store.votesForStrategy(strategyHashOf("-f-1 -Qr")),

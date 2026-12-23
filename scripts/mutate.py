@@ -2,12 +2,9 @@
 """Mutation testing with exact restoration and fail-closed crash recovery.
 
 Generic usage:
-  python3 scripts/mutate.py --cmd './scripts/test_local.sh --jvm-journal' \
+  python3 scripts/mutate.py --cmd './scripts/test_local.sh --jvm-class RelayTest' \
       --expect-failure-regex '(?m)^FAIL ' \
       --mut 'path/to/File.kt|||exact old text|||replacement' [--mut ...]
-
-Built-in preset:
-  python3 scripts/mutate.py --preset journal-f4
 
 A mutation is killed only when the test command exits nonzero AND emits the
 configured assertion-failure witness. Compile/setup/timeout failures do not
@@ -34,15 +31,6 @@ import tempfile
 from typing import Any, Literal
 
 WS = Path(__file__).resolve().parent.parent
-JOURNAL = "app/src/main/kotlin/io/github/firstagentdev/byezapret/DpiTelemetryJournal.kt"
-JOURNAL_F4_MUTATIONS = [
-    f"{JOURNAL}|||Lane.COALESCED -> scheduler.scheduleCoalesced(PERSIST_COALESCE_WINDOW_MS, persistTask)|||Lane.COALESCED -> scheduler.executePromptly(persistTask)",
-    f"{JOURNAL}|||const val PERSIST_COALESCE_WINDOW_MS = 1_000L|||const val PERSIST_COALESCE_WINDOW_MS = 5_000L",
-    f"{JOURNAL}|||event.type == TelemetryEventType.ENGINE_RUN_TERMINAL -> {{\n                    persistScheduled = true\n                    Lane.PROMPT\n                }}|||event.type == TelemetryEventType.ENGINE_RUN_TERMINAL -> {{\n                    persistScheduled = true\n                    Lane.COALESCED\n                }}",
-]
-JOURNAL_F4_CMD = "./scripts/test_local.sh --jvm-journal"
-JOURNAL_FAILURE_RE = re.compile(r"(?m)^FAIL [^\n]+\n")
-JOURNAL_SUMMARY_RE = re.compile(r"(?m)^TOTAL tests=\d+ failed=[1-9]\d* skipped=\d+\s*$")
 RECOVERY_DIR_NAME = "arena-mutate-recovery"
 LOCK_FILE_NAME = "arena-mutate.lock"
 
@@ -510,23 +498,13 @@ def _show_command_result(result: CommandResult) -> None:
             sys.stderr.write("\n")
 
 
-def _is_journal_assertion_failure(result: CommandResult) -> bool:
-    return (
-        not result.timed_out
-        and result.returncode != 0
-        and JOURNAL_FAILURE_RE.search(result.output) is not None
-        and JOURNAL_SUMMARY_RE.search(result.output) is not None
-    )
-
-
 def _run_mutations(
     cmd: str,
     mutations: list[Mutation],
     snapshots: list[Snapshot],
     timeout_seconds: float,
-    expected_failure: re.Pattern[str] | None,
+    expected_failure: re.Pattern[str],
     *,
-    journal_preset: bool,
     git_dir: Path,
 ) -> int:
     try:
@@ -557,11 +535,8 @@ def _run_mutations(
                     print(f"M{index}: SURVIVED (tests stayed green — weak test)")
                     continue
                 killed = (
-                    _is_journal_assertion_failure(result)
-                    if journal_preset
-                    else result.returncode != 0
+                    result.returncode != 0
                     and not result.timed_out
-                    and expected_failure is not None
                     and expected_failure.search(result.output) is not None
                 )
                 if killed:
@@ -612,14 +587,12 @@ def _handle_signal(signum: int, _frame: object) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Mutation test a green test command or a built-in preset.")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--preset", choices=("journal-f4",), help="run the built-in F4 journal mutation set")
-    mode.add_argument("--cmd", help="shell command that runs the tests (custom mutation mode)")
+    parser = argparse.ArgumentParser(description="Mutation test a green test command.")
+    parser.add_argument("--cmd", help="shell command that runs the tests")
     parser.add_argument("--mut", action="append", metavar="PATH|||OLD|||NEW",
                         help="exact mutation (repeatable; required with --cmd)")
     parser.add_argument("--expect-failure-regex",
-                        help="custom mode: regex that must identify a real test assertion failure")
+                        help="regex that must identify a real test assertion failure")
     parser.add_argument("--timeout-seconds", type=float, default=600,
                         help="per-test-command timeout (default: 600 seconds)")
     parser.add_argument("--restore-pending", action="store_true",
@@ -627,7 +600,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.restore_pending:
-        if args.preset or args.cmd or args.mut or args.expect_failure_regex:
+        if args.cmd or args.mut or args.expect_failure_regex:
             parser.error("--restore-pending cannot be combined with a mutation command")
         try:
             return _recover_pending(_git_dir(), explicit=True)
@@ -635,30 +608,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"MUTATION RECOVERY FAILED: {exc}", file=sys.stderr)
             return 2
 
-    if args.preset is None and args.cmd is None:
-        parser.error("choose --preset or --cmd")
+    if args.cmd is None:
+        parser.error("--cmd is required")
     if args.timeout_seconds <= 0:
         parser.error("--timeout-seconds must be positive")
 
-    if args.preset:
-        if args.mut or args.expect_failure_regex:
-            parser.error("--mut/--expect-failure-regex cannot be combined with --preset")
-        cmd = JOURNAL_F4_CMD
-        requested_mutations = JOURNAL_F4_MUTATIONS
-        expected_failure = None
-        journal_preset = True
-    else:
-        if not args.mut:
-            parser.error("custom mutation mode requires at least one --mut")
-        if not args.expect_failure_regex:
-            parser.error("custom mode requires --expect-failure-regex so infrastructure failures cannot count as kills")
-        try:
-            expected_failure = re.compile(args.expect_failure_regex)
-        except re.error as exc:
-            parser.error(f"invalid --expect-failure-regex: {exc}")
-        cmd = args.cmd
-        requested_mutations = args.mut
-        journal_preset = False
+    if not args.mut:
+        parser.error("at least one --mut is required")
+    if not args.expect_failure_regex:
+        parser.error("--expect-failure-regex is required so infrastructure failures cannot count as kills")
+    try:
+        expected_failure = re.compile(args.expect_failure_regex)
+    except re.error as exc:
+        parser.error(f"invalid --expect-failure-regex: {exc}")
 
     try:
         git_dir = _git_dir()
@@ -672,7 +634,7 @@ def main(argv: list[str] | None = None) -> int:
         return _recover_pending(git_dir, explicit=False)
 
     try:
-        mutations, snapshots = _prepare_mutations(requested_mutations)
+        mutations, snapshots = _prepare_mutations(args.mut)
     except (OSError, ValueError) as exc:
         print(f"MUTATION PREFLIGHT FAILED: {exc}", file=sys.stderr)
         return 2
@@ -683,12 +645,11 @@ def main(argv: list[str] | None = None) -> int:
         signal.signal(signum, _handle_signal)
     try:
         return _run_mutations(
-            cmd,
+            args.cmd,
             mutations,
             snapshots,
             args.timeout_seconds,
             expected_failure,
-            journal_preset=journal_preset,
             git_dir=git_dir,
         )
     finally:

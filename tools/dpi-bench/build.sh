@@ -37,3 +37,18 @@ bash "$ROOT/scripts/_setup_local_jvm_env.sh" >/dev/null
 export JAVA_HOME=/tmp/jdkdl/jdk4py_ex/jdk4py/java-runtime
 /tmp/ktdl/npmkc/package/bin/kotlinc-jvm -nowarn -d "$WORK/relay" "$HERE/relay/Relay.kt"
 echo "RELAY OK"
+
+# The app's own relay, journal and JNI wrapper. jni.h comes from OpenJDK and is not committed.
+JNI="$WORK/jni"
+mkdir -p "$JNI"
+for f in share/native/include/jni.h unix/native/include/jni_md.h; do
+  [ -s "$JNI/${f##*/}" ] || curl -fsSL "https://api.github.com/repos/openjdk/jdk21u/contents/src/java.base/$f" \
+    -H "Accept: application/vnd.github.raw" -o "$JNI/${f##*/}"
+done
+gcc $FLAGS -DANDROID_APP -I"$HERE/native/stub" -I"$JNI" -shared -fPIC \
+  "$ENGINE"/*.c "$ENGINE/../byedpi_jni.c" "$ENGINE/../tcp_sockets.c" -o "$JNI/libbyedpi.so"
+APP="$ROOT/app/src/main/kotlin/io/github/firstagentdev/byezapret"
+/tmp/ktdl/npmkc/package/bin/kotlinc-jvm -nowarn -d "$WORK/product" "$HERE/product/ProductRelay.kt" \
+  "$APP"/{EngineRelay,Relay,RelayWire,RelayTcpLink,RelayUdpLink,ConnectionRecord,ConnectionJournal,StallDetector,TcpState,ServiceHosts,ByedpiNativeBridge,EngineDefaults,DomainSetStore,ByedpiHostlist,ByedpiCliImporter}.kt \
+  "$ROOT/scripts/local_jvm/stubs/org/json/JSON.kt"
+echo "PRODUCT RELAY OK"

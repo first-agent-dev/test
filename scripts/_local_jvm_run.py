@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Internal JVM backends used by scripts/test_local.sh.
 
-The fixed journal subset and heuristic class runner intentionally remain
-separate execution paths: the former has a pinned compile closure and exact
-selectors; the latter discovers a best-effort closure for requested classes.
+Compiles the requested test classes with the main files they reach and runs them.
+The full local gate always runs GATE_CLASSES.
 Use the public wrapper, scripts/test_local.sh, rather than invoking this module.
 """
 from __future__ import annotations
@@ -23,7 +22,6 @@ FIXTURES = WS / "app/src/testFixtures"
 KC = pathlib.Path("/tmp/ktdl/npmkc/package/bin/kotlinc-jvm")
 STUBS = pathlib.Path("/tmp/f4stubs/classes")
 BATCH_OUT = pathlib.Path("/tmp/f4stubs/batch")
-JOURNAL_OUT = pathlib.Path("/tmp/f4stubs/out")
 STDLIB = pathlib.Path("/tmp/ktdl/npmkc/package/lib/kotlin-stdlib.jar")
 JDK = pathlib.Path("/tmp/jdkdl/jdk4py_ex/jdk4py/java-runtime")
 JAVA = JDK / "bin/java"
@@ -34,25 +32,8 @@ from summarize_jvm_test_results import discover_source_test_methods  # noqa: E40
 
 UNRESOLVED = re.compile(r"unresolved reference '?([A-Za-z_][A-Za-z0-9_]*)'?")
 
-JOURNAL_SOURCE_FILES = (
-    "app/src/main/kotlin/io/github/firstagentdev/byezapret/DpiTelemetryJournal.kt",
-    "app/src/main/kotlin/io/github/firstagentdev/byezapret/TelemetryEvent.kt",
-    "app/src/main/kotlin/io/github/firstagentdev/byezapret/UserStrategyListStore.kt",
-    "app/src/main/kotlin/io/github/firstagentdev/byezapret/StrategyPool.kt",
-    "app/src/main/kotlin/io/github/firstagentdev/byezapret/HevTelemetrySampler.kt",
-    "app/src/main/kotlin/io/github/firstagentdev/byezapret/RxZeroWindowDetector.kt",
-)
-JOURNAL_TEST_FILES = (
-    "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/DpiTelemetryJournalTest.kt",
-    "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance/RxZeroWindowDetectorTest.kt",
-)
-JOURNAL_TEST_METHODS = (
-    "dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest#enforcesBoundedAsyncRetentionSelfContainedSummariesAndDegradedWrites",
-    "dev.firstagent.androidbypass.acceptance.DpiTelemetryJournalTest#coalescesPersistsIntoTheWindowAndFlushesTerminalRowsPromptly",
-    "dev.firstagent.androidbypass.acceptance.RxZeroWindowDetectorTest#requiresThreeIntervalsAndSeparatesIdleSilenceFromTxWithoutRx",
-)
-TELEMETRY_SINK = WS / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TelemetrySink.kt"
-TELEMETRY_INTERFACE = "internal interface TelemetryRuntimePort {"
+# The part of the JVM suite that runs in every full local gate: the relay with real sockets and its journal.
+GATE_CLASSES = ("RelayTest", "ConnectionJournalTest", "ConnectionSummaryTest", "StallDetectorTest", "TcpStateTest")
 
 
 def runtime_env() -> dict[str, str]:
@@ -76,92 +57,6 @@ def require_toolchain() -> bool:
         print("TOOLCHAIN MISSING — kotlinc/java is not executable; rerun env setup.", file=sys.stderr)
         return False
     return True
-
-
-def _filtered_telemetry_sink() -> pathlib.Path | None:
-    """Write the journal subset's TelemetrySink without its Android-heavy port."""
-    try:
-        source = TELEMETRY_SINK.read_text(encoding="utf-8")
-    except OSError as exc:
-        print(f"FILTER FAILED: cannot read {TELEMETRY_SINK}: {exc}", file=sys.stderr)
-        return None
-
-    lines = source.splitlines(keepends=True)
-    starts = [i for i, line in enumerate(lines) if line.rstrip("\r\n") == TELEMETRY_INTERFACE]
-    if len(starts) != 1:
-        print(
-            f"FILTER FAILED: expected one '{TELEMETRY_INTERFACE}' block, found {len(starts)}",
-            file=sys.stderr,
-        )
-        return None
-
-    filtered: list[str] = []
-    skipping = False
-    ended = False
-    for line in lines:
-        content = line.rstrip("\r\n")
-        if not skipping and content == TELEMETRY_INTERFACE:
-            skipping = True
-            continue
-        if skipping:
-            if content == "}":
-                skipping = False
-                ended = True
-            continue
-        filtered.append(line)
-
-    result = "".join(filtered)
-    if skipping or not ended:
-        print("FILTER FAILED: TelemetryRuntimePort block did not close as expected", file=sys.stderr)
-        return None
-    if "TelemetryRuntimePort" in result or "EngineAttribution" in result:
-        print("FILTER FAILED: heavy refs survived", file=sys.stderr)
-        return None
-
-    JOURNAL_OUT.mkdir(parents=True, exist_ok=True)
-    output = JOURNAL_OUT / "TelemetrySink.filtered.kt"
-    try:
-        output.write_text(result, encoding="utf-8")
-    except OSError as exc:
-        print(f"FILTER FAILED: cannot write {output}: {exc}", file=sys.stderr)
-        return None
-    return output
-
-
-def run_journal_subset() -> int:
-    if not require_toolchain():
-        return 2
-    filtered_sink = _filtered_telemetry_sink()
-    if filtered_sink is None:
-        return 1
-
-    classes = JOURNAL_OUT / "classes"
-    shutil.rmtree(classes, ignore_errors=True)
-    classes.mkdir(parents=True, exist_ok=True)
-    sources = [WS / name for name in JOURNAL_SOURCE_FILES]
-    tests = [WS / name for name in JOURNAL_TEST_FILES]
-    command = [str(KC), "-nowarn", "-cp", str(STUBS), "-d", str(classes)]
-    command.extend(str(path) for path in sources[:2])
-    command.append(str(filtered_sink))
-    command.extend(str(path) for path in sources[2:])
-    command.extend(str(path) for path in tests)
-    command.append(str(RUNNER))
-
-    try:
-        compiled = subprocess.run(command, env=runtime_env())
-    except OSError as exc:
-        print(f"JVM subset compiler failed to start: {exc}", file=sys.stderr)
-        return 1
-    if compiled.returncode != 0:
-        return compiled.returncode
-
-    classpath = os.pathsep.join((str(classes), str(STUBS), str(STDLIB)))
-    command = [str(JAVA), "-cp", classpath, RUNNER_MAIN, *JOURNAL_TEST_METHODS]
-    try:
-        return subprocess.run(command, env=runtime_env()).returncode
-    except OSError as exc:
-        print(f"JVM subset runner failed to start: {exc}", file=sys.stderr)
-        return 1
 
 
 def find_definition(sym: str) -> pathlib.Path | None:
@@ -284,13 +179,11 @@ def main(argv: list[str] | None = None) -> int:
         description="Internal JVM test backends; invoke through scripts/test_local.sh."
     )
     modes = parser.add_mutually_exclusive_group(required=True)
-    modes.add_argument("--journal", action="store_true", help="run the exact local journal subset")
+    modes.add_argument("--gate", action="store_true", help="run the classes of the full local gate")
     modes.add_argument("--class", dest="classes", nargs="+", metavar="TEST_CLASS",
                        help="run all discovered @Test methods from one or more classes")
     args = parser.parse_args(argv)
-    if args.journal:
-        return run_journal_subset()
-    return run_classes(args.classes)
+    return run_classes(list(GATE_CLASSES) if args.gate else args.classes)
 
 
 if __name__ == "__main__":

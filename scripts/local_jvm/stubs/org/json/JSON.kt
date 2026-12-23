@@ -51,7 +51,8 @@ class JSONObject {
         map.putAll(obj.map)
     }
 
-    fun put(key: String, value: Any?): JSONObject { map[key] = value ?: NULL; return this }
+    /** Like the real org.json: a null value removes the key. */
+    fun put(key: String, value: Any?): JSONObject { if (value == null) map.remove(key) else map[key] = value; return this }
     fun getJSONArray(key: String): JSONArray = map[key] as? JSONArray ?: throw JSONException("no array: $key")
     fun optJSONArray(key: String): JSONArray? = map[key] as? JSONArray
     fun getJSONObject(key: String): JSONObject = map[key] as? JSONObject ?: throw JSONException("no object: $key")

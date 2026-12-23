@@ -32,10 +32,7 @@ import io.github.firstagentdev.byezapret.VpnCascadePort
 import io.github.firstagentdev.byezapret.VpnUiPhase
 import io.github.firstagentdev.byezapret.decodeDispatchTicket
 import io.github.firstagentdev.byezapret.AttributionStatus
-import io.github.firstagentdev.byezapret.TelemetryEvent
-import io.github.firstagentdev.byezapret.TelemetryEventType
-import io.github.firstagentdev.byezapret.TelemetryOfferResult
-import io.github.firstagentdev.byezapret.TelemetrySink
+import io.github.firstagentdev.byezapret.SwitchStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -260,13 +257,7 @@ class EngineOrchestratorTest {
         val tickets = ticketStore
         val journalPersistence = FakeJournalPersistence()
         val journal = RunJournal(journalPersistence)
-        val telemetryEvents = mutableListOf<TelemetryEvent>()
-        private val telemetrySink = object : TelemetrySink {
-            override fun offer(event: TelemetryEvent): TelemetryOfferResult {
-                telemetryEvents += event
-                return TelemetryOfferResult.ACCEPTED
-            }
-        }
+        val switchSteps = mutableListOf<SwitchStep>()
         var validationFake: FakeValidation? = null
         val orchestrator: EngineOrchestrator
 
@@ -294,7 +285,7 @@ class EngineOrchestratorTest {
                 ladder = ladder,
                 sessionState = sessionState,
                 runJournal = journal,
-                telemetrySink = telemetrySink,
+                onSwitchStep = { switchSteps += it },
                 dispatchTicketStore = tickets,
                 profileKeyProvider = { PoolProfileKey(NetworkType.WIFI, "scope-hash", "rev-test") },
             )
@@ -369,7 +360,6 @@ class EngineOrchestratorTest {
         assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
         assertTrue(f.orchestrator.uiState.stableRunId == null)
         assertEquals(DispatchCommitState.PREPARED, tickets.current?.commitState)
-        assertTrue(f.telemetryEvents.none { it.type == TelemetryEventType.ENGINE_RUN_READY })
         assertFalse(f.orchestrator.requestNext())
     }
 
@@ -737,28 +727,6 @@ class EngineOrchestratorTest {
         assertEquals("w", last.validationError)
     }
 
-    // ---------- F3/F5 (adversarial review 2026-12-21): boundary order + verdict ids ----------
-
-    @Test
-    fun admissionTxIdsStayUniqueWithinTheSameMillisecond() {
-        val f = Fixture()
-        val busy = NextAdmission.Busy(
-            activeOwner = "stop",
-            phase = EngineOpState.READY,
-            reason = NextBusyReason.OPERATION_IN_PROGRESS,
-        )
-        f.orchestrator.reportShadeNextAdmission(busy)
-        f.orchestrator.reportShadeNextAdmission(busy)
-        val ids = f.telemetryEvents.map { requireNotNull(it.txId) }
-        assertEquals(2, ids.size)
-        assertTrue("same-millisecond verdicts must not collide (F5)", ids[0] != ids[1])
-        assertTrue(
-            "admission txIds carry the monotonic sequence, never a process-unstable hashCode (F5): $ids",
-            ids.all { it.matches(Regex("admit-\\d+-\\d+-\\d+")) },
-        )
-        assertTrue(f.telemetryEvents.all { it.phase == "BUSY" })
-    }
-
     // ---------- F3 (adversarial review 2026-12-21): boundary emission order ----------
 
     @Test
@@ -1039,21 +1007,19 @@ class EngineOrchestratorTest {
         assertEquals(target.state.strategyLine, f.orchestrator.uiState.activeStrategy.line)
         assertEquals(target.arguments, f.validationFake!!.calls.last())
         assertTrue("The promoted run remains available as rollback incumbent until an explicit handoff", f.orchestrator.operationTokenHeld)
-        var transitions = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }
+        var transitions = f.switchSteps.toList()
         assertEquals(listOf("STARTED", "TARGET_SELECTED", "GAP_OPEN", "COMMITTED"), transitions.map { it.phase })
-        assertEquals(1, transitions.map { it.txId }.distinct().size)
-        assertTrue(transitions.last().payload["fromAlias"].orEmpty().matches(Regex("[0-9a-f]{12}")))
-        assertTrue(transitions.last().payload["toAlias"].orEmpty().matches(Regex("[0-9a-f]{12}")))
+        assertEquals(1, transitions.map { it.operationId }.distinct().size)
         // Q67: a deliberate later Next hands the rollback watch to a new transaction.
         assertTrue("Q67 allows a deliberate later Next to hand off the rollback watch", f.orchestrator.requestNext())
         assertEquals(nextTarget.arguments, f.validationFake!!.calls.last())
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
-        transitions = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }
+        transitions = f.switchSteps.toList()
         assertEquals("The old watch settles before the new transaction starts", "CANCELLED", transitions[4].phase)
-        assertEquals("EXPLICIT_SUPERSESSION", transitions[4].payload["reason"])
-        assertEquals(2, transitions.map { it.txId }.distinct().size)
+        assertEquals("EXPLICIT_SUPERSESSION", transitions[4].details["reason"])
+        assertEquals(2, transitions.map { it.operationId }.distinct().size)
         assertEquals("GAP_OPEN", transitions.last().phase)
-        assertEquals("true", transitions.last().payload["expectedGapOpen"])
+        assertTrue(transitions.last().expectedGapOpen)
     }
 
     @Test
@@ -1159,7 +1125,7 @@ class EngineOrchestratorTest {
         assertEquals(EngineOpState.STOPPING, f.orchestrator.opState)
         assertTrue(f.orchestrator.operationTokenHeld)
         assertEquals("The new transaction has its own operation identity", 2,
-            f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.txId }.distinct().size)
+            f.switchSteps.map { it.operationId }.distinct().size)
     }
 
     /**
@@ -1203,7 +1169,7 @@ class EngineOrchestratorTest {
         assertEquals(
             "A busy press must not start a competing transaction",
             1,
-            f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.txId }.distinct().size,
+            f.switchSteps.map { it.operationId }.distinct().size,
         )
 
         // T3: after verified READY the held rollback watch is handoff-eligible: the same
@@ -1405,7 +1371,7 @@ class EngineOrchestratorTest {
         assertEquals(3L, f.tickets.current?.committedRunId)
         assertEquals(AttributionStatus.VERIFIED, f.orchestrator.uiState.attributionStatus)
         assertEquals(previousArgs, f.orchestrator.uiState.activeStrategy.arguments)
-        val rollbackPhases = f.telemetryEvents.filter { it.type == TelemetryEventType.SWITCH_TRANSITION }.map { it.phase }
+        val rollbackPhases = f.switchSteps.map { it.phase }
         assertTrue(rollbackPhases.contains("ROLLBACK_STARTED"))
         assertTrue(rollbackPhases.contains("ROLLED_BACK"))
         // Switch state fully cleared: the gate admits the next step again.
@@ -1589,7 +1555,6 @@ class EngineOrchestratorTest {
         f.reachReady()
         f.transactionTrace.clear()
         f.tickets.commitResult = false
-        val readyEventCount = f.telemetryEvents.count { it.type == TelemetryEventType.ENGINE_RUN_READY }
         f.ladderFake.targets += switchTarget()
 
         assertTrue(f.orchestrator.requestNext())
@@ -1618,12 +1583,9 @@ class EngineOrchestratorTest {
         assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
         assertTrue(f.orchestrator.uiState.stableRunId == null)
         assertEquals(DispatchCommitState.PREPARED, f.tickets.current?.commitState)
-        assertEquals(readyEventCount, f.telemetryEvents.count { it.type == TelemetryEventType.ENGINE_RUN_READY })
-        val commitFailure = f.telemetryEvents.lastOrNull {
-            it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "ROLLBACK_PENDING"
-        }
-        assertEquals("false", commitFailure?.payload?.get("commitProof"))
-        assertEquals("true", commitFailure?.payload?.get("expectedGapOpen"))
+        val commitFailure = f.switchSteps.last { it.phase == "ROLLBACK_PENDING" }
+        assertEquals("false", commitFailure.details["commitProof"])
+        assertTrue(commitFailure.expectedGapOpen)
         assertTrue("missing durable rollback proof keeps the same operation owner", f.orchestrator.operationTokenHeld)
         assertTrue("uncommitted rollback READY does not close the guard gap", f.orchestrator.uiState.expectedGapOpen)
         assertFalse("Next stays disabled without a durable rollback proof", f.orchestrator.requestNext())
@@ -1653,10 +1615,7 @@ class EngineOrchestratorTest {
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
         assertTrue(
             "incumbent-state persistence failure is a typed failed transition, not rollback success",
-            f.telemetryEvents.any {
-                it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "ROLLBACK_PENDING" &&
-                    it.payload["expectedGapOpen"] == "true"
-            },
+            f.switchSteps.any { it.phase == "ROLLBACK_PENDING" && it.expectedGapOpen },
         )
 
         assertFalse(
@@ -1667,7 +1626,7 @@ class EngineOrchestratorTest {
         assertEquals(2L, f.orchestrator.uiState.activeRunId)
         assertTrue(f.orchestrator.operationTokenHeld)
         assertTrue(f.orchestrator.uiState.expectedGapOpen)
-        assertTrue(f.telemetryEvents.none { it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "ROLLED_BACK" })
+        assertTrue(f.switchSteps.none { it.phase == "ROLLED_BACK" })
         assertFalse("Next stays unavailable while rollback ownership is unresolved", f.orchestrator.requestNext())
         assertTrue("explicit Stop is the recovery path", f.orchestrator.requestStop())
         assertTrue(f.orchestrator.operationTokenHeld)
@@ -1698,10 +1657,7 @@ class EngineOrchestratorTest {
         assertTrue("failed incumbent read-back keeps the operation token held", f.orchestrator.operationTokenHeld)
         assertTrue(
             "failed incumbent read-back is retained as an unresolved rollback transition",
-            f.telemetryEvents.any {
-                it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "ROLLBACK_PENDING" &&
-                    it.payload["statePersisted"] == "false"
-            },
+            f.switchSteps.any { it.phase == "ROLLBACK_PENDING" && it.details["statePersisted"] == "false" },
         )
         assertEquals(AttributionStatus.UNVERIFIED, f.orchestrator.uiState.attributionStatus)
         assertTrue(f.orchestrator.uiState.stableRunId == null)
@@ -1820,10 +1776,7 @@ class EngineOrchestratorTest {
         assertFalse("matching rollback terminal failure closes the operation token", f.orchestrator.operationTokenHeld)
         assertTrue(
             "truthful terminal rollback failure records engine-down without opening a false gap",
-            f.telemetryEvents.any {
-                it.type == TelemetryEventType.SWITCH_TRANSITION && it.phase == "FAILED" &&
-                    it.payload["engineDown"] == "true" && it.payload["expectedGapOpen"] == "false"
-            },
+            f.switchSteps.any { it.phase == "FAILED" && it.details["engineDown"] == "true" && !it.expectedGapOpen },
         )
         assertTrue(f.orchestrator.uiState.validationError.contains("rollback failed"))
         // Switch cleared: the normal FAILED-state recovery (requestStart) is admitted.

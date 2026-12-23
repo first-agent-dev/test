@@ -10,6 +10,7 @@ add_link_options("-Wl,-z,max-page-size=16384")
 
 add_library(byedpi SHARED
     byedpi_jni.c
+    tcp_sockets.c
     byedpi/main.c
     byedpi/packets.c
     byedpi/conev.c

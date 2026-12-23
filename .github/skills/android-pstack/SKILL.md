@@ -144,7 +144,7 @@ Unidirectional entry-point unification is non-negotiable for background-first ap
 Documented entrypoints are the operating model; underscore-prefixed helpers are implementation. Never touch the user's Gradle wrapper, VS Code tasks, or PowerShell/USB workflow.
 
 - `scripts/restore.sh` — fetch + non-branch recovery ref; refuses unpushed commits; stashed edits are a recovery copy, not tested content. `--env-only` rebuilds tools without Git.
-- `scripts/test_local.sh` — local gate (python `unittest`, `mypy`, pinned JVM subset); only default mode prints `LOCAL GATE OK`. `--jvm-class` / `--jvm-journal` print diagnostic verdicts.
+- `scripts/test_local.sh` — local gate (python `unittest`, `mypy`, pinned JVM subset); only default mode prints `LOCAL GATE OK`. `--jvm-class` prints a diagnostic verdict.
 - `scripts/git_actions_ci.sh` — hosted CI for committed `HEAD`; refuses tracked edits; waits for the matching `android-ci` run; fails if gate-relevant changes produce no full run.
 - `scripts/gradle.sh` — Gradle entrypoint adopting the restored toolchain; never weaken the pinned version or checksum to work around network failures.
 - `scripts/await_device_evidence.sh` — evidence watcher; exit code is the verdict.
@@ -159,7 +159,7 @@ Documented entrypoints are the operating model; underscore-prefixed helpers are 
 
 **Environment vs product first.** For any failing hosted run run `triage_ci_run.py <run-id>` FIRST. Exit 0 ⇒ re-qualify the environment, do not chase product code. `INCONCLUSIVE` is first-class — gather per-test bundle + product decision logs. Retries are machine-side policy (≤2 re-qualification attempts, counted); never "retry until green". Keep triage signatures mechanism-level; instance-specific patterns rot.
 
-**Mutation testing.** `python3 scripts/mutate.py --preset journal-f4`, or custom `--cmd` + `--expect-failure-regex` + `--mut 'path/File.kt|||old|||new'`. Green baseline first; a kill requires nonzero exit **and** the expected failure witness — compile/setup errors and timeouts are not sensitivity evidence. Layered defenses: a surviving mutation against one guard, with a second guard covering the behavior, is a design fact — prove kill power with a compound mutation disabling both, record both results. If killed without cleanup: `--restore-pending`, inspect `git diff`, rerun. Concurrent runs refused; 600s default timeout.
+**Mutation testing.** `python3 scripts/mutate.py --cmd` + `--expect-failure-regex` + `--mut 'path/File.kt|||old|||new'`. Green baseline first; a kill requires nonzero exit **and** the expected failure witness — compile/setup errors and timeouts are not sensitivity evidence. Layered defenses: a surviving mutation against one guard, with a second guard covering the behavior, is a design fact — prove kill power with a compound mutation disabling both, record both results. If killed without cleanup: `--restore-pending`, inspect `git diff`, rerun. Concurrent runs refused; 600s default timeout.
 
 **Selector registration.** The JVM gate runs `:app:testDebugUnitTest` with **no `--tests` filters**; `summarize_jvm_test_results.py` discovers `@Test` methods from source and fails on missing/unexpected/duplicate/failed/skipped. Add tests to normal source files — never a manual selector list or hand-edited `EXPECTED` set. Instrumentation is an exact manifest gate: add each selector to the manifest + profile, map to its contract/test ID, update manifest host tests in the same change (R14). After any test change: `test_local.sh` → `git_actions_ci.sh`.
 

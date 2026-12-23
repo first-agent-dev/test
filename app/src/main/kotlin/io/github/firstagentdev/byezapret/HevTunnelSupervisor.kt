@@ -1,5 +1,11 @@
 package io.github.firstagentdev.byezapret
 
+/** Identity of one HEV run: a new one for every tunnel start, never persisted. */
+internal data class TunnelEpoch(
+    val serviceInstanceId: String,
+    val tunnelGeneration: Long,
+)
+
 /**
  * CT-I06-1.2: owner of the current [TunnelEpoch] and the in-memory gap epoch.
  *

@@ -44,7 +44,6 @@ class MainActivity : Activity() {
     private val orchestratorListener: (DpiUiState) -> Unit = { state ->
         syncVpnFlagsFromState(state)
         renderControllerState(state)
-        renderDiagnosticsSummary()
     }
     private var lastRenderedProxyPhase: ProxyUiPhase? = null
     private var lastRenderedValidationError: String? = null
@@ -1452,17 +1451,8 @@ class MainActivity : Activity() {
         if (BuildConfig.DEBUG) Log.i("PresetImport", message)
     }
 
-    /** Explicit Import validates the typed configuration before promoting it to persisted last-good. */
-    private fun renderDiagnosticsSummary() {
-        val summary = findViewById<TextView?>(R.id.diagnostics_summary) ?: return
-        val journal = DpiTelemetry.sink(this)
-        val state = DiagnosticsUiReducer.reduce(journal.events(), journal.health(), System.currentTimeMillis())
-        summary.text = "Диагностика: ${state.evidenceState} · ${state.eventCount} событий · возможности ${state.capabilityState}"
-    }
-
     override fun onResume() {
         super.onResume()
-        renderDiagnosticsSummary()
         if (!presetValidationPending) {
             runCatching { orchestrator?.requestStatusQuery() }
                 .onFailure {
