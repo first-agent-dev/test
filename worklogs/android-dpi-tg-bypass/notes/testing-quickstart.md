@@ -22,11 +22,11 @@ handshake-строку агента (там уже подставлены RUN_ID
 ```
 Работай строго по скиллам .github/skills/android-increment-workflow (планы/код/операции)
 и .github/skills/android-adversarial-review (code review). Ключевые правила:
-1. Ветка arena/1a6b86a9-test — единственная. Не переключать/переименовывать ветки,
+1. Ветка arena/4c83a3ed-test — единственная. Не переключать/переименовывать ветки,
    не force-push, не reset --hard. При расхождении с remote — реалайн-рецепт из §5 скилла.
 2. Гейты последовательно: bash scripts/test_local.sh → bash scripts/git_actions_ci.sh
    (пушить только при чистом дереве; НЕ пушить, пока lane=full в полёте — отменяет прогон).
-3. Устройство/эмулятор: gh workflow run android-ci.yml --ref arena/1a6b86a9-test -f lane=full
+3. Устройство/эмулятор: gh workflow run android-ci.yml --ref arena/4c83a3ed-test -f lane=full
    (эмуляторная истина ≠ push-лайн). Отказ CI — СНАЧАЛА scripts/triage_ci_run.py <run-id>,
    действуй по его VERDICT (0 среда / 1 продукт / 2 добирай доказательства).
 4. Device-приёмка — handshake: выдай пользователю строку

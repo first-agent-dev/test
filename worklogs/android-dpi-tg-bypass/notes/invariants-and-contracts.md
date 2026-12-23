@@ -30,7 +30,7 @@ This file is the single invariant registry. Requirements are horizontal; vertica
 
 ### INV1 — Explicit independent contours
 
-There is one Android VPN slot, owned by the DPI contour where VPN mode is enabled. HEV sends traffic to the relay and the relay to ByeDPI, all in that same contour (INV9): explicit Stop Proxy shuts down dependent VPN first, waits for its terminal result, then stops the engine; explicit Stop VPN alone leaves Proxy available. Proxy-only mode does not claim a TUN. TG is a separate local MTProto↔WS contour, not a second `VpnService`. The official Telegram package (`org.telegram.messenger`) and the ByeZap app/relay package (`io.github.firstagentdev.byezapret`) remain excluded by default; Telegram uses the local MTProto proxy and its relay upstream egress is direct. I07 adds whole-app routing selection (moved out of I05 with the increment-05 v4 scope, 2026-12-10): the user may configure one Android `VpnService.Builder` include-apps mode or exclude-apps mode, never both lists simultaneously. In include mode, only selected apps use TUN and unlisted apps bypass TUN; in exclude mode, selected apps bypass TUN and the remaining routed apps use TUN. Selecting an app routes the whole package. DomainSets scope only ByeDPI processing and never TUN routes: a browser included in the VPN stays wholly in TUN even for domains ByeDPI does not process. The default routing mode remains open under Q51 (deferred to I07 with the mechanically renumbered former I06 outline); Telegram/ByeZap exclusions are hard safety rules for V1 (Q52 DECIDED 2026-12-10) and may be revisited only after a dedicated no-loop device proof; until then preserve the current full-TUN-with-exclusions behavior. Starting/stopping the DPI contour does not silently start/stop the independent TG contour or replace an existing system VPN. State and route are reported separately.
+There is one Android VPN slot, owned by the DPI contour where VPN mode is enabled. HEV sends traffic to the relay and the relay to ByeDPI, all in that same contour (INV9): explicit Stop Proxy shuts down dependent VPN first, waits for its terminal result, then stops the engine; explicit Stop VPN alone leaves Proxy available. Proxy-only mode does not claim a TUN. TG is a separate local MTProto↔WS contour, not a second `VpnService`. The official Telegram package (`org.telegram.messenger`) and the ByeZap app/relay package (`io.github.firstagentdev.byezapret`) remain excluded by default; Telegram uses the local MTProto proxy and its relay upstream egress is direct. I08 adds whole-app routing selection (moved out of I05 with the increment-05 v4 scope, 2026-12-10): the user may configure one Android `VpnService.Builder` include-apps mode or exclude-apps mode, never both lists simultaneously. In include mode, only selected apps use TUN and unlisted apps bypass TUN; in exclude mode, selected apps bypass TUN and the remaining routed apps use TUN. Selecting an app routes the whole package. DomainSets scope only ByeDPI processing and never TUN routes: a browser included in the VPN stays wholly in TUN even for domains ByeDPI does not process. The default routing mode remains open under Q51 (deferred to I08 with the mechanically renumbered former I06/I07 outline); Telegram/ByeZap exclusions are hard safety rules for V1 (Q52 DECIDED 2026-12-10) and may be revisited only after a dedicated no-loop device proof; until then preserve the current full-TUN-with-exclusions behavior. Starting/stopping the DPI contour does not silently start/stop the independent TG contour or replace an existing system VPN. State and route are reported separately.
 
 Catches: competing VPN assumptions, implicit global stop, silent replacement, mixed allow/disallow semantics, accidental browser TUN bypass from DomainSet filtering, or claims that TG necessarily traverses DPI.
 
@@ -80,7 +80,7 @@ VPN start requires Android consent; revoke and process/lifecycle interruptions a
 
 Catches: zombie TUN, silent restart, unconsented autostart or stale health display.
 
-**AMENDMENT (product-owner decision, 2026-12-23):** the Q67 switch-owner rules below apply while a switch restarts the engine. After SLICE-I07-2 they cover only explicit Start and Stop. Q65 and Q66 described the old telemetry journal and expired with it on 2026-12-23 (STEP-I07-1.4); INV10 replaces them.
+**AMENDMENT (product-owner decision, 2026-12-23):** the Q67 switch-owner rules below apply while a switch restarts the engine. After SLICE-I07-2 a switch no longer stops the engine: single-flight admission, promotion by matching READY and rollback stay, the stop/exit-wait phases remain only for Start, Stop and rollback, and the run ID also increases when `:engine` accepts a switch. Q65 and Q66 described the old telemetry journal and expired with it on 2026-12-23 (STEP-I07-1.4); INV10 replaces them.
 
 **Lifecycle retention (normative):** Assign a monotonically increasing run ID when a START is accepted. Persist STARTING before launching native work; persist READY before publishing READY; persist the terminal outcome before sending its terminal callback or retiring the owner process. Retain the latest terminal STOPPED/FAILED outcome per contour until a later START is accepted. A corrupt/unreadable/oversized record or a nonterminal record with no live owner is an explicit FAILED outcome; never infer STOPPED from missing service memory. Bound reads before allocating record-sized buffers. Keep per-contour state isolated and serialize cross-process reads/writes and run-ID allocation.
 
@@ -106,18 +106,18 @@ Catches: green build-only claims, untested release artifacts, missing/skip-only 
 
 ### Правила обхода, телеметрии и автоматики (INV9–INV13)
 
-Решения владельца от 2026-12-23. Основание: [исследование](research-dpi-bypass-architecture-2026-12-23.md) и стенд [`tools/dpi-bench`](../../../tools/dpi-bench/README.md). Подробности и числа: [ADR-0001 §17](adr-0001-lab-strategy-search-and-telemetry.md#17-поправка-v15-релей-журнал-проверка-стратегий). Новый код обязан соблюдать их сразу. Старый переводят срезы SLICE-I07-1…3. После среза 1 в приложении действуют INV10 и пункты 1 и 6 из INV9; остальные пункты INV9 и INV11 пока описывают цель.
+Решения владельца от 2026-12-23. Основание: [исследование](research-dpi-bypass-architecture-2026-12-23.md) и стенд [`tools/dpi-bench`](../../../tools/dpi-bench/README.md). Подробности и числа: [ADR-0001 §17](adr-0001-lab-strategy-search-and-telemetry.md#17-поправка-v15-релей-журнал-проверка-стратегий). Новый код обязан соблюдать их сразу. Старый переводят срезы SLICE-I07-1…3. После среза 1 в приложении действуют INV10 и пункты 1 и 6 из INV9; остальные пункты INV9 и INV11 пока описывают цель. Уточнены 2026-12-23 после первого прогона на телефоне (E494): INV9.2–4, INV10.6, INV11.1–2 и 11.4–6.
 
 ### INV9 — Трафик идёт через наш релей, каждая стратегия живёт на своём порту
 
 1. Путь один: TUN → HEV → релей → порт ByeDPI → сеть. Режим «только прокси» тоже идёт через релей: порт 1080 занимает он.
-2. ByeDPI не патчим. Одна копия библиотеки — одна стратегия — один порт, и в боевом контуре, и в лаборатории.
-3. Сменить стратегию — значит направить **новые** соединения в другой порт. Движок и VPN не перезапускаются, открытые соединения не рвутся.
-4. Сервис определяет релей: по имени из SOCKS, а если пришёл IP — по SNI. В строке стратегии доменов нет.
-5. Трафик невыбранных сервисов идёт через порт без обхода.
+2. Логику обхода в ByeDPI не патчим; наши только `request_stop` и `listener_is_bound`, чтобы остановить копию и узнать, что порт открыт. Одна копия библиотеки — одна стратегия — один порт, и в боевом контуре, и в лаборатории.
+3. Сменить стратегию — значит направить **новые** соединения в другой порт. Движок и VPN не перезапускаются, соединения, по которым сервер уже отвечал, не рвутся. Соединение через прежнюю стратегию, которое ещё не получило ни байта, закрываем: приложение откроет его заново уже через новую стратегию. Новая копия не запустилась — остаётся прежняя.
+4. Сервис определяет релей: по имени из SOCKS, а если пришёл IP — по SNI. Список доменов один, он приходит с командой запуска. В строке, которую получает движок, доменов нет.
+5. Трафик невыбранных сервисов идёт через порт без обхода. Не выбрано ничего — через стратегию идёт всё (решение владельца 2026-12-23).
 6. ClientHello уходит в движок целиком, одним куском.
 7. Повторить через другую стратегию можно только целый TLS ClientHello и только пока сервер не прислал ни байта. Обычный HTTP не повторяем: сервер мог уже выполнить запрос.
-8. UDP/443 выбранного сервиса закрыт, чтобы приложение перешло на TCP: стратегии списка на QUIC не действуют. Остальной UDP проходит.
+8. UDP/443 выбранного сервиса закрыт, чтобы приложение перешло на TCP: стратегии списка на QUIC не действуют. Остальной UDP проходит. Пришёл IP без имени — QUIC не закрываем.
 9. Копия движка не запустилась — недоступна только её стратегия, и это видно в приложении.
 10. Порт на `127.0.0.1` доступен любому приложению на телефоне. До появления своего внешнего сервера релей обязан требовать пароль.
 
@@ -130,7 +130,7 @@ Catches: green build-only claims, untested release artifacts, missing/skip-only 
 3. Долгая пауза — обрыв, только если сервер должен нам данные: запись TLS не дочитана или запрос остался без ответа. Иначе соединение просто молчит.
 4. «Нет ответа» уточняем состоянием сокета движка (`TCP_INFO`): ClientHello не дошёл или дошёл, но сервер молчит.
 5. Сбой DNS, сбой TCP и пропавшая сеть стратегии не засчитываются.
-6. «Сервис работает плохо» говорим, только если другие соединения в это же время работали.
+6. «Сервис работает плохо» говорим, только если другие соединения в это же время работали. Считаем решённые попытки текущей стратегии в текущей сети: успех — с первым байтом, а не при закрытии соединения.
 7. Журнал не утверждает, что видео играет, что блокирует именно ТСПУ и кто прислал RST.
 8. Запись журнала не задерживает и не рвёт трафик. Потерянные записи считаем и показываем.
 9. Журнал живёт на телефоне, ограничен по сроку и размеру, отправляет его только пользователь (INV3).
@@ -139,12 +139,12 @@ Catches: green build-only claims, untested release artifacts, missing/skip-only 
 
 ### INV11 — Проверка стратегий идёт тем же путём, что и живой трафик, и сравнивает с контролем
 
-1. Проверка использует тот же код релея и тот же ByeDPI, но в отдельном процессе `:lab` и на своих портах.
-2. Повод — живой трафик к выбранному сервису. Проверка идёт один раз после старта VPN, потом пауза 3 часа. Нет трафика — нет проверки. Перезапуск VPN паузу не сбрасывает.
+1. Проверка использует тот же код релея и тот же ByeDPI, но в отдельном процессе `:lab` и на своих портах. `:lab` выполняет по одной попытке, решения принимает и результаты пишет только `:engine`.
+2. Повод — живой трафик к выбранному сервису. Проверка идёт один раз после старта, потом пауза 3 часа, отдельно для каждой сети. Нет трафика — нет проверки. Перезапуск VPN паузу не сбрасывает.
 3. В начале и в конце прогона проверяем контрольный сайт. Он не открылся — прогон недействителен, и ни одна стратегия не получает минус.
-4. Всегда сравниваем с «без обхода» и с текущей стратегией. Сервис открывается и так — стратегию не предлагаем.
-5. Одна попытка за раз и не больше трёх ClientHello на один SNI за 60 секунд, считая живой трафик: частые повторы сами вызывают блокировку.
-6. Успех — ответ настоящего TLS-сервера сервиса. Одного успеха мало: кандидату нужны 2 из 3 раундов.
+4. Всегда сравниваем с «без обхода» и с текущей стратегией. Сервис открывается и так — стратегию не предлагаем, в «Диагностике» пишем «обход не нужен».
+5. Одна попытка за раз и не больше трёх ClientHello на один SNI за 60 секунд, считая живой трафик: частые повторы сами вызывают блокировку. Ждёт всегда лаборатория, живой трафик не ограничиваем. Живой трафик ухудшился во время прогона — прогон останавливается.
+6. Успех — `ServerHello` в ответ на ClientHello приложения. Одного успеха мало: кандидату нужны 2 из 3 раундов на каждом адресе.
 7. Адреса берём из журнала релея: имена кэшей видео меняются. Мёртвый адрес означает «не проверено», а не «не работает».
 8. Результат действует для своей сети (Wi-Fi или сотовая), сервиса, точной строки и версии движка, и не дольше 7 дней.
 9. Сеть сменилась — прогон останавливается, незавершённое не засчитывается.
