@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "run_id": "device-20261223T212619Z",
+  "commit": "fee43e3aea5808650f97d9b0ae37e09bc115e402",
+  "apk_sha256": "8f9ae10d8175224361edcbb28be33a087cce180dac7d65a8409478986f7e4bc3",
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "android": "17"
+  },
+  "mode": "instrumented",
+  "started": "2026-12-23T21:26:47.2041245Z",
+  "finished": "2026-12-23T21:28:00.1651279Z",
+  "script_version": "run_acceptance.ps1/1",
+  "forced": false,
+  "items": [
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#occupiedPortAndStartupCancellationDoNotReportRunning"
+    },
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort"
+    },
+    {
+      "id": "DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener"
+    },
+    {
+      "id": "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn"
+    },
+    {
+      "id": "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke"
+    },
+    {
+      "id": "EnginePortsAcceptanceTest#sixCopiesRunTogetherAndFiftySwapsLeakNothing",
+      "result": "PASS",
+      "evidence": "dev.firstagent.androidbypass.acceptance.EnginePortsAcceptanceTest#sixCopiesRunTogetherAndFiftySwapsLeakNothing"
+    },
+    {
+      "id": "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
+      "result": "PASS",
+      "evidence": "io.github.firstagentdev.byezapret.TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash"
+    }
+  ],
+  "overall": "PASS"
+}
