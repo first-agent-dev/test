@@ -100,7 +100,7 @@ class DpiNativeLifecycleAcceptanceTest {
     fun engineReportsReadyAfterSocksGreetingAndStopReleasesPort() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         ActivityScenario.launch(MainActivity::class.java).use {
-            onView(withId(R.id.start_proxy_button)).perform(click())
+            startProxyFromUi()
             assertTrue(
                 "Start Proxy must complete a SOCKS5 greeting before reporting READY",
                 awaitSocks5Greeting("127.0.0.1", 1080),
@@ -129,7 +129,7 @@ class DpiNativeLifecycleAcceptanceTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         ServerSocket(1080, 1, InetAddress.getByName("127.0.0.1")).use { occupiedPort ->
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                onView(withId(R.id.start_proxy_button)).perform(click())
+                startProxyFromUi()
                 assertTrue(
                     "A conflicting listener must end in a visible start failure, never READY",
                     awaitStatus(scenario, context.getString(R.string.proxy_start_failed)),

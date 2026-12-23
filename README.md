@@ -7,7 +7,7 @@
 ## Planning authority — AI-NATIVE-PLAN-V2
 
 - **Roadmap:** [worklogs/android-dpi-tg-bypass/roadmap.md](worklogs/android-dpi-tg-bypass/roadmap.md)
-- **Active increment I06:** [Local DPI/HEV Telemetry, Isolated Lab and Explicit Staged Apply](worklogs/android-dpi-tg-bypass/increments/increment-06-telemetry-lab-and-staged-apply.md)
+- **Active increment I07:** [Релей, журнал соединений и проверка стратегий](worklogs/android-dpi-tg-bypass/increments/increment-07-relay-journal-and-strategy-check.md)
 - **Canonical Lab/telemetry ADR:** [ADR-0001 v1.2](worklogs/android-dpi-tg-bypass/notes/adr-0001-lab-strategy-search-and-telemetry.md)
 - **Increment set:** [worklogs/android-dpi-tg-bypass/increments/](worklogs/android-dpi-tg-bypass/increments/)
 - **Future-session memo:** [notes/agent-planning-v2.md](worklogs/android-dpi-tg-bypass/notes/agent-planning-v2.md)
@@ -63,4 +63,4 @@ It builds by default, validates the selected device, installs the APK and captur
 
 ## Current status
 
-ByeZapret identity is `io.github.firstagentdev.byezapret`; minSdk is 29 and compile/target SDK is 35. I01–I04 are complete. I05 is a product-owner-closed frozen baseline whose unfinished Slice 4 telemetry is explicitly **TRANSFERRED / NOT RUN** into I06. **I06 is the sole active increment** (ADR v1.1 staged P0 gates); I07 preserves the mechanically renamed former UX/release outline. Existing implementation and historical CI/device evidence are indexed in `worklogs/android-dpi-tg-bypass/ledger.md`; I06 activation itself is not a new JVM/Android/device PASS.
+ByeZapret identity is `io.github.firstagentdev.byezapret`; minSdk is 29 and compile/target SDK is 35. I01–I04 are complete. I05 is a product-owner-closed frozen baseline whose unfinished Slice 4 telemetry is explicitly **TRANSFERRED / NOT RUN** into I06. I06 is closed by the product owner on 2026-12-23 (phone checks NOT RUN). **I07 is the sole active increment** (relay, connection journal, strategy checks); I08 preserves the mechanically renamed former UX/release outline. Existing implementation and historical CI/device evidence are indexed in `worklogs/android-dpi-tg-bypass/ledger.md`; activating an increment is not a new JVM/Android/device PASS.

@@ -859,7 +859,7 @@ Post-MVP generator / opt-in refresh / automatic recovery research
 ### Репозиторий (HEAD `5eae740f986f102c7a622b8d1561d7cfbc7236ec`)
 
 - [Design appendix v1.3](lab-architecture-walking-skeleton-mvp.md) — подробные §§5–18, AST/SessionPlan examples, расписание rounds, расчёт 109/112 и PowerShell workflow; §6.1/§6.2 — own-UID BASIC_V1 vs LAB_STRICT_V2, §12 — FileProvider Share.
-- [Active I06 plan](../increments/increment-06-telemetry-lab-and-staged-apply.md), [former I06 → I07 outline](../increments/increment-07-ux-automation-and-release.md), [I05 frozen baseline](../increments/increment-05-auto-pick-and-autoswitch.md), [roadmap](../roadmap.md), [invariants](invariants-and-contracts.md), [Q3/Q50/Q54/Q55/Q63–Q66](open-questions.md), [ledger](../ledger.md).
+- [I06 plan (closed)](../increments/increment-06-telemetry-lab-and-staged-apply.md), [former I06 → I08 outline](../increments/increment-08-ux-automation-and-release.md), [active I07 plan](../increments/increment-07-relay-journal-and-strategy-check.md), [I05 frozen baseline](../increments/increment-05-auto-pick-and-autoswitch.md), [roadmap](../roadmap.md), [invariants](invariants-and-contracts.md), [Q3/Q50/Q54/Q55/Q63–Q66](open-questions.md), [ledger](../ledger.md).
 - [Telemetry research](research-nonroot-android-vpn-telemetry.md), [strategy adaptation](strategy-adaptation-telemetry-and-candidates.md), [SSOT contract](ssot-strategy-2026-12-14.md), [testing methodology](testing-methodology.md).
 - Source anchors: `VpnModeService.kt:292,600–632,642–656,897`; `EngineOrchestrator.kt:51,227–235,249–275,309–328,345–358,396–490,614,635–644,693–714,716–745,755–785`; `ByedpiEngineClient.kt:1–70`; `ByedpiEngineService.kt:139–160,346–361`; `MainActivity.kt:40,538–545,611–629,885–965,976–1030,1137`; `ShadeActionRouter.kt:28–48`; `DpiFeedbackStore.kt`; `StrategySnapshot.kt`; `LatestOnly.kt`; `LifecycleOutcomeStore.kt`; `TgRelayService.kt:214–246,271–280`; `TgAttemptTelemetry.kt`; `HevNativeBridge.kt`; `hev_jni.c:28–37,139–147` (наш JNI; `hev-jni.c` — имя upstream-файла); `hev-socks5-tunnel.c:67–70,106–107,440–441,850–870,925–940`; `byedpi/proxy.c:498` (`create_conn`, вызовы `extend.c:639,647`); `app/build.gradle.kts`; `AndroidManifest.xml`.
 
@@ -900,7 +900,7 @@ Post-MVP generator / opt-in refresh / automatic recovery research
 | ID | Было | Стало |
 |---|---|---|
 | D-01 | Проверку запускает только пользователь, одна группа | Повод — живой трафик к выбранному сервису (INV11), кнопка остаётся. До двух сервисов за прогон |
-| D-02, D-19 | Отдельные релизы Diagnose и Search/Apply | Заменено срезами SLICE-I06-7…9. Diagnose стал контрольной частью проверки |
+| D-02, D-19 | Отдельные релизы Diagnose и Search/Apply | Заменено срезами SLICE-I07-1…3. Diagnose стал контрольной частью проверки |
 | D-03, D-04 | `:lab` проверяет одну стратегию за запуск на `1081` | Процесс `:lab` остаётся отдельным. Внутри — копии ByeDPI, у каждой свой порт. Боевые порты лаборатория не трогает |
 | D-08 | Проверку держит отдельный foreground service | Не нужен, пока проверка идёт только при включённом VPN |
 | D-09 | Отдельный HTTPS-клиент прямо в `:lab` | Проверка идёт через код релея |
@@ -916,7 +916,7 @@ Post-MVP generator / opt-in refresh / automatic recovery research
 |---|---|---|
 | **Релей**, между HEV и движком | Имя сайта, сервис, попытки, время до ответа, байты, паузы | Основа журнала |
 | **Сокет движка в сеть** (`TCP_INFO`) | Дошёл ли ClientHello до сервера | **Добавляем.** Без root и без патча: сокеты принадлежат нашему процессу |
-| Граница HEV и VPN | Четыре счётчика на весь туннель | Одна строка сверки: байты туннеля и байты релея. Расхождение покажет трафик мимо релея |
+| Граница HEV и VPN | Четыре счётчика на весь туннель | Не нужны: HEV знает только адрес релея, мимо него трафик не пройдёт |
 | Ответ сервера | Тип первой записи: TLS, TLS alert, не TLS | Уже видно в релее |
 | HTTP-код и содержимое | Зашифрованы, видны только в собственных запросах | Даёт лаборатория |
 | Захват пакетов на TUN | Пакеты между приложением и HEV, а не то, что видит DPI | Не нужен. Исходящие пакеты движка без root не снять |
@@ -937,7 +937,7 @@ Post-MVP generator / opt-in refresh / automatic recovery research
 |---|---|
 | `time`, `net` | Время с часовым поясом; `wifi`, `cellular` или `other` |
 | `service`, `host`, `ip` | Группа доменов, имя сайта, адрес сервера |
-| `origin` | `live` или `lab` |
+| `origin` | `live` или `lab`. Появится вместе с лабораторией (I07, срез 3) |
 | `proto`, `hello` | `tcp` или `udp`; размер ClientHello в байтах |
 | `attempts` | Список попыток: id стратегии, исход, миллисекунды, данные `TCP_INFO` для неудачных |
 | `first_byte_ms` | Время до первого байта ответа |
@@ -951,29 +951,33 @@ Post-MVP generator / opt-in refresh / automatic recovery research
 |---|---|---|
 | `ok` | Пришёл ответ TLS-сервера | — |
 | `dns` | Имя не нашлось | нет |
-| `no-tcp` | TCP не установился | нет |
+| `no-tcp` | TCP не установился, это видно по ответу движка или по `TCP_INFO` | нет |
 | `hello-lost` | Нет ответа, ClientHello не подтверждён сервером | да |
 | `silent` | Нет ответа, ClientHello подтверждён | да |
 | `no-reply` | Нет ответа, `TCP_INFO` прочитать не удалось | да |
-| `reset` | Соединение закрыто до первого байта | да |
+| `reset` | TCP установился, но соединение закрыто до первого байта | да |
 | `alert` | Сервер ответил TLS alert: возможно, стратегия испортила ClientHello | да |
 | `not-tls` | Пришёл не TLS, похоже на заглушку | да |
 | `cancelled` | Приложение ушло само раньше 2 с | нет |
-| `unknown` | Всё остальное | нет |
+| `unknown` | Всё остальное: UDP, HTTP без шифрования, закрытие без данных о TCP | нет |
 
 **Обрыв посреди потока.** Релей читает открытые 5-байтные заголовки TLS-записей и знает, сколько байт записи ещё не пришло. Пауза от 5 с (старт):
 
 - запись не дочитана → `stall=record`, это обрыв;
-- приложение что-то отправило и не получило ответа → `stall=answer`, это обрыв;
+- приложение отправило запрос и не получило ответа → `stall=answer`, это обрыв. Запрос — запись TLS от 100 байт: служебные кадры HTTP/2 короче, ответа на них не бывает;
 - ни того ни другого → `stall=idle`, соединение просто молчит.
 
 На стенде это сработало: замирание после 25 пакетов дало `record`, исправное соединение с паузой 6 с — `idle`. Обрыв ровно на границе записи релей не отличит от тишины.
 
-**`TCP_INFO`.** Обёртка движка в процессе `:engine` перебирает свои сокеты и отвечает релею на вопрос «порт стратегии + адрес сервера». Спрашиваем только при неудаче, до закрытия соединения. Подходит больше одного сокета — поле пустое: чужие данные не приписываем.
+**`TCP_INFO`.** Релей живёт в процессе `:engine` и читает сокеты движка напрямую.
+
+- *Когда.* Пока соединение ждёт ответа: через 10, 20, 40 … 5120 мс. После обрыва движок закрывает сокет, и спрашивать уже некого. Удвоение выбрано не случайно: обрыв приходит через два пути туда-обратно, TCP устанавливается за один, поэтому между ними всегда попадает одна проверка.
+- *Чьи сокеты.* Все сокеты к этому адресу, которые ещё ничего не получили. Говорят разное — вывода нет.
+- *Зачем ещё.* Пока в строке есть список доменов `-H`, движок отвечает «соединено» до настоящего соединения. Поэтому сбой TCP отличаем от сброса только по `TCP_INFO`; не успели прочитать — исход `unknown`, стратегии не засчитываем.
 
 **«Сервис работает плохо» (старт):** за 10 минут не меньше 5 соединений с сервисом, от 60 % из них с минусом или обрывом, и при этом не меньше 3 успешных соединений с другими сайтами.
 
-**Хранение (старт):** два файла по 1 МБ, не дольше 7 дней. Запись идёт из очереди на 256 строк. Очередь полна — строку теряем, счётчик потерь показываем в «Диагностике».
+**Хранение (старт):** два файла по 1 МБ, не дольше 7 дней. Файл живёт в `noBackupFilesDir`, его пишет только `:engine`. Запись идёт из очереди на 256 строк. Очередь полна — строку теряем, счётчик потерь показываем в «Диагностике».
 
 **Что удаляем вместе с появлением журнала:** `DpiTelemetry`, `DpiTelemetryJournal`, `TelemetrySegmentCoordinator`, `HevTelemetrySampler`, `RxZeroWindowDetector`, `EngineAttribution`, `NetworkSessionTracker`, их экран и экспорт. `RunJournal` остаётся. Голоса уходят в отдельную историю (INV13).
 

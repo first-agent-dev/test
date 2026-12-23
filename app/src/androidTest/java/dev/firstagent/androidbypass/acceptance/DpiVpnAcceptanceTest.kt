@@ -222,7 +222,7 @@ class DpiVpnAcceptanceTest {
             // Two back buttons share the "Назад" label; address the settings one by id.
             onView(withId(R.id.back_from_settings_button)).perform(click())
             // The two contours are deliberately started independently and remain active together.
-            onView(withText(R.string.start_proxy)).perform(click())
+            startProxyFromUi()
             assertTrue("Proxy must remain independently available before VPN start", awaitSocks5Greeting())
             val engineOnly = awaitSharedNotification(
                 context,
@@ -330,7 +330,7 @@ class DpiVpnAcceptanceTest {
 
             // Re-establish both owners so system revoke still proves that Stop VPN alone
             // leaves Proxy running (the independent direction of the lifecycle contract).
-            onView(withText(R.string.start_proxy)).perform(click())
+            startProxyFromUi()
             assertTrue("Proxy must restart after the completed cascade", awaitSocks5Greeting())
             onView(withText(R.string.start_vpn)).perform(click())
             approveSystemVpnConsentIfNeeded(device, context)

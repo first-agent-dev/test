@@ -75,7 +75,7 @@ class DpiProxyAcceptanceTest {
                 onView(allOf(withText(containsString(DpiPresetFixtures.POOL_STREAM_SAFE_LINE)), withText(startsWith("#"))))
                     .perform(scrollTo(), click())
                 onView(withId(R.id.back_from_settings_button)).perform(click())
-                onView(withId(R.id.start_proxy_button)).perform(click())
+                startProxyFromUi()
                 assertTrue(
                     "Engine readiness callback must update the UI after the SOCKS5 greeting",
                     awaitStatusContains(scenario, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),

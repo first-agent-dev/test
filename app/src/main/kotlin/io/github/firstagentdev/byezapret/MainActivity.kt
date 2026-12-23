@@ -1422,11 +1422,22 @@ class MainActivity : Activity() {
             return
         }
         val engine = orchestrator ?: return
+        val arguments = engine.uiState.activeStrategy.arguments
         val admitted = engine.requestStart(
-            engine.uiState.activeStrategy.arguments,
+            arguments,
             preValidated = engine.uiState.activeArgumentsValidated,
         )
-        if (!admitted) Log.w("ByedpiEngineStart", "UI start not admitted by orchestrator")
+        if (!admitted) {
+            Log.w("ByedpiEngineStart", "UI start not admitted by orchestrator")
+            return
+        }
+        // The engine is already starting: the notice only informs and never blocks it.
+        if (EmptySelectionNotice.isNeeded(arguments)) {
+            AlertDialog.Builder(this)
+                .setMessage(R.string.empty_selection_notice)
+                .setPositiveButton(R.string.empty_selection_ok, null)
+                .show()
+        }
     }
 
     private fun stopProxy() {

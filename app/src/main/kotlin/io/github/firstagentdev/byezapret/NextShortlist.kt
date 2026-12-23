@@ -6,7 +6,7 @@ package io.github.firstagentdev.byezapret
  *
  * Order today: fresh 👍 on this network, then unrated in main-list order, then 👎.
  * A rejected strategy therefore gives its place to the next one from the main list.
- * Lab results will replace the main-list order for unrated strategies (CT-I06-9.3).
+ * Lab results will replace the main-list order for unrated strategies (CT-I07-3.3).
  */
 internal object NextShortlist {
     const val SIZE = 5

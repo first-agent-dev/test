@@ -4,7 +4,7 @@
 **Статус:** **DESIGN APPENDIX v1.3** к каноническому [ADR-0001](adr-0001-lab-strategy-search-and-telemetry.md) v1.2; при расхождении приоритет имеет ADR. Документ сохраняет подробные расчёты/примеры для детализации I06 и **не является авторизацией production-кода**. Синхронизировано с `lab-architecture-adversarial-review.md` (AR-01…AR-20); V-01…V-09 — самопроверка вердикта, disposition в §18.<br>
 **Baseline:** `first-agent-dev/test @ b2d7b5445d67c469d0a6d1b1ee14c1fe0e77913a`; production tree повторно сверен без изменений с `5eae740f986f102c7a622b8d1561d7cfbc7236ec`.<br>
 **Pinned engine:** `hufrea/byedpi @ e2684772fbda45f2ff4fc220922a010370534216`, JNI shared library `libbyedpi.so`.  
-**Входные материалы:** `I05-slice4-android-telemetry-research.md`, `dpimech-autostrategy-code-review.md`, INV1–INV8, Q50–Q55, `increment-07-ux-automation-and-release.md`.
+**Входные материалы:** `I05-slice4-android-telemetry-research.md`, `dpimech-autostrategy-code-review.md`, INV1–INV8, Q50–Q55, `increment-08-ux-automation-and-release.md`.
 
 > **Целевая формулировка продукта для MVP**  
 > Пользователь выбирает **одну включённую Domain Group**, явно запускает ограниченную проверку на текущей сети и получает честный результат об **HTTPS-reachability конкретных catalog probes**. Production `1080` во время поиска не меняется. Если текущая стратегия не проходит, а кандидат воспроизводимо проходит paired trials и полную multi-group проверку, пользователь может явно нажать **Apply**. Только тогда выполняется отдельная транзакция `last-good → target canary → commit | rollback`.  

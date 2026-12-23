@@ -6,7 +6,7 @@
 
 **Статус:** проектный документ; не является доказательством работы на устройстве и не разрешает неутверждённое production-переключение.
 
-**Ownership amendment (2026-12-17):** активный I06 по [ADR-0001 v1.3](adr-0001-lab-strategy-search-and-telemetry.md) включает всю перенесённую shadow-телеметрию, ручные Lab Diagnose/curated Search/Plan v2/explicit Apply и UI. Q64–Q66 уточняют Next rollback-watch ownership, bounded/privacy-safe diagnostics export and request/admission telemetry; эти продуктовые контракты не являются runtime evidence. Per-app routing Q51–Q53 механически следует за бывшим I06 в **I07**. Generator, periodic refresh и automatic admission/switch — **post-MVP / не авторизованы I06**. Противоречивые формулировки Q50 ниже не закрываются этой editorial-синхронизацией: они остаются P0-LAB product gate (ADR §13).
+**Ownership amendment (2026-12-17):** активный I06 по [ADR-0001 v1.3](adr-0001-lab-strategy-search-and-telemetry.md) включает всю перенесённую shadow-телеметрию, ручные Lab Diagnose/curated Search/Plan v2/explicit Apply и UI. Q64–Q66 уточняют Next rollback-watch ownership, bounded/privacy-safe diagnostics export and request/admission telemetry; эти продуктовые контракты не являются runtime evidence. Per-app routing Q51–Q53 механически следует за бывшим I06 в **I08**. Generator, periodic refresh и automatic admission/switch — **post-MVP / не авторизованы I06**. Противоречивые формулировки Q50 ниже не закрываются этой editorial-синхронизацией: они остаются P0-LAB product gate (ADR §13).
 
 ## Коротко
 
@@ -21,7 +21,7 @@
 
 **Пользователь принял в принципе (Q55):** curated-профили → ограниченные мутации → небольшие сборки из совместимых операций. Точную грамматику флагов должен вывести проект из pinned ByeDPI и профилей; пользователю не требуется вручную придумывать комбинации.
 
-**Открыто:** граница Q50 (код automatic admission/probe/switch — после закрытия гейтов). **Принято/закрыто:** Q50 DECIDED фазировано (2026-12-01: V1/I05 = pool + ручная лестница + shadow-телеметрия; active I06 = ручная лаборатория/Search/Apply; generator/refresh = post-MVP); Q54 DECIDED FOR V1 (shadow-телеметрия, пороги — research note); Q55 DECIDED (staged). **Ownership после 2026-12-16:** в **I06** — телеметрия, лаборатория `1081`, curated Search и explicit Apply; в **I07** — Q51–Q53 (per-app TUN routing); generator, фоновый refresh и автоматическое ladder-switching — post-MVP за Q50/новым ADR.
+**Открыто:** граница Q50 (код automatic admission/probe/switch — после закрытия гейтов). **Принято/закрыто:** Q50 DECIDED фазировано (2026-12-01: V1/I05 = pool + ручная лестница + shadow-телеметрия; active I06 = ручная лаборатория/Search/Apply; generator/refresh = post-MVP); Q54 DECIDED FOR V1 (shadow-телеметрия, пороги — research note); Q55 DECIDED (staged). **Ownership после 2026-12-16:** в **I06** — телеметрия, лаборатория `1081`, curated Search и explicit Apply; в **I08** — Q51–Q53 (per-app TUN routing); generator, фоновый refresh и автоматическое ladder-switching — post-MVP за Q50/новым ADR.
 
 ---
 
@@ -33,7 +33,7 @@
 2. **DomainSet / RuntimeScope:** какие hostname обрабатывает ByeDPI после того, как трафик уже попал в TUN. DomainSet не определяет TUN-маршрут. Если Chrome включён в VPN, его трафик остаётся в TUN и для hostname вне DomainSet; ByeDPI может не применять к этому hostname desync.
 3. **DPI-стратегия:** типизированная конфигурация ByeDPI. В V1 это профиль движка, а не отдельная стратегия для каждого приложения.
 
-Per-app routing был перенесён из I05 в бывший I06 (2026-12-10) и после механического rename принадлежит **I07**. Реализация и настройки остаются под вопросами Q51–Q53. Пакеты Telegram и ByeZap исключаются по умолчанию; политика закрыта: hard-exclude обоих в V1 (Q52 DECIDED 2026-12-10), пересмотр только после no-loop device-доказательства.
+Per-app routing был перенесён из I05 в бывший I06 (2026-12-10) и после механического rename принадлежит **I08**. Реализация и настройки остаются под вопросами Q51–Q53. Пакеты Telegram и ByeZap исключаются по умолчанию; политика закрыта: hard-exclude обоих в V1 (Q52 DECIDED 2026-12-10), пересмотр только после no-loop device-доказательства.
 
 ---
 
@@ -213,7 +213,7 @@ Candidate Pool не должен хранить одно вечное утвер
 | Вопрос | Статус | Текущая рекомендация / что доказать |
 |---|---|---|
 | **Q50 — допуск и автоматическое применение кандидата** | DECIDED phased (2026-12-01) | V1/I05: pool + ручная лестница + shadow-телеметрия; Active I06: ручная лаборатория/Search/Apply; generator/refresh: post-MVP. **Boundary:** код automatic admission/probe/switch — только после закрытия гейтов; максимум один recovery switch после подтверждённого degradation — узкое исключение из Q3, ещё не реализовано. Доказать lab/device path, current-session candidate superiority и rollback. |
-| **Q51 — per-app режим/default** | DEFERRED TO I07 | Предложить оба взаимно исключающих Android режима; сохранить full-TUN/exclusions как migration default; проверить целые app UID paths и DomainSet boundary. |
+| **Q51 — per-app режим/default** | DEFERRED TO I08 | Предложить оба взаимно исключающих Android режима; сохранить full-TUN/exclusions как migration default; проверить целые app UID paths и DomainSet boundary. |
 | **Q52 — Telegram/ByeZap exceptions** | DECIDED (2026-12-10) | Hard-exclude обоих пакетов в V1; override — только после отдельного no-loop device test. |
 | **Q53 — применение route edits** | OPEN | Рекомендована staged edit + явное Apply, с truthful pending/error и сохранением предыдущей route policy при неудаче re-establish. |
 | **Q54 — signal для production degradation** | DECIDED FOR V1 (2026-12-01) | Shadow-mode телеметрия перенесена из незавершённого I05 `CT-I05-4.1` в active I06 `CT-I06-1.*` (NOT RUN до новых проверок) + 👍/👎-корреляция; автоматические пороги — после dedicated research note. Направление пользователя: адаптация опирается на реальные traffic observations/logs; кандидатная оценка — в лаборатории I06. |

@@ -88,70 +88,72 @@ class PlanConsistency(unittest.TestCase):
             self.assertIn("Plan-Format: AI-NATIVE-PLAN-V2", text, path.name)
             self.assertIn("Roadmap-ID: RM-android-bypass", text, path.name)
 
-    def test_i06_active_roadmap_adr_and_mechanical_i07_outline_are_aligned(self):
+    def test_i07_is_active_i06_is_closed_and_the_old_outline_moved_to_i08(self):
         roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
-        plan_path = PROJECT / "increments" / "increment-06-telemetry-lab-and-staged-apply.md"
-        former_path = PROJECT / "increments" / "increment-07-ux-automation-and-release.md"
-        adr_path = PROJECT / "notes" / "adr-0001-lab-strategy-search-and-telemetry.md"
-        self.assertTrue(plan_path.is_file())
-        self.assertTrue(former_path.is_file())
-        self.assertFalse((PROJECT / "increments" / "increment-06-ux-automation-and-release.md").exists())
-        plan = plan_path.read_text(encoding="utf-8")
-        former = former_path.read_text(encoding="utf-8")
-        adr = adr_path.read_text(encoding="utf-8")
-        self.assertIn("active-increment: RM-android-bypass-I06", roadmap)
-        self.assertIn("## Active increment: I06", roadmap)
-        self.assertNotIn("## Active increment: I05", roadmap)
-        self.assertIn("status: ACTIVE", plan.split("---", 2)[1])
-        self.assertIn("Increment-ID: RM-android-bypass-I07", former.split("---", 2)[1])
+        increments = PROJECT / "increments"
+        active = (increments / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
+        closed = (increments / "increment-06-telemetry-lab-and-staged-apply.md").read_text(encoding="utf-8")
+        former = (increments / "increment-08-ux-automation-and-release.md").read_text(encoding="utf-8")
+        adr = (PROJECT / "notes" / "adr-0001-lab-strategy-search-and-telemetry.md").read_text(encoding="utf-8")
+        self.assertEqual(
+            sorted(path.name for path in increments.glob("increment-0[678]-*.md")),
+            [
+                "increment-06-telemetry-lab-and-staged-apply.md",
+                "increment-07-relay-journal-and-strategy-check.md",
+                "increment-08-ux-automation-and-release.md",
+            ],
+        )
+        self.assertIn("active-increment: RM-android-bypass-I07", roadmap)
+        self.assertEqual(re.findall(r"^## Active increment: (\S+)$", roadmap, re.MULTILINE), ["I07"])
+        self.assertIn("status: ACTIVE", active.split("---", 2)[1])
+        self.assertIn("status: CLOSED", closed.split("---", 2)[1])
+        self.assertIn("Increment-ID: RM-android-bypass-I08", former.split("---", 2)[1])
         self.assertIn("status: OUTLINED", former.split("---", 2)[1])
-        self.assertIn("RM-android-bypass-I06", former.split("---", 2)[1])
+        self.assertIn("RM-android-bypass-I07", former.split("---", 2)[1])
         self.assertIn("Mechanical rename notice", former)
-        for prefix in ("CT-I06-", "TEST-I06-", "STEP-I06-", "SLICE-I06-"):
-            self.assertNotIn(prefix, former, f"former outline retained active-I06 identifier {prefix}")
+        for prefix in ("CT-", "TEST-", "STEP-", "SLICE-"):
+            for increment in ("I06", "I07"):
+                self.assertNotIn(f"{prefix}{increment}-", former, "the moved outline must not own another increment's ids")
         self.assertIn("**Версия ADR:** 1.5", adr)
         self.assertIn("2026-12-19 (repository-effective date)", adr)
-        self.assertIn("increment-06-telemetry-lab-and-staged-apply.md", adr)
-        self.assertIn("increment-07-ux-automation-and-release.md", adr)
-        self.assertNotIn("increment-06-ux-automation-and-release.md", adr)
-        self.assertIn("canonical-adr: ../notes/adr-0001-lab-strategy-search-and-telemetry.md", plan)
+        for name in ("increment-06-telemetry-lab-and-staged-apply.md", "increment-07-relay-journal-and-strategy-check.md", "increment-08-ux-automation-and-release.md"):
+            self.assertIn(name, adr)
+        for plan in (active, closed):
+            self.assertIn("canonical-adr: ../notes/adr-0001-lab-strategy-search-and-telemetry.md", plan)
         root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("**Active increment I06:**", root_readme)
-        self.assertNotIn("**Active increment I02:**", root_readme)
+        self.assertEqual(re.findall(r"\*\*Active increment (I\d+):\*\*", root_readme), ["I07"])
         questions = (PROJECT / "notes" / "open-questions.md").read_text(encoding="utf-8")
         self.assertNotIn("I06 per-app routing CTs", questions)
-        self.assertIn("DEFERRED TO I07", questions)
+        self.assertIn("DEFERRED TO I08", questions)
 
-    def test_i06_contract_traceability_exact_selectors_and_mutations_are_complete(self):
-        plan = (PROJECT / "increments" / "increment-06-telemetry-lab-and-staged-apply.md").read_text(encoding="utf-8")
+    def _assert_contracts_are_traceable(self, increment, plan, slices):
+        """Every CT has one INV, one JVM test with an exact selector and one mutation; slices declare their files."""
         contracts = re.findall(
-            r"^- (CT-I06-([\d.]+)) \[(FUNCTIONAL|CONSTRAINT|PRESERVATION)\] INV: (INV\d+) — .+$",
+            rf"^- (CT-{increment}-([\d.]+)) \[(FUNCTIONAL|CONSTRAINT|PRESERVATION)\] INV: (INV\d+) — .+$",
             plan,
             re.MULTILINE,
         )
-        self.assertTrue(contracts, "no parseable I06 contracts")
         primary_inv = {ct: inv for ct, _, _, inv in contracts}
-        self.assertEqual(len(primary_inv), len(contracts), "duplicate I06 CT definition")
-        self.assertEqual({number.split(".")[0] for _, number, _, _ in contracts}, {str(number) for number in range(1, 10)})
+        self.assertEqual(len(primary_inv), len(contracts), f"duplicate {increment} CT definition")
+        self.assertEqual({int(number.split(".")[0]) for _, number, _, _ in contracts}, set(slices))
 
         rows = re.findall(
-            r"^\| (CT-I06-[\d.]+) \| (INV\d+) \| (TEST-I06-[^ |]+(?: / [^|]+)?) \| ([^|]+?) \| (.+) \|$",
+            rf"^\| (CT-{increment}-[\d.]+) \| (INV\d+) \| (TEST-{increment}-[^ |]+(?: / [^|]+)?) \| ([^|]+?) \| (.+) \|$",
             plan,
             re.MULTILINE,
         )
-        self.assertTrue(rows, "no parseable I06 traceability rows")
         test_ids = [test_cell.strip() for _, _, test_cell, _, _ in rows]
-        self.assertEqual(len(test_ids), len(set(test_ids)), "duplicate I06 TEST-ID")
+        self.assertEqual(len(test_ids), len(set(test_ids)), f"duplicate {increment} TEST-ID")
         primary_jvm = {}
         for ct, inv, test_cell, layer, evidence in rows:
             test_id = test_cell.strip()
             self.assertIn(ct, primary_inv, f"{test_id} maps to unknown {ct}")
             self.assertEqual(inv, primary_inv[ct], f"{ct} changed its primary INV across layers")
-            number = ct.removeprefix("CT-I06-")
+            number = ct.removeprefix(f"CT-{increment}-")
             base_id = test_id.split(" / ", 1)[0]
-            self.assertRegex(base_id, rf"^TEST-I06-{re.escape(number)}(?:-[AD])?$")
+            self.assertRegex(base_id, rf"^TEST-{increment}-{re.escape(number)}(?:-[AD])?$")
             if layer.strip() == "JVM TDD":
-                self.assertEqual(base_id, f"TEST-I06-{number}")
+                self.assertEqual(base_id, f"TEST-{increment}-{number}")
                 self.assertNotIn(number, primary_jvm, f"multiple primary JVM tests for {ct}")
                 match = re.fullmatch(r"`([A-Za-z][A-Za-z0-9]*)#([A-Za-z][A-Za-z0-9_]*)`", evidence.strip())
                 self.assertIsNotNone(match, f"{test_id} must declare one exact Class#method selector")
@@ -159,17 +161,32 @@ class PlanConsistency(unittest.TestCase):
             elif base_id.endswith("-A"):
                 match = re.search(r"`([A-Za-z][A-Za-z0-9]*)#([A-Za-z][A-Za-z0-9_]*)`", evidence)
                 self.assertIsNotNone(match, f"{test_id} lacks exact Android Class#method selector")
-        self.assertEqual(set(primary_jvm), {number for _, number, _, _ in contracts}, "every I06 CT needs one primary JVM selector")
-        for slice_number in range(1, 10):
-            self.assertIn(f"### SLICE-I06-{slice_number}", plan)
+        self.assertEqual(set(primary_jvm), {number for _, number, _, _ in contracts}, f"every {increment} CT needs one primary JVM selector")
+        for slice_number in slices:
+            self.assertIn(f"### SLICE-{increment}-{slice_number} ", plan)
             self.assertIn(f"**ALLOWED FILES (Slice {slice_number}", plan)
+
+        mutations = re.findall(rf"^- (CT-{increment}-[\d.]+) \| (TEST-{increment}-[^|]+) \| SITE: (.+) \| KILL: (.+)$", plan, re.MULTILINE)
+        mutation_cts = [row[0] for row in mutations]
+        self.assertEqual(len(mutation_cts), len(set(mutation_cts)), f"duplicate {increment} mutation row")
+        self.assertEqual(set(mutation_cts), set(primary_inv), f"every {increment} CT needs a mutation target")
+        return primary_jvm
+
+    def test_i07_contracts_have_tests_and_mutations_and_closed_steps_have_real_tests(self):
+        plan = (PROJECT / "increments" / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
+        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 4))
+        tests = ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance"
+        for step, contracts in re.findall(r"^- \[x\] \*\*(STEP-I07-[\d.]+):\*\*[^\n(]*\(([\d., –]+)\)", plan, re.MULTILINE):
+            for number in re.findall(r"\d+\.\d+", contracts):
+                name, method = selectors[number]
+                source = (tests / f"{name}.kt").read_text(encoding="utf-8")
+                self.assertIn(f"fun {method}(", source, f"{step} is closed without its test for CT-I07-{number}")
+
+    def test_i06_contract_traceability_exact_selectors_and_mutations_are_complete(self):
+        plan = (PROJECT / "increments" / "increment-06-telemetry-lab-and-staged-apply.md").read_text(encoding="utf-8")
+        self._assert_contracts_are_traceable("I06", plan, range(1, 7))
         for token in (":app:testDebugUnitTest --tests", "summarize_jvm_test_results.py", "FULL_TEST_SELECTORS", "summarize_android_test_results.py"):
             self.assertIn(token, plan)
-
-        mutations = re.findall(r"^- (CT-I06-[\d.]+) \| (TEST-I06-[^|]+) \| SITE: (.+) \| KILL: (.+)$", plan, re.MULTILINE)
-        mutation_cts = [row[0] for row in mutations]
-        self.assertEqual(len(mutation_cts), len(set(mutation_cts)), "duplicate I06 mutation row")
-        self.assertEqual(set(mutation_cts), set(primary_inv), "every I06 CT needs producer + caller/EDGE mutation target")
 
         # F4 close-out (CT-I06-1.7 prompt export flush): the durable snapshot is
         # flushed before a report is built — android caller edge (JVM covers flush()).
@@ -1058,7 +1075,7 @@ class PlanConsistency(unittest.TestCase):
     def test_release_and_i02_acceptance_evidence_are_kept_separate(self):
         release = (ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
         increment = (PROJECT / "increments" / "increment-02-dpi-contour-foundation.md").read_text(encoding="utf-8")
-        later_increment = (PROJECT / "increments" / "increment-07-ux-automation-and-release.md").read_text(encoding="utf-8")
+        later_increment = (PROJECT / "increments" / "increment-08-ux-automation-and-release.md").read_text(encoding="utf-8")
         roadmap = (PROJECT / "roadmap.md").read_text(encoding="utf-8")
         test_step = release.index("      - name: Run Gradle JVM unit tests")
         summary_step = release.index("      - name: Strictly summarize exact JVM test results")

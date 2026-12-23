@@ -3,8 +3,9 @@ Plan-Format: AI-NATIVE-PLAN-V2
 Roadmap-ID: RM-android-bypass
 Increment-ID: RM-android-bypass-I06
 slug: android-dpi-tg-bypass
-status: ACTIVE
+status: CLOSED
 date: 2026-12-16
+closed: 2026-12-23
 baseline-commit: 5eae740f986f102c7a622b8d1561d7cfbc7236ec
 canonical-adr: ../notes/adr-0001-lab-strategy-search-and-telemetry.md
 design-appendix: ../notes/lab-architecture-walking-skeleton-mvp.md
@@ -15,25 +16,22 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 
 ## 0. Authority, current state and admission
 
-**ПЕРЕСМОТР 2026-12-23 (владелец продукта).** Действуют инварианты `INV9–INV13` и [ADR-0001 v1.5 §17](../notes/adr-0001-lab-strategy-search-and-telemetry.md#17-поправка-v15-релей-журнал-проверка-стратегий). Порядок работ — срезы 6 → 7 → 8 → 9.
+**ЗАКРЫТ 2026-12-23 решением владельца.** I06 заканчивается на телеметрии и списке стратегий. Релей, новый журнал и проверка стратегий — в [I07](increment-07-relay-journal-and-strategy-check.md).
 
-| Срез | Что с ним | Что остаётся |
+| Срез | Итог | Куда ушёл остаток |
 |---|---|---|
-| 1 — телеметрия | Закрыт, код удаляет срез 7 | `RunJournal`, поделиться файлом |
-| 2 — лаборатория | Переделан в срез 9 | Отдельный процесс, проверка сети и маршрута (CT 2.3, 2.6), типизированный HTTPS (2.7), каталог адресов (2.8), контроль (2.9), изоляция (2.12) |
-| 3 — поиск и `PlanV2` | В основном снят | Порядок попыток и лимиты (3.1), подтверждение (3.2) |
-| 4 — Apply с canary | Снят | Независимость Telegram (4.6), честный показ доказательств (4.9) |
+| 1 — телеметрия | Код и JVM-тесты готовы | Старую телеметрию заменит журнал релея, I07 срез 1 |
+| 2 — лаборатория | Не начат | I07 срез 3: отдельный процесс, проверка сети и маршрута (2.3, 2.6), HTTPS (2.7), каталог адресов (2.8), контроль (2.9), изоляция (2.12) |
+| 3 — поиск и `PlanV2` | Снят | I07 срез 3: порядок попыток и лимиты (3.1), подтверждение (3.2) |
+| 4 — Apply с canary | Снят | I07: независимость Telegram (4.6), честный показ доказательств (4.9) |
 | 5 — тесты | Закрыт | — |
-| **6 — список, «Следующая», история оценок** | **Код и JVM-тесты готовы** | Проверка на телефоне |
-| **7 — релей и журнал** | Следующий | — |
-| **8 — копии движка** | После 7 | — |
-| **9 — фоновая проверка и предложения** | После 8 | — |
+| 6 — список, «Следующая», история оценок | Код и JVM-тесты готовы | Телефон — I07, STEP-I07-1.5 |
 
-CT срезов 2–4 ниже оставлены как история. Новый код пишем по срезам 7–9; пункт из столбца «Что остаётся» переносим туда вместе с его тестом. Автопереключение в I06 не входит.
+Проверки на телефоне из I06 **не выполнены (NOT RUN)** и пройденными не считаются. Всё ниже — история.
 
 **Canonical architecture:** [ADR-0001 v1.5](../notes/adr-0001-lab-strategy-search-and-telemetry.md) (repository-effective `2026-12-19`, Q65–Q67 decisions included; Q64/Q64-v2 historical/superseded). Detailed calculations and examples: [Design appendix v1.3](../notes/lab-architecture-walking-skeleton-mvp.md). If this plan paraphrases a mechanism differently, ADR v1.5 wins; runtime configuration truth after Slice 3 is only `EnginePlanStore`, never Markdown or a diagnostic journal.
 
-**Planning baseline:** HEAD `5eae740f986f102c7a622b8d1561d7cfbc7236ec` (`2026-12-16T08:30:06Z`). I05 is **CLOSED by product-owner decision**, frozen and not edited in I06. Its unfinished telemetry is transferred below as **NOT RUN**, not retroactively PASS. The former `increment-06-ux-automation-and-release.md` is mechanically preserved as `increment-07-ux-automation-and-release.md`; I07 is OUTLINED and is not an active source of I06 contracts.
+**Planning baseline:** HEAD `5eae740f986f102c7a622b8d1561d7cfbc7236ec` (`2026-12-16T08:30:06Z`). I05 is **CLOSED by product-owner decision**, frozen and not edited in I06. Its unfinished telemetry is transferred below as **NOT RUN**, not retroactively PASS. The former `increment-06-ux-automation-and-release.md` is mechanically preserved as `increment-07-ux-automation-and-release.md` (с 2026-12-23 — `increment-08-ux-automation-and-release.md`); I07 is OUTLINED and is not an active source of I06 contracts.
 
 **Evidence status at activation:** ADR/plan structural checks and host Python consistency tests may be run locally. New app JVM tests, Android instrumentation, Nothing Phone (3a) tests and R1/R2/R3 releases are **NOT RUN** until their exact commands/records appear in the ledger. Local JDK 21/no-standard-SDK output never substitutes for pinned CI JDK 17 + Android SDK or arm64 device evidence.
 
@@ -91,10 +89,10 @@ Deliver one Russian-language Views APK increment in which:
 
 ### Explicit non-goals / transferred ownership
 
-- **Изменено 2026-12-23 (Q50):** фоновая проверка по живому трафику и предложения разрешены (срез 9), автоматическое переключение — нет. Прежний текст: No `Q50-B`: no autonomous background/hourly refresh, WorkManager/Doze scheduler, wake lock, production health monitor, automatic pool admission, degradation trigger or automatic strategy switch. Every Lab run and Apply remains manual even in R3.
+- **Изменено 2026-12-23 (Q50):** фоновая проверка по живому трафику и предложения разрешены (I07, срез 3), автоматическое переключение — нет. Прежний текст: No `Q50-B`: no autonomous background/hourly refresh, WorkManager/Doze scheduler, wake lock, production health monitor, automatic pool admission, degradation trigger or automatic strategy switch. Every Lab run and Apply remains manual even in R3.
 - No post-MVP `DpiStrategyGenerator`, mutations beyond the audited built-in pool, ML/bandits/genetic search; no QUIC/UDP/VoIP/calls fitness, global QUIC block, Accessibility/MediaSession oracle, payload inspection or synthetic video downloader.
 - No custom user domains as probe destinations, arbitrary URLs/IPs/paths, arbitrary CLI/hostlist files, reusable in-process ByeDPI JNI context, parallel native trials, raised native argv caps, cloud analytics/crash upload or remote kill-switch.
-- Per-app include/exclude routing UI, DNS settings, external data feeds, unrelated ByeDPI C feature patches (new engine flags/algorithms), broad MainActivity refactor and final OSS/stable release belong to **I07**. I06 preserves current full-TUN-with-hard-exclusions (`org.telegram.messenger`, own package) and uses the existing different-UID test path where needed. The explicitly planned HEV `_Atomic` counter protocol (§8.2) and the debug/test-only LAB-S0 native route hook are **in** I06 scope, not I07 C patches.
+- Per-app include/exclude routing UI, DNS settings, external data feeds, unrelated ByeDPI C feature patches (new engine flags/algorithms), broad MainActivity refactor and final OSS/stable release belong to **I08** (до 2026-12-23 — I07). I06 preserves current full-TUN-with-hard-exclusions (`org.telegram.messenger`, own package) and uses the existing different-UID test path where needed. The explicitly planned HEV `_Atomic` counter protocol (§8.2) and the debug/test-only LAB-S0 native route hook are **in** I06 scope, not I08 C patches.
 - No claim that HTTPS reachability proves YouTube/Instagram playback, Reels, QoE or every carrier/cell. Untested capabilities remain `NOT RUN / NOT CLAIMED`.
 
 ## 3. Frozen I05 transfer ledger
@@ -141,9 +139,6 @@ Every CT names exactly one primary `INV1…INV13`; cross-cutting links below do 
 | **SLICE-I06-5** | Test-layer refactor (engineering hardening; no ADR stage) | CT-I06-2.13 re-pinned on JVM + projection policy extracted; device layer shrinks to system-boundary smokes; witness machinery deleted (closes the E461–E468 inversion class); device gate stays OPEN until the next meaningful acceptance run |
 
 | **SLICE-I06-6** | ADR §17, INV12, INV13 | Новый список до 20 стратегий, «Следующая» по пяти, история оценок |
-| **SLICE-I06-7** | ADR §17.2–17.3, INV9, INV10 | Релей с одной стратегией и журнал соединений; старая телеметрия удалена |
-| **SLICE-I06-8** | ADR §17.6, INV9 | «Следующая» без перезапуска движка |
-| **SLICE-I06-9** | ADR §17.4–17.5, INV11, INV13 | Проверка по живому трафику и предложения в шторке |
 
 ## 6. TDD traceability and exact selectors
 
@@ -253,7 +248,7 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 | CT-I06-5.1 | INV7 | TEST-I06-5.1 | JVM TDD | `SharedShadeCoalescerTest#urgentOneShotBypassesQuietWindowWhilePendingKeepsNewestAndMergesFeedback` |
 | CT-I06-5.2 | INV7 | TEST-I06-5.2 | JVM TDD | `TestLayerHygieneTest#androidTestCarriesOnlySystemBoundarySmokesWithNoOneShotSamplers` |
 
-### SLICE-I06-6…9 — список стратегий, релей, журнал, проверка
+### SLICE-I06-6 — список стратегий, «Следующая», история оценок
 
 | CT | Primary INV | TEST-ID | Layer | Exact selector / evidence |
 |---|---|---|---|---|
@@ -261,22 +256,6 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 | CT-I06-6.2 | INV13 | TEST-I06-6.2 | JVM TDD | `NextShortlistTest#rejectedLeavesAndConfirmedGoesFirst` |
 | CT-I06-6.3 | INV13 | TEST-I06-6.3 | JVM TDD | `FeedbackHistoryLogTest#eachTapIsOneLineWithTimeNetworkGroupStrategyAndVote` |
 | CT-I06-6.4 | INV12 | TEST-I06-6.4 | JVM TDD | `UserStrategyListStoreTest#listSavedWithAnOlderStandardListIsMigratedOnceAndDeletionsStick` |
-| CT-I06-7.1 | INV9 | TEST-I06-7.1 | JVM TDD | `RelayTest#forwardsTcpAndUdpAndSendsTheClientHelloInOnePiece` |
-| CT-I06-7.1 | INV9 | TEST-I06-7.1-D | Device USB | YouTube на Wi-Fi и LTE: скорость, память и батарея не хуже, чем без релея |
-| CT-I06-7.2 | INV10 | TEST-I06-7.2 | JVM TDD | `ConnectionJournalTest#writesOneRecordPerSelectedConnectionWithAClosedOutcome` |
-| CT-I06-7.3 | INV10 | TEST-I06-7.3 | JVM TDD | `StallDetectorTest#pauseIsAStallOnlyWhenTheServerOwesData` |
-| CT-I06-7.4 | INV10 | TEST-I06-7.4 | JVM TDD | `TcpStateTest#separatesLostClientHelloFromSilentServerAndRefusesAmbiguousSockets` |
-| CT-I06-7.4 | INV10 | TEST-I06-7.4-D | Device USB | `TCP_INFO` читается в `:engine` на Nothing Phone (3a), Wi-Fi и LTE |
-| CT-I06-7.5 | INV10 | TEST-I06-7.5 | JVM TDD | `ConnectionJournalTest#staysBoundedCountsLossesAndNeverBlocksTraffic` |
-| CT-I06-8.1 | INV9 | TEST-I06-8.1 | JVM TDD | `EnginePortsTest#oneStrategyPerPortAndAFailedCopyDisablesOnlyItself` |
-| CT-I06-8.1 | INV9 | TEST-I06-8.1-D | Device USB | Шесть копий через `dlopen`, 50 замен строки, память |
-| CT-I06-8.2 | INV9 | TEST-I06-8.2 | JVM TDD | `RelayTest#switchMovesOnlyNewConnections` |
-| CT-I06-8.3 | INV9 | TEST-I06-8.3 | JVM TDD | `RelayTest#closesQuicOnlyForSelectedServices` |
-| CT-I06-9.1 | INV11 | TEST-I06-9.1 | JVM TDD | `CheckScheduleTest#startsOnSelectedTrafficOnceThenWaitsThreeHoursPerNetwork` |
-| CT-I06-9.2 | INV11 | TEST-I06-9.2 | JVM TDD | `CheckRunTest#failedControlVoidsTheRunAndTwoOfThreeRoundsConfirm` |
-| CT-I06-9.3 | INV13 | TEST-I06-9.3 | JVM TDD | `NextShortlistTest#voteBeatsLiveTrafficAndLiveTrafficBeatsTheLab` |
-| CT-I06-9.4 | INV13 | TEST-I06-9.4 | JVM TDD | `ProposalTest#proposesOnlyWhenTheServiceIsBadAndNeverSwitchesByItself` |
-| CT-I06-9.5 | INV11 | TEST-I06-9.5 | JVM TDD | `CheckRunTest#keepsThreeClientHellosPerNamePerMinuteIncludingLiveTraffic` |
 
 ## 7. Vertical slices and ordered TDD steps
 
@@ -331,7 +310,7 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 
 ### SLICE-I06-2 — Isolated Lab shell + Diagnose vertical (R1)
 
-**СТАТУС 2026-12-23: заменён срезом 9**, см. таблицу в §0. Ниже — история.
+**СТАТУС 2026-12-23: заменён срезом 3 инкремента I07**, см. таблицу в §0. Ниже — история.
 
 **INTENT:** deliver the smallest user-visible Lab outcome—diagnose one saved group—while proving physical underlay, process/FGS lifetime, probe/catalog correctness and zero production/TG mutation.
 
@@ -489,62 +468,9 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 **STEPS:**
 - [x] **STEP-I06-6.1:** стенд в `tools/dpi-bench`, прогон всего списка по 10 раз, новые строки и миграция.
 - [x] **STEP-I06-6.2:** пятёрка «Следующей» и история оценок с кнопкой «Поделиться историей оценок».
-- [ ] **STEP-I06-6.3:** телефон, Wi-Fi и LTE: пройти пятёрку кнопкой, поставить оценки, отправить файл истории.
+- [ ] **STEP-I06-6.3:** телефон, Wi-Fi и LTE: пройти пятёрку кнопкой, поставить оценки, отправить файл истории. **NOT RUN**, перенесён в STEP-I07-1.5.
 
 **ALLOWED FILES (Slice 6):** `StrategyPool.kt`, `UserStrategyListStore.kt`, `NextShortlist.kt`, `FeedbackHistoryLog.kt`, `SaveVote.kt`, их вызовы и тесты, `tools/dpi-bench/`.
-
-### SLICE-I06-7 — Релей и журнал соединений
-
-**INTENT:** увидеть путь каждого соединения выбранных сервисов. Стратегия по-прежнему одна и меняется как сейчас, релей ничего не перебирает. Прототип — `tools/dpi-bench/relay/Relay.kt`.
-
-- CT-I06-7.1 [FUNCTIONAL] INV: INV9 — HEV и режим «только прокси» идут через релей на 1080, движок слушает внутренний порт. TCP и UDP проходят, ClientHello уходит одним куском, медленный DNS одного сайта не задерживает другие, при сбое первого адреса пробуется второй.
-- CT-I06-7.2 [FUNCTIONAL] INV: INV10 — одна запись на соединение с выбранным сервисом, поля и исходы по ADR §17.3, для остальных только счётчики без имён.
-- CT-I06-7.3 [FUNCTIONAL] INV: INV10 — пауза от 5 с становится обрывом, только если запись TLS не дочитана или запрос остался без ответа.
-- CT-I06-7.4 [FUNCTIONAL] INV: INV10 — при неудаче `:engine` отдаёт `TCP_INFO` сокета к этому адресу. Подошло несколько сокетов — поле пустое.
-- CT-I06-7.5 [CONSTRAINT] INV: INV10 — журнал не больше 2 МБ и 7 дней, не блокирует трафик, потери считаются, файлом делится только пользователь.
-
-**STEPS:**
-- [ ] **STEP-I06-7.1:** на телефоне проверить `TCP_INFO` в `:engine` и режим «Частный DNS»: приходят ли имена сайтов.
-- [ ] **STEP-I06-7.2:** релей в приложении (7.1), движок на внутреннем порту, порядок остановки VPN → релей → движок.
-- [ ] **STEP-I06-7.3:** журнал, обрывы, `TCP_INFO` (7.2–7.5), кнопка «Поделиться журналом», сводка по сервисам в «Диагностике».
-- [ ] **STEP-I06-7.4:** удалить старую телеметрию (список в ADR §17.3) вместе с её тестами и проверками плана; оставить одну строку сверки со счётчиками HEV.
-- [ ] **STEP-I06-7.5:** телефон, Wi-Fi и LTE: сутки обычного использования. Выход: по журналу видно путь каждого соединения YouTube; скорость, память и батарея не хуже нынешних.
-
-**ALLOWED FILES (Slice 7):** новые файлы релея и журнала, `HevVpnConfig.kt`, `VpnModeService.kt`, `ByedpiEngineService.kt` и его JNI-обёртка, `DiagnosticsActivity.kt`, удаляемые файлы телеметрии, тесты.
-
-### SLICE-I06-8 — Копии движка: «Следующая» без перезапуска
-
-**INTENT:** каждая из пяти стратегий и вариант «без обхода» уже запущены на своих портах. «Следующая» только меняет порт для новых соединений.
-
-- CT-I06-8.1 [FUNCTIONAL] INV: INV9 — одна стратегия на порт, копии запускаются по очереди. Незапустившаяся копия отключает только свою стратегию.
-- CT-I06-8.2 [FUNCTIONAL] INV: INV9 — после переключения новые соединения идут в новый порт, открытые дорабатывают на старом. VPN и движок не перезапускаются.
-- CT-I06-8.3 [FUNCTIONAL] INV: INV9 — UDP/443 выбранных сервисов закрыт и посчитан, остальной UDP проходит.
-
-**STEPS:**
-- [ ] **STEP-I06-8.1:** на телефоне проверить шесть копий через `dlopen` и замену строки в слоте. Не работает — один процесс на стратегию.
-- [ ] **STEP-I06-8.2:** порты и переключение (8.1, 8.2), из `EngineOrchestrator` убрать смену стратегии перезапуском.
-- [ ] **STEP-I06-8.3:** QUIC (8.3): проверить, что YouTube быстро уходит на TCP.
-- [ ] **STEP-I06-8.4:** решить с владельцем, что значит пустой выбор сервисов: сейчас обход идёт на весь трафик.
-
-**ALLOWED FILES (Slice 8):** релей, `ByedpiEngineService.kt`, JNI-обёртка и `CMakeLists.txt`, `EngineOrchestrator.kt`, `PoolLadderPort.kt`, тесты.
-
-### SLICE-I06-9 — Фоновая проверка и предложения
-
-**INTENT:** приложение само находит рабочие стратегии и предлагает их в шторке. Переключает пользователь.
-
-- CT-I06-9.1 [FUNCTIONAL] INV: INV11 — прогон начинается с первого соединения с выбранным сервисом, следующий — не раньше чем через 3 часа в той же сети. Перезапуск VPN паузу не сбрасывает.
-- CT-I06-9.2 [FUNCTIONAL] INV: INV11 — ход прогона и итоги по ADR §17.4. Без контроля прогон недействителен, для «работает» нужны 2 из 3 раундов.
-- CT-I06-9.3 [FUNCTIONAL] INV: INV13 — пятёрка строится по голосам, живому трафику, лаборатории и порядку списка, именно в таком порядке.
-- CT-I06-9.4 [FUNCTIONAL] INV: INV13 — предложение появляется, только если сервис работает плохо и есть проверенная стратегия. Без нажатия ничего не меняется.
-- CT-I06-9.5 [CONSTRAINT] INV: INV11 — не больше трёх ClientHello на имя за 60 с вместе с живым трафиком, прогон не дольше 20 минут и не больше 8 МБ. Признак наказания останавливает прогон.
-
-**STEPS:**
-- [ ] **STEP-I06-9.1:** процесс `:lab` с релеем и копиями ByeDPI; перенести из среза 2 проверку сети, маршрута и изоляции.
-- [ ] **STEP-I06-9.2:** расписание и прогон (9.1, 9.2, 9.5), адреса и ClientHello из памяти релея.
-- [ ] **STEP-I06-9.3:** пятёрка и предложение в шторке (9.3, 9.4).
-- [ ] **STEP-I06-9.4:** телефон, 7 дней на Wi-Fi и LTE. Выход: сравнить предложения с голосами 👍 и отдать владельцу для решения об автопереключении.
-
-**ALLOWED FILES (Slice 9):** новые файлы проверки, `NextShortlist.kt`, `ProbeCatalog.kt`, `ContourShade.kt`, манифест (процесс `:lab`), тесты.
 
 ## 8. Producer + real-caller mutation matrix
 
@@ -599,19 +525,6 @@ Each row requires **two** adversarial checks where producer and caller differ: b
 - CT-I06-6.2 | TEST-I06-6.2 | SITE: `NextShortlist.pick` → `PoolLadderPort` в `ByeZapretApplication` | KILL: голос другой сети или старше 7 дней учитывается, 👎 не сдвигает стратегию.
 - CT-I06-6.3 | TEST-I06-6.3 | SITE: `Context.saveVote` → `FeedbackHistoryLog.accept` | KILL: приложение или шторка пишет голос мимо истории, несохранённый голос попадает в историю.
 - CT-I06-6.4 | TEST-I06-6.4 | SITE: `UserStrategyListStore.load` | KILL: миграция при каждом чтении, возврат удалённой строки, потеря строк пользователя.
-- CT-I06-7.1 | TEST-I06-7.1 | SITE: релей → `HevVpnConfig` | KILL: ClientHello уходит по частям, HEV подключён к движку напрямую.
-- CT-I06-7.2 | TEST-I06-7.2 | SITE: релей → журнал | KILL: запись о невыбранном сайте, сбой DNS засчитан стратегии.
-- CT-I06-7.3 | TEST-I06-7.3 | SITE: разбор заголовков TLS-записей | KILL: молчащее соединение названо обрывом.
-- CT-I06-7.4 | TEST-I06-7.4 | SITE: JNI-обёртка `:engine` → журнал | KILL: взят первый из нескольких подходящих сокетов.
-- CT-I06-7.5 | TEST-I06-7.5 | SITE: очередь журнала | KILL: переполнение блокирует соединение или теряет строки без счётчика.
-- CT-I06-8.1 | TEST-I06-8.1 | SITE: запуск копий | KILL: сбой одной копии останавливает остальные.
-- CT-I06-8.2 | TEST-I06-8.2 | SITE: выбор порта в релее ← «Следующая» | KILL: переключение закрывает открытое соединение или перезапускает движок.
-- CT-I06-8.3 | TEST-I06-8.3 | SITE: UDP в релее | KILL: закрыт QUIC невыбранного сервиса.
-- CT-I06-9.1 | TEST-I06-9.1 | SITE: журнал релея → расписание | KILL: прогон без трафика, пауза сброшена перезапуском VPN.
-- CT-I06-9.2 | TEST-I06-9.2 | SITE: прогон → результаты | KILL: минус стратегии при упавшем контроле, один успех засчитан как «работает».
-- CT-I06-9.3 | TEST-I06-9.3 | SITE: `NextShortlist.pick` | KILL: лаборатория важнее голоса.
-- CT-I06-9.4 | TEST-I06-9.4 | SITE: предложение → шторка | KILL: стратегия меняется без нажатия.
-- CT-I06-9.5 | TEST-I06-9.5 | SITE: счётчик ClientHello | KILL: живой трафик не учитывается в лимите.
 
 ## 9. Android, device and release evidence matrix
 
@@ -631,15 +544,11 @@ Every device record in `e2e/i06-telemetry-and-lab.md` includes APK SHA-256, sour
 
 ## 10. Final Definition of Done
 
-**Пересмотр 2026-12-23.** I06 готов, когда:
-
-- [ ] срезы 6–9 закрыты, каждый CT-I06-6…9 имеет зелёный тест и убитую мутацию;
-- [ ] журнал и проверка отработали 7 дней на телефоне на Wi-Fi и LTE;
-- [ ] владелец получил сравнение предложений с голосами.
+**Закрыт 2026-12-23.** Срезы 1, 5 и 6 закрыты по коду и JVM-тестам. Проверка на телефоне — NOT RUN, её продолжает I07.
 
 Список ниже относится к прежнему плану срезов 1–4. Пункты про `PlanV2`, Apply, canary и R1–R3 сняты.
 
-I06 is **DONE** only when:
+Прежние условия готовности (не действуют):
 
 - [ ] P0-A/P0-TEL/P0-LAB/P0-R2 admissions and required product decisions are explicitly recorded; P0-R3 is either signed and passed for R3 or R3 remains verifiably OFF with `NOT MET/BLOCKED`, never implied enabled.
 - [ ] All 42 CTs map to executed exact selectors (42 primary JVM + 24 exact Android selectors); all declared Android selectors ran in strict gates; producer **and** real-caller mutations were killed/restored with baseline GREEN; hosted CI run IDs are linked.
