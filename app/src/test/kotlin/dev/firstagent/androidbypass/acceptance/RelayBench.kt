@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 internal val LOCAL: InetAddress = InetAddress.getByName("127.0.0.1")
@@ -34,6 +35,7 @@ internal class RelayBench(
     val neutral = FakeEngine()
     val records = LinkedBlockingQueue<ConnectionRecord>()
     val others = LinkedBlockingQueue<Triple<Outcome, Long, Long>>()
+    val quicClosed = AtomicInteger()
     val failures = CopyOnWriteArrayList<Throwable>()
     private val relay = Relay(
         log = this,
@@ -57,6 +59,7 @@ internal class RelayBench(
 
     override fun selected(record: ConnectionRecord) { records += record }
     override fun other(outcome: Outcome, up: Long, down: Long) { others += Triple(outcome, up, down) }
+    override fun quicClosed() { quicClosed.incrementAndGet() }
     override fun close() {
         relay.close()
         listOf(engine, nextEngine, neutral).forEach { it.close() }

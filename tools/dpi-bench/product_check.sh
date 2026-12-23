@@ -69,7 +69,8 @@ ip -n c rule add uidrange 2000-2000 lookup 200
 
 dpi arrival strip; scenario "strategy works: ok" '"outcome":"ok"' get rr11.googlevideo.com rr12.googlevideo.com
 scenario "healthy connection is silent for 6 s: ok, idle" '"outcome":"ok".*"stall":"idle"' idle rr17.googlevideo.com
-scenario "UDP of a chosen service and of another one: unknown, counted" '' udp udp.googlevideo.com voice.example.com
+echo "== QUIC of a chosen service is closed, of another site it passes"
+UDP=$(app udp udp.googlevideo.com voice.example.com); expect 'udp.googlevideo.com: 0/50' "$UDP"; expect 'voice.example.com: 50/50' "$UDP"
 dpi freeze; scenario "stream freezes after 25 packets: ok, record" '"outcome":"ok".*"stall":"record"' get rr14.googlevideo.com
 dpi reply; scenario "server replies are dropped: silent" '"outcome":"silent"' get rr15.googlevideo.com
 dpi ipdrop; scenario "address blocked: no-tcp" '"outcome":"no-tcp"' get rr16.googlevideo.com
@@ -107,9 +108,9 @@ engine "$GOOD"
 app udp udp.googlevideo.com voice.example.com
 stop
 echo "== records written when the relay closed"
-grep -hE '"other"|"proto":"udp"' "$JOURNAL/connections.jsonl" | sed 's/^/  JOURNAL /'
-check '"service":"youtube".*"outcome":"unknown"' "$(grep '"proto":"udp"' "$JOURNAL/connections.jsonl")"
-check '"connections":1,.*"up":60000' "$(grep '"other"' "$JOURNAL/connections.jsonl" | tail -1)"
+grep -h '"other"' "$JOURNAL/connections.jsonl" | sed 's/^/  JOURNAL /'
+check '"connections":1,.*"up":60000,.*"quic_closed":1' "$(grep '"other"' "$JOURNAL/connections.jsonl" | tail -1)"
+if grep -q '"proto":"udp"' "$JOURNAL/connections.jsonl"; then echo "FAILED: closed QUIC has a record of its own"; exit 1; fi
 if grep -q voice.example.com "$JOURNAL/connections.jsonl"; then echo "FAILED: the name of another site is in the journal"; exit 1; fi
 echo "== engine log"; cat "$WORK/product.log"
 grep -q "^EXIT java" "$WORK/product.log" && { echo "FAILED: an engine ended by itself"; exit 1; }

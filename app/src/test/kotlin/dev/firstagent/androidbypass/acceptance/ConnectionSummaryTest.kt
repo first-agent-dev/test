@@ -41,6 +41,8 @@ class ConnectionSummaryTest {
         File(directory, "connections.jsonl").appendText("{\"time\":\"2026-") // the engine was killed while writing
 
         File(directory, "connections.jsonl").appendText("\n{\"lost\":3,\"time\":\"2026-12-23T10:00:00Z\"}\n{\"lost\":4,\"time\":\"2026-12-23T10:01:00Z\"}\n")
+        // Two lines grown together: the time is readable, the rest is not.
+        File(directory, "connections.jsonl").appendText("{\"service\":\"you{\"lost\":5,\"time\":\"2026-12-23T10:02:00Z\"}\n")
 
         val summary = ConnectionSummary.of(ConnectionJournal.read(directory), since = 50_000)
 

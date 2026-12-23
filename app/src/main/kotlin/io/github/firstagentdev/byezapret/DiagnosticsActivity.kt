@@ -120,7 +120,7 @@ class DiagnosticsActivity : Activity() {
             .show()
     }
 
-    /** The journal can hold 2 MB of lines: read it off the main thread. */
+    /** The journal can hold 10 MB of lines: read it off the main thread. */
     private fun <T> aside(work: () -> T, show: (T) -> Unit) {
         Thread {
             val result = work()

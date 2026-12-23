@@ -19,6 +19,7 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
 
     /** Least recently used first. */
     private val flows = LinkedHashMap<SocksAddress, Flow>(16, 0.75f, true)
+    private val closedQuic = HashSet<SocksAddress>()
 
     init {
         relay.select(appSide, ::onAppDatagram)
@@ -56,6 +57,11 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
 
     private fun flow(to: SocksAddress): Flow? {
         flows[to]?.let { if (!it.mayRetry()) return it else flows -= to }
+        if (to.port == HTTPS && to.isName && relay.route.services.serviceOf(to.host) != null) {
+            // CT-I07-2.3: the strategies of the list do nothing for QUIC. Without an answer the app turns to TCP.
+            if (closedQuic.add(to)) relay.log.quicClosed()
+            return null
+        }
         if (flows.size >= MAX_DESTINATIONS) drop(flows.values.first())
         return runCatching { Flow(to) }.getOrNull()?.also { flows[to] = it }
     }
@@ -220,6 +226,7 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
 
     private companion object {
         const val UDP_ASSOCIATE: Byte = 3
+        const val HTTPS = 443
         const val DATAGRAMS_PER_TURN = 32
         const val MAX_DESTINATIONS = 32
         const val MAX_WAITING = 64

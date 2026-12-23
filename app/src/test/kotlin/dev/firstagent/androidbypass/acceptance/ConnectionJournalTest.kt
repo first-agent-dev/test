@@ -167,5 +167,10 @@ class ConnectionJournalTest {
         val other = lines().single { it.has("other") }.getJSONObject("other")
         assertEquals("connections, ok, failed, up, down", listOf(4L, 1L, 1L, 150L, 2_000L),
             listOf("connections", "ok", "failed", "up", "down").map(other::getLong))
+
+        assertTrue(ConnectionJournal.clear(folder))
+        journal().apply { start(); quicClosed(); quicClosed(); close() }
+        val quic = lines().single().getJSONObject("other")
+        assertEquals("closed QUIC alone is worth a line", listOf(2L, 0L), listOf("quic_closed", "connections").map(quic::getLong))
     }
 }

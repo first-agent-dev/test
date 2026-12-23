@@ -27,8 +27,7 @@ internal object ConnectionSummary {
 
     /** Services and paths come in the order of their first connection. Damaged lines are skipped. */
     fun of(lines: List<String>, since: Long): List<ServiceSummary> =
-        lines.filter { (ConnectionJournal.timeOf(it) ?: 0) >= since }
-            .mapNotNull { runCatching { connection(JSONObject(it)) }.getOrNull() }
+        since(lines, since) { connection(it) }
             .groupBy { it.service }
             .map { (service, connections) ->
                 ServiceSummary(service, connections.groupBy { it.network to it.strategy }.map { (path, own) -> path(path, own) })
@@ -36,7 +35,10 @@ internal object ConnectionSummary {
 
     /** Records that never reached the disk. */
     fun lost(lines: List<String>, since: Long): Long =
-        lines.filter { (ConnectionJournal.timeOf(it) ?: 0) >= since }.sumOf { JSONObject(it).optLong("lost") }
+        since(lines, since) { it.optLong("lost") }.sum()
+
+    private fun <T : Any> since(lines: List<String>, since: Long, read: (JSONObject) -> T): List<T> =
+        lines.filter { (ConnectionJournal.timeOf(it) ?: 0) >= since }.mapNotNull { runCatching { read(JSONObject(it)) }.getOrNull() }
 
     private class Connection(val service: String, val network: String, val strategy: String, val result: String)
 

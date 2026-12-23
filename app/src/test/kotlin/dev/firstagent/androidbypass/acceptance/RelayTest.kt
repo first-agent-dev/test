@@ -177,6 +177,33 @@ class RelayTest {
         assertEquals(emptyList<Throwable>(), bench.failures.toList())
     }
 
+    /** CT-I07-2.3: without QUIC the app turns to TCP, where the strategies work. Nothing else over UDP may suffer. */
+    @Test
+    fun closesQuicOnlyForSelectedServices() = RelayBench().use { bench ->
+        bench.udp().use { udp ->
+            fun answered(address: ByteArray, port: Int, text: String) {
+                udp.send(address, port, text)
+                val answer = String(udp.receive(), Charsets.ISO_8859_1) // a site asked by name answers from its address
+                assertEquals("the only answer so far", text, answer.takeLast(text.length))
+            }
+            repeat(3) { udp.send(RelayBench.name("rr1.googlevideo.com"), 443, "quic") }
+            udp.send(RelayBench.name("rr2.googlevideo.com"), 443, "quic")
+            answered(RelayBench.name("example.com"), 443, "QUIC of another site")
+            answered(RelayBench.ip("192.0.2.9"), 443, "QUIC to an address without a name")
+            answered(RelayBench.name("rr1.googlevideo.com"), 5_000, "another port of a selected site")
+            assertEquals("once per address, not per datagram", 2, bench.quicClosed.get())
+
+            bench.switchTo(bench.route(services = emptyMap()))
+            answered(RelayBench.name("rr3.googlevideo.com"), 443, "nothing is selected")
+            bench.switchTo(bench.route())
+            answered(RelayBench.name("rr3.googlevideo.com"), 443, "a working exchange outlives the change")
+            assertEquals(2, bench.quicClosed.get())
+        }
+        assertEquals("closed QUIC has no record of its own", listOf("rr1.googlevideo.com", "rr3.googlevideo.com"),
+            listOf(bench.record(), bench.record()).map { it.host }.sorted())
+        assertEquals(emptyList<Throwable>(), bench.failures.toList())
+    }
+
     /** CT-I07-2.2: a switch must not break what works, nor leave the app waiting for what does not. */
     @Test
     fun switchKeepsAnsweredConnectionsAndFreesUnansweredOnes() = RelayBench(

@@ -18,6 +18,9 @@ internal interface ConnectionLog {
 
     /** Traffic of everything else: counted, never named. */
     fun other(outcome: Outcome, up: Long, down: Long)
+
+    /** QUIC to one address of a selected service was closed: the app will turn to TCP. */
+    fun quicClosed()
 }
 
 /**
@@ -53,6 +56,8 @@ internal class ConnectionJournal(
         add(Counter.UP, up)
         add(Counter.DOWN, down)
     }
+
+    override fun quicClosed() = add(Counter.QUIC_CLOSED, 1)
 
     /** Writes what is still queued, but does not hold the caller longer than [waitMs]. */
     fun close(waitMs: Long) {
@@ -102,7 +107,7 @@ internal class ConnectionJournal(
     }
 
     private fun countersLine(): String? {
-        if (counts.getValue(Counter.CONNECTIONS).get() == 0L) return null
+        if (counts.values.all { it.get() == 0L }) return null
         val values = JSONObject()
         counts.forEach { (counter, value) -> values.put(counter.wire, value.getAndSet(0)) }
         return line(clock(), JSONObject().put("other", values))
@@ -131,13 +136,14 @@ internal class ConnectionJournal(
     private val previous get() = File(directory, PREVIOUS)
 
     private enum class Counter(val wire: String) {
-        CONNECTIONS("connections"), OK("ok"), FAILED("failed"), UP("up"), DOWN("down")
+        CONNECTIONS("connections"), OK("ok"), FAILED("failed"), UP("up"), DOWN("down"), QUIC_CLOSED("quic_closed")
     }
 
     companion object {
         const val DIRECTORY = "connections"
         const val SHARE_FILE_NAME = "connections.txt"
-        const val MAX_FILE_BYTES = 1024L * 1024
+        /** An hour of watching takes about 550 KB. */
+        const val MAX_FILE_BYTES = 5L * 1024 * 1024
         const val QUEUE_SIZE = 256
         private const val KEEP_DAYS = 7L
         private const val CLOSE_WAIT_MS = 1_000L
@@ -154,7 +160,9 @@ internal class ConnectionJournal(
         fun clear(directory: File): Boolean =
             listOf(PREVIOUS, CURRENT).map { File(directory, it) }.all { !it.exists() || it.delete() }
 
-        fun timeOf(line: String): Long? =
-            runCatching { OffsetDateTime.parse(JSONObject(line).getString("time")).toInstant().toEpochMilli() }.getOrNull()
+        /** Reads only the time: the journal has tens of thousands of lines. Inside a value the quotes would be escaped. */
+        fun timeOf(line: String): Long? = runCatching {
+            OffsetDateTime.parse(line.substringAfter("\"time\":\"").substringBefore('"')).toInstant().toEpochMilli()
+        }.getOrNull()
     }
 }
