@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-23T23:06:44.365Z" hostname="runnervmee2he" time="0.001">
+  <properties/>
+  <testcase name="unknownOrAbsentActiveLineLeavesNoHighlightAndBlankStatus" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest" time="0.0"/>
+  <testcase name="eachMethodHasOneHeadingAboveItsFirstLine" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest" time="0.001"/>
+  <testcase name="tapBuildsSessionStateCarryingCurrentHostlistAndBoundsIndex" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest" time="0.0"/>
+  <testcase name="marksExactlyTheActiveRowAndAnchorsItsStatus" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest" time="0.0"/>
+  <testcase name="numbersRowsFromOneAndAnchorsSourceLines" classname="dev.firstagent.androidbypass.acceptance.StrategyPoolUiTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

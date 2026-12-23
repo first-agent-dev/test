@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-23T23:06:37.669Z" hostname="runnervmee2he" time="0.043">
+  <properties/>
+  <testcase name="reportShowsTheEngineStrategyActuallyLoaded" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.006"/>
+  <testcase name="pairedRoundLayoutMarksOnlyCandidateAsEngineArm" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.011"/>
+  <testcase name="reportCarriesFullProvenanceAndEveryAttempt" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.0"/>
+  <testcase name="neutralFlagRunSurvivesDeadEngineWithLoudBanner" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.001"/>
+  <testcase name="strategyModeScoresThroughLayerOneModel" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.006"/>
+  <testcase name="neutralFlagModeEmitsCalibrationObservationsWithoutScoring" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.001"/>
+  <testcase name="reportCarriesRealEngineStrategyAndMeasuredTransport" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.0"/>
+  <testcase name="transportFailureIsNeverAFakePass" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.002"/>
+  <testcase name="captivePortalAbortsAfterTheFirstPoisonedRound" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.001"/>
+  <testcase name="strategyRunAbortsWhenEngineListenerIsUnreachable" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.003"/>
+  <testcase name="unstableControlsAbortEarlyInsteadOfBurningAllRounds" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.001"/>
+  <testcase name="captivePortalSuspectAbortsTheRun" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.002"/>
+  <testcase name="controlFailureKeepsRoundInLogButExcludesItFromScoring" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.001"/>
+  <testcase name="reachableEngineIsBannerAsOk" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.001"/>
+  <testcase name="moreThanTwoDegradedControlsTerminateAsCatalogUnstable" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.0"/>
+  <testcase name="environmentRoundIsExcludedNotFailed" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

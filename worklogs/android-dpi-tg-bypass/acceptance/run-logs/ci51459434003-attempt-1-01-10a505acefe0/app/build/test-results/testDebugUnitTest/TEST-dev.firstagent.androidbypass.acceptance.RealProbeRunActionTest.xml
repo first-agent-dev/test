@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-23T23:06:35.583Z" hostname="runnervmee2he" time="2.078">
+  <properties/>
+  <testcase name="deadEngineAbortsStrategyRunBeforeAnyAttempt" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.023"/>
+  <testcase name="networkSelectionTogglesBetweenWifiAndLte" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.0"/>
+  <testcase name="neutralFlagRunTagsTheNeutralStrategyLine" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.074"/>
+  <testcase name="fastAttemptPassesThroughTheDeadlineWrapper" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.029"/>
+  <testcase name="neutralStrategyLineIsTheAdmittedNoOpAndBlankStaysRejected" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.002"/>
+  <testcase name="realRunWritesTheRunLogButNeverCommitsTheRankingSnapshot" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.054"/>
+  <testcase name="engineListenerProbeReflectsRealTcpState" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.004"/>
+  <testcase name="hungAttemptIsCutByTheWallClockDeadline" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="1.522"/>
+  <testcase name="engineListenerProbeRetrySeesAListenerThatBindsLate" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.312"/>
+  <testcase name="strategyRunDefaultsToFirstListEntryAndTagsProvenance" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.031"/>
+  <testcase name="engineListenerProbeReportsRealEndpointsAndRealFailureText" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.002"/>
+  <testcase name="runLogCarriesEngineStateFactsAndMeasuredTransport" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.021"/>
+  <testcase name="appendRunLogWritesBoundedLogWithoutTouchingThePayload" classname="dev.firstagent.androidbypass.acceptance.RealProbeRunActionTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

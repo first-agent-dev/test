@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.EmptySelectionNoticeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-23T23:06:32.548Z" hostname="runnervmee2he" time="0.012">
+  <properties/>
+  <testcase name="asksToChooseServicesOnlyWhenNothingIsSelected" classname="dev.firstagent.androidbypass.acceptance.EmptySelectionNoticeTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

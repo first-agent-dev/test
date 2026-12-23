@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-23T23:06:32.154Z" hostname="runnervmee2he" time="0.298">
+  <properties/>
+  <testcase name="saveRejectsEmptyGroupListSelection" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.014"/>
+  <testcase name="maxCapacitySelectionComposesWithinRaisedNativeCaps" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.134"/>
+  <testcase name="normalizesEntriesLowercaseTrimTrailingDotsDedupeWithSuffixSemantics" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.001"/>
+  <testcase name="toggleChangesActiveDomainSetHashWhileOrderAndCasingDoNot" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.001"/>
+  <testcase name="composeRejectsOversizeAsTypedErrorAndKeepsLastGood" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.072"/>
+  <testcase name="emptyGroupPayloadLoadsAsCorrupt" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.002"/>
+  <testcase name="compileUnionsEnabledGroupsMinusExcludesAndKeepsProbeTargetsOutOfHostlist" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.004"/>
+  <testcase name="suffixCoveredExcludeFailsValidationWithExplanationNeverSilentlyDropped" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.004"/>
+  <testcase name="rejectsIpCidrUrlWildcardAndInvalidEntriesWithTypedReasons" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.004"/>
+  <testcase name="importDiffClassifiesAddedRemovedInvalidEntries" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.002"/>
+  <testcase name="builtInDefaultsPersistAndReloadVersionedJsonWithTypedCorruptRead" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.045"/>
+  <testcase name="emptySelectionCompilesToLegalEmptyHostlistForAllTrafficWarning" classname="dev.firstagent.androidbypass.acceptance.DomainSetStoreTest" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

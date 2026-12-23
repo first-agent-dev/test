@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-23T23:06:34.516Z" hostname="runnervmee2he" time="1.042">
+  <properties/>
+  <testcase name="rankingRowsAndHeaderCarryTheSyntheticProvenance" classname="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" time="0.311"/>
+  <testcase name="brokenControlRoundsAreExcludedFromScoringAndVisibleInLog" classname="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" time="0.079"/>
+  <testcase name="blockedNetworkRankingRecoversGroundTruthOrder" classname="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" time="0.316"/>
+  <testcase name="realPoolEntriesRankThroughTheSameContour" classname="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" time="0.045"/>
+  <testcase name="openNetworkNeverMarksStrategiesWorkingAgainstNeutral" classname="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" time="0.107"/>
+  <testcase name="identicalStrategiesShareTieBandAndReportsAreDeterministic" classname="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" time="0.108"/>
+  <testcase name="fullLogExportsEveryAttemptWithoutRedaction" classname="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" time="0.046"/>
+  <testcase name="truncatedBodyIsNotAPassEvenWithHttp200" classname="dev.firstagent.androidbypass.acceptance.RankingSkeletonTest" time="0.029"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
