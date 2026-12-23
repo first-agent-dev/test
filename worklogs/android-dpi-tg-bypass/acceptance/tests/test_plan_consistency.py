@@ -795,10 +795,11 @@ class PlanConsistency(unittest.TestCase):
             "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
+            "EnginePortsAcceptanceTest#sixCopiesRunTogetherAndFiftySwapsLeakNothing",
         )
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 7)
+        self.assertEqual(len(actual_methods), 8)
         q29_selectors = manifest_selectors("q29-diagnostic")
         self.assertEqual(len(q29_selectors), 2)
         self.assertTrue(set(q29_selectors).issubset(set(manifest_selectors())))

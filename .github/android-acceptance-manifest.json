@@ -50,6 +50,13 @@
         "TEST-I02-2.1",
         "TEST-I06-2.1-A"
       ]
+    },
+    {
+      "id": "A19",
+      "selector": "dev.firstagent.androidbypass.acceptance.EnginePortsAcceptanceTest#sixCopiesRunTogetherAndFiftySwapsLeakNothing",
+      "test_ids": [
+        "TEST-I07-2.1-A"
+      ]
     }
   ],
   "profiles": {
@@ -63,7 +70,8 @@
         "A10",
         "A15",
         "A17",
-        "A18"
+        "A18",
+        "A19"
       ]
     },
     "q29-diagnostic": {

@@ -46,9 +46,14 @@ for f in share/native/include/jni.h unix/native/include/jni_md.h; do
     -H "Accept: application/vnd.github.raw" -o "$JNI/${f##*/}"
 done
 gcc $FLAGS -DANDROID_APP -I"$HERE/native/stub" -I"$JNI" -shared -fPIC \
-  "$ENGINE"/*.c "$ENGINE/../byedpi_jni.c" "$ENGINE/../tcp_sockets.c" -o "$JNI/libbyedpi.so"
+  "$ENGINE"/*.c "$ENGINE/../byedpi_jni.c" "$ENGINE/../engine_copies.c" "$ENGINE/../tcp_sockets.c" \
+  -o "$JNI/libbyedpi.so" -Wl,-rpath,'$ORIGIN' -ldl -lpthread
+for i in 0 1 2 3 4 5; do
+  gcc $FLAGS -DANDROID_APP -I"$HERE/native/stub" -shared -fPIC -Wl,-Bsymbolic -Wl,-soname,"libbyedpi_c$i.so" \
+    "$ENGINE"/*.c -o "$JNI/libbyedpi_c$i.so"
+done
 APP="$ROOT/app/src/main/kotlin/io/github/firstagentdev/byezapret"
 /tmp/ktdl/npmkc/package/bin/kotlinc-jvm -nowarn -d "$WORK/product" "$HERE/product/ProductRelay.kt" \
-  "$APP"/{EngineRelay,Relay,RelayWire,RelayTcpLink,RelayUdpLink,ConnectionRecord,ConnectionJournal,StallDetector,TcpState,ServiceHosts,ByedpiNativeBridge,EngineDefaults,DomainSetStore,ByedpiHostlist,ByedpiCliImporter}.kt \
+  "$APP"/{EngineRelay,EnginePorts,NativeEngineCopy,Relay,RelayWire,RelayTcpLink,RelayUdpLink,ConnectionRecord,ConnectionJournal,StallDetector,TcpState,ServiceHosts,ByedpiNativeBridge,EngineDefaults,DomainSetStore,ByedpiHostlist,ByedpiCliImporter}.kt \
   "$ROOT/scripts/local_jvm/stubs/org/json/JSON.kt"
 echo "PRODUCT RELAY OK"
