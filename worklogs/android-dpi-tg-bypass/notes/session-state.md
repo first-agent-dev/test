@@ -1,3 +1,17 @@
+# Session state (2026-12-23, E490 — срез I06-6 в коде, план релея и проверки записан)
+
+Ветка `arena/4c83a3ed-test`, база `8257c06`.
+
+- **Сделано:** список из 20 стратегий, «Следующая» по пяти, история оценок, стенд `tools/dpi-bench`, `INV9–INV13`, ADR-0001 v1.5 §17, срезы I06-6…9.
+- **Релея и журнала в приложении ещё нет.** Прототип: `tools/dpi-bench/relay/Relay.kt`. Старая телеметрия пока работает, её удаляет STEP-I06-7.4.
+- **Следующее:** STEP-I06-7.1 — проверить на телефоне `TCP_INFO` в `:engine` и «Частный DNS», затем STEP-I06-7.2.
+- **Ждёт владельца:** STEP-I06-6.3 (телефон), решение о пустом выборе сервисов (STEP-I06-8.4).
+- **DEVICE GATE:** OPEN.
+
+---
+
+Ниже — история до 2026-12-21.
+
 # Session state (2026-12-21, E488 — device 7/8: Q67-handoff гонка теста закрыта)
 
 Branch `arena/1a6b86a9-test`, HEAD = `39d54bd` + E488-изменения: `DpiVpnAcceptanceTest.kt` (awaitPromotedWatch перед supersession-нажатием), `run_acceptance.ps1` (`-Suite method:<Class#method>` + нота про баннер BUILD FAILED).

@@ -12,9 +12,9 @@ internal object DpiPresetFixtures {
     const val ORDERED_CLI = "-s3 -s8"
     const val FORBIDDEN_IPSET_CLI = "-s1 -j :127.0.0.1/32"
 
-    // E375/E485: the stream-safe pool-02 fragment ("Multi split/disorder ladder"). Tests
-    // whose oracle is byte-exact plain-HTTP traversal pin this row through the product's
-    // tap flow before starting engines: the first-run seed (pool-01 fake + TLSREC +
-    // disorder) rewrites the request line toward strict fixtures and their reads time out.
-    const val POOL_STREAM_SAFE_LINE = "-d1 -s1+s -d3+s -s6+s"
+    // E375/E485: the stream-safe pool-12 fragment ("Dense split"): splits and disorder only,
+    // no fake and no OOB byte. Tests whose oracle is byte-exact plain-HTTP traversal pin this
+    // row through the product's tap flow before starting engines, because the first-run seed
+    // (pool-11) adds an OOB byte and earlier fakes corrupted requests to strict fixtures.
+    const val POOL_STREAM_SAFE_LINE = "-d1 -s1+s -s3+s -s6+s"
 }

@@ -3,7 +3,7 @@ Plan-Format: AI-NATIVE-PLAN-V2
 Roadmap-ID: RM-android-bypass
 slug: android-dpi-tg-bypass
 date: 2026-12-05
-updated: 2026-12-17 (repository-effective)
+updated: 2026-12-23 (repository-effective)
 status: IN_PROGRESS
 active-increment: RM-android-bypass-I06
 ---
@@ -57,12 +57,24 @@ Project completion requires all of the following, with evidence linked from the 
 | [RM-android-bypass-I03](increments/increment-03-pipeline-and-architecture-refactor.md) | SDK 35 + Hybrid testing pipeline (R1), architecture refactor via JVM TDD (R2), Nothing Phone (3a) USB dogfooding & DPI closeout (R3) | COMPLETE (see E291–E292) | I02 |
 | [RM-android-bypass-I04](increments/increment-04-tg-contour.md) | Local TG bridge (MTProto→WS/H2), upstream runtime parity and target-device message/media path | COMPLETE (see E307–E308; Nothing Phone (3a) Wi-Fi + LTE + parallel DPI/TG verified) | I02 + I03 |
 | [RM-android-bypass-I05](increments/increment-05-auto-pick-and-autoswitch.md) | Composable Domain Sets, seeded strategy pool + manual ladder, 👍/👎 feedback, engine-ownership refactor; file frozen | **CLOSED baseline by product-owner decision (2026-12-16)**; unfinished `CT-I05-4.1` / `STEP-I05-4.2/4.3` transferred to I06 as NOT RUN, not PASS | I03 + I04 |
-| [RM-android-bypass-I06](increments/increment-06-telemetry-lab-and-staged-apply.md) | **Active:** all local DPI/HEV/TG-correlation telemetry + Diagnostics/export UI; isolated `:lab` Diagnose (R1), curated Search + typed Plan v2 + explicit Apply/Revert (joint R2), full-path/agreement UI and S5/R3 gates | **ACTIVE** — P0-A docs baseline prepared; implementation follows ADR v1.3 staged admission; Q64–Q66 product decisions recorded, runtime/test/device proof remains open; Q50-B/generator/background automation unauthorized | I03 + I04 + I05 closed baseline |
+| [RM-android-bypass-I06](increments/increment-06-telemetry-lab-and-staged-apply.md) | **Active:** all local DPI/HEV/TG-correlation telemetry + Diagnostics/export UI; isolated `:lab` Diagnose (R1), curated Search + typed Plan v2 + explicit Apply/Revert (joint R2), full-path/agreement UI and S5/R3 gates | **ACTIVE** — P0-A docs baseline prepared; implementation follows ADR v1.3 staged admission; Q64–Q66 product decisions recorded, runtime/test/device proof remains open; Q50-B/generator/background automation unauthorized. **Revised 2026-12-23:** see “Active increment” | I03 + I04 + I05 closed baseline |
 | [RM-android-bypass-I07](increments/increment-07-ux-automation-and-release.md) | Former I06 operational UX/release outline: per-app TUN routing (Q51–Q53), lifecycle/settings/data updates, DNS, behavioral UI refactor, final OSS/stable release and E2E | OUTLINED — mechanically renamed only; any overlapping telemetry/Lab outline text is superseded by active I06 and must be deduplicated when I07 is activated | I03 + I04 + I05 + I06 |
 
-**Execution is strictly serial:** I01–I04 are COMPLETE; I05 is CLOSED as a frozen baseline with explicit telemetry transfer. **I06 (Telemetry, Lab & Staged Apply)** is the sole active increment; I07 is OUTLINED. Inside I06: P0-A → Slice 1 telemetry → P0-LAB → Slice 2 entry LAB-S0 → R1 Diagnose → Slice 3 + Slice 4 jointly as R2 → optional signed S5/R3. R3 never authorizes background runs or automatic Apply.
+**Execution is strictly serial:** I01–I04 are COMPLETE; I05 is CLOSED as a frozen baseline with explicit telemetry transfer. **I06 (Telemetry, Lab & Staged Apply)** is the sole active increment; I07 is OUTLINED. Inside I06: P0-A → Slice 1 telemetry → P0-LAB → Slice 2 entry LAB-S0 → R1 Diagnose → Slice 3 + Slice 4 jointly as R2 → optional signed S5/R3. R3 never authorizes background runs or automatic Apply. **Superseded 2026-12-23:** the order inside I06 is now Slice 6 → 7 → 8 → 9.
 
 ## Active increment: I06
+
+**Пересмотр 2026-12-23 (владелец продукта).** Правила — `INV9–INV13` в [реестре](notes/invariants-and-contracts.md), устройство — [ADR-0001 v1.5 §17](notes/adr-0001-lab-strategy-search-and-telemetry.md#17-поправка-v15-релей-журнал-проверка-стратегий).
+
+| Этап | Срез | Результат для пользователя | Статус |
+|---|---|---|---|
+| Подготовка | I06-6 | Список до 20 стратегий, «Следующая» по пяти, история оценок | код готов, телефон NOT RUN |
+| Скелет | I06-7 | Виден путь каждого соединения выбранных сервисов | следующий |
+| Скелет | I06-8 | «Следующая» срабатывает сразу, без перезапуска | после 7 |
+| MVP | I06-9 | Приложение само находит и предлагает рабочие стратегии | после 8 |
+| Продукт | отдельное решение | Автопереключение, выбор сервисов при первом запуске, своя стратегия для каждого сервиса, подписанное обновление списка | не начат |
+
+Описание четырёх прежних срезов ниже — история.
 
 [I06 — Local DPI/HEV Telemetry, Isolated Lab and Explicit Staged Apply](increments/increment-06-telemetry-lab-and-staged-apply.md) is governed by [ADR-0001 v1.3](notes/adr-0001-lab-strategy-search-and-telemetry.md) and [Design appendix v1.3](notes/lab-architecture-walking-skeleton-mvp.md). Its four vertical slices are:
 

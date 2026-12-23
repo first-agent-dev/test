@@ -1,18 +1,22 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.ByedpiHostlist
+import io.github.firstagentdev.byezapret.FeedbackRecord
+import io.github.firstagentdev.byezapret.FeedbackVote
 import io.github.firstagentdev.byezapret.HostlistResult
+import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.NetworkType
+import io.github.firstagentdev.byezapret.NextShortlist
 import io.github.firstagentdev.byezapret.PoolLadderPort
 import io.github.firstagentdev.byezapret.PoolProfileKey
 import io.github.firstagentdev.byezapret.RunJournal
-import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.RunResult
 import io.github.firstagentdev.byezapret.RuntimeScope
 import io.github.firstagentdev.byezapret.SessionState
 import io.github.firstagentdev.byezapret.SessionStatePort
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
+import io.github.firstagentdev.byezapret.strategyHashOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -199,6 +203,22 @@ class PoolLadderPortTest {
         val target = port.nextTarget(excluded = emptyList())
         assertNotNull(target)
         assertEquals(baseEntries[1].sourceLine, target!!.state.strategyLine)
+    }
+
+    /** CT-I06-6.2 (INV13): a 👎 pushes the running strategy out of the five; "Next" must still move on, never back to it. */
+    @Test
+    fun rejectingEachRunningStrategyWalksTheMainListInOrder() {
+        val list = (1..7).map { StrategyPoolEntry("s$it", "S$it", "-s$it", "test") }
+        val votes = mutableListOf<FeedbackRecord>()
+        var running = list[0].sourceLine
+        val visited = mutableListOf(running)
+        repeat(6) {
+            votes += FeedbackRecord(1L, 1_000L, "youtube", FeedbackVote.REJECTED, "id", strategyHashOf(running), NetworkType.WIFI, "scope", "rev")
+            val five = NextShortlist.pick(list, votes, NetworkType.WIFI, nowMs = 2_000L)
+            running = fixture(entries = five, activeLine = running).first.nextTarget(emptyList())!!.state.strategyLine
+            visited += running
+        }
+        assertEquals(list.map { it.sourceLine }, visited)
     }
 
     @Test

@@ -109,7 +109,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("Mechanical rename notice", former)
         for prefix in ("CT-I06-", "TEST-I06-", "STEP-I06-", "SLICE-I06-"):
             self.assertNotIn(prefix, former, f"former outline retained active-I06 identifier {prefix}")
-        self.assertIn("**Версия ADR:** 1.4", adr)
+        self.assertIn("**Версия ADR:** 1.5", adr)
         self.assertIn("2026-12-19 (repository-effective date)", adr)
         self.assertIn("increment-06-telemetry-lab-and-staged-apply.md", adr)
         self.assertIn("increment-07-ux-automation-and-release.md", adr)
@@ -125,17 +125,17 @@ class PlanConsistency(unittest.TestCase):
     def test_i06_contract_traceability_exact_selectors_and_mutations_are_complete(self):
         plan = (PROJECT / "increments" / "increment-06-telemetry-lab-and-staged-apply.md").read_text(encoding="utf-8")
         contracts = re.findall(
-            r"^- (CT-I06-([\d.]+)) \[(FUNCTIONAL|CONSTRAINT|PRESERVATION)\] INV: (INV\d) — .+$",
+            r"^- (CT-I06-([\d.]+)) \[(FUNCTIONAL|CONSTRAINT|PRESERVATION)\] INV: (INV\d+) — .+$",
             plan,
             re.MULTILINE,
         )
         self.assertTrue(contracts, "no parseable I06 contracts")
         primary_inv = {ct: inv for ct, _, _, inv in contracts}
         self.assertEqual(len(primary_inv), len(contracts), "duplicate I06 CT definition")
-        self.assertEqual({number.split(".")[0] for _, number, _, _ in contracts}, {"1", "2", "3", "4", "5"})
+        self.assertEqual({number.split(".")[0] for _, number, _, _ in contracts}, {str(number) for number in range(1, 10)})
 
         rows = re.findall(
-            r"^\| (CT-I06-[\d.]+) \| (INV\d) \| (TEST-I06-[^ |]+(?: / [^|]+)?) \| ([^|]+?) \| (.+) \|$",
+            r"^\| (CT-I06-[\d.]+) \| (INV\d+) \| (TEST-I06-[^ |]+(?: / [^|]+)?) \| ([^|]+?) \| (.+) \|$",
             plan,
             re.MULTILINE,
         )
@@ -160,7 +160,7 @@ class PlanConsistency(unittest.TestCase):
                 match = re.search(r"`([A-Za-z][A-Za-z0-9]*)#([A-Za-z][A-Za-z0-9_]*)`", evidence)
                 self.assertIsNotNone(match, f"{test_id} lacks exact Android Class#method selector")
         self.assertEqual(set(primary_jvm), {number for _, number, _, _ in contracts}, "every I06 CT needs one primary JVM selector")
-        for slice_number in ("1", "2", "3", "4", "5"):
+        for slice_number in range(1, 10):
             self.assertIn(f"### SLICE-I06-{slice_number}", plan)
             self.assertIn(f"**ALLOWED FILES (Slice {slice_number}", plan)
         for token in (":app:testDebugUnitTest --tests", "summarize_jvm_test_results.py", "FULL_TEST_SELECTORS", "summarize_android_test_results.py"):
@@ -303,9 +303,14 @@ class PlanConsistency(unittest.TestCase):
         vote_caller = telemetry.split("fun recordAcceptedVote(", 1)[1].split("\n    }", 1)[0]
         self.assertTrue("acceptedUserVoteEvent(" in vote_caller, "persisted vote result reaches telemetry builder")
         self.assertTrue("if (!outcome.persisted) return" in vote_caller, "failed persistence emits no vote event")
+        app = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        save_vote = (app / "SaveVote.kt").read_text(encoding="utf-8")
+        self.assertIn("record.strategyHash.take(12)", save_vote, "the vote event carries the config alias")
+        self.assertIn("feedbackHistory().accept(", save_vote, "CT-I06-6.3: a vote always goes through the history")
         for filename in ("MainActivity.kt", "VpnModeService.kt"):
-            caller = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret" / filename).read_text(encoding="utf-8")
-            self.assertTrue("record.strategyHash.take(12)" in caller, f"{filename} forwards vote config alias")
+            caller = (app / filename).read_text(encoding="utf-8")
+            self.assertIn("saveVote(record, line)", caller, f"{filename} saves votes through the one shared entry point")
+            self.assertNotIn(".toggleTyped(", caller, f"{filename} must not save a vote past the history")
 
     def test_i05_is_frozen_and_transferred_telemetry_is_not_backmarked_pass(self):
         i05_path = PROJECT / "increments" / "increment-05-auto-pick-and-autoswitch.md"

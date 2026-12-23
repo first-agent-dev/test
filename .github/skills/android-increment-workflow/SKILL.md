@@ -23,7 +23,7 @@ This repository uses **AI-NATIVE-PLAN-V2** with strict separation between **livi
 |---|---|---|
 | `worklogs/android-dpi-tg-bypass/roadmap.md` | High-level goal, settled constraints (API 29+ / targetSdk 35), ordered increment table, active increment pointer | Keep concise (~1–2 pages). Never paste CI failure diaries here. |
 | `worklogs/android-dpi-tg-bypass/increments/increment-NN-*.md` | **One major feature = one increment.** Owns all contracts, invariants, architectural rules, TDD test specs, and slices for that feature | Keep clean and readable as an actionable spec. |
-| `worklogs/android-dpi-tg-bypass/notes/invariants-and-contracts.md` | Cross-cutting product invariants (`INV1`–`INV8`) | Normative; update only on explicit product decision. |
+| `worklogs/android-dpi-tg-bypass/notes/invariants-and-contracts.md` | Cross-cutting product invariants (`INV1`–`INV13`) | Normative; update only on explicit product decision. |
 | `worklogs/android-dpi-tg-bypass/notes/open-questions.md` | Open blockers and settled decisions (`Q#`, `RK#`) | Grows over time by design. |
 | `worklogs/android-dpi-tg-bypass/ledger.md` | Append-only chronological record of decisions, test runs, and milestones | Grows over time by design. Never rewrite history. |
 | `worklogs/android-dpi-tg-bypass/e2e/` | Real-device checklists and Nothing Phone (3a) evidence | Append per-device test records. |

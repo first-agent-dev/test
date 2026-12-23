@@ -862,11 +862,8 @@ class VpnModeService : VpnService() {
             activeDomainSetHash = StrategyScope.effectiveHash(activeDomainSelection().activeDomainSetHash, line),
             engineRevision = ByedpiEngineClient.REVISION,
         )
-        val outcome = DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs())).toggleTyped(record)
-        if (outcome.persisted) {
-            DpiTelemetry.recordAcceptedVote(this, snapshot.runId, vote.group, vote.vote, outcome, record.strategyHash.take(12))
-        } else {
-            Log.w(TAG, "Shade vote persistence failed; telemetry was not recorded")
+        if (!saveVote(record, line)) {
+            Log.w(TAG, "Shade vote was not saved")
             updateNotification("Голос не сохранён: ошибка записи")
         }
     }

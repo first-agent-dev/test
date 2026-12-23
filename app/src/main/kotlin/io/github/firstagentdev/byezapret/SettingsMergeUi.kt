@@ -35,7 +35,7 @@ internal object SettingsMergeUi {
             is ImportResult.Accepted -> ClipboardAdd.Added(
                 listOf(
                     StrategyPoolEntry(
-                        id = "user-" + result.preset.sourceLine.hashCode(),
+                        id = userStrategyId(result.preset.sourceLine),
                         name = result.preset.name,
                         sourceLine = result.preset.sourceLine,
                         provenance = "clipboard",
@@ -78,10 +78,15 @@ internal object SettingsMergeUi {
     fun replaceSelected(state: EditorState, newLine: String): EditorState {
         val popup = state.popup
         if (popup !is PopupState.Open) return state
-        if (ByedpiCliImporter.parse(newLine) is ImportResult.Rejected) return state
+        val parsed = ByedpiCliImporter.parse(newLine) as? ImportResult.Accepted ?: return state
         return EditorState(
             state.entries.mapIndexed { i, entry ->
-                if (i == popup.index) entry.copy(sourceLine = newLine) else entry
+                if (i != popup.index || entry.sourceLine == newLine) {
+                    entry
+                } else {
+                    // A new line is a new strategy: it must not inherit votes and history (INV12).
+                    StrategyPoolEntry(userStrategyId(newLine), parsed.preset.name, newLine, "edited")
+                }
             },
             PopupState.Closed,
         )

@@ -2,10 +2,10 @@ package io.github.firstagentdev.byezapret
 
 /**
  * Production [LadderPort] (CT-I05-3.2/6.4, STEP-I05-3.2/6.3; Q61 + Phase C):
- * «Следующая стратегия» over the **combined user list** ([UserStrategyListStore]
- * seeded with the pinned pool) — one list drives tap, the shade button and the
- * future auto-pick. The provider is re-read on every switch so runtime list
- * edits are visible; the next target steps forward (wrapping) from the active
+ * «Следующая стратегия» over the list given by [entriesProvider]: in production the
+ * [NextShortlist] cut of the combined user list, so "Next" walks five strategies while
+ * the app keeps the whole list for manual choice. The provider is re-read on every
+ * switch so runtime list edits are visible; the next target steps forward (wrapping) from the active
  * index — or from the **RunJournal-derived position** (last READY catalog line
  * of the current profile → index + 1; no derivation → pool[0]) when the active
  * line is a user import — with a bounded step-time skip over candidates that

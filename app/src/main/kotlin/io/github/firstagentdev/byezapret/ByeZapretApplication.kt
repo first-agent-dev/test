@@ -76,8 +76,8 @@ class ByeZapretApplication : Application() {
                     engineRevision = ByedpiEngineClient.REVISION,
                 )
             },
-            // Production LadderPort (STEP-I05-3.2; Q61): steps over the combined
-            // user list (pinned pool seed + user edits), re-read per switch;
+            // Production LadderPort (STEP-I05-3.2, CT-I06-6.2): steps over the five
+            // strategies [NextShortlist] picks from the combined list, re-read per switch;
             // step-time scope/profile re-checks; requestNext rejects until READY.
             ladder = PoolLadderPort(
                 sessionState = sessionState,
@@ -86,7 +86,14 @@ class ByeZapretApplication : Application() {
                 journal = runJournal,
                 neutralArguments = ByedpiEngineClient.neutralDefaultArguments(),
                 engineRevision = ByedpiEngineClient.REVISION,
-                entriesProvider = { combinedUserList.load() },
+                entriesProvider = {
+                    NextShortlist.pick(
+                        entries = combinedUserList.load(),
+                        votes = DpiFeedbackStore(SharedPrefsFeedbackPersistence(prefs)).records(),
+                        network = currentNetworkType(appContext),
+                        nowMs = System.currentTimeMillis(),
+                    )
+                },
             ),
         )
     }

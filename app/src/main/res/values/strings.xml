@@ -73,6 +73,10 @@
     <string name="feedback_panel_title">Оценка активной стратегии</string>
     <string name="feedback_no_active">Стратегия ещё не активна — оценка появится после запуска</string>
     <string name="feedback_custom_group">Свои домены</string>
+    <string name="feedback_next_hint">👎 на 7 дней убирает стратегию из пятёрки кнопки «Следующая» в этой сети, 👍 ставит её вперёд. В общем списке стратегия остаётся.</string>
+    <string name="feedback_history_share">Поделиться историей оценок</string>
+    <string name="feedback_history_empty">Оценок пока нет</string>
+    <string name="feedback_history_share_failed">Не удалось подготовить файл с историей оценок</string>
     <string name="contour_notification_channel">ByeZapret: контуры</string>
     <string name="back_to_settings">К настройкам</string>
     <string name="settings_strategy_section">Стратегии обхода:</string>
