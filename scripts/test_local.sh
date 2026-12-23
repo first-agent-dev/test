@@ -10,7 +10,8 @@ usage() {
   cat <<'USAGE'
 Usage:
   ./scripts/test_local.sh
-      Full local gate: Python unittest discovery + mypy + relay and journal JVM tests.
+      Full local gate: Python unittest discovery + mypy + the JVM classes of GATE_CLASSES.
+      CI runs the whole JVM suite: a green local gate does not replace it.
   ./scripts/test_local.sh --jvm-class TestClass [TestClass ...]
       Best-effort JVM diagnostic: compile a requested test class closure and run all @Test methods.
       This is not the full local gate and does not prove Android runtime/real OkHttp behavior.
@@ -84,8 +85,8 @@ MY_OUT=$(/tmp/mypyenv/bin/python -m mypy --config-file mypy.ini 2>&1) || {
   echo "$MY_OUT"; echo "MYPY FAILED (details above)"; exit 1; }
 echo "$MY_OUT" | tail -1
 
-echo "[3/3] JVM relay and journal tests (local subset)"
+echo "[3/3] JVM tests: GATE_CLASSES (local subset; CI runs all of them)"
 JVM_OUT=$(python3 "$JVM_RUNNER" --gate 2>&1) || { echo "$JVM_OUT"; echo "JVM SUBSET FAILED"; exit 1; }
 echo "$JVM_OUT" | grep -E "^PASS|^FAIL|^TOTAL"
 
-echo "LOCAL GATE OK"
+echo "LOCAL GATE OK (JVM: a subset)"

@@ -1,30 +1,27 @@
-import io.github.firstagentdev.byezapret.ByedpiNativeBridge
 import io.github.firstagentdev.byezapret.EngineDefaults
 import io.github.firstagentdev.byezapret.EngineRelay
 import io.github.firstagentdev.byezapret.ServiceHosts
 import java.io.File
+import kotlin.concurrent.thread
 
 /**
- * Runs the app's own relay, journal and JNI wrapper on Linux. Only the Android service around them is missing.
- * Args: journal directory, then the strategy line in one argument. SIGTERM stops it in the app's order.
+ * Runs the app's own relay, journal, engine copies and JNI wrapper on Linux. Only the Android service around
+ * them is missing. Args: journal directory, strategy line, selected domain (empty: nothing is selected).
+ * Every line of standard input is a switch: a strategy id, then its line. "stop" ends everything in the app's order.
  */
 fun main(args: Array<String>) {
-    val engine = EngineRelay(
-        journalDirectory = File(args[0]),
-        strategy = "bench",
-        services = ServiceHosts(mapOf("googlevideo.com" to "youtube")),
-        network = { "wifi" },
-        onLinkFailure = { it.printStackTrace() },
-    )
-    val main = Thread.currentThread()
-    Runtime.getRuntime().addShutdownHook(
-        Thread {
-            engine.stopTraffic()
-            ByedpiNativeBridge.nativeRequestStop()
-            main.join(5_000)
-        },
-    )
+    val engine = EngineRelay(File(args[0]), network = { "wifi" }, onLinkFailure = { it.printStackTrace() })
+    val sites = if (args[2].isEmpty()) emptyList() else listOf("--hosts", ":${args[2]}")
+    val services = ServiceHosts(if (args[2].isEmpty()) emptyMap() else mapOf(args[2] to "youtube"))
+    fun line(text: String) = EngineDefaults.lineOf(sites + text.split(' ').filter(String::isNotEmpty) + EngineDefaults.neutralArguments())
+    thread(isDaemon = true) {
+        generateSequence(::readLine).takeWhile { it != "stop" }.forEach { command ->
+            val started = System.nanoTime()
+            val done = engine.switchTo(command.substringBefore(' '), line(command.substringAfter(' ')), services) { true }
+            println("SWITCH ${command.substringBefore(' ')} $done ${(System.nanoTime() - started) / 1000} us, ${File("/proc/self/fd").list()?.size} descriptors")
+        }
+        engine.stop()
+    }
     println("READY")
-    val line = args[1].split(' ').filter(String::isNotEmpty)
-    println("EXIT ${engine.run(EngineDefaults.neutralArguments() + line)}")
+    println("EXIT ${runCatching { engine.run("bench", line(args[1]), services) }.exceptionOrNull() ?: "stopped"}")
 }

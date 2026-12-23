@@ -1,5 +1,16 @@
 package io.github.firstagentdev.byezapret
 
+/** Start arguments of one strategy, divided. Every fallback group repeats the same [hosts], so they are one set. */
+internal class EngineLine(val arguments: List<String>, val hosts: Set<String>) {
+    /** The native side takes no more. The list of sites does not count: it stays in the relay. */
+    val fits: Boolean get() = arguments.size <= MAX_ARGUMENTS && arguments.sumOf(String::length) <= MAX_CHARS
+
+    private companion object {
+        const val MAX_ARGUMENTS = 128
+        const val MAX_CHARS = 4096
+    }
+}
+
 /**
  * Pure engine runtime defaults (INV5 neutral no-desync profile). Kept free of
  * Android types so UI-state DTOs and JVM tests never pull the engine client.
@@ -18,11 +29,19 @@ object EngineDefaults {
      */
     const val DEFAULT_LISTENER_PORT = 1080
 
-    /** The same engine arguments with the engine moved to [port]. */
-    fun behindRelay(arguments: List<String>, port: Int): List<String> {
-        val value = arguments.indexOf("--port") + 1
-        require(value in 1 until arguments.size) { "engine arguments have no --port" }
-        return arguments.toMutableList().apply { this[value] = port.toString() }
+    /** The relay chooses the sites and the ports, the engine gets the rest of the start arguments (CT-I07-2.4). */
+    internal fun lineOf(arguments: List<String>): EngineLine {
+        val engine = ArrayList<String>()
+        val hosts = LinkedHashSet<String>()
+        val rest = arguments.iterator()
+        while (rest.hasNext()) {
+            when (val argument = rest.next()) {
+                "--port" -> rest.next()
+                "--hosts" -> hosts += rest.next().removePrefix(":").split('\n').filter(String::isNotEmpty)
+                else -> engine += argument
+            }
+        }
+        return EngineLine(engine, hosts)
     }
 
     /** The visible neutral-default profile: no desync operations, loopback SOCKS5 listener only. */

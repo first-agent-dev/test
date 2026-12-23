@@ -2,6 +2,7 @@ package io.github.firstagentdev.byezapret
 
 import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import java.nio.channels.SelectionKey
 import java.nio.channels.SocketChannel
@@ -15,6 +16,8 @@ import java.nio.channels.SocketChannel
  */
 internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : RelayLink {
     private val app: RelayWire = relay.wire(channel, ::onApp).apply { want(SelectionKey.OP_READ) }
+    /** The copy this connection goes through. It stays the same when the user switches. */
+    private var via = relay.route.strategy
     private var engine: RelayWire = dial()
     private var engineSide = EngineSide.DIALING
     private var greeted = false
@@ -52,7 +55,13 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         relay.after(Relay.HANDSHAKE_MS) { if (target == null) finish(ConnectionEnd.APP) }
     }
 
-    override fun stop() = finish(ConnectionEnd.STOPPED)
+    override fun stop() = giveUp(ConnectionEnd.STOPPED)
+
+    /** A health check has sent only a greeting: it has no request to lose. */
+    override fun leave(port: EnginePort, unansweredOnly: Boolean) {
+        if (via.port != port.port || unansweredOnly && (target == null || firstByteAt != null)) return
+        giveUp(ConnectionEnd.STOPPED)
+    }
 
     // ---- app side ----
 
@@ -124,6 +133,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
             CONNECT -> {
                 target = address
                 requestedAt = relay.now()
+                goThrough(relay.route.portFor(address.host.takeIf { address.isName }))
                 if (address.ip != null) resolved(listOf(address.ip)) else relay.lookup(address.host, ::resolved)
             }
             UDP_ASSOCIATE -> {
@@ -151,8 +161,11 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         connect()
     }
 
-    private fun appClosed() {
-        // The rest of the answer has nobody to read it.
+    /** The rest of the answer has nobody to read it. */
+    private fun appClosed() = giveUp(draining ?: ConnectionEnd.APP)
+
+    /** Our side ends the connection. What the request has come to is known only now. */
+    private fun giveUp(end: ConnectionEnd) {
         if (firstByteAt == null && target != null && attempts.lastOrNull()?.outcome != Outcome.DNS) {
             val waited = relay.now() - attemptAt
             val sent = hello
@@ -171,7 +184,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
                 },
             )
         }
-        finish(draining ?: ConnectionEnd.APP)
+        finish(end)
     }
 
     // ---- engine side ----
@@ -180,12 +193,27 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         val channel = SocketChannel.open()
         return try {
             relay.wire(channel, ::onEngine).also { wire ->
-                wire.want(if (channel.connect(relay.engine)) SelectionKey.OP_WRITE else SelectionKey.OP_CONNECT)
+                wire.want(if (channel.connect(InetSocketAddress(Relay.LOOPBACK, via.port))) SelectionKey.OP_WRITE else SelectionKey.OP_CONNECT)
             }
         } catch (failure: IOException) {
             channel.close()
             throw failure
         }
+    }
+
+    /** Another copy instead of this one. Only while no server has received anything through it. */
+    private fun goThrough(port: EnginePort) {
+        if (port.port == via.port) return
+        via = port
+        redial()
+    }
+
+    private fun redial() {
+        engine.close()
+        engineInbox = ByteArray(0)
+        engineSide = EngineSide.DIALING
+        engine = dial()
+        probe++
     }
 
     private fun onEngine(key: SelectionKey) = guard {
@@ -272,6 +300,11 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
 
     private fun forwardHello() {
         if (inbox.isEmpty()) return
+        if (hello == null && !target!!.isName) {
+            // An address says nothing about the service, the ClientHello does (CT-I07-2.4).
+            goThrough(relay.route.portFor(ClientHello.serverName(inbox)))
+            if (engineSide != EngineSide.OPEN) return // comes back here when the other copy has connected
+        }
         hello = inbox
         inbox = ByteArray(0)
         up += hello!!.size
@@ -358,16 +391,13 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
             up -= it.size
             hello = null
         }
-        engine.close()
-        probe++
         addressIndex++
-        engineSide = EngineSide.DIALING
-        engine = dial()
+        redial()
     }
 
     private fun attempted(outcome: Outcome) {
         attempts += Attempt(
-            strategy = relay.strategy,
+            strategy = via.strategyId,
             ip = addresses.getOrNull(addressIndex)?.hostAddress.orEmpty().substringBefore('%'),
             outcome = outcome,
             ms = relay.now() - attemptAt,
@@ -383,9 +413,9 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         engine.close()
         relay.forget(this)
         val address = target ?: return // a health check: a greeting and nothing else
-        if (attempts.isEmpty()) attempted(if (end == ConnectionEnd.STOPPED) Outcome.CANCELLED else Outcome.UNKNOWN)
+        if (attempts.isEmpty()) attempted(Outcome.UNKNOWN)
         val host = if (address.isName) address.host else hello?.let(ClientHello::serverName) ?: address.host
-        val service = relay.services.serviceOf(host)
+        val service = relay.route.services.serviceOf(host)
             ?: return relay.log.other(attempts.last().outcome, up, down)
         relay.log.selected(
             ConnectionRecord(

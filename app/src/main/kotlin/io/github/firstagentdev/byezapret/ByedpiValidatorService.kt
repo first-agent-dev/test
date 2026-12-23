@@ -51,8 +51,7 @@ class ByedpiValidatorService : Service() {
         executor.execute {
             Log.i(TAG, "Calling native parser")
             val result = runCatching {
-                require(arguments.size <= MAX_ARGUMENTS) { "Слишком много native-аргументов" }
-                require(arguments.sumOf(String::length) <= MAX_ARGUMENT_CHARS) { "Native-аргументы слишком длинные" }
+                require(EngineLine(arguments.toList(), emptySet()).fits) { "Native-аргументы слишком длинные" }
                 require(arguments.all { it.isNotEmpty() && '\u0000' !in it }) { "Пустой или недопустимый аргумент" }
                 ByedpiNativeBridge.nativeValidate(arguments)
             }
@@ -125,7 +124,5 @@ class ByedpiValidatorService : Service() {
         const val RESULT_FAILED = 4
 
         private val PROCESS_INSTANCE_ID = UUID.randomUUID().toString()
-        private const val MAX_ARGUMENTS = 128
-        private const val MAX_ARGUMENT_CHARS = 4096
     }
 }

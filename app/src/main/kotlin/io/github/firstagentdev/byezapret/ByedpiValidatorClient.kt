@@ -35,15 +35,15 @@ object ByedpiValidatorClient {
 
     internal fun validateArguments(
         context: Context,
-        arguments: List<String>,
+        startArguments: List<String>,
         timeoutMs: Long,
     ): ValidationResult {
         check(Looper.myLooper() != Looper.getMainLooper()) {
             "Native validation must not block the main thread"
         }
-        if (arguments.isEmpty() || arguments.size > MAX_ARGUMENTS || arguments.any { it.isEmpty() || '\u0000' in it } ||
-            arguments.sumOf(String::length) > MAX_ARGUMENT_CHARS
-        ) {
+        val line = EngineDefaults.lineOf(startArguments) // exactly what the engine will get
+        val arguments = line.arguments
+        if (arguments.isEmpty() || !line.fits || arguments.any { it.isEmpty() || '\u0000' in it }) {
             return ValidationResult.Failed("Native-аргументы превышают безопасные ограничения")
         }
 
@@ -106,6 +106,4 @@ object ByedpiValidatorClient {
 
     private const val DEFAULT_LISTENER_PORT = 1080
     private const val DEFAULT_TIMEOUT_MS = 5_000L
-    private const val MAX_ARGUMENTS = 128
-    private const val MAX_ARGUMENT_CHARS = 4096
 }

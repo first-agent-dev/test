@@ -2,6 +2,8 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.ConnectionLog
 import io.github.firstagentdev.byezapret.ConnectionRecord
+import io.github.firstagentdev.byezapret.EnginePort
+import io.github.firstagentdev.byezapret.EngineRoute
 import io.github.firstagentdev.byezapret.Outcome
 import io.github.firstagentdev.byezapret.Relay
 import io.github.firstagentdev.byezapret.ServiceHosts
@@ -26,14 +28,14 @@ internal class RelayBench(
     private val dns: (String) -> List<InetAddress> = { listOf(InetAddress.getByName("192.0.2.1")) },
     private val sockets: (InetAddress) -> List<TcpSocketState> = { emptyList() },
 ) : ConnectionLog, AutoCloseable {
+    /** The copy with the strategy, the one for the next strategy, and the one without bypass. */
     val engine = FakeEngine()
+    val nextEngine = FakeEngine()
+    val neutral = FakeEngine()
     val records = LinkedBlockingQueue<ConnectionRecord>()
     val others = LinkedBlockingQueue<Triple<Outcome, Long, Long>>()
     val failures = CopyOnWriteArrayList<Throwable>()
     private val relay = Relay(
-        enginePort = engine.port,
-        strategy = "pool-11",
-        services = ServiceHosts(mapOf("googlevideo.com" to "youtube")),
         log = this,
         network = { "wifi" },
         tcpState = { address, _ -> sockets(address) },
@@ -43,11 +45,21 @@ internal class RelayBench(
     )
     val port = relay.open(0)
 
+    init {
+        relay.start(route())
+    }
+
+    fun route(strategy: FakeEngine = engine, id: String = "pool-11", services: Map<String, String> = YOUTUBE) =
+        EngineRoute(EnginePort(1, strategy.port, id), EnginePort(0, neutral.port, "none"), ServiceHosts(services))
+
+    fun switchTo(route: EngineRoute) = relay.switchTo(route)
+    fun closeLinks(port: EnginePort) = relay.closeLinks(port)
+
     override fun selected(record: ConnectionRecord) { records += record }
     override fun other(outcome: Outcome, up: Long, down: Long) { others += Triple(outcome, up, down) }
     override fun close() {
         relay.close()
-        engine.close()
+        listOf(engine, nextEngine, neutral).forEach { it.close() }
     }
 
     fun record(): ConnectionRecord = records.poll(10, TimeUnit.SECONDS) ?: error("no record")
@@ -59,16 +71,47 @@ internal class RelayBench(
     }
 
     /** SOCKS5 client: returns the connected socket or the refusal code. */
-    fun connect(host: String, port: Int = 443): Pair<Socket, Int> {
+    fun connect(host: String, port: Int = 443): Pair<Socket, Int> = connect(name(host), port)
+
+    fun connect(address: ByteArray, port: Int = 443): Pair<Socket, Int> {
         val socket = greet()
         val input = DataInputStream(socket.getInputStream())
         check(input.readUnsignedShort() == 0x0500)
-        socket.getOutputStream().write(byteArrayOf(5, 1, 0, 3, host.length.toByte()) + host.toByteArray() + byteArrayOf((port shr 8).toByte(), port.toByte()))
+        socket.getOutputStream().write(byteArrayOf(5, 1, 0) + address + byteArrayOf((port shr 8).toByte(), port.toByte()))
         val answer = ByteArray(10).also(input::readFully)
         return socket to answer[1].toInt()
     }
 
+    /** UDP client: an association and a way to ask one destination through it. */
+    fun udp(): UdpClient {
+        val control = greet()
+        val input = DataInputStream(control.getInputStream())
+        input.readUnsignedShort()
+        control.getOutputStream().write(byteArrayOf(5, 3, 0, 1, 0, 0, 0, 0, 0, 0))
+        val answer = ByteArray(10).also(input::readFully)
+        return UdpClient(control, (answer[8].toInt() and 0xff shl 8) or (answer[9].toInt() and 0xff))
+    }
+
+    class UdpClient(private val control: Socket, private val port: Int) : AutoCloseable {
+        private val socket = DatagramSocket().apply { soTimeout = 5_000 }
+
+        fun send(address: ByteArray, port: Int, text: String): ByteArray =
+            (byteArrayOf(0, 0, 0) + address + byteArrayOf((port shr 8).toByte(), port.toByte()) + text.toByteArray())
+                .also { socket.send(DatagramPacket(it, it.size, LOCAL, this.port)) }
+
+        fun receive(): ByteArray = DatagramPacket(ByteArray(200), 200).also(socket::receive).let { it.data.copyOf(it.length) }
+
+        override fun close() {
+            socket.close()
+            control.close()
+        }
+    }
+
     companion object {
+        val YOUTUBE = mapOf("googlevideo.com" to "youtube")
+        fun name(host: String): ByteArray = byteArrayOf(3, host.length.toByte()) + host.toByteArray()
+        fun ip(text: String): ByteArray = byteArrayOf(1) + InetAddress.getByName(text).address
+
         /** A minimal but valid ClientHello record with a server name. */
         fun hello(name: String, padding: Int = 300): ByteArray {
             fun short(value: Int) = byteArrayOf((value shr 8).toByte(), value.toByte())

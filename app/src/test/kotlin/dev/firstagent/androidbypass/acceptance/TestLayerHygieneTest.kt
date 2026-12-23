@@ -6,8 +6,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * TEST-I06-5.2 (CT-I06-5.2): the androidTest tree carries ONLY the eight
- * system-boundary smokes and no one-shot sampler/witness machinery. Resolution
+ * TEST-I06-5.2 (CT-I06-5.2): the androidTest tree carries ONLY the
+ * system-boundary smokes listed here and no one-shot sampler/witness machinery. Resolution
  * walks UP from the working directory (module-dir, repo-root and IDE runners all
  * work) and fails LOUDLY when `app/src/androidTest` cannot be located — a silent
  * pass would hide a tree move and gut the contract.
@@ -22,6 +22,8 @@ class TestLayerHygieneTest {
         "DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
         "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
         "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+        // CT-I07-2.1: only Android's linker can show that a library copy really unloads.
+        "EnginePortsAcceptanceTest#sixCopiesRunTogetherAndFiftySwapsLeakNothing",
         "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
     )
 
@@ -66,12 +68,12 @@ class TestLayerHygieneTest {
         }
         assertTrue("sampler/witness machinery must stay deleted: $violations", violations.isEmpty())
         assertTrue(
-            "every @Test annotation must name one of the eight allowlisted methods; " +
+            "every @Test annotation must name one of the allowlisted methods; " +
                 "annotations=$annotationCount discovered=${discovered.size} - a hidden shape escapes discovery",
             annotationCount == discovered.size,
         )
         assertTrue(
-            "androidTest must contain exactly the eight system-boundary smokes; " +
+            "androidTest must contain exactly the allowlisted system-boundary smokes; " +
                 "extra=${discovered - allowlist} missing=${allowlist - discovered}",
             discovered == allowlist,
         )

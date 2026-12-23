@@ -2,54 +2,91 @@ package io.github.firstagentdev.byezapret
 
 import java.io.File
 import java.io.IOException
-import java.net.ServerSocket
+import java.util.concurrent.CountDownLatch
 
 /**
- * One engine run as the phone sees it: the relay and its journal on the public port, ByeDPI behind
- * them on a free one. Lives in the `:engine` process, where the engine's sockets can be read.
+ * One engine run as the phone sees it: the relay and its journal on the public port, ByeDPI copies
+ * behind them on free ones. Lives in the `:engine` process, where the engines' sockets can be read.
  */
 internal class EngineRelay(
     journalDirectory: File,
-    strategy: String,
-    services: ServiceHosts,
     network: () -> String,
     onLinkFailure: (Exception) -> Unit,
 ) {
-    @Volatile private var relayFailure: Throwable? = null
-    private val enginePort = ServerSocket(0, 1, Relay.LOOPBACK).use { it.localPort }
+    private val ended = CountDownLatch(1)
+    @Volatile private var failure: IOException? = null
+    @Volatile private var working: EngineRoute? = null
     private val journal = ConnectionJournal(journalDirectory)
     private val relay = Relay(
-        enginePort = enginePort,
-        strategy = strategy,
-        services = services,
         log = journal,
         network = network,
         tcpState = { address, port -> TcpSocketState.parse(ByedpiNativeBridge.nativeTcpSockets(address.address, port)) },
         onLinkFailure = onLinkFailure,
-        onFailure = {
-            relayFailure = it
-            ByedpiNativeBridge.nativeRequestStop() // an engine nobody can reach must not look alive
-        },
+        onFailure = { fail("Сбой релея: ${it.message ?: it.javaClass.simpleName}", it) },
     )
+    private val ports = EnginePorts(List(EnginePorts.COPIES, ::NativeEngineCopy), relay::closeLinks, ::engineEnded)
 
-    /** Blocks until the engine stops and returns its exit code. */
-    fun run(arguments: List<String>): Int {
+    /** True once the public port is ours and both engines answer behind it. */
+    val isServing: Boolean get() = working != null
+
+    /** Blocks until [stop], or throws the reason why the engine cannot go on. */
+    fun run(strategyId: String, line: EngineLine, services: ServiceHosts) {
         try {
             relay.open(EngineDefaults.DEFAULT_LISTENER_PORT)
-        } catch (failure: IOException) {
-            throw IOException("Порт ${EngineDefaults.DEFAULT_LISTENER_PORT} занят другим приложением", failure)
+        } catch (busy: IOException) {
+            throw IOException("Порт ${EngineDefaults.DEFAULT_LISTENER_PORT} занят другим приложением", busy)
         }
         journal.start()
-        val code = try {
-            ByedpiNativeBridge.nativeRun(EngineDefaults.behindRelay(arguments, enginePort).toTypedArray())
+        try {
+            val neutral = ports.openNeutral()
+            val strategy = if (neutral == null) null else ports.open(strategyId, line.arguments)
+            when {
+                ended.count == 0L -> {} // stopped meanwhile
+                neutral == null || strategy == null -> fail("ByeDPI не запустился")
+                else -> EngineRoute(strategy, neutral, services).let {
+                    relay.start(it)
+                    working = it
+                }
+            }
+            ended.await()
         } finally {
-            relay.close()
+            relay.close() // before the engines: otherwise their exit would look like broken connections
             journal.close()
+            ports.close()
         }
-        relayFailure?.let { throw IOException("Сбой релея: ${it.message ?: it.javaClass.simpleName}", it) }
-        return code
+        failure?.let { throw it }
     }
 
-    /** First step of a stop: otherwise the engine's exit would look like broken connections. */
-    fun stopTraffic() = relay.close()
+    /**
+     * CT-I07-2.5: another strategy without a restart. [accept] has the last word once its copy runs:
+     * the service checks that it is not stopping and writes the new run down. False: nothing has changed.
+     */
+    fun switchTo(strategyId: String, line: EngineLine, services: ServiceHosts, accept: () -> Boolean): Boolean {
+        val present = working ?: return false
+        val strategy = ports.open(strategyId, line.arguments, inUse = present.strategy) ?: return false
+        if (!accept()) return false
+        val route = EngineRoute(strategy, present.neutral, services)
+        working = route
+        relay.switchTo(route)
+        if (!ports.isRunning(strategy)) engineEnded(strategy) // it ended while it was nobody's strategy yet
+        return true
+    }
+
+    /** Ends the connections at once. [run] stops the engines and returns. */
+    fun stop() {
+        relay.close()
+        ended.countDown()
+    }
+
+    /** An engine nobody can reach must not look alive. */
+    private fun engineEnded(port: EnginePort) {
+        val route = working
+        if (route == null || port.port == route.strategy.port || port.port == route.neutral.port) fail("ByeDPI завершился неожиданно")
+        else relay.closeLinks(port)
+    }
+
+    private fun fail(message: String, cause: Throwable? = null) {
+        if (ended.count > 0 && failure == null) failure = IOException(message, cause)
+        ended.countDown()
+    }
 }

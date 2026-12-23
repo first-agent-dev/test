@@ -3,6 +3,8 @@
 
   app.py get NAME...     download 200 KB from every name at the same time
   app.py idle NAME...    the same, then keep the connection open and silent for 6 s
+  app.py ip NAME...      the same without DNS: only the address is known (rrNN.* is 10.0.7.NN)
+  app.py hold NAME...    download slowly for 4 s
   app.py udp NAME...     50 datagrams to port 443
 """
 import random
@@ -25,18 +27,19 @@ def resolve(name: str) -> str:
         return socket.inet_ntoa(s.recv(1500)[-4:])
 
 
-def get(name: str, hold: float = 0) -> None:
+def get(name: str, hold: float = 0, address: str = "", pause: float = 0) -> None:
     started, size = time.time(), 0
     try:
         ctx = ssl._create_unverified_context()
-        with ctx.wrap_socket(socket.create_connection((resolve(name), 443), 12), server_hostname=name) as s:
+        with ctx.wrap_socket(socket.create_connection((address or resolve(name), 443), 12), server_hostname=name) as s:
             s.settimeout(6)
             s.sendall(b"GET / HTTP/1.1\r\n\r\n")
             while size < 200_000:
-                part = s.recv(65536)
+                part = s.recv(4096 if pause else 65536)
                 if not part:
                     break
                 size += len(part)
+                time.sleep(pause)
             time.sleep(hold)
         result = "OK" if size >= 200_000 else "SHORT"
     except OSError as error:
@@ -59,7 +62,14 @@ def udp(name: str) -> None:
     print(f"  app {name}: {got}/50 UDP replies", flush=True)
 
 
-threads = [threading.Thread(target={"get": get, "idle": lambda n: get(n, 6), "udp": udp}[sys.argv[1]], args=(n,)) for n in sys.argv[2:]]
+COMMANDS = {
+    "get": get,
+    "idle": lambda name: get(name, hold=6),
+    "ip": lambda name: get(name, address=f"10.0.7.{name[2:4]}"),
+    "hold": lambda name: get(name, pause=0.08),
+    "udp": udp,
+}
+threads = [threading.Thread(target=COMMANDS[sys.argv[1]], args=(n,)) for n in sys.argv[2:]]
 for t in threads:
     t.start()
 for t in threads:

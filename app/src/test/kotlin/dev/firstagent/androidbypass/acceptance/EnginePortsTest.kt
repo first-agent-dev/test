@@ -110,6 +110,12 @@ class EnginePortsTest {
         events.clear()
         assertEquals("the next choice takes another file", 2, checkNotNull(open("s7")).slot)
         assertTrue(events.none { it.endsWith(" 1") })
+        val present = checkNotNull(open("present"))
+        copies.forEachIndexed { slot, copy -> copy.unloads = slot == present.slot }
+        repeat(3) { open("t$it", "--t$it") }
+        repeat(3) { ports.open("u$it", listOf("--u$it"), inUse = present) }
+        assertEquals("the strategy in use does not give way even to the last one", null, ports.open("last", listOf("--last"), inUse = present))
+        assertTrue(ports.isRunning(present))
         copies.forEach { it.unloads = false }
         repeat(4) { open("t$it") }
         assertEquals("no copies are left", null, open("last"))

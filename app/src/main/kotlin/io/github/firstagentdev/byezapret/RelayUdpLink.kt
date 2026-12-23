@@ -30,6 +30,10 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
 
     override fun stop() = close(ConnectionEnd.STOPPED)
 
+    /** The next datagram to the same destination opens it again, through the copy in use then. */
+    override fun leave(port: EnginePort, unansweredOnly: Boolean) =
+        flows.values.filter { it.via.port == port.port && !(unansweredOnly && it.answered) }.forEach { drop(it, ConnectionEnd.STOPPED) }
+
     /** The association lives as long as its TCP connection. The app sends nothing over it. */
     private fun onControl() {
         val bytes = relay.buffer.apply { clear() }
@@ -56,14 +60,14 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
         return runCatching { Flow(to) }.getOrNull()?.also { flows[to] = it }
     }
 
-    private fun drop(flow: Flow) {
-        flow.close(ConnectionEnd.APP)
+    private fun drop(flow: Flow, end: ConnectionEnd = ConnectionEnd.APP) {
+        flow.close(end)
         flows -= flow.to
     }
 
     private fun sweepLater(): Unit = relay.after(IDLE_MS / 2) {
         if (!closed) {
-            flows.values.filter { relay.now() - it.lastUsed >= IDLE_MS }.forEach(::drop)
+            flows.values.filter { relay.now() - it.lastUsed >= IDLE_MS }.forEach { drop(it) }
             sweepLater()
         }
     }
@@ -79,6 +83,8 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
 
     /** One destination: a control connection to the engine and the engine's UDP port. */
     private inner class Flow(val to: SocksAddress) {
+        val via = relay.route.portFor(to.host.takeIf { to.isName })
+        val answered: Boolean get() = firstByteAt != null
         private val time = System.currentTimeMillis()
         private val network = relay.network()
         private val openedAt = relay.now()
@@ -100,7 +106,7 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
         init {
             val channel = SocketChannel.open()
             control = relay.wire(channel, ::onControlReady)
-            control.want(if (channel.connect(relay.engine)) SelectionKey.OP_WRITE else SelectionKey.OP_CONNECT)
+            control.want(if (channel.connect(InetSocketAddress(Relay.LOOPBACK, via.port))) SelectionKey.OP_WRITE else SelectionKey.OP_CONNECT)
             if (to.ip != null) resolved(listOf(to.ip)) else relay.lookup(to.host, ::resolved)
         }
 
@@ -119,7 +125,7 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
             ended = true
             control.close()
             runCatching { engineSide.close() }
-            val service = relay.services.serviceOf(to.host) ?: return relay.log.other(Outcome.UNKNOWN, up, down)
+            val service = relay.route.services.serviceOf(to.host) ?: return relay.log.other(Outcome.UNKNOWN, up, down)
             relay.log.selected(
                 ConnectionRecord(
                     time = time,
@@ -129,7 +135,7 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
                     proto = "udp",
                     helloBytes = 0,
                     attempts = listOf(
-                        Attempt(relay.strategy, ip?.hostAddress.orEmpty(), if (ip == null) Outcome.DNS else Outcome.UNKNOWN, relay.now() - openedAt),
+                        Attempt(via.strategyId, ip?.hostAddress.orEmpty(), if (ip == null) Outcome.DNS else Outcome.UNKNOWN, relay.now() - openedAt),
                     ),
                     firstByteMs = firstByteAt?.let { it - openedAt },
                     up = up,

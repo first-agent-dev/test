@@ -1,19 +1,21 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.ClientHello
+import io.github.firstagentdev.byezapret.ConnectionEnd
 import io.github.firstagentdev.byezapret.EngineDefaults
+import io.github.firstagentdev.byezapret.EngineLine
+import io.github.firstagentdev.byezapret.EnginePort
 import io.github.firstagentdev.byezapret.Outcome
 import io.github.firstagentdev.byezapret.Relay
 import io.github.firstagentdev.byezapret.TcpSocketState
 import java.io.DataInputStream
 import java.io.IOException
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,23 +39,13 @@ class RelayTest {
         assertArrayEquals("the engine sees the ClientHello in one read", hello, checkNotNull(bench.engine.firstReads.poll(5, TimeUnit.SECONDS)).second)
         socket.close()
 
-        bench.greet().use { control ->
-            val input = DataInputStream(control.getInputStream())
-            input.readUnsignedShort()
-            control.getOutputStream().write(byteArrayOf(5, 3, 0, 1, 0, 0, 0, 0, 0, 0))
-            val answer = ByteArray(10).also(input::readFully)
-            val port = (answer[8].toInt() and 0xff shl 8) or (answer[9].toInt() and 0xff)
-            DatagramSocket().use { udp ->
-                udp.soTimeout = 5_000
-                for (last in listOf(7, 8, 7)) {
-                    val packet = byteArrayOf(0, 0, 0, 1, 192.toByte(), 0, 2, last.toByte(), 0, 53) + "ping$last".toByteArray()
-                    udp.send(DatagramPacket(packet, packet.size, LOCAL, port))
-                    val reply = DatagramPacket(ByteArray(100), 100).also(udp::receive)
-                    assertArrayEquals("destination $last answers for itself", packet, reply.data.copyOf(reply.length))
-                }
+        bench.udp().use { udp ->
+            for (last in listOf(7, 8, 7)) {
+                val packet = udp.send(RelayBench.ip("192.0.2.$last"), 53, "ping$last")
+                assertArrayEquals("destination $last answers for itself", packet, udp.receive())
             }
         }
-        assertEquals("every destination has its own engine association", setOf("192.0.2.7", "192.0.2.8"), bench.engine.udpDestinations.toSet())
+        assertEquals("every destination has its own engine association", setOf("192.0.2.7", "192.0.2.8"), bench.neutral.udpDestinations.toSet())
         assertEquals(emptyList<Throwable>(), bench.failures.toList())
     }
 
@@ -127,12 +119,147 @@ class RelayTest {
         assertEquals(v6, Relay.pickAddresses(v6))
     }
 
+    /** CT-I07-2.4. The relay chooses the sites and the ports; the engine gets the strategy alone. */
     @Test
-    fun onlyTheEnginePortChangesBehindTheRelay() {
-        val arguments = listOf("--ip", "127.0.0.1", "--port", "1080", "-s3+s", "-H", ":1080.example.com")
-        assertEquals(
-            listOf("--ip", "127.0.0.1", "--port", "40123", "-s3+s", "-H", ":1080.example.com"),
-            EngineDefaults.behindRelay(arguments, 40123),
+    fun theEngineGetsTheStrategyWithoutSitesAndPort() {
+        val sites = ":googlevideo.com\nexample.com"
+        val line = EngineDefaults.lineOf(
+            listOf("--hosts", sites, "--split", "3+s", "--auto", "torst", "--hosts", sites, "--fake-sni", "1080.example.com", "--ip", "127.0.0.1", "--port", "1080"),
         )
+        assertEquals(listOf("--split", "3+s", "--auto", "torst", "--fake-sni", "1080.example.com", "--ip", "127.0.0.1"), line.arguments)
+        assertEquals(setOf("googlevideo.com", "example.com"), line.hosts)
+        assertEquals("nothing selected", emptySet<String>(), EngineDefaults.lineOf(listOf("--port", "1080", "--split", "1")).hosts)
+
+        val many = EngineDefaults.lineOf(listOf("--split", "1", "--hosts", ":" + "a.example.com\n".repeat(1_000)))
+        assertTrue("a long list of sites is no obstacle", many.fits)
+        assertFalse("a long strategy is", EngineLine(listOf("x".repeat(4_097)), emptySet()).fits)
+        assertFalse(EngineLine(List(129) { "x" }, emptySet()).fits)
+    }
+
+    /** CT-I07-2.4: the strategy touches only the sites the user has selected. */
+    @Test
+    fun onlySelectedServicesGoThroughTheStrategy() = RelayBench(sockets = { NOT_RECEIVED }).use { bench ->
+        fun ask(address: ByteArray, sni: String): Boolean {
+            val hello = RelayBench.hello(sni)
+            val (socket, code) = bench.connect(address)
+            assertEquals(0, code)
+            socket.getOutputStream().write(hello)
+            assertEquals("$sni answers", 22, socket.getInputStream().read())
+            socket.close()
+            val strategy = bench.engine.firstReads.poll()
+            val neutral = bench.neutral.firstReads.poll()
+            assertArrayEquals("one engine gets the whole hello", hello, checkNotNull(strategy ?: neutral).second)
+            assertTrue("the other one gets nothing", strategy == null || neutral == null)
+            return strategy != null
+        }
+
+        assertTrue("a selected site", ask(RelayBench.name("rr1.googlevideo.com"), "rr1.googlevideo.com"))
+        assertEquals("pool-11", bench.record().attempts.single().strategy)
+        assertFalse("another site", ask(RelayBench.name("example.com"), "example.com"))
+        assertTrue("only the address is known, the hello names a selected site", ask(RelayBench.ip("192.0.2.9"), "rr2.googlevideo.com"))
+        val record = bench.record()
+        assertEquals("changing the copy is not a second attempt", listOf(Outcome.OK to "pool-11"), record.attempts.map { it.outcome to it.strategy })
+        assertEquals("rr2.googlevideo.com", record.host)
+        assertFalse("only the address is known, the hello names another site", ask(RelayBench.ip("192.0.2.9"), "example.com"))
+        assertFalse("some clients write an address as a name", ask(RelayBench.name("192.0.2.9"), "example.com"))
+
+        bench.udp().use { udp ->
+            for (host in listOf("voice.example.com", "rr3.googlevideo.com")) {
+                udp.send(RelayBench.name(host), 5_000, host)
+                udp.receive()
+            }
+        }
+        assertEquals("UDP follows the same rule", 1 to 1, bench.engine.udpDestinations.size to bench.neutral.udpDestinations.size)
+
+        bench.switchTo(bench.route(services = emptyMap()))
+        assertTrue("nothing is selected: every site", ask(RelayBench.name("example.com"), "example.com"))
+        assertTrue("and every address", ask(RelayBench.ip("192.0.2.9"), "example.com"))
+        assertEquals(emptyList<Throwable>(), bench.failures.toList())
+    }
+
+    /** CT-I07-2.2: a switch must not break what works, nor leave the app waiting for what does not. */
+    @Test
+    fun switchKeepsAnsweredConnectionsAndFreesUnansweredOnes() = RelayBench(
+        dns = { host -> listOf(address(if ("silent" in host) "192.0.2.2" else "192.0.2.1")) },
+        sockets = { NOT_RECEIVED },
+    ).use { bench ->
+        bench.engine.silent += "192.0.2.2"
+        bench.neutral.silent += "192.0.2.2"
+        fun open(host: String) = bench.connect(host).first.also { it.getOutputStream().write(RelayBench.hello(host)) }
+
+        val answered = open("rr1.googlevideo.com").also { assertEquals(22, it.getInputStream().read()) }
+        val waiting = open("silent.googlevideo.com")
+        val foreign = open("silent.example.com")
+        val greeted = bench.greet().also { assertEquals(5, it.getInputStream().read()) }
+        val udp = bench.udp()
+        udp.send(RelayBench.name("rr1.googlevideo.com"), 5_000, "one")
+        udp.receive()
+        Thread.sleep(2_100) // from here on an unanswered hello is a verdict, not impatience
+
+        bench.switchTo(bench.route(bench.nextEngine, "pool-12"))
+        assertEquals("the app may try again at once", -1, waiting.getInputStream().read())
+        val lost = bench.record()
+        assertEquals(listOf(Outcome.HELLO_LOST to "pool-11"), lost.attempts.map { it.outcome to it.strategy })
+        assertEquals(ConnectionEnd.STOPPED, lost.end)
+
+        val fresh = open("rr2.googlevideo.com").also { assertEquals(22, it.getInputStream().read()) }
+        assertEquals("a new connection goes to the new copy", 1, bench.nextEngine.firstReads.size)
+        fresh.close()
+        assertEquals("pool-12", bench.record().attempts.single().strategy)
+
+        greeted.getInputStream().read()
+        greeted.getOutputStream().write(byteArrayOf(5, 1, 0) + RelayBench.name("rr3.googlevideo.com") + byteArrayOf(1, 187.toByte()))
+        assertEquals("a connection without a request survives", 5, greeted.getInputStream().read())
+        greeted.close()
+        assertEquals("and asks the new copy", "pool-12", bench.record().attempts.single().strategy)
+
+        answered.soTimeout = 300
+        ByteArray(104).also(DataInputStream(answered.getInputStream())::readFully)
+        assertThrowsTimeout { answered.getInputStream().read() }
+        foreign.soTimeout = 300
+        assertThrowsTimeout { foreign.getInputStream().read() }
+        udp.send(RelayBench.name("rr1.googlevideo.com"), 5_000, "two")
+        udp.receive()
+        assertEquals("an answered UDP exchange stays too", 0, bench.nextEngine.udpDestinations.size)
+
+        bench.closeLinks(EnginePort(1, bench.engine.port, "pool-11"))
+        assertEquals("the old copy goes away with its connections", -1, answered.getInputStream().read())
+        val records = listOf(bench.record(), bench.record())
+        assertEquals("they keep the strategy they went through", setOf("tcp pool-11", "udp pool-11"), records.map { "${it.proto} ${it.attempts.single().strategy}" }.toSet())
+        udp.send(RelayBench.name("rr1.googlevideo.com"), 5_000, "three")
+        udp.receive()
+        assertEquals("the next datagram opens it through the new copy", 1, bench.nextEngine.udpDestinations.size)
+        foreign.close()
+        udp.close()
+        assertEquals(emptyList<Throwable>(), bench.failures.toList())
+    }
+
+    /** The same rule when the user stops the proxy: the journal must not call a lost hello "cancelled". */
+    @Test
+    fun aStopReportsWhatTheRequestHasComeTo() {
+        val bench = RelayBench(sockets = { NOT_RECEIVED })
+        bench.engine.silent += "192.0.2.1"
+        val hello = RelayBench.hello("rr1.googlevideo.com")
+        val old = bench.connect("rr1.googlevideo.com").first.also { it.getOutputStream().write(hello) }
+        Thread.sleep(2_100)
+        val young = bench.connect("rr2.googlevideo.com").first.also { it.getOutputStream().write(hello) }
+        Thread.sleep(100)
+        bench.close()
+        assertEquals(
+            mapOf("rr1.googlevideo.com" to Outcome.HELLO_LOST, "rr2.googlevideo.com" to Outcome.CANCELLED),
+            listOf(bench.record(), bench.record()).associate { it.host to it.attempts.single().outcome },
+        )
+        old.close()
+        young.close()
+    }
+
+    private fun assertThrowsTimeout(read: () -> Int) {
+        val got = try { read() } catch (_: SocketTimeoutException) { null }
+        assertEquals("the connection must stay open and quiet", null, got)
+    }
+
+    private companion object {
+        /** Connected, and the ClientHello has not been acknowledged. */
+        val NOT_RECEIVED = listOf(TcpSocketState(state = 1, acked = 1, received = 0, unacked = 1, retransmits = 3))
     }
 }

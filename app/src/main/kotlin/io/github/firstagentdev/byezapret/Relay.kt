@@ -13,9 +13,17 @@ import java.nio.channels.ServerSocketChannel
 import java.nio.channels.SocketChannel
 import java.util.PriorityQueue
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+
+/** Where new connections go. Replaced as a whole, and only on the relay thread. */
+internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, val services: ServiceHosts) {
+    /** [host] is null when only the address is known. Nothing selected: the strategy works for every site. */
+    fun portFor(host: String?): EnginePort =
+        if (services.isEmpty || host?.let(services::serviceOf) != null) strategy else neutral
+}
 
 /**
  * CT-I07-1.1 (INV9): the only way from HEV and from proxy apps to the engine. SOCKS5 on the
@@ -24,9 +32,6 @@ import java.util.concurrent.TimeUnit
  * It never retries another strategy.
  */
 internal class Relay(
-    private val enginePort: Int,
-    val strategy: String,
-    val services: ServiceHosts,
     val log: ConnectionLog,
     val network: () -> String,
     private val tcpState: (InetAddress, Int) -> List<TcpSocketState>,
@@ -48,9 +53,10 @@ internal class Relay(
 
     /** Shared by all connections: only the relay thread touches it. */
     val buffer: ByteBuffer = ByteBuffer.allocateDirect(BUFFER_BYTES)
-    val engine: InetSocketAddress get() = InetSocketAddress(LOOPBACK, enginePort)
+    lateinit var route: EngineRoute
+        private set
 
-    /** Takes the port or throws. Returns the port that was bound. */
+    /** Takes the port or throws. Returns the port that was bound. Connections wait there until [start]. */
     fun open(port: Int): Int {
         try {
             listener.setOption(StandardSocketOptions.SO_REUSEADDR, true)
@@ -62,15 +68,47 @@ internal class Relay(
             release()
             throw failure
         }
-        thread.start()
         return (listener.localAddress as InetSocketAddress).port
+    }
+
+    /** The engines behind [first] are ready. */
+    fun start(first: EngineRoute) {
+        route = first
+        thread.start()
+    }
+
+    /**
+     * CT-I07-2.2: new connections go by [next]. A connection the server has answered stays where it is.
+     * One without an answer is closed: the app would wait on it for up to 30 s and blame the new strategy.
+     */
+    fun switchTo(next: EngineRoute) = betweenTurns {
+        val old = route.strategy
+        route = next
+        if (old.port != next.strategy.port) links.toList().forEach { it.leave(old, unansweredOnly = true) }
+    }
+
+    /** The engine at [port] is about to go or has gone: its connections must end before their sockets break. */
+    fun closeLinks(port: EnginePort) = betweenTurns {
+        links.toList().forEach { it.leave(port, unansweredOnly = false) }
     }
 
     /** Closes the port and all connections, reports them, and waits for that. */
     override fun close() {
         closing = true
         selector.wakeup()
-        if (thread.isAlive && Thread.currentThread() !== thread) thread.join(CLOSE_WAIT_MS)
+        if (!thread.isAlive) release() else if (Thread.currentThread() !== thread) thread.join(CLOSE_WAIT_MS)
+    }
+
+    /** Runs [action] on the relay thread and waits for it: the caller goes on to the engines themselves. */
+    private fun betweenTurns(action: () -> Unit) {
+        val done = CountDownLatch(1)
+        tasks += {
+            action()
+            done.countDown()
+        }
+        if (closing) return
+        selector.wakeup()
+        done.await(CLOSE_WAIT_MS, TimeUnit.MILLISECONDS)
     }
 
     fun now(): Long = System.nanoTime() / 1_000_000
@@ -182,4 +220,7 @@ internal class Relay(
 internal interface RelayLink {
     /** The relay is closing: report the connection and close its sockets. */
     fun stop()
+
+    /** Ends what goes through the engine at [port]. [unansweredOnly]: only if the server has not sent a byte. */
+    fun leave(port: EnginePort, unansweredOnly: Boolean)
 }

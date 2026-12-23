@@ -123,8 +123,8 @@ class ByedpiEngineService : Service() {
     private fun startEngine(intent: Intent, startId: Int) {
         val receiver = intent.resultReceiver()
         val arguments = intent.getStringArrayExtra(EXTRA_ARGUMENTS)
-        if (receiver == null || arguments.isNullOrEmpty() || arguments.size > MAX_ARGUMENTS ||
-            arguments.any { it.isEmpty() || '\u0000' in it } || arguments.sumOf(String::length) > MAX_ARGUMENT_CHARS
+        if (receiver == null || arguments.isNullOrEmpty() || arguments.any { it.isEmpty() || '\u0000' in it } ||
+            !EngineDefaults.lineOf(arguments.toList()).fits
         ) {
             Log.w(TAG, "start rejected: invalid arguments (receiver=${receiver != null}, args=${arguments?.size ?: 0})")
             sendResult(receiver, RESULT_FAILED, "Некорректные аргументы запуска ByeDPI")
@@ -201,7 +201,8 @@ class ByedpiEngineService : Service() {
 
         runner.execute {
             val result = runCatching {
-                engineRelay(ticket?.config).also { relay = it }.run(arguments.toList())
+                val line = EngineDefaults.lineOf(arguments.toList())
+                engineRelay().also { relay = it }.run(strategyIdOf(ticket?.config), line, servicesOf(line))
             }
             val (code, error) = synchronized(lifecycleLock) {
                 val readinessExpired = readinessTimedOut.get()
@@ -211,7 +212,6 @@ class ByedpiEngineService : Service() {
                     readinessExpired -> "ByeDPI не подтвердил SOCKS5 readiness до истечения срока"
                     outcome == EngineTerminalOutcome.STOPPED -> null
                     result.isFailure -> result.exceptionOrNull()?.message ?: "Ошибка запуска ByeDPI"
-                    result.getOrNull() != 0 -> "ByeDPI завершился до подтверждения готовности (код ${result.getOrNull()})"
                     else -> "ByeDPI завершился неожиданно до остановки"
                 }
                 var terminalResult = if (terminalMessage == null && outcome == EngineTerminalOutcome.STOPPED) RESULT_STOPPED else RESULT_FAILED
@@ -312,7 +312,7 @@ class ByedpiEngineService : Service() {
     private fun awaitSocks5Readiness(): Boolean {
         val deadline = System.nanoTime() + READY_TIMEOUT_MS * 1_000_000L
         while (System.nanoTime() < deadline && state.get() == EngineLifecycleState.STARTING) {
-            if (!ByedpiNativeBridge.nativeListenerBound()) {
+            if (relay?.isServing != true) { // another app may be answering on this port
                 if (!sleepBeforeReadinessRetry()) return false
                 continue
             }
@@ -344,13 +344,16 @@ class ByedpiEngineService : Service() {
         false
     }
 
-    private fun engineRelay(config: ConfigIdentity?): EngineRelay {
+    private fun strategyIdOf(config: ConfigIdentity?) = (config as? ConfigIdentity.LegacyV1)?.strategyId ?: "unknown"
+
+    private fun servicesOf(line: EngineLine) =
+        ServiceHosts.of(line.hosts, DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json"))))
+
+    private fun engineRelay(): EngineRelay {
         var network = ""
         var networkReadAt = 0L
         return EngineRelay(
             journalDirectory = connectionJournalDirectory(),
-            strategy = (config as? ConfigIdentity.LegacyV1)?.strategyId ?: "unknown",
-            services = ServiceHosts.of(DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json")))),
             network = {
                 // Asked for every connection; the answer costs several calls to the system.
                 val now = SystemClock.elapsedRealtime()
@@ -365,9 +368,7 @@ class ByedpiEngineService : Service() {
     }
 
     private fun requestNativeStop() {
-        relay?.stopTraffic()
-        runCatching { ByedpiNativeBridge.nativeRequestStop() }
-            .onFailure { Log.w(TAG, "Native stop request failed", it) }
+        relay?.stop()
     }
 
     private fun scheduleKillFallback() {
@@ -615,8 +616,6 @@ class ByedpiEngineService : Service() {
 
     companion object {
         private const val TAG = "ByedpiEngine"
-        private const val MAX_ARGUMENTS = 128
-        private const val MAX_ARGUMENT_CHARS = 4096
         private const val READY_TIMEOUT_MS = 8_000L
         private const val STOP_TIMEOUT_MS = 2_000L
         private const val PROCESS_EXIT_GRACE_MS = 250L

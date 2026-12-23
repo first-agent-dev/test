@@ -2,6 +2,9 @@ package io.github.firstagentdev.byezapret
 
 /** Which selected service (domain group) a host belongs to. The longest matching suffix wins. */
 internal class ServiceHosts(private val serviceBySuffix: Map<String, String>) {
+    /** Nothing is selected. */
+    val isEmpty: Boolean get() = serviceBySuffix.isEmpty()
+
     fun serviceOf(host: String): String? {
         var suffix = host.trimEnd('.').lowercase()
         while (suffix.isNotEmpty()) {
@@ -14,18 +17,13 @@ internal class ServiceHosts(private val serviceBySuffix: Map<String, String>) {
     companion object {
         const val CUSTOM = "custom"
 
-        /** Exactly the domains the engine receives: enabled groups minus exclusions, plus the user's own domains. */
-        fun of(store: DomainSetStore): ServiceHosts {
-            val selection = (store.load() as? DomainSetRead.Valid)?.selection ?: return ServiceHosts(emptyMap())
-            val active = (store.compile(selection) as? CompileResult.Compiled)?.scope?.effectiveDomains.orEmpty().toSet()
-            val sources = selection.customDomains.map { it to CUSTOM } +
-                selection.groups.filter { it.enabled }.flatMap { group -> group.includeDomains.map { it to group.id } }
-            return ServiceHosts(
-                sources.mapNotNull { (raw, service) ->
-                    (DomainSetStore.normalize(raw) as? NormalizeResult.Normalized)?.domain
-                        ?.takeIf { it in active }?.let { it to service }
-                }.toMap(),
-            )
+        /** [domains] come with the start of the strategy. The saved groups only tell the name of the service. */
+        fun of(domains: Collection<String>, store: DomainSetStore): ServiceHosts {
+            val groups = (store.load() as? DomainSetRead.Valid)?.selection?.groups.orEmpty()
+            val services = groups.sortedBy { it.enabled }.flatMap { group -> // a domain of two groups belongs to the enabled one
+                group.includeDomains.mapNotNull { (DomainSetStore.normalize(it) as? NormalizeResult.Normalized)?.domain?.to(group.id) }
+            }.toMap()
+            return ServiceHosts(domains.associateWith { services[it] ?: CUSTOM })
         }
     }
 }

@@ -46,8 +46,15 @@ internal class EnginePorts(
 
     fun openNeutral(): EnginePort? = open(NEUTRAL_ID, NEUTRAL_LINE, slots.take(1))
 
-    /** [line]: engine arguments without a port. Null: the copy did not start, the others go on as before. */
-    fun open(strategyId: String, line: List<String>): EnginePort? = open(strategyId, line, slots.drop(1))
+    /**
+     * [line]: engine arguments without a port. Null: the copy did not start, the others go on as before.
+     * [inUse] never gives way: a new strategy that does not start must leave the present one working.
+     */
+    fun open(strategyId: String, line: List<String>, inUse: EnginePort? = null): EnginePort? =
+        open(strategyId, line, slots.drop(1).filter { it.number != inUse?.slot })
+
+    @Synchronized
+    fun isRunning(port: EnginePort): Boolean = slots[port.slot].running?.port == port.port
 
     @Synchronized
     private fun open(strategyId: String, line: List<String>, candidates: List<Slot>): EnginePort? {
