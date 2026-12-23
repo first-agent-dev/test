@@ -32,11 +32,15 @@ class ShadeSettleTest {
     private class Main {
         val shade = Shade()
         var now = 0L
-        private var due: Pair<Runnable, Long>? = null
+        var reposts = 0
+        private val due = mutableListOf<Pair<Runnable, Long>>()
         val settle = ShadeSettle<String>(
-            postDelayed = { task, delay -> due = task to now + delay },
-            removeCallbacks = { task -> if (due?.first === task) due = null },
-            repost = { shade.update(it, now) },
+            postDelayed = { task, delay -> due += task to now + delay },
+            removeCallbacks = { task -> due.removeAll { it.first === task } },
+            repost = {
+                reposts++
+                shade.update(it, now)
+            },
         )
 
         fun render(content: String, at: Long) {
@@ -46,10 +50,11 @@ class ShadeSettleTest {
         }
 
         fun runUntil(at: Long) {
-            due?.takeIf { it.second <= at }?.let { (task, time) ->
-                due = null
-                now = time
-                task.run()
+            while (true) {
+                val next = due.filter { it.second <= at }.minByOrNull { it.second } ?: break
+                due.remove(next)
+                now = next.second
+                next.first.run()
             }
             now = at
         }
@@ -72,17 +77,18 @@ class ShadeSettleTest {
         main.runUntil(26_148 + ShadeSettle.SETTLE_MS)
         assertEquals("render at 26148", main.shade.shown)
 
-        val updates = main.shade.accepted.size
-        main.runUntil(60_000)
-        assertEquals("one repost per burst", updates, main.shade.accepted.size)
+        assertEquals("reposts: one per pause of at least a second", 6, main.reposts)
     }
 
     @Test
-    fun aRepostIsNeverDroppedEvenAfterTheFastestBurst() {
+    fun aLongFastBurstGetsOneRepostAndItIsNotDropped() {
         val main = Main()
-        repeat(500) { main.render("render $it", it.toLong()) }
+        repeat(3_000) { main.render("render $it", it.toLong()) }
+        assertEquals("no repost while renders go on", 0, main.reposts)
+
         main.runUntil(60_000)
-        assertEquals("render 499", main.shade.shown)
+        assertEquals("render 2999", main.shade.shown)
+        assertEquals(1, main.reposts)
     }
 
     @Test

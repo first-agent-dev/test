@@ -92,6 +92,8 @@ script: bash .github/scripts/run_android_acceptance.sh
 - Timeout внутри запущенного теста: исследуй route/fixture/test UID и runner; не классифицируй автоматически как продуктовую ошибку.
 - `RootViewWithoutFocusException`: test execution ERROR; проверь focus/window snapshot отдельно от продуктовых assertions.
 - `cancelled`: проверь concurrency/отмену.
+- Не используй `gh run rerun` для Android CI: у попыток архивы с одинаковым именем, и в `run-logs/…-attempt-2-…` попадает архив первой попытки. Запускай новый run.
+- В logcat отдельного теста нет буфера `system`. Отсутствие в нём строк `NotificationService` или `ActivityManager` ничего не доказывает; смотри `instrumentation-logcat.txt` и `live-device-failure-diagnostics.txt`.
 - `gh run view --log-failed`/artifact `EOF`: только transport failure; используй доступные API metadata/Check annotations, не объявляй это причиной job failure.
 - При старом shell-context симптоме (`stop_logcat: not found` плюс `expecting then`) action сломал shell до Gradle: instrumentation selectors не исполнялись.
 
