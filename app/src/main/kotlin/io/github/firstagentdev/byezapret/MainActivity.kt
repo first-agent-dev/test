@@ -238,6 +238,7 @@ class MainActivity : Activity() {
             startActivity(Intent(this, DiagnosticsActivity::class.java))
         }
         findViewById<Button>(R.id.back_from_feedback_button).setOnClickListener { showHome() }
+        findViewById<Button>(R.id.feedback_history_share_button).setOnClickListener { shareFeedbackHistory() }
         findViewById<EditText>(R.id.domain_set_custom_input).addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -754,13 +755,28 @@ class MainActivity : Activity() {
             ),
             engineRevision = ByedpiEngineClient.REVISION,
         )
-        val outcome = feedbackStore().toggleTyped(record)
-        if (outcome.persisted) {
-            DpiTelemetry.recordAcceptedVote(this, s.runId, group, vote, outcome, record.strategyHash.take(12))
-        } else {
+        if (!saveVote(record, line)) {
             Toast.makeText(this, "Не удалось сохранить голос", Toast.LENGTH_SHORT).show()
         }
         renderFeedback(s)
+    }
+
+    private fun shareFeedbackHistory() {
+        val text = feedbackHistory().text()
+        val intent = text?.let {
+            DiagnosticsExportActions.createPlainShareIntent(
+                context = this,
+                fileName = FeedbackHistoryLog.SHARE_FILE_NAME,
+                text = it,
+                clipLabel = getString(R.string.feedback_history_share),
+            )
+        }
+        if (intent == null) {
+            val message = if (text == null) R.string.feedback_history_empty else R.string.feedback_history_share_failed
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            return
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.feedback_history_share)))
     }
 
     private fun feedbackStore() = DpiFeedbackStore(

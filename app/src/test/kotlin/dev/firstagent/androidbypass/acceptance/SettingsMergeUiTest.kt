@@ -5,6 +5,7 @@ import io.github.firstagentdev.byezapret.DomainSetStore
 import io.github.firstagentdev.byezapret.SettingsMergeUi
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
+import io.github.firstagentdev.byezapret.userStrategyId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -104,6 +105,9 @@ class SettingsMergeUiTest {
         val changed = SettingsMergeUi.replaceSelected(SettingsMergeUi.tapRow(closed, 0), StrategyPool.entries[2].sourceLine)
         assertEquals(StrategyPool.entries[2].sourceLine, changed.entries[0].sourceLine)
         assertEquals(entries[1], changed.entries[1])
+        // INV12: another line is another strategy, so it does not keep the old id
+        assertEquals(userStrategyId(StrategyPool.entries[2].sourceLine), changed.entries[0].id)
+        assertEquals(entries[0], SettingsMergeUi.replaceSelected(SettingsMergeUi.tapRow(closed, 0), "-f-1").entries[0])
         assertEquals(SettingsMergeUi.PopupState.Closed, changed.popup)
 
         // действия при закрытом popup ничего не меняют

@@ -208,11 +208,10 @@ class DpiVpnAcceptanceTest {
                     failure,
                 )
             }
-            // E375: the first-run seed selects pool-01 (fake + TLSREC + disorder), whose
-            // fake machinery rewrites the request line on the way to a strict plain-HTTP
-            // target — the probe then reads the fixture's 400 instead of vpn-fixture-ok
+            // E375: the first-run seed adds an OOB byte (earlier: a fake), which rewrites
+            // the request line on the way to a strict plain-HTTP target — the probe then reads the fixture's 400 instead of vpn-fixture-ok
             // (fixture log: "GET /" + binary junk, then an orphaned clean delivery).
-            // Select the stream-safe pure split/disorder row (#2) through the product's
+            // Select the stream-safe pure split/disorder row through the product's
             // own tap flow so the data-path oracle validates traversal, not fake placement.
             onView(withContentDescription(R.string.open_bye_dpi_settings)).perform(click())
             // E377: match the row by its distinctive line fragment, not the "#N "
@@ -1224,7 +1223,7 @@ class DpiVpnAcceptanceTest {
     private companion object {
         const val PROBE_LOG_TAG = "VpnAcceptanceProbe"
 
-        /** Distinctive fragment of the pool-02 line (pure split/disorder, no fake/OOB): stream-safe for the plain-HTTP fixture. */
+        /** Distinctive fragment of the pool-12 line (pure split/disorder, no fake/OOB): stream-safe for the plain-HTTP fixture. */
         const val POOL_STREAM_SAFE_LINE = DpiPresetFixtures.POOL_STREAM_SAFE_LINE
         const val APP_LABEL = "ByeZapret"
         const val CONSENT_TIMEOUT_MS = 10_000L

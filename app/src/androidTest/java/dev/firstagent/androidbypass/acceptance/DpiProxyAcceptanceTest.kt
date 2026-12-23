@@ -64,8 +64,8 @@ class DpiProxyAcceptanceTest {
         HttpFixture().use { fixture ->
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 // E485: pin the stream-safe pool row before the data-path oracle. The
-                // first-run seed selects pool-01 (fake + TLSREC + disorder), whose fake
-                // machinery rewrites the request line toward a strict plain-HTTP target
+                // first-run seed adds an OOB byte (earlier: a fake), which rewrites the
+                // request line toward a strict plain-HTTP target
                 // (E375 fixture log: "GET /" + binary junk, then an orphaned clean
                 // delivery) and the fixture read times out. The smoke's contract is the
                 // SOCKS5 traversal itself; fake placement has its own ladders. Select

@@ -107,7 +107,7 @@ class ProbeCatalogTest {
      */
     @Test
     fun builtInCatalogCarriesCalibratedYoutubeSignatures() {
-        assertEquals("ws-r-probe-catalog-3", ProbeCatalog.CATALOG_REVISION)
+        assertEquals("ws-r-probe-catalog-4", ProbeCatalog.CATALOG_REVISION)
         val yt = ProbeCatalog.builtIn().first { it.probeId == "yt-home" }
         assertEquals(
             listOf(

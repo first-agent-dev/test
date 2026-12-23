@@ -141,38 +141,60 @@ class DpiStrategyLadderTest {
         assertEquals(VpnUpstreamHealthAction.UPSTREAM_LOST, tracker.recordProbe(false, tracker.currentEpoch))
     }
 
-    private fun curationBanned(token: String): Boolean = when {
-        token == "-A" || token.startsWith("-A") || token == "--auto" -> true
-        token == "-a" || Regex("-a\\d*").matches(token) || token.startsWith("--udp-fake") -> true
-        token == "-S" || token == "--md5sig" ||
-            token == "-u" || token == "-y" || token == "-L" ||
-            token == "-j" || token == "--ipset" -> true
-        else -> false
-    }
-
     // ---------- CT-I05-3.1 (moved from the legacy stepping-store test) ----------
 
+    /** CT-I06-6.1 (INV12): strategy-line rules, the part that needs no bench (the rest: tools/dpi-bench/strategies.py). */
+    private fun lineProblems(line: String): List<String> {
+        val options = line.split(Regex("\\s+"))
+        fun count(vararg names: String) = options.count { option -> names.any { option.startsWith(it) } }
+        return listOfNotNull(
+            "two OOB bytes corrupt the server stream".takeIf { count("-o", "-q") > 1 },
+            "fake without its own TTL can reach the server".takeIf { count("-f") > 0 && count("-t") == 0 },
+            "fallback group, MD5SIG or domains inside a line".takeIf { count("-A", "-S", "-H", "-j", "-u", "-y", "-L") > 0 },
+        )
+    }
+
     @Test
-    fun poolShipsEightToTwelveAuditedPresetsThatAllImportCleanly() {
+    fun lineRulesCatchTheRevision1Defects() {
+        assertEquals(1, lineProblems("-o2 -O4 -s5 -o1+s -r20+s").size)
+        assertEquals(1, lineProblems("-f-1 -Qr -r1+s -d8+s").size)
+        assertEquals(1, lineProblems("-o1 -At,r,s,c -r1+s").size)
+        assertEquals(emptyList<String>(), lineProblems("-o1 -r-6+se -s3+s"))
+    }
+
+    @Test
+    fun standardListFollowsTheLineRulesAndImportsCleanly() {
         val entries = StrategyPool.entries
-        assertTrue("pool size must be 8..12, got ${entries.size}", entries.size in 8..12)
+        assertTrue("standard list is capped at 20, got ${entries.size}", entries.size in 5..StrategyPool.MAX_ENTRIES)
+        assertEquals(20, StrategyPool.MAX_ENTRIES)
         assertEquals("ids must be unique", entries.size, entries.map { it.id }.toSet().size)
         assertEquals("lines must be unique", entries.size, entries.map { it.sourceLine }.toSet().size)
-        entries.forEachIndexed { index, entry ->
-            assertEquals("pool id must be pool-NN in order", "pool-%02d".format(index + 1), entry.id)
+        entries.forEach { entry ->
             assertTrue("provenance required for ${entry.id}", entry.provenance.isNotBlank())
-            val banned = entry.sourceLine.split(Regex("\\s+")).filter(::curationBanned)
-            assertTrue("curation bans (TCP-only, single group) violated in ${entry.id}: $banned", banned.isEmpty())
+            assertEquals("${entry.id} ${entry.sourceLine}", emptyList<String>(), lineProblems(entry.sourceLine))
+            assertFalse("${entry.id} was retired", entry.sourceLine in StrategyPool.retiredLines)
             when (val result = ByedpiCliImporter.parse(entry.sourceLine)) {
-                is ImportResult.Rejected ->
-                    throw AssertionError("pool ${entry.id} must import cleanly: ${result.message}")
-                is ImportResult.Accepted ->
-                    assertTrue(
-                        "pool ${entry.id} must import without cap warnings: ${result.preset.warnings}",
-                        result.preset.warnings.isEmpty(),
-                    )
+                is ImportResult.Rejected -> throw AssertionError("${entry.id} must import: ${result.message}")
+                is ImportResult.Accepted -> assertEquals(entry.id, emptyList<String>(), result.preset.warnings)
             }
         }
+    }
+
+    @Test
+    fun ownerStrategiesAreInTheStandardList() {
+        val lines = StrategyPool.entries.map { it.sourceLine }
+        assertTrue("-o1 -r-6+se -s3+s" in lines)
+        assertTrue("-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1" in lines)
+    }
+
+    /** Votes and journal rows are keyed by id: the lines that kept their revision 1 id must not change. */
+    @Test
+    fun strategyIdNeverMovesToAnotherLine() {
+        val byId = StrategyPool.entries.associate { it.id to it.sourceLine }
+        assertEquals("-d1 -s1+s -r1+s -e1 -m1 -o1+s -f-1 -t2", byId["pool-06"])
+        assertEquals("-f-1 -n google.com -Qr -r3 -t4", byId["pool-09"])
+        listOf("pool-01", "pool-02", "pool-03", "pool-04", "pool-05", "pool-07", "pool-08", "pool-10")
+            .forEach { assertNull("retired id $it must not come back", byId[it]) }
     }
 
     @Test

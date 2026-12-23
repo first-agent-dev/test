@@ -30,7 +30,7 @@ package io.github.firstagentdev.byezapret
 internal object ProbeCatalog {
 
     /** Catalog version; bump on every acceptedOutcomes/content change. */
-    const val CATALOG_REVISION: String = "ws-r-probe-catalog-3"
+    const val CATALOG_REVISION: String = "ws-r-probe-catalog-4"
 
     /** Control scope id; controls witness connectivity, never bypass quality. */
     const val CONTROL_GROUP: String = "control"
@@ -94,7 +94,8 @@ internal object ProbeCatalog {
         ProbeTargetProfile(
             probeId = "googlevideo-sn",
             groupId = TARGET_GROUP,
-            host = "rr3---sn-4g5edndd.googlevideo.com",
+            // Cache names come and go: the previous one stopped resolving. INV11: take live names from the relay journal.
+            host = "rr3---sn-4g5e6nzz.googlevideo.com",
             path = "/",
             bodyProfile = ProbeBodyProfile.READ_TO_CAP,
             acceptedOutcomes = listOf(ExpectedHttpOutcome.FinalStatus(setOf(200), "googlevideo-sn-200")),

@@ -41,12 +41,27 @@ internal class UserStrategyListStore(
             if (entry.id.isBlank() || entry.sourceLine.isBlank()) return StrategyPool.entries
             entries.add(entry)
         }
-        return entries
+        return if (json.optInt("poolRevision", 1) < StrategyPool.REVISION) migrated(entries) else entries
+    }
+
+    /**
+     * The standard list changed after this list was saved: drop its retired lines, keep
+     * everything else in the user's order and add the new standard lines. An edited
+     * standard line becomes the user's own (INV12: an id belongs to one exact line).
+     */
+    private fun migrated(saved: List<StrategyPoolEntry>): List<StrategyPoolEntry> {
+        val standard = StrategyPool.entries.associateBy { it.sourceLine }
+        val kept = saved.filter { it.sourceLine !in StrategyPool.retiredLines }.map { entry ->
+            standard[entry.sourceLine]
+                ?: if (entry.id.startsWith("pool-")) entry.copy(id = userStrategyId(entry.sourceLine)) else entry
+        }
+        return (kept + StrategyPool.entries).distinctBy { it.sourceLine }
     }
 
     fun save(entries: List<StrategyPoolEntry>): Boolean {
         val payload = JSONObject()
             .put("schemaVersion", SCHEMA_VERSION)
+            .put("poolRevision", StrategyPool.REVISION)
             .put(
                 "strategies",
                 JSONArray().also { array ->
@@ -69,6 +84,9 @@ internal class UserStrategyListStore(
         const val SCHEMA_VERSION = 1
     }
 }
+
+/** Id of a line the user added or edited. */
+internal fun userStrategyId(line: String): String = "user-" + line.hashCode()
 
 /** Commit-checked SharedPreferences-backed persistence для пользовательского списка. */
 internal class SharedPrefsUserStrategyListPersistence(

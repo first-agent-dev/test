@@ -50,4 +50,26 @@ class UserStrategyListStoreTest {
             UserStrategyListStore(FakePersistence("""{"schemaVersion":99,"strategies":[]}""")).load(),
         )
     }
+
+    /** A list saved by revision 1 loses the broken standard lines, keeps the user's own and gets the new ones. */
+    @Test
+    fun listSavedWithAnOlderStandardListIsMigratedOnceAndDeletionsStick() {
+        val saved = """{"schemaVersion":1,"strategies":[
+            {"id":"user-1","name":"Mine","sourceLine":"-s2 -d5","provenance":"clipboard"},
+            {"id":"pool-01","name":"Old","sourceLine":"-f-1 -Qr -r1+s -d8+s","provenance":"x"},
+            {"id":"pool-03","name":"Edited by user","sourceLine":"-o1 -s7","provenance":"x"},
+            {"id":"pool-09","name":"Kept","sourceLine":"-f-1 -n google.com -Qr -r3 -t4","provenance":"x"}]}"""
+        val fake = FakePersistence(saved)
+        val store = UserStrategyListStore(fake)
+        val lines = store.load().map { it.sourceLine }
+        assertEquals(listOf("-s2 -d5", "-o1 -s7", "-f-1 -n google.com -Qr -r3 -t4"), lines.take(3))
+        assertFalse("-f-1 -Qr -r1+s -d8+s" in lines)
+        assertTrue(lines.containsAll(StrategyPool.entries.map { it.sourceLine }))
+        assertEquals("no duplicates", lines.size, lines.toSet().size)
+
+        // Once saved at this revision the list belongs to the user: a deleted line stays deleted.
+        val trimmed = store.load().drop(1).dropLast(1)
+        assertTrue(store.save(trimmed))
+        assertEquals(trimmed, store.load())
+    }
 }

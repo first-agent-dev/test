@@ -84,6 +84,9 @@ internal class DpiFeedbackStore(
     fun votesForStrategy(strategyHash: String): Map<String, FeedbackVote> =
         recordsForStrategy(strategyHash).associate { record -> record.group to record.vote }
 
+    /** All current votes; [NextShortlist] ranks by them. */
+    fun records(): List<FeedbackRecord> = load()
+
     fun recordsForStrategy(strategyHash: String): List<FeedbackRecord> =
         load().filter { record -> record.strategyHash == strategyHash }
 
@@ -128,7 +131,7 @@ internal class DpiFeedbackStore(
         }.toString()
 }
 
-/** Strategy identity: pool entries use their `pool-NN` id; imports use [STRATEGY_ID_CUSTOM]. */
+/** Strategy identity: list entries use their own id; lines outside the list use [STRATEGY_ID_CUSTOM]. */
 internal const val STRATEGY_ID_CUSTOM = "custom"
 
 /** Deterministic strategy hash: lowercase SHA-256 hex of the exact strategy line. */
