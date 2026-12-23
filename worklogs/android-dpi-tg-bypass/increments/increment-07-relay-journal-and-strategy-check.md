@@ -198,9 +198,10 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   - YouTube при закрытом QUIC начинает видео не позже 3 с.
   - строки с 29 по 32 (E498) показывают видео на LTE и на Wi-Fi.
   - **Уже видно на LTE (E499):** строка 29 показывает видео; зависшее видео оживает после «Следующей» без перезапуска YouTube; при закрытом QUIC первое соединение с сервером видео — через 2 с.
+  - **LTE, строки списка — готово (E501):** 30, 31 и 32 показывают видео, 44 из 44; вся первая группа на LTE проверена. Остались Wi-Fi и остальные пункты.
 - [x] **STEP-I07-2.6:** список по методам, четыре строки заменены (E498). **Выход:** 2.6 зелёный, стенд 10 из 10 для новых строк.
 
-**ALLOWED FILES (Slice 2):** новые `EnginePorts.kt`, `engine_copies.c`; `Relay.kt`, `RelayTcpLink.kt`, `RelayUdpLink.kt`, `EngineRelay.kt`, `ServiceHosts.kt`, `EngineDefaults.kt`, `ConnectionJournal.kt`, `ConnectionSummary.kt`, `DiagnosticsActivity.kt` и строки к нему, `ByedpiNativeBridge.kt`, `byedpi_jni.c`, `CMakeLists.txt`, `UPSTREAM.md`, `ByedpiEngineService.kt`, `ByedpiEngineClient.kt`, `EngineResults.kt`, `EngineOrchestrator.kt`, `ByeZapretApplication.kt` (`EngineClientPort`), `StrategyPool.kt`, `NextShortlist.kt`, `UserStrategyListStore.kt`, `StrategyPoolUi.kt`, `MainActivity.kt` (заголовки групп), тесты, `run_android_acceptance.sh` (селектор), `tools/dpi-bench/`.
+**ALLOWED FILES (Slice 2):** новые `EnginePorts.kt`, `engine_copies.c`; `Relay.kt`, `RelayTcpLink.kt`, `RelayUdpLink.kt`, `EngineRelay.kt`, `ServiceHosts.kt`, `EngineDefaults.kt`, `ConnectionJournal.kt`, `ConnectionSummary.kt`, `DiagnosticsActivity.kt` и строки к нему, `ByedpiNativeBridge.kt`, `byedpi_jni.c`, `CMakeLists.txt`, `UPSTREAM.md`, `ByedpiEngineService.kt`, `ByedpiEngineClient.kt`, `EngineResults.kt`, `EngineOrchestrator.kt`, `ByeZapretApplication.kt` (`EngineClientPort`), `StrategyPool.kt`, `NextShortlist.kt`, `UserStrategyListStore.kt`, `StrategyPoolUi.kt`, `MainActivity.kt` (заголовки групп, подсказка у кнопки VPN), `VpnStartGate.kt`, тесты, `run_android_acceptance.sh` (селектор), `tools/dpi-bench/`.
 
 **Откат среза:** вернуть коммит. Форматы на диске прежние, в минутной строке журнала добавляется одно поле.
 
@@ -214,7 +215,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-3.2 [FUNCTIONAL] INV: INV11 — ход прогона и итоги по ADR §17.4. Без контроля в начале и в конце прогон недействителен, для «работает» нужны 2 из 3 раундов на каждом адресе. Не прошла ни одна стратегия, хотя недавно какая-то работала, — «неясно», а не «не работает» (E499).
 - CT-I07-3.3 [FUNCTIONAL] INV: INV13 — пятёрка строится по голосам, живому трафику, лаборатории и порядку списка, именно в таком порядке. Между прошедшими лабораторию первой идёт более быстрая (ADR §17.5). Живой трафик и лаборатория оценивают стратегию по худшему из выбранных сервисов.
 - CT-I07-3.4 [FUNCTIONAL] INV: INV13 — предложение появляется, только если сервис работает плохо и есть проверенная стратегия, которая не ломает остальные выбранные сервисы. «Следующая» включает именно её. Без нажатия ничего не меняется.
-- CT-I07-3.5 [CONSTRAINT] INV: INV11 — лаборатория не отправляет ClientHello, если на это имя за 60 с уже ушло три вместе с живым трафиком. Прогон не дольше 20 минут и не больше 130 попыток, с одной попытки читаем до 16 КБ. Признак наказания, ухудшение живого трафика и смена сети останавливают прогон.
+- CT-I07-3.5 [CONSTRAINT] INV: INV11 — лаборатория не отправляет ClientHello, если на это имя за 60 с уже ушло десять вместе с живым трафиком. Открытый ClientHello с именем выбранного сервиса она не отправляет никогда. Прогон не дольше 20 минут и не больше 130 попыток, с одной попытки читаем до 16 КБ. Признак наказания, ухудшение живого трафика и смена сети останавливают прогон.
 - CT-I07-3.6 [FUNCTIONAL] INV: INV10 — «сервис работает плохо» считается по решённым попыткам текущей стратегии в текущей сети: успех засчитан с первым байтом, а не когда соединение закрылось. Переключение начинает счёт заново.
 
 **Устройство**
@@ -236,7 +237,7 @@ internal interface LabPort { fun attempt(request: LabRequest): Attempt? } // nul
 //   decided(service, strategyId, outcome) — первый байт пришёл или попытка не удалась
 ```
 
-- **`:lab` запускает те же `EnginePorts` и `Relay`**, но на свободном порту. Попытка — это SOCKS-соединение со своим релеем и отправка байтов ClientHello. Исход даёт `Relay`, поэтому правила те же, что у живого трафика. `strategyId = null` — без обхода. Наш пакет исключён из VPN (`VpnModeService.kt:347`), поэтому лаборатория ходит мимо туннеля.
+- **`:lab` запускает те же `EnginePorts` и `Relay`**, но на свободном порту. Попытка — это SOCKS-соединение со своим релеем и отправка байтов ClientHello. Исход даёт `Relay`, поэтому правила те же, что у живого трафика. `strategyId = null` — без обхода, только для контрольного сайта. Наш пакет исключён из VPN (`VpnModeService.kt:347`), поэтому лаборатория ходит мимо туннеля.
 - **Список и порядок стратегий** main передаёт вместе с `ACTION_START` и `ACTION_SWITCH`: до 20 пар «id, строка» в порядке `NextShortlist`. Сам `:engine` их не читает: `SharedPreferences` между процессами не синхронизируются.
 - **`strategy-checks.json`:** начало последнего прогона по сетям, итоги «сеть + сервис + id + хэш строки + версия движка», счёт живого трафика (раз в минуту и при переключении), предложение. Файл повреждён или время в будущем — начинаем с пустого.
 - **Итоги и предложения** `:engine` пишет ещё и в журнал строками `check` и `proposal`: по ним STEP-I07-3.5 сравнит их с голосами. Попытки лаборатории — обычные записи с `origin: lab`; в `ServiceHealth` и сводку «Диагностики» они не попадают.

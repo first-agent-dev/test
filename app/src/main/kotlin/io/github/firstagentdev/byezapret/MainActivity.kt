@@ -78,6 +78,7 @@ class MainActivity : Activity() {
             }
         }
     }
+    private val vpnStartGate = VpnStartGate()
     private var vpnConsentPending = false
     private var vpnStartRequested = false
     private var vpnStopRequested = false
@@ -321,6 +322,9 @@ class MainActivity : Activity() {
         if (error != lastRenderedValidationError) {
             findViewById<TextView>(R.id.validation_error).text = error
             lastRenderedValidationError = error
+        }
+        if (vpnStartGate.hintOutdated(state.proxyPhase)) {
+            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_stopped)
         }
         // vpn_status tracks the service-published phase (change-tracked so the
         // user-flow's imperative consent/start/stop writes are never clobbered;
@@ -1322,17 +1326,10 @@ class MainActivity : Activity() {
 
     private fun requestVpnStart() {
         if (isProxyStopCascadePending() || vpnConsentPending || vpnStartRequested) return
-        // The VPN contour is a ByeDPI carrier — starting it over a dead proxy is never
-        // what the user means (D-88 UX: «Включите прокси сначала»). In-flight proxy
-        // start (Validating/Starting, incl. exit-wait/persist → STARTING) is allowed;
-        // a stopping/cascading proxy counts as down. Phase check covers the whole
-        // state machine — no flag bookkeeping here.
-        when (orchestrator?.uiState?.proxyPhase) {
-            ProxyUiPhase.RUNNING, ProxyUiPhase.VALIDATING, ProxyUiPhase.STARTING -> Unit
-            else -> {
-                findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_requires_proxy)
-                return
-            }
+        // D-88: a stopping proxy counts as down, a starting one as up.
+        if (!vpnStartGate.admit(orchestrator?.uiState?.proxyPhase)) {
+            findViewById<TextView>(R.id.vpn_status).setText(R.string.vpn_requires_proxy)
+            return
         }
         getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).edit()
             .putBoolean(KEY_VPN_START_BLOCKED_BY_STOP, false)
