@@ -58,6 +58,11 @@ class VpnModeService : VpnService() {
     private var outcomePersistenceFailure: String? = null
     private val outcomeStore by lazy { LifecycleOutcomeStore(this, LifecycleContour.HEV_VPN) }
     private var currentRunId = 0L
+    private val shadeSettle = ShadeSettle<Notification>(
+        postDelayed = { task, delay -> mainHandler.postDelayed(task, delay) },
+        removeCallbacks = { task -> mainHandler.removeCallbacks(task) },
+        repost = { postSharedShadeNow(it) },
+    )
     @Volatile private var nativeReady = false
     private var notificationVisible = false
     // Task 2026-12-21: the coalescer quiet-window sleep is REMOVED («уведомление ещё
@@ -566,7 +571,7 @@ class VpnModeService : VpnService() {
     }
 
     override fun onDestroy() {
-        cancelPendingSharedShadePost()
+        shadeSettle.cancel()
         AppContainer.orchestrator?.detachListener(stateListener)
         unregisterShadeReceiver()
         // Process death / service teardown clears any open guard window (matrix 5).
@@ -940,10 +945,9 @@ class VpnModeService : VpnService() {
             mainHandler.post { startForegroundWithSharedShade(notification, immediate) }
             return
         }
-        // Task 2026-12-21: no coalescer sleep — post now. The render cadence is bounded
-        // by engine-state changes, so the apply+hello sync render always lands on a live
-        // engine process (nothing batches behind a quiet window anymore).
+        // Post now, never wait; ShadeSettle repeats the last render if the system dropped it.
         postSharedShadeNow(notification, forceMainForeground = immediate)
+        shadeSettle.posted(notification)
     }
 
     private fun postSharedShadeNow(notification: Notification, forceMainForeground: Boolean = false) {
@@ -962,12 +966,10 @@ class VpnModeService : VpnService() {
         broadcastShadeSync(renderer = true, sharedNotification = notification)
     }
 
-    private fun cancelPendingSharedShadePost() {
-        // Task 2026-12-21: the coalescer band is gone — nothing pending to cancel.
-    }
-
     /** CT-I05-3.5 N1 stop protocol: DETACH for survivors, REMOVE as the last contour. */
     private fun releaseShadeForeground() {
+        // A late repost would bring the notification back and tell the engine that VPN is alive.
+        shadeSettle.cancel()
         ContourShadeState.depositVpn(null, null)
         val remaining = ContourShadeState.sections
         val rendererAlive = remaining.tgLine != null

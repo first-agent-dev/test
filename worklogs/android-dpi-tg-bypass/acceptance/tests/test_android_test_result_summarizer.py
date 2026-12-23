@@ -156,6 +156,39 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             )
             self.assertNotIn("Android failure diagnostics", completed.stdout)
 
+    def _summarize_phased_run(self, failing: str | None) -> subprocess.CompletedProcess[str]:
+        """The merged report next to the raw report Gradle leaves of the last selector."""
+        with tempfile.TemporaryDirectory() as temporary:
+            connected = Path(temporary) / "connected"
+            selectors = sorted(expected_selectors())
+            for path, collected in (
+                (connected / "i02-phased" / "TEST-i02-phased.xml", selectors),
+                (connected / "debug" / "TEST-test(AVD) - 15.xml", selectors[-1:]),
+            ):
+                path.parent.mkdir(parents=True)
+                suite = ET.Element("testsuite")
+                for class_name, method in collected:
+                    case = ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
+                    if method == failing:
+                        ET.SubElement(case, "failure", message="synthetic")
+                ET.ElementTree(suite).write(path, encoding="utf-8", xml_declaration=True)
+            env = {key: value for key, value in os.environ.items() if key != "GITHUB_STEP_SUMMARY"}
+            return subprocess.run(
+                [sys.executable, str(SUMMARIZER), str(connected), temporary],
+                cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=10,
+            )
+
+    def test_leftover_report_of_the_last_selector_is_not_counted_twice(self):
+        completed = self._summarize_phased_run(failing=None)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn(f"Collected {len(expected_selectors())} tests", completed.stdout)
+
+    def test_failure_in_the_merged_report_still_fails_the_gate(self):
+        first = sorted(expected_selectors())[0][1]
+        completed = self._summarize_phased_run(failing=first)
+        self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
+        self.assertIn(f"#{first}=FAIL", completed.stdout)
+
     def test_product_failure_also_publishes_logs_without_reclassifying_or_weakening_gate(self):
         with tempfile.TemporaryDirectory() as temporary:
             sandbox = Path(temporary)

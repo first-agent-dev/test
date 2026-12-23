@@ -247,7 +247,7 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 | Contract | INV | Test-ID | Layer | Exact selector |
 |---|---|---|---|---|
 | CT-I06-2.13 | INV7 | TEST-I06-2.13-A | JVM policy | `EngineOrchestratorTest#admissionMatrixAdmitsSupersessionAfterVerifiedReadyAndKeepsBusyForInFlightCompetitors` |
-| CT-I06-5.1 | INV7 | TEST-I06-5.1 | JVM TDD | `SharedShadeCoalescerTest#urgentOneShotBypassesQuietWindowWhilePendingKeepsNewestAndMergesFeedback` |
+| CT-I06-5.1 | INV7 | TEST-I06-5.1 | JVM TDD | `ShadeSettleTest#theLastRenderOfABurstReachesTheShade` |
 | CT-I06-5.2 | INV7 | TEST-I06-5.2 | JVM TDD | `TestLayerHygieneTest#androidTestCarriesOnlySystemBoundarySmokesWithNoOneShotSamplers` |
 
 ### SLICE-I06-6 — список стратегий, «Следующая», история оценок
@@ -440,7 +440,7 @@ Package for all JVM and instrumented selectors below: `dev.firstagent.androidbyp
 **REAL CALLERS / EDGES.** Shade action `PendingIntent` → receiver → owner admission, exercised as the Q67 press sequences: stale action press; explicit Next mid-flight; explicit Next against the promoted watch after verified READY; rollback-window press; post-restart/rebind press; superseded-callback delivery.
 
 **Contract specs:**
-- CT-I06-5.1 [FUNCTIONAL] INV: INV7 — the shared-shade TIMING policy is a headless `SharedShadeCoalescer` over an injected clock (content mapping stays with the existing `ContourShadePolicy`): urgent feedback-bearing renders bypass the quiet-window coalescer (E463) while steady-state renders share the window; the pending slot keeps only the newest update and never grows; the feedback section rides into merged content. JVM-pinned; the device layer may observe only non-transient SSOT state.
+- CT-I06-5.1 [FUNCTIONAL] INV: INV7 — the shade shows the last render: renders go out at once, and `ShadeSettle` repeats the last one 1 s after a burst, because Android silently drops updates above about 5 per second. (Reworded 2026-12-23, E492: the quiet-window coalescer had been out of use since 2026-12-21 and is deleted.)
 - CT-I06-5.2 [CONSTRAINT] INV: INV7 — device tests pin system boundaries only (JNI/HEV process lifecycle, TUN/VPN consent and revoke, FGS promotion, real sockets, SystemUI posting). Transient one-shot text is never sampled on a device; no witness/sampler machinery exists under `app/src/androidTest`; every contract policy carries a registered JVM pin. Enforced by `TestLayerHygieneTest` (JVM; resolves `app/src/androidTest` by walking UP from the working directory — robust for module-dir, repo-root and IDE runners — and fails loudly when the tree cannot be located; asserts the STEP-I06-5.4 smoke allowlist plus absence of sampler patterns) plus the python manifest/plan pins.
 
 **ORDERED STEPS:**
@@ -490,7 +490,7 @@ Each row requires **two** adversarial checks where producer and caller differ: b
 - CT-I06-1.10 | TEST-I06-1.10 | SITE: `TgRelayService` terminal summary/owner-hop → diagnostic sink | KILL: raw host/exception escapes / unguarded cross-executor publish from stale relay generation / failure writes 👎 or calls ladder/VPN owner.
 - CT-I06-2.1 | TEST-I06-2.1, 2.1-A | SITE: sole token `OperationGate` → `DpiRuntimeSupervisor`/`EngineOrchestrator` Start/Next/Apply/Lab + `VpnModeService` shade caller and lifecycle callbacks | KILL: second/ownerless `LatestOnly` gate, foreign finish closes newer op, gate releases before cleanup, Stop waits behind Lab, Next Busy is ignored or queued, status snapshot replays a lifecycle edge, stale PendingIntent passes after re-render, shade command overwrites a pending ResultReceiver, or callback from A completes B.
 - CT-I06-2.13 | TEST-I06-2.13 | SITE: `EngineOrchestrator` Next/row-select owner → real Activity tap and shade action after READY | KILL: permanent post-READY Busy, rollback context overwritten before explicit handoff, explicit target rejection silently advances, tap persists before admission, selection is displayed as running without matching READY, or stale callback A promotes/rolls back transaction B.
-- CT-I06-5.1 | TEST-I06-5.1 | SITE: `SharedShadeCoalescer` quiet-window/urgent/pending → `VpnModeService` render path → shared notification | KILL: urgent one-shot coalesced away, steady-state render bypassing the window, pending replaced by keep-oldest, pending queue >1, or feedback section dropped from merged content.
+- CT-I06-5.1 | TEST-I06-5.1 | SITE: `ShadeSettle` → `VpnModeService` render path → shared notification | KILL: no repost after a burst, a repost of an older render, a repost so early that the system drops it too, or a repost after the notification was released.
 - CT-I06-5.2 | TEST-I06-5.2 | SITE: androidTest smoke-set composition → acceptance selectors and manifest pins | KILL: a transient one-shot sampler present under `app/src/androidTest`, a device test asserting policy text with no registered JVM pin, or a smoke-set selector outside the system-boundary allowlist.
 - CT-I06-2.2 | TEST-I06-2.2 | SITE: defensive `LabRunContext` → worker schedule/policy editor | KILL: mid-run prefs read / mutable list alias / UI knob exceeds hard cap without policy revision.
 - CT-I06-2.3 | TEST-I06-2.3 | SITE: ordered admission/route fingerprint → `LabOrchestrator` callback invalidation | KILL: missing initial capability order / stale handle ABA / signal jitter penalty / 1500-ms debounce.

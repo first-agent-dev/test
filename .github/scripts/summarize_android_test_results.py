@@ -153,6 +153,11 @@ def main() -> int:
         if len(sys.argv) > 1
         else os.environ.get("ANDROID_TEST_RESULTS_ROOT", "app/build/outputs/androidTest-results/connected")
     )
+    # The runner merges one report per selector here; Gradle's raw report of the last selector stays
+    # next to it and must not be counted as an extra test.
+    merged_root = report_root / "i02-phased"
+    if any(merged_root.glob("TEST-*.xml")):
+        report_root = merged_root
     xml_files = sorted(report_root.rglob("TEST-*.xml")) if report_root.exists() else []
     summary: list[str] = ["### Android instrumentation results", f"**Test scope:** {scope_description}"]
     errors: list[str] = []
