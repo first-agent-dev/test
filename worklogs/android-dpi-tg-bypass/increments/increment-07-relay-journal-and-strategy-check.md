@@ -72,6 +72,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-2.5 | INV9 | TEST-I07-2.5 | JVM TDD | `EngineOrchestratorTest#switchKeepsTheEngineRunningAndARefusalKeepsTheIncumbent` |
 | CT-I07-2.5 | INV9 | TEST-I07-2.5-A | UI journey | `DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke`: после «Следующей» `:engine` — тот же pid |
 | CT-I07-2.6 | INV12 | TEST-I07-2.6 | JVM TDD | `NextShortlistTest#withoutVotesItTakesTheBestLineOfEachMethodFirst` |
+| CT-I07-2.7 | INV12 | TEST-I07-2.7 | JVM TDD | `SettingsMergeUiTest#clipboardAddsAWholeListAndReportsBadLines` |
 | CT-I07-3.1 | INV11 | TEST-I07-3.1 | JVM TDD | `CheckScheduleTest#startsOnSelectedTrafficOnceThenWaitsThreeHoursPerNetwork` |
 | CT-I07-3.2 | INV11 | TEST-I07-3.2 | JVM TDD | `CheckRunTest#failedControlVoidsTheRunAndTwoOfThreeRoundsConfirm` |
 | CT-I07-3.2 | INV11 | TEST-I07-3.2-A | Headless Android | `LabAcceptanceTest#killedLabLosesOneAttemptAndLeavesLiveTrafficAlone` |
@@ -120,6 +121,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 - CT-I07-2.4 [FUNCTIONAL] INV: INV9 — через стратегию идут только выбранные сервисы, остальное — через копию без обхода. Ничего не выбрано — через стратегию идёт всё. Имя неизвестно — соединение начинается без обхода и переходит на стратегию, если выбранный сервис виден в SNI.
 - CT-I07-2.5 [FUNCTIONAL] INV: INV9 — смена стратегии не останавливает движок: тот же процесс, новый `runId`. Отказ копии оставляет прежнюю стратегию и её подтверждение. Нет ответа 3 с или процесс умер — остановка и откат нынешним кодом.
 - CT-I07-2.6 [FUNCTIONAL] INV: INV12 — общий список показан группами по методу с заголовками, свои строки сверху. «Следующая» без голосов берёт сначала первую строку каждого метода.
+- CT-I07-2.7 [FUNCTIONAL] INV: INV12 — из буфера обмена добавляется сразу несколько стратегий, по одной на строке. Плохая строка не мешает остальным, её номер и причина показаны. Повторы пропускаются, стандартная строка сохраняет свой id.
 
 **Устройство**
 
@@ -200,6 +202,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   - **Уже видно на LTE (E499):** строка 29 показывает видео; зависшее видео оживает после «Следующей» без перезапуска YouTube; при закрытом QUIC первое соединение с сервером видео — через 2 с.
   - **LTE, строки списка — готово (E501):** 30, 31 и 32 показывают видео, 44 из 44; вся первая группа на LTE проверена. Остались Wi-Fi и остальные пункты.
 - [x] **STEP-I07-2.6:** список по методам, четыре строки заменены (E498). **Выход:** 2.6 зелёный, стенд 10 из 10 для новых строк.
+- [x] **STEP-I07-2.7:** список из 26 строк и девяти методов, импорт пачкой (E502). **Выход:** 2.6 и 2.7 зелёные, стенд 10 из 10 для всех строк.
 
 **ALLOWED FILES (Slice 2):** новые `EnginePorts.kt`, `engine_copies.c`; `Relay.kt`, `RelayTcpLink.kt`, `RelayUdpLink.kt`, `EngineRelay.kt`, `ServiceHosts.kt`, `EngineDefaults.kt`, `ConnectionJournal.kt`, `ConnectionSummary.kt`, `DiagnosticsActivity.kt` и строки к нему, `ByedpiNativeBridge.kt`, `byedpi_jni.c`, `CMakeLists.txt`, `UPSTREAM.md`, `ByedpiEngineService.kt`, `ByedpiEngineClient.kt`, `EngineResults.kt`, `EngineOrchestrator.kt`, `ByeZapretApplication.kt` (`EngineClientPort`), `StrategyPool.kt`, `NextShortlist.kt`, `UserStrategyListStore.kt`, `StrategyPoolUi.kt`, `MainActivity.kt` (заголовки групп, подсказка у кнопки VPN), `VpnStartGate.kt`, тесты, `run_android_acceptance.sh` (селектор), `tools/dpi-bench/`.
 
@@ -238,14 +241,14 @@ internal interface LabPort { fun attempt(request: LabRequest): Attempt? } // nul
 ```
 
 - **`:lab` запускает те же `EnginePorts` и `Relay`**, но на свободном порту. Попытка — это SOCKS-соединение со своим релеем и отправка байтов ClientHello. Исход даёт `Relay`, поэтому правила те же, что у живого трафика. `strategyId = null` — без обхода, только для контрольного сайта. Наш пакет исключён из VPN (`VpnModeService.kt:347`), поэтому лаборатория ходит мимо туннеля.
-- **Список и порядок стратегий** main передаёт вместе с `ACTION_START` и `ACTION_SWITCH`: до 20 пар «id, строка» в порядке `NextShortlist`. Сам `:engine` их не читает: `SharedPreferences` между процессами не синхронизируются.
+- **Список и порядок стратегий** main передаёт вместе с `ACTION_START` и `ACTION_SWITCH`: до 30 пар «id, строка» в порядке `NextShortlist`. Сам `:engine` их не читает: `SharedPreferences` между процессами не синхронизируются.
 - **`strategy-checks.json`:** начало последнего прогона по сетям, итоги «сеть + сервис + id + хэш строки + версия движка», счёт живого трафика (раз в минуту и при переключении), предложение. Файл повреждён или время в будущем — начинаем с пустого.
 - **Итоги и предложения** `:engine` пишет ещё и в журнал строками `check` и `proposal`: по ним STEP-I07-3.5 сравнит их с голосами. Попытки лаборатории — обычные записи с `origin: lab`; в `ServiceHealth` и сводку «Диагностики» они не попадают.
 - **Предложение** — вторая строка в тексте движка, который `:engine` уже шлёт через `broadcastShadeSync`. Новый канал не нужен. `PoolLadderPort.nextTarget` читает предложение из файла и ставит его первым.
 - **Когда предложение исчезает:** стратегия или сеть сменились, прокси остановлен, сервис снова работает.
 
 **STEPS:**
-- [ ] **STEP-I07-3.1:** скелет: `:lab`, `LabPort` и кнопка «Проверить сейчас» в «Диагностике». Она отправляет одну попытку текущей стратегией и показывает исход. **Выход:** 3.2-A зелёный, на телефоне исход совпал с живым трафиком для pool-11 и pool-13. Не совпал — срез останавливаем: проверка, которая не повторяет живой трафик, бесполезна.
+- [ ] **STEP-I07-3.1:** скелет: `:lab`, `LabPort` и кнопка «Проверить сейчас» в «Диагностике». Она отправляет одну попытку текущей стратегией и показывает исход. **Выход:** 3.2-A зелёный, на телефоне исход совпал с живым трафиком на LTE для пары «работает» (pool-11, pool-33) и пары «не работает» (pool-39, `-r-6+se -s3+s`) (E502). Не совпал — срез останавливаем: проверка, которая не повторяет живой трафик, бесполезна.
 - [ ] **STEP-I07-3.2:** прогон целиком по кнопке (3.2, 3.5), итоги в «Диагностике».
 - [ ] **STEP-I07-3.3:** запуск от трафика и пауза (3.1).
 - [ ] **STEP-I07-3.4:** «сервис работает плохо», пятёрка и предложение в шторке (3.3, 3.4, 3.6).
@@ -272,6 +275,7 @@ internal interface LabPort { fun attempt(request: LabRequest): Attempt? } // nul
 - CT-I07-2.4 | TEST-I07-2.4 | SITE: `EngineRoute.portFor` и `forwardHello` | KILL: невыбранный сайт идёт через стратегию, адрес с выбранным SNI остаётся без обхода.
 - CT-I07-2.5 | TEST-I07-2.5 | SITE: `EngineOrchestrator` → `EngineClientPort.switchTo` | KILL: переключение вызывает остановку, отказ копии снимает подтверждение прежней стратегии, молчание движка оставляет переключение незавершённым.
 - CT-I07-2.6 | TEST-I07-2.6 | SITE: `StrategyPool` → `NextShortlist.pick` | KILL: в пятёрке пять строк одного метода, сохранённый список показан вперемешку, заголовок повторяется.
+- CT-I07-2.7 | TEST-I07-2.7 | SITE: буфер обмена → `SettingsMergeUi.addFromClipboard` | KILL: плохая строка отменяет весь список, повтор добавлен второй раз, стандартная строка получила новый id.
 - CT-I07-3.1 | TEST-I07-3.1 | SITE: журнал релея → расписание | KILL: прогон без трафика, пауза сброшена перезапуском VPN.
 - CT-I07-3.2 | TEST-I07-3.2 | SITE: прогон → результаты | KILL: минус стратегии при упавшем контроле, один успех засчитан как «работает».
 - CT-I07-3.3 | TEST-I07-3.3 | SITE: `NextShortlist.pick` | KILL: лаборатория важнее голоса, взят лучший сервис вместо худшего.

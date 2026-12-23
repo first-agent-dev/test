@@ -602,9 +602,14 @@ class MainActivity : Activity() {
             when (method) {
                 StrategyMethod.OWN -> R.string.strategy_method_own
                 StrategyMethod.OOB_AND_RECORD -> R.string.strategy_method_oob_and_record
+                StrategyMethod.HEADER_AND_RECORD -> R.string.strategy_method_header_and_record
+                StrategyMethod.VERSION_AND_RECORD -> R.string.strategy_method_version_and_record
                 StrategyMethod.SPLIT -> R.string.strategy_method_split
                 StrategyMethod.FAKE -> R.string.strategy_method_fake
+                StrategyMethod.FAKE_AND_RECORD -> R.string.strategy_method_fake_and_record
+                StrategyMethod.DISORDER_AND_RECORD -> R.string.strategy_method_disorder_and_record
                 StrategyMethod.OOB_IN_NAME -> R.string.strategy_method_oob_in_name
+                StrategyMethod.COMBINED -> R.string.strategy_method_combined
             },
         )
         isAccessibilityHeading = true
@@ -985,16 +990,15 @@ class MainActivity : Activity() {
             findViewById<TextView>(R.id.strategy_editor_status).text = "Буфер обмена пуст"
             return
         }
-        when (val result = SettingsMergeUi.addFromClipboard(strategyEditorState.entries, text)) {
-            is SettingsMergeUi.ClipboardAdd.Added -> {
-                strategyEditorState = SettingsMergeUi.EditorState(result.entries)
-                persistStrategyEditor()
-            }
-            is SettingsMergeUi.ClipboardAdd.Rejected -> {
-                findViewById<TextView>(R.id.strategy_editor_status).text =
-                    "Стратегия отклонена: " + result.message
-            }
+        val result = SettingsMergeUi.addFromClipboard(strategyEditorState.entries, text)
+        if (result.added > 0) {
+            strategyEditorState = SettingsMergeUi.EditorState(result.entries)
+            if (!persistStrategyEditor()) return
         }
+        val summary = getString(R.string.strategy_import_result, result.added, result.known, result.rejected.size)
+        findViewById<TextView>(R.id.strategy_editor_status).text =
+            (listOf(summary) + result.rejected.map { getString(R.string.strategy_import_rejected, it.number, it.message) })
+                .joinToString("\n")
     }
 
     private fun confirmResetStrategies() {
@@ -1009,13 +1013,14 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun persistStrategyEditor() {
+    private fun persistStrategyEditor(): Boolean {
         if (!userListStore.save(strategyEditorState.entries)) {
             findViewById<TextView>(R.id.strategy_editor_status).text = "Не удалось сохранить список стратегий"
-            return
+            return false
         }
         findViewById<TextView>(R.id.strategy_editor_status).text = ""
         renderStrategyEditor()
+        return true
     }
 
 

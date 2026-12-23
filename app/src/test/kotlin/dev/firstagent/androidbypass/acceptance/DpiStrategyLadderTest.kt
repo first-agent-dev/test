@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.ImportResult
+import io.github.firstagentdev.byezapret.StrategyMethod
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.ByedpiCliImporter
 import io.github.firstagentdev.byezapret.ByedpiHostlist
@@ -165,8 +166,8 @@ class DpiStrategyLadderTest {
     @Test
     fun standardListFollowsTheLineRulesAndImportsCleanly() {
         val entries = StrategyPool.entries
-        assertTrue("standard list is capped at 20, got ${entries.size}", entries.size in 5..StrategyPool.MAX_ENTRIES)
-        assertEquals(20, StrategyPool.MAX_ENTRIES)
+        assertTrue("standard list is capped at 30, got ${entries.size}", entries.size in 5..StrategyPool.MAX_ENTRIES)
+        assertEquals(30, StrategyPool.MAX_ENTRIES)
         assertEquals("ids must be unique", entries.size, entries.map { it.id }.toSet().size)
         assertEquals("lines must be unique", entries.size, entries.map { it.sourceLine }.toSet().size)
         entries.forEach { entry ->
@@ -187,14 +188,27 @@ class DpiStrategyLadderTest {
         assertTrue("-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1" in lines)
     }
 
+    /** CT-I07-2.6 (E498, E502): one TLS record border inside `youtubei`, one inside `googlevideo`. */
+    @Test
+    fun methodsWithARecordCutShareTheCutOfBothYoutubeNames() {
+        val withCut = StrategyPool.entries.filter {
+            StrategyPool.methodOf(it.sourceLine).name.endsWith("_AND_RECORD") ||
+                StrategyPool.methodOf(it.sourceLine) == StrategyMethod.COMBINED
+        }.map { it.sourceLine }
+        // Older lines that make the same two cuts in their own way (strategies.py prints `whole: none`).
+        val ownWay = setOf("-o1 -r-6+se -s3+s", "-q1 -r-6+se -s3+s", "-o1 -r2:8:4+s")
+        assertEquals(emptyList<String>(), withCut.filterNot { it.endsWith(" -r3+s -r-6+se") || it in ownWay })
+        assertTrue("more methods than lines per method", StrategyPool.entries.groupBy { StrategyPool.methodOf(it.sourceLine) }.size >= 9)
+    }
+
     /** Votes and journal rows are keyed by id: the lines that kept their revision 1 id must not change. */
     @Test
     fun strategyIdNeverMovesToAnotherLine() {
         val byId = StrategyPool.entries.associate { it.id to it.sourceLine }
-        assertEquals("-d1 -s1+s -r1+s -e1 -m1 -o1+s -f-1 -t2", byId["pool-06"])
         assertEquals("-f-1 -n google.com -Qr -r3 -t4", byId["pool-09"])
         (listOf("pool-01", "pool-02", "pool-03", "pool-04", "pool-05", "pool-07", "pool-08", "pool-10") +
-            listOf("pool-14", "pool-15", "pool-20", "pool-23"))
+            listOf("pool-14", "pool-15", "pool-20", "pool-23") +
+            listOf("pool-06", "pool-13", "pool-16", "pool-17", "pool-19", "pool-24", "pool-25", "pool-27", "pool-29"))
             .forEach { assertNull("retired id $it must not come back", byId[it]) }
     }
 

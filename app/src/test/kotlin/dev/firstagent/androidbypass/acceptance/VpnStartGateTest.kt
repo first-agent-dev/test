@@ -9,14 +9,14 @@ import org.junit.Test
 class VpnStartGateTest {
 
     @Test
-    fun `VPN starts over a running or a starting proxy only`() {
+    fun vpnStartsOverARunningOrAStartingProxyOnly() {
         val admitted = ProxyUiPhase.entries.filter { VpnStartGate().admit(it) }
         assertEquals(listOf(ProxyUiPhase.VALIDATING, ProxyUiPhase.STARTING, ProxyUiPhase.RUNNING), admitted)
         assertEquals(false, VpnStartGate().admit(null))
     }
 
     @Test
-    fun `the hint goes away once, when the proxy starts`() {
+    fun hintGoesAwayOnceWhenTheProxyStarts() {
         val gate = VpnStartGate()
         gate.admit(ProxyUiPhase.STOPPED)
         val phases = listOf(ProxyUiPhase.STOPPING, ProxyUiPhase.STOPPED, ProxyUiPhase.STARTING, ProxyUiPhase.RUNNING)
@@ -24,7 +24,7 @@ class VpnStartGateTest {
     }
 
     @Test
-    fun `without a refused tap the VPN status stays as it is`() {
+    fun withoutARefusedTapTheVpnStatusStaysAsItIs() {
         val gate = VpnStartGate()
         assertEquals(false, gate.hintOutdated(ProxyUiPhase.RUNNING))
         gate.admit(ProxyUiPhase.STOPPED)

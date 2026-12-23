@@ -32,8 +32,10 @@ class NextShortlistTest {
     fun withoutVotesItTakesTheBestLineOfEachMethodFirst() {
         val standard = StrategyPool.entries.groupBy { StrategyPool.methodOf(it.sourceLine) }
         val five = NextShortlist.pick(StrategyPool.entries, emptyList(), NetworkType.CELLULAR, now)
-        assertEquals(standard.values.map { it.first() }, five.take(standard.size))
-        assertEquals("then the second line of the first method", standard.values.first()[1], five[standard.size])
+        assertEquals(standard.values.map { it.first() }.take(NextShortlist.SIZE), five)
+        val two = standard.values.take(2).flatten()
+        val fromTwo = NextShortlist.pick(two, emptyList(), NetworkType.CELLULAR, now)
+        assertEquals("then the second lines", standard.values.take(2).flatMap { it.take(2) }.toSet(), fromTwo.take(4).toSet())
 
         // The user's own lines are not one method: each keeps its place.
         val own = list.take(3)

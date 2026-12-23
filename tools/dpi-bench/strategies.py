@@ -35,7 +35,13 @@ REPEATS = int(os.environ.get("DPI_BENCH_REPEATS", "3"))
 
 def pool_lines() -> list[tuple[str, str]]:
     source = POOL.read_text(encoding="utf-8")
-    return re.findall(r'id = "([^"]+)".*?sourceLine = "([^"]+)"', source, re.S)
+    cut = re.search(r'const val CUT = "([^"]+)"', source).group(1)
+    found = re.findall(r'id = "(pool-\d+)".*?sourceLine = "([^"]+)"|own\("(pool-\d+)", "[^"]+", "([^"]+)"', source, re.S)
+    lines = [(a or c, (b or d).replace("$CUT", cut)) for a, b, c, d in found]
+    ids = re.findall(r'"(pool-\d+)"', source)
+    if [name for name, _ in lines] != ids:
+        raise SystemExit(f"cannot read every strategy in {POOL.name}: {sorted(set(ids) - {name for name, _ in lines})}")
+    return lines
 
 
 def attempt(line: str, hello: bytes, trace) -> tuple[bool, list, int, str]:

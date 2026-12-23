@@ -8,7 +8,6 @@ import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.userStrategyId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -58,20 +57,32 @@ class SettingsMergeUiTest {
     fun clipboardStrategyInsertsAtFirstPositionAndRejectsGarbage() {
         val base = listOf(entry("x", "-d1"), entry("y", "-o1"))
         val clipboardLine = StrategyPool.entries.first().sourceLine
-        when (val added = SettingsMergeUi.addFromClipboard(base, clipboardLine)) {
-            is SettingsMergeUi.ClipboardAdd.Added -> {
-                assertEquals(3, added.entries.size)
-                // «первая позиция»: новая стратегия стоит перед всеми текущими
-                assertEquals(clipboardLine, added.entries.first().sourceLine)
-                assertEquals(base, added.entries.drop(1))
-            }
-            is SettingsMergeUi.ClipboardAdd.Rejected ->
-                fail("expected Added for pinned pool line, got Rejected: ${'$'}{added.message}")
-        }
-        when (val bad = SettingsMergeUi.addFromClipboard(base, "мусор ; не стратегия")) {
-            is SettingsMergeUi.ClipboardAdd.Rejected -> assertTrue(bad.message.isNotEmpty())
-            is SettingsMergeUi.ClipboardAdd.Added -> fail("expected Rejected for garbage clipboard")
-        }
+        val added = SettingsMergeUi.addFromClipboard(base, clipboardLine)
+        // «первая позиция»: новая стратегия стоит перед всеми текущими
+        assertEquals(listOf(clipboardLine, "-d1", "-o1"), added.entries.map { it.sourceLine })
+        assertEquals(1, added.added)
+
+        val bad = SettingsMergeUi.addFromClipboard(base, "мусор ; не стратегия")
+        assertEquals(base, bad.entries)
+        assertEquals(0, bad.added)
+        assertTrue(bad.rejected.single().message.isNotEmpty())
+    }
+
+    /** CT-I07-2.7: a pasted list adds every good line and names the bad ones. */
+    @Test
+    fun clipboardAddsAWholeListAndReportsBadLines() {
+        val base = listOf(entry("y", "-o1"))
+        val standard = StrategyPool.entries.first()
+        val pasted = "```\n-r3 -s1\r\n\n#7 -m9 -s2\n  `-o1`\nмусор ; тут\n3. -r3 -s1\n${standard.sourceLine}\n-s4 \\\n-s9\n```\n"
+        val result = SettingsMergeUi.addFromClipboard(base, pasted)
+        assertEquals(
+            listOf("-r3 -s1", "-m9 -s2", standard.sourceLine, "-s4 -s9", "-o1"),
+            result.entries.map { it.sourceLine },
+        )
+        assertEquals("a standard line keeps its id", standard.id, result.entries[2].id)
+        assertEquals(userStrategyId("-r3 -s1"), result.entries[0].id)
+        assertEquals("-o1 is in the list, -r3 -s1 came twice", listOf(4, 2), listOf(result.added, result.known))
+        assertEquals(listOf(6), result.rejected.map { it.number })
     }
 
     @Test
@@ -80,8 +91,7 @@ class SettingsMergeUiTest {
             listOf(entry("x", "-d1")),
             StrategyPool.entries.first().sourceLine,
         )
-        val edited = (added as SettingsMergeUi.ClipboardAdd.Added).entries
-        assertEquals(2, edited.size)
+        assertEquals(2, added.entries.size)
         // reset возвращает пинned-стандарт независимо от отредактированного списка
         assertEquals(StrategyPool.entries, SettingsMergeUi.resetToDefaults())
     }

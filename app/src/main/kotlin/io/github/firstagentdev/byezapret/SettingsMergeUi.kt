@@ -23,26 +23,51 @@ internal object SettingsMergeUi {
         }
     }
 
-    /** UX-P1 (2а): добавление из буфера — новая стратегия становится первой; мусор → Rejected с message. */
-    sealed interface ClipboardAdd {
-        data class Added(val entries: List<StrategyPoolEntry>) : ClipboardAdd
-        data class Rejected(val message: String) : ClipboardAdd
+    /** What one paste did to the list; [entries] is the new list, unchanged when [added] is 0. */
+    data class ClipboardImport(
+        val entries: List<StrategyPoolEntry>,
+        val added: Int,
+        val known: Int,
+        val rejected: List<RejectedLine>,
+    )
+
+    /** [number] is the 1-based line of the pasted text. */
+    data class RejectedLine(val number: Int, val message: String)
+
+    /**
+     * CT-I07-2.7: one strategy per line of the pasted text. Good lines go to the top of the list
+     * in the pasted order, bad ones are reported and do not stop the rest. The number and the
+     * backticks around a line are dropped: lists are copied from the app and from chats.
+     */
+    fun addFromClipboard(entries: List<StrategyPoolEntry>, clipboardText: String): ClipboardImport {
+        val known = entries.mapTo(HashSet()) { it.sourceLine }
+        val added = ArrayList<StrategyPoolEntry>()
+        val rejected = ArrayList<RejectedLine>()
+        var repeated = 0
+        clipboardText.replace(LINE_CONTINUATION, "").lineSequence().forEachIndexed { index, raw ->
+            val line = raw.replace(PASTE_DECORATION, "")
+            if (line.isEmpty()) return@forEachIndexed
+            when (val result = ByedpiCliImporter.parse(line)) {
+                is ImportResult.Rejected -> rejected += RejectedLine(index + 1, result.message)
+                is ImportResult.Accepted -> {
+                    val strategy = strategyOf(result.preset)
+                    if (known.add(strategy.sourceLine)) added += strategy else repeated++
+                }
+            }
+        }
+        return ClipboardImport(added + entries, added.size, repeated, rejected)
     }
 
-    fun addFromClipboard(entries: List<StrategyPoolEntry>, clipboardText: String): ClipboardAdd =
-        when (val result = ByedpiCliImporter.parse(clipboardText)) {
-            is ImportResult.Rejected -> ClipboardAdd.Rejected(result.message)
-            is ImportResult.Accepted -> ClipboardAdd.Added(
-                listOf(
-                    StrategyPoolEntry(
-                        id = userStrategyId(result.preset.sourceLine),
-                        name = result.preset.name,
-                        sourceLine = result.preset.sourceLine,
-                        provenance = "clipboard",
-                    ),
-                ) + entries,
-            )
-        }
+    /** A standard line keeps its standard id, so its votes and journal rows stay together (INV12.2). */
+    private fun strategyOf(preset: ByeDpiPreset): StrategyPoolEntry =
+        StrategyPool.entries.firstOrNull { it.sourceLine == preset.sourceLine }
+            ?: StrategyPoolEntry(userStrategyId(preset.sourceLine), preset.name, preset.sourceLine, "clipboard")
+
+    /** The importer accepts a line split by a trailing backslash (CT-I05-5.1). */
+    private val LINE_CONTINUATION = Regex("""\\\r?\n""")
+
+    /** Spaces and backticks around a line, and "#3 " or "3. " in front of it. */
+    private val PASTE_DECORATION = Regex("""^[\s`]*(#?\d+[.)]?\s+)?|[\s`]+$""")
 
     /** «Сбросить до стандартных»: стандартный список зашит в приложение (пинned StrategyPool.entries). */
     fun resetToDefaults(): List<StrategyPoolEntry> = StrategyPool.entries
