@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-23T14:40:23.540467+00:00",
+  "finished_at_utc": "2026-12-23T14:40:24.381378+00:00",
+  "source_commit": "b1605c7c45d9",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-23T14:40:23.672771+00:00",
+    "source_commit": "b1605c7c45d92f3fcb7ccbba6d1af3cdbfa2cfab",
+    "source_branch": "arena/1a6b86a9-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "4f3f013603276c373f2a769d4d8d59fbcbf24ba878715a115855cece3309c057"
+  },
+  "branch": "arena/1a6b86a9-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    "/tmp/jdkdl/jdk4py_ex/jdk4py/java-runtime/bin/java",
+    "-Dfile.encoding=UTF-8",
+    "-Xmx64m",
+    "-Xms64m",
+    "-Dorg.gradle.appname=gradlew",
+    "-jar",
+    "/home/user/test/gradle/wrapper/gradle-wrapper.jar",
+    ":app:compileDebugKotlin",
+    "-q"
+  ],
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "artifacts/gradle-console/20261223T144023-6306.log",
+      "size_bytes": 1908,
+      "sha256": "19cfc6d6033b0852c37d41e62abe6fce810d80c8fd74398846f631a1ef48651b"
+    }
+  ],
+  "omitted": []
+}
