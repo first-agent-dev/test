@@ -1028,6 +1028,23 @@ class EngineOrchestratorTest {
         assertNull(f.orchestrator.uiState.stableRunId)
     }
 
+    /** CT-I07-2.5: a line the validator refused must not pass for the strategy to go back to. */
+    @Test
+    fun rollbackSkipsALineTheValidatorRefusedBefore() {
+        val previousArgs = listOf("--port", "1080")
+        val f = Fixture(holdValidation = true)
+        f.sessionFake.current = SessionState("old-line", listOf("old.com"))
+        f.reachReady(arguments = previousArgs)
+        assertTrue(f.orchestrator.selectStrategy(switchTarget(line = "refused", arguments = listOf("--split", "1"))))
+        f.validationFake!!.pending!!.invoke(false, "нельзя")
+        assertTrue(f.orchestrator.selectStrategy(switchTarget()))
+        f.validationFake!!.pending!!.invoke(true, null)
+        assertTrue(f.ready(2L))
+        assertTrue(f.result(EngineResults.ENGINE_FAILED, 2L, "boom"))
+        assertEquals("start", f.engine.calls.last())
+        assertEquals(previousArgs, f.engine.lastArgs)
+    }
+
     /** CT-I07-2.5: an engine that died, says it is not running, or keeps silent is restarted with the strategy it had. */
     @Test
     fun deadOrSilentEngineIsRestartedWithTheStrategyItHad() {
@@ -1061,6 +1078,11 @@ class EngineOrchestratorTest {
 
         val diedWithTheOldStrategy = switching()
         diedWithTheOldStrategy.process.alive = false
+        assertFalse("another run is not ours", diedWithTheOldStrategy.orchestrator.onEngineResult(
+            EngineResults.ENGINE_FAILED, runId = 9L, error = "boom",
+            dispatchId = diedWithTheOldStrategy.incumbentTicket?.dispatchId,
+            argsDigest = diedWithTheOldStrategy.incumbentTicket?.argsDigest,
+        ))
         assertTrue(diedWithTheOldStrategy.orchestrator.onEngineResult(
             EngineResults.ENGINE_FAILED, runId = 1L, error = "boom",
             dispatchId = diedWithTheOldStrategy.incumbentTicket?.dispatchId,
