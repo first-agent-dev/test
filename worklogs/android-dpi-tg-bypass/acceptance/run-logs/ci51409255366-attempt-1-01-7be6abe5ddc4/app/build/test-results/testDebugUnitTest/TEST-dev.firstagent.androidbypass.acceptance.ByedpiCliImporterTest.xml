@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:18.044Z" hostname="runnervmee2he" time="0.363">
+  <properties/>
+  <testcase name="skipsNoValueUnknownsWithoutEatingNeighbours" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.07"/>
+  <testcase name="skipsJunkAndCommentTokensWhereOptionExpected" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.006"/>
+  <testcase name="rejectsHostlistPathsMalformedInlineAndBareFlag" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.039"/>
+  <testcase name="parsesCommunityLineToTypedOrderedGroupsAndCanonicalArgv" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.092"/>
+  <testcase name="admitsLiteralWhiteSniPoolAsRepeatedFlagsWithNormalization" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.01"/>
+  <testcase name="unionsStrategyHostlistAcrossFormsAndNoticesScope" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.019"/>
+  <testcase name="lowersAuditedTypedOperationsInInputOrder" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.009"/>
+  <testcase name="recordsSkippedFlagsAndJunkInWarningsChannel" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.005"/>
+  <testcase name="rejectsInvalidWhiteSniLiteralsAtomically" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.005"/>
+  <testcase name="retainsMd5AsCapabilityRequirementInsteadOfDroppingIt" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.004"/>
+  <testcase name="groupsQuotedTokensAndJoinsBackslashContinuations" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.002"/>
+  <testcase name="rejectsOutOfRangeNonClampableSourceOptions" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.016"/>
+  <testcase name="rejectsShellSyntaxInvalidValuesAndHostlistForms" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.002"/>
+  <testcase name="skipsUnknownValueOptionPairsAttachedAndDetached" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.001"/>
+  <testcase name="rejectsInvalidRepeatAndStepInsteadOfClampingLowerBounds" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.004"/>
+  <testcase name="preservesExactSniPlaceholderAndRequiresValidatedBindingForLowering" classname="dev.firstagent.androidbypass.acceptance.ByedpiCliImporterTest" time="0.066"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.RankingSnapshotStoreTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:29.860Z" hostname="runnervmee2he" time="0.022">
+  <properties/>
+  <testcase name="corruptOrForeignSnapshotPayloadFailsClosedToNoSnapshot" classname="dev.firstagent.androidbypass.acceptance.RankingSnapshotStoreTest" time="0.004"/>
+  <testcase name="runLogSequenceIsCappedAndOldestLogsAreDeleted" classname="dev.firstagent.androidbypass.acceptance.RankingSnapshotStoreTest" time="0.008"/>
+  <testcase name="commitIsTypedFailedWhenTheLogDirectoryIsUnavailable" classname="dev.firstagent.androidbypass.acceptance.RankingSnapshotStoreTest" time="0.0"/>
+  <testcase name="commitThenLoadRoundTripsTheRankedSnapshotAndWritesTheRunLog" classname="dev.firstagent.androidbypass.acceptance.RankingSnapshotStoreTest" time="0.003"/>
+  <testcase name="failedPayloadWriteKeepsPriorStateIntactAndKeepsTheEvidenceLog" classname="dev.firstagent.androidbypass.acceptance.RankingSnapshotStoreTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

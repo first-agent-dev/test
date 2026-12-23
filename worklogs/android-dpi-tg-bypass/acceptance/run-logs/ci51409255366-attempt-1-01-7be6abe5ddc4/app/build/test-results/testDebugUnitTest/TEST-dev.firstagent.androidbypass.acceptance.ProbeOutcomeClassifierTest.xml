@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:28.683Z" hostname="runnervmee2he" time="0.008">
+  <properties/>
+  <testcase name="unexpectedLocationOnFinalStatusIsCatalogMismatch" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <testcase name="authAndNotFoundPassOnlyWhenExplicitlyExpected" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.006"/>
+  <testcase name="foreignHostDowngradeMultiAndMissingLocationsAreCatalogMismatch" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <testcase name="providerFailuresAreInvalidProviderUnlessExplicitlyExpected" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <testcase name="finalStatusMatchPassesWithOutcomeId" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <testcase name="unknown3xxIsUnexpectedRedirectEnvironmentClass" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.001"/>
+  <testcase name="expectedRedirectWithExactAbsoluteHttpsLocationPasses" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <testcase name="completeSmallBodyTruncationIsDistinctNonPassButReadToCapIsStatusJudged" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <testcase name="captivePortalSuspectAbortsOnlyWhenAllAttemptsPointAtForeignHosts" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <testcase name="transportFailureIsNeverAFakePass" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <testcase name="expectedRedirectWithExactAllowedRelativeLocationPasses" classname="dev.firstagent.androidbypass.acceptance.ProbeOutcomeClassifierTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

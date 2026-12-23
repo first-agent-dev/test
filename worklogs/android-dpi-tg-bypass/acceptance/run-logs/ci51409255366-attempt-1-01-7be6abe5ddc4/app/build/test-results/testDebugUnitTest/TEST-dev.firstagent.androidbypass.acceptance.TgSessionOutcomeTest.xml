@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:37.259Z" hostname="runnervmee2he" time="0.571">
+  <properties/>
+  <testcase name="builtInDefaultCfDomainsAreRedactedWhenUserDomainListIsEmpty" classname="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" time="0.001"/>
+  <testcase name="terminationKeepsErrorWhenPumpsRaceAndNeverDowngradesAnErrorCause" classname="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" time="0.0"/>
+  <testcase name="streamUpstreamFailureReportsUpstreamErrorAndNonNullMessage" classname="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" time="0.013"/>
+  <testcase name="h2SlotTimeoutReportsLocalCapacityWithoutCoolingRoute" classname="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" time="0.014"/>
+  <testcase name="closingFullH2ReplyQueueDeliversEofWithoutStrandingReceive" classname="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" time="0.38"/>
+  <testcase name="drainTimeoutPreservesAccumulatedDownstreamBytesInsteadOfZero" classname="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" time="0.159"/>
+  <testcase name="abruptClientDisconnectReportsClientGoneInsteadOfLocalErrorOrClientEof" classname="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" time="0.003"/>
+  <testcase name="tgStatsKeysNeverContainDomainsOrUrls" classname="dev.firstagent.androidbypass.acceptance.TgSessionOutcomeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

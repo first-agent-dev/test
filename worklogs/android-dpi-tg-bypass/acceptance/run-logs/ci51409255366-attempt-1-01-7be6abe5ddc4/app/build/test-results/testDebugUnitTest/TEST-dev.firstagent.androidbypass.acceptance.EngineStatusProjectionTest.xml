@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:27.280Z" hostname="runnervmee2he" time="0.011">
+  <properties/>
+  <testcase name="stoppedFailedAndUnknownAreStopped" classname="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" time="0.004"/>
+  <testcase name="pendingTransitionIsSwitchingEvenWhilePhaseStillRunning" classname="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" time="0.001"/>
+  <testcase name="runningWithoutCommittedProofIsJustRunning" classname="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" time="0.002"/>
+  <testcase name="stoppingBeatsTransitionsAndIsStopped" classname="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" time="0.0"/>
+  <testcase name="verifiedRunWithCustomLineRendersBareStrategyState" classname="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" time="0.002"/>
+  <testcase name="runningWithoutALineIsJustRunning" classname="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" time="0.0"/>
+  <testcase name="startPhasesAreSwitching" classname="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" time="0.0"/>
+  <testcase name="verifiedRunWithCatalogLineIsStateOneStrategy" classname="dev.firstagent.androidbypass.acceptance.EngineStatusProjectionTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

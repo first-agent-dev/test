@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.firstagentdev.byezapret.ShadeSettleTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:38.703Z" hostname="runnervmee2he" time="0.026">
+  <properties/>
+  <testcase name="theLastRenderOfABurstReachesTheShade" classname="io.github.firstagentdev.byezapret.ShadeSettleTest" time="0.009"/>
+  <testcase name="nothingIsPostedAfterTheNotificationIsReleased" classname="io.github.firstagentdev.byezapret.ShadeSettleTest" time="0.0"/>
+  <testcase name="aLongFastBurstGetsOneRepostAndItIsNotDropped" classname="io.github.firstagentdev.byezapret.ShadeSettleTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

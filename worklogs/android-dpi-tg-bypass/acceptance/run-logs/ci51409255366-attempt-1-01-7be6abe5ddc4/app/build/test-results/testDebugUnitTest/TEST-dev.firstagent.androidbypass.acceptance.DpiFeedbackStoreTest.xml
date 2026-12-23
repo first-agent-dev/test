@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:26.647Z" hostname="runnervmee2he" time="0.032">
+  <properties/>
+  <testcase name="strategyAnchorShowsCatalogNumberAndLeavesCustomBare" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.002"/>
+  <testcase name="corruptPersistenceYieldsEmptyStore" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.009"/>
+  <testcase name="togglingSameVoteClearsAndSwitchingReplaces" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.006"/>
+  <testcase name="strategyIdFallsBackToCustomWithoutCatalogEntry" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.001"/>
+  <testcase name="strategyIdComesFromProvidedCatalogEntryNotPinnedPool" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.0"/>
+  <testcase name="recordBindsSessionRunIdStrategyIdentityAndProfileFields" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.001"/>
+  <testcase name="notificationContentCapsRowsAtSixWithOverflowMessage" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.001"/>
+  <testcase name="feedbackRowsExposeSelectedSidesForVoteState" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.001"/>
+  <testcase name="votesRemainVisibleWhenStrategyRepeatsUnderNewRunId" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.001"/>
+  <testcase name="strategyHashIsDeterministicSha256HexOfLine" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.001"/>
+  <testcase name="voteRoundTripsAcrossStoreInstancesThroughPersistence" classname="dev.firstagent.androidbypass.acceptance.DpiFeedbackStoreTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

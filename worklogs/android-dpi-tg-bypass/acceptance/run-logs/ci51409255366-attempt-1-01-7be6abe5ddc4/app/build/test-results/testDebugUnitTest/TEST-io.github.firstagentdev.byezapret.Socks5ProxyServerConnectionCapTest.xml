@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.firstagentdev.byezapret.Socks5ProxyServerConnectionCapTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:38.734Z" hostname="runnervmee2he" time="0.135">
+  <properties/>
+  <testcase name="resumesServingFreshHandshakesAfterASlotFrees" classname="io.github.firstagentdev.byezapret.Socks5ProxyServerConnectionCapTest" time="0.122"/>
+  <testcase name="rejectsConnectionsBeyondTheCapWithPromptEofWhileHeldClientsStayAccepted" classname="io.github.firstagentdev.byezapret.Socks5ProxyServerConnectionCapTest" time="0.013"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

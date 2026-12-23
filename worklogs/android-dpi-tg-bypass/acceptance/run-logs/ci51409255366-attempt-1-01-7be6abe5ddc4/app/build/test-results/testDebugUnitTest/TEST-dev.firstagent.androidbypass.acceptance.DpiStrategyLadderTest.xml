@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:26.687Z" hostname="runnervmee2he" time="0.05">
+  <properties/>
+  <testcase name="poolIndexMatchesExactLineAndNullForCustom" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.001"/>
+  <testcase name="strategyIdNeverMovesToAnotherLine" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.001"/>
+  <testcase name="closeExpectedGapIgnoresForeignOpIdAndLeavesMonitorConsistent" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="networkTypeClassifiesTransportListsDeterministically" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.001"/>
+  <testcase name="whiteSniConflictRejectsScopeBlockedHostsOnly" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.011"/>
+  <testcase name="cursorAdvanceWrapsWithinPool" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="outsideWindowTwoRealMissesStopVpn" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="nextTargetStepsForwardWrapsAndCustomUsesPersistedCursor" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="guardWindowListenerGapNeverStopsVpn" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="staleEpochProbeIsDiscardedAndFreshProbesCountAfterClose" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="standardListFollowsTheLineRulesAndImportsCleanly" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.019"/>
+  <testcase name="lineRulesCatchTheRevision1Defects" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.004"/>
+  <testcase name="ownerStrategiesAreInTheStandardList" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:28.603Z" hostname="runnervmee2he" time="0.048">
+  <properties/>
+  <testcase name="nextPoolStepMovesForwardFromActiveLine" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.006"/>
+  <testcase name="deletedLastReadyLineFallsBackToPoolStart" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.005"/>
+  <testcase name="emptyEntriesProviderYieldsNullTarget" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.001"/>
+  <testcase name="exhaustedPoolYieldsNull" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.0"/>
+  <testcase name="whiteSniConflictCandidateIsSkippedAtStepTime" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.004"/>
+  <testcase name="tenRowPoolStepsForwardAndWrapsFromTenthBackToFirst" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.003"/>
+  <testcase name="rejectingEachRunningStrategyWalksTheMainListInOrder" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.016"/>
+  <testcase name="excludedCandidatesAreSkippedNotReturned" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.0"/>
+  <testcase name="customLineStepResumesAtLastReadyLineAfterReorder" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.001"/>
+  <testcase name="entriesProviderIsReadLiveOnEachStep" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.005"/>
+  <testcase name="poolStepWrapsPastLastEntry" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.0"/>
+  <testcase name="customActiveStrategyStepsToLastReadyPosition" classname="dev.firstagent.androidbypass.acceptance.PoolLadderPortTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

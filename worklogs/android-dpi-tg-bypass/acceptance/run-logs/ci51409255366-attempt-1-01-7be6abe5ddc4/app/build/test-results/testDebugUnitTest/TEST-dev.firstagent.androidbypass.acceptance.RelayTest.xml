@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.RelayTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-23T18:43:32.058Z" hostname="runnervmee2he" time="1.215">
+  <properties/>
+  <testcase name="hungEngineIsVisibleOnThePublicPort" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.509"/>
+  <testcase name="onlyTheEnginePortChangesBehindTheRelay" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.0"/>
+  <testcase name="triesTheSecondAddressOnlyWhenTheFirstNeverConnected" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.239"/>
+  <testcase name="readsTheServerNameAndPicksAnotherAddressFamily" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.0"/>
+  <testcase name="slowNameOfOneSiteDoesNotDelayOthers" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.116"/>
+  <testcase name="forwardsTcpAndUdpAndSendsTheClientHelloInOnePiece" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.349"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
