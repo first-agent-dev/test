@@ -73,3 +73,29 @@
   by the probe default and the SOCKS address; pinned by the default-host assertion in
   RealProbeRunActionTest#engineListenerProbeReflectsRealTcpState.
 
+## Addendum 2 (2026-12-22, owner correction: «прокси и VPN работали — проблема в харнессе»)
+
+- **WS-R-ADV-9 — Confirmed → fixed (High/Diagnostic-Trust):** the engine-arm
+  preflight LIED in two independent ways, so a healthy engine could be reported DEAD
+  with a confident caption:
+  1. `EngineListenerProbe` dialled `InetAddress.getLoopbackAddress()` (can resolve to
+     `::1`) while the engine binds the IPv4 literal `127.0.0.1` (ByedpiEngineService) —
+     and `RealProbeReport` HARDCODED the caption `# engineArm=DEAD (listener
+     127.0.0.1:1080 refused …)`, so the log showed an address the socket never dialled
+     and a verdict ("refused") that was never measured (`reachable()` swallowed every
+     IOException into `false`).
+  2. single-shot probe: a listener still binding at run start false-DEAD'd and aborted.
+  Fix: `EngineListenerProbe.probe()` reports BOTH loopback endpoints with each side's
+  REAL outcome (verbatim exception text), decides on the bind literal `127.0.0.1`
+  (the `::1` attempt stays visible for mismatch diagnosis); `probeWithRetry()`
+  (4×300 ms) tolerates late binding; the report's `# engineArm=` and ACTION-REQUIRED
+  lines echo the probe detail verbatim (`abortedDetail` rides the terminal state into
+  the UI status). Pins: RealProbeRunTest engineArm-caption pin,
+  RealProbeRunActionTest real-endpoint/real-failure-text + late-bind-retry tests,
+  RankingRunControllerTest abortedDetail passthrough. Mutations 3/3 KILLED (hardcoded
+  caption, hardcoded "refused", retry removed).
+- **Correction of the rc7 diagnosis:** the wave-3 abort cause is NOT proven to be a
+  dead engine — the owner confirms proxy+VPN worked during the run. The rc6/rc7
+  harness could not distinguish ::1-mismatch, late-bind, or a genuinely dead listener,
+  and its caption claimed "127.0.0.1:1080 refused" regardless. The next wave's log
+  shows both real probe lines and settles it.
