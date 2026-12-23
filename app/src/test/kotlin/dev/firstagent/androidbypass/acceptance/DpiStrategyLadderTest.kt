@@ -193,7 +193,8 @@ class DpiStrategyLadderTest {
         val byId = StrategyPool.entries.associate { it.id to it.sourceLine }
         assertEquals("-d1 -s1+s -r1+s -e1 -m1 -o1+s -f-1 -t2", byId["pool-06"])
         assertEquals("-f-1 -n google.com -Qr -r3 -t4", byId["pool-09"])
-        listOf("pool-01", "pool-02", "pool-03", "pool-04", "pool-05", "pool-07", "pool-08", "pool-10")
+        (listOf("pool-01", "pool-02", "pool-03", "pool-04", "pool-05", "pool-07", "pool-08", "pool-10") +
+            listOf("pool-14", "pool-15", "pool-20", "pool-23"))
             .forEach { assertNull("retired id $it must not come back", byId[it]) }
     }
 

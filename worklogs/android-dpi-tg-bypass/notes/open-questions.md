@@ -799,3 +799,10 @@ Q3 не меняется: пользователь переключает сам
 - **Binary proof:** burst and single request paths assert exactly one request row and exactly one admission row per resolved request, shared request identity but distinct rows, all Q64 outcomes, duplicates/stale callbacks, process death with unresolved request, old-schema migration and corrupt/oversized payload fail-closed. Export fixtures must preserve typed outcomes, alias identity within one report and exact inclusion/omission counts while excluding privacy canaries.
 - **Decision owner:** product owner/user.
 - **Date:** 2026-12-17.
+
+### Q68 — Оценка 0–3 вместо 👍/👎
+
+- **Status:** OPEN, предложил владелец 2026-12-24: 0 — не работает, 1 — плохо и частично, 2 — медленно, 3 — идеально.
+- **За:** 👎 сейчас одинаков для «не открылось» и «превью есть, видео нет»; по Instagram из-за этого пришлось спрашивать. Оценка «медленно» дала бы порог скорости для среза 3.
+- **Против:** скорость и долю успешных соединений журнал уже измеряет точнее. Решение от оценок 0, 1 и 2 одно и то же — искать другую стратегию. Четыре кнопки на сервис не помещаются в шторку, разные люди по-разному проводят границу между 1 и 2.
+- **Recommendation:** пока оставить 👍/👎, где 👍 — «пользоваться можно, видео идёт». К вопросу вернуться в STEP-I07-3.5: если итоги проверки расходятся с голосами, добавить одну среднюю оценку «частично», а не четыре.

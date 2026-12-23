@@ -41,12 +41,14 @@ internal class UserStrategyListStore(
             if (entry.id.isBlank() || entry.sourceLine.isBlank()) return StrategyPool.entries
             entries.add(entry)
         }
-        return if (json.optInt("poolRevision", 1) < StrategyPool.REVISION) migrated(entries) else entries
+        val current = if (json.optInt("poolRevision", 1) < StrategyPool.REVISION) migrated(entries) else entries
+        // INV12.7: own lines (index -1) on top in the user's order, standard ones by method.
+        return current.sortedBy { entry -> StrategyPool.entries.indexOfFirst { it.sourceLine == entry.sourceLine } }
     }
 
     /**
      * The standard list changed after this list was saved: drop its retired lines, keep
-     * everything else in the user's order and add the new standard lines. An edited
+     * everything else and add the new standard lines. An edited
      * standard line becomes the user's own (INV12: an id belongs to one exact line).
      */
     private fun migrated(saved: List<StrategyPoolEntry>): List<StrategyPoolEntry> {

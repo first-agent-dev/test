@@ -4,6 +4,8 @@ import io.github.firstagentdev.byezapret.FeedbackRecord
 import io.github.firstagentdev.byezapret.FeedbackVote
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.NextShortlist
+import io.github.firstagentdev.byezapret.StrategyMethod
+import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.strategyHashOf
 import org.junit.Assert.assertEquals
@@ -23,6 +25,20 @@ class NextShortlistTest {
     @Test
     fun withoutVotesItIsTheTopOfTheMainList() {
         assertEquals(listOf("s1", "s2", "s3", "s4", "s5"), pick())
+    }
+
+    /** CT-I07-2.6 (INV12): the list is grouped by method, but five lines of one method would fail together. */
+    @Test
+    fun withoutVotesItTakesTheBestLineOfEachMethodFirst() {
+        val standard = StrategyPool.entries.groupBy { StrategyPool.methodOf(it.sourceLine) }
+        val five = NextShortlist.pick(StrategyPool.entries, emptyList(), NetworkType.CELLULAR, now)
+        assertEquals(standard.values.map { it.first() }, five.take(standard.size))
+        assertEquals("then the second line of the first method", standard.values.first()[1], five[standard.size])
+
+        // The user's own lines are not one method: each keeps its place.
+        val own = list.take(3)
+        assertEquals(List(3) { StrategyMethod.OWN }, own.map { StrategyPool.methodOf(it.sourceLine) })
+        assertEquals(own, NextShortlist.pick(own + StrategyPool.entries, emptyList(), NetworkType.CELLULAR, now).take(3))
     }
 
     @Test

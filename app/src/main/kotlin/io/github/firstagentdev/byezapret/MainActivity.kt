@@ -565,6 +565,7 @@ class MainActivity : Activity() {
         val container = findViewById<LinearLayout>(R.id.settings_strategy_list)
         container.removeAllViews()
         s.rows.forEach { row ->
+            row.opensMethod?.let { container.addView(methodHeading(it)) }
             val view = TextView(this)
             // WS-R (contract 4/DoD-7): каждая отранжированная строка несёт бейдж с
             // провенансом; производит текст только StrategyPoolUi.badgeLabel (SSOT).
@@ -589,6 +590,23 @@ class MainActivity : Activity() {
             }
             container.addView(view)
         }
+    }
+
+    /** CT-I07-2.6: names the bypass method above its group of strategies. */
+    private fun methodHeading(method: StrategyMethod): TextView = TextView(this).apply {
+        setText(
+            when (method) {
+                StrategyMethod.OWN -> R.string.strategy_method_own
+                StrategyMethod.OOB_AND_RECORD -> R.string.strategy_method_oob_and_record
+                StrategyMethod.SPLIT -> R.string.strategy_method_split
+                StrategyMethod.FAKE -> R.string.strategy_method_fake
+                StrategyMethod.OOB_IN_NAME -> R.string.strategy_method_oob_in_name
+            },
+        )
+        isAccessibilityHeading = true
+        textSize = 13f
+        alpha = 0.7f
+        setPadding(0, 28, 0, 4)
     }
 
     private fun renderStrategyPoolStatus(s: StrategySnapshot) {
@@ -892,6 +910,7 @@ class MainActivity : Activity() {
         val container = findViewById<LinearLayout>(R.id.strategy_editor_list)
         container.removeAllViews()
         StrategyPoolUi.rowsFrom(strategyEditorState.entries).forEachIndexed { index, row ->
+            row.opensMethod?.let { container.addView(methodHeading(it)) }
             val view = TextView(this)
             view.text = row.anchor
             view.maxLines = 1

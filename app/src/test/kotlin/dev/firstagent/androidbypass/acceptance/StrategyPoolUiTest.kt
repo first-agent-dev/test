@@ -1,6 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.SessionState
+import io.github.firstagentdev.byezapret.StrategyMethod
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.StrategyPoolUi
@@ -29,6 +30,18 @@ class StrategyPoolUiTest {
         assertEquals(1, poolRows.first().number)
         assertEquals("#1 " + StrategyPool.entries.first().sourceLine, poolRows.first().anchor)
         assertEquals(StrategyPool.entries.size, poolRows.last().number)
+    }
+
+    /** CT-I07-2.6 (INV12): every method has one heading, above its first line. */
+    @Test
+    fun eachMethodHasOneHeadingAboveItsFirstLine() {
+        val rows = StrategyPoolUi.rowsFrom(listOf(entry("a", "-s7"), entry("b", "-s8")) + StrategyPool.entries)
+        assertEquals("one heading per method, own lines on top", StrategyMethod.entries, rows.mapNotNull { it.opensMethod })
+        rows.filter { it.opensMethod != null }.forEach { row ->
+            assertEquals(row.anchor, row.opensMethod, StrategyPool.methodOf(row.entry.sourceLine))
+        }
+        assertEquals(StrategyMethod.OWN, rows.first().opensMethod)
+        assertNull(rows[1].opensMethod)
     }
 
     @Test

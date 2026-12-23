@@ -7,6 +7,8 @@
 server: does the real server still accept the connection (OK / BROKEN)
 models: 1 = passed, 0 = blocked, in the order arrival/stream/stream8, each with OOB byte kept, removed
 cancel: operations the engine dropped because positions were not in ascending order (0 is what we want)
+whole:  names whose marker word still travels in one piece. On the owner's LTE an early OOB byte plus a cut
+        inside BOTH `googlevideo` and `youtubei` was needed (E497, E498)
 Passing a model is a reason to try the line on a phone, never proof that it works against real DPI.
 """
 import json
@@ -25,6 +27,9 @@ WORK = Path(os.environ.get("DPI_BENCH_DIR", "/tmp/dpi-bench"))
 POOL = HERE.parents[1] / "app/src/main/kotlin/io/github/firstagentdev/byezapret/StrategyPool.kt"
 TARGET = "10.0.7.2"
 PORT = 1080
+# Names from the phone journals: video servers with two name lengths, then the API the app cannot start without.
+WORDS = {"rr3---sn-8ph2xajvh-304l.googlevideo.com": b"googlevideo", "rr12---sn-gvnuxaxjvh-bvw6.googlevideo.com": b"googlevideo",
+         "redirector.googlevideo.com": b"googlevideo", "youtubei.googleapis.com": b"youtubei", "www.youtube.com": b"youtube"}
 REPEATS = int(os.environ.get("DPI_BENCH_REPEATS", "3"))
 
 
@@ -82,6 +87,16 @@ def passes(sent: list, model: str, strip: bool) -> bool:
     return not any(look.feed(*segment) is True for segment in sent)
 
 
+def client_hello(name: str, size: str) -> bytes:
+    return bytes.fromhex(subprocess.check_output(["node", str(HERE / "hello.js"), name, size], text=True))
+
+
+def whole_words(line: str, words: dict[str, tuple[bytes, bytes]], trace) -> list[str]:
+    """Names whose marker word leaves the phone in one piece: no segment and no TLS record ends inside it."""
+    return [name for name, (word, hello) in words.items()
+            if any(word in data for _, data, _ in attempt(line, hello, trace)[1])]
+
+
 def check(line: str, hellos: dict[str, bytes], trace) -> tuple[bool, str]:
     cells, good = [], True
     for size, hello in hellos.items():
@@ -98,14 +113,15 @@ def check(line: str, hellos: dict[str, bytes], trace) -> tuple[bool, str]:
 
 
 def inside(lines: list[tuple[str, str]]) -> None:
-    hellos = {size: bytes.fromhex(subprocess.check_output(
-        ["node", str(HERE / "hello.js"), "rr1.googlevideo.com", size], text=True)) for size in ("small", "big")}
+    hellos = {size: client_hello("rr1.googlevideo.com", size) for size in ("small", "big")}
+    words = {name: (word, client_hello(name, "big")) for name, word in WORDS.items()}
     good = 0
     with open(WORK / "trace.log", encoding="ascii") as trace:
         for name, line in lines:
             ok, text = check(line, hellos, trace)
             good += ok
-            print(f"{'PASS' if ok else 'fail'} {name:<8} {line}\n       {text}", flush=True)
+            print(f"{'PASS' if ok else 'fail'} {name:<8} {line}\n       {text}\n"
+                  f"       whole: {', '.join(whole_words(line, words, trace)) or 'none'}", flush=True)
     print(f"TOTAL {good}/{len(lines)} pass every model with both ClientHello sizes")
 
 

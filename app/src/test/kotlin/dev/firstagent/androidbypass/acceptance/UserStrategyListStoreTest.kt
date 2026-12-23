@@ -62,14 +62,17 @@ class UserStrategyListStoreTest {
         val fake = FakePersistence(saved)
         val store = UserStrategyListStore(fake)
         val lines = store.load().map { it.sourceLine }
-        assertEquals(listOf("-s2 -d5", "-o1 -s7", "-f-1 -n google.com -Qr -r3 -t4"), lines.take(3))
+        assertEquals("own lines first, in the user's order", listOf("-s2 -d5", "-o1 -s7"), lines.take(2))
+        assertEquals("then the standard list in its own order", StrategyPool.entries.map { it.sourceLine }, lines.drop(2))
         assertFalse("-f-1 -Qr -r1+s -d8+s" in lines)
-        assertTrue(lines.containsAll(StrategyPool.entries.map { it.sourceLine }))
-        assertEquals("no duplicates", lines.size, lines.toSet().size)
 
         // Once saved at this revision the list belongs to the user: a deleted line stays deleted.
         val trimmed = store.load().drop(1).dropLast(1)
         assertTrue(store.save(trimmed))
         assertEquals(trimmed, store.load())
+
+        // CT-I07-2.6: a list saved in another order is still shown by method.
+        assertTrue(store.save(StrategyPool.entries.reversed()))
+        assertEquals(StrategyPool.entries, store.load())
     }
 }

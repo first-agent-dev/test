@@ -18,7 +18,13 @@ internal object StrategyPoolUi {
     data class Badge(val score: Double, val workability: Workability)
 
     /** UX-L1: строка списка = 1-based номер + anchor "#N <sourceLine>" (одна строка, truncate в view). */
-    data class Row(val number: Int, val entry: StrategyPoolEntry, val badge: Badge? = null) {
+    data class Row(
+        val number: Int,
+        val entry: StrategyPoolEntry,
+        val badge: Badge? = null,
+        /** CT-I07-2.6: the heading to show above this row; null when the row continues its group. */
+        val opensMethod: StrategyMethod? = null,
+    ) {
         val anchor: String
             get() = "#$number " + entry.sourceLine
     }
@@ -30,7 +36,12 @@ internal object StrategyPoolUi {
      * catalog entry appears exactly once.
      */
     fun rowsFrom(entries: List<StrategyPoolEntry>, ranking: RankingSnapshot? = null): List<Row> {
-        if (ranking == null) return entries.mapIndexed { index, entry -> Row(index + 1, entry) }
+        if (ranking == null) {
+            val methods = entries.map { StrategyPool.methodOf(it.sourceLine) }
+            return entries.mapIndexed { index, entry ->
+                Row(index + 1, entry, opensMethod = methods[index].takeIf { it != methods.getOrNull(index - 1) })
+            }
+        }
         val usedIndexes = HashSet<Int>()
         val ordered = ArrayList<Row>(entries.size)
         for (ranked in ranking.entries) {

@@ -89,6 +89,11 @@
     <string name="strategy_editor_add_clipboard">Добавить из буфера обмена</string>
     <string name="strategy_editor_reset">Сбросить до стандартных</string>
     <string name="domain_editor_title">Редактор доменов</string>
+    <string name="strategy_method_own">Свои стратегии</string>
+    <string name="strategy_method_oob_and_record">OOB-байт в начале и разрез имени сайта</string>
+    <string name="strategy_method_split">Только деление и перестановка пакетов</string>
+    <string name="strategy_method_fake">Фальшивое приветствие (fake)</string>
+    <string name="strategy_method_oob_in_name">OOB-байт внутри имени сайта</string>
     <string name="strategy_pool_next">Следующая стратегия</string>
     <string name="next_admission_accepted">Запрос принят; проверяю цель. READY ещё не подтверждён.</string>
     <string name="next_admission_busy">Другая операция выполняется; повторный запрос не поставлен в очередь.</string>

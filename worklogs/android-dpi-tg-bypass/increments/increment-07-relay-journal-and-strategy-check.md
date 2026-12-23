@@ -71,6 +71,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-2.4 | INV9 | TEST-I07-2.4 | JVM TDD | `RelayTest#onlySelectedServicesGoThroughTheStrategy` |
 | CT-I07-2.5 | INV9 | TEST-I07-2.5 | JVM TDD | `EngineOrchestratorTest#switchKeepsTheEngineRunningAndARefusalKeepsTheIncumbent` |
 | CT-I07-2.5 | INV9 | TEST-I07-2.5-A | UI journey | `DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke`: после «Следующей» `:engine` — тот же pid |
+| CT-I07-2.6 | INV12 | TEST-I07-2.6 | JVM TDD | `NextShortlistTest#withoutVotesItTakesTheBestLineOfEachMethodFirst` |
 | CT-I07-3.1 | INV11 | TEST-I07-3.1 | JVM TDD | `CheckScheduleTest#startsOnSelectedTrafficOnceThenWaitsThreeHoursPerNetwork` |
 | CT-I07-3.2 | INV11 | TEST-I07-3.2 | JVM TDD | `CheckRunTest#failedControlVoidsTheRunAndTwoOfThreeRoundsConfirm` |
 | CT-I07-3.2 | INV11 | TEST-I07-3.2-A | Headless Android | `LabAcceptanceTest#killedLabLosesOneAttemptAndLeavesLiveTrafficAlone` |
@@ -118,6 +119,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 - CT-I07-2.3 [FUNCTIONAL] INV: INV9 — UDP/443 выбранных сервисов закрыт и посчитан, остальной UDP проходит.
 - CT-I07-2.4 [FUNCTIONAL] INV: INV9 — через стратегию идут только выбранные сервисы, остальное — через копию без обхода. Ничего не выбрано — через стратегию идёт всё. Имя неизвестно — соединение начинается без обхода и переходит на стратегию, если выбранный сервис виден в SNI.
 - CT-I07-2.5 [FUNCTIONAL] INV: INV9 — смена стратегии не останавливает движок: тот же процесс, новый `runId`. Отказ копии оставляет прежнюю стратегию и её подтверждение. Нет ответа 3 с или процесс умер — остановка и откат нынешним кодом.
+- CT-I07-2.6 [FUNCTIONAL] INV: INV12 — общий список показан группами по методу с заголовками, свои строки сверху. «Следующая» без голосов берёт сначала первую строку каждого метода.
 
 **Устройство**
 
@@ -194,8 +196,10 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   - после 50 переключений дескрипторов у `:engine` не больше, чем было, плюс 10;
   - 13 → 11 при зависшем видео: оно начинает играть без перезапуска YouTube;
   - YouTube при закрытом QUIC начинает видео не позже 3 с.
+  - строки с 29 по 32 (E498) показывают видео на LTE и на Wi-Fi.
+- [x] **STEP-I07-2.6:** список по методам, четыре строки заменены (E498). **Выход:** 2.6 зелёный, стенд 10 из 10 для новых строк.
 
-**ALLOWED FILES (Slice 2):** новые `EnginePorts.kt`, `engine_copies.c`; `Relay.kt`, `RelayTcpLink.kt`, `RelayUdpLink.kt`, `EngineRelay.kt`, `ServiceHosts.kt`, `EngineDefaults.kt`, `ConnectionJournal.kt`, `ConnectionSummary.kt`, `DiagnosticsActivity.kt` и строки к нему, `ByedpiNativeBridge.kt`, `byedpi_jni.c`, `CMakeLists.txt`, `UPSTREAM.md`, `ByedpiEngineService.kt`, `ByedpiEngineClient.kt`, `EngineResults.kt`, `EngineOrchestrator.kt`, `ByeZapretApplication.kt` (`EngineClientPort`), тесты, `run_android_acceptance.sh` (селектор), `tools/dpi-bench/`.
+**ALLOWED FILES (Slice 2):** новые `EnginePorts.kt`, `engine_copies.c`; `Relay.kt`, `RelayTcpLink.kt`, `RelayUdpLink.kt`, `EngineRelay.kt`, `ServiceHosts.kt`, `EngineDefaults.kt`, `ConnectionJournal.kt`, `ConnectionSummary.kt`, `DiagnosticsActivity.kt` и строки к нему, `ByedpiNativeBridge.kt`, `byedpi_jni.c`, `CMakeLists.txt`, `UPSTREAM.md`, `ByedpiEngineService.kt`, `ByedpiEngineClient.kt`, `EngineResults.kt`, `EngineOrchestrator.kt`, `ByeZapretApplication.kt` (`EngineClientPort`), `StrategyPool.kt`, `NextShortlist.kt`, `UserStrategyListStore.kt`, `StrategyPoolUi.kt`, `MainActivity.kt` (заголовки групп), тесты, `run_android_acceptance.sh` (селектор), `tools/dpi-bench/`.
 
 **Откат среза:** вернуть коммит. Форматы на диске прежние, в минутной строке журнала добавляется одно поле.
 
@@ -207,7 +211,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 - CT-I07-3.1 [FUNCTIONAL] INV: INV11 — прогон начинается через 60 с после первого соединения с выбранным сервисом [старт], если экран включён и активная сеть — не чужой VPN. Следующий — не раньше чем через 3 часа после начала прошлого в той же сети. Перезапуск VPN и процесса паузу не сбрасывает.
 - CT-I07-3.2 [FUNCTIONAL] INV: INV11 — ход прогона и итоги по ADR §17.4. Без контроля в начале и в конце прогон недействителен, для «работает» нужны 2 из 3 раундов на каждом адресе.
-- CT-I07-3.3 [FUNCTIONAL] INV: INV13 — пятёрка строится по голосам, живому трафику, лаборатории и порядку списка, именно в таком порядке. Живой трафик и лаборатория оценивают стратегию по худшему из выбранных сервисов.
+- CT-I07-3.3 [FUNCTIONAL] INV: INV13 — пятёрка строится по голосам, живому трафику, лаборатории и порядку списка, именно в таком порядке. Между прошедшими лабораторию первой идёт более быстрая (ADR §17.5). Живой трафик и лаборатория оценивают стратегию по худшему из выбранных сервисов.
 - CT-I07-3.4 [FUNCTIONAL] INV: INV13 — предложение появляется, только если сервис работает плохо и есть проверенная стратегия, которая не ломает остальные выбранные сервисы. «Следующая» включает именно её. Без нажатия ничего не меняется.
 - CT-I07-3.5 [CONSTRAINT] INV: INV11 — лаборатория не отправляет ClientHello, если на это имя за 60 с уже ушло три вместе с живым трафиком. Прогон не дольше 20 минут и не больше 130 попыток, с одной попытки читаем до 16 КБ. Признак наказания, ухудшение живого трафика и смена сети останавливают прогон.
 - CT-I07-3.6 [FUNCTIONAL] INV: INV10 — «сервис работает плохо» считается по решённым попыткам текущей стратегии в текущей сети: успех засчитан с первым байтом, а не когда соединение закрылось. Переключение начинает счёт заново.
@@ -265,6 +269,7 @@ internal interface LabPort { fun attempt(request: LabRequest): Attempt? } // nul
 - CT-I07-2.3 | TEST-I07-2.3 | SITE: UDP в релее | KILL: закрыт QUIC невыбранного сервиса.
 - CT-I07-2.4 | TEST-I07-2.4 | SITE: `EngineRoute.portFor` и `forwardHello` | KILL: невыбранный сайт идёт через стратегию, адрес с выбранным SNI остаётся без обхода.
 - CT-I07-2.5 | TEST-I07-2.5 | SITE: `EngineOrchestrator` → `EngineClientPort.switchTo` | KILL: переключение вызывает остановку, отказ копии снимает подтверждение прежней стратегии, молчание движка оставляет переключение незавершённым.
+- CT-I07-2.6 | TEST-I07-2.6 | SITE: `StrategyPool` → `NextShortlist.pick` | KILL: в пятёрке пять строк одного метода, сохранённый список показан вперемешку, заголовок повторяется.
 - CT-I07-3.1 | TEST-I07-3.1 | SITE: журнал релея → расписание | KILL: прогон без трафика, пауза сброшена перезапуском VPN.
 - CT-I07-3.2 | TEST-I07-3.2 | SITE: прогон → результаты | KILL: минус стратегии при упавшем контроле, один успех засчитан как «работает».
 - CT-I07-3.3 | TEST-I07-3.3 | SITE: `NextShortlist.pick` | KILL: лаборатория важнее голоса, взят лучший сервис вместо худшего.
