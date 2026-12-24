@@ -6,9 +6,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.Manifest
@@ -17,6 +19,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
 import android.os.ResultReceiver
 import android.os.SystemClock
@@ -418,7 +421,40 @@ class ByedpiEngineService : Service() {
                 network
             },
             onLinkFailure = { Log.e(TAG, "Relay lost one connection", it) },
+            onSelectedTraffic = schedule::traffic,
         )
+    }
+
+    // ---- the check of strategies in the background (CT-I07-3.1), main thread ----
+
+    private val schedule by lazy {
+        CheckSchedule(
+            later = { delay, action -> mainHandler.postDelayed(action, delay) },
+            network = { currentNetworkType(this).name.lowercase() },
+            starts = { strategyChecks().read().starts },
+            ready = { state.get() == EngineLifecycleState.READY && getSystemService(PowerManager::class.java)?.isInteractive == true },
+            start = ::startCheck,
+        )
+    }
+    private var checking = false
+    private val check = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) = Unit
+
+        /** The check is over: it leaves together with its process. While we are bound, Android would start it anew. */
+        override fun onServiceDisconnected(name: ComponentName?) = leaveCheck()
+    }
+
+    private fun startCheck() {
+        if (checking) return
+        checking = true
+        Log.i(TAG, "Selected traffic: starting a strategy check")
+        if (!LabService.bind(this, check)) leaveCheck()
+    }
+
+    private fun leaveCheck() {
+        if (!checking) return
+        checking = false
+        unbindService(check)
     }
 
     private fun requestNativeStop() {
@@ -647,6 +683,7 @@ class ByedpiEngineService : Service() {
 
     override fun onDestroy() {
         unregisterShadeReceiver()
+        leaveCheck()
         while (true) {
             val current = state.get()
             if (current != EngineLifecycleState.STARTING && current != EngineLifecycleState.READY) break

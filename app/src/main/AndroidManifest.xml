@@ -92,7 +92,7 @@
             android:stopWithTask="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started check of local ByeDPI strategies" />
+                android:value="Check of local ByeDPI strategies" />
         </service>
         <service
             android:name=".ByedpiValidatorService"

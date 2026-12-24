@@ -24,7 +24,7 @@ internal class Lab(
     fun run(): CheckState {
         // Runs that died one after another: each of them adds its line, a run that ends clears the list.
         skipped = checks.read().status?.takeIf { it.state == CheckState.RUNNING }?.let { it.skipped + listOfNotNull(it.trying) }.orEmpty()
-        show()
+        checks.begin(status(CheckState.RUNNING))
         val state = CheckRun(
             strategies = strategies.filter { lines[it] != null && it.id !in skipped },
             services = services,

@@ -36,7 +36,14 @@ internal data class CheckStatus(
     }
 }
 
-internal data class CheckReport(val status: CheckStatus?, val checks: List<StrategyCheck>)
+/** When the last run in a network began, and whether it has found out anything at all. */
+internal data class CheckStart(val time: Long, val useful: Boolean)
+
+internal data class CheckReport(
+    val status: CheckStatus?,
+    val checks: List<StrategyCheck>,
+    val starts: Map<String, CheckStart> = emptyMap(),
+)
 
 /** One service in one network as the app shows it. Strategies by their number in the main list, the fastest first. */
 internal data class CheckedService(
@@ -77,7 +84,8 @@ internal class StrategyChecks(
     fun read(): CheckReport = try {
         val json = JSONObject(file.readText())
         val status = json.optJSONObject("status")?.let(::status)
-        CheckReport(status, if (json.optString("engine", "") == engine) checks(json.getJSONArray("checks")) else emptyList())
+        if (json.optString("engine", "") == engine) CheckReport(status, checks(json.getJSONArray("checks")), json.optJSONObject("starts")?.let(::starts).orEmpty())
+        else CheckReport(status, emptyList())
     } catch (_: Exception) { // no file yet, or a damaged one: the same as no checks
         CheckReport(null, emptyList())
     }
@@ -85,12 +93,17 @@ internal class StrategyChecks(
     /** The file as it is, one line, for sharing. Null: there has been no check. */
     fun raw(): String? = runCatching { file.readText() }.getOrNull()
 
-    fun write(status: CheckStatus) = write(status, read().checks)
+    fun write(status: CheckStatus) = read().let { write(status, it.checks, it.starts) }
+
+    /** The first word of a run: the pause before the next one is counted from here (CT-I07-3.1). */
+    fun begin(status: CheckStatus) = read().let { write(status, it.checks, it.starts + (status.network to CheckStart(clock(), useful = false))) }
 
     /** The new results of a service replace the old ones of this network, but "unclear" does not erase what was known. */
     fun write(status: CheckStatus, service: String, results: List<CheckResult>) {
         val now = clock()
-        val (old, others) = read().checks.partition { it.network == status.network && it.service == service }
+        val report = read()
+        val (old, others) = report.checks.partition { it.network == status.network && it.service == service }
+        val start = report.starts[status.network]
         write(
             status,
             others + results.map { result ->
@@ -98,13 +111,14 @@ internal class StrategyChecks(
                 old.firstOrNull { it.line == line && result.verdict == Verdict.UNCLEAR }
                     ?: StrategyCheck(status.network, service, result.strategy.id, line, result.verdict, result.ms, now)
             },
+            if (start != null && results.any { it.verdict != Verdict.UNCLEAR }) report.starts + (status.network to start.copy(useful = true)) else report.starts,
         )
     }
 
-    private fun write(status: CheckStatus, checks: List<StrategyCheck>) {
+    private fun write(status: CheckStatus, checks: List<StrategyCheck>, starts: Map<String, CheckStart>) {
         val next = File(file.path + ".tmp")
         try {
-            next.writeText(json(status, checks).toString())
+            next.writeText(json(status, checks, starts).toString())
             if (!next.renameTo(file)) throw IOException("cannot replace ${file.name}")
         } catch (_: IOException) {
             next.delete() // the previous results stay
@@ -123,6 +137,10 @@ internal class StrategyChecks(
         )
     }.filter { clock() - it.time in 0..KEEP_MS }
 
+    private fun starts(json: JSONObject): Map<String, CheckStart> = json.keys().asSequence().associateWith { network ->
+        json.getJSONObject(network).let { CheckStart(it.getLong("time"), it.getBoolean("useful")) }
+    }
+
     private fun status(json: JSONObject) = CheckStatus(
         network = json.getString("net"),
         state = CheckState.entries.first { it.wire == json.getString("state") },
@@ -134,8 +152,12 @@ internal class StrategyChecks(
         skipped = json.optJSONArray("skipped")?.let { ids -> (0 until ids.length()).map(ids::getString) }.orEmpty(),
     )
 
-    private fun json(status: CheckStatus, checks: List<StrategyCheck>) = JSONObject()
+    private fun json(status: CheckStatus, checks: List<StrategyCheck>, starts: Map<String, CheckStart>) = JSONObject()
         .put("engine", engine)
+        .put(
+            "starts",
+            JSONObject().also { json -> starts.forEach { (network, start) -> json.put(network, JSONObject().put("time", start.time).put("useful", start.useful)) } },
+        )
         .put(
             "status",
             JSONObject().put("net", status.network).put("state", status.state.wire).put("updated", status.updated)

@@ -37,7 +37,7 @@ UNRESOLVED = re.compile(r"unresolved reference '?([A-Za-z_][A-Za-z0-9_]*)'?")
 GATE_CLASSES = (
     "RelayTest", "ServiceHostsTest", "EnginePortsTest", "EngineOrchestratorTest", "TestLayerHygieneTest",
     "ConnectionJournalTest", "ConnectionSummaryTest", "StallDetectorTest", "TcpStateTest",
-    "CheckRunTest", "CheckTargetsTest", "LabEngineTest", "StrategyChecksTest", "NextShortlistTest",
+    "CheckRunTest", "CheckScheduleTest", "CheckTargetsTest", "LabEngineTest", "StrategyChecksTest", "NextShortlistTest",
 )
 
 

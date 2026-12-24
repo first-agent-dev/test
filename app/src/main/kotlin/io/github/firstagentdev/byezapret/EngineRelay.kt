@@ -7,18 +7,25 @@ import java.util.concurrent.CountDownLatch
 /**
  * One engine run as the phone sees it: the relay and its journal on the public port, ByeDPI copies
  * behind them on free ones. Lives in the `:engine` process, where the engines' sockets can be read.
+ * [onSelectedTraffic]: a connection to a selected service has ended. Called on the relay's thread.
  */
 internal class EngineRelay(
     journalDirectory: File,
     network: () -> String,
     onLinkFailure: (Exception) -> Unit,
+    private val onSelectedTraffic: () -> Unit,
 ) {
     private val ended = CountDownLatch(1)
     @Volatile private var failure: IOException? = null
     @Volatile private var working: EngineRoute? = null
     private val journal = ConnectionJournal(journalDirectory)
     private val relay = Relay(
-        log = journal,
+        log = object : ConnectionLog by journal {
+            override fun selected(record: ConnectionRecord) {
+                journal.selected(record)
+                onSelectedTraffic()
+            }
+        },
         network = network,
         tcpState = { address, port -> TcpSocketState.parse(ByedpiNativeBridge.nativeTcpSockets(address.address, port)) },
         onLinkFailure = onLinkFailure,

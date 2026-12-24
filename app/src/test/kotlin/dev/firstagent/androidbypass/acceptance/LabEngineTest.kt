@@ -61,7 +61,7 @@ class LabEngineTest {
         assertEquals(Outcome.OK, good.outcome)
         assertEquals("s1", good.strategy)
         assertEquals("the strategy, and nothing without bypass", listOf(listOf("--split", "1")), lines.toList())
-        val sent = engines.single().firstReads.poll().second
+        val sent = checkNotNull(engines.single().firstReads.poll()).second
         assertEquals("the server name is ours", VIDEO, ClientHello.serverName(sent))
         assertTrue("one whole message", ClientHello.isWhole(sent) && sent.size == records.single().helloBytes)
         assertEquals("the journal tells our checks from the apps", "lab", records.single().json().getString("origin"))
@@ -118,6 +118,7 @@ class LabEngineTest {
         assertEquals(listOf("p0", "p1", "p2"), report.checks.map { it.strategyId })
         assertEquals(CheckState.DONE, report.status?.state)
         assertEquals("nothing is being tried now", null, report.status?.trying)
+        assertEquals("the next check by itself waits", true, report.starts.getValue("cellular").useful)
 
         // The process died while p0 was being tried: the file still says so.
         checks.write(checkNotNull(report.status).copy(state = CheckState.RUNNING, trying = "p0"))

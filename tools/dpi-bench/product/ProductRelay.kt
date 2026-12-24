@@ -10,7 +10,7 @@ import kotlin.concurrent.thread
  * Every line of standard input is a switch: a strategy id, then its line. "stop" ends everything in the app's order.
  */
 fun main(args: Array<String>) {
-    val engine = EngineRelay(File(args[0]), network = { "wifi" }, onLinkFailure = { it.printStackTrace() })
+    val engine = EngineRelay(File(args[0]), network = { "wifi" }, onLinkFailure = { it.printStackTrace() }, onSelectedTraffic = {})
     val sites = if (args[2].isEmpty()) emptyList() else listOf("--hosts", ":${args[2]}")
     val services = ServiceHosts(if (args[2].isEmpty()) emptyMap() else mapOf(args[2] to "youtube"))
     fun line(text: String) = EngineDefaults.lineOf(sites + text.split(' ').filter(String::isNotEmpty) + EngineDefaults.neutralArguments())

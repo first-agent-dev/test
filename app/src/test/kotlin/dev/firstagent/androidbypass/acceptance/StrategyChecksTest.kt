@@ -3,6 +3,7 @@ package dev.firstagent.androidbypass.acceptance
 import io.github.firstagentdev.byezapret.CheckProgress
 import io.github.firstagentdev.byezapret.CheckReport
 import io.github.firstagentdev.byezapret.CheckResult
+import io.github.firstagentdev.byezapret.CheckStart
 import io.github.firstagentdev.byezapret.CheckState
 import io.github.firstagentdev.byezapret.CheckStatus
 import io.github.firstagentdev.byezapret.CheckedService
@@ -46,6 +47,23 @@ class StrategyChecksTest {
         // The user edited the line and kept the id: nothing is known about the new one.
         checks.write(status, "youtube", listOf(CheckResult(a.copy(sourceLine = "-s9"), "youtube", Verdict.UNCLEAR, null)))
         assertEquals(Verdict.UNCLEAR, checks.read().checks.single { it.network == "cellular" && it.service == "youtube" }.verdict)
+    }
+
+    /** CT-I07-3.1: the pause is counted from the start, and only a run that found something out earns the long one. */
+    @Test
+    fun theStartOfARunIsKeptPerNetworkAndKnowsWhetherItWasOfUse() {
+        checks.begin(status)
+        now += 500
+        checks.write(status, "youtube", listOf(CheckResult(a, "youtube", Verdict.UNCLEAR, null)))
+        assertEquals(mapOf("cellular" to CheckStart(1_000_000, useful = false)), checks.read().starts)
+        checks.write(status, "instagram", listOf(CheckResult(a, "instagram", Verdict.UNCLEAR, null), CheckResult(b, "instagram", Verdict.FAILS, null)))
+        checks.begin(status.copy(network = "wifi"))
+        checks.write(status.copy(state = CheckState.DONE))
+        assertEquals(
+            mapOf("cellular" to CheckStart(1_000_000, useful = true), "wifi" to CheckStart(1_000_500, useful = false)),
+            checks.read().starts,
+        )
+        assertEquals("a new engine is worth a new check", emptyMap<String, CheckStart>(), StrategyChecks(file, "engine-2") { now }.read().starts)
     }
 
     /** What the user sees after a check. */

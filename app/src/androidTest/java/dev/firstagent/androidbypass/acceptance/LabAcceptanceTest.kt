@@ -1,7 +1,10 @@
 package dev.firstagent.androidbypass.acceptance
 
 import android.app.ActivityManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.ServiceConnection
+import android.os.IBinder
 import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -19,10 +22,14 @@ import io.github.firstagentdev.byezapret.DomainSetDefaults
 import io.github.firstagentdev.byezapret.DomainSetSaveResult
 import io.github.firstagentdev.byezapret.DomainSetStore
 import io.github.firstagentdev.byezapret.FileDomainSetPersistence
+import io.github.firstagentdev.byezapret.LabService
 import io.github.firstagentdev.byezapret.R
+import io.github.firstagentdev.byezapret.StrategyChecks
 import io.github.firstagentdev.byezapret.labJournalDirectory
 import io.github.firstagentdev.byezapret.strategyChecks
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,9 +66,31 @@ class LabAcceptanceTest {
                 assertTrue("the process leaves with the check", within(STOP_MS) { !labIsAlive() })
                 assertEquals(CheckState.STOPPED, context.strategyChecks().read().status?.state)
             }
+            checkByItselfLeavesToo()
         } finally {
             if (before == null) domains.delete() else domains.writeBytes(before)
         }
+    }
+
+    /** CT-I07-3.1: as `:engine` does it. A check that is not due yet leaves at once, a due one runs until we let it go. */
+    private fun checkByItselfLeavesToo() {
+        val ended = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) = Unit
+            override fun onServiceDisconnected(name: ComponentName?) = ended.countDown()
+        }
+        assertTrue(LabService.bind(context, connection))
+        assertTrue("a check has just been here", ended.await(STOP_MS, TimeUnit.MILLISECONDS))
+        context.unbindService(connection)
+        assertTrue("and Android does not bring it back", within(STOP_MS) { !labIsAlive() })
+        assertEquals(CheckState.STOPPED, context.strategyChecks().read().status?.state)
+
+        assertTrue(File(context.noBackupFilesDir, StrategyChecks.FILE).delete())
+        assertTrue(LabService.bind(context, connection))
+        assertTrue("it runs without a notification", within(STOP_MS) { context.strategyChecks().read().status?.state == CheckState.RUNNING })
+        context.unbindService(connection)
+        assertTrue("it ends with the one who asked for it", within(STOP_MS) { !labIsAlive() })
+        assertEquals(CheckState.STOPPED, context.strategyChecks().read().status?.state)
     }
 
     private fun journal(): List<String> = ConnectionJournal.read(context.labJournalDirectory())
