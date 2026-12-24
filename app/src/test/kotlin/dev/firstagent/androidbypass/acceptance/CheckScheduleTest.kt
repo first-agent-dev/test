@@ -43,19 +43,20 @@ class CheckScheduleTest {
         pass(1)
         assertEquals(listOf("wifi"), runs)
 
-        val restarted = schedule()
-        pass(3 * HOUR - 60_001)
-        restarted.traffic()
-        pass(60_000)
-        assertEquals("a restart does not reset the pause", 1, runs.size)
         network = "cellular"
-        restarted.traffic()
-        pass(60_000)
+        first.traffic()
+        pass(MINUTE)
         assertEquals("another network has a pause of its own", listOf("wifi", "cellular"), runs)
+
         network = "wifi"
+        val restarted = schedule()
+        pass(3 * HOUR - 2 * MINUTE - 1)
         restarted.traffic()
-        pass(60_000)
-        assertEquals("three hours are over", listOf("wifi", "cellular", "wifi"), runs)
+        pass(MINUTE)
+        assertEquals("a restart does not reset the pause", 2, runs.size)
+        restarted.traffic()
+        pass(MINUTE)
+        assertEquals("three hours are over here, but not in the other network", listOf("wifi", "cellular", "wifi"), runs)
     }
 
     @Test
