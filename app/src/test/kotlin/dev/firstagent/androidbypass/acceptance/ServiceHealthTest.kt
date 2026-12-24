@@ -64,8 +64,10 @@ class ServiceHealthTest {
         video(OK)
         assertEquals("four of seven: it is coming back", emptyMap<String, Boolean>(), works())
 
+        video(SILENT, SILENT, SILENT)
+        assertEquals("and is gone again", mapOf("youtube" to false), works())
         now += 11 * 60_000
-        assertEquals("old failures say nothing", emptyList<Any>(), health.read("cellular"))
+        assertEquals("old failures say nothing", emptyMap<String, Boolean>(), works())
     }
 
     @Test
