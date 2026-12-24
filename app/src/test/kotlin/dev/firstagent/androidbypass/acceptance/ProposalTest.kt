@@ -105,6 +105,8 @@ class ProposalTest {
     fun withoutAProvenStrategyItOnlyTellsTheTrouble() {
         val none = Proposal.of("-s1", entries, facts(checks = listOf(check("-s3", Verdict.PASSED), check("-s2", Verdict.FAILS))))!!
         assertNull(none.strategy)
+        val left = Proposal.of("-s1", entries, facts(checks = checks.filter { it.line != strategyHashOf("-s4") }))!!
+        assertNull("one breaks Instagram, the user has refused the other", left.strategy)
         assertTrue(none.checked)
         assertEquals("nobody has looked yet", false, Proposal.of("-s1", entries, facts(checks = emptyList()))!!.checked)
         val both = listOf(live("-s1", works = false, service = "discord"), live("-s1", works = false))
@@ -140,8 +142,9 @@ class ProposalTest {
         assertEquals("a new strategy: the trouble is over, the results stay", LiveReport(emptyList(), listOf(good, bad)), store.read())
         val better = bad.copy(works = true, time = now + 5)
         val wifi = good.copy(network = "wifi", works = false)
-        store.write(listOf(better, wifi))
-        assertEquals(setOf(good, better, wifi), store.read().results.toSet())
+        val next = live("-s2", works = false)
+        store.write(listOf(better, wifi, next))
+        assertEquals(setOf(good, better, wifi, next), store.read().results.toSet())
 
         clock += NextShortlist.VOTE_TTL_MS + 1
         assertEquals("like a vote it does not hold for ever", listOf(better), store.read().results)

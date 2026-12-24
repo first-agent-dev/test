@@ -355,7 +355,7 @@ class DpiVpnAcceptanceTest {
             // leaves Proxy running (the independent direction of the lifecycle contract).
             startProxyFromUi()
             assertTrue("Proxy must restart after the completed cascade", awaitSocks5Greeting())
-            onView(withText(R.string.start_vpn)).perform(scrollTo(), click())
+            onView(withText(R.string.start_vpn)).perform(click())
             approveSystemVpnConsentIfNeeded(device, context)
             assertTrue("VPN must be startable again after Stop Proxy completed", awaitVpnNetwork(context, present = true))
             assertTrue("Restarted HEV must report its truthful ready state",
@@ -376,11 +376,11 @@ class DpiVpnAcceptanceTest {
             )
 
             // The inverse user action is deliberately independent: Stop VPN must not stop Proxy.
-            onView(withText(R.string.stop_vpn)).perform(scrollTo(), click())
+            onView(withText(R.string.stop_vpn)).perform(click())
             assertTrue("Explicit Stop VPN must release Android's VPN slot", awaitVpnNetwork(context, present = false))
             assertTrue("Explicit Stop VPN must leave the independent Proxy SOCKS listener available",
                 awaitSocks5Greeting())
-            onView(withText(R.string.start_vpn)).perform(scrollTo(), click())
+            onView(withText(R.string.start_vpn)).perform(click())
             approveSystemVpnConsentIfNeeded(device, context)
             assertTrue("VPN must be restartable after independent Stop VPN", awaitVpnNetwork(context, present = true))
             assertTrue("Restarted VPN must reach truthful HEV-ready state",
@@ -497,7 +497,7 @@ class DpiVpnAcceptanceTest {
             assertEquals("System revoke must deliver the terminal callback exactly once", 1, terminalCallbackCount.get())
             launchMainActivity(device, "VPN остановлен")
             assertTrue("System revoke must not stop the independent Proxy listener", awaitSocks5Greeting())
-            onView(withText(R.string.stop_proxy)).perform(scrollTo(), click())
+            onView(withText(R.string.stop_proxy)).perform(click())
             assertTrue("Stopping Proxy must release the independent SOCKS listener", awaitSocks5Stopped())
             selectYouTube(false)
         }
@@ -1254,7 +1254,9 @@ class DpiVpnAcceptanceTest {
             }
             assertTrue("YouTube selected=$selected must be saved: $status", "Домены обновлены" in status)
         }
+        // The tap lands only because the screen stays clear of the system bars.
         onView(withId(R.id.back_from_settings_button)).perform(scrollTo(), click())
+        onView(withId(R.id.start_proxy_button)).check(matches(isDisplayed()))
     }
 
     /**

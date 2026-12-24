@@ -1,102 +1,111 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Since Android 15 a screen also gets the area under the system bars, where taps go to the system. The frame
+     keeps the scrolling content between them; padding on the ScrollView itself would hide what it scrolls to. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:fitsSystemWindows="true">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:layout_height="match_parent"
+        android:fillViewport="true">
 
-        <Button
-            android:id="@+id/diagnostics_check_button"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/lab_start" />
+            android:orientation="vertical"
+            android:padding="24dp">
 
-        <TextView
-            android:id="@+id/diagnostics_check_body"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textIsSelectable="true" />
+            <Button
+                android:id="@+id/diagnostics_check_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lab_start" />
 
-        <TextView
-            android:id="@+id/diagnostics_disclosure"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/diagnostics_connections_disclosure" />
+            <TextView
+                android:id="@+id/diagnostics_check_body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textIsSelectable="true" />
 
-        <TextView
-            android:id="@+id/diagnostics_body"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:textIsSelectable="true" />
+            <TextView
+                android:id="@+id/diagnostics_disclosure"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/diagnostics_connections_disclosure" />
 
-        <Button
-            android:id="@+id/diagnostics_share_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_share_button" />
+            <TextView
+                android:id="@+id/diagnostics_body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textIsSelectable="true" />
 
-        <Button
-            android:id="@+id/diagnostics_clear_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_clear_button" />
+            <Button
+                android:id="@+id/diagnostics_share_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_share_button" />
 
-        <TextView
-            android:id="@+id/diagnostics_wsr_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/diagnostics_wsr_idle" />
+            <Button
+                android:id="@+id/diagnostics_clear_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_clear_button" />
 
-        <Button
-            android:id="@+id/diagnostics_wsr_run_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_wsr_run_button" />
+            <TextView
+                android:id="@+id/diagnostics_wsr_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/diagnostics_wsr_idle" />
 
-        <Button
-            android:id="@+id/diagnostics_wsr_share_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_wsr_share_button" />
+            <Button
+                android:id="@+id/diagnostics_wsr_run_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_wsr_run_button" />
 
-        <TextView
-            android:id="@+id/diagnostics_wsr_real_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/diagnostics_wsr_real_idle" />
+            <Button
+                android:id="@+id/diagnostics_wsr_share_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_wsr_share_button" />
 
-        <Button
-            android:id="@+id/diagnostics_wsr_real_network_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_wsr_real_network_wifi" />
+            <TextView
+                android:id="@+id/diagnostics_wsr_real_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/diagnostics_wsr_real_idle" />
 
-        <Button
-            android:id="@+id/diagnostics_wsr_real_neutral_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_wsr_real_neutral_run" />
+            <Button
+                android:id="@+id/diagnostics_wsr_real_network_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_wsr_real_network_wifi" />
 
-        <Button
-            android:id="@+id/diagnostics_wsr_real_strategy_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_wsr_real_strategy_run" />
+            <Button
+                android:id="@+id/diagnostics_wsr_real_neutral_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_wsr_real_neutral_run" />
 
-        <Button
-            android:id="@+id/diagnostics_wsr_real_share_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/diagnostics_wsr_real_share_button" />
-    </LinearLayout>
-</ScrollView>
+            <Button
+                android:id="@+id/diagnostics_wsr_real_strategy_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_wsr_real_strategy_run" />
+
+            <Button
+                android:id="@+id/diagnostics_wsr_real_share_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_wsr_real_share_button" />
+        </LinearLayout>
+    </ScrollView>
+
+</FrameLayout>
