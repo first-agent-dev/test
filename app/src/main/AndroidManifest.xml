@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- R4-01: signature-gated SHADE_SYNC channel (same-app broadcast sync between the
          main, :engine and TG contours; see ContourShadeSync.permissionFor). -->
@@ -82,6 +83,16 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started local Telegram MTProto-to-WebSocket relay" />
+        </service>
+        <service
+            android:name=".LabService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:process=":lab"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started check of local ByeDPI strategies" />
         </service>
         <service
             android:name=".ByedpiValidatorService"

@@ -24,6 +24,8 @@ class TestLayerHygieneTest {
         "DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
         // CT-I07-2.1: only Android's linker can show that a library copy really unloads.
         "EnginePortsAcceptanceTest#sixCopiesRunTogetherAndFiftySwapsLeakNothing",
+        // CT-I07-3.2: a process of its own, real copies in it, and an end that leaves nothing behind.
+        "LabAcceptanceTest#theCheckRunsInItsOwnProcessAndLeavesWithIt",
         "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
     )
 

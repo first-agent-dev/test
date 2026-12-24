@@ -1,6 +1,5 @@
 package io.github.firstagentdev.byezapret
 
-import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -132,12 +131,6 @@ internal class DpiFeedbackStore(
 
 /** Strategy identity: list entries use their own id; lines outside the list use [STRATEGY_ID_CUSTOM]. */
 internal const val STRATEGY_ID_CUSTOM = "custom"
-
-/** Deterministic strategy hash: lowercase SHA-256 hex of the exact strategy line. */
-internal fun strategyHashOf(line: String): String =
-    MessageDigest.getInstance("SHA-256")
-        .digest(line.toByteArray(Charsets.UTF_8))
-        .joinToString(separator = "") { byte -> "%02x".format(byte) }
 
 /** Commit-checked SharedPreferences-backed vote persistence (STEP-I05-3.2). */
 internal class SharedPrefsFeedbackPersistence(

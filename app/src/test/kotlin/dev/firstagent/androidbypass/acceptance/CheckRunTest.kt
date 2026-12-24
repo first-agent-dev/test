@@ -1,0 +1,200 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.Attempt
+import io.github.firstagentdev.byezapret.CheckProgress
+import io.github.firstagentdev.byezapret.CheckResult
+import io.github.firstagentdev.byezapret.CheckRun
+import io.github.firstagentdev.byezapret.CheckService
+import io.github.firstagentdev.byezapret.CheckState
+import io.github.firstagentdev.byezapret.Outcome
+import io.github.firstagentdev.byezapret.StrategyPoolEntry
+import io.github.firstagentdev.byezapret.Verdict
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** CT-I07-3.2 and 3.5 (INV11): the check goes through the list by itself and blames a strategy only for its own failures. */
+class CheckRunTest {
+    private val video = listOf("rr1---sn-a.googlevideo.com", "rr2---sn-a.googlevideo.com")
+    private val youtube = CheckService("youtube", listOf(video, listOf(API)))
+    private var clock = 0L
+    private var net = "cellular/1"
+    private val controls = ArrayDeque<Boolean>()
+    private val asked = ArrayList<Triple<Long, String, String>>() // time, strategy, host
+    private val results = LinkedHashMap<String, List<CheckResult>>()
+    private val progress = ArrayList<CheckProgress>()
+    private var stopAfter = Int.MAX_VALUE
+    private var find: (String) -> List<String> = { emptyList() }
+
+    /** What each strategy gets: null is an engine that did not start. */
+    private var answer: (strategy: String, host: String) -> Outcome? = { _, _ -> Outcome.OK }
+    private var ms: (String) -> Long = { 40 }
+
+    private fun run(count: Int, vararg services: CheckService): CheckState = CheckRun(
+        strategies = (1..count).map { StrategyPoolEntry("s$it", "S$it", "-s$it", "test") },
+        services = services.toList(),
+        attempt = { strategy, _, host ->
+            asked += Triple(clock, strategy.id, host)
+            val outcome = answer(strategy.id, host)
+            val took = if (outcome == Outcome.OK) ms(strategy.id) else 4_000
+            clock += took
+            outcome?.let { Attempt(strategy.id, "192.0.2.1", it, took) }
+        },
+        find = { strategy, _ ->
+            asked += Triple(clock, strategy.id, CheckService.FINDER)
+            find(strategy.id)
+        },
+        control = { controls.removeFirstOrNull() ?: true },
+        network = { net },
+        clock = { clock },
+        sleep = { clock += it },
+        stopped = { asked.size >= stopAfter },
+        onProgress = progress::add,
+        onResults = { service, found -> results[service] = found },
+        random = Random(1),
+    ).run()
+
+    private fun verdicts(service: String = "youtube") = results.getValue(service).associate { it.strategy.id to it.verdict }
+    private fun only(vararg good: String): (String, String) -> Outcome? = { strategy, _ -> if (strategy in good) Outcome.OK else Outcome.HELLO_LOST }
+
+    @Test
+    fun failedControlVoidsTheRunAndTwoOfThreeRoundsConfirm() {
+        controls += false
+        assertEquals(CheckState.NO_CONTROL, run(3, youtube))
+        assertEquals("without internet nobody is asked", 0, asked.size)
+
+        controls += listOf(true, false)
+        assertEquals(CheckState.NO_CONTROL, run(3, youtube))
+        assertEquals("the internet went away: no verdicts", emptyMap<String, List<CheckResult>>(), results)
+
+        controls += listOf(true, true, false)
+        assertEquals(CheckState.NO_CONTROL, run(3, youtube, CheckService("instagram", listOf(listOf("www.instagram.com")))))
+        assertEquals("what was finished before that stays", setOf("youtube"), results.keys)
+
+        // s1 always comes through, s2 only the first time, s3 never.
+        var second = 0
+        answer = { strategy, host ->
+            when {
+                strategy == "s1" || strategy == "s2" && host != API && second++ == 0 || strategy == "s2" && host == API -> Outcome.OK
+                else -> Outcome.RESET
+            }
+        }
+        assertEquals(CheckState.DONE, run(3, youtube))
+        assertEquals(mapOf("s1" to Verdict.WORKS, "s2" to Verdict.FAILS, "s3" to Verdict.FAILS), verdicts())
+        assertEquals("a verdict without time has none", listOf(40L, null, null), results.getValue("youtube").map { it.ms })
+    }
+
+    /** INV11, E499: on LTE there are minutes when nothing reaches the service, whatever the strategy is. */
+    @Test
+    fun aFailureCountsOnlyIfSomebodyComesThroughLater() {
+        answer = only()
+        run(4, youtube)
+        assertEquals("nothing came through: no strategy is to blame", setOf(Verdict.UNCLEAR), verdicts().values.toSet())
+        assertTrue("and its API was not asked", asked.none { it.third == API })
+
+        // The service goes silent for everyone after s3.
+        asked.clear()
+        answer = { strategy, _ -> if (asked.count { it.third == video[0] } <= 3 && strategy != "s2") Outcome.OK else Outcome.HELLO_LOST }
+        run(20, youtube)
+        val found = verdicts()
+        assertEquals("s3 came through after it", Verdict.FAILS, found["s2"])
+        assertEquals("the silence began: nobody after s3 is judged", setOf(Verdict.UNCLEAR), found.filterKeys { it.drop(1).toInt() > 3 }.values.toSet())
+        assertEquals("the rest of the list was not wasted on it", 3 + 5, asked.filter { it.third == video[0] }.map { it.second }.distinct().size)
+    }
+
+    @Test
+    fun theApiIsAskedTwiceAndOnlyForStrategiesThatOpenTheVideo() {
+        var refused = 0
+        answer = { strategy, host ->
+            when {
+                host != API -> if (strategy == "s3") Outcome.HELLO_LOST else Outcome.OK
+                strategy == "s1" -> Outcome.HELLO_LOST
+                strategy == "s2" && refused++ == 0 -> Outcome.HELLO_LOST // 6 of 100 good connections to the API fail
+                else -> Outcome.OK
+            }
+        }
+        run(4, youtube)
+        assertEquals("video without API is not enough", mapOf("s1" to Verdict.FAILS, "s2" to Verdict.WORKS, "s3" to Verdict.FAILS, "s4" to Verdict.WORKS), verdicts())
+        assertTrue(asked.none { it.second == "s3" && it.third == API })
+    }
+
+    @Test
+    fun theFiveFastestAreCheckedAgainAndSmallDifferencesDoNotCount() {
+        ms = { mapOf("s1" to 700L, "s2" to 90L, "s3" to 20L, "s4" to 350L)[it] ?: 60L }
+        run(8, youtube)
+        assertEquals(
+            mapOf("s1" to Verdict.PASSED, "s2" to Verdict.WORKS, "s3" to Verdict.WORKS, "s4" to Verdict.PASSED, "s5" to Verdict.WORKS, "s6" to Verdict.WORKS, "s7" to Verdict.WORKS, "s8" to Verdict.PASSED),
+            verdicts(),
+        )
+        assertEquals("three rounds at every target", 6, asked.count { it.second == "s2" })
+        assertTrue("the other names of the video servers are used too", asked.any { it.third == video[1] })
+        assertEquals(CheckProgress("youtube", 8, 8, confirming = true), progress.last())
+        assertEquals(CheckProgress("youtube", 0, 8, confirming = false), progress.first())
+    }
+
+    @Test
+    fun keepsTenClientHellosPerNamePerMinuteAndTwentyMinutesPerRun() {
+        run(30, youtube)
+        asked.groupBy { it.third }.forEach { (host, own) ->
+            own.map { it.first }.windowed(CheckRun.PER_MINUTE + 1).forEach { times ->
+                assertTrue("$host: ${times.last() - times.first()} ms", times.last() - times.first() >= CheckRun.MINUTE_MS)
+            }
+        }
+        assertTrue("$clock ms", clock < 10 * 60_000L)
+
+        val many = (1..9).map { CheckService("service$it", listOf(listOf("host$it.example"))) }
+        clock = 0
+        answer = { strategy, _ -> if (strategy == "s1") Outcome.OK else Outcome.SILENT }
+        assertEquals(CheckState.TIME, run(30, *many.toTypedArray()))
+        assertTrue("$clock ms", clock <= CheckRun.MAX_RUN_MS + 5_000)
+        assertTrue("finished services keep their results", results.keys.containsAll(listOf("service1", "service2")))
+    }
+
+    @Test
+    fun deadServerNameIsNotAVerdictAndAnotherNameTakesOver() {
+        answer = { strategy, host -> if (host == video[0]) Outcome.NO_TCP else if (strategy == "s2") Outcome.SILENT else Outcome.OK }
+        run(3, youtube)
+        assertEquals(mapOf("s1" to Verdict.WORKS, "s2" to Verdict.FAILS, "s3" to Verdict.WORKS), verdicts())
+        assertEquals("the dead name is asked once", 1, asked.count { it.third == video[0] })
+
+        answer = { _, _ -> Outcome.DNS }
+        run(3, youtube)
+        assertEquals(setOf(Verdict.UNCLEAR), verdicts().values.toSet())
+    }
+
+    @Test
+    fun withoutAJournalTheRunAsksWhereTheVideoIs() {
+        find = { if (it == "s3") video else emptyList() }
+        run(4, CheckService("youtube", listOf(emptyList(), listOf(API))))
+        assertEquals("until the first strategy that opens the way", listOf("s1", "s2", "s3"), asked.filter { it.third == CheckService.FINDER }.map { it.second })
+        assertEquals(setOf(Verdict.WORKS), verdicts().values.toSet())
+    }
+
+    @Test
+    fun anotherNetworkOrTheStopButtonEndsTheRunWithoutVerdicts() {
+        answer = { strategy, _ ->
+            if (strategy == "s2") net = "wifi/2"
+            Outcome.OK
+        }
+        assertEquals(CheckState.NETWORK, run(5, youtube))
+        assertEquals(2, asked.size)
+        net = "cellular/1"
+        answer = { _, _ -> Outcome.OK }
+        stopAfter = 5
+        assertEquals(CheckState.STOPPED, run(5, youtube))
+        assertEquals(5, asked.size)
+        assertEquals(emptyMap<String, List<CheckResult>>(), results)
+    }
+
+    @Test
+    fun anEngineThatDoesNotStartIsNotAVerdictOnTheStrategy() {
+        answer = { strategy, _ -> if (strategy == "s1") null else Outcome.OK }
+        run(3, youtube)
+        assertEquals(mapOf("s1" to Verdict.UNCLEAR, "s2" to Verdict.WORKS, "s3" to Verdict.WORKS), verdicts())
+    }
+
+    private companion object {
+        const val API = "youtubei.googleapis.com"
+    }
+}

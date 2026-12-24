@@ -1,0 +1,216 @@
+package io.github.firstagentdev.byezapret
+
+import kotlin.random.Random
+
+/** One service to check. [targets]: everything it needs, the most important first; each is a list of names that stand for the same thing. */
+internal data class CheckService(val id: String, val targets: List<List<String>>) {
+    companion object {
+        /** Tells anyone who asks which video servers are near him. */
+        const val FINDER = "redirector.googlevideo.com"
+    }
+}
+
+/** What a finished check says about one strategy and one service. [rank] orders "Next". */
+internal enum class Verdict(val wire: String, val rank: Int) {
+    /** Two of three rounds at every target. */
+    WORKS("works", 3),
+    /** Passed the selection and was not checked again: there are five better ones. */
+    PASSED("passed", 2),
+    /** We know nothing: no control, no address, or nothing at all came through. */
+    UNCLEAR("unclear", 1),
+    /** Another strategy came through at the same name afterwards, this one did not. */
+    FAILS("fails", 0),
+}
+
+/** [ms]: time to the first answer at the slowest target. */
+internal data class CheckResult(val strategy: StrategyPoolEntry, val service: String, val verdict: Verdict, val ms: Long?)
+
+internal enum class CheckState(val wire: String) {
+    RUNNING("running"), DONE("done"), NO_CONTROL("no-control"), NETWORK("network"), TIME("time"), STOPPED("stopped"),
+    /** The VPN of another app is on: everything would go through it and "work". */
+    OTHER_VPN("other-vpn"),
+}
+
+/** [done] of [total] strategies of [service] are through the selection; [confirming]: the best ones are being checked again. */
+internal data class CheckProgress(val service: String, val done: Int, val total: Int, val confirming: Boolean)
+
+/**
+ * CT-I07-3.2 and 3.5 (INV11): goes through the list by itself. Services one after another; for each one
+ * the selection (one attempt per strategy, the next target only for those that passed the previous one)
+ * and two more rounds for the five best. A control site is asked before and after every service:
+ * without it the results of that service are thrown away.
+ */
+internal class CheckRun(
+    private val strategies: List<StrategyPoolEntry>,
+    private val services: List<CheckService>,
+    /** Null: the engine did not start. That is not a verdict on the strategy at this site. */
+    private val attempt: (strategy: StrategyPoolEntry, service: String, host: String) -> Attempt?,
+    /** Names for a target without any, asked at [CheckService.FINDER] through this strategy. Empty: no answer. */
+    private val find: (strategy: StrategyPoolEntry, service: String) -> List<String>,
+    private val control: () -> Boolean,
+    private val network: () -> String,
+    private val clock: () -> Long,
+    private val sleep: (Long) -> Unit,
+    private val stopped: () -> Boolean = { false },
+    private val onProgress: (CheckProgress) -> Unit = {},
+    private val onResults: (service: String, results: List<CheckResult>) -> Unit,
+    private val random: Random = Random.Default,
+) {
+    private class Interrupted(val state: CheckState) : Exception()
+
+    /** What the selection knows. A name that does not answer at all is dropped from [names]. */
+    private class Target(val names: MutableList<String>, val repeatFailure: Boolean) {
+        val passed = LinkedHashMap<StrategyPoolEntry, MutableList<Long>>()
+        val failed = LinkedHashSet<StrategyPoolEntry>()
+    }
+
+    private val home = network()
+    private val startedAt = clock()
+    private val sent = HashMap<String, ArrayDeque<Long>>()
+
+    fun run(): CheckState = try {
+        if (!control()) throw Interrupted(CheckState.NO_CONTROL)
+        for (service in services) {
+            val results = check(service)
+            if (network() != home) throw Interrupted(CheckState.NETWORK)
+            if (!control()) throw Interrupted(CheckState.NO_CONTROL)
+            onResults(service.id, results)
+        }
+        CheckState.DONE
+    } catch (interrupted: Interrupted) {
+        interrupted.state
+    }
+
+    private fun check(service: CheckService): List<CheckResult> {
+        // Video answers the same way every time (970 of 972 live connections), the API in 94 of 100: ask it twice.
+        val targets = service.targets.mapIndexed { place, names ->
+            Target(names.ifEmpty { found(service.id) }.toMutableList(), repeatFailure = place > 0)
+        }
+        var candidates = strategies
+        targets.forEachIndexed { place, target ->
+            select(service.id, target, candidates) { done -> if (place == 0) onProgress(CheckProgress(service.id, done, strategies.size, false)) }
+            candidates = target.passed.keys.toList()
+        }
+        val best = candidates.sortedBy { bucket(slowest(targets, it)) }.take(BEST)
+        if (best.isNotEmpty()) onProgress(CheckProgress(service.id, strategies.size, strategies.size, true))
+        val good = confirm(service.id, targets, best)
+        return strategies.map { strategy ->
+            val verdict = when {
+                targets.any { strategy in it.failed } -> Verdict.FAILS
+                strategy in good -> good.getValue(strategy)
+                strategy in candidates -> Verdict.PASSED
+                else -> Verdict.UNCLEAR
+            }
+            CheckResult(strategy, service.id, verdict, slowest(targets, strategy).takeIf { verdict.rank >= Verdict.PASSED.rank })
+        }
+    }
+
+    /**
+     * One attempt for each of [candidates]. A failure counts only after somebody has come through at the
+     * same name later in the run: on LTE there are minutes when nothing reaches the service (E499). So
+     * after [DOUBT] failures in a row, and at the end, the first strategy that passed is asked again.
+     */
+    private fun select(service: String, target: Target, candidates: List<StrategyPoolEntry>, report: (Int) -> Unit) {
+        val doubtful = ArrayList<StrategyPoolEntry>()
+        fun vouched(): Boolean {
+            val witness = target.passed.keys.firstOrNull() ?: return false
+            val name = target.names.firstOrNull() ?: return false
+            val well = (0..1).any { ask(witness, service, name)?.outcome == Outcome.OK }
+            if (well) target.failed += doubtful
+            doubtful.clear()
+            return well
+        }
+        for ((place, strategy) in candidates.withIndex()) {
+            report(place)
+            var answer: Attempt? = null
+            while (target.names.isNotEmpty()) {
+                answer = ask(strategy, service, target.names.first())
+                if (answer?.outcome?.blamesStrategy == true && target.repeatFailure) answer = ask(strategy, service, target.names.first())
+                if (answer?.outcome != Outcome.DNS && answer?.outcome != Outcome.NO_TCP) break
+                // The server itself is out of reach. What failed there before proves nothing either.
+                target.names.removeAt(0)
+                doubtful.clear()
+            }
+            if (target.names.isEmpty()) return
+            if (answer?.outcome == Outcome.OK) {
+                target.passed.getOrPut(strategy) { ArrayList() } += answer.ms
+                target.failed += doubtful
+                doubtful.clear()
+            } else if (answer?.outcome?.blamesStrategy == true) {
+                doubtful += strategy
+                if (doubtful.size >= DOUBT && target.passed.isNotEmpty() && !vouched()) return
+            }
+        }
+        if (doubtful.isNotEmpty()) vouched()
+        report(candidates.size)
+    }
+
+    /** Two more rounds. A round in which nobody came through at a name says nothing about anyone. */
+    private fun confirm(service: String, targets: List<Target>, best: List<StrategyPoolEntry>): Map<StrategyPoolEntry, Verdict> {
+        val rounds = HashMap<Pair<StrategyPoolEntry, Target>, Int>() // that counted, the selection is the first
+        for (round in 1 until ROUNDS) for (target in targets) {
+            if (target.names.isEmpty()) continue
+            val name = target.names[round % target.names.size]
+            val answers = best.shuffled(random).associateWith { ask(it, service, name) }
+            if (answers.values.none { it?.outcome == Outcome.OK }) continue
+            answers.forEach { (strategy, answer) ->
+                if (answer?.outcome == Outcome.OK) target.passed.getValue(strategy) += answer.ms
+                if (answer?.outcome == Outcome.OK || answer?.outcome?.blamesStrategy == true) {
+                    rounds[strategy to target] = (rounds[strategy to target] ?: 0) + 1
+                }
+            }
+        }
+        return best.associateWith { strategy ->
+            targets.map { target ->
+                val passed = target.passed.getValue(strategy).size
+                val asked = 1 + (rounds[strategy to target] ?: 0)
+                when {
+                    passed >= NEEDED -> Verdict.WORKS
+                    asked - passed >= NEEDED -> Verdict.FAILS
+                    else -> Verdict.PASSED
+                }
+            }.minBy { it.rank }
+        }
+    }
+
+    private fun found(service: String): List<String> = strategies.firstNotNullOfOrNull { strategy ->
+        send(CheckService.FINDER) { find(strategy, service) }.takeIf { it.isNotEmpty() }
+    }.orEmpty()
+
+    private fun ask(strategy: StrategyPoolEntry, service: String, host: String): Attempt? =
+        send(host) { attempt(strategy, service, host) }
+
+    /** The only place where a request leaves: limits, the network and the stop button are checked here. */
+    private fun <T> send(host: String, request: () -> T): T {
+        val own = sent.getOrPut(host) { ArrayDeque() }
+        while (true) {
+            if (stopped()) throw Interrupted(CheckState.STOPPED)
+            if (network() != home) throw Interrupted(CheckState.NETWORK)
+            if (clock() - startedAt >= MAX_RUN_MS) throw Interrupted(CheckState.TIME)
+            while (own.isNotEmpty() && clock() - own.first() >= MINUTE_MS) own.removeFirst()
+            if (own.size < PER_MINUTE) break
+            sleep((own.first() + MINUTE_MS - clock()).coerceIn(1, 1_000))
+        }
+        own += clock()
+        val answer = request()
+        if (network() != home) throw Interrupted(CheckState.NETWORK)
+        return answer
+    }
+
+    private fun slowest(targets: List<Target>, strategy: StrategyPoolEntry): Long =
+        targets.maxOf { target -> target.passed[strategy]?.sorted()?.let { it[it.size / 2] } ?: 0 }
+
+    companion object {
+        /** To one name in a minute (Q70). Only our own requests: the YouTube app alone sends up to 19. */
+        const val PER_MINUTE = 10
+        const val MINUTE_MS = 60_000L
+        const val MAX_RUN_MS = 20 * 60_000L
+        const val BEST = 5
+        private const val ROUNDS = 3
+        private const val NEEDED = 2
+        private const val DOUBT = 5
+
+        /** Differences below 100 ms are chance (E499): they must not change the order. */
+        fun bucket(ms: Long): Long = ms / 100
+    }
+}

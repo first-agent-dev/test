@@ -45,6 +45,8 @@ internal data class ConnectionRecord(
     val stall: Stall?,
     val pauseMs: Long,
     val end: ConnectionEnd,
+    /** Who asked: null is an app, [LAB] our own check. */
+    val origin: String? = null,
 ) {
     fun json(): JSONObject = JSONObject()
         .put("net", network)
@@ -59,6 +61,7 @@ internal data class ConnectionRecord(
         .put("pause_ms", pauseMs.takeIf { stall != null })
         .put("stall", stall?.wire)
         .put("end", end.wire)
+        .put("origin", origin)
 
     private fun attemptJson(attempt: Attempt): JSONObject = JSONObject()
         .put("strategy", attempt.strategy)
@@ -80,4 +83,8 @@ internal data class ConnectionRecord(
                 )
             },
         )
+
+    companion object {
+        const val LAB = "lab"
+    }
 }

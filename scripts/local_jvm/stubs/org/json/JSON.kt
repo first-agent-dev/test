@@ -56,6 +56,7 @@ class JSONObject {
     fun getJSONArray(key: String): JSONArray = map[key] as? JSONArray ?: throw JSONException("no array: $key")
     fun optJSONArray(key: String): JSONArray? = map[key] as? JSONArray
     fun getJSONObject(key: String): JSONObject = map[key] as? JSONObject ?: throw JSONException("no object: $key")
+    fun optJSONObject(key: String): JSONObject? = map[key] as? JSONObject
     fun getString(key: String): String = when (val v = map[key]) {
         is String -> v
         null -> throw JSONException("no string: $key")

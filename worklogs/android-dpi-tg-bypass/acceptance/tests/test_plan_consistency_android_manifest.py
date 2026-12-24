@@ -95,7 +95,7 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
         manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
         full = {entry.selector for entry in manifest.profiles["full"].selectors}
         q29 = {entry.selector for entry in manifest.profiles["q29-diagnostic"].selectors}
-        self.assertEqual(len(full), 8)
+        self.assertEqual(len(full), 9)
         self.assertEqual(
             q29,
             {

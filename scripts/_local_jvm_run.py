@@ -33,10 +33,11 @@ from summarize_jvm_test_results import discover_source_test_methods  # noqa: E40
 UNRESOLVED = re.compile(r"unresolved reference '?([A-Za-z_][A-Za-z0-9_]*)'?")
 
 # The part of the JVM suite that runs in every full local gate: the relay with real sockets, its journal, the
-# engine copies, the owner of all engine operations, and the list of allowed Android tests. CI runs the whole suite.
+# engine copies, the owner of all engine operations, the strategy check, and the list of allowed Android tests. CI runs the whole suite.
 GATE_CLASSES = (
     "RelayTest", "ServiceHostsTest", "EnginePortsTest", "EngineOrchestratorTest", "TestLayerHygieneTest",
     "ConnectionJournalTest", "ConnectionSummaryTest", "StallDetectorTest", "TcpStateTest",
+    "CheckRunTest", "CheckTargetsTest", "LabEngineTest", "StrategyChecksTest", "NextShortlistTest",
 )
 
 

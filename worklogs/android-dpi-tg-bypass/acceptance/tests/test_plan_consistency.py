@@ -211,11 +211,18 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn('text = "', activity, "display copy belongs in resources")
 
     def test_the_journal_stays_in_the_engine_process_and_out_of_backups(self):
-        """CT-I07-1.2/1.5: one writer, private storage. The writer itself is covered by ConnectionJournalTest."""
+        """CT-I07-1.2/1.5/3.7: one writer per directory, private storage. The writer itself is covered by ConnectionJournalTest."""
         kotlin = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
         writers = [path.name for path in kotlin.glob("*.kt")
                    if re.search(r"(?<!class )\bConnectionJournal\(", path.read_text(encoding="utf-8"))]
-        self.assertEqual(writers, ["EngineRelay.kt"])
+        self.assertEqual(sorted(writers), ["EngineRelay.kt", "LabService.kt"])
+        lab = (kotlin / "LabService.kt").read_text(encoding="utf-8")
+        self.assertIn('File(noBackupFilesDir, "lab")', lab, "the check writes a journal of its own")
+        self.assertIn("ConnectionJournal(labJournalDirectory())", lab)
+        manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        service = manifest.split('android:name=".LabService"', 1)[1].split("</service>", 1)[0]
+        for attribute in ('android:exported="false"', 'android:process=":lab"', 'android:foregroundServiceType="specialUse"'):
+            self.assertIn(attribute, service)
         service = (kotlin / "ByedpiEngineService.kt").read_text(encoding="utf-8")
         self.assertIn("File(noBackupFilesDir, ConnectionJournal.DIRECTORY)", service)
         creators = [path.name for path in kotlin.glob("*.kt")
@@ -796,10 +803,11 @@ class PlanConsistency(unittest.TestCase):
             "DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn",
             "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
             "EnginePortsAcceptanceTest#sixCopiesRunTogetherAndFiftySwapsLeakNothing",
+            "LabAcceptanceTest#theCheckRunsInItsOwnProcessAndLeavesWithIt",
         )
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 8)
+        self.assertEqual(len(actual_methods), 9)
         q29_selectors = manifest_selectors("q29-diagnostic")
         self.assertEqual(len(q29_selectors), 2)
         self.assertTrue(set(q29_selectors).issubset(set(manifest_selectors())))

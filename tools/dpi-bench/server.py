@@ -9,6 +9,7 @@ import time
 
 WORK = os.environ.get("DPI_BENCH_DIR", "/tmp/dpi-bench")
 BODY = b"x" * 200_000
+NEAREST = b"10.0.1.2 => bench (10.0.1.0/24)\n"  # redirector.googlevideo.com: which video servers are near the client
 
 
 def https() -> None:
@@ -19,8 +20,8 @@ def https() -> None:
         try:
             raw.settimeout(20)
             with ctx.wrap_socket(raw, server_side=True) as t:
-                t.recv(4096)
-                t.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(BODY) + BODY)
+                body = NEAREST if t.recv(4096).startswith(b"GET /report_mapping") else BODY
+                t.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
                 t.recv(1)  # keep-alive: the client closes first
         except (OSError, ValueError):
             pass

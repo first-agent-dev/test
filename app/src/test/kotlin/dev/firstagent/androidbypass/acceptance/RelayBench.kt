@@ -131,7 +131,7 @@ internal class RelayBench(
     }
 }
 
-internal class FakeEngine : AutoCloseable {
+internal class FakeEngine(onPort: Int = 0) : AutoCloseable {
     /** What to do with a connection to this address. The default answers with a TLS record. */
     val refuse: MutableSet<String> = ConcurrentHashMap.newKeySet()
     val cut: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -143,7 +143,7 @@ internal class FakeEngine : AutoCloseable {
     /** First bytes of every connection exactly as the engine's first `recv` sees them. */
     val firstReads = LinkedBlockingQueue<Pair<String, ByteArray>>()
     val udpDestinations: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    private val listener = ServerSocket(0, 50, LOCAL)
+    private val listener = ServerSocket(onPort, 50, LOCAL)
     val port = listener.localPort
 
     init {

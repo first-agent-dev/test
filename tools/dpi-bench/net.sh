@@ -53,7 +53,8 @@ up() {
   mkdir -p /etc/netns/c "$WORK"
   echo "nameserver 10.0.7.53" > /etc/netns/c/resolv.conf
   # Test key: made here and never committed.
-  [ -f "$WORK/key.pem" ] || openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=bench \
+  openssl x509 -in "$WORK/cert.pem" -noout -checkhost redirector.googlevideo.com 2>/dev/null | grep -q "does match" || openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=bench \
+    -addext subjectAltName=DNS:redirector.googlevideo.com \
     -keyout "$WORK/key.pem" -out "$WORK/cert.pem" 2>/dev/null
 }
 

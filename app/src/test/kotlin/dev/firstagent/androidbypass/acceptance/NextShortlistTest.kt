@@ -4,9 +4,11 @@ import io.github.firstagentdev.byezapret.FeedbackRecord
 import io.github.firstagentdev.byezapret.FeedbackVote
 import io.github.firstagentdev.byezapret.NetworkType
 import io.github.firstagentdev.byezapret.NextShortlist
+import io.github.firstagentdev.byezapret.StrategyCheck
 import io.github.firstagentdev.byezapret.StrategyMethod
 import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
+import io.github.firstagentdev.byezapret.Verdict
 import io.github.firstagentdev.byezapret.strategyHashOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -69,6 +71,53 @@ class NextShortlistTest {
             listOf("s1", "s2", "s3", "s4", "s5"),
             pick(vote("-s1", FeedbackVote.CONFIRMED, "youtube"), vote("-s1", FeedbackVote.REJECTED, "discord")),
         )
+    }
+
+    private fun check(line: String, verdict: Verdict, ms: Long? = null, service: String = "youtube", network: String = "cellular") =
+        StrategyCheck(network, service, "id", strategyHashOf(line), verdict, ms, now)
+
+    /** CT-I07-3.3 (INV13.3). */
+    @Test
+    fun voteBeatsTheCheckAndTheFasterOfTheWorkingOnesGoesFirst() {
+        val checks = listOf(
+            check("-s1", Verdict.FAILS),
+            check("-s2", Verdict.PASSED, 20),
+            check("-s4", Verdict.WORKS, 390),
+            check("-s5", Verdict.WORKS, 180),
+            check("-s6", Verdict.WORKS, 110),
+            check("-s7", Verdict.FAILS),
+            check("-s3", Verdict.WORKS, 10, network = "wifi"),
+        )
+        fun pick(vararg votes: FeedbackRecord) = NextShortlist.pick(list, votes.toList(), NetworkType.CELLULAR, now, checks).map { it.id }
+        assertEquals("180 and 110 ms are the same", listOf("s5", "s6", "s4", "s2", "s3"), pick())
+        assertEquals(
+            "the user knows better than the check",
+            listOf("s7", "s6", "s4", "s2", "s3"),
+            pick(vote("-s7", FeedbackVote.CONFIRMED), vote("-s5", FeedbackVote.REJECTED)),
+        )
+    }
+
+    @Test
+    fun aStrategyIsAsGoodAsForItsWorstServiceAndTheRefusedOnesLeave() {
+        val checks = listOf(
+            check("-s1", Verdict.WORKS, 10), check("-s1", Verdict.FAILS, service = "instagram"),
+            check("-s2", Verdict.WORKS, 10), check("-s2", Verdict.WORKS, 900, service = "instagram"),
+            check("-s3", Verdict.WORKS, 300), check("-s3", Verdict.UNCLEAR, service = "instagram"),
+        )
+        val three = list.take(3)
+        fun pick(entries: List<StrategyPoolEntry>) = NextShortlist.pick(entries, emptyList(), NetworkType.CELLULAR, now, checks).map { it.id }
+        assertEquals("s1 opens only one of two services", listOf("s2", "s3"), pick(three))
+        assertEquals("but Next needs somewhere to go", listOf("s2", "s1"), pick(list.take(2)))
+        val nobody = listOf(
+            check("-s1", Verdict.FAILS), check("-s1", Verdict.FAILS, service = "instagram"),
+            check("-s2", Verdict.FAILS), check("-s2", Verdict.WORKS, 10, service = "instagram"),
+        )
+        assertEquals(
+            "nobody opens both: first the one that opens at least one",
+            listOf("s2", "s1"),
+            NextShortlist.pick(list.take(2), emptyList(), NetworkType.CELLULAR, now, nobody).map { it.id },
+        )
+        assertEquals("a check goes through all of them, refused ones too", 3, NextShortlist.ordered(three, emptyList(), NetworkType.CELLULAR, now, checks).size)
     }
 
     @Test

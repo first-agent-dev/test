@@ -85,11 +85,13 @@ class ByeZapretApplication : Application() {
                 neutralArguments = ByedpiEngineClient.neutralDefaultArguments(),
                 engineRevision = ByedpiEngineClient.REVISION,
                 entriesProvider = {
+                    val selected = selection().groups.filter { it.enabled }.map { it.id }
                     NextShortlist.pick(
                         entries = combinedUserList.load(),
                         votes = DpiFeedbackStore(SharedPrefsFeedbackPersistence(prefs)).records(),
                         network = currentNetworkType(appContext),
                         nowMs = System.currentTimeMillis(),
+                        checks = appContext.strategyChecks().read().checks.filter { it.service in selected },
                     )
                 },
             ),
@@ -100,12 +102,12 @@ class ByeZapretApplication : Application() {
         DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
     }
 
+    private fun selection(): DomainSetSelection =
+        (domainSetStore.load() as? DomainSetRead.Valid)?.selection ?: DomainSetStore.selectionOf(DomainSetDefaults.groups())
+
     /** Active blocked scope: step-time white-SNI re-check + profile hash (CT-I05-3.4). */
     private fun activeScope(): RuntimeScope {
-        val selection = when (val read = domainSetStore.load()) {
-            is DomainSetRead.Valid -> read.selection
-            else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
-        }
+        val selection = selection()
         val compiled = domainSetStore.compile(selection)
         val sessionScope = if (compiled is CompileResult.Compiled) {
             compiled.scope

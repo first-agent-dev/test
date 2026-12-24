@@ -1,5 +1,7 @@
 package io.github.firstagentdev.byezapret
 
+import java.security.MessageDigest
+
 /**
  * CT-I05-3.1: one standard-list preset. The list is static; only the stepping
  * position derives from [RunJournal] (Phase C, CT-I05-6.4).
@@ -194,3 +196,9 @@ internal object StrategyPool {
         "-s1 -q3+s -d6+s", // pool-27
     )
 }
+
+/** Deterministic strategy hash: lowercase SHA-256 hex of the exact strategy line. */
+internal fun strategyHashOf(line: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(line.toByteArray(Charsets.UTF_8))
+        .joinToString(separator = "") { byte -> "%02x".format(byte) }

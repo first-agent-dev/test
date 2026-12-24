@@ -58,6 +58,13 @@
       "test_ids": [
         "TEST-I07-2.1-A"
       ]
+    },
+    {
+      "id": "A20",
+      "selector": "dev.firstagent.androidbypass.acceptance.LabAcceptanceTest#theCheckRunsInItsOwnProcessAndLeavesWithIt",
+      "test_ids": [
+        "TEST-I07-3.2-A"
+      ]
     }
   ],
   "profiles": {
@@ -72,7 +79,8 @@
         "A15",
         "A17",
         "A18",
-        "A19"
+        "A19",
+        "A20"
       ]
     },
     "q29-diagnostic": {

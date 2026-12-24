@@ -10,10 +10,24 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <Button
+            android:id="@+id/diagnostics_check_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/lab_start" />
+
+        <TextView
+            android:id="@+id/diagnostics_check_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textIsSelectable="true" />
+
         <TextView
             android:id="@+id/diagnostics_disclosure"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
             android:text="@string/diagnostics_connections_disclosure" />
 
         <TextView
