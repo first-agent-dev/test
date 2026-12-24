@@ -29,6 +29,11 @@ internal enum class CheckState(val wire: String) {
     RUNNING("running"), DONE("done"), NO_CONTROL("no-control"), NETWORK("network"), TIME("time"), STOPPED("stopped"),
     /** The VPN of another app is on: everything would go through it and "work". */
     OTHER_VPN("other-vpn"),
+    /**
+     * The run reached its end and every answer was "nothing came through": it has found out nothing.
+     * Saying "done" here made the owner reinstall a perfectly good app (his log of 2026-12-24).
+     */
+    NO_ANSWER("no-answer"),
 }
 
 /** [done] of [total] strategies of [service] are through the selection; [confirming]: the best ones are being checked again. */
@@ -70,13 +75,16 @@ internal class CheckRun(
 
     fun run(): CheckState = try {
         if (!control()) throw Interrupted(CheckState.NO_CONTROL)
+        var learned = false
         for (service in services) {
             val results = check(service)
             if (network() != home) throw Interrupted(CheckState.NETWORK)
             if (!control()) throw Interrupted(CheckState.NO_CONTROL)
+            if (results.any { it.verdict != Verdict.UNCLEAR }) learned = true
             onResults(service.id, results)
         }
-        CheckState.DONE
+        // Finished is not the same as found out: when nothing at all came through, say that instead.
+        if (learned) CheckState.DONE else CheckState.NO_ANSWER
     } catch (interrupted: Interrupted) {
         interrupted.state
     }

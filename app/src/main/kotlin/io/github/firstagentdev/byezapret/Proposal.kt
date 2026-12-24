@@ -19,5 +19,52 @@ internal data class Proposal(
             val trouble = troubles.firstOrNull { replacements[it] != null } ?: troubles.firstOrNull() ?: return null
             return Proposal(trouble, replacements[trouble], facts.checks.any { it.network == facts.networkName && it.service == trouble.service })
         }
+
+        /**
+         * The same decision, with the reason in words. The owner's log of 2026-12-24 proved the trouble
+         * was written down (42 of 42 no answer) while the shade said nothing; the reason has to be in
+         * the file he shares, otherwise a silent shade can only be guessed at.
+         */
+        fun trace(activeLine: String?, entries: List<StrategyPoolEntry>, facts: NextFacts): ProposalTrace {
+            val here = facts.live.troubles.filter { it.network == facts.networkName }
+            val proposal = activeLine?.let { of(it, entries, facts) }
+            return ProposalTrace(
+                network = facts.networkName,
+                activeLine = activeLine?.let(::strategyHashOf),
+                troubles = facts.live.troubles.size,
+                troublesHere = here.size,
+                services = here.map { it.service },
+                troubleLines = here.map { it.line },
+                service = proposal?.trouble?.service,
+                proposed = proposal?.strategy?.id,
+                checked = proposal?.checked == true,
+                shown = proposal != null,
+            )
+        }
     }
+}
+
+/** What the shade was told, and why — one line in the file the owner shares. */
+internal data class ProposalTrace(
+    val network: String,
+    /** Hash of the line the app believes is running; null: the app does not know. */
+    val activeLine: String?,
+    val troubles: Int,
+    val troublesHere: Int,
+    val services: List<String>,
+    val troubleLines: List<String>,
+    val service: String?,
+    val proposed: String?,
+    val checked: Boolean,
+    val shown: Boolean,
+) {
+    val why: String
+        get() = when {
+            shown && proposed != null -> "предложена $proposed для $service"
+            shown -> "беда на $service есть, замены проверка не нашла"
+            activeLine == null -> "приложение не знает, какая стратегия включена"
+            troubles == 0 -> "нет беды: движок о ней не написал"
+            troublesHere == 0 -> "беда записана для другой сети, а не для $network"
+            else -> "беда записана для другой стратегии: включённая и та, о которой беда, не совпадают"
+        }
 }

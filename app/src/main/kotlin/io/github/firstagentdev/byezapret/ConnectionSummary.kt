@@ -7,6 +7,11 @@ internal data class ServiceSummary(val service: String, val paths: List<PathSumm
 /**
  * One service through one strategy on one network ([net]). [failures] count against the strategy:
  * outcome or [ConnectionSummary.STALLED] to count. [network] failures (DNS, TCP) do not.
+ *
+ * [strategy] is the identity the journal holds (INV12.2). [strategyNumber] is how the main list
+ * numbers it — the one number the list, the shade and this page all show (INV12.7); null when the
+ * strategy is no longer in the list, and then the caller shows [strategy] itself rather than a number
+ * nobody can find.
  */
 internal data class PathSummary(
     val net: String,
@@ -15,8 +20,12 @@ internal data class PathSummary(
     val failures: Map<String, Int>,
     val network: Map<String, Int>,
     val unrated: Int,
+    val strategyNumber: Int? = null,
 ) {
     val rated: Int get() = ok + failures.values.sum()
+
+    /** What to put in front of the numbers: the number of the main list, or the id when there is none. */
+    val label: String get() = strategyNumber?.let { "#$it" } ?: strategy
 }
 
 /** CT-I07-1.7 (INV10): the journal counted per service. It shows connections, not whether a video plays. */
@@ -25,12 +34,15 @@ internal object ConnectionSummary {
     private val UNRATED = setOf(Outcome.CANCELLED.wire, Outcome.UNKNOWN.wire)
     private val STRATEGY = Outcome.entries.filter { it.blamesStrategy }.map { it.wire } + STALLED
 
-    /** Services and paths come in the order of their first connection. Damaged lines are skipped. */
-    fun of(lines: List<String>, since: Long): List<ServiceSummary> =
+    /**
+     * Services and paths come in the order of their first connection. Damaged lines are skipped.
+     * [numberOf] turns the id the journal holds into the number the main list shows (INV12.7).
+     */
+    fun of(lines: List<String>, since: Long, numberOf: (String) -> Int? = { null }): List<ServiceSummary> =
         since(lines, since) { connection(it) }
             .groupBy { it.service }
             .map { (service, connections) ->
-                ServiceSummary(service, connections.groupBy { it.network to it.strategy }.map { (path, own) -> path(path, own) })
+                ServiceSummary(service, connections.groupBy { it.network to it.strategy }.map { (path, own) -> path(path, own, numberOf) })
             }
 
     /** Records that never reached the disk. */
@@ -54,7 +66,7 @@ internal object ConnectionSummary {
         )
     }
 
-    private fun path(path: Pair<String, String>, connections: List<Connection>): PathSummary {
+    private fun path(path: Pair<String, String>, connections: List<Connection>, numberOf: (String) -> Int?): PathSummary {
         val counts = connections.groupingBy { it.result }.eachCount().toList().sortedByDescending { it.second }.toMap()
         return PathSummary(
             net = path.first,
@@ -63,6 +75,7 @@ internal object ConnectionSummary {
             failures = counts.filterKeys { it in STRATEGY },
             network = counts.filterKeys { it != Outcome.OK.wire && it !in STRATEGY && it !in UNRATED },
             unrated = UNRATED.sumOf { counts[it] ?: 0 },
+            strategyNumber = numberOf(path.second),
         )
     }
 }

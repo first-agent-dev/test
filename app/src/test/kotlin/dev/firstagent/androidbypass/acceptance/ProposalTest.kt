@@ -113,6 +113,36 @@ class ProposalTest {
         assertEquals("the trouble that can be helped", "youtube", Proposal.of("-s1", entries, facts(troubles = both))!!.trouble.service)
     }
 
+    /**
+     * The owner could not get the shade to say anything on 2026-12-24 while the log proved the trouble
+     * was there (42 of 42 no answer). The app must be able to say in the shared log WHY it proposed what
+     * it proposed, so a silent shade can be explained without guessing.
+     */
+    @Test
+    fun theReasonForASilentShadeIsWrittenDown() {
+        val good = Proposal.trace("-s1", entries, facts())
+        assertEquals("it did propose", "s4", good.proposed)
+        assertEquals("the shade had something to say", true, good.shown)
+        assertTrue(good.why, "предложена" in good.why)
+
+        val noTrouble = Proposal.trace("-s1", entries, facts(troubles = emptyList()))
+        assertEquals(false, noTrouble.shown)
+        assertTrue(noTrouble.why, "нет беды" in noTrouble.why)
+
+        // The trouble belongs to another line: the engine and the app disagree about what is running.
+        val otherLine = Proposal.trace("-s4", entries, facts())
+        assertEquals(false, otherLine.shown)
+        assertTrue(otherLine.why, "другой стратегии" in otherLine.why)
+
+        val otherNetwork = Proposal.trace("-s1", entries, facts(network = NetworkType.WIFI))
+        assertEquals(false, otherNetwork.shown)
+        assertTrue(otherNetwork.why, "другой сети" in otherNetwork.why)
+
+        val noSession = Proposal.trace(null, entries, facts())
+        assertEquals(false, noSession.shown)
+        assertTrue(noSession.why, "не знает" in noSession.why)
+    }
+
     /** The proposed strategy has turned out bad as well: the shade must not send the user back and forth. */
     @Test
     fun whatTheUserHasSeenFailIsNotOfferedUntilALaterCheck() {

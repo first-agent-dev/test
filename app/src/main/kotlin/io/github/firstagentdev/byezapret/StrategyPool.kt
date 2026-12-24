@@ -15,9 +15,6 @@ internal data class StrategyPoolEntry(
 
 /** How a line hides the site name from DPI; the declaration order is the order of the groups in the app. */
 internal enum class StrategyMethod {
-    /** A line the user added or edited. */
-    OWN,
-
     /** An OOB byte at the very start, then the name cut by a TLS record or a segment. */
     OOB_AND_RECORD,
 
@@ -44,6 +41,9 @@ internal enum class StrategyMethod {
 
     /** Several of the above in one line. */
     COMBINED,
+
+    /** A line the user added or edited. Last, so the numbers of the standard lines never move (INV12.7). */
+    OWN,
 }
 
 /**

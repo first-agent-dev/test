@@ -107,4 +107,24 @@ class StrategyChecksTest {
         checks.write(status, "youtube", listOf(CheckResult(b, "youtube", Verdict.WORKS, 50)))
         assertEquals("and does not stop the next check", listOf("b"), checks.read().checks.map { it.strategyId })
     }
+
+    /** An older app reading a file a newer one wrote must not lose the results with the state it does not know. */
+    @Test
+    fun aStateThisVersionDoesNotKnowCostsOnlyTheState() {
+        checks.write(status, "youtube", listOf(CheckResult(a, "youtube", Verdict.WORKS, 40)))
+        file.writeText(file.readText().replace("\"running\"", "\"a-state-from-a-newer-app\""))
+        val report = checks.read()
+        assertEquals("the state is unknown", null, report.status)
+        assertEquals("the results are still there", listOf(Triple("cellular/youtube", "a", Verdict.WORKS)), known())
+    }
+
+    /** A run that has found out nothing says so; the state survives the file. */
+    @Test
+    fun aRunThatLearnedNothingIsWrittenDownAsSuch() {
+        checks.begin(status)
+        val nothing = status.copy(state = CheckState.NO_ANSWER, progress = null, trying = null)
+        checks.write(nothing, "youtube", listOf(CheckResult(a, "youtube", Verdict.UNCLEAR, null)))
+        assertEquals(CheckState.NO_ANSWER, checks.read().status?.state)
+        assertEquals("and earns no long pause", mapOf("cellular" to CheckStart(1_000_000, useful = false)), checks.read().starts)
+    }
 }

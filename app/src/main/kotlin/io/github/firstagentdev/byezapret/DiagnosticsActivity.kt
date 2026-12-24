@@ -110,6 +110,7 @@ class DiagnosticsActivity : Activity() {
             }
         }
         CheckState.DONE -> getString(R.string.lab_done)
+        CheckState.NO_ANSWER -> getString(R.string.lab_no_answer)
         CheckState.NO_CONTROL -> getString(R.string.lab_no_control)
         CheckState.NETWORK -> getString(R.string.lab_network)
         CheckState.TIME -> getString(R.string.lab_time)
@@ -141,7 +142,11 @@ class DiagnosticsActivity : Activity() {
             val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
             val lines = ConnectionJournal.read(connectionJournalDirectory())
             val lost = ConnectionSummary.lost(lines, since)
-            describe(ConnectionSummary.of(lines, since)) +
+            // INV12.7: one number for the list, the shade and this page — the id stays the identity.
+            val numbers = StrategyPoolUi.rowsFrom(
+                UserStrategyListStore(SharedPrefsUserStrategyListPersistence(getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE))).load(),
+            ).associate { it.entry.id to it.number }
+            describe(ConnectionSummary.of(lines, since) { id -> numbers[id] }) +
                 if (lost > 0) "\n\n" + getString(R.string.diagnostics_lost, lost) else ""
         },
         show = { body.text = it },
@@ -155,7 +160,7 @@ class DiagnosticsActivity : Activity() {
     }
 
     private fun describe(path: PathSummary): List<String> {
-        return listOf(getString(R.string.diagnostics_path, networkName(path.net), path.strategy, path.ok, path.rated)) +
+        return listOf(getString(R.string.diagnostics_path, networkName(path.net), path.label, path.ok, path.rated)) +
             path.failures.map { (failure, count) -> getString(R.string.diagnostics_failure, describe(failure), count) } +
             path.network.map { (failure, count) -> getString(R.string.diagnostics_network_failure, describe(failure), count) } +
             listOfNotNull(path.unrated.takeIf { it > 0 }?.let { getString(R.string.diagnostics_unrated, it) })
@@ -196,7 +201,34 @@ class DiagnosticsActivity : Activity() {
         val prefs = getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
         val strategies = JSONObject()
         UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load().forEach { strategies.put(it.id, it.sourceLine) }
-        return listOf(JSONObject().put("strategies", strategies).toString()) + listOfNotNull(strategyChecks().raw(), liveTraffic().raw())
+        return listOf(JSONObject().put("strategies", strategies).toString()) +
+            listOfNotNull(strategyChecks().raw(), liveTraffic().raw()) +
+            // Why the shade said what it said (owner, 2026-12-24): without this line a silent shade
+            // could not be explained from the log he shares.
+            proposalTrace(prefs)
+    }
+
+    private fun proposalTrace(prefs: android.content.SharedPreferences): String {
+        val active = (SharedSessionStateWriter(prefs).read() as? SessionLoadResult.Valid)?.state?.strategyLine
+        val entries = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load()
+        val trace = Proposal.trace(active, entries, nextFacts())
+        return JSONObject()
+            .put(
+                "proposal",
+                JSONObject()
+                    .put("net", trace.network)
+                    .put("activeLine", trace.activeLine)
+                    .put("troubles", trace.troubles)
+                    .put("troublesHere", trace.troublesHere)
+                    .put("services", org.json.JSONArray(trace.services))
+                    .put("troubleLines", org.json.JSONArray(trace.troubleLines))
+                    .put("service", trace.service)
+                    .put("proposed", trace.proposed)
+                    .put("checked", trace.checked)
+                    .put("shown", trace.shown)
+                    .put("why", trace.why),
+            )
+            .toString()
     }
 
     private fun confirmClear() {

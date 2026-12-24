@@ -54,12 +54,12 @@ class SettingsMergeUiTest {
     }
 
     @Test
-    fun clipboardStrategyInsertsAtFirstPositionAndRejectsGarbage() {
+    fun clipboardStrategyInsertsAfterTheCurrentOnesAndRejectsGarbage() {
         val base = listOf(entry("x", "-d1"), entry("y", "-o1"))
         val clipboardLine = StrategyPool.entries.first().sourceLine
         val added = SettingsMergeUi.addFromClipboard(base, clipboardLine)
-        // «первая позиция»: новая стратегия стоит перед всеми текущими
-        assertEquals(listOf(clipboardLine, "-d1", "-o1"), added.entries.map { it.sourceLine })
+        // INV12.7 (владелец, 2026-12-24): новая стратегия встаёт ПОСЛЕ текущих, чтобы номера стандартных не съезжали
+        assertEquals(listOf("-d1", "-o1", clipboardLine), added.entries.map { it.sourceLine })
         assertEquals(1, added.added)
 
         val bad = SettingsMergeUi.addFromClipboard(base, "мусор ; не стратегия")
@@ -76,11 +76,11 @@ class SettingsMergeUiTest {
         val pasted = "```\n-r3 -s1\r\n\n#7 -m9 -s2\n  `-o1`\nмусор ; тут\n3. -r3 -s1\n${standard.sourceLine}\n-s4 \\\n-s9\n```\n"
         val result = SettingsMergeUi.addFromClipboard(base, pasted)
         assertEquals(
-            listOf("-r3 -s1", "-m9 -s2", standard.sourceLine, "-s4 -s9", "-o1"),
+            listOf("-o1", "-r3 -s1", "-m9 -s2", standard.sourceLine, "-s4 -s9"),
             result.entries.map { it.sourceLine },
         )
-        assertEquals("a standard line keeps its id", standard.id, result.entries[2].id)
-        assertEquals(userStrategyId("-r3 -s1"), result.entries[0].id)
+        assertEquals("a standard line keeps its id", standard.id, result.entries[3].id)
+        assertEquals(userStrategyId("-r3 -s1"), result.entries[1].id)
         assertEquals("-o1 is in the list, -r3 -s1 came twice", listOf(4, 2), listOf(result.added, result.known))
         assertEquals(listOf(6), result.rejected.map { it.number })
     }

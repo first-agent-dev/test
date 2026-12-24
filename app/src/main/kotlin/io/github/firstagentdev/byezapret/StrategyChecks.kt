@@ -141,16 +141,20 @@ internal class StrategyChecks(
         json.getJSONObject(network).let { CheckStart(it.getLong("time"), it.getBoolean("useful")) }
     }
 
-    private fun status(json: JSONObject) = CheckStatus(
-        network = json.getString("net"),
-        state = CheckState.entries.first { it.wire == json.getString("state") },
-        updated = json.getLong("updated"),
-        progress = json.optJSONObject("progress")?.let {
-            CheckProgress(it.getString("service"), it.getInt("done"), it.getInt("total"), it.getBoolean("confirming"))
-        },
-        trying = json.optString("trying", "").ifEmpty { null },
-        skipped = json.optJSONArray("skipped")?.let { ids -> (0 until ids.length()).map(ids::getString) }.orEmpty(),
-    )
+    /** Null for a state this version does not know: a newer app may have written it, and the results are still good. */
+    private fun status(json: JSONObject): CheckStatus? {
+        val state = CheckState.entries.firstOrNull { it.wire == json.getString("state") } ?: return null
+        return CheckStatus(
+            network = json.getString("net"),
+            state = state,
+            updated = json.getLong("updated"),
+            progress = json.optJSONObject("progress")?.let {
+                CheckProgress(it.getString("service"), it.getInt("done"), it.getInt("total"), it.getBoolean("confirming"))
+            },
+            trying = json.optString("trying", "").ifEmpty { null },
+            skipped = json.optJSONArray("skipped")?.let { ids -> (0 until ids.length()).map(ids::getString) }.orEmpty(),
+        )
+    }
 
     private fun json(status: CheckStatus, checks: List<StrategyCheck>, starts: Map<String, CheckStart>) = JSONObject()
         .put("engine", engine)

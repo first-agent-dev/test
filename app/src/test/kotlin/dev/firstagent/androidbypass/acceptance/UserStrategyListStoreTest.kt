@@ -24,21 +24,24 @@ class UserStrategyListStoreTest {
     }
 
     @Test
-    fun userListRoundtripRestoresEntriesInOrder() {
+    fun userListRoundtripKeepsTheStandardFirstAndTheOwnLinesAfterThem() {
         val fake = FakePersistence()
         val store = UserStrategyListStore(fake)
         val custom = listOf(
             StrategyPoolEntry(id = "u1", name = "Mine", sourceLine = "-f-1", provenance = "clipboard"),
             StrategyPool.entries.first(),
         )
+        val expected = listOf(StrategyPool.entries.first(), custom.first())
         assertTrue(store.save(custom))
-        assertEquals(custom, store.load())
+        // INV12.7 (владелец, 2026-12-24): порядок задаёт не сохранённый список, а правило —
+        // стандартные первыми в своём порядке, свои после них в своём.
+        assertEquals(expected, store.load())
 
         // отказ записи → false, прежнее содержимое цело
         fake.failWrites = true
         assertFalse(store.save(custom.reversed()))
         fake.failWrites = false
-        assertEquals(custom, store.load())
+        assertEquals(expected, store.load())
     }
 
     @Test
@@ -62,12 +65,13 @@ class UserStrategyListStoreTest {
         val fake = FakePersistence(saved)
         val store = UserStrategyListStore(fake)
         val lines = store.load().map { it.sourceLine }
-        assertEquals("own lines first, in the user's order", listOf("-s2 -d5", "-o1 -s7"), lines.take(2))
-        assertEquals("then the standard list in its own order", StrategyPool.entries.map { it.sourceLine }, lines.drop(2))
+        val standard = StrategyPool.entries.map { it.sourceLine }
+        assertEquals("the standard list first, in its own order", standard, lines.take(standard.size))
+        assertEquals("then the user's own lines, in his order", listOf("-s2 -d5", "-o1 -s7"), lines.drop(standard.size))
         assertFalse("-f-1 -Qr -r1+s -d8+s" in lines)
 
         // Once saved at this revision the list belongs to the user: a deleted line stays deleted.
-        val trimmed = store.load().drop(1).dropLast(1)
+        val trimmed = store.load().dropLast(1).drop(1)
         assertTrue(store.save(trimmed))
         assertEquals(trimmed, store.load())
 

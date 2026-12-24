@@ -159,8 +159,29 @@ class CheckRunTest {
         assertEquals("the dead name is asked once", 1, asked.count { it.third == video[0] })
 
         answer = { _, _ -> Outcome.DNS }
-        run(3, youtube)
+        val state = run(3, youtube)
         assertEquals(setOf(Verdict.UNCLEAR), verdicts().values.toSet())
+        assertEquals("nothing answered: the run must not call itself finished", CheckState.NO_ANSWER, state)
+    }
+
+    /**
+     * The owner's own log of 2026-12-24 (connections (8).txt): three `no-tcp` in a row, the run ended
+     * in 14 seconds with one strategy of 26 looked at, and the app said «Проверка закончена». He took
+     * it for a defect and reinstalled the app. A run that has found out nothing must say so.
+     */
+    @Test
+    fun aRunThatLearnsNothingSaysTheNetworkDidNotAnswer() {
+        answer = { _, _ -> Outcome.NO_TCP }
+        assertEquals(CheckState.NO_ANSWER, run(3, youtube))
+        assertTrue("and no verdict is invented for anybody", results.getValue("youtube").all { it.verdict == Verdict.UNCLEAR })
+    }
+
+    /** One real verdict is enough to call the run finished: it is not about how many, but about any. */
+    @Test
+    fun oneStrategyThatAnsweredIsAlreadySomethingLearned() {
+        answer = { strategy, _ -> if (strategy == "s1") Outcome.OK else Outcome.HELLO_LOST }
+        assertEquals(CheckState.DONE, run(3, youtube))
+        assertEquals(Verdict.WORKS, verdicts().getValue("s1"))
     }
 
     @Test

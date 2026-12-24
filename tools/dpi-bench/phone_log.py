@@ -43,7 +43,7 @@ def result(attempt: dict) -> str:
 
 
 def load(path: str) -> tuple[list[dict], dict[str, str], dict, dict]:
-    rows, lines, checks, live = [], {}, {}, {}
+    rows, lines, checks, live, proposal = [], {}, {}, {}, None
     with open(path, encoding="utf-8") as file:
         for number, text in enumerate(file, 1):
             try:
@@ -59,7 +59,9 @@ def load(path: str) -> tuple[list[dict], dict[str, str], dict, dict]:
                 checks = row
             elif "troubles" in row:
                 live = row
-    return rows, lines, checks, live
+            elif "proposal" in row:
+                proposal = row["proposal"]
+    return rows, lines, checks, live, proposal
 
 
 def table(rows: list[dict], lines: dict[str, str], hosts: bool) -> None:
@@ -90,6 +92,11 @@ def verdicts(report: dict, lines: dict[str, str]) -> None:
     status = report.get("status", {})
     print(f"\nlast check: {status.get('state')} on {status.get('net')}"
           + (f", left out: {status['skipped']}" if status.get("skipped") else ""))
+    # A run that ended without a single verdict is not a defect of the app, and the owner has to read it here.
+    start = report.get("starts", {}).get(status.get("net", ""))
+    if start is not None and not start.get("useful", True):
+        print("  this run found out NOTHING: no strategy reached the service (the network did not answer)."
+              " It is not a broken check and it earns no long pause.")
     groups = collections.defaultdict(list)
     for check in report["checks"]:
         groups[(check["net"], check["service"], check["verdict"])].append((check.get("ms", 0), check["id"]))
@@ -100,6 +107,17 @@ def verdicts(report: dict, lines: dict[str, str]) -> None:
 def troubles(live: dict) -> None:
     for bad in live["troubles"]:
         print(f"\nworks badly at the moment of sharing: {bad['net']} {bad['service']}, no answer {bad['failed']} of {bad['tried']}")
+
+
+def proposal_said(proposal: dict) -> None:
+    """What the shade was told and why: the answer to "why did I see no notification"."""
+    print(f"\nproposal in the shade: shown={proposal.get('shown')}, {proposal.get('why')}")
+    print(f"  network {proposal.get('net')}, active line {(proposal.get('activeLine') or '')[:12] or 'unknown'},"
+          f" troubles {proposal.get('troubles')} here {proposal.get('troublesHere')},"
+          f" service {proposal.get('service')}, proposed {proposal.get('proposed')}, checked {proposal.get('checked')}")
+    if proposal.get("troubleLines") and proposal.get("activeLine") not in proposal.get("troubleLines", []):
+        print(f"  the trouble is about line {', '.join(x[:12] for x in proposal['troubleLines'])},"
+              f" the app believes it runs {(proposal.get('activeLine') or 'nothing')[:12]}")
 
 
 def votes(path: str, rows: list[dict], checks: dict, live: dict) -> None:
@@ -133,7 +151,7 @@ def main() -> None:
     files = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
     if not files:
         raise SystemExit(__doc__)
-    rows, lines, checks, live = load(files[0])
+    rows, lines, checks, live, proposal = load(files[0])
     if rows:
         print(f"{len(rows)} connections, {min(r['time'] for r in rows)} … {max(r['time'] for r in rows)}")
     table(rows, lines, "--hosts" in sys.argv)
@@ -141,6 +159,8 @@ def main() -> None:
         verdicts(checks, lines)
     if live:
         troubles(live)
+    if proposal:
+        proposal_said(proposal)
     if len(files) > 1:
         votes(files[1], rows, checks, live)
 

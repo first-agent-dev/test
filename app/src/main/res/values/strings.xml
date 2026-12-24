@@ -174,6 +174,7 @@
     <string name="lab_progress">%1$s: проверено стратегий %2$d из %3$d</string>
     <string name="lab_confirming">%1$s: ещё раз проверяем лучшие</string>
     <string name="lab_done">Проверка закончена.</string>
+    <string name="lab_no_answer">Сеть не ответила: ни одна стратегия не дошла до сервиса, проверить ничего не удалось. Это не поломка. Повторите через 15 минут.</string>
     <string name="lab_no_control">Нет интернета: проверка ничего не показала.</string>
     <string name="lab_network">Сеть сменилась, проверка остановлена.</string>
     <string name="lab_time">Проверка шла 20 минут и остановлена, проверены не все сервисы.</string>

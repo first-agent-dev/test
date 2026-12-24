@@ -42,8 +42,11 @@ internal class UserStrategyListStore(
             entries.add(entry)
         }
         val current = if (json.optInt("poolRevision", 1) < StrategyPool.REVISION) migrated(entries) else entries
-        // INV12.7: own lines (index -1) on top in the user's order, standard ones by method.
-        return current.sortedBy { entry -> StrategyPool.entries.indexOfFirst { it.sourceLine == entry.sourceLine } }
+        // INV12.7 (owner, 2026-12-24): the standard list first, in its own order, then the user's own
+        // lines in his. The numbers of the standard lines therefore never move when he adds one.
+        return current.sortedBy { entry ->
+            StrategyPool.entries.indexOfFirst { it.sourceLine == entry.sourceLine }.takeIf { it >= 0 } ?: Int.MAX_VALUE
+        }
     }
 
     /**

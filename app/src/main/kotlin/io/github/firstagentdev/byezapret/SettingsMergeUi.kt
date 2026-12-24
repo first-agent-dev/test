@@ -35,8 +35,9 @@ internal object SettingsMergeUi {
     data class RejectedLine(val number: Int, val message: String)
 
     /**
-     * CT-I07-2.7: one strategy per line of the pasted text. Good lines go to the top of the list
-     * in the pasted order, bad ones are reported and do not stop the rest. The number and the
+     * CT-I07-2.7: one strategy per line of the pasted text. Good lines go to the END of the list
+     * in the pasted order (INV12.7, owner 2026-12-24: a pasted line must not move the numbers of
+     * the standard ones), bad ones are reported and do not stop the rest. The number and the
      * backticks around a line are dropped: lists are copied from the app and from chats.
      */
     fun addFromClipboard(entries: List<StrategyPoolEntry>, clipboardText: String): ClipboardImport {
@@ -55,7 +56,7 @@ internal object SettingsMergeUi {
                 }
             }
         }
-        return ClipboardImport(added + entries, added.size, repeated, rejected)
+        return ClipboardImport(entries + added, added.size, repeated, rejected)
     }
 
     /** A standard line keeps its standard id, so its votes and journal rows stay together (INV12.2). */

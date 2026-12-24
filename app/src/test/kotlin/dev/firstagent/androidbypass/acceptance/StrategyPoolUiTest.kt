@@ -35,13 +35,15 @@ class StrategyPoolUiTest {
     /** CT-I07-2.6 (INV12): every method has one heading, above its first line. */
     @Test
     fun eachMethodHasOneHeadingAboveItsFirstLine() {
-        val rows = StrategyPoolUi.rowsFrom(listOf(entry("a", "-s7"), entry("b", "-s8")) + StrategyPool.entries)
-        assertEquals("one heading per method, own lines on top", StrategyMethod.entries, rows.mapNotNull { it.opensMethod })
+        val own = listOf(entry("a", "-s7"), entry("b", "-s8"))
+        val rows = StrategyPoolUi.rowsFrom(StrategyPool.entries + own)
+        assertEquals("one heading per method, own lines last (INV12.7)", StrategyMethod.entries, rows.mapNotNull { it.opensMethod })
         rows.filter { it.opensMethod != null }.forEach { row ->
             assertEquals(row.anchor, row.opensMethod, StrategyPool.methodOf(row.entry.sourceLine))
         }
-        assertEquals(StrategyMethod.OWN, rows.first().opensMethod)
+        assertEquals("the standard list opens the screen", StrategyMethod.OOB_AND_RECORD, rows.first().opensMethod)
         assertNull(rows[1].opensMethod)
+        assertEquals("the user's own block closes it", StrategyMethod.OWN, rows.last { it.opensMethod != null }.opensMethod)
     }
 
     @Test
