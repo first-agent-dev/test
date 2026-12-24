@@ -54,6 +54,6 @@ for i in 0 1 2 3 4 5; do
 done
 APP="$ROOT/app/src/main/kotlin/io/github/firstagentdev/byezapret"
 /tmp/ktdl/npmkc/package/bin/kotlinc-jvm -nowarn -d "$WORK/product" "$HERE"/product/*.kt \
-  "$APP"/{Lab,LabEngine,LabHello,CheckRun,CheckTargets,StrategyChecks,StrategyPool,EngineRelay,EnginePorts,NativeEngineCopy,Relay,RelayWire,RelayTcpLink,RelayUdpLink,ConnectionRecord,ConnectionJournal,StallDetector,TcpState,ServiceHosts,ByedpiNativeBridge,EngineDefaults,DomainSetStore,ByedpiHostlist,ByedpiCliImporter}.kt \
+  "$APP"/{Lab,LabEngine,LabHello,CheckRun,CheckTargets,StrategyChecks,StrategyPool,EngineRelay,EnginePorts,NativeEngineCopy,Relay,RelayWire,RelayTcpLink,RelayUdpLink,ConnectionRecord,ConnectionJournal,StallDetector,TcpState,ServiceHealth,ServiceHosts,ByedpiNativeBridge,EngineDefaults,DomainSetStore,ByedpiHostlist,ByedpiCliImporter}.kt \
   "$ROOT/scripts/local_jvm/stubs/org/json/JSON.kt"
 echo "PRODUCT RELAY OK"

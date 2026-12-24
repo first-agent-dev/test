@@ -500,10 +500,7 @@ class TgRelayService : Service() {
                 }
                 when (intent.getStringExtra(ContourShadeSync.EXTRA_CONTOUR)) {
                     ContourShadeSync.ENGINE_NAME -> {
-                        val gone = intent.getBooleanExtra(ContourShadeSync.EXTRA_GONE, false)
-                        ContourShadeState.depositEngine(
-                            if (gone) null else intent.getStringExtra(ContourShadeSync.EXTRA_LINE),
-                        )
+                        depositEngine(intent)
                         refreshOwnShadeIfRendering()
                     }
                     ContourShadeSync.VPN_NAME -> refreshOwnShadeIfRendering()

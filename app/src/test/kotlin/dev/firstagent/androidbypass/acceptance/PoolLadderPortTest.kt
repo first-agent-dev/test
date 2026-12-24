@@ -6,6 +6,7 @@ import io.github.firstagentdev.byezapret.FeedbackVote
 import io.github.firstagentdev.byezapret.HostlistResult
 import io.github.firstagentdev.byezapret.JsonPayloadPersistence
 import io.github.firstagentdev.byezapret.NetworkType
+import io.github.firstagentdev.byezapret.NextFacts
 import io.github.firstagentdev.byezapret.NextShortlist
 import io.github.firstagentdev.byezapret.PoolLadderPort
 import io.github.firstagentdev.byezapret.PoolProfileKey
@@ -214,7 +215,7 @@ class PoolLadderPortTest {
         val visited = mutableListOf(running)
         repeat(6) {
             votes += FeedbackRecord(1L, 1_000L, "youtube", FeedbackVote.REJECTED, "id", strategyHashOf(running), NetworkType.WIFI, "scope", "rev")
-            val five = NextShortlist.pick(list, votes, NetworkType.WIFI, nowMs = 2_000L)
+            val five = NextShortlist.pick(list, NextFacts(votes, NetworkType.WIFI, nowMs = 2_000L))
             running = fixture(entries = five, activeLine = running).first.nextTarget(emptyList())!!.state.strategyLine
             visited += running
         }

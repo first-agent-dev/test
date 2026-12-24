@@ -36,6 +36,8 @@ internal class RelayBench(
     val records = LinkedBlockingQueue<ConnectionRecord>()
     val others = LinkedBlockingQueue<Triple<Outcome, Long, Long>>()
     val quicClosed = AtomicInteger()
+    /** Every decided attempt: service, host, strategy, network, outcome. */
+    val decided = LinkedBlockingQueue<String>()
     val failures = CopyOnWriteArrayList<Throwable>()
     private val relay = Relay(
         log = this,
@@ -60,6 +62,9 @@ internal class RelayBench(
     override fun selected(record: ConnectionRecord) { records += record }
     override fun other(outcome: Outcome, up: Long, down: Long) { others += Triple(outcome, up, down) }
     override fun quicClosed() { quicClosed.incrementAndGet() }
+    override fun decided(service: String?, host: String, strategyId: String, network: String, outcome: Outcome, ms: Long) {
+        decided += "$service $host $strategyId $network ${outcome.wire}"
+    }
     override fun close() {
         relay.close()
         listOf(engine, nextEngine, neutral).forEach { it.close() }

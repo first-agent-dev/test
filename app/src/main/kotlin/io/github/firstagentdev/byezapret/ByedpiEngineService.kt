@@ -182,6 +182,7 @@ class ByedpiEngineService : Service() {
         createNotificationChannel()
         startForegroundCompat(initialForegroundNotification())
         ownLine = getString(R.string.engine_notification_starting)
+        health.restart(command.strategyId, command.strategyHash)
         registerShadeReceiver()
         broadcastShadeSync(line = ownLine, request = true)
 
@@ -294,6 +295,7 @@ class ByedpiEngineService : Service() {
         }
         currentDispatchId = command.ticket?.dispatchId
         currentArgsDigest = command.ticket?.argsDigest
+        health.restart(command.strategyId, command.strategyHash) // before the first connection through the new one
         return true
     }
 
@@ -384,7 +386,9 @@ class ByedpiEngineService : Service() {
     private inner class Command(intent: Intent) {
         val line: EngineLine
         val ticket: DispatchTicket?
-        val strategyId: String get() = (ticket?.config as? ConfigIdentity.LegacyV1)?.strategyId ?: "unknown"
+        private val identity get() = ticket?.config as? ConfigIdentity.LegacyV1
+        val strategyId: String get() = identity?.strategyId ?: "unknown"
+        val strategyHash: String get() = identity?.strategyHash ?: "unknown"
 
         init {
             val arguments = intent.getStringArrayExtra(EXTRA_ARGUMENTS)?.toList().orEmpty()
@@ -422,7 +426,29 @@ class ByedpiEngineService : Service() {
             },
             onLinkFailure = { Log.e(TAG, "Relay lost one connection", it) },
             onSelectedTraffic = schedule::traffic,
+            health = health,
         )
+    }
+
+    // ---- whether the services work (CT-I07-3.6), main thread ----
+
+    private val health = ServiceHealth { mainHandler.post(::publishHealth) }
+
+    /** While a service works badly the shade says so. Only here, and never a switch: that is the user's (INV13). */
+    @Volatile private var trouble: LiveResult? = null
+    private val publishAgain = Runnable(::publishHealth)
+
+    private fun publishHealth() {
+        mainHandler.removeCallbacks(publishAgain)
+        val current = health.read(currentNetworkType(this).name.lowercase())
+        val store = liveTraffic()
+        val said = trouble != null || store.read().troubles.isNotEmpty()
+        store.write(current)
+        trouble = current.firstOrNull { !it.works }
+        if (trouble == null && !said) return
+        if (state.get() == EngineLifecycleState.READY) showNotification()
+        // The network may change and the failures grow old without a single connection to tell us.
+        if (trouble != null) mainHandler.postDelayed(publishAgain, PUBLISH_AGAIN_MS)
     }
 
     // ---- the check of strategies in the background (CT-I07-3.1), main thread ----
@@ -644,7 +670,11 @@ class ByedpiEngineService : Service() {
     }
 
     private fun notification(text: String): Notification =
-        ContourShadeRenderer.build(this, ShadeContent(lines = listOf(text)), ongoing = true)
+        ContourShadeRenderer.build(
+            this,
+            ShadeContent(lines = listOf(text), proposal = trouble?.let { "${troubleText(it)} ${getString(R.string.proposal_open_app)}" }),
+            ongoing = true,
+        )
 
     private fun startForegroundCompat(notification: Notification) {
         if (Build.VERSION.SDK_INT >= 34) {
@@ -654,8 +684,16 @@ class ByedpiEngineService : Service() {
         }
     }
 
+    @Synchronized
     private fun updateNotification(text: String) {
         ownLine = text
+        showNotification()
+    }
+
+    /** Two threads come here. The lock keeps an older line from going out after a newer one. */
+    @Synchronized
+    private fun showNotification() {
+        val text = ownLine ?: return
         broadcastShadeSync(line = text)
         val notificationsGranted = Build.VERSION.SDK_INT < 33 ||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -713,6 +751,7 @@ class ByedpiEngineService : Service() {
         private const val STOP_TIMEOUT_MS = 2_000L
         private const val PROCESS_EXIT_GRACE_MS = 250L
         private const val NETWORK_MAX_AGE_MS = 1_000L
+        private const val PUBLISH_AGAIN_MS = 30_000L
 
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_BYEDPI"
         const val ACTION_SWITCH = "io.github.firstagentdev.byezapret.action.SWITCH_BYEDPI"

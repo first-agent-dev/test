@@ -97,11 +97,9 @@ class LabService : Service() {
     }
 
     private fun check(): CheckState {
-        val network = currentNetworkType(this)
-        val networkName = network.name.lowercase()
+        val networkName = currentNetworkType(this).name.lowercase()
         val prefs = getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
-        val domains = DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json")))
-        val selection = (domains.load() as? DomainSetRead.Valid)?.selection ?: DomainSetStore.selectionOf(DomainSetDefaults.groups())
+        val selection = domainSelection()
         val connectivity = getSystemService(ConnectivityManager::class.java)
         // Our own VPN leaves our package out, so for us the active network is a VPN only if it is somebody else's.
         if (connectivity?.getNetworkCapabilities(connectivity.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) {
@@ -117,11 +115,8 @@ class LabService : Service() {
         return engine.use {
             Lab(
                 strategies = NextShortlist.ordered(
-                    entries = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load(),
-                    votes = DpiFeedbackStore(SharedPrefsFeedbackPersistence(prefs)).records(),
-                    network = network,
-                    nowMs = System.currentTimeMillis(),
-                    checks = strategyChecks().read().checks.filter { check -> selection.groups.any { it.enabled && it.id == check.service } },
+                    UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load(),
+                    nextFacts(selection),
                 ),
                 services = CheckTargets.of(selection, ConnectionJournal.read(connectionJournalDirectory()), networkName),
                 engine = engine,

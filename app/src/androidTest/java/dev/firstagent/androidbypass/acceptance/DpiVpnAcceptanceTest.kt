@@ -46,9 +46,14 @@ import androidx.test.uiautomator.Until
 import io.github.firstagentdev.byezapret.AppContainer
 import io.github.firstagentdev.byezapret.AttributionStatus
 import io.github.firstagentdev.byezapret.ByedpiEngineClient
+import io.github.firstagentdev.byezapret.CONFIG_PREFS
+import io.github.firstagentdev.byezapret.CheckResult
+import io.github.firstagentdev.byezapret.CheckState
+import io.github.firstagentdev.byezapret.CheckStatus
 import io.github.firstagentdev.byezapret.ContourShadeRenderer
 import io.github.firstagentdev.byezapret.EngineOpState
 import io.github.firstagentdev.byezapret.HevNativeBridge
+import io.github.firstagentdev.byezapret.LabHello
 import io.github.firstagentdev.byezapret.LifecycleContour
 import io.github.firstagentdev.byezapret.LifecycleOutcomeCodec
 import io.github.firstagentdev.byezapret.LifecycleOutcomePhase
@@ -57,7 +62,18 @@ import io.github.firstagentdev.byezapret.LifecycleOutcomeRecord
 import io.github.firstagentdev.byezapret.LifecycleOutcomeStore
 import io.github.firstagentdev.byezapret.MainActivity
 import io.github.firstagentdev.byezapret.NextAdmission
+import io.github.firstagentdev.byezapret.SessionLoadResult
+import io.github.firstagentdev.byezapret.SharedSessionStateWriter
+import io.github.firstagentdev.byezapret.StrategyChecks
+import io.github.firstagentdev.byezapret.StrategyPool
+import io.github.firstagentdev.byezapret.Verdict
 import io.github.firstagentdev.byezapret.VpnModeService
+import io.github.firstagentdev.byezapret.currentNetworkType
+import io.github.firstagentdev.byezapret.feedbackHistory
+import io.github.firstagentdev.byezapret.liveTraffic
+import io.github.firstagentdev.byezapret.strategyChecks
+import java.io.DataInputStream
+import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -83,7 +99,8 @@ import org.junit.runner.RunWith
  * both contour lines. Actions: choose the stream-safe pool row, start Proxy and VPN through
  * MainActivity, complete system consent, retain the pre-restart token for identity comparison,
  * then send the current post-restart action after VPN restart. TEST-I07-2.5-A: both presses of
- * Next change the strategy inside the same :engine process.
+ * Next change the strategy inside the same :engine process. TEST-I07-3.4-A: YouTube stops answering,
+ * the shade says so and names the way out, and only the press on Next changes the strategy.
  * Oracle: routed fixture traffic stays truthful; the merged notification contains both contour
  * lines and one Next action; the pre/post-restart tokens differ; status and Next do not steal the
  * lifecycle ResultReceiver before system revoke. This selector does not press the old token or
@@ -460,6 +477,7 @@ class DpiVpnAcceptanceTest {
                 requireNotNull(AppContainer.orchestrator).uiState.activeRunId,
             )
             assertTrue("The Proxy keeps answering after the switches", awaitSocks5Greeting())
+            nextFollowsTheProposal(context)
 
             revokeVpnFromSystemSettings(device)
             assertTrue("System revoke must remove the VPN network", awaitVpnNetwork(context, present = false))
@@ -1214,6 +1232,65 @@ class DpiVpnAcceptanceTest {
         return null
     }
 
+    /**
+     * CT-I07-3.4: from three hellos YouTube refuses to the words in the shade, through the relay, `:engine` and
+     * the file between the processes. The strategy a check has confirmed is outside the usual five.
+     */
+    private fun nextFollowsTheProposal(context: Context) {
+        assertTrue("The last switch must settle first", awaitPromotedWatch())
+        val checked = StrategyPool.entries.first { it.id == "pool-35" }
+        val before = strategyLine(context)
+        val network = currentNetworkType(context).name.lowercase()
+        val done = CheckStatus(network, CheckState.DONE, System.currentTimeMillis(), progress = null, trying = null)
+        context.strategyChecks().begin(done) // the pause keeps the app's own check away
+        context.strategyChecks().write(done, "youtube", listOf(CheckResult(checked, "youtube", Verdict.WORKS, ms = 50)))
+        try {
+            val hello = LabHello.of("www.youtube.com").also { it.fill(0x0a, fromIndex = 78, toIndex = 110) } // no cipher a server knows
+            val refused = (1..3).map { firstByteThroughProxy("www.youtube.com", hello) }
+            val other = firstByteThroughProxy("example.com", LabHello.of("example.com"))
+            Log.i("MainActivity", "proposal: refused=$refused other=$other live=${context.liveTraffic().raw()}")
+            assertEquals("Another site must answer, or the network is to blame", TLS_HANDSHAKE, other)
+
+            val advice = context.getString(R.string.proposal_next)
+            val shade = awaitSharedNotification(context, matches = { advice in it })
+            assertNotNull("The shade must propose the checked strategy; live=${context.liveTraffic().raw()}", shade)
+            assertEquals("A proposal is only words", before, strategyLine(context))
+
+            requireNotNull(shade?.let { nextActionPendingIntent(context, it) }).send()
+            val calm = awaitSharedNotification(
+                context,
+                matches = { context.getString(R.string.engine_notification_running) in it && advice !in it },
+            )
+            assertNotNull("The new strategy starts with a clean record", calm)
+            assertTrue("Next must settle", awaitPromotedWatch())
+            assertEquals("Next goes where the shade said", checked.sourceLine, strategyLine(context))
+            assertTrue("The offer stands next to the votes", context.feedbackHistory().text().orEmpty().contains("\tyoutube\tpool-35\t"))
+        } finally {
+            File(context.noBackupFilesDir, StrategyChecks.FILE).delete()
+        }
+    }
+
+    private fun strategyLine(context: Context): String? =
+        (SharedSessionStateWriter(context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)).read() as? SessionLoadResult.Valid)
+            ?.state?.strategyLine
+
+    /** The first byte [host] answers to [hello] through the Proxy of the app, null if it closes or says nothing. */
+    private fun firstByteThroughProxy(host: String, hello: ByteArray): Int? = Socket().use { socket ->
+        socket.connect(InetSocketAddress("127.0.0.1", 1080), 1_000)
+        socket.soTimeout = PROBE_TIMEOUT_MS.toInt()
+        val input = DataInputStream(socket.getInputStream())
+        socket.getOutputStream().write(byteArrayOf(5, 1, 0))
+        input.readFully(ByteArray(2))
+        socket.getOutputStream().write(byteArrayOf(5, 1, 0, 3, host.length.toByte()) + host.toByteArray() + byteArrayOf(1, 187.toByte()))
+        input.readFully(ByteArray(10))
+        socket.getOutputStream().write(hello)
+        try {
+            input.read().takeIf { it >= 0 }
+        } catch (_: IOException) {
+            null
+        }
+    }
+
     private fun awaitSocks5Greeting(): Boolean {
         val deadline = System.nanoTime() + SOCKS_TIMEOUT_MS * 1_000_000L
         while (System.nanoTime() < deadline) {
@@ -1233,6 +1310,7 @@ class DpiVpnAcceptanceTest {
     }
 
     private companion object {
+        const val TLS_HANDSHAKE = 22
         const val PROBE_LOG_TAG = "VpnAcceptanceProbe"
 
         /** Distinctive fragment of the pool-12 line (pure split/disorder, no fake/OOB): stream-safe for the plain-HTTP fixture. */

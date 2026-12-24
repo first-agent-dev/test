@@ -30,6 +30,8 @@ internal data class ContourSections(
     val vpnLine: String? = null,
     val tgLine: String? = null,
     val feedback: FeedbackSection? = null,
+    /** A service works badly and what to do about it (CT-I07-3.4). */
+    val proposal: String? = null,
 )
 
 /** VPN-owned feedback block carried into the merged content. */
@@ -50,6 +52,7 @@ internal data class ShadeContent(
     val rows: List<FeedbackRowView> = emptyList(),
     val stepAction: Boolean = false,
     val overflowMessage: String? = null,
+    val proposal: String? = null,
 )
 
 /** Pure decision + assembly (TEST-I05-3.5). */
@@ -79,6 +82,7 @@ internal object ContourShadePolicy {
             rows = feedback?.rows ?: emptyList(),
             stepAction = feedback?.stepAction == true,
             overflowMessage = feedback?.overflowMessage,
+            proposal = sections.proposal,
         )
     }
 }
@@ -95,8 +99,8 @@ internal object ContourShadeState {
         private set
 
     @Synchronized
-    fun depositEngine(line: String?) {
-        sections = sections.copy(engineLine = line)
+    fun depositEngine(line: String?, proposal: String?) {
+        sections = sections.copy(engineLine = line, proposal = proposal)
     }
 
     @Synchronized
@@ -183,7 +187,7 @@ internal object ContourShadeRenderer {
         val builder = Notification.Builder(context, SHARED_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(text)
+            .setContentText(content.proposal ?: text)
             .setContentIntent(tap)
             .setOngoing(ongoing)
         if (stepIntent != null) {
@@ -197,6 +201,8 @@ internal object ContourShadeRenderer {
         }
         if (content.anchor != null || content.rows.isNotEmpty()) {
             builder.setCustomBigContentView(buildExpanded(context, content, stepIntent, rowIntent))
+        } else if (content.proposal != null) { // one line would cut the advice off
+            builder.setStyle(Notification.BigTextStyle().bigText("${content.proposal}\n$text"))
         }
         return builder.build()
     }
@@ -217,6 +223,8 @@ internal object ContourShadeRenderer {
         } else {
             views.setViewVisibility(R.id.feedback_anchor, android.view.View.GONE)
         }
+        views.setViewVisibility(R.id.feedback_proposal, if (content.proposal != null) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setTextViewText(R.id.feedback_proposal, content.proposal.orEmpty())
         if (stepIntent != null) {
             views.setViewVisibility(R.id.feedback_step, android.view.View.VISIBLE)
             views.setTextViewText(R.id.feedback_step, context.getString(R.string.strategy_pool_next))

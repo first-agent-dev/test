@@ -38,6 +38,7 @@ GATE_CLASSES = (
     "RelayTest", "ServiceHostsTest", "EnginePortsTest", "EngineOrchestratorTest", "TestLayerHygieneTest",
     "ConnectionJournalTest", "ConnectionSummaryTest", "StallDetectorTest", "TcpStateTest",
     "CheckRunTest", "CheckScheduleTest", "CheckTargetsTest", "LabEngineTest", "StrategyChecksTest", "NextShortlistTest",
+    "ServiceHealthTest", "ProposalTest",
 )
 
 

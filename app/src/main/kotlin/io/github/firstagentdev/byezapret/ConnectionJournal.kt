@@ -16,6 +16,12 @@ import org.json.JSONObject
 internal interface ConnectionLog {
     fun selected(record: ConnectionRecord)
 
+    /**
+     * An attempt has come to an end: with the first byte, long before the connection itself.
+     * [service] is null for a site that is not selected, and its [host] is not named.
+     */
+    fun decided(service: String?, host: String, strategyId: String, network: String, outcome: Outcome, ms: Long) = Unit
+
     /** Traffic of everything else: counted, never named. */
     fun other(outcome: Outcome, up: Long, down: Long)
 

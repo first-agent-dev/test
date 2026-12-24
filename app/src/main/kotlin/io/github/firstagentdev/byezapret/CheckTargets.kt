@@ -13,6 +13,7 @@ internal object CheckTargets {
     private const val YOUTUBE_API = "youtubei.googleapis.com"
     private val VIDEO = Regex("""rr?\d+---[a-z0-9-]+\.googlevideo\.com""")
     private val SITE = Regex("""=> ([a-z0-9-]+)\s""") // the space: the whole name has arrived
+    private const val VIDEO_SITE = "video"
     private const val NAMES = 3
 
     /** Instagram answers from instagram.com and shows pictures from cdninstagram.com: one of them says nothing about the other. */
@@ -38,7 +39,11 @@ internal object CheckTargets {
     fun videoNames(mapping: String): List<String> =
         SITE.find(mapping)?.let { site -> (1..NAMES).map { "rr$it---${site.groupValues[1]}.googlevideo.com" } }.orEmpty()
 
-    private fun site(host: String): String = host.split('.').takeLast(2).joinToString(".")
+    /** Hosts that open or fail together. A video server is one of them, the rest of googlevideo.com is not: it opens almost always. */
+    fun site(host: String): String = if (VIDEO.matches(host)) VIDEO_SITE else host.split('.').takeLast(2).joinToString(".")
+
+    /** Sites without which the service shows nothing, whatever else opens. */
+    fun needed(service: String): List<String> = if (service == YOUTUBE) listOf(VIDEO_SITE, site(YOUTUBE_API)) else emptyList()
 
     /**
      * Names of every service in this network, the most used first. Not the ones that have answered: on LTE

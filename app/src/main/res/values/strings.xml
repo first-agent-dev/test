@@ -161,6 +161,11 @@
     <string name="diagnostics_wsr_real_neutral_run">WS-R: реальный прогон · нейтральный флаг</string>
     <string name="diagnostics_wsr_real_strategy_run">WS-R: реальный прогон · стратегия (первая из списка)</string>
     <string name="diagnostics_wsr_real_share_button">WS-R: поделиться логом (реальный)</string>
+    <string name="proposal_trouble">%1$s: %2$d из %3$d соединений без ответа.</string>
+    <string name="proposal_next">«Следующая стратегия» включит проверенную.</string>
+    <string name="proposal_nothing_found">Рабочей замены проверка не нашла: повторите её минут через 15.</string>
+    <string name="proposal_not_checked">Найдите замену: «Диагностика» → «Проверить стратегии».</string>
+    <string name="proposal_open_app">Сменить стратегию можно в приложении.</string>
     <string name="lab_start">Проверить стратегии</string>
     <string name="lab_stop">Остановить проверку</string>
     <string name="lab_disclosure">Приложение само пройдёт по списку и найдёт стратегии, с которыми открываются выбранные сервисы. Обычно это 5–10 минут, обход в это время продолжает работать. Смотреть видео не нужно. Пока вы пользуетесь этими сервисами, проверка повторяется сама не чаще раза в 3 часа.</string>

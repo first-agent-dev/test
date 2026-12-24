@@ -750,7 +750,7 @@ class VpnModeService : VpnService() {
             group = vote.group,
             vote = vote.vote,
             networkType = currentNetworkType(this),
-            activeDomainSetHash = StrategyScope.effectiveHash(activeDomainSelection().activeDomainSetHash, line),
+            activeDomainSetHash = StrategyScope.effectiveHash(domainSelection().activeDomainSetHash, line),
             engineRevision = ByedpiEngineClient.REVISION,
         )
         if (!saveVote(record, line)) {
@@ -784,7 +784,7 @@ class VpnModeService : VpnService() {
             DpiFeedbackStore(SharedPrefsFeedbackPersistence(feedbackPrefs()))
                 .votesForStrategy(strategyHashOf(activeLine))
         } ?: emptyMap()
-        val selection = activeDomainSelection()
+        val selection = domainSelection()
         val rows = selection.groups.filter { group -> group.enabled }
             .map { group -> FeedbackRowSpec(group.id, group.name, votes[group.id]) }
             .toMutableList()
@@ -795,13 +795,6 @@ class VpnModeService : VpnService() {
     }
 
     private fun feedbackPrefs() = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
-
-    private fun activeDomainSelection(): DomainSetSelection = when (
-        val read = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json"))).load()
-    ) {
-        is DomainSetRead.Valid -> read.selection
-        else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
-    }
 
     /** Single «Следующая стратегия» action (compact + expanded) → the same owner entry (CT-I05-3.5 N3). */
     private fun nextStrategyPendingIntent(runId: Long): PendingIntent {
@@ -1026,10 +1019,7 @@ class VpnModeService : VpnService() {
                 }
                 when (intent.getStringExtra(ContourShadeSync.EXTRA_CONTOUR)) {
                     ContourShadeSync.ENGINE_NAME -> {
-                        val gone = intent.getBooleanExtra(ContourShadeSync.EXTRA_GONE, false)
-                        ContourShadeState.depositEngine(
-                            if (gone) null else intent.getStringExtra(ContourShadeSync.EXTRA_LINE),
-                        )
+                        depositEngine(intent)
                         refreshFromStateIfVisible()
                     }
                     ContourShadeSync.TG_NAME -> refreshFromStateIfVisible()

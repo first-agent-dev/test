@@ -396,14 +396,20 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
     }
 
     private fun attempted(outcome: Outcome) {
+        val ms = relay.now() - attemptAt
         attempts += Attempt(
             strategy = via.strategyId,
             ip = addresses.getOrNull(addressIndex)?.hostAddress.orEmpty().substringBefore('%'),
             outcome = outcome,
-            ms = relay.now() - attemptAt,
+            ms = ms,
             tcp = if (outcome == Outcome.OK || outcome == Outcome.CANCELLED) emptyList() else lastSockets,
         )
+        val host = host()
+        val service = relay.route.services.serviceOf(host)
+        relay.log.decided(service, if (service == null) "" else host, via.strategyId, network, outcome, ms)
     }
+
+    private fun host(): String = target!!.let { if (it.isName) it.host else hello?.let(ClientHello::serverName) ?: it.host }
 
     private fun finish(end: ConnectionEnd, reset: Boolean = false) {
         if (closed) return
@@ -412,9 +418,9 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         app.close(reset)
         engine.close()
         relay.forget(this)
-        val address = target ?: return // a health check: a greeting and nothing else
+        if (target == null) return // a health check: a greeting and nothing else
         if (attempts.isEmpty()) attempted(Outcome.UNKNOWN)
-        val host = if (address.isName) address.host else hello?.let(ClientHello::serverName) ?: address.host
+        val host = host()
         val service = relay.route.services.serviceOf(host)
             ?: return relay.log.other(attempts.last().outcome, up, down)
         relay.log.selected(

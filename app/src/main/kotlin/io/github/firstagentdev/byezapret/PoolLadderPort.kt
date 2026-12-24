@@ -11,7 +11,7 @@ package io.github.firstagentdev.byezapret
  * line is a user import — with a bounded step-time skip over candidates that
  * are excluded in the current switch, conflict with the active blocked scope
  * (white-SNI, CT-I05-3.4), or fail to materialize. An empty list yields a
- * null target.
+ * null target. The strategy of the current [Proposal] goes before all of them (CT-I07-3.4).
  */
 internal class PoolLadderPort(
     private val sessionState: SessionStatePort,
@@ -21,6 +21,7 @@ internal class PoolLadderPort(
     private val neutralArguments: List<String>,
     private val engineRevision: String,
     private val entriesProvider: () -> List<StrategyPoolEntry> = { StrategyPool.entries },
+    private val proposed: () -> StrategyPoolEntry? = { null },
 ) : LadderPort {
 
     private fun profileKey() = PoolProfileKey(
@@ -44,9 +45,9 @@ internal class PoolLadderPort(
         val active = sessionState.current()
         val activeIndex = DpiStrategyLadder.poolIndexFor(active?.strategyLine.orEmpty(), entries)
         val (cursor, cursorLine) = if (activeIndex == null) derivedPosition(entries) else 0 to null
-        var index = DpiStrategyLadder.nextTarget(activeIndex, cursor, entries, cursorLine)
-        repeat(entries.size) {
-            val line = DpiStrategyLadder.lineAt(index, entries)
+        val first = DpiStrategyLadder.nextTarget(activeIndex, cursor, entries, cursorLine)
+        val walk = entries.indices.map { DpiStrategyLadder.lineAt((first + it) % entries.size, entries) }
+        for (line in listOfNotNull(proposed()?.sourceLine) + walk) {
             val conflicted = DpiStrategyLadder.whiteSniConflict(line, scopeProvider())
             if (line !in excluded && !conflicted) {
                 val state = SessionState(line, active?.hostlistDomains ?: emptyList())
@@ -56,7 +57,6 @@ internal class PoolLadderPort(
                     is SessionMaterializeResult.Invalid -> Unit // skip: unmaterializable
                 }
             }
-            index = (index + 1) % entries.size
         }
         return null
     }

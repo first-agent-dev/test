@@ -715,7 +715,7 @@ class MainActivity : Activity() {
         val container = findViewById<LinearLayout>(R.id.feedback_rows_container)
         container.removeAllViews()
         if (s.runId <= 0L || s.line == null) return
-        val selection = activeDomainSelection()
+        val selection = domainSelection()
         val rows = selection.groups.filter { group -> group.enabled }
             .map { group -> group.id to group.name }
             .toMutableList()
@@ -776,7 +776,7 @@ class MainActivity : Activity() {
             vote = vote,
             networkType = currentNetworkType(this),
             activeDomainSetHash = StrategyScope.effectiveHash(
-                activeDomainSelection().activeDomainSetHash,
+                domainSelection().activeDomainSetHash,
                 line,
             ),
             engineRevision = ByedpiEngineClient.REVISION,
@@ -808,14 +808,6 @@ class MainActivity : Activity() {
     private fun feedbackStore() = DpiFeedbackStore(
         SharedPrefsFeedbackPersistence(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)),
     )
-
-
-    private fun activeDomainSelection(): DomainSetSelection = when (
-        val read = domainSetStore.load()
-    ) {
-        is DomainSetRead.Valid -> read.selection
-        else -> DomainSetStore.selectionOf(DomainSetDefaults.groups())
-    }
 
     private fun storedDomainSelection(): DomainSetSelection = when (val read = domainSetStore.load()) {
         is DomainSetRead.Valid -> read.selection

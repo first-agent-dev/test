@@ -54,6 +54,13 @@ class ContourShadePolicyTest {
         assertTrue("no contour lines yet → empty", ContourShadePolicy.buildContent(ContourSections()).lines.isEmpty())
     }
 
+    /** CT-I07-3.4: the trouble of a service reaches the shade, and leaves it together with the reason. */
+    @Test
+    fun theProposalRidesAlong() {
+        assertEquals("YouTube", ContourShadePolicy.buildContent(ContourSections(vpnLine = "VPN", proposal = "YouTube")).proposal)
+        assertNull(ContourShadePolicy.buildContent(ContourSections(vpnLine = "VPN")).proposal)
+    }
+
     @Test
     fun lastContourStopCancelsSharedNotification() {
         assertEquals(

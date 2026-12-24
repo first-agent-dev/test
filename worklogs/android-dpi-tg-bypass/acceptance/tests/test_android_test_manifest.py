@@ -68,7 +68,7 @@ class AndroidTestManifestTest(unittest.TestCase):
         )
         self.assertEqual(
             manifest.selectors["A18"].test_ids,
-            ("TEST-I02-2.1", "TEST-I06-2.1-A", "TEST-I07-2.5-A"),
+            ("TEST-I02-2.1", "TEST-I06-2.1-A", "TEST-I07-2.5-A", "TEST-I07-3.4-A"),
         )
 
     def test_profile_summary_names_gating_and_non_gating_evidence_honestly(self):

@@ -84,16 +84,8 @@ class ByeZapretApplication : Application() {
                 journal = runJournal,
                 neutralArguments = ByedpiEngineClient.neutralDefaultArguments(),
                 engineRevision = ByedpiEngineClient.REVISION,
-                entriesProvider = {
-                    val selected = selection().groups.filter { it.enabled }.map { it.id }
-                    NextShortlist.pick(
-                        entries = combinedUserList.load(),
-                        votes = DpiFeedbackStore(SharedPrefsFeedbackPersistence(prefs)).records(),
-                        network = currentNetworkType(appContext),
-                        nowMs = System.currentTimeMillis(),
-                        checks = appContext.strategyChecks().read().checks.filter { it.service in selected },
-                    )
-                },
+                entriesProvider = { NextShortlist.pick(combinedUserList.load(), appContext.nextFacts()) },
+                proposed = { proposal()?.strategy },
             ),
         )
     }
@@ -102,12 +94,34 @@ class ByeZapretApplication : Application() {
         DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
     }
 
-    private fun selection(): DomainSetSelection =
-        (domainSetStore.load() as? DomainSetRead.Valid)?.selection ?: DomainSetStore.selectionOf(DomainSetDefaults.groups())
+    private var lastProposed: String? = null
+
+    /** CT-I07-3.4: what the shade says now and where "Next" goes first. Main thread. */
+    internal fun proposal(): Proposal? {
+        val proposal = proposalNow()
+        val strategy = proposal?.strategy
+        val key = strategy?.let { "${proposal.trouble.service} ${it.sourceLine}" }
+        if (strategy != null && key != lastProposed) {
+            feedbackHistory().proposed(System.currentTimeMillis(), currentNetworkType(this), proposal.trouble.service, strategy)
+        }
+        lastProposed = key
+        return proposal
+    }
+
+    private fun proposalNow(): Proposal? {
+        val facts = nextFacts()
+        if (facts.live.troubles.isEmpty()) return null
+        val prefs = getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
+        val active = (SharedSessionStateWriter(prefs).read() as? SessionLoadResult.Valid)?.state?.strategyLine ?: return null
+        val scope = activeScope()
+        val entries = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load()
+            .filter { !DpiStrategyLadder.whiteSniConflict(it.sourceLine, scope) }
+        return Proposal.of(active, entries, facts)
+    }
 
     /** Active blocked scope: step-time white-SNI re-check + profile hash (CT-I05-3.4). */
     private fun activeScope(): RuntimeScope {
-        val selection = selection()
+        val selection = domainSelection()
         val compiled = domainSetStore.compile(selection)
         val sessionScope = if (compiled is CompileResult.Compiled) {
             compiled.scope

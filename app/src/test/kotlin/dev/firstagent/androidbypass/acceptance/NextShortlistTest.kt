@@ -2,7 +2,10 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.FeedbackRecord
 import io.github.firstagentdev.byezapret.FeedbackVote
+import io.github.firstagentdev.byezapret.LiveReport
+import io.github.firstagentdev.byezapret.LiveResult
 import io.github.firstagentdev.byezapret.NetworkType
+import io.github.firstagentdev.byezapret.NextFacts
 import io.github.firstagentdev.byezapret.NextShortlist
 import io.github.firstagentdev.byezapret.StrategyCheck
 import io.github.firstagentdev.byezapret.StrategyMethod
@@ -22,7 +25,7 @@ class NextShortlistTest {
         FeedbackRecord(1L, now - age, group, vote, "id", strategyHashOf(line), network, "scope", "rev")
 
     private fun pick(vararg votes: FeedbackRecord) =
-        NextShortlist.pick(list, votes.toList(), NetworkType.CELLULAR, now).map { it.id }
+        NextShortlist.pick(list, NextFacts(votes.toList(), NetworkType.CELLULAR, now)).map { it.id }
 
     @Test
     fun withoutVotesItIsTheTopOfTheMainList() {
@@ -33,16 +36,16 @@ class NextShortlistTest {
     @Test
     fun withoutVotesItTakesTheBestLineOfEachMethodFirst() {
         val standard = StrategyPool.entries.groupBy { StrategyPool.methodOf(it.sourceLine) }
-        val five = NextShortlist.pick(StrategyPool.entries, emptyList(), NetworkType.CELLULAR, now)
+        val five = NextShortlist.pick(StrategyPool.entries, NextFacts(emptyList(), NetworkType.CELLULAR, now))
         assertEquals(standard.values.map { it.first() }.take(NextShortlist.SIZE), five)
         val two = standard.values.take(2).flatten()
-        val fromTwo = NextShortlist.pick(two, emptyList(), NetworkType.CELLULAR, now)
+        val fromTwo = NextShortlist.pick(two, NextFacts(emptyList(), NetworkType.CELLULAR, now))
         assertEquals("then the second lines", standard.values.take(2).flatMap { it.take(2) }.toSet(), fromTwo.take(4).toSet())
 
         // The user's own lines are not one method: each keeps its place.
         val own = list.take(3)
         assertEquals(List(3) { StrategyMethod.OWN }, own.map { StrategyPool.methodOf(it.sourceLine) })
-        assertEquals(own, NextShortlist.pick(own + StrategyPool.entries, emptyList(), NetworkType.CELLULAR, now).take(3))
+        assertEquals(own, NextShortlist.pick(own + StrategyPool.entries, NextFacts(emptyList(), NetworkType.CELLULAR, now)).take(3))
     }
 
     @Test
@@ -88,7 +91,7 @@ class NextShortlistTest {
             check("-s7", Verdict.FAILS),
             check("-s3", Verdict.WORKS, 10, network = "wifi"),
         )
-        fun pick(vararg votes: FeedbackRecord) = NextShortlist.pick(list, votes.toList(), NetworkType.CELLULAR, now, checks).map { it.id }
+        fun pick(vararg votes: FeedbackRecord) = NextShortlist.pick(list, NextFacts(votes.toList(), NetworkType.CELLULAR, now, checks)).map { it.id }
         assertEquals("180 and 110 ms are the same", listOf("s5", "s6", "s4", "s2", "s3"), pick())
         assertEquals(
             "the user knows better than the check",
@@ -105,7 +108,7 @@ class NextShortlistTest {
             check("-s3", Verdict.WORKS, 300), check("-s3", Verdict.UNCLEAR, service = "instagram"),
         )
         val three = list.take(3)
-        fun pick(entries: List<StrategyPoolEntry>) = NextShortlist.pick(entries, emptyList(), NetworkType.CELLULAR, now, checks).map { it.id }
+        fun pick(entries: List<StrategyPoolEntry>) = NextShortlist.pick(entries, NextFacts(emptyList(), NetworkType.CELLULAR, now, checks)).map { it.id }
         assertEquals("s1 opens only one of two services", listOf("s2", "s3"), pick(three))
         assertEquals("but Next needs somewhere to go", listOf("s2", "s1"), pick(list.take(2)))
         val nobody = listOf(
@@ -115,15 +118,32 @@ class NextShortlistTest {
         assertEquals(
             "nobody opens both: first the one that opens at least one",
             listOf("s2", "s1"),
-            NextShortlist.pick(list.take(2), emptyList(), NetworkType.CELLULAR, now, nobody).map { it.id },
+            NextShortlist.pick(list.take(2), NextFacts(emptyList(), NetworkType.CELLULAR, now, nobody)).map { it.id },
         )
-        assertEquals("a check goes through all of them, refused ones too", 3, NextShortlist.ordered(three, emptyList(), NetworkType.CELLULAR, now, checks).size)
+        assertEquals("a check goes through all of them, refused ones too", 3, NextShortlist.ordered(three, NextFacts(emptyList(), NetworkType.CELLULAR, now, checks)).size)
+    }
+
+    /** CT-I07-3.6 (INV13.3): the user's own connections say more than a check, his vote says more than both. */
+    @Test
+    fun liveTrafficGoesBeforeTheChecksAndAfterTheVotes() {
+        fun live(line: String, works: Boolean, time: Long = now, ms: Long = 40, network: String = "cellular") =
+            LiveResult(network, "youtube", strategyHashOf(line), works, 0, 9, ms, time)
+        val checks = listOf(check("-s1", Verdict.WORKS, 10), check("-s2", Verdict.WORKS, 10), check("-s3", Verdict.FAILS), check("-s4", Verdict.WORKS, 10))
+        val results = listOf(
+            live("-s1", works = false), live("-s3", works = true, ms = 500), live("-s6", works = true),
+            live("-s4", works = false, time = now - 1), live("-s2", works = false, network = "wifi"), live("-s7", works = false),
+        )
+        fun pick(vararg votes: FeedbackRecord) =
+            NextShortlist.pick(list, NextFacts(votes.toList(), NetworkType.CELLULAR, now, checks, LiveReport(results = results))).map { it.id }
+        // s1 and s7 failed the user; s4 did too, but a later check says it works.
+        assertEquals(listOf("s6", "s3", "s2", "s4", "s5"), pick())
+        assertEquals(listOf("s8", "s6", "s3", "s4", "s5"), pick(vote("-s8", FeedbackVote.CONFIRMED), vote("-s2", FeedbackVote.REJECTED)))
     }
 
     @Test
     fun everythingRejectedStillGivesFive() {
         val all = list.map { vote(it.sourceLine, FeedbackVote.REJECTED) }.toTypedArray()
         assertEquals(5, pick(*all).size)
-        assertEquals(emptyList<StrategyPoolEntry>(), NextShortlist.pick(emptyList(), emptyList(), NetworkType.WIFI, now))
+        assertEquals(emptyList<StrategyPoolEntry>(), NextShortlist.pick(emptyList(), NextFacts(emptyList(), NetworkType.WIFI, now)))
     }
 }

@@ -31,22 +31,30 @@ internal class FeedbackHistoryLog(
         runCatching { file.takeIf { it.isFile }?.readText() }.getOrNull()
     }
 
+    /** CT-I07-3.4: the shade has offered this strategy. Together with the votes it tells how often the offer was good (Q50). */
+    fun proposed(time: Long, network: NetworkType, group: String, strategy: StrategyPoolEntry): Boolean =
+        append(time, network, group, strategy.id, strategy.sourceLine, PROPOSED)
+
     private fun append(record: FeedbackRecord, strategyLine: String, kind: FeedbackToggleKind): Boolean {
         val mark = when {
             kind == FeedbackToggleKind.CLEARED -> "снята"
             record.vote == FeedbackVote.CONFIRMED -> "👍"
             else -> "👎"
         }
-        val network = when (record.networkType) {
+        return append(record.timestamp, record.networkType, record.group, record.strategyId, strategyLine, mark)
+    }
+
+    private fun append(time: Long, networkType: NetworkType, group: String, strategyId: String, strategyLine: String, mark: String): Boolean {
+        val network = when (networkType) {
             NetworkType.WIFI -> "Wi-Fi"
             NetworkType.CELLULAR -> "LTE"
             NetworkType.OTHER -> "другая"
         }
         val row = listOf(
-            TIME.format(Instant.ofEpochMilli(record.timestamp).atZone(zone)),
+            TIME.format(Instant.ofEpochMilli(time).atZone(zone)),
             network,
-            record.group,
-            record.strategyId,
+            group,
+            strategyId,
             strategyLine,
             mark,
         ).joinToString("\t") { cell -> cell.replace(Regex("\\s+"), " ") } + "\n"
@@ -78,6 +86,7 @@ internal class FeedbackHistoryLog(
     companion object {
         const val MAX_BYTES = 512L * 1024
         const val SHARE_FILE_NAME = "feedback-history.txt"
+        private const val PROPOSED = "предложена"
         private const val HEADER = "время\tсеть\tгруппа доменов\tстратегия\tстрока\tоценка\n"
         private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss xxx")
         private val LOCK = Any()

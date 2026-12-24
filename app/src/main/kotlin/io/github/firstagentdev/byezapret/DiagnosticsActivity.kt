@@ -130,9 +130,6 @@ class DiagnosticsActivity : Activity() {
         ).joinToString("\n")
     }
 
-    private fun serviceName(id: String): String =
-        DomainSetDefaults.groups().firstOrNull { it.id == id }?.name ?: if (id == ServiceHosts.CUSTOM) getString(R.string.diagnostics_custom_domains) else id
-
     private fun networkName(net: String): String = when (net) {
         "wifi" -> getString(R.string.diagnostics_network_wifi)
         "cellular" -> getString(R.string.diagnostics_network_cellular)
@@ -199,7 +196,7 @@ class DiagnosticsActivity : Activity() {
         val prefs = getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
         val strategies = JSONObject()
         UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load().forEach { strategies.put(it.id, it.sourceLine) }
-        return listOf(JSONObject().put("strategies", strategies).toString()) + listOfNotNull(strategyChecks().raw())
+        return listOf(JSONObject().put("strategies", strategies).toString()) + listOfNotNull(strategyChecks().raw(), liveTraffic().raw())
     }
 
     private fun confirmClear() {
