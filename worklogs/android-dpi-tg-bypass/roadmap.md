@@ -61,7 +61,7 @@ Project completion requires all of the following, with evidence linked from the 
 | [RM-android-bypass-I07](increments/increment-07-relay-journal-and-strategy-check.md) | Релей и журнал соединений, переключение без перезапуска, проверка стратегий и предложения | **ACTIVE** | I03 + I04 + I05 + I06 |
 | [RM-android-bypass-I08](increments/increment-08-ux-automation-and-release.md) | Former I06 operational UX/release outline: per-app TUN routing (Q51–Q53), lifecycle/settings/data updates, DNS, behavioral UI refactor, final OSS/stable release and E2E | OUTLINED — mechanically renamed only; any overlapping telemetry/Lab outline text is superseded by I06 and I07 and must be deduplicated when I08 is activated | I03 + I04 + I05 + I06 + I07 |
 
-**Порядок строгий:** I01–I04 готовы, I05 и I06 закрыты решением владельца. **I07** — единственный активный инкремент, внутри него срезы 1 → 2 → 3, следующая проверка на телефоне — после кода среза 3. I08 (бывший I07) ждёт.
+**Порядок строгий:** I01–I04 готовы, I05 и I06 закрыты решением владельца. **I07** — единственный активный инкремент, внутри него срезы 1 → 2 → 3, код всех трёх готов, дальше одна проверка на телефоне (STEP-I07-3.5). I08 (бывший I07) ждёт.
 
 ## Active increment: I07
 
@@ -72,7 +72,7 @@ Project completion requires all of the following, with evidence linked from the 
 | Подготовка | I06-6 | Список до 30 стратегий, «Следующая» по пяти, история оценок | код готов, телефон NOT RUN |
 | Скелет | I07-1 | Виден путь каждого соединения выбранных сервисов | работает на Wi-Fi и LTE; сутки — NOT RUN |
 | Скелет | I07-2 | «Следующая» срабатывает сразу, без перезапуска | код готов, на LTE работает |
-| MVP | I07-3 | Приложение само находит и предлагает рабочие стратегии | проверка по кнопке и сама от трафика — код готов; предложение в шторке — следующее |
+| MVP | I07-3 | Приложение само находит и предлагает рабочие стратегии | код готов: проверка по кнопке и сама от трафика, предложение в шторке; телефон NOT RUN |
 | Продукт | отдельное решение | Автопереключение, выбор сервисов при первом запуске, своя стратегия для каждого сервиса, подписанное обновление списка | не начат |
 
 План — [I07](increments/increment-07-relay-journal-and-strategy-check.md). Первый прогон на телефоне — 2026-12-23, остаток проверок в STEP-I07-1.5.

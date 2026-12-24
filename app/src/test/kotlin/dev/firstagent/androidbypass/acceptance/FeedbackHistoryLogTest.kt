@@ -5,6 +5,7 @@ import io.github.firstagentdev.byezapret.FeedbackHistoryLog
 import io.github.firstagentdev.byezapret.FeedbackPersistence
 import io.github.firstagentdev.byezapret.FeedbackVote
 import io.github.firstagentdev.byezapret.NetworkType
+import io.github.firstagentdev.byezapret.StrategyPool
 import io.github.firstagentdev.byezapret.feedbackRecordFor
 import java.io.File
 import java.nio.file.Files
@@ -63,6 +64,14 @@ class FeedbackHistoryLogTest {
             ),
             rows(),
         )
+    }
+
+    /** CT-I07-3.4: an offer is not a vote, but the two must be comparable. */
+    @Test
+    fun whatTheShadeOffersStandsNextToTheVotes() {
+        val offered = StrategyPool.entries.first { it.id == "pool-11" }
+        assertTrue(log().proposed(record(FeedbackVote.CONFIRMED).timestamp, NetworkType.CELLULAR, "youtube", offered))
+        assertEquals(listOf(listOf("2026-12-23 21:40:00 +03:00", "LTE", "youtube", "pool-11", line, "предложена")), rows())
     }
 
     @Test

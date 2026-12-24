@@ -22,6 +22,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -29,6 +30,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.hasSibling
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -36,6 +38,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import io.github.firstagentdev.byezapret.R
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.instanceOf
 import org.hamcrest.Matchers.startsWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -346,6 +349,7 @@ class DpiVpnAcceptanceTest {
             assertTrue("Stop Proxy must wait for the dependent VPN to leave Android's VPN slot",
                 awaitVpnNetwork(context, present = false))
             assertTrue("Stop Proxy must then release the ByeDPI SOCKS listener", awaitSocks5Stopped())
+            selectYouTube(true) // until now everything went through the strategy, and nothing had a name
 
             // Re-establish both owners so system revoke still proves that Stop VPN alone
             // leaves Proxy running (the independent direction of the lifecycle contract).
@@ -495,6 +499,7 @@ class DpiVpnAcceptanceTest {
             assertTrue("System revoke must not stop the independent Proxy listener", awaitSocks5Greeting())
             onView(withText(R.string.stop_proxy)).perform(click())
             assertTrue("Stopping Proxy must release the independent SOCKS listener", awaitSocks5Stopped())
+            selectYouTube(false)
         }
     }
 
@@ -1232,6 +1237,26 @@ class DpiVpnAcceptanceTest {
         return null
     }
 
+    /** The user's own way to choose a service. The settings save by themselves, but only what the engine accepts. */
+    private fun selectYouTube(selected: Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + 2 * VPN_STATE_TIMEOUT_MS
+        while (AppContainer.orchestrator?.opState != EngineOpState.IDLE && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(100)
+        val box = allOf(instanceOf(CheckBox::class.java), hasSibling(withText("YouTube")))
+        onView(withContentDescription(R.string.open_bye_dpi_settings)).perform(click())
+        var differs = false
+        onView(box).perform(scrollTo()).check { view, _ -> differs = (view as CheckBox).isChecked != selected }
+        if (differs) {
+            onView(box).perform(click())
+            var status = ""
+            while ("Домены обновлены" !in status && SystemClock.elapsedRealtime() < deadline) {
+                SystemClock.sleep(200)
+                onView(withId(R.id.settings_domain_status)).check { view, _ -> status = (view as TextView).text.toString() }
+            }
+            assertTrue("YouTube selected=$selected must be saved: $status", "Домены обновлены" in status)
+        }
+        onView(withId(R.id.back_from_settings_button)).perform(scrollTo(), click())
+    }
+
     /**
      * CT-I07-3.4: from three hellos YouTube refuses to the words in the shade, through the relay, `:engine` and
      * the file between the processes. The strategy a check has confirmed is outside the usual five.
@@ -1248,12 +1273,11 @@ class DpiVpnAcceptanceTest {
             val hello = LabHello.of("www.youtube.com").also { it.fill(0x0a, fromIndex = 78, toIndex = 110) } // no cipher a server knows
             val refused = (1..3).map { firstByteThroughProxy("www.youtube.com", hello) }
             val other = firstByteThroughProxy("example.com", LabHello.of("example.com"))
-            Log.i("MainActivity", "proposal: refused=$refused other=$other live=${context.liveTraffic().raw()}")
             assertEquals("Another site must answer, or the network is to blame", TLS_HANDSHAKE, other)
 
             val advice = context.getString(R.string.proposal_next)
             val shade = awaitSharedNotification(context, matches = { advice in it })
-            assertNotNull("The shade must propose the checked strategy; live=${context.liveTraffic().raw()}", shade)
+            assertNotNull("The shade must propose the checked strategy; refused=$refused live=${context.liveTraffic().raw()}", shade)
             assertEquals("A proposal is only words", before, strategyLine(context))
 
             requireNotNull(shade?.let { nextActionPendingIntent(context, it) }).send()
