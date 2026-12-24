@@ -1,0 +1,16 @@
+lib/arm64-v8a/libbyedpi.so->Project
+lib/arm64-v8a/libbyedpi_c0.so->Project
+lib/arm64-v8a/libbyedpi_c1.so->Project
+lib/arm64-v8a/libbyedpi_c2.so->Project
+lib/arm64-v8a/libbyedpi_c3.so->Project
+lib/arm64-v8a/libbyedpi_c4.so->Project
+lib/arm64-v8a/libbyedpi_c5.so->Project
+lib/arm64-v8a/libhev_socks5_tunnel.so->Project
+lib/x86_64/libbyedpi.so->Project
+lib/x86_64/libbyedpi_c0.so->Project
+lib/x86_64/libbyedpi_c1.so->Project
+lib/x86_64/libbyedpi_c2.so->Project
+lib/x86_64/libbyedpi_c3.so->Project
+lib/x86_64/libbyedpi_c4.so->Project
+lib/x86_64/libbyedpi_c5.so->Project
+lib/x86_64/libhev_socks5_tunnel.so->Project
