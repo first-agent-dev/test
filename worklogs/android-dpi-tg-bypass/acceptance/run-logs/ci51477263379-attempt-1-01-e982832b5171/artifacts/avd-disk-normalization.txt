@@ -1,0 +1,5 @@
+AVD config normalized: /home/runner/.android/avd/test.avd/config.ini
+Before disk.dataPartition.size entries: disk.dataPartition.size=6G, disk.dataPartition.size=4G
+After disk.dataPartition.size entries: disk.dataPartition.size=4G
+Before hw.ramSize entries: hw.ramSize=2G
+After hw.ramSize entries: hw.ramSize=2G
