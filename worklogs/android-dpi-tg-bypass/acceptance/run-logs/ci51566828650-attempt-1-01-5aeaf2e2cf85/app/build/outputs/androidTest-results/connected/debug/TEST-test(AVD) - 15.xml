@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-12-24T10:40:42" hostname="localhost">
+  <testsuite name="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" tests="1" failures="1" errors="0" skipped="0" time="40.535" timestamp="2026-12-24T10:40:42" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke" classname="dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest" time="40.535">
+      <failure>java.lang.AssertionError: The shade must propose the checked strategy; live={"troubles":[],"results":[]}
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.nextFollowsTheProposal(DpiVpnAcceptanceTest.kt:1256)
+	at dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest.startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke(DpiVpnAcceptanceTest.kt:480)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
