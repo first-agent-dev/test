@@ -19,7 +19,7 @@ import java.util.Date
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
-/** The check of all strategies (CT-I07-3.2), what happened to the connections of the selected services (CT-I07-1.7), and the WS-R runs. */
+/** The check of all strategies (CT-I07-3.2) and what happened to the connections of the selected services (CT-I07-1.7). */
 class DiagnosticsActivity : Activity() {
     private lateinit var body: TextView
     private lateinit var checkButton: Button
@@ -29,7 +29,6 @@ class DiagnosticsActivity : Activity() {
     /** The process of the check needs a moment before it writes its first line. */
     private var startedAt = 0L
     private var checkGoes = false
-    private var wsrEntry: WsRankingEntryUi? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,7 +38,6 @@ class DiagnosticsActivity : Activity() {
         checkBody = findViewById(R.id.diagnostics_check_body)
         findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { shareJournal() }
         findViewById<Button>(R.id.diagnostics_clear_button).setOnClickListener { confirmClear() }
-        wsrEntry = WsRankingEntryUi(this).also { it.attach(savedInstanceState) }
     }
 
     override fun onResume() {
@@ -51,18 +49,6 @@ class DiagnosticsActivity : Activity() {
     override fun onPause() {
         checkBody.removeCallbacks(everySecond)
         super.onPause()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        wsrEntry?.saveState(outState)
-    }
-
-    override fun onDestroy() {
-        // WS-R (contract 6): the run does not outlive its owner — kill/destroy settles
-        // at Idle with no terminal commit, never a partial snapshot.
-        wsrEntry?.cancel()
-        super.onDestroy()
     }
 
     private fun startOrStopCheck() {
@@ -81,14 +67,24 @@ class DiagnosticsActivity : Activity() {
         work = {
             val prefs = getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
             val report = strategyChecks().read()
-            report.status to CheckedService.of(report.checks, UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load())
+            val own = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load()
+            val selection = (DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json"))).load() as? DomainSetRead.Valid)?.selection
+            // CT-I09-1 (INV11): what pressing the button will do, and how long it takes. Owner,
+            // 2026-12-24: «перед запуском проверка писала бы, что именно она сейчас сделает и сколько это займёт».
+            val disclosure = LabDisclosure.of(own.size, selection?.groups.orEmpty().filter { it.enabled }.map { it.name })
+            CheckView(report.status, CheckedService.of(report.checks, own), disclosure)
         },
-        show = { (status, services) ->
+        show = { (status, services, disclosure) ->
             val now = System.currentTimeMillis()
             val starting = status.let { it == null || it.updated < startedAt } && now - startedAt < START_MS
             checkGoes = starting || status?.isGoing(now) == true
             checkButton.setText(if (checkGoes) R.string.lab_stop else R.string.lab_start)
-            checkBody.text = (listOf(if (starting) getString(R.string.lab_starting) else describe(status, now)) + services.map(::describe)).joinToString("\n\n")
+            val head = when {
+                starting -> getString(R.string.lab_starting)
+                status == null -> null
+                else -> describe(status, now)
+            }
+            checkBody.text = (LabCheckBody.of(checkGoes, head, disclosure) + services.map(::describe)).joinToString("\n\n")
             checkBody.removeCallbacks(everySecond)
             if (checkGoes) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -99,8 +95,10 @@ class DiagnosticsActivity : Activity() {
         },
     )
 
-    private fun describe(status: CheckStatus?, now: Long): String = when (status?.state) {
-        null -> getString(R.string.lab_disclosure)
+    /** One read of everything the check block needs, so the page is drawn from a single moment. */
+    private data class CheckView(val status: CheckStatus?, val services: List<CheckedService>, val disclosure: String)
+
+    private fun describe(status: CheckStatus, now: Long): String = when (status.state) {
         CheckState.RUNNING -> status.progress.let { progress ->
             when {
                 !status.isGoing(now) -> getString(R.string.lab_interrupted)
@@ -264,13 +262,12 @@ internal object DiagnosticsExportActions {
     private const val CACHE_DIRECTORY = "diagnostic_reports"
 
     /**
-     * Vote history, connection journal and the WS-R log (contract 8, TEST-WSR-L2-06): complete and
-     * unredacted, because the user shares them himself. Their size is bounded where they are written.
+     * Vote history and connection journal (contract 8): complete and unredacted, because the user
+     * shares them himself. Their size is bounded where they are written.
      */
     fun createPlainShareIntent(context: Context, fileName: String, text: String, clipLabel: String): Intent? {
         val directory = File(context.cacheDir, CACHE_DIRECTORY)
         if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) return null
-        directory.listFiles()?.filter { it.name.startsWith("ws-r-run-") }?.forEach { it.delete() }
         val file = File(directory, fileName)
         return try {
             FileOutputStream(file).use { output ->

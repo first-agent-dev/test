@@ -773,7 +773,7 @@ class VpnModeService : VpnService() {
             is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
             else -> ""
         }
-        return StrategySnapshot.fromUiState(state, hostlistFallback, userListStore.load(), WsRankingWiring.rankingSnapshot(this))
+        return StrategySnapshot.fromUiState(state, hostlistFallback, userListStore.load())
     }
 
     private fun strategySnapshot(): StrategySnapshot? =

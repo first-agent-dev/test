@@ -21,12 +21,10 @@ internal data class StrategySnapshot(
     val runId: Long,
     /** Catalog = the only source of positions/ids (CT-I05-6.3). */
     val catalog: List<StrategyPoolEntry>,
-    /** WS-R ranking snapshot (display-only); null = plain catalog order everywhere. */
-    val ranking: RankingSnapshot? = null,
 ) {
-    /** List rows — catalog order without ranking, rank order with it. One numbering for list AND shade anchor (D1). */
+    /** List rows in catalog order — one numbering for the list AND the shade anchor (D1, INV12.7). */
     val rows: List<StrategyPoolUi.Row>
-        get() = StrategyPoolUi.rowsFrom(catalog, ranking)
+        get() = StrategyPoolUi.rowsFrom(catalog)
 
     /** 1-based DISPLAY position of [line] in [rows]; null when no line or line not in rows. */
     val activeNumber: Int?
@@ -45,7 +43,6 @@ internal data class StrategySnapshot(
             arguments: List<String>,
             runId: Long,
             catalog: List<StrategyPoolEntry>,
-            ranking: RankingSnapshot? = null,
         ): StrategySnapshot = StrategySnapshot(
             line,
             hostlistText,
@@ -54,7 +51,6 @@ internal data class StrategySnapshot(
             arguments.toList(),
             runId,
             catalog.toList(),
-            ranking,
         )
 
         /**
@@ -68,7 +64,6 @@ internal data class StrategySnapshot(
             state: DpiUiState,
             persistedHostlistText: String,
             catalog: List<StrategyPoolEntry>,
-            ranking: RankingSnapshot? = null,
         ): StrategySnapshot = capture(
             line = state.activeStrategy.line,
             hostlistText = state.selectedHostlistDomains?.joinToString("\n") ?: persistedHostlistText,
@@ -76,7 +71,6 @@ internal data class StrategySnapshot(
             arguments = state.activeStrategy.arguments,
             runId = state.activeRunId,
             catalog = catalog,
-            ranking = ranking,
         )
     }
 }

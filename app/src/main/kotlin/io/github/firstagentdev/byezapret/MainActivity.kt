@@ -59,25 +59,14 @@ class MainActivity : Activity() {
     private lateinit var domainSetStore: DomainSetStore
     private var domainSetDraftGroups: List<DomainGroup> = emptyList()
     private var domainSetPrevious: DomainSetSelection? = null
-    // CT-I05-6.1: edit-detection baselines for previewInvalidatingWatcher — NOT display
-    // snapshots; written only by the session-field seam (baseline BEFORE setText).
-    private var committedStrategyLine = ""
+    // CT-I05-6.1: edit-detection baseline for the hostlist field — NOT a display
+    // snapshot; written only by the session-field seam (baseline BEFORE setText).
+    // I09-2 (CT-I09-2): the strategy line and its preview are no longer shown in the settings,
+    // so there is nothing left for this watcher to invalidate — only the hostlist remains.
     private var committedHostlistText = ""
     // List rebuild gate: rows rebuild only when the catalog or the active row changes.
     private var renderedCatalog: List<StrategyPoolEntry>? = null
     private var renderedActiveNumber: Int? = null
-    private val previewInvalidatingWatcher = object : TextWatcher {
-        override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
-        override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
-        override fun afterTextChanged(text: Editable?) {
-            val strategyStale = findViewById<EditText>(R.id.strategy_json_input).text.toString() != committedStrategyLine
-            val hostlistStale = findViewById<EditText>(R.id.hostlist_input).text.toString() != committedHostlistText
-            if (strategyStale || hostlistStale) {
-                findViewById<TextView>(R.id.strategy_preview_label).setText(R.string.strategy_preview_empty)
-                findViewById<TextView>(R.id.validation_error).text = ""
-            }
-        }
-    }
     private val vpnStartGate = VpnStartGate()
     private var vpnConsentPending = false
     private var vpnStartRequested = false
@@ -247,8 +236,6 @@ class MainActivity : Activity() {
                 maybeAutosaveDomainSet()
             }
         })
-        findViewById<EditText>(R.id.strategy_json_input).addTextChangedListener(previewInvalidatingWatcher)
-        findViewById<EditText>(R.id.hostlist_input).addTextChangedListener(previewInvalidatingWatcher)
         // UX-R3: hostlist-поле раскрывается по тапу на заголовок (не загромождает UI).
         findViewById<TextView>(R.id.hostlist_section_header).setOnClickListener { toggleHostlistDetail() }
         domainSetStore = DomainSetStore(FileDomainSetPersistence(java.io.File(filesDir, "domain-sets.json")))
@@ -273,9 +260,10 @@ class MainActivity : Activity() {
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
-        // Q62/F-D: view-state restore fires TextWatchers (previewInvalidatingWatcher
-        // may clear the rendered error), so the sticky orchestrator state is
-        // authoritative — reset the change-trackers and re-assert the render.
+        // Q62/F-D: view-state restore fires TextWatchers, so the sticky orchestrator state is
+        // authoritative — reset the change-trackers and re-assert the render. I09-2: the settings
+        // error view no longer has a watcher of its own, but a restored field can still arrive
+        // out of step with it, so the trackers are reset all the same.
         lastRenderedProxyPhase = null
         lastRenderedValidationError = null
         lastRenderedVpnPhase = 0
@@ -312,15 +300,18 @@ class MainActivity : Activity() {
             if (text.toString() != projectionText) text = projectionText
             if (visibility != View.VISIBLE) visibility = View.VISIBLE
         }
-        val error = state.validationError.ifBlank {
-            if (state.attributionStatus == AttributionStatus.UNVERIFIED) {
-                getString(R.string.proxy_attribution_unverified)
-            } else {
-                state.proxyError ?: ""
-            }
-        }
+        val error = SettingsErrorText.of(
+            validationError = state.validationError,
+            attributionUnverified = state.attributionStatus == AttributionStatus.UNVERIFIED,
+            proxyError = state.proxyError,
+            unverifiedText = getString(R.string.proxy_attribution_unverified),
+        )
+        // I09-2 (CT-I09-2 / INV12.7): the one error surface of the settings screen. It carries the
+        // validation error, the unconfirmed engine configuration and the proxy error — nothing is
+        // lost by dropping the separate error view under the removed strategy preview — and it stays empty when all is well,
+        // which is what the owner asked for: «все, только эти пункты остаются в рендере».
         if (error != lastRenderedValidationError) {
-            findViewById<TextView>(R.id.validation_error).text = error
+            findViewById<TextView>(R.id.strategy_pool_status).text = error
             lastRenderedValidationError = error
         }
         if (vpnStartGate.hintOutdated(state.proxyPhase)) {
@@ -571,9 +562,7 @@ class MainActivity : Activity() {
         s.rows.forEach { row ->
             row.opensMethod?.let { container.addView(methodHeading(it)) }
             val view = TextView(this)
-            // WS-R (contract 4/DoD-7): каждая отранжированная строка несёт бейдж с
-            // провенансом; производит текст только StrategyPoolUi.badgeLabel (SSOT).
-            view.text = row.anchor + (row.badge?.let { StrategyPoolUi.badgeLabel(it) } ?: "")
+            view.text = row.anchor
             view.maxLines = 1
             view.ellipsize = TextUtils.TruncateAt.END
             view.textSize = 14f
@@ -618,17 +607,6 @@ class MainActivity : Activity() {
         setPadding(0, 28, 0, 4)
     }
 
-    private fun renderStrategyPoolStatus(s: StrategySnapshot) {
-        val state = orchestrator?.uiState ?: return
-        // UX-L1: статус якорит активную строку пула (#N sourceLine), а не engine-метку.
-        // WS-R D1 (contract 3): одна display-нумерация со списком — от s.rows.
-        val anchor = StrategyPoolUi.statusAnchorFor(s.rows, s.line)
-        val status = state.validationError.ifBlank {
-            if (anchor.isNotEmpty()) "Активна: $anchor" else ""
-        }
-        findViewById<TextView>(R.id.strategy_pool_status).text = status
-    }
-
     /** UX-L2: тап по строке пула — выбор/применение стратегии с текущим hostlist. */
     private fun onPoolRowTap(index: Int) {
         val statusView = findViewById<TextView>(R.id.strategy_pool_status)
@@ -641,10 +619,9 @@ class MainActivity : Activity() {
                 return
             }
         }
-        // WS-R contract 2 (TEST-WSR-L2-04): display row → его entry-идентичность,
-        // НИКОГДА catalog[displayIndex] — display-порядок может быть ранж-сортирован.
+        // Tap → entry-идентичность строки, а не индекс в каталоге.
         val session = StrategyPoolUi.stateForTapRow(
-            StrategyPoolUi.rowsFrom(userListStore.load(), currentRanking()),
+            StrategyPoolUi.rowsFrom(userListStore.load()),
             index,
             hostlist,
         )
@@ -656,9 +633,7 @@ class MainActivity : Activity() {
     }
 
     /**
-     * First-run seed (UX contract, user 2026-12-14) by IDENTITY (WS-R contract 2):
-     * the first CATALOG entry — never display index 0, which rank-sorted display
-     * would turn into the top-scored entry (TEST-WSR-L2-04).
+     * First-run seed (UX contract, user 2026-12-14) by IDENTITY: the first CATALOG entry.
      */
     private fun seedFirstRunStrategy() {
         val seed = StrategyPoolUi.firstRunSeedEntry(userListStore.load()) ?: return
@@ -1170,8 +1145,7 @@ class MainActivity : Activity() {
                     // First-run seed (UX contract, user 2026-12-14): «first-run works
                     // immediately» — a clean install selects the first catalog strategy
                     // through the very same tap flow (persist + setPreset + render).
-                    // WS-R contract 2: по идентичности (первая каталожная запись), а не
-                    // по display-индексу 0.
+                    // По идентичности: первая каталожная запись.
                     seedFirstRunStrategy()
                     return
                 }
@@ -1217,11 +1191,8 @@ class MainActivity : Activity() {
             is SessionLoadResult.Valid -> read.state.hostlistDomains.joinToString("\n")
             else -> ""
         }
-        return StrategySnapshot.fromUiState(state, hostlistFallback, userListStore.load(), currentRanking())
+        return StrategySnapshot.fromUiState(state, hostlistFallback, userListStore.load())
     }
-
-    /** WS-R display input (contract 1/7): ranking enters ONLY via StrategySnapshot, DEBUG-only. */
-    private fun currentRanking(): RankingSnapshot? = WsRankingWiring.rankingSnapshot(this)
 
     /** Commit-time snapshot: identity from the just-committed values, runId from SSOT. */
     private fun committedSnapshot(
@@ -1236,7 +1207,6 @@ class MainActivity : Activity() {
         arguments = arguments,
         runId = orchestrator?.uiState?.activeRunId ?: 0L,
         catalog = userListStore.load(),
-        ranking = currentRanking(),
     )
 
     /**
@@ -1255,7 +1225,6 @@ class MainActivity : Activity() {
                 renderedCatalog = s.catalog
                 renderedActiveNumber = s.activeNumber
             }
-            renderStrategyPoolStatus(s)
         }
         if (findViewById<View>(R.id.feedback_panel).visibility == View.VISIBLE) {
             renderFeedback(s)
@@ -1263,33 +1232,19 @@ class MainActivity : Activity() {
     }
 
     private fun writeSessionFields(s: StrategySnapshot) {
-        val lineField = findViewById<EditText>(R.id.strategy_json_input)
-        committedStrategyLine = s.line.orEmpty()
-        if (lineField.text.toString() != committedStrategyLine) {
-            lineField.setText(committedStrategyLine)
-        }
+        // I09-2 (CT-I09-2): the strategy line and its flag breakdown are no longer shown on the
+        // settings screen — the applied strategy stands once, in next_action_status. Only the
+        // hostlist field is still synced with the session here.
         val hostlistInput = findViewById<EditText>(R.id.hostlist_input)
         val fieldHostlist = hostlistInput.text.toString()
-        if (fieldHostlist == committedHostlistText) {
-            // No unsaved edit: the field follows the session; preview tracks the label.
+        val unsaved = fieldHostlist != committedHostlistText
+        // An unsaved edit is left alone, unless this very input is what was committed (tap
+        // persisted it) — the field may hold the raw typed form (case/IDN), and it is this
+        // commit's source exactly when it canonicalizes to the committed text.
+        if (!unsaved || fieldHostlist == s.hostlistText || canonicalHostlistText(fieldHostlist) == s.hostlistText) {
             committedHostlistText = s.hostlistText
             if (fieldHostlist != s.hostlistText) {
                 hostlistInput.setText(s.hostlistText)
-            }
-            if (s.label.isNotBlank()) {
-                findViewById<TextView>(R.id.strategy_preview_label).text = s.label
-            }
-        } else if (fieldHostlist == s.hostlistText || canonicalHostlistText(fieldHostlist) == s.hostlistText) {
-            // The commit came from this very input (tap persisted it) — adopt the baseline
-            // and show the label; an external commit during an edit leaves the edit alone.
-            // The field may hold the raw typed form (case/IDN); it is this commit's source
-            // exactly when it canonicalizes to the committed text.
-            committedHostlistText = s.hostlistText
-            if (fieldHostlist != s.hostlistText) {
-                hostlistInput.setText(s.hostlistText)
-            }
-            if (s.label.isNotBlank()) {
-                findViewById<TextView>(R.id.strategy_preview_label).text = s.label
             }
         }
     }
@@ -1310,7 +1265,8 @@ class MainActivity : Activity() {
             validated = false,
             warning = reason,
         )
-        findViewById<TextView>(R.id.validation_error).text = reason
+        // I09-2 (CT-I09-2): the same reason reaches the owner through the preset warning above,
+        // which is state.validationError, which is the one error surface of the settings screen.
         renderStrategyViews(
             committedSnapshot(
                 line = null,

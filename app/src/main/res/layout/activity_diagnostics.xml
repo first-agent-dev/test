@@ -56,55 +56,8 @@
                 android:layout_height="wrap_content"
                 android:text="@string/diagnostics_clear_button" />
 
-            <TextView
-                android:id="@+id/diagnostics_wsr_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/diagnostics_wsr_idle" />
-
-            <Button
-                android:id="@+id/diagnostics_wsr_run_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/diagnostics_wsr_run_button" />
-
-            <Button
-                android:id="@+id/diagnostics_wsr_share_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/diagnostics_wsr_share_button" />
-
-            <TextView
-                android:id="@+id/diagnostics_wsr_real_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/diagnostics_wsr_real_idle" />
-
-            <Button
-                android:id="@+id/diagnostics_wsr_real_network_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/diagnostics_wsr_real_network_wifi" />
-
-            <Button
-                android:id="@+id/diagnostics_wsr_real_neutral_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/diagnostics_wsr_real_neutral_run" />
-
-            <Button
-                android:id="@+id/diagnostics_wsr_real_strategy_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/diagnostics_wsr_real_strategy_run" />
-
-            <Button
-                android:id="@+id/diagnostics_wsr_real_share_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/diagnostics_wsr_real_share_button" />
+            <!-- I09-3 (CT-I09-3): кнопки и статусы WS-R убраны. Владелец, 2026-12-24: «WS-R -
+                 убираем. это старый слой диагностики, что более не будет использоваться». -->
         </LinearLayout>
     </ScrollView>
 
