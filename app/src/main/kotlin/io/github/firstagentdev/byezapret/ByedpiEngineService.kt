@@ -722,6 +722,7 @@ class ByedpiEngineService : Service() {
     override fun onDestroy() {
         unregisterShadeReceiver()
         leaveCheck()
+        mainHandler.removeCallbacks(publishAgain)
         while (true) {
             val current = state.get()
             if (current != EngineLifecycleState.STARTING && current != EngineLifecycleState.READY) break
