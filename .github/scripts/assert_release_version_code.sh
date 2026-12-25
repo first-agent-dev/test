@@ -20,6 +20,11 @@
 #   SOURCE_AT_TAG_DIR   test hook - directory holding "<tag>.gradle.kts" per published tag,
 #                       used instead of `git show <tag>:<file>` so the gate can test this
 #                       script without a network or a git history
+#   TAGS_WITHOUT_BUILD_FILE
+#                       test hook - newline-separated published releases that predate the build
+#                       file, i.e. the ones that own no versionCode at all. A tag whose fixture
+#                       is missing WITHOUT being named here is still "could not read", and that
+#                       still stops the release.
 set -euo pipefail
 
 VERSION_CODE_FILE="${VERSION_CODE_FILE:-app/build.gradle.kts}"
@@ -36,6 +41,31 @@ read_version_code() {
        }'
 }
 
+# Three outcomes, kept apart on purpose:
+#   0 - the release carries the build file and its versionCode must be compared;
+#   1 - the release was published before the build file existed, so it owns no versionCode.
+#       That is a determinate fact about the release, not a failure to verify it. v0.4.0-rc2 and
+#       v0.5 are such releases - v0.5 holds a README and nothing else - and reading "this path is
+#       not in that tag" as "I could not read it" blocked every release from 2026-12-14 onward.
+#   2 - the tag itself could not be fetched: nothing is known, so the release must stop.
+release_carries_build_file() {
+  local tag="$1"
+  if [ -n "$SOURCE_AT_TAG_DIR" ]; then
+    if printf '%s\n' "${TAGS_WITHOUT_BUILD_FILE:-}" | grep -Fxq -- "$tag"; then
+      return 1
+    fi
+    return 0
+  fi
+  # actions/checkout is shallow here, so the published tag has to be fetched by name.
+  if ! git fetch --quiet --no-recurse-submodules --depth=1 origin "refs/tags/$tag:refs/tags/$tag" >&2; then
+    return 2
+  fi
+  if git cat-file -e "$tag:$VERSION_CODE_FILE" 2>/dev/null; then
+    return 0
+  fi
+  return 1
+}
+
 version_code_at_tag() {
   local tag="$1"
   if [ -n "$SOURCE_AT_TAG_DIR" ]; then
@@ -45,8 +75,7 @@ version_code_at_tag() {
     cat "$SOURCE_AT_TAG_DIR/$tag.gradle.kts"
     return
   fi
-  # actions/checkout is shallow here, so the published tag has to be fetched by name.
-  git fetch --quiet --no-recurse-submodules --depth=1 origin "refs/tags/$tag:refs/tags/$tag" >&2
+  # The tag was already fetched and the file proven present by release_carries_build_file.
   git show "$tag:$VERSION_CODE_FILE"
 }
 
@@ -79,6 +108,20 @@ while IFS= read -r published_tag; do
   # Re-running the workflow for a tag that is already published is an idempotent update,
   # not a new build competing with itself.
   [ "$published_tag" = "$RELEASE_TAG" ] && continue
+  if release_carries_build_file "$published_tag"; then
+    :
+  else
+    case "$?" in
+      1)
+        echo "::notice::Published release ${published_tag} carries no ${VERSION_CODE_FILE}, so it declares no versionCode and owns none."
+        continue
+        ;;
+      *)
+        echo "::error::Cannot fetch published tag ${published_tag}, so its versionCode cannot be compared. Refusing to publish without that comparison."
+        exit 1
+        ;;
+    esac
+  fi
   if ! other_source="$(version_code_at_tag "$published_tag" 2>/dev/null)"; then
     echo "::error::Cannot read ${VERSION_CODE_FILE} at published tag ${published_tag}, so its versionCode cannot be compared. Refusing to publish without that comparison."
     exit 1

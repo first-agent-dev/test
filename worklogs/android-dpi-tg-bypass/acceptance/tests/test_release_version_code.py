@@ -48,6 +48,7 @@ class ReleaseVersionCodeGuardTest(unittest.TestCase):
         declare_tag: bool = True,
         step_summary: bool = False,
         skip_source_for: tuple[str, ...] = (),
+        without_build_file: tuple[str, ...] = (),
     ) -> tuple[subprocess.CompletedProcess[str], str]:
         """Run the guard against a fake checkout and fake published releases."""
         with tempfile.TemporaryDirectory() as temporary:
@@ -66,6 +67,7 @@ class ReleaseVersionCodeGuardTest(unittest.TestCase):
                 "VERSION_CODE_FILE": "app/build.gradle.kts",
                 "PUBLISHED_TAGS": "\n".join(published),
                 "SOURCE_AT_TAG_DIR": str(tag_sources),
+                "TAGS_WITHOUT_BUILD_FILE": "\n".join(without_build_file),
             }
             env.pop("GITHUB_STEP_SUMMARY", None)
             if declare_tag:
@@ -133,6 +135,45 @@ class ReleaseVersionCodeGuardTest(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
         self.assertIn("::error::Cannot read app/build.gradle.kts at published tag v0.6.3-rc1", completed.stdout)
+
+    def test_a_release_published_before_the_build_file_existed_owns_no_version_code(self):
+        """E512: v0.4.0-rc2 and v0.5 were published before app/ existed; v0.5 holds a README alone.
+
+        Treating "this path is not in that release" as "I could not read it" blocked every release
+        from 2026-12-14 onward — the guard shipped in b65c813b could never have passed a real release.
+        """
+        completed, _ = self.run_guard(
+            version_code=19,
+            published={"v0.5": 0},
+            without_build_file=("v0.5",),
+        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn("v0.5", completed.stdout)
+        self.assertIn("owns none", completed.stdout)
+        self.assertIn("0 published release(s) compared", completed.stdout)
+
+    def test_skipping_a_release_that_predates_the_build_file_still_compares_the_rest(self):
+        """Skipping one old release must not soften the guard for the others."""
+        completed, _ = self.run_guard(
+            version_code=19,
+            published={"v0.5": 0, "v0.6.4-rc1": 18},
+            release_tag="v0.6.4-rc2",
+            without_build_file=("v0.5",),
+        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn("versionCode 19 exceeds 18 (published by v0.6.4-rc1)", completed.stdout)
+        self.assertIn("1 published release(s) compared", completed.stdout)
+
+    def test_a_release_that_predates_the_build_file_does_not_excuse_a_reused_version_code(self):
+        """The old release is skipped; a real collision with a real one is still refused."""
+        completed, _ = self.run_guard(
+            version_code=18,
+            published={"v0.5": 0, "v0.6.4-rc1": 18},
+            release_tag="v0.6.4-rc2",
+            without_build_file=("v0.5",),
+        )
+        self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
+        self.assertIn("::error::versionCode 18 does not exceed 18", completed.stdout)
 
     def test_a_published_tag_without_a_numeric_version_code_stops_the_release(self):
         completed, _ = self.run_guard(version_code=18, published={"v0.6.3-rc1": "not-a-number"})

@@ -40,6 +40,35 @@
 - **Нарушенный контракт:** INV10.
 - **Исправление:** новое состояние `CheckState.BROKEN`; `lab?.end(CheckState.BROKEN)`; свои формулировки на экране и в отчёте. Совместимость в обе стороны обеспечена существующим правилом `StrategyChecks.status()`: неизвестное состояние стоит только состояния, результаты остаются (тест `aStateThisVersionDoesNotKnowCostsOnlyTheState`).
 
+### E512 / F4 — гейт `versionCode` блокировал вообще любой релиз. **Confirmed production defect. P1, релиз-блокирующий.**
+
+Найден не чтением кода, а самим выпуском `v0.6.4-rc2`: релизный прогон `51734298573` упал на шаге
+«Refuse a versionCode that a published release already owns».
+
+- **Impact:** Critical для процесса выпуска — опубликовать новый релиз невозможно в принципе.
+- **Reachability:** каждый запуск `android-release.yml`. Задета вся популяция релизов.
+- **Confidence:** High — аннотация прогона и воспроизведение на настоящих тегах.
+- **Нарушенный контракт:** собственный контракт скрипта «could not verify must never be reported as
+  verified» — он подменён на «нет такого пути в этом релизе», что не одно и то же.
+- **Поведение и причина:** `version_code_at_tag()` читал `git show "$tag:$VERSION_CODE_FILE"` и **любую**
+  неудачу трактовал как «не смог прочитать → отказаться публиковать». Но опубликованные релизы
+  `v0.4.0-rc2` и `v0.5` выпущены **до появления модуля `app/`** — в `v0.5` лежит только `README.md`.
+  Отсутствие пути в теге — это известный факт об этом релизе, а не отказ проверки. Из-за подмены
+  гейт отказывался сравнивать и блокировал выпуск.
+- **Почему не поймали раньше:** гейт добавлен в `b65c813b` **после** `v0.6.4-rc1`, то есть ни разу не
+  отработал на успешном релизе. Первый же настоящий выпуск его и вскрыл.
+- **Доказательство:** аннотация `Cannot read app/build.gradle.kts at published tag v0.5`; на настоящих
+  тегах после исправления — `::notice::Published release v0.5 carries no app/build.gradle.kts…`,
+  `versionCode 19 exceeds 18 (published by v0.6.4-rc1); 16 published release(s) compared`, exit 0.
+- **Исправление:** `release_carries_build_file()` различает три исхода: релиз несёт файл (сравниваем),
+  релиз выпущен до появления файла (`::notice::`, версию не владеет, пропускаем), тег не удалось
+  получить (`::error::`, отказ публиковать). Fail-closed сохранён: нечитаемый файл и нечисловой
+  `versionCode` по-прежнему останавливают релиз.
+- **Регрессионный тест:** `test_a_release_published_before_the_build_file_existed_owns_no_version_code`,
+  `test_skipping_a_release_that_predates_the_build_file_still_compares_the_rest`,
+  `test_a_release_that_predates_the_build_file_does_not_excuse_a_reused_version_code`. Мутация,
+  возвращающая старое поведение, убивает все три.
+
 ### S1 — `no-tcp` убирает имя сервера из прогона. **Needs product clarification. Не исправлялось.**
 
 - `CheckRun.select()`: `if (answer?.outcome != Outcome.DNS && answer?.outcome != Outcome.NO_TCP) break` → `target.names.removeAt(0)`; когда имена кончились, `if (target.names.isEmpty()) return` бросает весь отбор.
@@ -67,9 +96,10 @@
 |---|---|---|
 | JVM (подмножество) | `./scripts/test_local.sh` | **PASS** — `TOTAL tests=177 failed=0 skipped=0`, `LOCAL GATE OK (JVM: a subset)` |
 | Closure gate | шаг 4/4 тех же ворот | **PASS** — `76 test files checked, 0 are BROKEN` |
-| Python-приёмка | `python -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests` | **PASS** — `Ran 276 tests, OK` |
+| Python-приёмка | `python -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests` | **PASS** — `Ran 279 tests, OK` |
+| Гейт версии на настоящих тегах | `assert_release_version_code.sh` против 18 опубликованных релизов | **PASS** — `versionCode 19 exceeds 18; 16 published release(s) compared`; отрицательная проверка на 18 — отказ, как и должно быть |
 | mypy | `python -m mypy` | **PASS** — `Success: no issues found in 31 source files` |
-| Мутации (чувствительность) | `M-A`, `M-B`, `M-C` | **3 из 3 убиты**, каждая с свидетелем-утверждением, не ошибкой компиляции |
+| Мутации (чувствительность) | `M-A`, `M-B`, `M-C`, `M-D` | **4 из 4 убиты**, каждая с свидетелем-утверждением, не ошибкой компиляции |
 | Android instrumentation | — | **NOT RUN** — в песочнице нет Gradle/SDK |
 | Физическое устройство | — | **NOT RUN** |
 | CI | — | **NOT RUN** на момент записи; запускается после лендинга |
