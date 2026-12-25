@@ -21,6 +21,8 @@ internal class LabEngine(
     network: () -> String,
     /** Every attempt, for the journal of the lab. */
     private val log: (ConnectionRecord) -> Unit,
+    /** CT-I07-17.1 (CZ-11): the relay records queue — a seam so a test can land a late record before an attempt. */
+    private val records: LinkedBlockingQueue<ConnectionRecord> = LinkedBlockingQueue(),
     /** How long one attempt waits for the server's first byte. */
     private val answerMs: Int = ANSWER_MS,
     /** Relay patience of this lab: derived from the answer timeout (answer minus the margin) unless set. */
@@ -32,7 +34,6 @@ internal class LabEngine(
     resolve: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
     private val tls: SSLSocketFactory = SSLSocketFactory.getDefault() as SSLSocketFactory,
 ) : AutoCloseable {
-    private val records = LinkedBlockingQueue<ConnectionRecord>()
     private val relay = Relay(
         log = object : ConnectionLog {
             override fun selected(record: ConnectionRecord) {
@@ -82,6 +83,13 @@ internal class LabEngine(
         val route = EngineRoute(engine, engine, ServiceHosts(mapOf(host to service)))
         if (started) relay.switchTo(route) else relay.start(route)
         started = true
+        // CT-I07-17.1 (INV11.25, CZ-11): records of earlier attempts may still be landing here.
+        // They belong in the journal (they happened), never in this attempt's answer.
+        while (true) {
+            val landed = records.poll() ?: break
+            log(landed.copy(origin = ConnectionRecord.LAB))
+        }
+        val startedAt = System.currentTimeMillis()
         try {
             Socket().use { socket ->
                 connect(socket, host)
@@ -93,8 +101,10 @@ internal class LabEngine(
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(RECORD_MS)
         while (true) {
             val record = records.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS) ?: return null
-            if (record.host != host || record.attempts.last().strategy != strategyId) continue
+            // Every record is journalled exactly once, whoever it belongs to.
             log(record.copy(origin = ConnectionRecord.LAB))
+            if (record.time < startedAt) continue
+            if (record.host != host || record.attempts.last().strategy != strategyId) continue
             return record.attempts.last()
         }
     }

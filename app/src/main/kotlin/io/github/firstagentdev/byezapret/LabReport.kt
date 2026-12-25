@@ -45,12 +45,19 @@ internal object LabReport {
         // CT-I07-16.2 (INV13.14, CZ-15): services measured before the control died survive —
         // the headline says so instead of declaring every kept result unreliable.
         val measured = services.any { it.works.isNotEmpty() || it.passed.isNotEmpty() || it.fails > 0 || it.unclear > 0 }
+        // CT-I07-17.2 (INV13.15, CZ-16): tables entirely from before this run are named as previous.
+        val runStartedAt = report.starts[status?.network]?.time ?: 0L
+        val previousNote = if (status != null && runStartedAt > 0 && services.isNotEmpty() &&
+            status.state in listOf(CheckState.NO_CONTROL, CheckState.GOOGLE_SILENT, CheckState.OTHER_VPN) &&
+            services.all { it.time < runStartedAt }
+        ) "Ниже — результаты предыдущих запусков в этой сети: текущий запуск ничего не измерил" else null
         val numbers = entries.withIndex().associate { (at, entry) -> entry.id to at + 1 }
         return listOfNotNull(
             "Отчёт о проверке стратегий",
             head(status, report.starts[status?.network]?.time, numbers, now, zone, measured),
             null,
             conclusion(services, status?.network, status?.state).takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            previousNote,
             null,
             results(services, zone).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             null,

@@ -27,6 +27,8 @@ class TestLayerHygieneTest {
         // CT-I07-3.2: a process of its own, real copies in it, and an end that leaves nothing behind.
         "LabAcceptanceTest#theCheckRunsInItsOwnProcessAndLeavesWithIt",
         "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
+        // CT-I04-9.1 (H-03): the second start adopts its generation while the first binds.
+        "TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly",
     )
 
     private fun androidTestRoot(): File {

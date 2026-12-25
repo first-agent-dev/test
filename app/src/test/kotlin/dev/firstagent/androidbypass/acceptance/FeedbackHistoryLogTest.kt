@@ -32,8 +32,10 @@ class FeedbackHistoryLogTest {
     private val file = File(dir, "sub/history.tsv")
     private val line = "-o1 -r-6+se -s3+s"
 
+    // CT-I07-17.3 (H-06): these tests assert post-prune state, so they inject a direct executor;
+    // the off-caller-thread queueing contract itself is proven by pruneRunsOffTheCallerThread.
     private fun log(maxBytes: Long = FeedbackHistoryLog.MAX_BYTES) =
-        FeedbackHistoryLog(file, ZoneId.of("Europe/Moscow"), maxBytes)
+        FeedbackHistoryLog(file, ZoneId.of("Europe/Moscow"), maxBytes) { it.run() }
 
     private fun record(vote: FeedbackVote, second: Long = 0, group: String = "youtube") = feedbackRecordFor(
         sessionRunId = 7L,
@@ -100,4 +102,22 @@ class FeedbackHistoryLogTest {
         assertTrue(rows().all { it.size == 6 })
         assertTrue("header survives", log().text().orEmpty().startsWith("время\t"))
     }
+    /**
+     * CT-I07-17.3 (INV14.4, hardening H-06): pruning is queued on the executor, not run on the
+     * caller's thread — a vote tap must not pay for reading and rewriting the whole history file.
+     */
+    @Test
+    fun pruneRunsOffTheCallerThread() {
+        val queued = mutableListOf<Runnable>()
+        val capturing = FeedbackHistoryLog(file, ZoneId.of("Europe/Moscow"), maxBytes = 200) { queued += it }
+        val store = DpiFeedbackStore(FakePersistence())
+        capturing.accept(store, record(FeedbackVote.CONFIRMED, second = 1), line)
+        capturing.accept(store, record(FeedbackVote.CONFIRMED, second = 2), line)
+        capturing.accept(store, record(FeedbackVote.CONFIRMED, second = 3), line)
+        assertTrue("prune must be queued, not run inline", queued.isNotEmpty())
+        assertTrue("the file is still over the limit before the queued prune runs", file.length() > 200)
+        queued.forEach { it.run() }
+        assertTrue("after the queued prune the file fits again", file.length() <= 200)
+    }
+
 }

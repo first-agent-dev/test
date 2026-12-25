@@ -74,6 +74,13 @@
         "TEST-I04-8.2-A",
         "TEST-I04-8.3-A"
       ]
+    },
+    {
+      "id": "A22",
+      "selector": "dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly",
+      "test_ids": [
+        "TEST-I04-9.1-A"
+      ]
     }
   ],
   "profiles": {
@@ -90,7 +97,8 @@
         "A18",
         "A19",
         "A20",
-        "A21"
+        "A21",
+        "A22"
       ]
     }
   }

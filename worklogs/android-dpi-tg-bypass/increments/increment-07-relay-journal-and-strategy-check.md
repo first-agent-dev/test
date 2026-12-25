@@ -119,6 +119,9 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-16.8 | INV13 | TEST-I07-16.8 | JVM TDD | `NextShortlistTest#votesFromTheFutureDoNotCountYet` |
 | CT-I07-16.9 | INV9 | TEST-I07-16.9 | JVM TDD | `DomainSetStoreTest#draftPersistenceWaitsForOwnerAdmission` |
 | CT-I07-16.10 | INV9 | TEST-I07-16.10 | JVM TDD | `StrategySnapshotTest#liveLineWinsOverPersistedSessionForDomainPreset` |
+| CT-I07-17.1 | INV11 | TEST-I07-17.1 | JVM TDD | `LabEngineTest#lateRecordIsLoggedOnceAndNeverCreditedToTheNextAttempt` |
+| CT-I07-17.2 | INV13 | TEST-I07-17.2 | JVM TDD | `LabReportTest#previousRunTablesAreNamedAsPrevious` |
+| CT-I07-17.3 | INV14 | TEST-I07-17.3 | JVM TDD | `FeedbackHistoryLogTest#pruneRunsOffTheCallerThread` |
 
 ## 4. Срезы
 
@@ -573,6 +576,26 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы файлов не меняются; INV11.3 уточнён в сторону сохранения измеренного.
 
+### SLICE-I07-17 — Adversarial CZ-11/CZ-16 и hardening H-06: поздняя запись, указатель пустого прогона, обрезка вне главного потока
+
+**INTENT:** Второй разбор оставшихся находок внешних adversarial-реестров (перепроверено по `a733c45`): CZ-11 — запись релея, пришедшая позже своей попытки, могла кредитоваться следующей попытке с тем же хостом и стратегией (повторы пары, раунды), а несовпавшие записи молча терялись из журнала; CZ-16 — отчёт пустого запуска показывал таблицы прошлого запуска под шапкой текущего без указателя; H-06 — обрезка истории голосов (до 512 КБ чтения и переписи) выполнялась на главном потоке. H-04 (предположение о шапке в `dropOldest`) разобран и признан доказуемо безвредным: обрезка срабатывает только при размере > maxBytes при бюджете удержания maxBytes/2, поэтому первая строка не может входить в удерживаемый суффикс ни в корректной, ни в нынешней реализации — менять нечего.
+
+**Не входит:** CZ-12 (политика молчания шторки), CZ-13 (формулировка «универсальная» при частичном покрытии), CZ-14 (форма перехода TG-UI при сохранении), Q1 (INV8 и debug-артефакты), Q2 (пароль релея — по существу уже есть: секрет MTProto обязателен, 32 hex) — все с вариантами и рекомендациями в ledger E532; H-01 (блокировка валидатора признана несущей: защищает stopService от убийства чужой валидации), H-02 (скан fd в нативе ограничен числом fd; сначала измерение). Устройство — NOT RUN.
+
+- CT-I07-17.1 [FUNCTIONAL] INV: INV11 — `LabEngine`: запись предыдущей попытки пишется в журнал ровно один раз и никогда не кредитуется следующей попытке, даже при совпадении хоста и стратегии.
+- CT-I07-17.2 [FUNCTIONAL] INV: INV13 — `LabReport`: если все показанные сервисы предшествуют текущему запуску, перед таблицами стоит строка-указатель, что текущий запуск ничего не измерил.
+- CT-I07-17.3 [CONSTRAINT] INV: INV14 — Обрезка истории голосов выполняется на фоновом исполнителе; вызывающий поток только ставит её в очередь (повторные постановки harmless).
+
+**Устройство:** `LabEngine.through` дренирует очередь записей до разговора (с записью в журнал) и принимает только записи не раньше начала попытки; очередь выносится параметром конструктора-швом для теста. `LabReport.of` сравнивает времена сервисов со стартом текущего запуска. `FeedbackHistoryLog` получает `pruneExecutor` с общим пулом по умолчанию.
+
+**STEPS:**
+- [x] **STEP-I07-17.1:** поздняя запись и указатель пустого прогона — `LabEngine`, `LabReport` (17.1–17.2). **Выход:** тесты CT-I07-17.1–17.2 зелёные, мутации убиты. Verified: CT-I07-17.1 красный (`the stale OK must not become this attempt's answer`) → зелёный; CT-I07-17.2 красный (нет указателя) → зелёный; обе мутации убиты. Устройство — NOT RUN.
+- [x] **STEP-I07-17.2:** обрезка истории вне вызывающего потока — `FeedbackHistoryLog` (17.3). **Выход:** тест CT-I07-17.3 зелёный, мутация убита. Verified: CT-I07-17.3 красный (`prune must be queued, not run inline`) → зелёный. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 17):** `LabEngine.kt`, `LabEngineTest.kt`, `LabReport.kt`, `LabReportTest.kt`, `FeedbackHistoryLog.kt`, `FeedbackHistoryLogTest.kt`, этот план, реестр (INV11.25, INV13.15, INV14.4), `test_plan_consistency.py` (диапазон I07 1–17 → 1–18), ledger.
+
+**Откат среза:** вернуть коммит. Форматы файлов не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -631,6 +654,9 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-16.8 | TEST-I07-16.8 | SITE: `NextShortlist.Ranks.balance` (фильтр времени) | KILL: голос из будущего снова действует сразу и живёт дольше TTL.
 - CT-I07-16.9 | TEST-I07-16.9 | SITE: `DomainSaveAdmission.persist` | KILL: файл списка пишется до допуска — при занятости сохранённое ≠ действующее.
 - CT-I07-16.10 | TEST-I07-16.10 | SITE: `presetForSession` (приоритет liveLine) | KILL: живая строка снова проигрывает персистентной сессии — правка доменов отменяет отложенный выбор.
+- CT-I07-17.1 | TEST-I07-17.1 | SITE: `LabEngine.through` (дренаж + фильтр времени записи) | KILL: поздняя запись снова кредитуется следующей попытке с тем же хостом и стратегией.
+- CT-I07-17.2 | TEST-I07-17.2 | SITE: `LabReport.of` (условие указателя previousNote) | KILL: таблицы прошлого запуска снова под шапкой текущего без указателя.
+- CT-I07-17.3 | TEST-I07-17.3 | SITE: `FeedbackHistoryLog.append` (постановка обрезки в исполнитель) | KILL: обрезка снова на потоке вызывающего — лаг на нажатии голоса.
 
 ## 6. Готово, когда
 

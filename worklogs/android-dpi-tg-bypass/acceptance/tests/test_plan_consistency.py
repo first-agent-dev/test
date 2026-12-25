@@ -174,7 +174,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i07_contracts_have_tests_and_mutations_and_closed_steps_have_real_tests(self):
         plan = (PROJECT / "increments" / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
-        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 17))
+        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 18))
         tests = ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance"
         for step, contracts in re.findall(r"^- \[x\] \*\*(STEP-I07-[\d.]+):\*\*[^\n(]*\(([\d., –]+)\)", plan, re.MULTILINE):
             for number in re.findall(r"\d+\.\d+", contracts):
@@ -828,11 +828,12 @@ class PlanConsistency(unittest.TestCase):
             # CT-I04-8.3 (CZ-09): the TG restart smoke joins the gating full profile (A21);
             # it lived as an orphan outside the manifest until SLICE-I04-8.
             "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
+            "TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly",
         )
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 10)
-        self.assertEqual(len(manifest_selectors()), 10)
+        self.assertEqual(len(actual_methods), 11)
+        self.assertEqual(len(manifest_selectors()), 11)
         self.assertTrue(
             {
                 "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
@@ -1052,10 +1053,19 @@ class PlanConsistency(unittest.TestCase):
         service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
         self.assertIn("transportResources === resources", service)
         self.assertIn("runClients.isNotEmpty()", service)
-        self.assertIn("if (activeGeneration == generation) startingOrRunning.set(false)", service)
+        self.assertIn("if (activeRunToken === runToken) startingOrRunning.set(false)", service)
         self.assertEqual(service.count("startingOrRunning.set(false)"), 4)
         entry = service.split("acceptExecutor.execute {", 1)[1].split("val effectiveDomains", 1)[0]
         self.assertNotIn("startingOrRunning.set(false)", entry)
+
+    def test_second_tg_start_adopts_generation_while_first_is_starting(self):
+        """CT-I04-9.1 (INV6, H-03): same-port second start adopts the generation; other port fails."""
+        service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
+        self.assertIn("activeRunToken !== runToken", service)
+        self.assertIn("busyPort == config.port", service)
+        self.assertIn("TG-релей уже запущен на порту", service)
+        self.assertIn("sendResult(RESULT_READY, config.port, null, activeGeneration)", service)
+
 
     def test_adversarial_cz_bind_pairing_domain_admission_and_future_stamps(self):
         """CT-I07-16.3/16.9/16.8 (INV11.24/INV9.13/INV13.4): Android-side wiring of the pure gates."""

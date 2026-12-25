@@ -2,6 +2,8 @@ package io.github.firstagentdev.byezapret
 
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -19,6 +21,8 @@ internal class FeedbackHistoryLog(
     private val file: File,
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val maxBytes: Long = MAX_BYTES,
+    /** CT-I07-17.3 (H-06): pruning runs here, never on the caller's thread. */
+    private val pruneExecutor: Executor = PRUNE_EXECUTOR,
 ) {
     /** Single entry point for the app panel and the shade: save the vote, then its history line. */
     fun accept(store: DpiFeedbackStore, record: FeedbackRecord, strategyLine: String): VoteResult {
@@ -63,7 +67,11 @@ internal class FeedbackHistoryLog(
                 file.parentFile?.mkdirs()
                 if (!file.exists()) file.writeText(HEADER)
                 file.appendText(row)
-                if (file.length() > maxBytes) dropOldest()
+                // CT-I07-17.3 (INV14.4, H-06): prune off the caller's thread; repeats are harmless
+                // (each queued prune re-reads the file under the same lock).
+                if (file.length() > maxBytes) pruneExecutor.execute {
+                    synchronized(LOCK) { runCatching { dropOldest() } }
+                }
                 true
             } catch (_: IOException) {
                 false
@@ -85,6 +93,11 @@ internal class FeedbackHistoryLog(
 
     companion object {
         const val MAX_BYTES = 512L * 1024
+
+        /** CT-I07-17.3 (INV14.4, H-06): shared prune pool — votes arrive from the main thread. */
+        private val PRUNE_EXECUTOR: Executor = Executors.newCachedThreadPool { runnable ->
+            Thread(runnable, "feedback-history-prune").apply { isDaemon = true }
+        }
         const val SHARE_FILE_NAME = "feedback-history.txt"
         private const val PROPOSED = "предложена"
         private const val HEADER = "время\tсеть\tгруппа доменов\tстратегия\tстрока\tоценка\n"

@@ -94,4 +94,66 @@ class TgRelayServiceInstrumentationTest {
         assertTrue("Timed out waiting for final stop", stopLatch2.await(10, TimeUnit.SECONDS))
     }
 
+    /**
+     * CT-I04-9.1 (INV6, hardening H-03): a second start on the same port while the first is
+     * still starting adopts the new generation — READY arrives with generation 2 (the old
+     * CAS-fail branch vanished silently and the UI stayed in STARTING). A start on another
+     * port while busy fails honestly with its own generation; the relay keeps working.
+     */
+    @Test
+    fun secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val testPort = 11444
+        val config = (TgRelayConfigCodec.validate(
+            port = testPort,
+            secretHex = TgRelayConfigCodec.generateSecretHex(),
+        ) as TgConfigValidation.Accepted).config
+
+        // Two starts back-to-back: the second lands while the first is still binding.
+        val ignored = newReceiver { _, _ -> }
+        TgRelayService.start(context, config, ignored, generation = 1)
+        val readyLatch = CountDownLatch(1)
+        val readyCode = AtomicInteger(-1)
+        val readyGeneration = AtomicInteger(-1)
+        TgRelayService.start(context, config, newReceiver { code, data ->
+            readyCode.set(code)
+            readyGeneration.set(data?.getInt(TgRelayService.EXTRA_GENERATION, -1) ?: -1)
+            readyLatch.countDown()
+        }, generation = 2)
+        assertTrue("Timed out waiting for adopted READY", readyLatch.await(10, TimeUnit.SECONDS))
+        assertEquals(TgRelayService.RESULT_READY, readyCode.get())
+        assertEquals("READY must carry the adopted generation", 2, readyGeneration.get())
+        assertTrue("TgRelayService.isActive should be true", TgRelayService.isActive)
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress("127.0.0.1", testPort), 3_000)
+            assertTrue(socket.isConnected)
+        }
+
+        // Another port while busy: honest FAILED with its own generation, relay untouched.
+        val otherConfig = (TgRelayConfigCodec.validate(
+            port = 11445,
+            secretHex = TgRelayConfigCodec.generateSecretHex(),
+        ) as TgConfigValidation.Accepted).config
+        val failedLatch = CountDownLatch(1)
+        val failedCode = AtomicInteger(-1)
+        val failedGeneration = AtomicInteger(-1)
+        TgRelayService.start(context, otherConfig, newReceiver { code, data ->
+            failedCode.set(code)
+            failedGeneration.set(data?.getInt(TgRelayService.EXTRA_GENERATION, -1) ?: -1)
+            failedLatch.countDown()
+        }, generation = 3)
+        assertTrue("Timed out waiting for FAILED", failedLatch.await(10, TimeUnit.SECONDS))
+        assertEquals(TgRelayService.RESULT_FAILED, failedCode.get())
+        assertEquals(3, failedGeneration.get())
+        assertTrue("relay must still be active after the refused start", TgRelayService.isActive)
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress("127.0.0.1", testPort), 3_000)
+            assertTrue("listener on the original port must accept after the refused start", socket.isConnected)
+        }
+
+        val stopLatch = CountDownLatch(1)
+        TgRelayService.stop(context, newReceiver { _, _ -> stopLatch.countDown() }, generation = 4)
+        assertTrue("Timed out waiting for final stop", stopLatch.await(10, TimeUnit.SECONDS))
+    }
+
 }

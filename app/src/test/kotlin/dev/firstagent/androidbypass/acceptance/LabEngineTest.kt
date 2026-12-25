@@ -1,6 +1,8 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.Attempt
 import io.github.firstagentdev.byezapret.CheckService
+import io.github.firstagentdev.byezapret.ConnectionEnd
 import io.github.firstagentdev.byezapret.CheckState
 import io.github.firstagentdev.byezapret.ClientHello
 import io.github.firstagentdev.byezapret.ConnectionRecord
@@ -19,6 +21,7 @@ import java.io.File
 import java.net.InetAddress
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.LinkedBlockingQueue
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -48,11 +51,15 @@ class LabEngineTest {
         override fun stop(waitMs: Long): Boolean = true.also { requestStop() }
     }
 
-    private fun lab(sockets: List<TcpSocketState> = emptyList()) = LabEngine(
+    private fun lab(
+        sockets: List<TcpSocketState> = emptyList(),
+        pending: LinkedBlockingQueue<ConnectionRecord> = LinkedBlockingQueue(),
+    ) = LabEngine(
         copies = List(EnginePorts.COPIES) { Copy() },
         tcpState = { _, _ -> sockets },
         network = { "cellular" },
         log = records::add,
+        records = pending,
         resolve = { host -> if (host == "gone.example") emptyList() else listOf(InetAddress.getByName(if (host == "dead.example") DEAD else SERVER)) },
     )
 
@@ -171,4 +178,30 @@ class LabEngineTest {
         const val SERVER = "192.0.2.1"
         const val DEAD = "192.0.2.9"
     }
+    /**
+     * CT-I07-17.1 (INV11.25, adversarial CZ-11): a record still landing from the previous attempt
+     * is journalled exactly once, but never credited to the next attempt — even when host and
+     * strategy coincide (pair retries and rounds ask the same pair again).
+     */
+    @Test
+    fun lateRecordIsLoggedOnceAndNeverCreditedToTheNextAttempt() {
+        val pending = LinkedBlockingQueue<ConnectionRecord>()
+        pending += ConnectionRecord(
+            time = 0L, network = "cellular", service = "youtube", host = VIDEO, proto = "tcp",
+            helloBytes = 1, attempts = listOf(Attempt("s1", SERVER, Outcome.OK, 1)),
+            firstByteMs = 1, up = 0, down = 0, stall = null, pauseMs = 0, end = ConnectionEnd.SERVER,
+        )
+        val lost = TcpSocketState(state = 1, acked = 1, received = 0, unacked = 2, retransmits = 5)
+        lab(sockets = listOf(lost), pending = pending).use { engine ->
+            assertEquals(
+                "the stale OK must not become this attempt's answer",
+                Outcome.HELLO_LOST,
+                engine.attempt("s1", listOf("--split", "7"), "youtube", VIDEO)?.outcome,
+            )
+        }
+        assertEquals("stale record plus this attempt's own, each once", 2, records.size)
+        assertEquals(Outcome.OK, records[0].attempts.last().outcome)
+        assertEquals(Outcome.HELLO_LOST, records[1].attempts.last().outcome)
+    }
+
 }

@@ -318,4 +318,20 @@ class LabReportTest {
         assertTrue(empty, "не было интернета, результаты недостоверны" in empty)
     }
 
+    /**
+     * CT-I07-17.2 (INV13.15, adversarial CZ-16): when every shown service predates this run, the
+     * tables are a previous run's — the report must say so instead of wearing this run's header.
+     */
+    @Test
+    fun previousRunTablesAreNamedAsPrevious() {
+        val old = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.WORKS, 40, start - 60_000)
+        val previous = text(report = report(state = CheckState.NO_CONTROL, checks = listOf(old)), entries = listOf(youtube))
+        assertTrue(previous, "предыдущих запусков" in previous)
+        assertTrue(previous, "текущий запуск ничего не измерил" in previous)
+
+        val fresh = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.WORKS, 40, start)
+        val current = text(report = report(state = CheckState.NO_CONTROL, checks = listOf(fresh)), entries = listOf(youtube))
+        assertTrue(current, "предыдущих запусков" !in current)
+    }
+
 }

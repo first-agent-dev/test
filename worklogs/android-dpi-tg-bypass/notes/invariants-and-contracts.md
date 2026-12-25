@@ -72,7 +72,7 @@ Catches: unbounded outage, retry storm, false `USABLE`, deadlock/loop, lab scan 
 
 TG service owner, local listener, WS pool, relay sockets, route and real Telegram message/file transfers survive DPI stop/start/reconfigure, candidate cancellation, crash and rollback. Default relay egress is direct/independent from DPI. Any future DPI routing needs reproduced direct-path failure and separate no-loop/restart-safety device evidence.
 
-Catches: DPI teardown cascading into TG, broken active transfer, hidden route coupling or restart loop. Cleanup of a superseded accept task never touches the current run's flags, listener socket, transport resources or client sockets: a rapid Stop→Start must not leave the port closed after READY was sent (2026-12-26, adversarial CZ-03).
+Catches: DPI teardown cascading into TG, broken active transfer, hidden route coupling or restart loop. Cleanup of a superseded accept task never touches the current run's flags, listener socket, transport resources or client sockets: a rapid Stop→Start must not leave the port closed after READY was sent (2026-12-26, adversarial CZ-03). A second start on the same port while the first is still starting adopts the new generation instead of vanishing without READY or FAILED (2026-12-26, hardening H-03).
 
 ### INV7 — Android lifecycle is honest
 
@@ -169,6 +169,7 @@ Catches: green build-only claims, untested release artifacts, missing/skip-only 
 22. Контроль прогона различает «нет сети» и «Google не отвечает» (2026-12-25, B7/P11, дизайн — решение senior/owner по делегированию владельца): проба возвращает ONLINE / GOOGLE_SILENT / OFFLINE. OFFLINE (example.com не открылся дважды подряд) прерывает прогон как NO_CONTROL. GOOGLE_SILENT (сеть есть, gstatic не открылся) — страйк: два страйка подряд на точках контроля прерывают прогон отдельным состоянием GOOGLE_SILENT; ONLINE сбрасывает страйк. Прогон не различает сервисы по зависимости от Google: прерванный прогон сохраняет уже завершённые сервисы (как NO_CONTROL посреди прогона).
 23. Попытки пары «имя+стратегия» — настройка 1–3 (по умолчанию 2): при винящем ответе проверка повторяет запрос к той же паре, пока попыток не станет N; засчитывается последний ответ. Раньше было жёстко 1 на первой цели и до 2 на остальных — теперь одно число на все цели, по умолчанию поведение API-целей (решение владельца `b14_both`, 2026-12-25). Подтверждающие раунды лучших стратегий настройкой не меняются.
 24. Подписка на проверку в `:lab` парная: неудачный `bindService` не регистрирует соединение, и `unbindService` для него не вызывается — необоснованный unbind бросает исключение и роняет процесс `:engine` (2026-12-26, adversarial CZ-01).
+25. Запись релея принадлежит попытке, чьё соединение она закрыла: запись, пришедшая позже своей попытки, пишется в журнал один раз, но не кредитуется следующей попытке (ANALOG: тот же хост и стратегия у повторов пары) — иначе вердикт строится на чужом ответе (2026-12-26, adversarial CZ-11).
     Дополнение к п. 21 (решение владельца `preset_too`): повторный found() разрешён и целям с заданными именами — но только тем, чьи имена вида googlevideo (какие возвращает FINDER: в проде это журнальные имена video-цели YouTube): замена «как на как». Цели с иными заданными именами (API, чужие сервисы) не обновляются.
 
 Ловит: «200 OK» как доказательство обхода, вечные результаты, проверку через другой код, чем у живого трафика, блокировку, которую вызвали сами проверки, приговор имени по отсутствию ответа, вердикт «ни одна не прошла» без единого вопроса, молчаливое округление введённых чисел.
@@ -209,6 +210,7 @@ Catches: green build-only claims, untested release artifacts, missing/skip-only 
 12. Вывод об универсальной стратегии не печатается в состояниях, чьи заголовки объявляют результаты недостоверными (NO_CONTROL, GOOGLE_SILENT, OTHER_VPN): сохранённые вердикты ранних сервисов под таким заголовком — уже сказанное, а не повод для вывода (2026-12-25, ревью F2).
 13. Активная строка — не кандидат: предложение шторки и «Следующая» никогда не возвращают уже включённую стратегию, даже полным кругом по списку. «Проверено» в предложении — про предлагаемую строку в этой сети, а не про любой контроль сервиса (2026-12-26, adversarial CZ-06/CZ-07, hardening H-08).
 14. Заголовок итога прогона не объявляет недостоверными сервисы, измеренные до потери контроля: говорится, что измерено и что не проверено (2026-12-26, adversarial CZ-15).
+15. Таблицы, целиком предшествующие текущему запуску, не выдаются за его результат: у таблиц пустого запуска есть строка-указатель, что ниже — предыдущие измерения (2026-12-26, adversarial CZ-16).
 
 Ловит: смену стратегии без спроса, пятёрку из уже отвергнутых стратегий, бесконечный перебор вместо честного ответа.
 
@@ -217,6 +219,7 @@ Catches: green build-only claims, untested release artifacts, missing/skip-only 
 1. Промежуточные записи статуса прогона (`StrategyChecks.write(status)`) — не чаще раза в 500 мс: полный перепись файла на каждый шаг прогона — лишний износ флеша и тормоз самого прогона. Смена `trying` (пробуемой стратегии) пишется всегда сразу: это данные восстановления после сбоя, а не косметика. Терминальный статус и результаты сервисов пишутся всегда сразу, без троттлинга.
 2. Закрытие журнала на пути завершения не делает домработу: prune пропускается в закрывающей порции записи. Остановка лаборатории не блокирует главный поток ожиданием сброса журнала: терминальный статус пишется синхронно, сброс журнала и конец процесса — на фоне (гонка с перехватом процесса системой стоит не дороже секунды хвоста журнала).
 3. Отчёт (`LabReport` через `DiagnosticsActivity.reportText`) читает лабораторный журнал хвостом ограниченного размера (2 МиБ): память экрана ограничена размером хвоста, а не журнала. Деградация при переполнении — только отсечение старых строк окна «Что видела», заголовок и состояние не страдают; экспорт журнала — по-прежнему полным чтением.
+4. Обрезка файлов истории выполняется не на потоке вызывающего: чтение и перепись до 512 КБ на главном потоке (нажатие голоса, шторка) — видимый лаг именно на действии пользователя (2026-12-26, hardening H-06).
 
 ### INV15 — TG-контур: свой журнальный файл и раздельная диагностика (2026-12-25)
 

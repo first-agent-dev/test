@@ -50,6 +50,9 @@ class TgRelayService : Service() {
     @Volatile private var activeConfig: TgRelayConfig? = null
     @Volatile private var receiver: ResultReceiver? = null
     @Volatile private var activeGeneration: Int = 0
+    /** CT-I04-9.1 (H-03): identity of the run owning the fields and the accept task; adoption
+     *  changes activeGeneration but never the token, a superseding start replaces it. */
+    @Volatile private var activeRunToken: Any? = null
     @Volatile private var stopRequested: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -95,22 +98,42 @@ class TgRelayService : Service() {
 
     private fun startRelay(config: TgRelayConfig, generation: Int) {
         if (!startingOrRunning.compareAndSet(false, true)) {
-            if (isActive && activeConfig?.port == config.port) {
-                activeGeneration = generation
-                updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
-                sendResult(RESULT_READY, config.port, null, generation)
+            val busyPort = activeConfig?.port
+            when {
+                busyPort == config.port -> {
+                    // CT-I04-9.1 (H-03): same port while starting/running — adopt this
+                    // generation. The owning task announces READY with the CURRENT
+                    // generation once bound (its post reads activeGeneration); if the
+                    // relay is already up, READY goes out now.
+                    activeGeneration = generation
+                    if (isActive) {
+                        updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
+                        sendResult(RESULT_READY, config.port, null, generation)
+                    }
+                }
+                busyPort != null -> {
+                    // CT-I04-9.1 (H-03): another port while busy — this start loses
+                    // honestly instead of vanishing; running configuration untouched.
+                    sendResult(RESULT_FAILED, config.port, "TG-релей уже запущен на порту $busyPort", generation)
+                }
             }
             return
         }
         stopRequested = false
         activeConfig = config
         activeGeneration = generation
+        // CT-I04-9.1 (H-03): this run's ownership token — the accept task's guards compare
+        // identity, so a same-port adoption (newer generation, same run) never kills it.
+        val runToken = Any()
+        activeRunToken = runToken
         updateNotification("TG-прокси запускается (127.0.0.1:${config.port})")
 
         acceptExecutor.execute {
-            if (stopRequested || activeGeneration != generation) {
+            if (stopRequested || activeRunToken !== runToken) {
                 // CT-I04-8.2 (CZ-03): never clear startingOrRunning here — after a superseding
                 // start it belongs to the new run, after a stop stopRelay already cleared it.
+                // CT-I04-9.1 (H-03): ownership is the token, not the generation — an adopted
+                // generation must not read as supersession.
                 return@execute
             }
             val effectiveDomains = config.effectiveCfDomains()
@@ -128,10 +151,11 @@ class TgRelayService : Service() {
                 Log.e(TAG, "Failed to bind TG listener: $safeMsg")
                 // CT-I04-8.2 (CZ-03): a superseded run's bind failure must neither clear the
                 // current run's flags nor stop the service from under it.
-                if (activeGeneration == generation) startingOrRunning.set(false)
+                // CT-I04-9.1 (H-03): report to whoever owns the run now (adopted generation included).
+                if (activeRunToken === runToken) startingOrRunning.set(false)
                 mainHandler.post {
-                    if (activeGeneration == generation) {
-                        sendResult(RESULT_FAILED, config.port, safeMsg, generation)
+                    if (activeRunToken === runToken) {
+                        sendResult(RESULT_FAILED, config.port, safeMsg, activeGeneration)
                         releaseShadeForeground()
                         stopSelf()
                     }
@@ -139,7 +163,8 @@ class TgRelayService : Service() {
                 return@execute
             }
 
-            if (stopRequested || activeGeneration != generation) {
+            if (stopRequested || activeRunToken !== runToken) {
+                // CT-I04-9.1 (H-03): token guard — see the task-entry guard.
                 try {
                     socket.close()
                 } catch (_: IOException) {
@@ -213,9 +238,11 @@ class TgRelayService : Service() {
             }
             Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}$modeSuffix")
             mainHandler.post {
-                if (!stopRequested && activeGeneration == generation) {
+                // CT-I04-9.1 (H-03): announce the CURRENT generation — a second start on the
+                // same port while this run was binding adopts its generation (activeGeneration).
+                if (!stopRequested && activeRunToken === runToken) {
                     updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
-                    sendResult(RESULT_READY, config.port, null, generation)
+                    sendResult(RESULT_READY, config.port, null, activeGeneration)
                 }
             }
 
@@ -310,6 +337,7 @@ class TgRelayService : Service() {
                     transportResources = null
                     isActive = false
                     startingOrRunning.set(false)
+                    if (activeRunToken === runToken) activeRunToken = null
                     try {
                         resources.close()
                     } catch (_: Throwable) {
@@ -361,6 +389,7 @@ class TgRelayService : Service() {
     private fun stopRelay(startId: Int, generation: Int) {
         stopRequested = true
         activeGeneration = generation
+        activeRunToken = null
         isActive = false
         startingOrRunning.set(false)
         closeSocketsAndResourcesAsync()

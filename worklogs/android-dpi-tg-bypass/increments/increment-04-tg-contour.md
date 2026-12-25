@@ -71,6 +71,7 @@ I04 is complete when all binary exit criteria pass:
 | TEST-I04-6.1 | CT-I04-6.1 / CT-I04-6.2 | JVM TDD | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.*'` |
 | TEST-I04-8.1 | CT-I04-8.1 | JVM TDD | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.TgControllerTest.*'` |
 | TEST-I04-8.2-A | CT-I04-8.2 / CT-I04-8.3 | Android instrumentation | `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash'` |
+| TEST-I04-9.1-A | CT-I04-9.1 | Android instrumentation | `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly'` |
 
 ## Slices
 
@@ -235,3 +236,13 @@ STEPS:
 - [x] **STEP-I04-8.1 (`TgController` + JVM tests):** Принимать STARTING/RUNNING из STOPPING при совпадающем поколении колбэка; sync разрешает STOPPING→RUNNING при запрошенном рестарте. Красные свидетели: `readyOfTheNewStartIsAcceptedFromStopping`, `syncUnsticksStoppingOnlyWhenRestartWasRequested`. Verified: red `expected RUNNING but was STOPPING` → TgControllerTest 7/7; обе мутации (гард поколения, флаг рестарта) убиты.
 - [x] **STEP-I04-8.2 (`TgRelayService` guards):** Ранние выходы и `finally` задачи приёма чистят общие поля только если поля ещё принадлежат этому запуску (идентичность ресурсов/сокета); `finally` закрывает только своих клиентов и ждёт только их; bind-failure постит FAILED со `stopSelf()` только для актуального поколения. Verified: python-пин `test_superseded_tg_accept_task_never_clears_shared_run_state` (флаг чистится ровно в 4 местах). Устройство — NOT RUN.
 - [x] **STEP-I04-8.3 (Тест в манифесте):** Перенести `TgRelayServiceInstrumentationTest` в acceptance source set (`dev.firstagent.androidbypass.acceptance`), селектор A21 в манифест и профиль full, после READY#2 — `isActive` + connect. Verified: селектор A21 в манифесте и профиле full, пины счёта 9→10 обновлены осознанно (4 файла). Устройство — NOT RUN до ручного/emulator прогона владельца.
+
+### SLICE-I04-9: Второй старт TG-релея во время первого не исчезает молча (hardening H-03)
+
+INTENT: Разбор оставшихся hardening-находок (перепроверено по `cba58f9`): ветка проигранного CAS в `TgRelayService.startRelay` при повторном старте в то время, когда первый ещё связывает порт (`isActive == false`, тот же порт), молча возвращалась — поколение второго старта никто не объявлял ни READY, ни FAILED, а задача первого постит READY со своим (уже неактуальным) поколением. Итог: релей работает, UI смотрит в STARTING. Старт на другой порт при занятом релее так же молчал.
+
+CONTRACTS:
+- **CT-I04-9.1 [FUNCTIONAL] INV: INV6** — Повторный старт на тот же порт во время первого принимает новое поколение (adopt): задача первого объявляет READY актуальным поколением; старт на другой порт при занятом релее получает FAILED со своим поколением, текущая конфигурация не тронута.
+
+STEPS:
+- [x] **STEP-I04-9.1 (`TgRelayService` adoption + instrumentation):** CAS-fail ветка: тот же порт — adopt поколения; другой порт — FAILED. Владение — токен запуска (`activeRunToken`): adoption меняет поколение, не владельца; READY/FAILED объявляют актуальное поколение. Verified: python-пин CT-I04-9.1 и обновлённый пин CZ-03 зелёные, мутации (мёртвый adopt; возврат ген-гарда в bind-catch) убиты; instrumentation A22 — устройство NOT RUN, компиляция androidTest — CI.
