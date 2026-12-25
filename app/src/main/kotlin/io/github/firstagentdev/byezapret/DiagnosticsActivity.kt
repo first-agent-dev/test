@@ -160,7 +160,9 @@ class DiagnosticsActivity : Activity() {
             checkButton.setText(if (checkGoes) R.string.lab_stop else R.string.lab_start)
             // CT-I09-2: пока проверка идёт, видно, что она делает прямо сейчас, а не только «5 из 26».
             val head = if (starting) listOf(LabStatus.STARTING) else LabStatus.of(status, view.startedAt, now, view.numbers)
-            checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + view.services.map(::describe))
+            // CT-I07-5.3 (INV13.9): вывод по группам над списком сервисов — те же строки, что в отчёте.
+            val conclusion = LabReport.conclusion(view.services, status?.network).joinToString("\n").ifEmpty { null }
+            checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + listOfNotNull(conclusion) + view.services.map(::describe))
                 .joinToString("\n\n")
             checkBody.removeCallbacks(everySecond)
             if (checkGoes) {

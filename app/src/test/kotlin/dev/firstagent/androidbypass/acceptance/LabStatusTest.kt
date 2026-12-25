@@ -104,6 +104,17 @@ class LabStatusTest {
         assertTrue("пользователь её не останавливал: $broken", "Проверка остановлена" !in broken)
     }
 
+    /** CT-I07-5.2 (INV11.19): «адреса не отвечают» — не «ни один сервер не ответил», и наоборот. */
+    @Test
+    fun noAddressIsToldApartFromNoAnswer() {
+        val noAddress = LabStatus.of(status(state = CheckState.NO_ADDRESS, progress = null, trying = null), null, now, numbers).joinToString("\n")
+        assertTrue(noAddress, "Адреса не отвечают" in noAddress)
+        assertTrue(noAddress, "ни один сервер не ответил" !in noAddress)
+
+        val noAnswer = LabStatus.of(status(state = CheckState.NO_ANSWER, progress = null, trying = null), null, now, numbers).joinToString("\n")
+        assertEquals("Проверить не удалось: ни один сервер не ответил. Это не приговор стратегиям. Повторите через 15 минут.", noAnswer.lines().first())
+    }
+
     @Test
     fun withoutAnyCheckThereIsNothingToSay() {
         assertEquals(emptyList<String>(), LabStatus.of(null, null, now, numbers))

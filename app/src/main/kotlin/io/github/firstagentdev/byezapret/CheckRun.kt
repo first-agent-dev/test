@@ -36,6 +36,13 @@ internal enum class CheckState(val wire: String) {
     NO_ANSWER("no-answer"),
 
     /**
+     * CT-I07-5.2 (INV11.19): no target stayed alive — every name was removed by DNS/NO_TCP, so the
+     * addresses themselves did not answer. Told apart from [NO_ANSWER], where targets answered but
+     * nobody came through. Neither is a verdict on the strategies.
+     */
+    NO_ADDRESS("no-address"),
+
+    /**
      * Nothing was asked at all: the engine takes none of the lines in the list, or no selected service
      * gave a name to ask. The owner read "ни один сервер не ответил" here and took it for a broken
      * network (his log of 2026-12-25) — INV10 forbids stating a guess as a fact, and INV13.7 forbids
@@ -68,7 +75,7 @@ internal data class CheckProgress(
 
 /**
  * CT-I07-3.2 and 3.5 (INV11): goes through the list by itself. Services one after another; for each one
- * the selection (one attempt per strategy, the next target only for those that passed the previous one)
+ * the selection (one attempt per strategy, the next target only for those that passed the previous live one; a target whose names all died filters nobody (INV11.18)
  * and two more rounds for the five best. A control site is asked before and after every service:
  * without it the results of that service are thrown away.
  */
@@ -106,6 +113,9 @@ internal class CheckRun(
     private var lastOutcome: String? = null
     private var noTcpInARow = 0
 
+    /** CT-I07-5.2 (INV11.19): whether any target of any service stayed alive in this run. */
+    private var sawLiveTarget = false
+
     fun run(): CheckState = try {
         // Before anything is asked: with nothing to ask, the silence of the network is not the news (E509).
         if (strategies.isEmpty() || services.isEmpty()) throw Interrupted(CheckState.NOTHING_TO_CHECK)
@@ -118,8 +128,9 @@ internal class CheckRun(
             if (results.any { it.verdict != Verdict.UNCLEAR }) learned = true
             onResults(service.id, results)
         }
-        // Finished is not the same as found out: when nothing at all came through, say that instead.
-        if (learned) CheckState.DONE else CheckState.NO_ANSWER
+        // Finished is not the same as found out: when nothing at all came through, say that instead —
+        // and tell apart whether any target stayed alive at all (INV11.19).
+        if (learned) CheckState.DONE else if (sawLiveTarget) CheckState.NO_ANSWER else CheckState.NO_ADDRESS
     } catch (interrupted: Interrupted) {
         interrupted.state
     }
@@ -132,8 +143,15 @@ internal class CheckRun(
         var candidates = strategies
         targets.forEachIndexed { place, target ->
             select(service.id, target, candidates) { done -> if (place == 0) onProgress(progressOf(service.id, target, done, false)) }
-            candidates = target.passed.keys.toList()
+            // CT-I07-5.1 (INV11.18, B2/P5): a target whose names have all died asked nobody — it filters
+            // nobody and the funnel goes on to the live targets. It still caps the verdict in confirm().
+            if (target.names.isNotEmpty()) candidates = target.passed.keys.toList()
         }
+        if (targets.none { it.names.isNotEmpty() }) {
+            // CT-I07-5.2 (INV11.19): every target died — the addresses themselves did not answer.
+            return strategies.map { CheckResult(it, service.id, Verdict.UNCLEAR, null) }
+        }
+        sawLiveTarget = true
         val best = candidates.sortedBy { bucket(slowest(targets, it)) }.take(BEST)
         if (best.isNotEmpty()) onProgress(progressOf(service.id, targets.first(), strategies.size, true))
         val good = confirm(service.id, targets, best)
@@ -208,7 +226,9 @@ internal class CheckRun(
         }
         return best.associateWith { strategy ->
             targets.map { target ->
-                val passed = target.passed.getValue(strategy).size
+                // CT-I07-5.1 (INV11.6/11.18): a dead target has no passes — 0 of the 1 selection ask:
+                // neither WORKS (that needs every target) nor FAILS (it answered nobody, INV11.13).
+                val passed = target.passed[strategy]?.size ?: 0
                 val asked = 1 + (rounds[strategy to target] ?: 0)
                 when {
                     passed >= NEEDED -> Verdict.WORKS

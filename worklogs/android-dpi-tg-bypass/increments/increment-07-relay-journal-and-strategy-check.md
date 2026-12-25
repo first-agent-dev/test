@@ -89,6 +89,9 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-3.8 | INV11 | TEST-I07-3.8 | JVM TDD | `CheckTargetsTest#videoServersComeFromTheJournalOfThisNetworkMostUsedFirst` |
 | CT-I07-3.9 | INV11 | TEST-I07-3.9 | JVM TDD | `StrategyChecksTest#newResultsReplaceOnlyTheirNetworkAndServiceAndUnclearOnesEraseNothing` |
 | CT-I07-4.1 | INV9 | TEST-I07-4.1 | JVM TDD | `StrategySnapshotTest#presetFallsBackToTheGivenLineWhenThereIsNoSession` |
+| CT-I07-5.1 | INV11 | TEST-I07-5.1 | JVM TDD | `CheckRunTest#deadPrimaryTargetStillAsksTheNextOnesButNoWorksWithoutIt` |
+| CT-I07-5.2 | INV11 | TEST-I07-5.2 | JVM TDD | `CheckRunTest#aRunWhereNoTargetStayedAliveIsNoAddressNotNoAnswer` |
+| CT-I07-5.3 | INV13 | TEST-I07-5.3 | JVM TDD | `LabReportTest#theConclusionNamesAUniversalStrategyOnlyWhenItWorksForEveryServiceOfThisNetwork` |
 
 ## 4. Срезы
 
@@ -310,6 +313,27 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы на диске не меняются.
 
+### SLICE-I07-5 — Мёртвая цель не обнуляет проверку сервиса; NO_ADDRESS; вывод по группам (дефект B2/P5)
+
+**INTENT:** если у цели не осталось живых имён, воронка идёт дальше по живым целям, а не хоронит весь сервис одним «неясно» (замер зонда S1-A и поле: 26 стратегий «неясно» при 5–7 попытках). Вердикты считаются по живым целям, но WORKS требует прохождения каждой цели (INV11.6) — без пройденной максимум PASSED (решение владельца 2026-12-25: потолок, не флаг в хранилище). Прогон без единой живой цели получает отдельный исход NO_ADDRESS. Диагностика и отчёт открываются выводом по группам выбранных сервисов: универсальная стратегия (#N) называется только при WORKS во всех сервисах текущей сети, иначе прямо говорится, что её нет.
+
+**Не входит:** смешение сетей в теле отчёта и на экране (B5; вывод по текущей сети считается уже здесь); массовый провал без свидетеля при живых именах (семантика E499/`vouched()` не меняется); разводка производителей `no-tcp` (B3/B4); устройство — NOT RUN.
+
+- CT-I07-5.1 [FUNCTIONAL] INV: INV11 — цель без живых имён кандидатов не фильтрует (воронка по живым целям продолжается, вопросы задаются); WORKS требует прохождения каждой цели: пройдены только живые → максимум PASSED; провал по живой цели при свидетеле → по-прежнему FAILS.
+- CT-I07-5.2 [FUNCTIONAL] INV: INV11 — ни одна цель не осталась живой → состояние `NO_ADDRESS` («адреса не отвечают»), отличимо от `NO_ANSWER` (цели отвечали, не прошёл никто); формулировки в отчёте и на экране различают случаи.
+- CT-I07-5.3 [FUNCTIONAL] INV: INV13 — вывод называет универсальной стратегию только со статусом WORKS в каждом проверенном сервисе текущей сети (строгий смысл, решение владельца); такой нет при наличии рабочих — прямая строка «Универсальной стратегии нет»; ни одного WORKS нигде — вывода нет.
+
+**Устройство:** `check()` применяет фильтр воронки только к целям с оставшимися именами; все цели мертвы → все стратегии `UNCLEAR` по сервису. `confirm()` по мёртвой цели даёт 0 проходов из 1 вопроса — вклад PASSED (потолок без новых полей). `run()` различает `NO_ADDRESS`/`NO_ANSWER` по факту живой цели. `LabReport.conclusion(services, network)` — чистая функция вывода для отчёта и экрана диагностики; `strategy-checks.json` формата не меняет (новое wire-значение состояния читается толерантно).
+
+**STEPS:**
+- [x] **STEP-I07-5.1:** воронка и потолок (5.1). **Выход:** `CheckRunTest` зелёный по 5.1, мутация воронки убита, полный локальный гейт зелёный. Устройство — NOT RUN.
+- [x] **STEP-I07-5.2:** NO_ADDRESS (5.2). **Выход:** `CheckRunTest`/`LabReportTest`/`LabStatusTest` зелёны по 5.2, мутация исхода убита. Устройство — NOT RUN.
+- [x] **STEP-I07-5.3:** вывод и универсальная (5.3). **Выход:** `LabReportTest` зелёный по 5.3, мутация фильтра сети убита; экран диагностики компилируется в CI. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 5):** `CheckRun.kt`, `LabReport.kt`, `LabStatus.kt`, `DiagnosticsActivity.kt` (только подключение вывода), `CheckRunTest.kt`, `LabReportTest.kt`, `LabStatusTest.kt`, этот план, реестр (INV11.18, INV11.19, INV13.9), `test_plan_consistency.py` (диапазон срезов I07 расширен 1–4 → 1–5), ledger.
+
+**Откат среза:** вернуть коммит. Формат `strategy-checks.json` не меняется; записи с wire `no-address` старым чтением дают null-статус (существующее поведение).
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -338,6 +362,9 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-3.8 | TEST-I07-3.8 | SITE: `CheckTargets.of` | KILL: имена другой сети, `redirector` вместо сервера видео, нет `youtubei`.
 - CT-I07-3.9 | TEST-I07-3.9 | SITE: `StrategyChecks.write` | KILL: «неясно» стёрло прежний итог, итог одной сети заменил другую.
 - CT-I07-4.1 | TEST-I07-4.1 | SITE: `presetForSession` | KILL: без сессии preset снова null (старое поведение D1); fallback выигрывает у живой сессии (регрессия CT-I05-6.2).
+- CT-I07-5.1 | TEST-I07-5.1 | SITE: `check()` (фильтр воронки) | KILL: мёртвая цель снова обнуляет `candidates` — живая цель не спрашивается, все вердикты UNCLEAR (старое поведение B2).
+- CT-I07-5.2 | TEST-I07-5.2 | SITE: `run()` (выбор NO_ADDRESS) | KILL: NO_ADDRESS никогда не выносится, всегда NO_ANSWER — мёртвые адреса неотличимы от молчащих.
+- CT-I07-5.3 | TEST-I07-5.3 | SITE: `LabReport.conclusion` (фильтр сети) | KILL: универсальная собирается по всем сетям — WORKS чужой сети создаёт ложную универсальную.
 
 ## 6. Готово, когда
 
@@ -390,7 +417,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   выходит при `preset == null` до сохранения, проверку запустить нельзя. Нарушает INV9.11.
   Фикс: preset из выбранной стратегии списка; вызов `orchestrator.selectStrategy(...)` при работающем
   обходе сохранить обязательно (поправка E1 из заметки).
-- **B2 (P5).** Мёртвая первая цель обнуляет воронку: остальные цели сервиса не опрашиваются,
+- **B2 (P5; реализован SLICE-I07-5, устройство NOT RUN).** Мёртвая первая цель обнуляет воронку: остальные цели сервиса не опрашиваются,
   все вердикты «неясно» при живых адресах.
 - **B3 (P4, затем P6).** Развести производителей `no-tcp`: код SOCKS5 движка сохранять в попытку,
   исходы показывать раздельно (обратная совместимость чтения журнала). Только после этого — B4.

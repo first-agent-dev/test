@@ -171,7 +171,7 @@ class CheckRunTest {
         answer = { _, _ -> Outcome.DNS }
         val state = run(3, youtube)
         assertEquals(setOf(Verdict.UNCLEAR), verdicts().values.toSet())
-        assertEquals("nothing answered: the run must not call itself finished", CheckState.NO_ANSWER, state)
+        assertEquals("nothing answered: the run must not call itself finished", CheckState.NO_ADDRESS, state)
     }
 
     /**
@@ -179,10 +179,43 @@ class CheckRunTest {
      * in 14 seconds with one strategy of 26 looked at, and the app said «Проверка закончена». He took
      * it for a defect and reinstalled the app. A run that has found out nothing must say so.
      */
+    /**
+     * CT-I07-5.1 (INV11.18, B2/P5): the primary target is dead (both names NO_TCP), the API is alive.
+     * The funnel must go on to the API — but WORKS needs every target (INV11.6), so the ceiling is PASSED.
+     * Owner's log, field case: all 26 «неясно» with 5 attempts while another service worked.
+     */
     @Test
-    fun aRunThatLearnsNothingSaysTheNetworkDidNotAnswer() {
+    fun deadPrimaryTargetStillAsksTheNextOnesButNoWorksWithoutIt() {
+        answer = { strategy, host ->
+            when {
+                host == API -> if (strategy == "s2") Outcome.HELLO_LOST else Outcome.OK
+                else -> Outcome.NO_TCP
+            }
+        }
+        val state = run(3, youtube)
+        assertEquals(CheckState.DONE, state)
+        assertEquals(
+            mapOf("s1" to Verdict.PASSED, "s2" to Verdict.FAILS, "s3" to Verdict.PASSED),
+            verdicts(),
+        )
+        assertTrue("the live target was asked", asked.count { it.third == API } > 0)
+    }
+
+    /** CT-I07-5.2 (INV11.19): no target stayed alive — NO_ADDRESS; targets answered, nobody passed — NO_ANSWER. */
+    @Test
+    fun aRunWhereNoTargetStayedAliveIsNoAddressNotNoAnswer() {
         answer = { _, _ -> Outcome.NO_TCP }
+        assertEquals(CheckState.NO_ADDRESS, run(3, youtube))
+        assertTrue("nothing is invented", results.getValue("youtube").all { it.verdict == Verdict.UNCLEAR })
+
+        answer = { _, _ -> Outcome.SILENT }
         assertEquals(CheckState.NO_ANSWER, run(3, youtube))
+    }
+
+    @Test
+    fun aRunWhoseAddressesNeverAnsweredSaysNoAddress() {
+        answer = { _, _ -> Outcome.NO_TCP }
+        assertEquals(CheckState.NO_ADDRESS, run(3, youtube))
         assertTrue("and no verdict is invented for anybody", results.getValue("youtube").all { it.verdict == Verdict.UNCLEAR })
     }
 
@@ -274,11 +307,11 @@ class CheckRunTest {
         assertEquals(0, asked.size)
     }
 
-    /** Настоящий молчащий сервер — это по-прежнему NO_ANSWER, а не «нечего проверять». */
+    /** Настоящий молчащий сервер — это NO_ADDRESS (адреса не отвечают, INV11.19), а не «нечего проверять». */
     @Test
-    fun aServerThatReallySaysNothingIsStillNoAnswer() {
+    fun aServerThatReallySaysNothingIsNoAddressNotNothingToCheck() {
         answer = { _, _ -> Outcome.NO_TCP }
-        assertEquals(CheckState.NO_ANSWER, run(2, threeNames))
+        assertEquals(CheckState.NO_ADDRESS, run(2, threeNames))
         assertTrue("вопросы задавались", asked.isNotEmpty())
     }
 

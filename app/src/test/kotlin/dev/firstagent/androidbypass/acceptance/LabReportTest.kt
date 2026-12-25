@@ -140,6 +140,49 @@ class LabReportTest {
         assertTrue(text, "попыток 1" in text)
     }
 
+    /**
+     * CT-I07-5.3 (INV13.9, владелец 2026-12-25): вывод по группам. Универсальная — только WORKS во всех
+     * сервисах ЭТОЙ сети; WORKS чужой сети универсальную не создаёт и не отменяет.
+     */
+    @Test
+    fun theConclusionNamesAUniversalStrategyOnlyWhenItWorksForEveryServiceOfThisNetwork() {
+        val other = StrategyPoolEntry("pool-34", "Тридцать четыре", "-r4 -s1", "test")
+        fun check(network: String, service: String, line: String, verdict: Verdict) = StrategyCheck(
+            network, service, if (line == "-r3 -s1") "pool-33" else "pool-34", strategyHashOf(line), verdict, 40, start,
+        )
+        val checks = listOf(
+            check("cellular", "youtube", "-r3 -s1", Verdict.WORKS),
+            check("cellular", "youtube", "-r4 -s1", Verdict.FAILS),
+            check("cellular", "instagram", "-r3 -s1", Verdict.WORKS),
+            check("cellular", "instagram", "-r4 -s1", Verdict.WORKS),
+            check("wifi", "youtube", "-r4 -s1", Verdict.WORKS),
+        )
+        val text = text(report = report(checks = checks), entries = listOf(youtube, other))
+        assertTrue(text, "Вывод" in text)
+        assertTrue(text, "Универсальная стратегия: #1" in text)
+        assertTrue(text, "Универсальная стратегия: #2" !in text)
+
+        val noUniversal = listOf(
+            check("cellular", "youtube", "-r3 -s1", Verdict.WORKS),
+            check("cellular", "instagram", "-r4 -s1", Verdict.WORKS),
+        )
+        assertTrue(
+            "Универсальной стратегии нет" in
+                text(report = report(checks = noUniversal), entries = listOf(youtube, other)),
+        )
+
+        val nothingWorks = listOf(check("cellular", "youtube", "-r3 -s1", Verdict.UNCLEAR))
+        val silent = text(report = report(checks = nothingWorks), entries = listOf(youtube, other))
+        assertTrue(silent, "Универсальная" !in silent && "Универсальной" !in silent)
+    }
+
+    /** CT-I07-5.2 (INV11.19): мёртвые адреса названы её исходом, а не «ни один сервер не ответил». */
+    @Test
+    fun aRunWhoseAddressesNeverAnsweredSaysExactlyThat() {
+        val text = text(report = report(state = CheckState.NO_ADDRESS))
+        assertTrue(text, "Итог: проверить не удалось: адреса не отвечают" in text)
+    }
+
     /** E509: отчёт тоже не смеет говорить «серверы не ответили», когда вопросов не было. */
     @Test
     fun aReportOfARunThatHadNothingToAskSaysExactlyThat() {

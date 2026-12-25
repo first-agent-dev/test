@@ -17,6 +17,7 @@ import org.json.JSONObject
  *  - INV11.11: имя сервера не приговаривается. Имя, не ответившее ни разу, остаётся именем: про него
  *    сказано «не ответило», а не «не работает», и проверка его не выключает.
  *  - INV13.7: если не ответило ни одно имя, отчёт не имеет права сказать «ни одна стратегия не прошла».
+ *  - INV13.9 (CT-I07-5.3): универсальная стратегия называется только при WORKS во всех сервисах этой сети.
  */
 internal object LabReport {
     const val SHARE_FILE_NAME = "check-report.txt"
@@ -44,12 +45,33 @@ internal object LabReport {
             "Отчёт о проверке стратегий",
             head(status, report.starts[status?.network]?.time, numbers, now, zone),
             null,
+            conclusion(services, status?.network).takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            null,
             results(services, zone).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             null,
             whatItSaw(seen).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             null,
             observations(seen).takeIf { it.isNotEmpty() }?.joinToString("\n"),
         ).joinToString("\n")
+    }
+
+    /**
+     * CT-I07-5.3 (INV13.9, владелец 2026-12-25): вывод по группам выбранных доменов, без иллюзий.
+     * Универсальная — только та, что работает (WORKS) в каждом проверенном сервисе ЭТОЙ сети; другой
+     * сети результаты не в счёт. Ни одного WORKS — вывода нет: прежние строки уже говорят, что
+     * проверить не удалось (INV13.7). Те же строки показывает экран диагностики.
+     */
+    internal fun conclusion(services: List<CheckedService>, network: String?): List<String> {
+        if (network == null) return emptyList()
+        val own = services.filter { it.network == network }
+        if (own.isEmpty() || own.all { it.works.isEmpty() }) return emptyList()
+        val universal = own.map { group -> group.works.map { it.first }.toSet() }
+            .reduce { acc, next -> acc intersect next }.sorted()
+        return if (universal.isEmpty()) {
+            listOf("Вывод", "Универсальной стратегии нет")
+        } else {
+            listOf("Вывод", "Универсальная стратегия: " + universal.joinToString(", ") { "#$it" })
+        }
     }
 
     private fun head(status: CheckStatus?, startedAt: Long?, numbers: Map<String, Int>, now: Long, zone: ZoneId): String? {
@@ -68,6 +90,7 @@ internal object LabReport {
         CheckState.RUNNING -> "проверка идёт"
         CheckState.DONE -> "проверка закончена"
         CheckState.NO_ANSWER -> "проверить не удалось: ни один сервер не ответил. Это не приговор стратегиям"
+        CheckState.NO_ADDRESS -> "проверить не удалось: адреса не отвечают — ни одно имя не откликнулось по TCP. Это не приговор стратегиям"
         CheckState.NO_CONTROL -> "не было интернета, результаты недостоверны"
         CheckState.NETWORK -> "сеть сменилась, проверка остановлена"
         CheckState.TIME -> "проверка шла 20 минут и остановлена, проверены не все сервисы"
