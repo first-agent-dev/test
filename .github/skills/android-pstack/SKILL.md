@@ -65,8 +65,8 @@ A rule with no enforcer is prose. Prose rots. Every row was paid for by a real m
 | R19 | PowerShell: quote `--project-prop=…` in single quotes; `throw`, never `exit`, in interactive blocks | user-side command prep | arg splitting; dead terminal |
 | R20 | >~10 untracked dedup candidates → STOP and diagnose the index | `git show origin/… \| diff` identity proof | 47 tracked files deleted on a lying index check |
 | R21 | Never `--hard`, never force-push; single session branch only | `restore.sh` + `refs/arena/rescue/` refs | lost work |
-| R22 | Suites sharing fixtures/ports/emulator sessions run back to back, never parallel; no push while a required run is in flight | `gh run list` check | fixture poisoning; `cancel-in-progress` kills |
-| R23 | A release build never claims device acceptance; immutable release tags must pre-exist — never fabricate a tag | separate same-SHA acceptance gate; owner creates the tag | false release confidence |
+| R22 | Suites sharing fixtures/ports/emulator sessions run back to back, never parallel; no push while a required *push* run is in flight | `gh run list` check | fixture poisoning; `cancel-in-progress` kills. The group is split by event name, so a push no longer cancels a manual acceptance run |
+| R23 | A release build never claims device acceptance, and its `versionCode` must exceed every published release | `assert_release_version_code.sh` in the release workflow; separate same-SHA acceptance gate | false release confidence; an APK Android refuses to upgrade to |
 | R24 | Every confirmed bug becomes a *named* minimal reproduction at the lowest layer that can see it, landed with the fix | regression corpus (JVM test or ordered scenario/seed) | the same bug returning (amnesia) |
 
 ## 4. Judgment calls (the prose that earns its place)
@@ -198,7 +198,7 @@ Never add prose beside an existing check that already enforces the rule — that
 The only project-specific part. A new project on the same methodology + CI pipeline replaces these values; nothing else changes.
 
 - **App module / entry:** `:app`; `app/src/main`, `app/src/test`, `app/src/androidTest`.
-- **Platform baseline:** `minSdk = 29` (Android 10+), `compileSdk = targetSdk = 35`; release ABI `arm64-v8a`, CI/emulator `x86_64`.
+- **Platform baseline:** `minSdk = 29` (Android 10+), `compileSdk = targetSdk = 35`; `abiFilters` builds `arm64-v8a` **and** `x86_64` into every APK, CI/emulator runs `x86_64`.
 - **Planning docs root:** `worklogs/android-dpi-tg-bypass/` (roadmap, increments, notes, ledger, `e2e/`).
 - **Acceptance manifest:** `.github/android-acceptance-manifest.json` (profile `full` is the gating one and holds every selector; a manifest may declare extra non-gating diagnostic profiles drawn from it). **Never hard-code a selector count here** — it goes stale; read the manifest.
 - **CI entrypoints:** `scripts/restore.sh`, `test_local.sh`, `git_actions_ci.sh`, `gradle.sh`, `await_device_evidence.sh`, `triage_ci_run.py`, `mutate.py`, `gate_add.py`; summarizers `summarize_android_test_results.py`, `summarize_jvm_test_results.py`; journal `android_attempt_journal.py`; manifest CLI `android_test_manifest.py`.

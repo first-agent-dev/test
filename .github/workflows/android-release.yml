@@ -52,6 +52,12 @@ jobs:
             echo "This workflow runs Gradle JVM tests and packages an APK only. Full Android acceptance is a separate Android CI run."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Refuse a versionCode that a published release already owns
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: bash .github/scripts/assert_release_version_code.sh
+
       - name: Check existing release state
         id: release-state
         env:
