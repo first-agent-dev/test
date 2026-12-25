@@ -1,5 +1,7 @@
 name: Android CI
-run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'Q29 focused diagnostic (non-gating)' || github.event_name == 'workflow_dispatch' || 'Android CI' }}
+# A dispatch used to be named after a broken expression and every manual run showed up
+# in the UI as the literal string "true".
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Android acceptance (full)' || 'Android CI' }}
 
 on:
   push:
@@ -10,7 +12,6 @@ on:
       - ".github/workflows/**"
       - ".github/scripts/**"
       - ".github/actions/**"
-      - ".github/skills/**"
       - "scripts/**"
       - "mypy.ini"
       - "app/**"
@@ -20,8 +21,9 @@ on:
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle.properties"
-      - "worklogs/android-dpi-tg-bypass/**"
-      - "!worklogs/android-dpi-tg-bypass/acceptance/run-logs/**"
+      # Only the Python gate tests inside worklogs can change a verdict; notes,
+      # ledgers and skills cannot, so they must not spend runner minutes.
+      - "worklogs/android-dpi-tg-bypass/acceptance/tests/**"
   pull_request:
     branches:
       - main
@@ -29,7 +31,6 @@ on:
       - ".github/workflows/**"
       - ".github/scripts/**"
       - ".github/actions/**"
-      - ".github/skills/**"
       - "scripts/**"
       - "mypy.ini"
       - "app/**"
@@ -39,30 +40,25 @@ on:
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle.properties"
-      - "worklogs/android-dpi-tg-bypass/**"
-      - "!worklogs/android-dpi-tg-bypass/acceptance/run-logs/**"
+      # Only the Python gate tests inside worklogs can change a verdict; notes,
+      # ledgers and skills cannot, so they must not spend runner minutes.
+      - "worklogs/android-dpi-tg-bypass/acceptance/tests/**"
+  # Full API 35 emulator acceptance. Manual only, and deliberately without inputs:
+  # a push or a PR never claims device acceptance, so there is no lane to choose.
   workflow_dispatch:
-    inputs:
-      lane:
-        description: "Run full acceptance, the A24 retained-vote selector, or the fixed Q29 diagnostic subset"
-        required: true
-        type: choice
-        options:
-          - full
-          - q29-diagnostic
-        default: full
 
 permissions:
   contents: read
 
+# Per event type, so a push can never cancel an in-flight manual acceptance run:
+# sharing one group let an ordinary push kill a 20-minute emulator job mid-flight.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && format('android-q29-diagnostic-{0}', github.ref) || format('android-ci-{0}', github.event.pull_request.number || github.ref) }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || (inputs.lane != 'q29-diagnostic') }}
+  group: android-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   jvm-and-build:
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'JVM gate not selected (Q29 diagnostic)' || 'JVM tests, lint, debug APK' }}
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.lane == 'full' }}
+    name: JVM tests, lint, debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -73,44 +69,11 @@ jobs:
         id: run-start
         run: echo "started_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
 
-      - name: Test Android acceptance runner harness
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner
-
-      - name: Test Gradle failure diagnostics
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_gradle_diagnostics
-
-      - name: Test strict Android result summarizer
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_test_result_summarizer
-
-      - name: Test strict JVM Gradle XML summarizer
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_jvm_test_result_summarizer
-
-      - name: Test Android acceptance manifest and plan consistency
-        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_test_manifest test_plan_consistency_android_manifest test_i02_rc_release_readiness
-
-      - name: Test same-SHA release acceptance prerequisite
-        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_same_sha_android_acceptance
-
-      - name: Test Android SDK package bootstrap
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_sdk_packages
-
-      - name: Test HEV smoke mutation harness
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_hev_smoke_mutations
-
-      - name: Test VPN acceptance mutation harness
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_vpn_acceptance_mutations
-
-      - name: Test local Android test-log publisher
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_log_publisher
-
-      - name: Test CI failure-log publication
-        run: PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_ci_failure_logs
-
-      - name: Test agent workflow entrypoints and recovery
-        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_agent_workflow_scripts
-
-      - name: Test plan-consistency pins
-        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_plan_consistency
+      # Discovery, not a hand-kept list: 33 test modules exist and the previous
+      # explicit 15-name list had silently stopped running the other 18, including
+      # the harnesses this very job depends on. The local gate already used discover.
+      - name: Run Python gate tests (unittest discovery)
+        run: PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests
 
       - name: Type-check Python gate scripts (mypy)
         run: |
@@ -201,8 +164,10 @@ jobs:
           if [[ "$GITHUB_JOB_STATUS" == "success" ]]; then exit_code=0; else exit_code=1; fi
           python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
 
+      # `if-no-files-found: error` is deliberate, but an empty `bundle` output means
+      # the publisher step itself failed - that must not turn a green build red.
       - name: Upload JVM log bundle and debug APK
-        if: always()
+        if: ${{ always() && steps.collect-jvm-logs.outputs.bundle != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-jvm-and-debug-${{ github.run_id }}
@@ -216,8 +181,8 @@ jobs:
 
   emulator-acceptance:
     # Diagnostics use the same hosted API 35 emulator but bypass full-gate prerequisites.
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' && 'Full Android gate not selected (Q29 diagnostic)' || github.event_name == 'workflow_dispatch' && inputs.lane == 'full' && 'API 35 emulator acceptance (manual)' || 'Emulator acceptance skipped on push/PR' }}
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'full' }}
+    name: API 35 emulator acceptance (manual)
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -357,139 +322,11 @@ jobs:
           python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
 
       - name: Upload sanitized Android acceptance bundle
-        if: always()
+        if: ${{ always() && steps.collect-android-logs.outputs.bundle != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-emulator-reports-${{ github.run_id }}
           path: ${{ steps.collect-android-logs.outputs.bundle }}
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 14
-
-  q29-diagnostic:
-    name: Q29 two-selector emulator diagnostic (non-gating)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - name: Record run start time
-        id: run-start
-        run: echo "started_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Gradle 9.6.0
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-        with:
-          gradle-version: "9.6.0"
-          cache-provider: basic
-          # Work branches are not the default branch: without this override setup-gradle
-          # treats them as read-only and never saves Gradle User Home, so every run
-          # cold-downloads Maven dependencies (the recurring resolution flake).
-          cache-read-only: false
-
-      - name: Configure Android SDK
-        shell: bash
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          echo "Android SDK root: $SDK_ROOT"
-          if [[ ! -x "$SDKMANAGER" ]]; then
-            echo "::error::sdkmanager not found or not executable: $SDKMANAGER"
-            ls -la "$SDK_ROOT/cmdline-tools" || true
-            exit 1
-          fi
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          "$SDKMANAGER" --version
-          set +e
-          yes | "$SDKMANAGER" --licenses
-          sdkmanager_status=${PIPESTATUS[1]}
-          set -e
-          if [[ "$sdkmanager_status" -ne 0 ]]; then
-            echo "::error::sdkmanager --licenses failed with exit code $sdkmanager_status"
-            exit "$sdkmanager_status"
-          fi
-
-      - name: Cache API 35 Google APIs emulator image
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ env.ANDROID_HOME }}/system-images/android-35/google_apis/x86_64
-          key: android-api35-google-apis-x86_64-${{ runner.os }}-v1
-
-      - name: Ensure compile and native SDK packages
-        run: bash .github/scripts/ensure_android_sdk_packages.sh
-
-      - name: Enable KVM access for the emulator
-        shell: bash
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          if [[ ! -e /dev/kvm ]]; then
-            echo "::error::/dev/kvm is unavailable on this GitHub-hosted runner"
-            exit 1
-          fi
-          sudo chmod 0666 /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
-          ls -l /dev/kvm
-
-      - name: Run exact Q29 diagnostic selectors (non-gating)
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
-        env:
-          ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          cores: 2
-          disk-size: 4G
-          pre-emulator-launch-script: |
-            python3 .github/scripts/ensure_emulator_runtime.py
-            python3 .github/scripts/normalize_avd_userdata_size.py
-            python3 .github/scripts/free_emulator_runner_space.py
-            python3 .github/scripts/capture_emulator_setup.py
-            python3 .github/scripts/install_emulator_log_wrapper.py
-          disable-animations: true
-          disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: bash .github/scripts/run_android_acceptance.sh
-
-      - name: Capture emulator startup diagnostics
-        if: failure()
-        run: python3 .github/scripts/capture_emulator_boot_failure.py
-
-      - name: Summarize the exact diagnostic subset
-        if: always()
-        env:
-          ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic
-        run: python3 .github/scripts/summarize_android_test_results.py
-
-      - name: Collect Q29 diagnostic logs with the shared publisher
-        if: always()
-        id: collect-q29-logs
-        env:
-          GITHUB_JOB_STATUS: ${{ job.status }}
-        run: |
-          if [[ "$GITHUB_JOB_STATUS" == "success" ]]; then exit_code=0; else exit_code=1; fi
-          python3 .github/scripts/publish_android_test_logs.py --test-exit-code "$exit_code" --started-at "${{ steps.run-start.outputs.started_at }}" --no-push --github-output "$GITHUB_OUTPUT"
-
-      - name: Upload sanitized Q29 diagnostic bundle
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: android-q29-diagnostic-${{ github.run_id }}
-          path: ${{ steps.collect-q29-logs.outputs.bundle }}
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
@@ -499,9 +336,8 @@ jobs:
     needs:
       - jvm-and-build
       - emulator-acceptance
-      - q29-diagnostic
     # Never rewrite a PR head (or a tag); those runs keep the existing artifact fallback.
-    if: ${{ always() && github.event_name != 'pull_request' && github.ref_type == 'branch' && (needs.jvm-and-build.result == 'failure' || needs.jvm-and-build.result == 'cancelled' || needs.emulator-acceptance.result == 'failure' || needs.emulator-acceptance.result == 'cancelled' || needs.q29-diagnostic.result == 'failure' || needs.q29-diagnostic.result == 'cancelled') }}
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref_type == 'branch' && (needs.jvm-and-build.result == 'failure' || needs.jvm-and-build.result == 'cancelled' || needs.emulator-acceptance.result == 'failure' || needs.emulator-acceptance.result == 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

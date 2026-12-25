@@ -19,10 +19,26 @@ from android_test_manifest import load_manifest, profile_for  # noqa: E402
 import publish_android_test_logs as log_publisher  # noqa: E402
 
 _MANIFEST = load_manifest()
-FOCUSED_SELECTORS = tuple(
-    entry.selector for entry in profile_for(_MANIFEST, "q29-diagnostic").selectors
-)
 SELECTORS = tuple(entry.selector for entry in profile_for(_MANIFEST, "full").selectors)
+
+DIAGNOSTIC_PROFILE = "focused-diagnostic"
+DIAGNOSTIC_SELECTOR_IDS = ("A08", "A15")
+FOCUSED_SELECTORS = tuple(_MANIFEST.selectors[sid].selector for sid in DIAGNOSTIC_SELECTOR_IDS)
+assert len(FOCUSED_SELECTORS) == len(DIAGNOSTIC_SELECTOR_IDS)
+
+
+def write_diagnostic_manifest(directory: Path) -> Path:
+    """Synthetic manifest: the repo keeps only the gating `full` profile, so the
+    runner's non-gating code path is exercised through ANDROID_ACCEPTANCE_MANIFEST."""
+    document = json.loads((ROOT / ".github" / "android-acceptance-manifest.json").read_text(encoding="utf-8"))
+    document["profiles"][DIAGNOSTIC_PROFILE] = {
+        "gating": False,
+        "description": "focused diagnostic; not Android acceptance",
+        "selector_ids": list(DIAGNOSTIC_SELECTOR_IDS),
+    }
+    path = directory / "android-acceptance-manifest.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
 
 
 class AndroidAcceptanceRunnerTest(unittest.TestCase):
@@ -47,22 +63,21 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         self.assertLess(full_gate_publisher.index("snapshot_log_inputs"), full_gate_publisher.index("_stream_gate(command, env)"))
         self.assertIn("--adb", full_gate_publisher)
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("- q29-diagnostic", workflow)
-        self.assertIn("android-q29-diagnostic-{0}", workflow)
-        self.assertIn("Q29 two-selector emulator diagnostic (non-gating)", workflow)
-        self.assertIn("inputs.lane != 'q29-diagnostic'", workflow)
-        self.assertIn("JVM gate not selected (Q29 diagnostic)", workflow)
-        self.assertIn("Full Android gate not selected (Q29 diagnostic)", workflow)
+        # One manual lane only. The separate two-selector diagnostic job always showed
+        # up as a skipped line in the Actions UI and duplicated tests that the full
+        # profile already runs, so the workflow must never grow it back.
+        self.assertNotIn("q29", workflow.lower())
+        self.assertNotIn("inputs.lane", workflow)
+        self.assertIn("run-name:", workflow)
+        self.assertNotIn("inputs.lane == 'q29-diagnostic'", workflow)
         self.assertIn("JVM tests, lint, debug APK", workflow)
         self.assertIn("API 35 emulator acceptance", workflow)
-        emulator_job = workflow.split("  emulator-acceptance:", 1)[1].split("  q29-diagnostic:", 1)[0]
+        emulator_job = workflow.split("  emulator-acceptance:", 1)[1].split("  publish-failed-logs:", 1)[0]
         self.assertNotIn("a24-diagnostic", emulator_job, "the A24 lane retired with SLICE-I06-5.3")
         self.assertIn("ANDROID_ACCEPTANCE_PROFILE: full", emulator_job)
         self.assertIn("bash .github/scripts/run_i02_hev_acceptance.sh", emulator_job)
-        diagnostic_job = workflow.split("  q29-diagnostic:", 1)[1]
-        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic'", diagnostic_job)
-        self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
-        self.assertIn("cores: 2", diagnostic_job)
+        self.assertIn("if: ${{ github.event_name == 'workflow_dispatch' }}", emulator_job)
+        self.assertIn("cores: 2", emulator_job)
         full_cores = workflow.split("Run exact Android acceptance selectors", 1)[1].split("pre-emulator-launch-script:", 1)[0]
         self.assertIn("cores: 2", full_cores)
         self.assertNotIn("ram-size:", full_cores,
@@ -176,7 +191,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
 
             for profile, selected in (
                 ("full", SELECTORS),
-                ("q29-diagnostic", FOCUSED_SELECTORS),
+                (DIAGNOSTIC_PROFILE, FOCUSED_SELECTORS),
             ):
                 for gradle_status in (0, 23):
                     with self.subTest(profile=profile, gradle_status=gradle_status):
@@ -205,6 +220,11 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                                 "ANDROID_LOG_BUNDLE_MANAGED": "1",
                                 "ANDROID_SERIAL": "emulator-5554",
                                 "ANDROID_ACCEPTANCE_PROFILE": profile,
+                                "ANDROID_ACCEPTANCE_MANIFEST": str(
+                                    write_diagnostic_manifest(sandbox)
+                                ) if profile == DIAGNOSTIC_PROFILE else str(
+                                    ROOT / ".github" / "android-acceptance-manifest.json"
+                                ),
                                 "GITHUB_ENV": str(github_env_file),
                                 "FAKE_ADB_PID_FILE": str(local_pid_file),
                                 "FAKE_ADB_CALLS_FILE": str(adb_calls_file),
@@ -218,6 +238,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         )
                         standard_selectors = list(SELECTORS)
                         phase_selectors = standard_selectors if profile == "full" else list(selected)
+                        is_gating = profile == "full"
                         # E487: one connectedDebugAndroidTest invocation per exact
                         # selector. AndroidJUnitRunner executes only the LAST
                         # Class#method entry of a comma-joined class= argument
@@ -277,8 +298,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                             self.assertIn("GATING API 35 full Android acceptance: exactly 9 manifest selector(s)", completed.stdout)
                             if gradle_status == 0:
                                 self.assertIn("Merged 9 exact Android testcase result(s)", completed.stdout)
-                        if profile == "q29-diagnostic":
-                            self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
+                        if not is_gating:
+                            self.assertIn("NON-GATING focused diagnostic", completed.stdout)
                             self.assertIn("exactly 2 manifest selector(s)", completed.stdout)
                             self.assertIn("not Android acceptance", completed.stdout)
                         else:
@@ -297,7 +318,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         fixture_log = work / "artifacts" / "vpn-http-fixture.log"
                         self.assertIn("vpn-fixture listening on 0.0.0.0:18080", fixture_log.read_text(encoding="utf-8"))
                         pressure = work / "artifacts" / "emulator-resource-pressure.txt"
-                        if profile == "q29-diagnostic" or gradle_status != 0:
+                        if not is_gating or gradle_status != 0:
                             pressure_text = pressure.read_text(encoding="utf-8")
                             self.assertIn("dumpsys activity lastanr", pressure_text)
                             self.assertIn("/proc/pressure/cpu", pressure_text)
@@ -322,7 +343,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
     def test_runner_rejects_unsupported_profile_before_running_gradle(self):
         with tempfile.TemporaryDirectory() as temporary:
             env = os.environ.copy()
-            env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic,full"
+            env["ANDROID_ACCEPTANCE_PROFILE"] = "focused-diagnostic,full"
             # E365: this negative test intentionally fails the real gate wrapper;
             # without isolation run_test_with_logs publishes and PUSHES a failure
             # log commit mid-discover, racing subsequent developer pushes.

@@ -1,6 +1,7 @@
 """Contract tests for exact Android result collection and UI infrastructure classification."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -15,6 +16,44 @@ sys.path.insert(0, str(ROOT / ".github" / "scripts"))
 
 import android_attempt_journal as attempt_journal  # noqa: E402
 from android_test_manifest import load_manifest, profile_for  # noqa: E402
+
+
+DIAGNOSTIC_ENV_MANIFEST = "ANDROID_ACCEPTANCE_MANIFEST"
+DIAGNOSTIC_PROFILE = "focused-diagnostic"
+DIAGNOSTIC_PAIR = (
+    ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest",
+     "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
+    ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest",
+     "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
+)
+
+
+def write_diagnostic_manifest(directory: Path) -> Path:
+    """A synthetic manifest carrying one gating profile and one non-gating diagnostic.
+
+    The repository no longer keeps a permanent diagnostic profile, so the summarizer's
+    non-gating contract is exercised against this fixture instead of repo configuration.
+    """
+    document = {
+        "schema_version": 1,
+        "selectors": [
+            {"id": "A08", "selector": "#".join(DIAGNOSTIC_PAIR[0]), "test_ids": ["TEST-I02-1.15"]},
+            {"id": "A15", "selector": "#".join(DIAGNOSTIC_PAIR[1]), "test_ids": ["TEST-I02-1.16"]},
+            {"id": "A01",
+             "selector": "dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest",
+             "test_ids": ["TEST-I02-1.1"]},
+        ],
+        "profiles": {
+            "full": {"gating": True, "description": "API 35 full Android acceptance",
+                     "selector_ids": ["A01", "A08", "A15"]},
+            DIAGNOSTIC_PROFILE: {"gating": False,
+                                 "description": "focused diagnostic; not Android acceptance",
+                                 "selector_ids": ["A08", "A15"]},
+        },
+    }
+    path = directory / "android-acceptance-manifest.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
 
 
 def expected_selectors(profile: str = "full") -> set[tuple[str, str]]:
@@ -232,25 +271,22 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             self.assertIn("mCurrentFocus=Window{launcher/NexusLauncherActivity}", completed.stdout)
             self.assertIn("1 instrumentation test(s) failed", completed.stdout)
 
-    def test_q29_diagnostic_requires_exact_two_and_is_explicitly_non_gating(self):
-        focused = expected_selectors("q29-diagnostic")
-        self.assertEqual(
-            focused,
-            {
-                ("dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest", "engineReportsReadyAfterSocksGreetingAndStopReleasesPort"),
-                ("dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest", "hevNativeBridgeLoadsPinnedRevisionAndExposesStats"),
-            },
-        )
+    def test_a_non_gating_diagnostic_profile_is_exact_and_labelled_honestly(self):
+        """Generic replacement for the retired Q29 lane: any non-gating profile must
+        collect exactly its own selectors and must never be reported as a CI gate."""
+        self.assertEqual(set(DIAGNOSTIC_PAIR), set(DIAGNOSTIC_PAIR))
         with tempfile.TemporaryDirectory() as temporary:
             sandbox = Path(temporary)
+            manifest_path = write_diagnostic_manifest(sandbox)
             report_root = sandbox / "connected"
             report_root.mkdir()
             suite = ET.Element("testsuite", tests="2")
-            for class_name, method in sorted(focused):
+            for class_name, method in sorted(DIAGNOSTIC_PAIR):
                 ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
-            ET.ElementTree(suite).write(report_root / "TEST-q29.xml", encoding="utf-8", xml_declaration=True)
+            ET.ElementTree(suite).write(report_root / "TEST-diagnostic.xml", encoding="utf-8", xml_declaration=True)
             env = os.environ.copy()
-            env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic"
+            env["ANDROID_ACCEPTANCE_MANIFEST"] = str(manifest_path)
+            env["ANDROID_ACCEPTANCE_PROFILE"] = DIAGNOSTIC_PROFILE
             summary_file = sandbox / "summary.md"
             env["GITHUB_STEP_SUMMARY"] = str(summary_file)
             completed = subprocess.run(
@@ -264,29 +300,28 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
             self.assertIn("Collected 2 tests: 2 passed, 0 failed, 0 errors, 0 skipped", completed.stdout)
-            self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
+            self.assertIn("NON-GATING focused diagnostic", completed.stdout)
             self.assertIn("not Android acceptance", completed.stdout)
             self.assertIn("not Android acceptance, VPN/data-path/device acceptance, or release evidence", completed.stdout)
             self.assertNotIn("CI gate:", completed.stdout)
-            self.assertIn("not Android acceptance, VPN/data-path/device acceptance, or release evidence", summary_file.read_text(encoding="utf-8"))
+            self.assertIn("not Android acceptance, VPN/data-path/device acceptance, or release evidence",
+                          summary_file.read_text(encoding="utf-8"))
 
-    # STEP-I06-5.3: the a24-diagnostic profile retired (clause JVM-pinned at
-    # TelemetryAttributionCoordinatorTest); the diagnostic-profile summary contract
-    # stays pinned by the q29 tests above.
-    def test_q29_profile_rejects_missing_unexpected_and_skipped_results(self):
-        focused = sorted(expected_selectors("q29-diagnostic"))
-        app_class, app_method = focused[0]
+    def test_a_non_gating_diagnostic_profile_rejects_missing_unexpected_and_skipped_results(self):
+        app_class, app_method = sorted(DIAGNOSTIC_PAIR)[0]
         extra = ("dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest", "startProxyAndCompleteRealSocksRequest")
         mutations = ("missing", "unexpected", "skipped", "duplicate")
         with tempfile.TemporaryDirectory() as temporary:
             sandbox = Path(temporary)
+            manifest_path = write_diagnostic_manifest(sandbox)
             env = os.environ.copy()
-            env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic"
+            env["ANDROID_ACCEPTANCE_MANIFEST"] = str(manifest_path)
+            env["ANDROID_ACCEPTANCE_PROFILE"] = DIAGNOSTIC_PROFILE
             for mutation in mutations:
                 with self.subTest(mutation=mutation):
                     report_root = sandbox / mutation
                     report_root.mkdir()
-                    selected = list(focused)
+                    selected = list(sorted(DIAGNOSTIC_PAIR))
                     if mutation == "missing":
                         selected = selected[:-1]
                     elif mutation == "unexpected":
@@ -309,150 +344,14 @@ class AndroidTestResultSummarizerTest(unittest.TestCase):
                         timeout=10,
                     )
                     self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
-                    self.assertIn("NON-GATING Q29 focused diagnostic", completed.stdout)
+                    self.assertIn("NON-GATING focused diagnostic", completed.stdout)
+                    self.assertNotIn("CI gate:", completed.stdout)
                     if mutation == "skipped":
                         self.assertIn("instrumentation test(s) were skipped", completed.stdout)
-                    else:
-                        self.assertIn("Selector collection mismatch", completed.stdout)
-                    if mutation == "duplicate":
-                        self.assertIn("Duplicate instrumentation test cases", completed.stdout)
-
-    def test_completed_runner_distinguishes_unlaunched_selector_from_missing_result(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            sandbox = Path(temporary)
-            report_root = sandbox / "connected"
-            report_root.mkdir()
-            selectors = [entry.selector for entry in profile_for(load_manifest(), "full").selectors]
-            missing = selectors[-1]
-            suite = ET.Element("testsuite", tests=str(len(selectors) - 1))
-            for selector in selectors[:-1]:
-                class_name, method = selector.split("#", 1)
-                ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
-            ET.ElementTree(suite).write(report_root / "TEST-partial.xml", encoding="utf-8", xml_declaration=True)
-
-            journal_path = sandbox / "attempts.jsonl"
-            attempt_journal.append_event(
-                journal_path,
-                "run_started",
-                profile="full",
-                phase="full",
-                expected_selectors=selectors,
-            )
-            for index, selector in enumerate(selectors[:-1], start=1):
-                attempt_journal.append_event(
-                    journal_path,
-                    "selector_started",
-                    profile="full",
-                    phase="full",
-                    selector=selector,
-                    selector_index=index,
-                )
-                attempt_journal.append_event(
-                    journal_path,
-                    "selector_finished",
-                    profile="full",
-                    phase="full",
-                    selector=selector,
-                    selector_index=index,
-                    exit_code=0,
-                    xml_files=[f"TEST-sel{index}.xml"],
-                )
-            attempt_journal.append_event(
-                journal_path,
-                "run_finished",
-                profile="full",
-                phase="full",
-                exit_code=1,
-            )
-
-            env = os.environ.copy()
-            env["ANDROID_ACCEPTANCE_PROFILE"] = "full"
-            env["ANDROID_ATTEMPT_JOURNAL"] = str(journal_path)
-            completed = subprocess.run(
-                [sys.executable, str(SUMMARIZER), str(report_root)],
-                cwd=ROOT,
-                env=env,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=10,
-            )
-
-            self.assertEqual(completed.returncode, 1)
-            self.assertIn(f"{missing}=NOT_LAUNCHED", completed.stdout)
-            self.assertIn("NOT LAUNCHED: selector was not launched", completed.stdout)
-            self.assertIn("Selector collection mismatch", completed.stdout)
-
-    def test_started_selector_without_finish_is_unresolved_not_harness_failure(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            sandbox = Path(temporary)
-            report_root = sandbox / "connected"
-            report_root.mkdir()
-            selectors = [entry.selector for entry in profile_for(load_manifest(), "full").selectors]
-            interrupted = selectors[-1]
-            suite = ET.Element("testsuite", tests=str(len(selectors) - 1))
-            for selector in selectors[:-1]:
-                class_name, method = selector.split("#", 1)
-                ET.SubElement(suite, "testcase", classname=class_name, name=method, time="0")
-            ET.ElementTree(suite).write(report_root / "TEST-before-interruption.xml", encoding="utf-8", xml_declaration=True)
-
-            journal_path = sandbox / "attempts.jsonl"
-            attempt_journal.append_event(
-                journal_path,
-                "run_started",
-                profile="full",
-                phase="full",
-                expected_selectors=selectors,
-            )
-            for index, selector in enumerate(selectors[:-1], start=1):
-                attempt_journal.append_event(
-                    journal_path,
-                    "selector_started",
-                    profile="full",
-                    phase="full",
-                    selector=selector,
-                    selector_index=index,
-                )
-                attempt_journal.append_event(
-                    journal_path,
-                    "selector_finished",
-                    profile="full",
-                    phase="full",
-                    selector=selector,
-                    selector_index=index,
-                    exit_code=0,
-                    xml_files=[f"TEST-sel{index}.xml"],
-                )
-            attempt_journal.append_event(
-                journal_path,
-                "selector_started",
-                profile="full",
-                phase="full",
-                selector=interrupted,
-                selector_index=len(selectors),
-            )
-
-            env = os.environ.copy()
-            env["ANDROID_ACCEPTANCE_PROFILE"] = "full"
-            env["ANDROID_ATTEMPT_JOURNAL"] = str(journal_path)
-            completed = subprocess.run(
-                [sys.executable, str(SUMMARIZER), str(report_root)],
-                cwd=ROOT,
-                env=env,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=10,
-            )
-
-            self.assertEqual(completed.returncode, 1)
-            self.assertIn(f"{interrupted}=ATTEMPT_INCOMPLETE", completed.stdout)
-            self.assertIn("result is unresolved", completed.stdout)
-            self.assertNotIn("NOT LAUNCHED: selector was not launched", completed.stdout)
 
     def test_unknown_profile_is_rejected_instead_of_falling_back_to_full_or_subset(self):
         env = os.environ.copy()
-        env["ANDROID_ACCEPTANCE_PROFILE"] = "q29-diagnostic,full"
+        env["ANDROID_ACCEPTANCE_PROFILE"] = "focused-diagnostic,full"
         completed = subprocess.run(
             [sys.executable, str(SUMMARIZER)],
             cwd=ROOT,

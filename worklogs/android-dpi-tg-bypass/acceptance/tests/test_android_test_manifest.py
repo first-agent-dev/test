@@ -39,9 +39,9 @@ def minimal_manifest() -> dict[str, object]:
         ],
         "profiles": {
             "full": {"gating": True, "description": "API 35 full Android acceptance", "selector_ids": ["A01", "A02"]},
-            "q29-diagnostic": {
+            "focused-diagnostic": {
                 "gating": False,
-                "description": "Q29 focused diagnostic; not Android acceptance",
+                "description": "focused diagnostic; not Android acceptance",
                 "selector_ids": ["A02"],
             },
         },
@@ -49,21 +49,22 @@ def minimal_manifest() -> dict[str, object]:
 
 
 class AndroidTestManifestTest(unittest.TestCase):
-    def test_repository_manifest_contains_full_and_q29_profiles(self):
+    def test_repository_manifest_declares_exactly_the_gating_full_profile(self):
+        """The repo carries one profile. A08/A15 used to be repeated in a separate
+        diagnostic profile; they are pinned inside `full` here so retiring that profile
+        can never silently drop them from acceptance."""
         manifest = load_manifest(MANIFEST_PATH)
+        self.assertEqual(sorted(manifest.profiles), ["full"])
         full = profile_for(manifest, "full")
-        q29 = profile_for(manifest, "q29-diagnostic")
 
         self.assertEqual(len(full.selectors), 9)
         self.assertTrue(full.gating)
-        self.assertEqual(len(q29.selectors), 2)
-        self.assertFalse(q29.gating)
-        self.assertTrue({entry.selector_id for entry in q29.selectors}.issubset(
-            {entry.selector_id for entry in full.selectors}
-        ))
         self.assertEqual(len(manifest.selectors), 9)
+        full_ids = {entry.selector_id for entry in full.selectors}
+        self.assertTrue({"A08", "A15"}.issubset(full_ids),
+                        "A08 and A15 stay in the gating full profile")
         self.assertEqual(
-            {entry.selector for entry in q29.selectors},
+            {manifest.selectors[sid].selector for sid in ("A08", "A15")},
             {SELECTOR_TWO, "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats"},
         )
         self.assertEqual(
@@ -74,7 +75,7 @@ class AndroidTestManifestTest(unittest.TestCase):
     def test_profile_summary_names_gating_and_non_gating_evidence_honestly(self):
         manifest = parse_manifest(minimal_manifest())
         self.assertIn("GATING", profile_summary(profile_for(manifest, "full")))
-        diagnostic = profile_summary(profile_for(manifest, "q29-diagnostic"))
+        diagnostic = profile_summary(profile_for(manifest, "focused-diagnostic"))
         self.assertIn("NON-GATING", diagnostic)
         self.assertIn("exactly 1 manifest selector", diagnostic)
         self.assertIn("not Android acceptance", diagnostic)
@@ -114,17 +115,36 @@ class AndroidTestManifestTest(unittest.TestCase):
             parse_manifest(omitted_from_full)
 
     def test_diagnostic_profiles_must_be_non_gating_and_reference_known_selectors(self):
-        for profile_name in ("q29-diagnostic",):
+        """Generic mechanism: any profile other than `full` is non-gating and is drawn
+        from the full profile. Exercised on the synthetic manifest, not on repo config,
+        so a future diagnostic profile is covered without reviving repo legacy."""
+        manifest = parse_manifest(minimal_manifest())
+        diagnostic_names = [name for name in manifest.profiles if name != "full"]
+        self.assertTrue(diagnostic_names, "the fixture must declare a diagnostic profile")
+        for profile_name in diagnostic_names:
             with self.subTest(profile=profile_name):
                 gating = minimal_manifest()
                 gating["profiles"][profile_name]["gating"] = True
                 with self.assertRaisesRegex(ValueError, f"{profile_name} must be non-gating"):
                     parse_manifest(gating)
 
-        non_subset = minimal_manifest()
-        non_subset["profiles"]["q29-diagnostic"]["selector_ids"] = ["A99"]
+        unknown = minimal_manifest()
+        unknown["profiles"]["focused-diagnostic"]["selector_ids"] = ["A99"]
         with self.assertRaisesRegex(ValueError, "unknown selector ID"):
-            parse_manifest(non_subset)
+            parse_manifest(unknown)
+
+        # A diagnostic profile therefore cannot reach outside the full inventory: an ID
+        # that is not in the manifest is rejected as unknown, and `full` is required to
+        # hold every manifest selector (asserted separately). The loader's subset check
+        # is kept as defence in depth, and these two invariants are what make it hold.
+        outside = minimal_manifest()
+        outside["selectors"].append({
+            "id": "A03",
+            "selector": "dev.firstagent.androidbypass.acceptance.OutsideAcceptanceTest#outsideTheFullProfile",
+            "test_ids": ["TEST-I02-9.9"],
+        })
+        with self.assertRaisesRegex(ValueError, "full profile must include every manifest selector"):
+            parse_manifest(outside)
 
     def test_malformed_test_id_or_selector_fails_closed(self):
         invalid_test_id = minimal_manifest()
@@ -138,18 +158,37 @@ class AndroidTestManifestTest(unittest.TestCase):
             parse_manifest(invalid_selector)
 
     def test_cli_diagnostic_label_is_non_gating_and_explicit(self):
-        completed = subprocess.run(
-            [sys.executable, str(SCRIPTS / "android_test_manifest.py"), "--profile", "q29-diagnostic", "--description"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=10,
-        )
-        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
-        self.assertIn("NON-GATING", completed.stdout)
-        self.assertIn("exactly 2 manifest selector(s)", completed.stdout)
-        self.assertIn("not Android acceptance", completed.stdout)
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest_path = Path(temporary) / "manifest.json"
+            manifest_path.write_text(json.dumps(minimal_manifest()), encoding="utf-8")
+            env = os.environ.copy()
+            env["ANDROID_ACCEPTANCE_MANIFEST"] = str(manifest_path)
+            completed = subprocess.run(
+                [sys.executable, str(SCRIPTS / "android_test_manifest.py"), "--profile", "focused-diagnostic", "--description"],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            self.assertIn("NON-GATING", completed.stdout)
+            self.assertIn("exactly 1 manifest selector(s)", completed.stdout)
+            self.assertIn("not Android acceptance", completed.stdout)
+
+            gating_flag = subprocess.run(
+                [sys.executable, str(SCRIPTS / "android_test_manifest.py"), "--profile", "focused-diagnostic", "--gating"],
+                cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=10,
+            )
+            self.assertEqual(gating_flag.returncode, 0, gating_flag.stdout + gating_flag.stderr)
+            self.assertEqual(gating_flag.stdout.strip(), "false")
+
+            full_flag = subprocess.run(
+                [sys.executable, str(SCRIPTS / "android_test_manifest.py"), "--profile", "full", "--gating"],
+                cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=10,
+            )
+            self.assertEqual(full_flag.stdout.strip(), "true")
 
     def test_manifest_document_has_no_implicit_extra_keys(self):
         raw = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))

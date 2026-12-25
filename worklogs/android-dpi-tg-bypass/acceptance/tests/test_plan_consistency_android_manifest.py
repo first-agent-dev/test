@@ -91,19 +91,20 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
             "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
         )
 
-    def test_profile_membership_is_exact_for_full_and_q29_diagnostics(self):
+    def test_full_profile_membership_is_exact_and_holds_the_former_diagnostic_pair(self):
         manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
+        self.assertEqual(sorted(manifest.profiles), ["full"])
         full = {entry.selector for entry in manifest.profiles["full"].selectors}
-        q29 = {entry.selector for entry in manifest.profiles["q29-diagnostic"].selectors}
         self.assertEqual(len(full), 9)
-        self.assertEqual(
-            q29,
+        # A08 and A15 were previously repeated as a separate diagnostic profile. They
+        # are part of the gating full profile, so retiring that profile lost no coverage.
+        self.assertTrue(
             {
                 "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
                 "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
-            },
+            }.issubset(full),
+            "the former two-selector diagnostic pair must stay inside the full profile",
         )
-        self.assertTrue(q29.issubset(full))
 
 
 if __name__ == "__main__":

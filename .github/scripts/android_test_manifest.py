@@ -7,11 +7,13 @@ import json
 import re
 import sys
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from typing import Any
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[1] / "android-acceptance-manifest.json"
-EXPECTED_PROFILES = {"full", "q29-diagnostic"}
+MANIFEST_ENV = "ANDROID_ACCEPTANCE_MANIFEST"
+GATING_PROFILE = "full"
 SELECTOR_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9_-]*$")
 TEST_ID_PATTERN = re.compile(r"^TEST-[A-Z0-9]+(?:-[A-Z0-9]+)*\.[0-9]+(?:\.[0-9]+)*(?:-[A-Z0-9]+)?$")
 SELECTOR_PATTERN = re.compile(
@@ -114,14 +116,13 @@ def parse_manifest(raw: Any, source: str = "<memory>") -> AndroidAcceptanceManif
         seen_selectors.add(selector)
 
     raw_profiles = _as_object(document["profiles"], f"manifest {source} profiles")
-    if set(raw_profiles) != EXPECTED_PROFILES:
+    if GATING_PROFILE not in raw_profiles:
         raise ValueError(
-            "manifest profile names must be exactly "
-            f"{sorted(EXPECTED_PROFILES)}; got {sorted(raw_profiles)}"
+            f"manifest must declare the {GATING_PROFILE!r} gating profile; got {sorted(raw_profiles)}"
         )
 
     profiles: dict[str, TestProfile] = {}
-    for profile_name in sorted(EXPECTED_PROFILES):
+    for profile_name in sorted(raw_profiles):
         profile_object = _as_object(raw_profiles[profile_name], f"profiles.{profile_name}")
         _require_keys(
             profile_object,
@@ -159,8 +160,12 @@ def parse_manifest(raw: Any, source: str = "<memory>") -> AndroidAcceptanceManif
     full_ids = {entry.selector_id for entry in profiles["full"].selectors}
     if full_ids != set(selectors):
         raise ValueError("full profile must include every manifest selector")
-    for profile_name in ("q29-diagnostic",):
-        profile = profiles[profile_name]
+    # Any profile other than `full` is an optional focused diagnostic: it never
+    # gates, and its selectors must be drawn from the full profile. The mechanism is
+    # generic so a diagnostic profile can be added without touching the loader.
+    for profile_name, profile in sorted(profiles.items()):
+        if profile_name == GATING_PROFILE:
+            continue
         if profile.gating is not False:
             raise ValueError(f"{profile_name} must be non-gating")
         diagnostic_ids = {entry.selector_id for entry in profile.selectors}
@@ -170,8 +175,20 @@ def parse_manifest(raw: Any, source: str = "<memory>") -> AndroidAcceptanceManif
     return AndroidAcceptanceManifest(schema_version=version, selectors=selectors, profiles=profiles)
 
 
+def resolve_manifest_path(path: Path | None = None) -> Path:
+    """Explicit path, else the ANDROID_ACCEPTANCE_MANIFEST override, else the repo manifest.
+
+    The override lets the gate tests exercise diagnostic-profile behaviour against a
+    synthetic manifest instead of requiring a permanent diagnostic profile in the repo.
+    """
+    if path is not None:
+        return path
+    override = os.environ.get(MANIFEST_ENV)
+    return Path(override) if override else DEFAULT_MANIFEST
+
+
 def load_manifest(path: Path | None = None) -> AndroidAcceptanceManifest:
-    manifest_path = path or DEFAULT_MANIFEST
+    manifest_path = resolve_manifest_path(path)
     try:
         raw = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -199,11 +216,14 @@ def profile_summary(profile: TestProfile) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    # None, not DEFAULT_MANIFEST: an explicit default here would always win and make
+    # the ANDROID_ACCEPTANCE_MANIFEST override unreachable from the CLI.
+    parser.add_argument("--manifest", type=Path, default=None)
     parser.add_argument("--profile", required=True)
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--format", choices=("selectors", "tsv"), default="selectors")
     output.add_argument("--description", action="store_true")
+    output.add_argument("--gating", action="store_true")
     arguments = parser.parse_args(argv)
 
     try:
@@ -212,7 +232,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"android_test_manifest: {exc}", file=sys.stderr)
         return 2
 
-    if arguments.description:
+    if arguments.gating:
+        print("true" if profile.gating else "false")
+    elif arguments.description:
         print(profile_summary(profile))
     elif arguments.format == "tsv":
         for entry in profile.selectors:

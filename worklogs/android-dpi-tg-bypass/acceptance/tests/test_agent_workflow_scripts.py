@@ -513,13 +513,42 @@ class AgentWorkflowScriptsTest(unittest.TestCase):
     def test_ci_path_filters_cover_the_agent_gates_and_classifier(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         classifier = (SCRIPTS / "git_actions_ci.sh").read_text(encoding="utf-8")
-        for path in (".github/skills/**", "scripts/**", "mypy.ini"):
+        for path in ("scripts/**", "mypy.ini"):
             with self.subTest(path=path):
                 self.assertEqual(workflow.count(f'      - "{path}"'), 2)
                 shell_pattern = path.replace("**", "*")
                 self.assertIn(shell_pattern, classifier)
         self.assertIn("worklogs/android-dpi-tg-bypass/acceptance/run-logs/*", classifier)
-        self.assertEqual(workflow.count("test_agent_workflow_scripts"), 1)
+        # CI runs the whole gate suite by discovery. Naming this module in the workflow
+        # used to be the guarantee; now the guarantee is that discovery is pointed at
+        # the directory this file lives in.
+        self.assertIn(
+            "python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests",
+            workflow,
+        )
+        self.assertEqual(
+            workflow.count("python3 -m unittest discover"),
+            1,
+            "exactly one discovery command, so no test module can be listed twice",
+        )
+        self.assertTrue(Path(__file__).resolve().is_file())
+
+    def test_documentation_and_skill_pushes_do_not_spend_runner_minutes(self) -> None:
+        """Owner decision: the gate covers code and CI scripts. A skills or notes edit
+        cannot change a verdict, so it must not start a hosted run. If either of these
+        paths reappears in the workflow, the git_actions_ci.sh classifier has to move
+        with it in the same change - hence both are asserted here."""
+        workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
+        classifier = (SCRIPTS / "git_actions_ci.sh").read_text(encoding="utf-8")
+        for excluded in (".github/skills/**", "worklogs/android-dpi-tg-bypass/**"):
+            with self.subTest(excluded=excluded):
+                self.assertNotIn(f'      - "{excluded}"', workflow)
+        self.assertNotIn(".github/skills/*", classifier)
+        self.assertNotIn("worklogs/android-dpi-tg-bypass/*", classifier)
+        # The Python gate tests DO gate, and both sides must agree on that.
+        gated = 'worklogs/android-dpi-tg-bypass/acceptance/tests/**'
+        self.assertEqual(workflow.count(f'      - "{gated}"'), 2)
+        self.assertIn("worklogs/android-dpi-tg-bypass/acceptance/tests/*", classifier)
 
     def test_local_script_routes_class_diagnostics_without_falling_into_the_full_gate(self) -> None:
         with tempfile.TemporaryDirectory(prefix="agent-test-local-mode-") as temporary:

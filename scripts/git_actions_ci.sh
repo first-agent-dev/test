@@ -56,7 +56,7 @@ fi
 RID=""
 RUN_LIMIT=100
 for _ in $(seq 1 30); do
-  # The workflow's Q29 dispatch is explicitly non-gating and has a distinct run-name.
+  # Only the automatic gate run counts here: a manual dispatch carries its own run-name.
   RID=$(gh run list --branch "$BR" --workflow android-ci.yml --limit "$RUN_LIMIT" \
     --json databaseId,headSha,displayTitle \
     --jq "[.[] | select(.headSha==\"$HEAD_SHA\" and .displayTitle==\"Android CI\")][0].databaseId // empty")
@@ -68,7 +68,8 @@ if [ -z "$RID" ]; then
     --json databaseId,headSha,conclusion,displayTitle)
   LAST_SHA=$(echo "$LAST_JSON" | jq -r '[.[] | select(.displayTitle=="Android CI")][0].headSha // empty')
   # Compare only against the latest full run. Keep this classifier aligned with
-  # on.push.paths in android-ci.yml; Q29 diagnostic runs are non-gating.
+  # on.push.paths in android-ci.yml: anything outside those paths cannot change a
+  # gate verdict, so its absence of a run is not a missing gate.
   GATED=0
   if [ -n "$LAST_SHA" ] && [ "$LAST_SHA" != "$HEAD_SHA" ]; then
     if ! CHANGED_FILES=$(git diff --name-only "$LAST_SHA..$HEAD_SHA"); then
@@ -78,7 +79,7 @@ if [ -z "$RID" ]; then
     while IFS= read -r f; do
       case "$f" in
         worklogs/android-dpi-tg-bypass/acceptance/run-logs/*) ;;
-        app/*|gradle/*|gradlew|gradlew.bat|build.gradle.kts|settings.gradle.kts|gradle.properties|mypy.ini|scripts/*|worklogs/android-dpi-tg-bypass/*|.github/workflows/*|.github/scripts/*|.github/actions/*|.github/skills/*) GATED=1; break;;
+        app/*|gradle/*|gradlew|gradlew.bat|build.gradle.kts|settings.gradle.kts|gradle.properties|mypy.ini|scripts/*|worklogs/android-dpi-tg-bypass/acceptance/tests/*|.github/workflows/*|.github/scripts/*|.github/actions/*) GATED=1; break;;
       esac
     done <<< "$CHANGED_FILES"
   else
@@ -114,6 +115,15 @@ gh run watch "$RID" --exit-status --interval 20 >/dev/null 2>&1 || true
 CONC=$(gh api "repos/$REPO/actions/runs/$RID" --jq .conclusion)
 echo "== CI $CONC | run $RID | sha ${HEAD_SHA:0:7} | branch $BR"
 
+if [ "$CONC" = "cancelled" ]; then
+  # A cancelled run is not a code failure: a newer push of the same event, or a
+  # newer dispatch, took the concurrency slot. Saying "failed" here sends the
+  # agent hunting annotations that do not exist.
+  echo "== CI CANCELLED | run $RID | sha ${HEAD_SHA:0:7} | branch $BR"
+  echo "This run did not finish, so it is not a passing gate. Re-run it: the"
+  echo "concurrency group is per event type, so only a newer run of the same event cancels it."
+  exit 1
+fi
 if [ "$CONC" != "success" ]; then
   gh api "repos/$REPO/actions/runs/$RID/jobs" \
     --jq '.jobs[] | select(.conclusion=="failure") | .id' | while read -r JID; do

@@ -59,7 +59,6 @@ class AndroidCiFailureLogsTest(unittest.TestCase):
         upload_steps = (
             "Upload JVM log bundle and debug APK",
             "Upload sanitized Android acceptance bundle",
-            "Upload sanitized Q29 diagnostic bundle",
         )
         for step_name in upload_steps:
             with self.subTest(step=step_name):
@@ -94,7 +93,7 @@ class AndroidCiFailureLogsTest(unittest.TestCase):
                 output=b"instrumentation assertion failed\n",
             )
             success = write_bundle(
-                artifacts / "android-q29-diagnostic-12345" / "run-logs" / "q29",
+                artifacts / "android-emulator-reports-12345b" / "run-logs" / "passing",
                 result="PASS",
                 exit_code=0,
                 output=b"all selected tests passed\n",
@@ -126,7 +125,10 @@ class AndroidCiFailureLogsTest(unittest.TestCase):
             self.assertTrue(
                 all(path.as_posix().startswith(publisher.BUNDLE_ROOT.as_posix() + "/") for path in published)
             )
-            self.assertFalse(any("q29" in path.name for path in published))
+            self.assertFalse(
+                any("passing" in path.as_posix() for path in published),
+                "a bundle whose run passed must never be published as a failure",
+            )
             summary = summary_path.read_text(encoding="utf-8")
             self.assertIn("run `12345` (attempt `2`)", summary)
             self.assertTrue(all(path.as_posix() in summary for path in published))

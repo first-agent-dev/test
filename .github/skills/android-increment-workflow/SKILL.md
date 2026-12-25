@@ -546,9 +546,10 @@ separate and untouched.
    refuses tracked edits or untracked non-run-log files, pushes the current
    branch (including a first push when `origin/<branch>` does not exist), waits
    for the matching full `android-ci` run, and reports its conclusion/SHA/branch
-   plus failure annotations. It ignores the non-gating Q29 diagnostic run and
-   fails if gate-relevant changes produce no full run; only paths excluded by the
-   workflow's explicit filters may report `NOT TRIGGERED`.
+   plus failure annotations. It fails if gate-relevant changes produce no full
+   run; only paths excluded by the workflow's explicit filters may report
+   `NOT TRIGGERED`, and those filters cover code and CI scripts plus the Python gate
+   tests — never notes, ledgers or skills.
 
 ### Local test modes and results
 - Full local gate: `./scripts/test_local.sh`.

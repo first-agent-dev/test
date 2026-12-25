@@ -528,13 +528,18 @@ class PlanConsistency(unittest.TestCase):
         command = "PYTHONPATH=worklogs/android-dpi-tg-bypass/acceptance/tests python3 -m unittest test_android_acceptance_runner"
         self.assertIn("TEST-I02-CI.3", increment)
         self.assertIn(command, increment)
-        self.assertIn(command, workflow)
+        # The plan document keeps its literal per-module command; the workflow now runs
+        # the whole suite by discovery, which is a superset of the five named modules
+        # that used to be pinned here by hand.
+        self.assertIn(
+            "PYTHONPATH=.github/scripts:worklogs/android-dpi-tg-bypass/acceptance/tests "
+            "python3 -m unittest discover -s worklogs/android-dpi-tg-bypass/acceptance/tests",
+            workflow,
+        )
         self.assertIn("TEST-I02-CI.4", increment)
-        self.assertIn("python3 -m unittest test_gradle_diagnostics", workflow)
         self.assertIn("bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon", workflow)
         self.assertIn(":app:lintDebug :app:assembleDebug :app:testDebugUnitTest", workflow)
         self.assertIn("TEST-I02-CI.5", increment)
-        self.assertIn("python3 -m unittest test_android_test_result_summarizer", workflow)
         self.assertIn("TEST-I02-CI.6", increment)
         self.assertIn("DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn", increment)
         self.assertIn("TEST-I02-CI.7", increment)
@@ -544,8 +549,18 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("_run_preflight_phase(root, gradle, adb)", mutation_suite)
         self.assertLess(mutation_suite.index("_run_preflight_phase(root, gradle, adb)"), mutation_suite.index('_run_phase(root, gradle, adb, "baseline", "pass")'))
         self.assertIn("_assert_fixture_requests(", vpn_runner)
-        self.assertIn("python3 -m unittest test_hev_smoke_mutations", workflow)
-        self.assertIn("python3 -m unittest test_vpn_acceptance_mutations", workflow)
+        for module in (
+            "test_android_acceptance_runner",
+            "test_gradle_diagnostics",
+            "test_android_test_result_summarizer",
+            "test_hev_smoke_mutations",
+            "test_vpn_acceptance_mutations",
+        ):
+            with self.subTest(module=module):
+                self.assertTrue(
+                    (PROJECT / "acceptance" / "tests" / f"{module}.py").is_file(),
+                    f"{module} must exist so unittest discovery runs it",
+                )
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "closed STEP-I02-2.0 runtime mutations must not repeat before active VPN gate")
         self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
@@ -609,7 +624,8 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("summarize_android_test_results.py", workflow)
         self.assertNotIn("unittest discover", workflow)
         self.assertNotIn(":app:lintDebug", workflow)
-        self.assertIn("inputs.lane == 'full'", android_ci)
+        self.assertIn("if: ${{ github.event_name == 'workflow_dispatch' }}", android_ci)
+        self.assertNotIn("inputs.lane", android_ci)
         self.assertIn("summarize_android_test_results.py", android_ci)
 
     def test_lifecycle_persistence_failures_never_report_a_false_ready_or_stopped_outcome(self):
@@ -763,7 +779,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_apk_prebuild_runs_before_emulator_startup(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
-        api_job = workflow.split("  emulator-acceptance:", 1)[1].split("  q29-diagnostic:", 1)[0]
+        api_job = workflow.split("  emulator-acceptance:", 1)[1].split("  publish-failed-logs:", 1)[0]
         self.assertIn("Prebuild app and instrumentation APKs before emulator startup", api_job)
         self.assertLess(
             api_job.index("Prebuild app and instrumentation APKs before emulator startup"),
@@ -780,7 +796,11 @@ class PlanConsistency(unittest.TestCase):
     def test_i02_android_workflow_uses_instrumentation_runner_filters(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn("bash .github/scripts/run_i02_hev_acceptance.sh", workflow)
-        self.assertIn("script: bash .github/scripts/run_android_acceptance.sh", workflow)
+        self.assertNotIn(
+            "script: bash .github/scripts/run_android_acceptance.sh",
+            workflow,
+            "the full gate enters through run_i02_hev_acceptance.sh, which calls run_android_acceptance.sh",
+        )
         self.assertNotIn("a24-diagnostic", workflow, "A24 retained-vote lane retired (SLICE-I06-5.3): clause JVM-pinned at TelemetryAttributionCoordinatorTest")
         wrapper = (ROOT / ".github" / "scripts" / "run_i02_hev_acceptance.sh").read_text(encoding="utf-8")
         self.assertIn("run_vpn_acceptance_mutations.py", wrapper)
@@ -808,9 +828,14 @@ class PlanConsistency(unittest.TestCase):
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
         self.assertEqual(len(actual_methods), 9)
-        q29_selectors = manifest_selectors("q29-diagnostic")
-        self.assertEqual(len(q29_selectors), 2)
-        self.assertTrue(set(q29_selectors).issubset(set(manifest_selectors())))
+        self.assertEqual(len(manifest_selectors()), 9)
+        self.assertTrue(
+            {
+                "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
+                "dev.firstagent.androidbypass.acceptance.DpiVpnAcceptanceTest#hevNativeBridgeLoadsPinnedRevisionAndExposesStats",
+            }.issubset(set(manifest_selectors())),
+            "the former two-selector diagnostic pair stays inside the full profile",
+        )
         android_test_root = ROOT / "app" / "src" / "androidTest" / "java" / "dev" / "firstagent" / "androidbypass" / "acceptance"
         for selector in actual_methods:
             class_name, method_name = selector.split("#", 1)
@@ -932,9 +957,9 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("logcat -b main -b system -b crash -v brief", acceptance_runner)
         self.assertIn("trap cleanup EXIT", acceptance_runner)
         self.assertIn("vpn_http_fixture.py", acceptance_runner)
-        self.assertIn("run_android_acceptance.sh", workflow)
-        self.assertIn("Test Android SDK package bootstrap", workflow)
-        self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 3)
+        self.assertIn("run_i02_hev_acceptance.sh", workflow)
+        self.assertIn("Run Python gate tests (unittest discovery)", workflow)
+        self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 2)
         self.assertIn("Cache API 35 Google APIs emulator image", workflow)
         self.assertIn("actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830", workflow)
         self.assertIn("system-images/android-35/google_apis/x86_64", workflow)
@@ -955,12 +980,10 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("::notice title=Android emulator pre-launch diagnostics::", diagnostic_script)
         self.assertEqual(sum("DpiNativeLifecycleAcceptanceTest#" in selector for selector in manifest_selectors()), 3)
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("- q29-diagnostic", workflow)
-        self.assertIn("android-q29-diagnostic-{0}", workflow)
-        diagnostic_job = workflow.split("  q29-diagnostic:", 1)[1]
-        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.lane == 'q29-diagnostic'", diagnostic_job)
-        self.assertIn("cores: 2", diagnostic_job)
-        self.assertIn("ANDROID_ACCEPTANCE_PROFILE: q29-diagnostic", diagnostic_job)
+        # The separate two-selector diagnostic job is gone: it always rendered as a
+        # skipped line and re-ran two selectors the full profile already covers.
+        self.assertNotIn("q29", workflow.lower())
+        self.assertNotIn("inputs.lane", workflow)
         self.assertIn("artifacts/emulator-resource-pressure.txt", acceptance_runner)
         self.assertIn(".github/android-acceptance-manifest.json", acceptance_runner)
         self.assertIn("--profile \"$TEST_PROFILE\"", acceptance_runner)

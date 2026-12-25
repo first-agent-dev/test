@@ -38,13 +38,15 @@ class SameShaAndroidAcceptanceTest(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(run, FULL_RUN)
 
-    def test_q29_success_is_not_full_android_acceptance(self):
-        q29_run = {**FULL_RUN, "id": 902, "display_title": "Q29 two-selector diagnostic (non-gating)"}
-        q29_jobs = [
-            {"name": "Q29 two-selector emulator diagnostic (non-gating)", "status": "completed", "conclusion": "success"}
+    def test_a_non_gating_diagnostic_success_is_not_full_android_acceptance(self):
+        """A successful non-gating diagnostic run must never be mistaken for release
+        acceptance evidence, whatever that diagnostic lane happens to be called."""
+        diagnostic_run = {**FULL_RUN, "id": 902, "display_title": "focused diagnostic (non-gating)"}
+        diagnostic_jobs = [
+            {"name": "focused diagnostic (non-gating)", "status": "completed", "conclusion": "success"}
         ]
 
-        run, errors = validate_android_acceptance_evidence(SOURCE_SHA, [q29_run], {902: q29_jobs})
+        run, errors = validate_android_acceptance_evidence(SOURCE_SHA, [diagnostic_run], {902: diagnostic_jobs})
 
         self.assertIsNone(run)
         self.assertTrue(any("required job" in error.lower() for error in errors), errors)
@@ -109,13 +111,13 @@ class SameShaAndroidAcceptanceTest(unittest.TestCase):
         self.assertTrue(any("No successful full API 35 workflow_dispatch run" in error for error in errors), errors)
 
     def test_one_eligible_run_can_be_selected_from_mixed_history(self):
-        q29_run = {**FULL_RUN, "id": 908, "display_title": "Q29 two-selector diagnostic (non-gating)"}
+        diagnostic_run = {**FULL_RUN, "id": 908, "display_title": "focused diagnostic (non-gating)"}
         eligible = {**FULL_RUN, "id": 909, "run_attempt": 2}
 
         run, errors = validate_android_acceptance_evidence(
             SOURCE_SHA,
-            [q29_run, eligible],
-            {908: [{"name": "Q29 two-selector emulator diagnostic (non-gating)", "status": "completed", "conclusion": "success"}], 909: FULL_JOBS},
+            [diagnostic_run, eligible],
+            {908: [{"name": "focused diagnostic (non-gating)", "status": "completed", "conclusion": "success"}], 909: FULL_JOBS},
         )
 
         self.assertEqual(errors, [])

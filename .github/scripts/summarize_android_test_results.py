@@ -335,7 +335,7 @@ def main() -> int:
     )
     annotation_level = "error" if errors else "notice"
     print(f"::{annotation_level} title=Android instrumentation summary::{annotation}")
-    issue_label = "Focused diagnostic contract" if profile == "q29-diagnostic" else "CI gate"
+    issue_label = "CI gate" if profile_for(load_manifest(), profile).gating else "Focused diagnostic contract"
     summary.extend(f"\n**{issue_label}:** {error}" for error in errors)
 
     text = "\n".join(summary) + "\n"

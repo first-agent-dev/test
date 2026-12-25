@@ -40,18 +40,18 @@ readonly GRADLE_LOG_FILE="artifacts/android-acceptance-gradle.log"
 readonly TEST_PROFILE="${ANDROID_ACCEPTANCE_PROFILE:-full}"
 readonly ATTEMPT_JOURNAL_PATH="$REPOSITORY_ROOT/artifacts/android-acceptance-attempts-$TEST_PROFILE.jsonl"
 export ANDROID_ATTEMPT_JOURNAL="$ATTEMPT_JOURNAL_PATH"
-case "$TEST_PROFILE" in
-  full|q29-diagnostic) ;;
-  *)
-    printf '::error::Unsupported ANDROID_ACCEPTANCE_PROFILE=%s (allowed: full, q29-diagnostic)\n' "$TEST_PROFILE"
-    exit 2
-    ;;
-esac
+# The set of valid profiles lives in the execution manifest, not in this script:
+# adding or retiring a profile must never require a shell edit here.
 readonly MANIFEST_CLI="$REPOSITORY_ROOT/.github/scripts/android_test_manifest.py"
-if ! profile_description=$("$GATE_PYTHON" "$MANIFEST_CLI" --profile "$TEST_PROFILE" --description); then
-  printf '::error::Could not load Android acceptance profile `%s` from the execution manifest\n' "$TEST_PROFILE"
+if ! profile_description=$("$GATE_PYTHON" "$MANIFEST_CLI" --profile "$TEST_PROFILE" --description 2>&1); then
+  printf '::error::Unsupported ANDROID_ACCEPTANCE_PROFILE=%s (%s)\n' "$TEST_PROFILE" "$profile_description"
   exit 2
 fi
+if ! profile_gating=$("$GATE_PYTHON" "$MANIFEST_CLI" --profile "$TEST_PROFILE" --gating); then
+  printf '::error::Could not read gating flag for Android acceptance profile `%s`\n' "$TEST_PROFILE"
+  exit 2
+fi
+readonly PROFILE_GATING="$profile_gating"
 if ! selector_output=$("$GATE_PYTHON" "$MANIFEST_CLI" --profile "$TEST_PROFILE" --format selectors); then
   printf '::error::Could not load Android selectors for profile `%s`\n' "$TEST_PROFILE"
   exit 2
@@ -65,7 +65,7 @@ printf '::notice title=Android test scope::%s\n' "$profile_description"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   printf -- '- **Test scope:** %s\n' "$profile_description" >> "$GITHUB_STEP_SUMMARY"
 fi
-if [[ "$TEST_PROFILE" != "full" ]]; then
+if [[ "$PROFILE_GATING" != "true" ]]; then
   printf '::warning::This manually dispatched focused diagnostic profile `%s` is NON-GATING and is not Android acceptance.\n' "$TEST_PROFILE"
 fi
 
@@ -375,7 +375,7 @@ printf 'Android instrumentation phases wall time: %ss\n' "$command_seconds"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   printf -- '- Android instrumentation phases wall time: %ss\n' "$command_seconds" >> "$GITHUB_STEP_SUMMARY"
 fi
-if [[ "$TEST_PROFILE" == "q29-diagnostic" || "$overall_status" -ne 0 ]]; then
+if [[ "$PROFILE_GATING" != "true" || "$overall_status" -ne 0 ]]; then
   capture_failure_diagnostics
 fi
 exit "$overall_status"

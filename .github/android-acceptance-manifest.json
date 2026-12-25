@@ -83,14 +83,6 @@
         "A19",
         "A20"
       ]
-    },
-    "q29-diagnostic": {
-      "gating": false,
-      "description": "Q29 focused diagnostic; not Android acceptance",
-      "selector_ids": [
-        "A08",
-        "A15"
-      ]
     }
   }
 }

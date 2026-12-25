@@ -39,7 +39,11 @@ def validate_android_acceptance_evidence(
     workflow_runs: Sequence[Run],
     jobs_by_run: Mapping[int, Sequence[Job]],
 ) -> tuple[dict[str, Any] | None, list[str]]:
-    """Return the newest qualifying full run or actionable errors; Q29/push/PR cannot qualify."""
+    """Return the newest qualifying full run or actionable errors.
+
+    Only a manual full-lane run counts: a push or PR run has the emulator job
+    skipped, and a non-gating diagnostic profile is explicitly not acceptance.
+    """
     if SHA_PATTERN.fullmatch(source_sha) is None:
         return None, [f"Release source SHA must be a full 40-character commit hash, got {source_sha!r}."]
 
@@ -47,8 +51,8 @@ def validate_android_acceptance_evidence(
     if not candidates:
         return None, [
             "No successful full API 35 workflow_dispatch run for source SHA "
-            f"{source_sha}. A push/PR run with a skipped emulator job or the non-gating Q29 diagnostic "
-            "is not release evidence; dispatch android-ci.yml with lane=full for this exact SHA."
+            f"{source_sha}. A push/PR run with a skipped emulator job, or a non-gating "
+            "diagnostic profile, is not release evidence; dispatch android-ci.yml for this exact SHA."
         ]
 
     accepted: list[dict[str, Any]] = []
