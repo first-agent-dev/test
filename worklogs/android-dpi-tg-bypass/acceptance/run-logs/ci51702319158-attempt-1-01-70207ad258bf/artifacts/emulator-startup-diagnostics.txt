@@ -1,0 +1,64 @@
+Android emulator pre-launch diagnostics (no credentials or environment dump)
+
+Captured UTC: 2026-12-25T01:35:40.139043+00:00
+
+ANDROID_AVD_HOME: /home/runner/.android/avd
+
+ANDROID_HOME: /usr/local/lib/android/sdk
+
+$ df -h /home/runner/.android/avd (exit 0)
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   57G   88G  40% /
+
+$ du -sh /home/runner/.android/avd (exit 0)
+16K	/home/runner/.android/avd
+
+$ /usr/local/lib/android/sdk/emulator/emulator -version (exit 0)
+Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+Copyright (C) 2006-2024 The Android Open Source Project and many others.
+This program is a derivative of the QEMU CPU emulator (www.qemu.org).
+
+  This software is licensed under the terms of the GNU General Public
+  License version 2, as published by the Free Software Foundation, and
+  may be copied, distributed, and modified under those terms.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+$ adb devices -l (exit 0)
+List of devices attached
+
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+
+AVD config: /home/runner/.android/avd/test.avd/config.ini
+
+disk.dataPartition.size entries: disk.dataPartition.size=4G
+
+Relevant resource and storage configuration:
+
+disk.cachePartition=yes
+
+disk.cachePartition.size=66MB
+
+disk.dataPartition.path=<temp>
+
+disk.systemPartition.size=0
+
+disk.vendorPartition.size=0
+
+hw.cpu.arch=x86_64
+
+hw.cpu.ncore=2
+
+hw.ramSize=2G
+
+sdcard.size=512 MB
+
+vm.heapSize=228M
+
+hw.cpu.ncore=2
+
+disk.dataPartition.size=4G

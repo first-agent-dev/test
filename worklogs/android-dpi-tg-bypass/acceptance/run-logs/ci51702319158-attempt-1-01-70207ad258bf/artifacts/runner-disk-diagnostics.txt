@@ -1,0 +1,22 @@
+Android emulator runner disk-capacity cleanup
+
+$ df -Pk / before cleanup (exit 0)
+Filesystem           1024-blocks     Used Available Capacity Mounted on
+/dev/mapper/cow-root   151361008 66013648  85330976      44% /
+
+$ du -sk /usr/share/dotnet (exit 0)
+6578452	/usr/share/dotnet
+
+$ sudo rm -rf -- /usr/share/dotnet (exit 0)
+<no output>
+
+Unused toolchain absent; skipped: /opt/ghc
+
+$ sudo apt-get clean (exit 0)
+<no output>
+
+$ df -Pk / after cleanup (exit 0)
+Filesystem           1024-blocks     Used Available Capacity Mounted on
+/dev/mapper/cow-root   151361008 59313872  92030752      40% /
+
+Available after cleanup: 92030752 KiB (92031 MB); required minimum: 9000000 KiB
