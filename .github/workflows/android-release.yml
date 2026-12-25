@@ -135,7 +135,7 @@ jobs:
       - name: Run Gradle JVM unit tests
         env:
           GRADLE_DIAGNOSTICS_LOG: artifacts/release-jvm-tests-gradle.log
-        run: bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:testDebugUnitTest
+        run: bash .github/scripts/run_gradle_with_diagnostics.sh :app:testDebugUnitTest
 
       - name: Strictly summarize exact JVM test results
         run: python3 .github/scripts/summarize_jvm_test_results.py
@@ -147,7 +147,7 @@ jobs:
           GRADLE_DIAGNOSTICS_LOG: artifacts/release-assemble-gradle.log
         run: |
           set -euo pipefail
-          bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleRelease
+          bash .github/scripts/run_gradle_with_diagnostics.sh :app:assembleRelease
           echo "apk_path=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
           echo "apk_name=app-release.apk" >> "$GITHUB_OUTPUT"
 
@@ -158,7 +158,7 @@ jobs:
           GRADLE_DIAGNOSTICS_LOG: artifacts/release-assemble-gradle.log
         run: |
           set -euo pipefail
-          bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon :app:assembleDebug
+          bash .github/scripts/run_gradle_with_diagnostics.sh :app:assembleDebug
           echo "apk_path=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
           echo "apk_name=app-debug.apk" >> "$GITHUB_OUTPUT"
 

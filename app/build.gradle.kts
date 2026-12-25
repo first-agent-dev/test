@@ -77,6 +77,8 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 tasks.withType<Test>().configureEach {
+    // 4-core runners: two forked test JVMs overlap the suite; test fixtures bind ephemeral ports.
+    maxParallelForks = 2
     filter {
         isFailOnNoMatchingTests = true
     }

@@ -268,7 +268,7 @@ run_gradle_phase() {
       phase_status=2
       break
     fi
-    if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$selector" >> "$phase_capture" 2>&1; then
+    if timeout --signal=TERM --kill-after=30s 25m "$GRADLE_EXECUTABLE" :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$selector" >> "$phase_capture" 2>&1; then
       selector_status=0
     else
       selector_status=$?
