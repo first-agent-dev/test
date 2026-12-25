@@ -144,9 +144,13 @@ class DiagnosticsActivity : Activity() {
             // CT-I09-1 (INV11): what pressing the button will do, and how long it takes. Owner,
             // 2026-12-24: «перед запуском проверка писала бы, что именно она сейчас сделает и сколько это займёт».
             val disclosure = LabDisclosure.of(own.size, selection?.groups.orEmpty().filter { it.enabled }.map { it.name }, checkable(own))
+            val allServices = CheckedService.of(report.checks, own)
+            // CT-I07-8.1 (INV13.10): same filter as the report — only the status network is shown.
+            val shownServices = if (report.status == null) allServices else allServices.filter { it.network == report.status.network }
             CheckView(
                 report.status,
-                CheckedService.of(report.checks, own),
+                shownServices,
+                LabReport.otherNetworksNote(allServices, report.status?.network),
                 disclosure,
                 own.withIndex().associate { (at, entry) -> entry.id to at + 1 },
                 report.starts[report.status?.network]?.time,
@@ -162,7 +166,7 @@ class DiagnosticsActivity : Activity() {
             val head = if (starting) listOf(LabStatus.STARTING) else LabStatus.of(status, view.startedAt, now, view.numbers)
             // CT-I07-5.3 (INV13.9): вывод по группам над списком сервисов — те же строки, что в отчёте.
             val conclusion = LabReport.conclusion(view.services, status?.network).joinToString("\n").ifEmpty { null }
-            checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + listOfNotNull(conclusion) + view.services.map(::describe))
+            checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + listOfNotNull(conclusion) + view.services.map(::describe) + listOfNotNull(view.otherNetworks))
                 .joinToString("\n\n")
             checkBody.removeCallbacks(everySecond)
             if (checkGoes) {
@@ -178,6 +182,7 @@ class DiagnosticsActivity : Activity() {
     private data class CheckView(
         val status: CheckStatus?,
         val services: List<CheckedService>,
+        val otherNetworks: String?,
         val disclosure: String,
         val numbers: Map<String, Int>,
         val startedAt: Long?,

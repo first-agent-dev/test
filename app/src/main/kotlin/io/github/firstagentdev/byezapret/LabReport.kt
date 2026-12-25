@@ -37,7 +37,11 @@ internal object LabReport {
         zone: ZoneId = ZoneId.systemDefault(),
     ): String? {
         val status = report.status
-        val services = CheckedService.of(report.checks, entries)
+        val all = CheckedService.of(report.checks, entries)
+        // CT-I07-8.1 (INV13.10, B5/P2): one rule everywhere — only the status network is shown;
+        // other networks get one pointer line (otherNetworksNote), not a silent mix. No status:
+        // nothing promised one network, so everything is shown.
+        val services = if (status == null) all else all.filter { it.network == status.network }
         val seen = seen(status, journal, report.starts[status?.network]?.time)
         if (status == null && services.isEmpty() && seen.isEmpty()) return null
         val numbers = entries.withIndex().associate { (at, entry) -> entry.id to at + 1 }
@@ -48,6 +52,8 @@ internal object LabReport {
             conclusion(services, status?.network).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             null,
             results(services, zone).takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            null,
+            otherNetworksNote(all, status?.network),
             null,
             whatItSaw(seen).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             null,
@@ -72,6 +78,17 @@ internal object LabReport {
         } else {
             listOf("Вывод", "Универсальная стратегия: " + universal.joinToString(", ") { "#$it" })
         }
+    }
+
+    /**
+     * CT-I07-8.1 (INV13.10): the one honest pointer line — results exist in other networks but are
+     * not shown here. Null when nothing is hidden: no status (everything shown) or no others.
+     * Storage is not filtered (INV11.8) — not shown is not deleted.
+     */
+    internal fun otherNetworksNote(services: List<CheckedService>, network: String?): String? {
+        if (network == null) return null
+        val names = services.filter { it.network != network }.map { LabStatus.networkName(it.network) }.distinct()
+        return if (names.isEmpty()) null else "Есть результаты в других сетях: " + names.joinToString(", ")
     }
 
     private fun head(status: CheckStatus?, startedAt: Long?, numbers: Map<String, Int>, now: Long, zone: ZoneId): String? {

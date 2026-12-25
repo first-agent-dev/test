@@ -97,6 +97,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-6.3 | INV10 | TEST-I07-6.3 | JVM TDD | `LabReportTest#engineRefusalsAreShownApartFromNoTcpWithTheirCode` |
 | CT-I07-7.1 | INV11 | TEST-I07-7.1 | JVM TDD | `CheckRunTest#anEngineRefusalDoesNotTakeTheNameAwayFromTheNextStrategies` |
 | CT-I07-7.2 | INV11 | TEST-I07-7.2 | JVM TDD | `CheckRunTest#noTcpDoesNotTakeTheNameAwayButDnsDoes` |
+| CT-I07-8.1 | INV13 | TEST-I07-8.1 | JVM TDD | `LabReportTest#resultsOfOtherNetworksAreNotMixedInButAreNamed` |
 
 ## 4. Срезы
 
@@ -379,6 +380,23 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы на диске не меняются.
 
+### SLICE-I07-8 — Отчёт и экран не смешивают сети (дефект B5/P2)
+
+**INTENT:** шапка обещает одну сеть, «Результаты» показывали все — два правила в одном отчёте (блок 17 P2). Решение владельца (2026-12-25): фильтр по сети статуса + одна честная строка-указатель о чужих результатах. Хранилище не трогаем (INV11.8): не показываются, не удаляются. Вывод среза 5 уже фильтрует — теперь и тело.
+
+**Не входит:** удаление/архивация чужих результатов; группировка по всем сетям (отвергнуто владельцем); устройство — NOT RUN.
+
+- CT-I07-8.1 [FUNCTIONAL] INV: INV13 — «Результаты» отчёта и блоки экрана диагностики содержат только группы сети статуса; при чужих группах — одна строка «Есть результаты в других сетях: …» с именами сетей; статуса нет — показывается всё (обещания одной сети не было).
+
+**Устройство:** `LabReport.of` фильтрует `CheckedService` по `status.network` (null → всё); `LabReport.otherNetworksNote(services, network)` — чистая функция строки-указателя для отчёта и экрана; `DiagnosticsActivity` фильтрует во `work` и добавляет строку после блоков.
+
+**STEPS:**
+- [x] **STEP-I07-8.1:** фильтр и указатель (8.1). **Выход:** `LabReportTest` зелёный по 8.1, мутация фильтра убита; экран компилируется в CI. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 8):** `LabReport.kt`, `DiagnosticsActivity.kt` (только фильтр и строка), `LabReportTest.kt`, этот план, реестр (INV13.10), `test_plan_consistency.py` (диапазон срезов I07 расширен 1–7 → 1–8), ledger.
+
+**Откат среза:** вернуть коммит. Форматы не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -415,6 +433,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-6.3 | TEST-I07-6.3 | SITE: `LabReport.seen` (ключ группировки) | KILL: `engine-refused` сливается с `no-tcp` в отчёте — код движка не виден.
 - CT-I07-7.1 | TEST-I07-7.1 | SITE: `CheckRun.select` (снятие по ENGINE_REFUSED) | KILL: отказ снова снимает имя для всех — s2 имя X не спрашивает, пара P6 мертва.
 - CT-I07-7.2 | TEST-I07-7.2 | SITE: `CheckRun.select` (курсор) | KILL: `NO_TCP` снова снимает имя для всех — мёртвое имя спрашивается один раз вместо каждого кандидата.
+- CT-I07-8.1 | TEST-I07-8.1 | SITE: `LabReport.of` (фильтр сети) | KILL: фильтр снят — чужие сети снова под шапкой одной, указателя нет.
 
 ## 6. Готово, когда
 
@@ -473,7 +492,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   исходы показывать раздельно (обратная совместимость чтения журнала). Только после этого — B4.
 - **B4 (P6; реализован SLICE-I07-7, устройство NOT RUN).** Не вычёркивать имя для всех стратегий из-за `no-tcp`: `no-tcp` зависит от стратегии
   (11 пар в журналах владельца), а не только от адреса.
-- **B5 (D3/P2).** Смешение сетей: «Результаты» отчёта и экран диагностики показывают все сети под
+- **B5 (D3/P2; реализован SLICE-I07-8, устройство NOT RUN).** Смешение сетей: «Результаты» отчёта и экран диагностики показывают все сети под
   шапкой одной. Либо фильтр по текущей сети в обоих местах, либо явная группировка по сетям.
 - **B6 (наследник D4).** Наблюдение «до N раз за 60 секунд» в отчёте при окне 10/5 — легальная
   плотность, а не сигнал нарушения; формулировку пересмотреть, чтобы отчёт не обвинял сам себя.

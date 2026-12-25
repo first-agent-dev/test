@@ -210,6 +210,37 @@ class LabReportTest {
         assertTrue(text, "rr9---sn-z.googlevideo.com: все попытки закончились отказом движка" in text)
     }
 
+    /**
+     * CT-I07-8.1 (INV13.10, B5/P2): «Результаты» — только сеть статуса; чужие сети не подмешиваются
+     * под шапку одной, но одной строкой называются. Без статуса показывается всё.
+     */
+    @Test
+    fun resultsOfOtherNetworksAreNotMixedInButAreNamed() {
+        val other = StrategyPoolEntry("pool-34", "Тридцать четыре", "-r4 -s1", "test")
+        fun check(network: String, service: String, line: String, id: String) =
+            StrategyCheck(network, service, id, strategyHashOf(line), Verdict.WORKS, 40, start)
+        val checks = listOf(
+            check("cellular", "youtube", "-r3 -s1", "pool-33"),
+            check("wifi", "youtube", "-r3 -s1", "pool-33"),
+            check("wifi", "instagram", "-r4 -s1", "pool-34"),
+        )
+        val entries = listOf(youtube, other)
+        val text = text(report = report(checks = checks), entries = entries)
+        assertTrue(text, "YouTube, LTE" in text)
+        assertTrue(text, "YouTube, Wi-Fi" !in text && "Instagram, Wi-Fi" !in text)
+        assertTrue(text, "Есть результаты в других сетях: Wi-Fi" in text)
+
+        // Only other-network results exist: no results block, but the pointer line stays honest.
+        val wifiOnly = text(report = report(checks = checks.drop(1)), entries = entries)
+        assertTrue(wifiOnly, "работают, с них начнёт" !in wifiOnly)
+        assertTrue(wifiOnly, "Есть результаты в других сетях: Wi-Fi" in wifiOnly)
+
+        // No status — nothing was promised about one network, so everything is shown.
+        val noStatus = LabReport.of(CheckReport(null, checks), entries, emptyList(), now, zone)!!
+        assertTrue(noStatus, "YouTube, Wi-Fi" in noStatus)
+        assertTrue(noStatus, "Есть результаты в других сетях" !in noStatus)
+    }
+
     /** E509: отчёт тоже не смеет говорить «серверы не ответили», когда вопросов не было. */
     @Test
     fun aReportOfARunThatHadNothingToAskSaysExactlyThat() {
