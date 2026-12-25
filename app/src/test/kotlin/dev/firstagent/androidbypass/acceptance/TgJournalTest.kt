@@ -1,0 +1,153 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.ConnectionJournal
+import io.github.firstagentdev.byezapret.JournalSharePlan
+import io.github.firstagentdev.byezapret.TgAttemptStage
+import io.github.firstagentdev.byezapret.TgJournal
+import io.github.firstagentdev.byezapret.TgJournalSummary
+import io.github.firstagentdev.byezapret.TgRouteClass
+import io.github.firstagentdev.byezapret.TgSessionCloseCause
+import io.github.firstagentdev.byezapret.TgSessionSummary
+import io.github.firstagentdev.byezapret.TgTransportAttempt
+import io.github.firstagentdev.byezapret.TgTransportKind
+import java.io.File
+import java.nio.file.Files
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** SLICE-I07-15 (INV15): the TG contour keeps its own on-disk journal, shape-only lines. */
+class TgJournalTest {
+
+    private fun summary(
+        dc: Int = 2,
+        closedBy: TgSessionCloseCause = TgSessionCloseCause.CLIENT_EOF,
+        up: Long = 100,
+        down: Long = 200,
+        attempts: List<TgTransportAttempt> = emptyList(),
+    ) = TgSessionSummary(
+        dcIdx = dc,
+        transportKind = TgTransportKind.DIRECT_WS,
+        bytesClientToUpstream = up,
+        bytesUpstreamToClient = down,
+        error = "dial failed for secret.example:443 with key deadbeef",
+        closedBy = closedBy,
+        setupMs = 42,
+        attempts = attempts,
+    )
+
+    /**
+     * CT-I07-15.1 (INV15.1): a finished session is one JSON line carrying the session and its
+     * attempts as enum names and numbers only - never the raw error text, a domain or a secret.
+     * The file stays bounded: pruning keeps the newest tail.
+     */
+    @Test
+    fun aFinishedTgSessionIsWrittenAsOneShapeOnlyLine() {
+        val dir = Files.createTempDirectory("tgjournal").toFile()
+        var now = 1_000L
+        val journal = TgJournal(dir, clock = { now })
+        journal.record(
+            summary(
+                closedBy = TgSessionCloseCause.UPSTREAM_ERROR,
+                attempts = listOf(
+                    TgTransportAttempt(
+                        kind = TgTransportKind.DIRECT_WS, succeeded = false, elapsedMs = 30,
+                        stage = TgAttemptStage.TLS, route = TgRouteClass.KWS_MAIN,
+                    ),
+                    TgTransportAttempt(
+                        kind = TgTransportKind.CF_WS, succeeded = true, elapsedMs = 55,
+                        stage = TgAttemptStage.READY, route = TgRouteClass.CF_TLS,
+                    ),
+                ),
+            ),
+        )
+        now = 2_000L
+        journal.record(summary(dc = 4))
+
+        val lines = TgJournal.read(dir)
+        assertEquals(2, lines.size)
+        val first = JSONObject(lines[0])
+        assertEquals(1_000L, first.getLong("t"))
+        assertEquals(2, first.getInt("dc"))
+        assertEquals("DIRECT_WS", first.getString("transport"))
+        assertEquals(100L, first.getLong("up"))
+        assertEquals(200L, first.getLong("down"))
+        assertEquals("UPSTREAM_ERROR", first.getString("closed"))
+        assertEquals(42L, first.getLong("setup"))
+        val attempts = first.getJSONArray("attempts")
+        assertEquals(2, attempts.length())
+        assertEquals("TLS", attempts.getJSONObject(0).getString("stage"))
+        assertFalse(attempts.getJSONObject(0).getBoolean("ok"))
+        assertEquals("KWS_MAIN", attempts.getJSONObject(0).getString("route"))
+        assertTrue(attempts.getJSONObject(1).getBoolean("ok"))
+        for (line in lines) {
+            assertFalse("raw error must never reach the journal: $line", "secret" in line || "deadbeef" in line)
+        }
+
+        // Bounded: an over-full journal keeps only the newest tail and never loses the last line.
+        val smallDir = Files.createTempDirectory("tgjournalsmall").toFile()
+        var tick = 0L
+        val small = TgJournal(smallDir, clock = { ++tick }, maxBytes = 600)
+        repeat(30) { small.record(summary(dc = it)) }
+        val file = File(smallDir, "tg.jsonl")
+        assertTrue("journal stays bounded, was ${file.length()}", file.length() <= 600)
+        val kept = TgJournal.read(smallDir)
+        assertTrue(kept.isNotEmpty())
+        assertEquals(29, JSONObject(kept.last()).getInt("dc"))
+        assertEquals(tick, JSONObject(kept.last()).getLong("t"))
+    }
+
+    /**
+     * CT-I07-15.2 (INV15.2): the journal summary over a window counts sessions, failed sessions,
+     * volumes and attempts that died at each stage; damaged lines are skipped, old ones excluded.
+     */
+    @Test
+    fun tgSummaryCountsSessionsFailuresAndAttemptStages() {
+        val dir = Files.createTempDirectory("tgjournal").toFile()
+        var now = 0L
+        val journal = TgJournal(dir, clock = { now })
+        now = 100L
+        journal.record(summary()) // outside the window below
+        now = 1_000L
+        journal.record(
+            summary(
+                closedBy = TgSessionCloseCause.UPSTREAM_ERROR, up = 10, down = 20,
+                attempts = listOf(
+                    TgTransportAttempt(TgTransportKind.DIRECT_WS, false, stage = TgAttemptStage.TLS),
+                    TgTransportAttempt(TgTransportKind.CF_WS, false, stage = TgAttemptStage.TLS),
+                    TgTransportAttempt(TgTransportKind.CF_WS, true, stage = TgAttemptStage.READY),
+                ),
+            ),
+        )
+        now = 2_000L
+        journal.record(summary(up = 5, down = 7))
+        val lines = TgJournal.read(dir) + "not json at all"
+
+        val summary = TgJournalSummary.of(lines, sinceMs = 1_000L)
+        assertEquals(2, summary.sessions)
+        assertEquals(1, summary.failedSessions)
+        assertEquals(15L, summary.up)
+        assertEquals(27L, summary.down)
+        assertEquals(mapOf(TgAttemptStage.TLS to 2), summary.attemptsByStage)
+        assertTrue(TgJournalSummary.of(emptyList(), sinceMs = 0).isEmpty)
+    }
+
+    /**
+     * CT-I07-15.3 (INV15.3): the share plan for the picked contour contains only non-empty
+     * journals, each under its own file name; "both" never glues or invents a file.
+     */
+    @Test
+    fun sharePlanKeepsOnlyThePickedNonEmptyJournals() {
+        val dpi = ConnectionJournal.SHARE_FILE_NAME to "dpi-lines\n"
+        val tg = TgJournal.SHARE_FILE_NAME to "tg-lines\n"
+        assertEquals(listOf(dpi), JournalSharePlan.plan("dpi-lines\n", "tg-lines\n", JournalSharePlan.Pick.DPI))
+        assertEquals(listOf(tg), JournalSharePlan.plan("dpi-lines\n", "tg-lines\n", JournalSharePlan.Pick.TG))
+        assertEquals(listOf(dpi, tg), JournalSharePlan.plan("dpi-lines\n", "tg-lines\n", JournalSharePlan.Pick.BOTH))
+        assertEquals(listOf(dpi), JournalSharePlan.plan("dpi-lines\n", "", JournalSharePlan.Pick.BOTH))
+        assertEquals(listOf(tg), JournalSharePlan.plan("", "tg-lines\n", JournalSharePlan.Pick.BOTH))
+        assertEquals(emptyList<Pair<String, String>>(), JournalSharePlan.plan("", "", JournalSharePlan.Pick.BOTH))
+        assertEquals(emptyList<Pair<String, String>>(), JournalSharePlan.plan("", "tg-lines\n", JournalSharePlan.Pick.DPI))
+    }
+}

@@ -106,6 +106,9 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-13.2 | INV11 | TEST-I07-13.2 | JVM TDD | `CheckRunTest#aPairIsAskedUpToTheConfiguredAttempts` |
 | CT-I07-14.1 | INV13 | TEST-I07-14.1 | JVM TDD | `LabSettingsTest#settingsReloadOnlyWhileUntouched` |
 | CT-I07-14.2 | INV13 | TEST-I07-14.2 | JVM TDD | `LabReportTest#conclusionIsNotDrawnFromUnreliableResults` |
+| CT-I07-15.1 | INV15 | TEST-I07-15.1 | JVM TDD | `TgJournalTest#aFinishedTgSessionIsWrittenAsOneShapeOnlyLine` |
+| CT-I07-15.2 | INV15 | TEST-I07-15.2 | JVM TDD | `TgJournalTest#tgSummaryCountsSessionsFailuresAndAttemptStages` |
+| CT-I07-15.3 | INV15 | TEST-I07-15.3 | JVM TDD | `TgJournalTest#sharePlanKeepsOnlyThePickedNonEmptyJournals` |
 
 ## 4. Срезы
 
@@ -512,6 +515,25 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы не меняются.
 
+### SLICE-I07-15 — TG-журнал на диске; диагностика и шеринг по контурам
+
+**INTENT:** владелец (2026-12-25, чистая установка, только TG): кнопка «Поделиться журналом соединений» отвечает «Соединений с выбранными сервисами пока нет», хотя TG-контур работал. Аудит: TG-контур пишет только in-memory `TgStats` (сводка — в logcat при остановке); файловый журнал ему заменён не был при удалении `DpiTelemetryJournal` в I07-slice 1 — `ConnectionJournal` покрывает только новый релей DPI-контура. Экран и шеринг диагностики читают только DPI-журнал (+lab). Выбранный владельцем вариант: одна кнопка с диалогом выбора (DPI / TG / оба), файлы раздельные; на экране — сводки обоих контуров с заголовками.
+
+**Не входит:** перенос TG на общий `Relay`/`ConnectionJournal` (большая перестройка контура); история успешности стратегий TG; устройство — NOT RUN до smoke владельца.
+
+- CT-I07-15.1 [FUNCTIONAL] INV: INV15 — завершённая TG-сессия пишется одной JSON-строкой в файл TG-журнала (поля сессии и попыток, только enum-имена и числа), файл обрезан по размеру хвостом.
+- CT-I07-15.2 [FUNCTIONAL] INV: INV15 — сводка TG-журнала за окно считает сессии, ошибочные закрытия, объёмы и оборванные попытки по стадиям; битые строки пропускаются, старые вне окна — не считаются.
+- CT-I07-15.3 [FUNCTIONAL] INV: INV15 — план шеринга по выбору (DPI/TG/оба) содержит только непустые журналы под собственными именами файлов.
+
+**Устройство:** `TgJournal` (синхронная запись под локом — сессии редки; prune хвостом при превышении), запись из `TgRelaySession.emit` рядом с `recordOutcome`; экран: два заголовка в одном теле; шеринг: диалог выбора + `createMultiShareIntent` для «оба».
+
+**STEPS:**
+- [ ] **STEP-I07-15.1:** журнал + сводка + план (15.1–15.3). **Выход:** тесты CT-I07-15.1–15.3 зелёные, мутации убиты. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 15):** `TgJournal.kt` (новый), `TgJournalTest.kt` (новый), `TgRelaySession.kt`, `TgRelayService.kt`, `DiagnosticsActivity.kt`, `res/values/strings.xml`, этот план, реестр (INV15), `test_plan_consistency.py` (диапазон I07 1–15 → 1–16), ledger.
+
+**Откат среза:** вернуть коммит. Форматы не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -557,6 +579,9 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-13.2 | TEST-I07-13.2 | SITE: `CheckRun.select` (цикл повторов пары) | KILL: повторы отключены — настройка пары не работает, всегда один запрос.
 - CT-I07-14.1 | TEST-I07-14.1 | SITE: `SettingsReload.needed` | KILL: перезагрузка при любой правке (всегда true) — черновик настроек сбрасывается при возврате на экран.
 - CT-I07-14.2 | TEST-I07-14.2 | SITE: `LabReport.conclusion` (гард состояний) | KILL: гард снят — универсальная стратегия печатается под заголовком «результаты недостоверны».
+- CT-I07-15.1 | TEST-I07-15.1 | SITE: `TgJournal.record` (строка сессии) | KILL: сырой текст ошибки/домен попадает в строку либо попытки не пишутся — журнал теряет форму или течёт секреты.
+- CT-I07-15.2 | TEST-I07-15.2 | SITE: `TgJournalSummary.of` (подсчёт ошибочных закрытий) | KILL: ошибочные сессии не считаются — экран диагностики врёт про TG-контур.
+- CT-I07-15.3 | TEST-I07-15.3 | SITE: `JournalSharePlan.plan` (фильтр непустых) | KILL: пустой журнал уходит в шеринг или оба файла склеиваются — выбор владельца игнорируется.
 
 ## 6. Готово, когда
 

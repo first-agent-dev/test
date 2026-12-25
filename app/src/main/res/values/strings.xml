@@ -133,6 +133,17 @@
     <string name="diagnostics_dns">имя сайта не найдено</string>
     <string name="diagnostics_share_button">Поделиться журналом соединений</string>
     <string name="diagnostics_share_failed">Не удалось подготовить файл журнала</string>
+    <string name="diagnostics_dpi_title">DPI-контур</string>
+    <string name="diagnostics_tg_title">TG-контур</string>
+    <string name="diagnostics_tg_empty">TG-соединений пока нет</string>
+    <string name="diagnostics_tg_sessions">Сессий за сутки: %1$d, из них с ошибкой: %2$d</string>
+    <string name="diagnostics_tg_bytes">Трафик по сессиям: отправлено %1$d байт, получено %2$d байт</string>
+    <string name="diagnostics_tg_attempts">Попыток оборвалось на этапах — DNS: %1$d, TCP: %2$d, TLS: %3$d, после TLS: %4$d</string>
+    <string name="diagnostics_journals_empty">Оба журнала пусты</string>
+    <string name="diagnostics_share_pick">Какой журнал отправить?</string>
+    <string name="diagnostics_share_dpi">Журнал DPI-контура</string>
+    <string name="diagnostics_share_tg">Журнал TG-контура</string>
+    <string name="diagnostics_share_both">Оба журнала</string>
     <string name="diagnostics_clear_button">Очистить журнал</string>
     <string name="diagnostics_clear_title">Очистить журнал соединений?</string>
     <string name="diagnostics_clear_message">Стратегии, оценки и настройки не изменятся.</string>

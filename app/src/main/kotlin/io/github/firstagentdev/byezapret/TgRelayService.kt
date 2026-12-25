@@ -147,6 +147,7 @@ class TgRelayService : Service() {
             val resources = TgTransportResources()
             transportResources = resources
             val stats = TgStats()
+            val tgJournal = TgJournal(tgJournalDirectory())
             val schemePreference = TgSchemePreference()
             val h2Health = TgRouteHealthStore()
             val balancer = TgDomainBalancer(effectiveDomains)
@@ -188,6 +189,7 @@ class TgRelayService : Service() {
                 relayExecutor = sessionExecutor,
                 sensitiveDomains = effectiveDomains,
                 stats = stats,
+                journal = tgJournal,
             )
             registerNetworkResetCallback(
                 schemePreference = schemePreference,

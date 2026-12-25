@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.net.Uri
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
@@ -63,7 +64,7 @@ class DiagnosticsActivity : Activity() {
         settingsStatus = findViewById(R.id.diagnostics_settings_status)
         findViewById<Button>(R.id.diagnostics_settings_save).setOnClickListener { saveSettings() }
         showSettings()
-        findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { shareJournal() }
+        findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { pickJournal() }
         findViewById<Button>(R.id.diagnostics_clear_button).setOnClickListener { confirmClear() }
     }
 
@@ -241,6 +242,24 @@ class DiagnosticsActivity : Activity() {
         }
     }
 
+    /** CT-I07-15.2 (INV15.2): the TG contour's own block; empty says so under its heading. */
+    private fun describeTg(summary: TgJournalSummary): String {
+        if (summary.isEmpty) return getString(R.string.diagnostics_tg_empty)
+        val byStage = summary.attemptsByStage
+        return listOfNotNull(
+            getString(R.string.diagnostics_tg_sessions, summary.sessions, summary.failedSessions),
+            getString(R.string.diagnostics_tg_bytes, summary.up, summary.down)
+                .takeIf { summary.up > 0 || summary.down > 0 },
+            getString(
+                R.string.diagnostics_tg_attempts,
+                byStage[TgAttemptStage.DNS] ?: 0,
+                byStage[TgAttemptStage.TCP] ?: 0,
+                byStage[TgAttemptStage.TLS] ?: 0,
+                byStage[TgAttemptStage.UPGRADE] ?: 0,
+            ).takeIf { byStage.isNotEmpty() },
+        ).joinToString("\n")
+    }
+
     private fun describe(path: PathSummary): List<String> {
         return listOf(getString(R.string.diagnostics_path, networkName(path.net), path.label, path.ok, path.rated)) +
             path.failures.map { (failure, count) -> getString(R.string.diagnostics_failure, describe(failure), count) } +
@@ -304,17 +323,46 @@ class DiagnosticsActivity : Activity() {
         return LabReport.of(report, own, ConnectionJournal.readTail(labJournalDirectory(), REPORT_TAIL_BYTES), System.currentTimeMillis())
     }
 
-    private fun shareJournal() = aside(
+    /** CT-I07-15.3 (INV15.3): the contour is the owner's choice; the files stay separate. */
+    private fun pickJournal() {
+        val choices = arrayOf(
+            getString(R.string.diagnostics_share_dpi),
+            getString(R.string.diagnostics_share_tg),
+            getString(R.string.diagnostics_share_both),
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.diagnostics_share_pick)
+            .setItems(choices) { _, which -> shareJournal(JournalSharePlan.Pick.entries[which]) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun shareJournal(pick: JournalSharePlan.Pick) = aside(
         work = {
-            val lines = ConnectionJournal.read(connectionJournalDirectory()) + ConnectionJournal.read(labJournalDirectory())
-            val text = (lines + sharedChecks()).joinToString("\n", postfix = "\n")
-            lines.isEmpty() to if (lines.isEmpty()) null else DiagnosticsExportActions.createPlainShareIntent(
-                this, ConnectionJournal.SHARE_FILE_NAME, text, getString(R.string.diagnostics_share_button),
-            )
+            val dpiLines = ConnectionJournal.read(connectionJournalDirectory()) + ConnectionJournal.read(labJournalDirectory())
+            val dpiText = if (dpiLines.isEmpty()) "" else (dpiLines + sharedChecks()).joinToString("\n", postfix = "\n")
+            val tgText = TgJournal.read(tgJournalDirectory()).joinToString("\n", postfix = "\n")
+            val files = JournalSharePlan.plan(dpiText, tgText, pick)
+            val intent = when (files.size) {
+                0 -> null
+                1 -> DiagnosticsExportActions.createPlainShareIntent(
+                    this, files[0].first, files[0].second, getString(R.string.diagnostics_share_button),
+                )
+                else -> DiagnosticsExportActions.createMultiShareIntent(
+                    this, files, getString(R.string.diagnostics_share_button),
+                )
+            }
+            files to intent
         },
-        show = { (empty, intent) ->
+        show = { (files, intent) ->
             when {
-                empty -> toast(R.string.diagnostics_connections_empty)
+                files.isEmpty() -> toast(
+                    when (pick) {
+                        JournalSharePlan.Pick.DPI -> R.string.diagnostics_connections_empty
+                        JournalSharePlan.Pick.TG -> R.string.diagnostics_tg_empty
+                        JournalSharePlan.Pick.BOTH -> R.string.diagnostics_journals_empty
+                    },
+                )
                 intent == null -> toast(R.string.diagnostics_share_failed)
                 else -> startActivity(Intent.createChooser(intent, getString(R.string.diagnostics_share_button)))
             }
@@ -362,7 +410,7 @@ class DiagnosticsActivity : Activity() {
             .setMessage(R.string.diagnostics_clear_message)
             .setNegativeButton(R.string.diagnostics_clear_cancel, null)
             .setPositiveButton(R.string.diagnostics_clear_confirm) { _, _ ->
-                val cleared = listOf(connectionJournalDirectory(), labJournalDirectory()).map(ConnectionJournal::clear)
+                val cleared = listOf(ConnectionJournal.clear(connectionJournalDirectory()), ConnectionJournal.clear(labJournalDirectory()), TgJournal.clear(tgJournalDirectory()))
                 if (false in cleared) toast(R.string.diagnostics_clear_failed)
                 refresh()
             }
@@ -394,6 +442,27 @@ internal object DiagnosticsExportActions {
      * shares them himself. Their size is bounded where they are written.
      */
     fun createPlainShareIntent(context: Context, fileName: String, text: String, clipLabel: String): Intent? {
+        val uri = writeShareFile(context, fileName, text) ?: return null
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newUri(context.contentResolver, clipLabel, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    /** CT-I07-15.3 (INV15.3): both contours at once, still as separate files. */
+    fun createMultiShareIntent(context: Context, files: List<Pair<String, String>>, clipLabel: String): Intent? {
+        val uris = files.map { (name, text) -> writeShareFile(context, name, text) ?: return null }
+        return Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "text/plain"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            clipData = ClipData.newUri(context.contentResolver, clipLabel, uris.first())
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    private fun writeShareFile(context: Context, fileName: String, text: String): Uri? {
         val directory = File(context.cacheDir, CACHE_DIRECTORY)
         if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) return null
         val file = File(directory, fileName)
@@ -408,12 +477,7 @@ internal object DiagnosticsExportActions {
                 file.delete()
                 return null
             }
-            Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newUri(context.contentResolver, clipLabel, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+            uri
         } catch (_: Exception) {
             file.delete()
             null

@@ -183,11 +183,14 @@ class TgRelaySession(
     private val relayExecutor: ExecutorService,
     private val sensitiveDomains: Collection<String> = emptyList(),
     private val stats: TgStats? = null,
+    /** CT-I07-15.1 (INV15.1): finished sessions also land in the TG journal file. */
+    private val journal: TgJournal? = null,
     private val drainTimeoutMs: Long = 2_000L,
     private val onOutcome: ((TgSessionSummary) -> Unit)? = null,
 ) {
     private fun emit(summary: TgSessionSummary): TgSessionSummary {
         stats?.recordOutcome(summary)
+        journal?.record(summary)
         onOutcome?.invoke(summary)
         return summary
     }

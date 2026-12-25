@@ -2767,3 +2767,17 @@ ALLOWed slice-14 files выдержаны (`DiagnosticsActivity` — прово�
 gradle-шаг 197s→125s; локально LabReportTest 92.7s→44.6s (тёплый AOT), полный гейт 125s green.
 Отложено без валидации: emulator snapshot/cores (manual job), ccache для CMake (нужен profile),
 configuration cache — эффект измерить по логам CI. Бесплатный тариф: только стандартные раннеры.
+## E528 — SLICE-I07-15: TG journal on disk; diagnostics and sharing split by contour (2026-12-25)
+
+Фикс по репорту владельца с чистой установки (только TG включён): «Поделиться журналом соединений»
+отвечала «Соединений с выбранными сервисами пока нет». Аудит: TG-контур после удаления
+`DpiTelemetryJournal` в I07-slice 1 писал только in-memory `TgStats`; экран и шеринг diagnostics
+читали только DPI-журнал (+lab). Реализация (вариант владельца — одна кнопка с выбором): `TgJournal`
+в `tg-journal/tg.jsonl`, одна shape-only JSON-строка на завершённую сессию (INV3: без доменов/ошибок),
+prune хвостом на 4 МиБ; запись из `TgRelaySession.emit` рядом с `recordOutcome`. Экран: два заголовка
+(DPI-контур/TG-контур) в одном тексте, пустой контур называет себя пустым. Шеринг: диалог DPI/TG/оба,
+`JournalSharePlan` + `createMultiShareIntent` (файлы раздельные), пустой выбор — тост своего контура.
+Очистка журнала теперь чистит и TG. CT-I07-15.1–15.3/INV15; красные тесты → реализация; мутации
+15.1/15.2/15.3 убиты; полный локальный гейт зелёный. Пин FileProvider в `test_plan_consistency`
+переведён с `ConnectionJournal.SHARE_FILE_NAME` в Activity на `JournalSharePlan.plan` (имена файлов
+живут в плане). Устройство: NOT RUN — нужен smoke владельца на TG-only установке.

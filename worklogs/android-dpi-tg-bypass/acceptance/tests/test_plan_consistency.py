@@ -174,7 +174,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i07_contracts_have_tests_and_mutations_and_closed_steps_have_real_tests(self):
         plan = (PROJECT / "increments" / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
-        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 15))
+        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 16))
         tests = ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance"
         for step, contracts in re.findall(r"^- \[x\] \*\*(STEP-I07-[\d.]+):\*\*[^\n(]*\(([\d., –]+)\)", plan, re.MULTILINE):
             for number in re.findall(r"\d+\.\d+", contracts):
@@ -207,7 +207,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("FileProvider.getUriForFile", activity)
         self.assertIn("FLAG_GRANT_READ_URI_PERMISSION", activity)
         self.assertNotIn("file://", activity)
-        self.assertIn("ConnectionJournal.SHARE_FILE_NAME", activity)
+        self.assertIn("JournalSharePlan.plan", activity)  # CT-I07-15.3: file names live in the plan
         self.assertNotIn('text = "', activity, "display copy belongs in resources")
 
     def test_the_journal_stays_in_the_engine_process_and_out_of_backups(self):
