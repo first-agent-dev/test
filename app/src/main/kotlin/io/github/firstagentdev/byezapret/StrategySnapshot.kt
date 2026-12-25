@@ -79,9 +79,13 @@ internal data class StrategySnapshot(
  * CT-I05-6.2 (bug C2): the domain-compose preset is re-derived from the CURRENT session —
  * a cached ByeDpiPreset went stale after shade-promote and rewrote the session line back
  * to the old strategy. Pure: no prefs reads, JVM-testable.
+ *
+ * CT-I07-4.1 (INV9.11, defect D1): with no session yet (fresh install, proxy never started)
+ * the caller-supplied fallback line composes the preset instead of refusing; a live session
+ * always wins over the fallback.
  */
-internal fun presetForSession(session: SessionState?): ByeDpiPreset? {
-    val current = session ?: return null
+internal fun presetForSession(session: SessionState?, fallbackLine: String? = null): ByeDpiPreset? {
+    val current = session ?: fallbackLine?.let { SessionState(it, emptyList()) } ?: return null
     return when (val result = SessionStateStore.materialize(current, ByedpiEngineClient.neutralDefaultArguments())) {
         is SessionMaterializeResult.Materialized -> result.preset
         is SessionMaterializeResult.Invalid -> null

@@ -1037,15 +1037,18 @@ class MainActivity : Activity() {
         }
         // CT-I05-6.2 (bug C2): compose-preset re-derived from the CURRENT session — a
         // cached ByeDpiPreset went stale after shade-promote and rewrote the line back.
-        val preset = presetForSession(
-            when (val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()) {
-                is SessionLoadResult.Valid -> read.state
-                else -> null
-            },
-        )
+        val sessionState = when (val read = SharedSessionStateWriter(getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)).read()) {
+            is SessionLoadResult.Valid -> read.state
+            else -> null
+        }
+        // CT-I07-4.1 (INV9.11, D1): no session yet on a fresh install — compose from the staged
+        // selection, or the first catalog line, instead of refusing to save the domains.
+        val fallbackLine = orchestrator?.uiState?.activeStrategy?.line
+            ?: userListStore.load().firstOrNull()?.sourceLine
+        val preset = presetForSession(sessionState, fallbackLine)
         if (preset == null) {
             findViewById<TextView>(R.id.settings_domain_status).text =
-                "Сначала импортируйте стратегию ByeDPI в настройках"
+                "Сначала выберите стратегию в списке"
             return
         }
         val (arguments, configuration) = when (val composed = domainSetStore.compose(draft, preset)) {

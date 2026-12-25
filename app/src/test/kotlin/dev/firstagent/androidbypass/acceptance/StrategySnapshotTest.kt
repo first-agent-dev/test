@@ -128,6 +128,18 @@ class StrategySnapshotTest {
         assertNull(presetForSession(null))
     }
 
+    /** CT-I07-4.1 (INV9.11, дефект D1): no session yet on a fresh install — the fallback line composes the preset. */
+    @Test
+    fun presetFallsBackToTheGivenLineWhenThereIsNoSession() {
+        val first = StrategyPool.entries.first().sourceLine
+        val second = StrategyPool.entries[1].sourceLine
+        assertEquals(first, presetForSession(null, first)?.sourceLine)
+        // A live session still wins over the fallback (CT-I05-6.2, no stale-cache regression).
+        assertEquals(first, presetForSession(SessionState(first, emptyList()), second)?.sourceLine)
+        // A broken fallback line is rejected quietly: no preset, no crash.
+        assertNull(presetForSession(null, "not-a-strategy {{{"))
+    }
+
     /** F-I: the shared assembly seam prefers the staged selection projection. */
     @Test
     fun fromUiStatePrefersStagedHostlistOverPersistedFallback() {

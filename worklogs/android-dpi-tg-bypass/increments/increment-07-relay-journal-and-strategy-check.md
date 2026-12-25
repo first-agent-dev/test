@@ -88,6 +88,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-3.7 | INV11 | TEST-I07-3.7-D | Device USB | Итог проверки совпал с голосом и живым трафиком: 11 и 33 работают, 39 нет (LTE) |
 | CT-I07-3.8 | INV11 | TEST-I07-3.8 | JVM TDD | `CheckTargetsTest#videoServersComeFromTheJournalOfThisNetworkMostUsedFirst` |
 | CT-I07-3.9 | INV11 | TEST-I07-3.9 | JVM TDD | `StrategyChecksTest#newResultsReplaceOnlyTheirNetworkAndServiceAndUnclearOnesEraseNothing` |
+| CT-I07-4.1 | INV9 | TEST-I07-4.1 | JVM TDD | `StrategySnapshotTest#presetFallsBackToTheGivenLineWhenThereIsNoSession` |
 
 ## 4. Срезы
 
@@ -292,6 +293,23 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. `strategy-checks.json`, `live-traffic.json` и журнал `lab` остаются на диске, их никто не читает.
 
+### SLICE-I07-4 — Сохранение доменов без сессии прокси (дефект D1)
+
+**INTENT:** на чистой установке (прокси ни разу не запускался, сессии нет) выбор доменов сохраняется, и проверка становится доступной — как требует INV9.11. До этого `saveDomainSet()` выходил при `preset == null` до сохранения: порочный круг «домены нельзя сохранить без сессии, проверку нельзя запустить без доменов».
+
+**Не входит:** переименование и редактирование списков доменов (бэклог B11); поведение при имеющейся сессии (CT-I05-6.2 не меняется); применение при запущенном обходе — по-прежнему только через владельца переключения (`selectStrategy`), поправка E1 обязательна.
+
+- CT-I07-4.1 [FUNCTIONAL] INV: INV9 — preset для сохранения доменов выводится из текущей сессии; сессии нет — из staged-выбора оркестратора (`activeStrategy.line`); выбора нет — из первой строки каталога (решение владельца, 2026-12-25). Живая сессия всегда выигрывает у fallback (CT-I05-6.2). Невалидный fallback → preset не определён, сохранение честно отклоняется и ничего не пишет.
+
+**Устройство:** `presetForSession(session, fallbackLine)` — чистая функция в `StrategySnapshot.kt` (материализация строки через `SessionStateStore.materialize`); `MainActivity.saveDomainSet()` передаёт fallback: `orchestrator.uiState.activeStrategy.line ?: userListStore.load().firstOrNull()?.sourceLine`. Применение после валидации не меняется.
+
+**STEPS:**
+- [x] **STEP-I07-4.1:** preset без сессии (4.1). **Выход:** `StrategySnapshotTest` зелёный, мутация fallback убита, полный локальный гейт зелёный. Телефон (чистая установка: домены сохраняются, проверка запускается) — NOT RUN до ручного прогона владельца.
+
+**ALLOWED FILES (Slice 4):** `StrategySnapshot.kt` (`presetForSession`), `MainActivity.kt` (только `saveDomainSet`), `StrategySnapshotTest.kt`, этот план, `test_plan_consistency.py` (диапазон срезов I07 расширен 1–3 → 1–4), ledger.
+
+**Откат среза:** вернуть коммит. Форматы на диске не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -319,6 +337,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-3.7 | TEST-I07-3.7 | SITE: `LabEngine.through` | KILL: попытка идёт через копию без обхода, запись попала в журнал как живая.
 - CT-I07-3.8 | TEST-I07-3.8 | SITE: `CheckTargets.of` | KILL: имена другой сети, `redirector` вместо сервера видео, нет `youtubei`.
 - CT-I07-3.9 | TEST-I07-3.9 | SITE: `StrategyChecks.write` | KILL: «неясно» стёрло прежний итог, итог одной сети заменил другую.
+- CT-I07-4.1 | TEST-I07-4.1 | SITE: `presetForSession` | KILL: без сессии preset снова null (старое поведение D1); fallback выигрывает у живой сессии (регрессия CT-I05-6.2).
 
 ## 6. Готово, когда
 
@@ -367,7 +386,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 Порядок — по заметке (блок 17), не по приоритету реализации; приоритет назначает владелец при взятии.
 
-- **B1 (D1).** На чистой установке домены не сохраняются без сессии прокси: `MainActivity.saveDomainSet()`
+- **B1 (D1; SLICE-I07-4 реализован, устройство NOT RUN).** На чистой установке домены не сохраняются без сессии прокси: `MainActivity.saveDomainSet()`
   выходит при `preset == null` до сохранения, проверку запустить нельзя. Нарушает INV9.11.
   Фикс: preset из выбранной стратегии списка; вызов `orchestrator.selectStrategy(...)` при работающем
   обходе сохранить обязательно (поправка E1 из заметки).
