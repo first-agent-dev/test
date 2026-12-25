@@ -3,7 +3,7 @@ Plan-Format: AI-NATIVE-PLAN-V2
 Roadmap-ID: RM-android-bypass
 slug: android-dpi-tg-bypass
 date: 2026-12-05
-updated: 2026-12-23 (repository-effective)
+updated: 2026-12-25 (I07: аудит заметки, скелет B, инварианты INV11.11–17)
 status: IN_PROGRESS
 active-increment: RM-android-bypass-I07
 ---
@@ -58,11 +58,11 @@ Project completion requires all of the following, with evidence linked from the 
 | [RM-android-bypass-I04](increments/increment-04-tg-contour.md) | Local TG bridge (MTProto→WS/H2), upstream runtime parity and target-device message/media path | COMPLETE (see E307–E308; Nothing Phone (3a) Wi-Fi + LTE + parallel DPI/TG verified) | I02 + I03 |
 | [RM-android-bypass-I05](increments/increment-05-auto-pick-and-autoswitch.md) | Composable Domain Sets, seeded strategy pool + manual ladder, 👍/👎 feedback, engine-ownership refactor; file frozen | **CLOSED baseline by product-owner decision (2026-12-16)**; unfinished `CT-I05-4.1` / `STEP-I05-4.2/4.3` transferred to I06 as NOT RUN, not PASS | I03 + I04 |
 | [RM-android-bypass-I06](increments/increment-06-telemetry-lab-and-staged-apply.md) | Локальная телеметрия, список из 20 стратегий, «Следующая» по пяти, история оценок | **CLOSED решением владельца (2026-12-23)**, проверка на телефоне NOT RUN; лаборатория и проверка стратегий ушли в I07 | I03 + I04 + I05 |
-| [RM-android-bypass-I07](increments/increment-07-relay-journal-and-strategy-check.md) | Релей и журнал соединений, переключение без перезапуска, проверка стратегий и предложения | **ACTIVE** | I03 + I04 + I05 + I06 |
+| [RM-android-bypass-I07](increments/increment-07-relay-journal-and-strategy-check.md) | Релей и журнал соединений, переключение без перезапуска, проверка стратегий и предложения | **ACTIVE** — walking skeleton B в коде (`98c8cfa4`); бэклог и горизонт B-full — план I07 §7; телефон NOT RUN | I03 + I04 + I05 + I06 |
 | [RM-android-bypass-I09](increments/increment-09-settings-cleanup-wsr-removal-and-lab-disclosure.md) | Настройки без дублей, честный запуск проверки, удаление WS-R | **IMPLEMENTED (2026-12-24, E507)** — три задачи владельца выполнены, ждём сборку APK в CI | I07 |
 | [RM-android-bypass-I08](increments/increment-08-ux-automation-and-release.md) | Former I06 operational UX/release outline: per-app TUN routing (Q51–Q53), lifecycle/settings/data updates, DNS, behavioral UI refactor, final OSS/stable release and E2E | OUTLINED — mechanically renamed only; any overlapping telemetry/Lab outline text is superseded by I06 and I07 and must be deduplicated when I08 is activated | I03 + I04 + I05 + I06 + I07 |
 
-**Порядок строгий:** I01–I04 готовы, I05 и I06 закрыты решением владельца. **I07** — единственный активный инкремент, внутри него срезы 1 → 2 → 3, код всех трёх готов, дальше одна проверка на телефоне (STEP-I07-3.5). I08 (бывший I07) ждёт.
+**Порядок строгий:** I01–I04 готовы, I05 и I06 закрыты решением владельца. **I07** — единственный активный инкремент, внутри него срезы 1 → 2 → 3, код всех трёх готов, добавлен walking skeleton B (2026-12-25), дальше одна проверка на телефоне (STEP-I07-3.5); отложенные дефекты — план I07 §7.3. I08 (бывший I07) ждёт.
 
 ## Active increment: I07
 
