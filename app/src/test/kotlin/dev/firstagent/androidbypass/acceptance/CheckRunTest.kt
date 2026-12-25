@@ -294,6 +294,46 @@ class CheckRunTest {
         assertEquals(setOf(Verdict.WORKS), verdicts().values.toSet())
     }
 
+    /**
+     * CT-I07-10.1 (INV11.21, B8/P7): every discovered name died in this run — FINDER is asked once
+     * more, the fresh names take part in this same run, and the repeat happens at most once.
+     */
+    @Test
+    fun foundIsAskedOnceMoreWhenEveryDiscoveredNameDies() {
+        val stale = listOf("rr-stale-1.googlevideo.com", "rr-stale-2.googlevideo.com")
+        val fresh = listOf("rr-fresh-1.googlevideo.com", "rr-fresh-2.googlevideo.com")
+        var s1Calls = 0
+        find = { strategy -> if (strategy == "s1") if (++s1Calls == 1) stale else fresh else emptyList() }
+        answer = { strategy, host ->
+            when {
+                host in stale -> Outcome.NO_TCP
+                host in fresh && strategy == "s1" -> Outcome.OK
+                host in fresh -> Outcome.HELLO_LOST
+                else -> Outcome.OK
+            }
+        }
+        assertEquals(CheckState.DONE, run(3, CheckService("youtube", listOf(emptyList()))))
+        assertEquals(
+            "FINDER asked s1 once, then once more after the stale names died",
+            2, asked.count { it.third == CheckService.FINDER && it.second == "s1" },
+        )
+        assertTrue("the fresh names took part in this run", asked.any { it.third in fresh })
+        assertEquals(Verdict.WORKS, verdicts().getValue("s1"))
+    }
+
+    @Test
+    fun foundIsNotRefreshedTwiceInOneRun() {
+        val dead = listOf("rr-dead.googlevideo.com")
+        find = { strategy -> if (strategy == "s1") dead else emptyList() }
+        answer = { _, host -> if (host in dead) Outcome.NO_TCP else Outcome.OK }
+        assertEquals(CheckState.NO_ADDRESS, run(3, CheckService("youtube", listOf(emptyList()))))
+        assertEquals(
+            "one initial ask and one refresh, never a second",
+            2, asked.count { it.third == CheckService.FINDER && it.second == "s1" },
+        )
+        assertEquals(setOf(Verdict.UNCLEAR), verdicts().values.toSet())
+    }
+
     @Test
     fun anotherNetworkOrTheStopButtonEndsTheRunWithoutVerdicts() {
         answer = { strategy, _ ->

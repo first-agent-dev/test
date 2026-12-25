@@ -119,11 +119,33 @@ class LabReportTest {
         }
     }
 
+    /**
+     * CT-I07-9.1 (INV11.5, B6/D4): lawful density inside the 10-per-5s window is not reported as an
+     * accusation — the per-minute observation measured with different clocks and blamed lawful
+     * behavior in every report. The attempts stay visible as facts.
+     */
     @Test
-    fun oftenAskingOneNameIsSaidOutLoud() {
-        val many = (0 until 6).map { record("youtubei.googleapis.com", start + it * 5_000L, "172.217.118.4" to "ok") }.toTypedArray()
-        val text = text(journal = journal(*many))
-        assertTrue(text, "проверка обращалась к нему до 6 раз за 60 секунд." in text)
+    fun legalDensityIsNotReportedAsAnAccusation() {
+        val dense = (0 until 9).map { record("youtubei.googleapis.com", start + it * 400L, "172.217.118.4" to "ok") }.toTypedArray()
+        val text = text(journal = journal(*dense))
+        assertTrue(text, "раз за 60 секунд" !in text)
+        assertTrue(text, "попыток 9" in text)
+    }
+
+    /**
+     * B13 (R5): the foreign field report shape (note P2) — status network cellular, Wi-Fi results
+     * stored alongside, a run that learned nothing. Shown: only cellular, no invented verdicts,
+     * the other network named in one line.
+     */
+    @Test
+    fun aForeignFieldReportShapeIsShownWithoutMixingOrInventing() {
+        val wifiWorks = StrategyCheck("wifi", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.WORKS, 44, start)
+        val cellularUnclear = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.UNCLEAR, null, start)
+        val text = text(report = report(state = CheckState.NO_ANSWER, checks = listOf(wifiWorks, cellularUnclear)))
+        assertTrue(text, "Итог: проверить не удалось: ни один сервер не ответил" in text)
+        assertTrue(text, "YouTube, Wi-Fi" !in text)
+        assertTrue(text, "Есть результаты в других сетях: Wi-Fi" in text)
+        assertTrue(text, "неясно: 1" in text)
     }
 
     @Test

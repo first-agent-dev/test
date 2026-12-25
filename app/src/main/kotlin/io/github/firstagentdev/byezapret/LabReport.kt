@@ -21,10 +21,8 @@ import org.json.JSONObject
  */
 internal object LabReport {
     const val SHARE_FILE_NAME = "check-report.txt"
-    private const val MINUTE_MS = 60_000L
 
     /** Чаще этого к одному имени подряд не ходим молча: об этом стоит сказать владельцу. */
-    const val PER_NAME_PER_MINUTE_NOTICE = 3
 
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
@@ -131,7 +129,7 @@ internal object LabReport {
     }.let { if (it.isEmpty()) it else listOf("Результаты") + it }
 
     /** Один сервер: сколько раз к нему обращались, по каким адресам и чем это кончалось. */
-    private class Seen(val host: String, val tries: Int, val ips: List<String>, val outcomes: Map<String, Int>, val perMinute: Int)
+    private class Seen(val host: String, val tries: Int, val ips: List<String>, val outcomes: Map<String, Int>)
 
     private fun seen(status: CheckStatus?, journal: List<String>, startedAt: Long?): List<Seen> {
         val network = status?.network ?: return emptyList()
@@ -157,13 +155,9 @@ internal object LabReport {
                     }
                 }.eachCount().toList()
                     .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }).toMap(),
-                perMinute = busiestMinute(lines.map { it.second }),
             )
         }
     }
-
-    /** Больше всего обращений к одному имени в любые 60 секунд. */
-    private fun busiestMinute(times: List<Long>): Int = times.maxOfOrNull { from -> times.count { it in from until from + MINUTE_MS } } ?: 0
 
     private fun whatItSaw(seen: List<Seen>): List<String> {
         if (seen.isEmpty()) return emptyList()
@@ -198,8 +192,7 @@ internal object LabReport {
                     "Это наблюдение, а не приговор имени."
                 else -> null
             }
-        } + seen.filter { it.perMinute > PER_NAME_PER_MINUTE_NOTICE }
-            .map { "${it.host}: проверка обращалась к нему до ${it.perMinute} раз за 60 секунд." }
+        }
         return if (lines.isEmpty()) emptyList() else listOf("Наблюдения") + lines.map { "  • $it" }
     }
 

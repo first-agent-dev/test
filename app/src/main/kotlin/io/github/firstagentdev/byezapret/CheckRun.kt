@@ -104,10 +104,16 @@ internal class CheckRun(
      * engine refusal just move the current strategy on (INV11.20). [answered]: somebody elicited a
      * response that is none of DNS / NO_TCP / ENGINE_REFUSED at this target.
      */
-    private class Target(val names: MutableList<String>, val repeatFailure: Boolean) {
+    private class Target(
+        val names: MutableList<String>,
+        val repeatFailure: Boolean,
+        /** CT-I07-10.1 (INV11.21, B8/P7): names came from FINDER, so they may be re-asked once. */
+        val discovered: Boolean,
+    ) {
         val passed = LinkedHashMap<StrategyPoolEntry, MutableList<Long>>()
         val failed = LinkedHashSet<StrategyPoolEntry>()
         var answered = false
+        var refreshed = false
     }
 
     private val home = network()
@@ -143,11 +149,27 @@ internal class CheckRun(
     private fun check(service: CheckService): List<CheckResult> {
         // Video answers the same way every time (970 of 972 live connections), the API in 94 of 100: ask it twice.
         val targets = service.targets.mapIndexed { place, names ->
-            Target(names.ifEmpty { found(service.id) }.toMutableList(), repeatFailure = place > 0)
+            Target(
+                names.ifEmpty { found(service.id) }.toMutableList(),
+                repeatFailure = place > 0,
+                discovered = names.isEmpty(),
+            )
         }
         var candidates = strategies
         targets.forEachIndexed { place, target ->
             select(service.id, target, candidates) { done -> if (place == 0) onProgress(progressOf(service.id, target, done, false)) }
+            // CT-I07-10.1 (INV11.21, B8/P7): every name FINDER gave us died in this run — cache addresses
+            // change on the way, so ask FINDER once more (same pacing, through send) and re-select on the
+            // fresh names. At most once per target per run; preset names are not re-asked.
+            if (target.discovered && !target.answered && !target.refreshed) {
+                target.refreshed = true
+                val fresh = found(service.id)
+                if (fresh.isNotEmpty() && fresh != target.names) {
+                    target.names.clear()
+                    target.names += fresh
+                    select(service.id, target, candidates) { done -> if (place == 0) onProgress(progressOf(service.id, target, done, false)) }
+                }
+            }
             // CT-I07-5.1 as redefined by CT-I07-7.2 (INV11.18/11.19, B4): a target that answered nobody
             // filters nobody — the funnel goes on. It still caps the verdict in confirm().
             if (target.answered) candidates = target.passed.keys.toList()
