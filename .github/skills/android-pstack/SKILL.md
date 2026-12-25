@@ -200,7 +200,7 @@ The only project-specific part. A new project on the same methodology + CI pipel
 - **App module / entry:** `:app`; `app/src/main`, `app/src/test`, `app/src/androidTest`.
 - **Platform baseline:** `minSdk = 29` (Android 10+), `compileSdk = targetSdk = 35`; release ABI `arm64-v8a`, CI/emulator `x86_64`.
 - **Planning docs root:** `worklogs/android-dpi-tg-bypass/` (roadmap, increments, notes, ledger, `e2e/`).
-- **Acceptance manifest:** `.github/android-acceptance-manifest.json` (`full` = every selector; `q29-diagnostic` = 2).
+- **Acceptance manifest:** `.github/android-acceptance-manifest.json` (profile `full` = every selector it lists; `q29-diagnostic` is a non-gating subset). **Never hard-code a selector count here** — it goes stale; read the manifest.
 - **CI entrypoints:** `scripts/restore.sh`, `test_local.sh`, `git_actions_ci.sh`, `gradle.sh`, `await_device_evidence.sh`, `triage_ci_run.py`, `mutate.py`, `gate_add.py`; summarizers `summarize_android_test_results.py`, `summarize_jvm_test_results.py`; journal `android_attempt_journal.py`; manifest CLI `android_test_manifest.py`.
 - **User-side (PowerShell, untouched by agent):** `run_usb_dogfood.ps1`, `run_acceptance.ps1`. R19 applies when preparing their commands; `-CleanInstall` wipes app data — read the script's help first.
 - **Device:** Nothing Phone (3a); tracer-bullet install after each slice passes Layer 1.

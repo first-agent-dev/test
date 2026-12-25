@@ -243,7 +243,7 @@ This section is the only project-specific part. For a new project using the same
 - **App module / entry:** `:app`; main source `app/src/main`; JVM tests `app/src/test`; instrumentation `app/src/androidTest`.
 - **Platform baseline:** `minSdk = 29` (Android 10+), `compileSdk = targetSdk = 35` (Android 15); release ABI `arm64-v8a`, CI/emulator ABI `x86_64`.
 - **Planning docs root:** `worklogs/android-dpi-tg-bypass/` (roadmap, increments, notes, ledger, `e2e/`).
-- **Acceptance manifest:** `.github/android-acceptance-manifest.json` (profiles: `full` = 27 selectors; `q29-diagnostic` = 2).
+- **Acceptance manifest:** `.github/android-acceptance-manifest.json` (profile `full` = every selector it lists; `q29-diagnostic` is a non-gating subset). **Never hard-code a selector count here** — it goes stale; read the manifest.
 - **CI entrypoints:** `scripts/restore.sh`, `scripts/test_local.sh`, `scripts/git_actions_ci.sh`, `scripts/gradle.sh`, `scripts/await_device_evidence.sh`, `scripts/triage_ci_run.py`, `scripts/mutate.py`, `scripts/gate_add.py`; summarizers `summarize_android_test_results.py`, `summarize_jvm_test_results.py`; journal `android_attempt_journal.py`; manifest CLI `android_test_manifest.py`.
 - **User-side (PowerShell, untouched by agent):** `run_usb_dogfood.ps1`, `run_acceptance.ps1`. When preparing PowerShell: wrap `--project-prop=…` in single quotes (`#`/`=` splitting); never `exit $LASTEXITCODE` inside interactive `& { … }` blocks — it kills the terminal; use `throw`. `-CleanInstall` wipes app data — read the script's help first.
 - **Device:** Nothing Phone (3a); `adb install -r` tracer-bullet after each vertical slice passes Layer 1.

@@ -631,8 +631,9 @@ validator: it checks a selector against that same source inventory and makes no
 changes.
 
 Android instrumentation is a separate exact manifest gate. The single source of
-truth is `.github/android-acceptance-manifest.json` (current full profile: 27
-selectors; Q29 diagnostic: 2). Add each new instrumentation selector to the
+truth is `.github/android-acceptance-manifest.json`; read the profiles from that
+file — never hard-code a selector count here, it goes stale. Add each new
+instrumentation selector to the
 manifest and correct profile, map it to its plan contract/test ID, and update the
 manifest/plan host tests in the same change. The Android summarizer derives its
 expected set from the manifest; do not add instrumentation selectors through
