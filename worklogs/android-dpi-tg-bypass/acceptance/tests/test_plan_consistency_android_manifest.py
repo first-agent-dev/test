@@ -95,7 +95,13 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
         manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
         self.assertEqual(sorted(manifest.profiles), ["full"])
         full = {entry.selector for entry in manifest.profiles["full"].selectors}
-        self.assertEqual(len(full), 9)
+        self.assertEqual(len(full), 10)
+        # CT-I04-8.3 (CZ-09): the TG restart smoke (A21) is in the gating profile; before
+        # SLICE-I04-8 it sat outside the manifest and never ran in acceptance.
+        self.assertIn(
+            "dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
+            full,
+        )
         # A08 and A15 were previously repeated as a separate diagnostic profile. They
         # are part of the gating full profile, so retiring that profile lost no coverage.
         self.assertTrue(

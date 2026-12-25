@@ -66,6 +66,14 @@
       "test_ids": [
         "TEST-I07-3.2-A"
       ]
+    },
+    {
+      "id": "A21",
+      "selector": "dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
+      "test_ids": [
+        "TEST-I04-8.2-A",
+        "TEST-I04-8.3-A"
+      ]
     }
   ],
   "profiles": {
@@ -81,7 +89,8 @@
         "A17",
         "A18",
         "A19",
-        "A20"
+        "A20",
+        "A21"
       ]
     }
   }

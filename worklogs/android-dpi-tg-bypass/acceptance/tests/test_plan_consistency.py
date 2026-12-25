@@ -825,11 +825,14 @@ class PlanConsistency(unittest.TestCase):
             "DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke",
             "EnginePortsAcceptanceTest#sixCopiesRunTogetherAndFiftySwapsLeakNothing",
             "LabAcceptanceTest#theCheckRunsInItsOwnProcessAndLeavesWithIt",
+            # CT-I04-8.3 (CZ-09): the TG restart smoke joins the gating full profile (A21);
+            # it lived as an orphan outside the manifest until SLICE-I04-8.
+            "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
         )
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 9)
-        self.assertEqual(len(manifest_selectors()), 9)
+        self.assertEqual(len(actual_methods), 10)
+        self.assertEqual(len(manifest_selectors()), 10)
         self.assertTrue(
             {
                 "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
@@ -1043,6 +1046,16 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn('"--ip", "127.0.0.1"', stub)
         self.assertIn('"--port", "1080"', stub)
         self.assertIn('"--ip", "127.0.0.1"', defaults)
+
+    def test_superseded_tg_accept_task_never_clears_shared_run_state(self):
+        """CT-I04-8.2 (INV6, CZ-03): only the owning run clears shared flags/resources."""
+        service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
+        self.assertIn("transportResources === resources", service)
+        self.assertIn("runClients.isNotEmpty()", service)
+        self.assertIn("if (activeGeneration == generation) startingOrRunning.set(false)", service)
+        self.assertEqual(service.count("startingOrRunning.set(false)"), 4)
+        entry = service.split("acceptExecutor.execute {", 1)[1].split("val effectiveDomains", 1)[0]
+        self.assertNotIn("startingOrRunning.set(false)", entry)
 
 
 if __name__ == "__main__":

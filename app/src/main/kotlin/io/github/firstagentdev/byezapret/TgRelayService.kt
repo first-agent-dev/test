@@ -109,7 +109,8 @@ class TgRelayService : Service() {
 
         acceptExecutor.execute {
             if (stopRequested || activeGeneration != generation) {
-                startingOrRunning.set(false)
+                // CT-I04-8.2 (CZ-03): never clear startingOrRunning here — after a superseding
+                // start it belongs to the new run, after a stop stopRelay already cleared it.
                 return@execute
             }
             val effectiveDomains = config.effectiveCfDomains()
@@ -125,11 +126,15 @@ class TgRelayService : Service() {
                     sensitiveDomains = effectiveDomains,
                 )
                 Log.e(TAG, "Failed to bind TG listener: $safeMsg")
-                startingOrRunning.set(false)
+                // CT-I04-8.2 (CZ-03): a superseded run's bind failure must neither clear the
+                // current run's flags nor stop the service from under it.
+                if (activeGeneration == generation) startingOrRunning.set(false)
                 mainHandler.post {
-                    sendResult(RESULT_FAILED, config.port, safeMsg, generation)
-                    releaseShadeForeground()
-                    stopSelf()
+                    if (activeGeneration == generation) {
+                        sendResult(RESULT_FAILED, config.port, safeMsg, generation)
+                        releaseShadeForeground()
+                        stopSelf()
+                    }
                 }
                 return@execute
             }
@@ -139,7 +144,7 @@ class TgRelayService : Service() {
                     socket.close()
                 } catch (_: IOException) {
                 }
-                startingOrRunning.set(false)
+                // CT-I04-8.2 (CZ-03): flags belong to the superseding run (or were cleared by stopRelay).
                 return@execute
             }
 
@@ -214,10 +219,14 @@ class TgRelayService : Service() {
                 }
             }
 
+            // CT-I04-8.2 (CZ-03): this run's own clients — teardown of a superseded run must
+            // never close (or wait for) sockets the current run accepted.
+            val runClients = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
             try {
                 while (!stopRequested && startingOrRunning.get() && !socket.isClosed) {
                     val client = socket.accept()
                     activeClientSockets.add(client)
+                    runClients.add(client)
                     sessionExecutor.execute {
                         // Wall-clock lifetime of the session, including teardown. setupMs alone
                         // cannot answer "did every media session die at ~25 s?" - the question the
@@ -248,6 +257,7 @@ class TgRelayService : Service() {
                             }
                         } finally {
                             activeClientSockets.remove(client)
+                            runClients.remove(client)
                         }
                     }
                 }
@@ -263,11 +273,18 @@ class TgRelayService : Service() {
             } finally {
                 unregisterNetworkResetCallback()
                 wsPool.close()
-                closeActiveClients()
+                for (client in runClients.toList()) {
+                    try {
+                        client.close()
+                    } catch (_: IOException) {
+                    }
+                    activeClientSockets.remove(client)
+                }
+                runClients.clear()
                 // Wait briefly for closing sessions to finish emitting their TgSessionSummary
                 // into stats so the final "TG stats summary" includes their transferred bytes.
                 val drainDeadlineNs = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(1_500L)
-                while (activeClientSockets.isNotEmpty() && System.nanoTime() < drainDeadlineNs) {
+                while (runClients.isNotEmpty() && System.nanoTime() < drainDeadlineNs) {
                     try {
                         Thread.sleep(25L)
                     } catch (_: InterruptedException) {
@@ -285,27 +302,28 @@ class TgRelayService : Service() {
                         sensitiveDomains = effectiveDomains,
                     ),
                 )
-                isActive = false
-                startingOrRunning.set(false)
+                // CT-I04-8.2 (CZ-03): shared flags and resources are cleared only while the fields
+                // still belong to this run. After a stop, stopRelay already cleared them (and the
+                // async teardown closed the captured resources); after a superseding start, the
+                // fields point at the new run and are not this task's to touch.
+                if (transportResources === resources) {
+                    transportResources = null
+                    isActive = false
+                    startingOrRunning.set(false)
+                    try {
+                        resources.close()
+                    } catch (_: Throwable) {
+                    }
+                }
+                if (serverSocket === socket) serverSocket = null
                 try {
                     socket.close()
                 } catch (_: IOException) {
                 }
-                transportResources?.close()
-                transportResources = null
             }
         }
     }
 
-    private fun closeActiveClients() {
-        for (client in activeClientSockets.toList()) {
-            try {
-                client.close()
-            } catch (_: IOException) {
-            }
-        }
-        activeClientSockets.clear()
-    }
 
     private fun closeSocketsAndResourcesAsync() {
         // Loopback ServerSocket.close() performs no network I/O and frees port 1443 immediately

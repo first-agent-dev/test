@@ -72,7 +72,7 @@ Catches: unbounded outage, retry storm, false `USABLE`, deadlock/loop, lab scan 
 
 TG service owner, local listener, WS pool, relay sockets, route and real Telegram message/file transfers survive DPI stop/start/reconfigure, candidate cancellation, crash and rollback. Default relay egress is direct/independent from DPI. Any future DPI routing needs reproduced direct-path failure and separate no-loop/restart-safety device evidence.
 
-Catches: DPI teardown cascading into TG, broken active transfer, hidden route coupling or restart loop.
+Catches: DPI teardown cascading into TG, broken active transfer, hidden route coupling or restart loop. Cleanup of a superseded accept task never touches the current run's flags, listener socket, transport resources or client sockets: a rapid Stop→Start must not leave the port closed after READY was sent (2026-12-26, adversarial CZ-03).
 
 ### INV7 — Android lifecycle is honest
 

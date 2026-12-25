@@ -2786,3 +2786,18 @@ prune хвостом на 4 МиБ; запись из `TgRelaySession.emit` ря
 versionCode 22. Включает SLICE-I07-15 (TG-журнал на диске, диагностика и шеринг по контурам)
 и perf-срезы сборки/CI (JDK 25, параллельные job'ы). Тег по прямому указанию владельца —
 без device-smoke (скорость); устройство NOT RUN.
+
+## E530 — SLICE-I04-8: TG быстрый Stop→Start (CZ-03/CZ-04/CZ-09) (2026-12-26)
+
+Внешний adversarial review перепроверен по `058d5df`; три дефекта TG-контура закрыты одним срезом.
+CZ-04: `TgController` — READY/STARTING с текущим поколением принимается из STOPPING (гард больше не
+отбрасывает ответ на старт, выданный после Stop); resume-sync разрешает STOPPING→RUNNING только при
+запрошенном рестарте (`restartRequested`). Красный свидетель `expected RUNNING but was STOPPING` →
+TgControllerTest 7/7, обе мутации убиты. CZ-03: `TgRelayService` — уборка задачи приёма чистит общие
+флаги/ресурсы только пока поля принадлежат её запуску (`transportResources === resources`), закрывает
+и ждёт только своих клиентов (`runClients`), ранние выходы больше не снимают `startingOrRunning`,
+bind-failure устаревшего поколения не постит FAILED и не зовёт `stopSelf()`; `closeActiveClients`
+удалён. CZ-09: `TgRelayServiceInstrumentationTest` перенесён в acceptance source set, селектор A21 в
+манифесте и профиле full, после READY#2 проверяются `isActive` и TCP-connect. Пины счёта селекторов
+9→10 обновлены осознанно в четырёх файлах. Полный локальный гейт зелёный (JVM-подмножество 205/0,
+python 280 OK); устройство NOT RUN — нужен emulator/телефонный прогон A21.

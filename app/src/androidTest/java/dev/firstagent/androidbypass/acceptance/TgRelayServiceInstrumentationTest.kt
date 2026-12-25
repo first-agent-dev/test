@@ -1,6 +1,8 @@
-package io.github.firstagentdev.byezapret
+package dev.firstagent.androidbypass.acceptance
 
-import android.content.Intent
+import io.github.firstagentdev.byezapret.TgConfigValidation
+import io.github.firstagentdev.byezapret.TgRelayConfigCodec
+import io.github.firstagentdev.byezapret.TgRelayService
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -77,6 +79,14 @@ class TgRelayServiceInstrumentationTest {
         }, generation = 3)
         assertTrue("Timed out waiting for RESULT_READY #2", readyLatch2.await(10, TimeUnit.SECONDS))
         assertEquals(TgRelayService.RESULT_READY, resultCode2.get())
+
+        // CT-I04-8.3 (CZ-03 witness): READY must mean a live listener. The superseded run's
+        // teardown used to close this port right after READY #2 was sent.
+        assertTrue("TgRelayService.isActive should be true after restart", TgRelayService.isActive)
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress("127.0.0.1", testPort), 3_000)
+            assertTrue("listener must accept connections after restart", socket.isConnected)
+        }
 
         // Clean stop
         val stopLatch2 = CountDownLatch(1)

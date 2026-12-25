@@ -89,4 +89,46 @@ class TgControllerTest {
         tg.syncWithServiceActive(isServiceActive = false, port = 1444)
         assertEquals(TgUiPhase.STOPPED, tg.state.phase)
     }
+    /**
+     * CT-I04-8.1 (INV6, adversarial CZ-04): Stop then Start in quick succession — READY carrying
+     * the new start's generation must replace STOPPING, not be dropped by the STOPPING guard.
+     * Before the fix the UI stayed "Останавливается…" forever while the relay was running.
+     */
+    @Test
+    fun readyOfTheNewStartIsAcceptedFromStopping() {
+        val controller = TgController()
+        val startGen = controller.beginStart()
+        assertTrue(controller.onServiceState(TgUiPhase.RUNNING, 1443, callbackGeneration = startGen))
+        controller.beginStop()
+        assertEquals(TgUiPhase.STOPPING, controller.state.phase)
+        val restartGen = controller.beginStart()
+        assertTrue(
+            "READY of the restart start must be accepted from STOPPING",
+            controller.onServiceState(TgUiPhase.RUNNING, 1443, callbackGeneration = restartGen),
+        )
+        assertEquals(TgUiPhase.RUNNING, controller.state.phase)
+    }
+
+    /**
+     * CT-I04-8.1 (INV6, adversarial CZ-04): resume-sync unsticks STOPPING only when a restart was
+     * requested after the stop; a plain stop stays STOPPING until the STOPPED callback arrives.
+     */
+    @Test
+    fun syncUnsticksStoppingOnlyWhenRestartWasRequested() {
+        val plain = TgController()
+        plain.beginStart()
+        plain.onServiceState(TgUiPhase.RUNNING, 1443)
+        plain.beginStop()
+        plain.syncWithServiceActive(true)
+        assertEquals(TgUiPhase.STOPPING, plain.state.phase)
+
+        val restarted = TgController()
+        restarted.beginStart()
+        restarted.onServiceState(TgUiPhase.RUNNING, 1443)
+        restarted.beginStop()
+        restarted.beginStart()
+        restarted.syncWithServiceActive(true)
+        assertEquals(TgUiPhase.RUNNING, restarted.state.phase)
+    }
+
 }
