@@ -47,7 +47,59 @@ def runtime_env() -> dict[str, str]:
     env = dict(os.environ)
     env["JAVA_HOME"] = str(JDK)
     env["PATH"] = f"{JDK / 'bin'}:{env.get('PATH', '')}"
+    # The kotlinc launcher defaults to -Xmx512M; a closure compile is GC-heavy and
+    # the widening rounds recompile the accumulated set, so give the compiler room.
+    env.setdefault("JAVA_OPTS", "-Xmx2g")
     return env
+
+
+# AOT cache for the short-lived kotlinc JVMs (JEP 483): every widening round pays the
+# ~3 s compiler startup again. One record+create training per toolchain (keyed by the
+# compiler jar's size/mtime) lets later rounds load pre-linked classes. Best-effort:
+# any failure leaves compiles plain, and an AOT-signature failure invalidates the cache.
+AOT_DIR = pathlib.Path("/tmp/ktdl-aot")
+AOT_CACHE = AOT_DIR / "kotlinc.aot"
+AOT_KEY = AOT_DIR / "kotlinc.key"
+
+
+def _aot_key() -> str:
+    lib = KC.parent.parent / "lib"
+    try:
+        parts = [f"{p.name}:{p.stat().st_size}:{p.stat().st_mtime_ns}" for p in sorted(lib.glob("*.jar"))]
+        return "|".join(parts) + f" java:{JAVA.stat().st_mtime_ns}"
+    except OSError:
+        return ""
+
+
+def _aot_ready() -> bool:
+    key = _aot_key()
+    try:
+        return bool(key) and AOT_CACHE.exists() and AOT_KEY.read_text(encoding="utf-8") == key
+    except OSError:
+        return False
+
+
+def _aot_train(command: list[str], env: dict[str, str]) -> None:
+    try:
+        AOT_DIR.mkdir(parents=True, exist_ok=True)
+        record = str(AOT_DIR / "kotlinc.record")
+        base = env.get("JAVA_OPTS", "")
+        for suffix in (
+            f"-XX:AOTMode=record -XX:AOTConfiguration={record}",
+            f"-XX:AOTMode=create -XX:AOTConfiguration={record} -XX:AOTCacheOutput={AOT_CACHE}",
+        ):
+            run_env = dict(env)
+            run_env["JAVA_OPTS"] = (base + " " + suffix).strip()
+            subprocess.run(command, capture_output=True, text=True, env=run_env, timeout=900)
+        if AOT_CACHE.exists():
+            AOT_KEY.write_text(_aot_key(), encoding="utf-8")
+    except Exception:
+        pass  # plain compiles remain correct; the cache is only an accelerator
+
+
+def _aot_invalidate() -> None:
+    AOT_CACHE.unlink(missing_ok=True)
+    AOT_KEY.unlink(missing_ok=True)
 
 
 def require_toolchain() -> bool:
@@ -133,22 +185,40 @@ def compile_closure(test_files: list[pathlib.Path]) -> tuple[bool, str, set[path
     shutil.rmtree(BATCH_OUT, ignore_errors=True)  # stale classes from a previous closure must not leak into the run
     BATCH_OUT.mkdir(parents=True, exist_ok=True)
 
+
     main_files: set[pathlib.Path] = set()
     included: set[pathlib.Path] = set(test_files)
     skipped: set[str] = set()
     last_err = ""
+
+    aot = _aot_ready()
+    if not aot:
+        probe = [str(KC), "-nowarn", "-cp", str(STUBS), "-d", str(BATCH_OUT)]
+        probe.extend(str(f) for f in sorted(included))
+        probe.append(str(RUNNER))
+        _aot_train(probe, env)
+        aot = _aot_ready()
     for _ in range(30):
         command = [str(KC), "-nowarn", "-cp", str(STUBS), "-d", str(BATCH_OUT)]
         command.extend(str(f) for f in sorted(main_files | included))
         command.append(str(RUNNER))
+        round_env = env
+        if aot:
+            round_env = dict(env)
+            round_env["JAVA_OPTS"] = (env.get("JAVA_OPTS", "") + f" -XX:AOTCache={AOT_CACHE}").strip()
         try:
-            result = subprocess.run(command, capture_output=True, text=True, env=env)
+            result = subprocess.run(command, capture_output=True, text=True, env=round_env)
         except OSError as exc:
             print(f"JVM compiler failed to start: {exc}", file=sys.stderr)
             return False, f"JVM compiler failed to start: {exc}", main_files
         if result.returncode == 0:
             last_err = ""
             break
+        if aot and ("aot" in result.stderr.lower() or "archive" in result.stderr.lower()):
+            print("  ! AOT cache rejected by the compiler JVM; invalidated, retrying plain", file=sys.stderr)
+            _aot_invalidate()
+            aot = False
+            continue
         last_err = result.stderr
         added = 0
         for sym in sorted(set(UNRESOLVED.findall(result.stderr))):

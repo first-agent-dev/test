@@ -2753,3 +2753,17 @@ F2 — `LabReport.conclusion(services, network, state)` не печатает в
 OTHER_VPN, CT-I07-14.2/INV13.12. Красные тесты воспроизвели оба дефекта; мутации 14.1/14.2 убиты.
 ALLOWed slice-14 files выдержаны (`DiagnosticsActivity` — проводака снимка списком в рамках F1).
 Версия: `0.6.5-rc2` (versionCode 21). Тег — после smoke владельца. Устройство: NOT RUN.
+## E527 — Perf: JDK 25 + CI parallel jobs + warm daemon + local-gate AOT (2026-12-25)
+
+По исследованию `notes/jdk25-ci-speed-research-2026-12-25.md`. CI: Temurin 25 ×3 (байткод 17 не тронут),
+`org.gradle.jvmargs=-Xmx6g -XX:+UseCompactObjectHeaders --enable-native-access=ALL-UNNAMED`,
+`kotlin.daemon.jvmargs=-Xmx2g`; python-gate и lint — отдельные параллельные job'ы; один gradle-вызов
+на job (assembleDebugAndroidTest влит в главный), `--no-daemon` снят везде в workflow и acceptance-runner
+(мутационные harness'ы на устройстве не тронуты); `maxParallelForks=2`; configuration cache с
+`problems=warn`. Пины `test_plan_consistency`/`test_android_sdk_configuration`/`test_android_acceptance_runner`
+обновлены под новую структуру осознанно (discovery 279 OK). Локальный гейт: `JAVA_OPTS=-Xmx2g` для kotlinc
+(было 512M по дефолту лаунчера), AOT-кэш компилятора с ключом по jar'ам lib/ и откатом при AOT-сбое;
+`-incremental` у CLI kotlinc отсутствует — не используется. Замеры: CI main job 4m23s→3m02s (validation run),
+gradle-шаг 197s→125s; локально LabReportTest 92.7s→44.6s (тёплый AOT), полный гейт 125s green.
+Отложено без валидации: emulator snapshot/cores (manual job), ccache для CMake (нужен profile),
+configuration cache — эффект измерить по логам CI. Бесплатный тариф: только стандартные раннеры.
