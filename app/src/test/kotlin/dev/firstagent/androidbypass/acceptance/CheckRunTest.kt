@@ -175,6 +175,21 @@ class CheckRunTest {
     }
 
     /**
+     * CT-I07-6.2 (INV11.15 parity, B3): an engine refusal removes the name for this run exactly like
+     * NO_TCP does — B4 deliberately revisits this pin. The name was not answering through this
+     * strategy either way; nothing about other strategies is learned from it yet.
+     */
+    @Test
+    fun anEngineRefusalTakesOverToAnotherNameLikeNoTcpDoes() {
+        answer = { strategy, host ->
+            if (host == video[0]) Outcome.ENGINE_REFUSED else if (strategy == "s2") Outcome.SILENT else Outcome.OK
+        }
+        run(3, youtube)
+        assertEquals(mapOf("s1" to Verdict.WORKS, "s2" to Verdict.FAILS, "s3" to Verdict.WORKS), verdicts())
+        assertEquals("the refused name is asked once", 1, asked.count { it.third == video[0] })
+    }
+
+    /**
      * The owner's own log of 2026-12-24 (connections (8).txt): three `no-tcp` in a row, the run ended
      * in 14 seconds with one strategy of 26 looked at, and the app said «Проверка закончена». He took
      * it for a defect and reinstalled the app. A run that has found out nothing must say so.

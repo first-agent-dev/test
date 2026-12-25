@@ -90,7 +90,7 @@ class ConnectionJournalTest {
 
             assertEquals(Outcome.OK, outcome("ok").attempts.single().outcome)
             assertEquals(Outcome.DNS, outcome("dead").attempts.single().outcome)
-            assertEquals(Outcome.NO_TCP, outcome("refused").attempts.single().outcome)
+            assertEquals(Outcome.ENGINE_REFUSED, outcome("refused").attempts.single().outcome)
             assertEquals(Outcome.HELLO_LOST, outcome("lost", patienceMs = 2_200).attempts.single().outcome)
             assertEquals(Outcome.SILENT, outcome("silent", patienceMs = 2_200).attempts.single().outcome)
             assertEquals("no kernel data", Outcome.NO_REPLY, outcome("blind", patienceMs = 2_200).attempts.single().outcome)

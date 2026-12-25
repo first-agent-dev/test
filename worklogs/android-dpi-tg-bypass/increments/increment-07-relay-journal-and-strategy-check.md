@@ -92,6 +92,9 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-5.1 | INV11 | TEST-I07-5.1 | JVM TDD | `CheckRunTest#deadPrimaryTargetStillAsksTheNextOnesButNoWorksWithoutIt` |
 | CT-I07-5.2 | INV11 | TEST-I07-5.2 | JVM TDD | `CheckRunTest#aRunWhereNoTargetStayedAliveIsNoAddressNotNoAnswer` |
 | CT-I07-5.3 | INV13 | TEST-I07-5.3 | JVM TDD | `LabReportTest#theConclusionNamesAUniversalStrategyOnlyWhenItWorksForEveryServiceOfThisNetwork` |
+| CT-I07-6.1 | INV10 | TEST-I07-6.1 | JVM TDD | `RelayTest#engineRefusalIsRecordedWithItsSocksCode` |
+| CT-I07-6.2 | INV11 | TEST-I07-6.2 | JVM TDD | `CheckRunTest#anEngineRefusalTakesOverToAnotherNameLikeNoTcpDoes` |
+| CT-I07-6.3 | INV10 | TEST-I07-6.3 | JVM TDD | `LabReportTest#engineRefusalsAreShownApartFromNoTcpWithTheirCode` |
 
 ## 4. Срезы
 
@@ -334,6 +337,27 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Формат `strategy-checks.json` не меняется; записи с wire `no-address` старым чтением дают null-статус (существующее поведение).
 
+### SLICE-I07-6 — Отказ движка пишется отдельно от «TCP не установился» (дефект B3/P4)
+
+**INTENT:** пять производителей `no-tcp` — два разных события: движок ответил ненулевым кодом SOCKS5 (код выбрасывался, в журнале голый `no-tcp`) и сокеты в SYN_SENT. Развести: новый исход `engine-refused` + поле `engine_code` в записи попытки, разные слова в отчёте и диагностике («движок отказал (код N)»). Граница среза — только данные и показ, поведение прежнее (паритет): семантику снятия имени и вины меняет B4 по накопленным данным (решение по границе — 2026-12-25, обоснование в ledger E516).
+
+**Не входит:** снятие имени из-за отказа движка (B4); вина стратегии за `engine-refused` (`blamesStrategy` остаётся false до B4); код в прогресс-строке лаборатории (`CheckProgress` несёт только wire — «движок отказал» без кода); устройство — NOT RUN.
+
+- CT-I07-6.1 [FUNCTIONAL] INV: INV10 — ненулевой код SOCKS5 движка даёт попытке исход `engine-refused` с `engine_code` в записи; приложение получает тот же код, что раньше; старые записи `no-tcp` читаются как прежде.
+- CT-I07-6.2 [FUNCTIONAL] INV: INV11 — потребитель-паритет B3: `engine-refused` в лаборатории снимает имя в прогоне и входит в счётчик отказов подряд ровно как `NO_TCP` (поведение не меняется; это зафиксированный паритет, B4 перевернёт тест сознательно).
+- CT-I07-6.3 [FUNCTIONAL] INV: INV10 — отчёт показывает «движок отказал (код N)» отдельно от «соединение по TCP не установилось», старые записи рендерятся прежними словами; наблюдение по имени при одних отказах движка не приговаривает имя.
+
+**Устройство:** `Outcome.ENGINE_REFUSED` + `Attempt.engineCode` (сериализация условным ключом `engine_code`); производитель один — `engineAnswered()` в `RelayTcpLink` (лаборатория идёт тем же путём, INV11.1); `attemptFailed`/`attempted` пробрасывают код. Паритетные потребители: переход к следующему адресу в релее, снятие имени и счётчик в `CheckRun`, множество наблюдений в `LabReport`. Слова: `LabStatus.outcomeName` (метка с суффиксом кода), ресурс диагностики.
+
+**STEPS:**
+- [x] **STEP-I07-6.1:** производитель и запись (6.1). **Выход:** `RelayTest` зелёный по 6.1, мутация кода убита, существующий пин refused-сценария обновлён на новый исход. Устройство — NOT RUN.
+- [x] **STEP-I07-6.2:** паритет лаборатории (6.2). **Выход:** `CheckRunTest` зелёный по 6.2, мутация снятия имени убита. Устройство — NOT RUN.
+- [x] **STEP-I07-6.3:** показ и слова (6.3). **Выход:** `LabReportTest` зелёный по 6.3, мутация группировки убита; экран диагностики компилируется в CI. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 6):** `ConnectionRecord.kt`, `RelayTcpLink.kt`, `CheckRun.kt` (только паритетные потребители), `LabReport.kt`, `LabStatus.kt`, `DiagnosticsActivity.kt` (только слово исхода), `res/values/strings.xml` (один ресурс), `RelayTest.kt`, `CheckRunTest.kt`, `LabReportTest.kt`, `ConnectionJournalTest.kt`, `LabEngineTest.kt` (пины исходов B3), этот план, реестр (INV10.11, INV11.12, INV11.15), `test_plan_consistency.py` (диапазон срезов I07 расширен 1–5 → 1–6), ledger.
+
+**Откат среза:** вернуть коммит. Записи журнала с `engine-refused`/`engine_code` старым чтением: исход неизвестен словарям строк — показывается общим словом, поле игнорируется.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -365,6 +389,9 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-5.1 | TEST-I07-5.1 | SITE: `check()` (фильтр воронки) | KILL: мёртвая цель снова обнуляет `candidates` — живая цель не спрашивается, все вердикты UNCLEAR (старое поведение B2).
 - CT-I07-5.2 | TEST-I07-5.2 | SITE: `run()` (выбор NO_ADDRESS) | KILL: NO_ADDRESS никогда не выносится, всегда NO_ANSWER — мёртвые адреса неотличимы от молчащих.
 - CT-I07-5.3 | TEST-I07-5.3 | SITE: `LabReport.conclusion` (фильтр сети) | KILL: универсальная собирается по всем сетям — WORKS чужой сети создаёт ложную универсальную.
+- CT-I07-6.1 | TEST-I07-6.1 | SITE: `RelayTcpLink.engineAnswered` | KILL: код снова выбрасывается — попытка пишется голым `no-tcp` без `engine_code`.
+- CT-I07-6.2 | TEST-I07-6.2 | SITE: `CheckRun.select` (снятие имени) | KILL: `engine-refused` выпадает из множества снятия имени — паритет B3 нарушен (будущий B4 здесь — мутация).
+- CT-I07-6.3 | TEST-I07-6.3 | SITE: `LabReport.seen` (ключ группировки) | KILL: `engine-refused` сливается с `no-tcp` в отчёте — код движка не виден.
 
 ## 6. Готово, когда
 
@@ -419,7 +446,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   обходе сохранить обязательно (поправка E1 из заметки).
 - **B2 (P5; реализован SLICE-I07-5, устройство NOT RUN).** Мёртвая первая цель обнуляет воронку: остальные цели сервиса не опрашиваются,
   все вердикты «неясно» при живых адресах.
-- **B3 (P4, затем P6).** Развести производителей `no-tcp`: код SOCKS5 движка сохранять в попытку,
+- **B3 (P4; реализован SLICE-I07-6, затем P6/B4, устройство NOT RUN).** Развести производителей `no-tcp`: код SOCKS5 движка сохранять в попытку,
   исходы показывать раздельно (обратная совместимость чтения журнала). Только после этого — B4.
 - **B4 (P6).** Не вычёркивать имя для всех стратегий из-за `no-tcp`: `no-tcp` зависит от стратегии
   (11 пар в журналах владельца), а не только от адреса.

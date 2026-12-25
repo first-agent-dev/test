@@ -129,6 +129,7 @@
     <string name="diagnostics_alert">сервер отклонил запрос</string>
     <string name="diagnostics_not_tls">вместо сервера ответил кто-то другой</string>
     <string name="diagnostics_no_tcp">адрес недоступен</string>
+    <string name="diagnostics_engine_refused">движок отказал</string>
     <string name="diagnostics_dns">имя сайта не найдено</string>
     <string name="diagnostics_share_button">Поделиться журналом соединений</string>
     <string name="diagnostics_share_failed">Не удалось подготовить файл журнала</string>

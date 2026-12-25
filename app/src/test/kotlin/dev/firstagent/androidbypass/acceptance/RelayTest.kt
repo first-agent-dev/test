@@ -61,6 +61,25 @@ class RelayTest {
         stuck.interrupt()
     }
 
+    /**
+     * CT-I07-6.1 (INV10.11, B3/P4): the engine's own refusal (non-zero SOCKS5 code) is recorded as
+     * ENGINE_REFUSED with the code — told apart from a TCP connect that never happened (NO_TCP).
+     */
+    @Test
+    fun engineRefusalIsRecordedWithItsSocksCode() {
+        RelayBench().use { bench ->
+            bench.engine.refuse += "192.0.2.1"
+            val (socket, code) = bench.connect("rr1.googlevideo.com")
+            assertEquals("the app still gets the engine's code", 5, code)
+            socket.close()
+            val record = bench.record()
+            val attempt = record.attempts.single()
+            assertEquals(Outcome.ENGINE_REFUSED, attempt.outcome)
+            assertEquals(5, attempt.engineCode)
+            assertEquals(5, record.json().getJSONArray("attempts").getJSONObject(0).getInt("engine_code"))
+        }
+    }
+
     @Test
     fun triesTheSecondAddressOnlyWhenTheFirstNeverConnected() {
         val both = { _: String -> listOf(address("192.0.2.1"), address("192.0.2.2")) }
@@ -73,7 +92,7 @@ class RelayTest {
             socket.getOutputStream().write(hello)
             assertEquals(22, socket.getInputStream().read())
             socket.close()
-            assertEquals(listOf(Outcome.NO_TCP, Outcome.OK), bench.record().attempts.map { it.outcome })
+            assertEquals(listOf(Outcome.ENGINE_REFUSED, Outcome.OK), bench.record().attempts.map { it.outcome })
         }
 
         // With a domain list the engine answers "connected" before it connects: only the kernel knows.

@@ -8,6 +8,8 @@ internal enum class Outcome(val wire: String, val blamesStrategy: Boolean) {
     OK("ok", false),
     DNS("dns", false),
     NO_TCP("no-tcp", false),
+    /** INV10.11 (B3/P4): the engine itself refused — non-zero SOCKS5 reply code, kept in `engine_code`. */
+    ENGINE_REFUSED("engine-refused", false),
     HELLO_LOST("hello-lost", true),
     SILENT("silent", true),
     NO_REPLY("no-reply", true),
@@ -28,6 +30,8 @@ internal data class Attempt(
     val outcome: Outcome,
     val ms: Long,
     val tcp: List<TcpSocketState> = emptyList(),
+    /** INV10.11: the engine's SOCKS5 reply code, only for [Outcome.ENGINE_REFUSED]. */
+    val engineCode: Int? = null,
 )
 
 /** CT-I07-1.2 (INV10): the path of one connection to a selected service. */
@@ -68,6 +72,7 @@ internal data class ConnectionRecord(
         .put("ip", attempt.ip)
         .put("outcome", attempt.outcome.wire)
         .put("ms", attempt.ms)
+        .put("engine_code", attempt.engineCode)
         .put(
             "tcp",
             attempt.tcp.takeIf { it.isNotEmpty() }?.let { sockets ->

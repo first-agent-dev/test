@@ -88,18 +88,23 @@ internal object LabStatus {
     fun serviceName(id: String): String = DomainSetDefaults.groups().firstOrNull { it.id == id }?.name ?: id
 
     /** Исход попытки словами. Формулировки называют только то, что видно из соединения (INV10). */
-    fun outcomeName(wire: String): String = when (wire) {
-        "ok" -> "ответ получен"
-        "dns" -> "имя не найдено"
-        "no-tcp" -> "соединение по TCP не установилось"
-        "hello-lost" -> "приветствие ушло, ответа нет"
-        "silent" -> "сервер промолчал"
-        "no-reply" -> "ответа нет"
-        "reset" -> "соединение сброшено"
-        "alert" -> "сервер отказал"
-        "not-tls" -> "ответ не похож на TLS"
-        "cancelled" -> "отменено"
-        else -> "неизвестно"
+    fun outcomeName(wire: String): String {
+        // CT-I07-6.3 (INV10.11): a label may carry the engine's code after ':' — words stay apart.
+        val code = wire.substringAfter(":", "").toIntOrNull()
+        return when (wire.substringBefore(":")) {
+            "ok" -> "ответ получен"
+            "dns" -> "имя не найдено"
+            "no-tcp" -> "соединение по TCP не установилось"
+            "engine-refused" -> if (code != null) "движок отказал (код $code)" else "движок отказал"
+            "hello-lost" -> "приветствие ушло, ответа нет"
+            "silent" -> "сервер промолчал"
+            "no-reply" -> "ответа нет"
+            "reset" -> "соединение сброшено"
+            "alert" -> "сервер отказал"
+            "not-tls" -> "ответ не похож на TLS"
+            "cancelled" -> "отменено"
+            else -> "неизвестно"
+        }
     }
 
     fun duration(ms: Long): String {

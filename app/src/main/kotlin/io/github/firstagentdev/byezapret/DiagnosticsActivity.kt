@@ -243,6 +243,7 @@ class DiagnosticsActivity : Activity() {
         Outcome.ALERT.wire -> getString(R.string.diagnostics_alert)
         Outcome.NOT_TLS.wire -> getString(R.string.diagnostics_not_tls)
         Outcome.NO_TCP.wire -> getString(R.string.diagnostics_no_tcp)
+        Outcome.ENGINE_REFUSED.wire -> getString(R.string.diagnostics_engine_refused)
         Outcome.DNS.wire -> getString(R.string.diagnostics_dns)
         else -> failure
     }

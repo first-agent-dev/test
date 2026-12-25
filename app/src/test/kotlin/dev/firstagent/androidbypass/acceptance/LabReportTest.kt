@@ -183,6 +183,33 @@ class LabReportTest {
         assertTrue(text, "Итог: проверить не удалось: адреса не отвечают" in text)
     }
 
+    /**
+     * CT-I07-6.3 (INV10.11, B3/P4): «движок отказал (код N)» — отдельно от «TCP не установилось»;
+     * старые записи `no-tcp` рендерятся прежними словами. Имя с одними отказами движка —
+     * наблюдение, не приговор.
+     */
+    @Test
+    fun engineRefusalsAreShownApartFromNoTcpWithTheirCode() {
+        fun refused(host: String, code: Int, at: Long): String {
+            val time = Instant.ofEpochMilli(at).atZone(zone).toInstant().toString()
+            return """{"net":"cellular","service":"youtube","host":"$host","proto":"tcp","hello":1547,"attempts":[{"strategy":"pool-33","ip":"128.75.236.172","outcome":"engine-refused","engine_code":$code,"ms":40}],"origin":"lab","time":"$time"}"""
+        }
+        val text = text(
+            journal = journal(
+                record("rr1---sn-a.googlevideo.com", start + 1_000, "128.75.236.172" to "no-tcp"),
+                refused("rr1---sn-a.googlevideo.com", 5, start + 2_000),
+                refused("rr1---sn-a.googlevideo.com", 5, start + 3_000),
+                refused("rr1---sn-a.googlevideo.com", 3, start + 4_000),
+                refused("rr9---sn-z.googlevideo.com", 5, start + 5_000),
+                refused("rr9---sn-z.googlevideo.com", 5, start + 6_000),
+            ),
+        )
+        assertTrue(text, "движок отказал (код 5) — 2" in text)
+        assertTrue(text, "движок отказал (код 3) — 1" in text)
+        assertTrue(text, "соединение по TCP не установилось — 1" in text)
+        assertTrue(text, "rr9---sn-z.googlevideo.com: все попытки закончились отказом движка" in text)
+    }
+
     /** E509: отчёт тоже не смеет говорить «серверы не ответили», когда вопросов не было. */
     @Test
     fun aReportOfARunThatHadNothingToAskSaysExactlyThat() {

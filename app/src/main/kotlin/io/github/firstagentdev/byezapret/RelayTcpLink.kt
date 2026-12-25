@@ -278,7 +278,9 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         SocksAddress.read(answer) ?: return
         val code = engineInbox[1].toInt()
         engineInbox = engineInbox.copyOfRange(answer.position(), engineInbox.size)
-        if (code != 0) return attemptFailed(Outcome.NO_TCP) { app.write(reply(code)) }
+        // CT-I07-6.1 (INV10.11, B3/P4): the engine answered itself with a refusal — its own event,
+        // recorded with the code, told apart from a TCP connect that never happened.
+        if (code != 0) return attemptFailed(Outcome.ENGINE_REFUSED, code) { app.write(reply(code)) }
         engineSide = EngineSide.OPEN
         if (!appAnswered) app.write(reply(0))
         appAnswered = true
@@ -389,9 +391,9 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
     private fun canTryNextAddress(): Boolean =
         addressIndex + 1 < addresses.size && !moreThanHello && hello?.let(ClientHello::isTls) != false
 
-    private fun attemptFailed(outcome: Outcome, tellApp: () -> Unit) {
-        val next = outcome == Outcome.NO_TCP && canTryNextAddress()
-        attempted(outcome)
+    private fun attemptFailed(outcome: Outcome, engineCode: Int? = null, tellApp: () -> Unit) {
+        val next = (outcome == Outcome.NO_TCP || outcome == Outcome.ENGINE_REFUSED) && canTryNextAddress()
+        attempted(outcome, engineCode)
         if (!next) {
             if (!appAnswered) tellApp()
             return finish(ConnectionEnd.SERVER)
@@ -405,7 +407,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         redial()
     }
 
-    private fun attempted(outcome: Outcome) {
+    private fun attempted(outcome: Outcome, engineCode: Int? = null) {
         val ms = relay.now() - attemptAt
         attempts += Attempt(
             strategy = via.strategyId,
@@ -413,6 +415,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
             outcome = outcome,
             ms = ms,
             tcp = if (outcome == Outcome.OK || outcome == Outcome.CANCELLED) emptyList() else lastSockets,
+            engineCode = engineCode,
         )
         val host = host()
         val service = relay.snapshot().services.serviceOf(host)

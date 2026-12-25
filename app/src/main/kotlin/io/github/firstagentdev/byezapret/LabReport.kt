@@ -133,7 +133,12 @@ internal object LabReport {
                 host = host,
                 tries = attempts.size,
                 ips = attempts.mapNotNull { it.optString("ip", "").ifEmpty { null } }.distinct(),
-                outcomes = attempts.groupingBy { it.optString("outcome") }.eachCount().toList()
+                // CT-I07-6.3 (INV10.11): an engine refusal is keyed with its code — shown apart.
+                outcomes = attempts.groupingBy { attempt ->
+                    attempt.optString("outcome").let { wire ->
+                        if (attempt.has("engine_code")) "$wire:${attempt.optInt("engine_code")}" else wire
+                    }
+                }.eachCount().toList()
                     .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }).toMap(),
                 perMinute = busiestMinute(lines.map { it.second }),
             )
@@ -164,11 +169,16 @@ internal object LabReport {
      */
     private fun observations(seen: List<Seen>): List<String> {
         val lines = seen.mapNotNull { host ->
-            val nothingAtAll = host.outcomes.keys.all { it == "no-tcp" || it == "dns" }
+            val wires = host.outcomes.keys.map { it.substringBefore(":") }
+            val nothingAtAll = wires.all { it == "no-tcp" || it == "dns" }
+            val engineRefusedOnly = wires.all { it == "engine-refused" }
             when {
                 host.tries == 0 -> null
                 nothingAtAll -> "${host.host}: ни разу не ответил по TCP за ${host.tries} ${plural(host.tries, "попытку", "попытки", "попыток")}. " +
                     "Имя остаётся в списке: это наблюдение, а не приговор."
+                // CT-I07-6.3 (INV10.11): the engine refused every time — the name itself is not judged.
+                engineRefusedOnly -> "${host.host}: все попытки закончились отказом движка. " +
+                    "Это наблюдение, а не приговор имени."
                 else -> null
             }
         } + seen.filter { it.perMinute > PER_NAME_PER_MINUTE_NOTICE }

@@ -189,7 +189,9 @@ internal class CheckRun(
                 if (answer?.outcome?.blamesStrategy == true && target.repeatFailure) answer = ask(strategy, service, target.names.first())
                 // Every address that was tried is worth a line on the screen, not only the last one.
                 report(place)
-                if (answer?.outcome != Outcome.DNS && answer?.outcome != Outcome.NO_TCP) break
+                if (answer?.outcome != Outcome.DNS && answer?.outcome != Outcome.NO_TCP &&
+                    answer?.outcome != Outcome.ENGINE_REFUSED
+                ) break
                 // The server itself is out of reach. What failed there before proves nothing either.
                 target.names.removeAt(0)
                 doubtful.clear()
@@ -248,7 +250,8 @@ internal class CheckRun(
         val answer = send(host) { attempt(strategy, service, host) }
         gate.completed(host, answer)
         lastOutcome = answer?.outcome?.wire
-        noTcpInARow = if (answer?.outcome == Outcome.NO_TCP) noTcpInARow + 1 else 0
+        // CT-I07-6.2 parity (B3): an engine refusal is the name not answering, like NO_TCP — B4 revisits.
+        noTcpInARow = if (answer?.outcome == Outcome.NO_TCP || answer?.outcome == Outcome.ENGINE_REFUSED) noTcpInARow + 1 else 0
         return answer
     }
 

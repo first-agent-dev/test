@@ -67,7 +67,7 @@ class LabEngineTest {
         assertEquals("the journal tells our checks from the apps", "lab", records.single().json().getString("origin"))
         assertEquals("youtube", records.single().service)
 
-        assertEquals("a dead server is not the fault of the strategy", Outcome.NO_TCP, lab.attempt("s1", listOf("--split", "1"), "youtube", "dead.example")?.outcome)
+        assertEquals("a dead server is not the fault of the strategy", Outcome.ENGINE_REFUSED, lab.attempt("s1", listOf("--split", "1"), "youtube", "dead.example")?.outcome)
         assertEquals(Outcome.DNS, lab.attempt("s1", listOf("--split", "1"), "youtube", "gone.example")?.outcome)
         assertEquals("a copy that does not start is no verdict", null, lab.attempt("s2", listOf("--broken"), "youtube", VIDEO))
         assertEquals("the lab goes on after it", Outcome.OK, lab.attempt("s3", listOf("--split", "3"), "youtube", VIDEO)?.outcome)
