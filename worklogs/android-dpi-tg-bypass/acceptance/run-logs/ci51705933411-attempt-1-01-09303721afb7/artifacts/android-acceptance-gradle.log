@@ -1,0 +1,6 @@
+
+===== Android instrumentation phase: full =====
+Exact selectors (9): one connectedDebugAndroidTest invocation per selector
+--- selector 1/9: dev.firstagent.androidbypass.acceptance.DpiProxyAcceptanceTest#startProxyAndCompleteRealSocksRequest
+--- selector 2/9: dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#validateInFreshProcessWithoutBindingListener
+--- selector 3/9: dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort

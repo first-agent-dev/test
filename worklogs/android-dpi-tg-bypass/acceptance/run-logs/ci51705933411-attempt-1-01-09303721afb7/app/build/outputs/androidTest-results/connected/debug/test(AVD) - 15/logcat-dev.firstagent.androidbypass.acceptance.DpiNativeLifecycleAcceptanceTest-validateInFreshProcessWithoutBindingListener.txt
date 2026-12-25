@@ -1,0 +1,58 @@
+12-25 02:12:23.621  7543  7576 I TestRunner: started: validateInFreshProcessWithoutBindingListener(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
+12-25 02:12:23.623  1438  2052 I AiAiTextClassifier: [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+12-25 02:12:23.624  7543  7576 D TrafficStats: tagSocket(96) with statsTag=0xffffffff, statsUid=-1
+12-25 02:12:23.625  1438  2052 I AiAiTextClassifier: [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+12-25 02:12:23.640  1438  2052 I AiAiTextClassifier: [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+12-25 02:12:23.641  1438  2052 I AiAiTextClassifier: [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+12-25 02:12:23.642   555  1991 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99017, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-25 02:12:23.652   355   355 D Zygote  : Forked child process 7579
+12-25 02:12:23.676   555   665 I RoleService: Granting default roles...
+12-25 02:12:23.679   555  1038 W Role    : Default holder doesn't have required signing certificate: com.google.android.retaildemo:6547c73dee150c103980bfdffe55cc9a011d785dd694a5f99afd8205bcaf1f80
+12-25 02:12:23.680   555  1038 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 02:12:23.682   555  1038 W Role    : Default holder doesn't have required signing certificate: com.google.android.apps.work.clouddpc:23962F4B43B9857638EA66F4D419518EAE282491ACDA4B94707BD59003C45E58
+12-25 02:12:23.700   555  1038 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 02:12:23.707   555  1038 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.devicelockcontroller, role: android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER
+12-25 02:12:23.712  7579  7579 I alidatorService: Late-enabling -Xcheck:jni
+12-25 02:12:23.732  7579  7579 I alidatorService: Using CollectorTypeCMC GC.
+12-25 02:12:23.734  7579  7579 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-25 02:12:23.734  7579  7579 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-25 02:12:23.737   433   441 I adbd    : jdwp connection from 7579
+12-25 02:12:23.739   555   822 D WifiConfigStore: Writing to stores completed in 17 ms.
+12-25 02:12:23.744  7579  7579 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-25 02:12:23.762  7579  7579 W ziparchive: Unable to open '/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.dm': No such file or directory
+12-25 02:12:23.762  7579  7579 W ziparchive: Unable to open '/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.dm': No such file or directory
+12-25 02:12:23.766   354   392 I netd    : tetherGetStats() -> {[]} <0.28ms>
+12-25 02:12:23.797  7579  7579 D nativeloader: Configuring clns-7 for other apk /data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/lib/x86_64:/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-25 02:12:23.798  7579  7579 D CompatChangeReporter: Compat change id reported: 202956589; UID 99017; state: ENABLED
+12-25 02:12:23.814  7579  7579 I ByedpiValidator: Starting parse-only validation with 4 arguments
+12-25 02:12:23.815  7579  7591 I ByedpiValidator: Calling native parser
+12-25 02:12:23.837  7579  7591 D nativeloader: Load /data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.apk!/lib/x86_64/libbyedpi.so using ns clns-7 from class loader (caller=/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.apk!classes3.dex): ok
+12-25 02:12:23.838  7579  7591 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-25 02:12:23.838  7579  7579 I ByedpiValidator: ResultReceiver send returned for response=1
+12-25 02:12:23.836  7579  7579 W byedpi-validato: type=1400 audit(0.0:219): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-25 02:12:23.852   433   433 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-25 02:12:23.852   555   591 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_99017/pid_7579
+12-25 02:12:23.853   355   355 I Zygote  : Process 7579 exited due to signal 9 (Killed)
+12-25 02:12:25.354   555  1991 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99018, packageName = null, attributionTag = null, token = [REDACTED], deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-25 02:12:25.360   355   355 D Zygote  : Forked child process 7592
+12-25 02:12:25.370   354   392 I netd    : tetherGetStats() -> {[]} <0.31ms>
+12-25 02:12:25.379  7592  7592 I alidatorService: Late-enabling -Xcheck:jni
+12-25 02:12:25.391  7592  7592 I alidatorService: Using CollectorTypeCMC GC.
+12-25 02:12:25.392  7592  7592 W alidatorService: Unexpected CPU variant for x86: x86_64.
+12-25 02:12:25.392  7592  7592 W alidatorService: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-25 02:12:25.394   433   441 I adbd    : jdwp connection from 7592
+12-25 02:12:25.398  7592  7592 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-25 02:12:25.418  7592  7592 W ziparchive: Unable to open '/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.dm': No such file or directory
+12-25 02:12:25.419  7592  7592 W ziparchive: Unable to open '/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.dm': No such file or directory
+12-25 02:12:25.450  7592  7592 D nativeloader: Configuring clns-7 for other apk /data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/lib/x86_64:/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.firstagentdev.byezapret
+12-25 02:12:25.452  7592  7592 D CompatChangeReporter: Compat change id reported: 202956589; UID 99018; state: ENABLED
+12-25 02:12:25.468  7592  7592 I ByedpiValidator: Starting parse-only validation with 4 arguments
+12-25 02:12:25.468  7592  7605 I ByedpiValidator: Calling native parser
+12-25 02:12:25.490  7592  7605 D nativeloader: Load /data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.apk!/lib/x86_64/libbyedpi.so using ns clns-7 from class loader (caller=/data/app/~~XbnXn4laeJGbDjlsxhFGeA==/io.github.firstagentdev.byezapret-K5ZM3uztjyJ92pH89dtpvQ==/base.apk!classes3.dex): ok
+12-25 02:12:25.490  7592  7605 I ByedpiValidator: Native validation returned status=0 failure=false; response=1
+12-25 02:12:25.494  7592  7592 I ByedpiValidator: ResultReceiver send returned for response=1
+12-25 02:12:25.488  7592  7592 W byedpi-validato: type=1400 audit(0.0:220): avc:  denied  { create } for  scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:r:isolated_app:s0:c512,c768 tclass=tcp_socket permissive=0
+12-25 02:12:25.501   433   433 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-25 02:12:25.502   555   591 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_99018/pid_7592
+12-25 02:12:25.503   355   355 I Zygote  : Process 7592 exited due to signal 9 (Killed)
+12-25 02:12:27.012  7543  7576 I TestRunner: finished: validateInFreshProcessWithoutBindingListener(dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest)
