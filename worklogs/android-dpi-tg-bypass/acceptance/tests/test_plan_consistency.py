@@ -537,8 +537,9 @@ class PlanConsistency(unittest.TestCase):
             workflow,
         )
         self.assertIn("TEST-I02-CI.4", increment)
-        self.assertIn("bash .github/scripts/run_gradle_with_diagnostics.sh --no-daemon", workflow)
-        self.assertIn(":app:lintDebug :app:assembleDebug :app:testDebugUnitTest", workflow)
+        self.assertIn("bash .github/scripts/run_gradle_with_diagnostics.sh", workflow)
+        self.assertIn(":app:lintDebug", workflow)
+        self.assertIn(":app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest", workflow)
         self.assertIn("TEST-I02-CI.5", increment)
         self.assertIn("TEST-I02-CI.6", increment)
         self.assertIn("DpiVpnAcceptanceTest#preflightTestPackageUidReachesFixtureWithoutVpn", increment)
@@ -697,10 +698,10 @@ class PlanConsistency(unittest.TestCase):
     def test_jvm_workflow_and_summarizer_use_full_source_discovery(self):
         workflow = (ROOT / ".github" / "workflows" / "android-ci.yml").read_text(encoding="utf-8")
         self.assertIn(":app:testDebugUnitTest", workflow)
-        gradle_step = workflow.split("- name: Lint, build, and run full JVM unit-test discovery", 1)[1].split(
+        gradle_step = workflow.split("- name: Build APKs and run full JVM unit-test discovery", 1)[1].split(
             "- name: Surface Kotlin compiler warnings as annotations", 1
         )[0]
-        self.assertIn(":app:lintDebug :app:assembleDebug :app:testDebugUnitTest", gradle_step)
+        self.assertIn(":app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest", gradle_step)
         self.assertNotIn("--tests", gradle_step, "CI must let Gradle discover every JVM test, not maintain a manual subset")
         self.assertIn("Strictly summarize full JVM test results", workflow)
         summarizer = (ROOT / ".github" / "scripts" / "summarize_jvm_test_results.py").read_text(encoding="utf-8")
@@ -807,7 +808,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("run_hev_smoke_mutations.py", wrapper, "HEV runtime mutation gate is already recorded in ledger E194")
         self.assertLess(wrapper.index("run_vpn_acceptance_mutations.py"), wrapper.index("run_android_acceptance.sh"))
         runner = (ROOT / ".github" / "scripts" / "run_android_acceptance.sh").read_text(encoding="utf-8")
-        self.assertIn('"$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest', runner)
+        self.assertIn('"$GRADLE_EXECUTABLE" :app:connectedDebugAndroidTest', runner)
         self.assertNotIn("--tests", runner, "Gradle --tests is not an instrumentation-task selector")
         self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=", runner)
         self.assertIn(".github/android-acceptance-manifest.json", runner)
@@ -959,7 +960,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("vpn_http_fixture.py", acceptance_runner)
         self.assertIn("run_i02_hev_acceptance.sh", workflow)
         self.assertIn("Run Python gate tests (unittest discovery)", workflow)
-        self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 2)
+        self.assertEqual(workflow.count("bash .github/scripts/ensure_android_sdk_packages.sh"), 3)
         self.assertIn("Cache API 35 Google APIs emulator image", workflow)
         self.assertIn("actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830", workflow)
         self.assertIn("system-images/android-35/google_apis/x86_64", workflow)
@@ -1020,7 +1021,7 @@ class PlanConsistency(unittest.TestCase):
         self.assertLess(summary_step, assemble_step)
         self.assertLess(assemble_step, stage_step)
         self.assertLess(stage_step, publish_step)
-        self.assertIn("run_gradle_with_diagnostics.sh --no-daemon :app:testDebugUnitTest", release)
+        self.assertIn("run_gradle_with_diagnostics.sh :app:testDebugUnitTest", release)
         self.assertIn('apksigner" verify', release)
         self.assertIn("SHA256SUMS", release)
         self.assertIn("--prerelease", release)

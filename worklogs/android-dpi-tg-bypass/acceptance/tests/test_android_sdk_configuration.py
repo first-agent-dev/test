@@ -133,7 +133,7 @@ class AndroidSdkConfigurationScriptTest(unittest.TestCase):
 
 class AndroidSdkConfigurationWiringTest(unittest.TestCase):
     def test_every_workflow_job_calls_the_one_script_and_keeps_no_inline_copy(self):
-        expected = {CI: 2, RELEASE: 1}
+        expected = {CI: 3, RELEASE: 1}
         for workflow, count in expected.items():
             with self.subTest(workflow=workflow.name):
                 text = workflow.read_text(encoding="utf-8")
@@ -152,7 +152,7 @@ class AndroidSdkConfigurationWiringTest(unittest.TestCase):
         they stay inline - but the copies must not drift apart again."""
         ci_text = CI.read_text(encoding="utf-8")
         release_text = RELEASE.read_text(encoding="utf-8")
-        for step_name in ("Set up JDK 17", "Set up Gradle 9.6.0"):
+        for step_name in ("Set up JDK 25", "Set up Gradle 9.6.0"):
             with self.subTest(step=step_name):
                 ci_blocks = job_blocks(ci_text, step_name)
                 release_blocks = job_blocks(release_text, step_name)

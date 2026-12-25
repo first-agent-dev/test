@@ -95,6 +95,9 @@ jobs:
         with:
           gradle-version: "9.6.0"
           cache-provider: basic
+          # Work branches are not the default branch: without this override setup-gradle
+          # treats them as read-only and never saves Gradle User Home, so every run
+          # cold-downloads Maven dependencies (the recurring resolution flake).
           cache-read-only: false
 
       - name: Configure Android SDK
@@ -142,7 +145,7 @@ jobs:
       - name: Ensure compile and native SDK packages
         run: bash .github/scripts/ensure_android_sdk_packages.sh
 
-      - name: Lint, build, and run full JVM unit-test discovery
+      - name: Build APKs and run full JVM unit-test discovery
         env:
           GRADLE_DIAGNOSTICS_LOG: artifacts/jvm-gradle.log
         run: >-

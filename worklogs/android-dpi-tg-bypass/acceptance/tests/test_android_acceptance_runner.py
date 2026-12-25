@@ -91,7 +91,7 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         selector_body = phase_body.split("for selector in", 1)[1].split("local -a reports", 1)[0]
         self.assertLess(
             selector_body.index('prepare_app_notifications "$serial"'),
-            selector_body.index('"$GRADLE_EXECUTABLE" --no-daemon :app:connectedDebugAndroidTest'),
+            selector_body.index('"$GRADLE_EXECUTABLE" :app:connectedDebugAndroidTest'),
             "the target APK must be reinstalled and granted before every isolated Gradle selector",
         )
         self.assertLess(
@@ -246,7 +246,6 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                         # so the runner must never batch selectors into one CSV.
                         expected_calls = [
                             [
-                                "--no-daemon",
                                 ":app:connectedDebugAndroidTest",
                                 "-Pandroid.testInstrumentationRunnerArguments.class=" + selector,
                             ]
