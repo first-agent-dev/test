@@ -12,20 +12,44 @@ fun main(args: Array<String>) {
         val cls = Class.forName(parts[0])
         val method = cls.getMethod(parts[1])
         val instance = cls.getDeclaredConstructor().newInstance()
+        // JUnit4 semantics, because a test that declares @Before/@After is written against them:
+        // a fresh instance per test, every @Before first, every @After afterwards even when the
+        // test threw. Without this, a teardown would silently never run and the verdict would lie.
+        val befores = cls.methods.filter { it.isAnnotationPresent(org.junit.Before::class.java) }
+        val afters = cls.methods.filter { it.isAnnotationPresent(org.junit.After::class.java) }
         total += 1
+        var thrown: Throwable? = null
         try {
+            befores.forEach { it.invoke(instance) }
             method.invoke(instance)
-            passed += 1
-            println("PASS $spec")
         } catch (e: InvocationTargetException) {
-            val cause = e.cause
-            if (cause is org.junit.AssumptionViolatedException) {
+            thrown = e.cause
+        } catch (e: Throwable) {
+            thrown = e
+        } finally {
+            for (after in afters) {
+                try {
+                    after.invoke(instance)
+                } catch (e: InvocationTargetException) {
+                    if (thrown == null) thrown = e.cause
+                } catch (e: Throwable) {
+                    if (thrown == null) thrown = e
+                }
+            }
+        }
+        when {
+            thrown == null -> {
+                passed += 1
+                println("PASS $spec")
+            }
+            thrown is org.junit.AssumptionViolatedException -> {
                 skipped += 1
-                println("SKIP $spec: ${cause.message}")
-            } else {
+                println("SKIP $spec: ${thrown.message}")
+            }
+            else -> {
                 failed += 1
-                println("FAIL $spec: $cause")
-                cause?.printStackTrace()
+                println("FAIL $spec: $thrown")
+                thrown.printStackTrace()
             }
         }
     }

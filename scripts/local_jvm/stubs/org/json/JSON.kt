@@ -234,6 +234,12 @@ private class JsonParser(private val s: String) {
         while (i < s.length && (s[i].isDigit() || s[i] in "-+.eE")) i++
         val text = s.substring(start, i)
         if (text.isEmpty()) throw JSONException("bad number at $start")
-        return if (text.any { it in ".eE" }) text.toDouble() else text.toLong()
+        // Как настоящий org.json (JSONTokener.nextValue): целое число возвращается как Int, если
+        // оно помещается в Int, и только иначе как Long. Раньше стаб всегда давал Long, из-за чего
+        // продукт справедливо отвергал собственный сохранённый пресет — «Некорректный тип
+        // schemaVersion» — и три теста PresetStore падали, хотя код был цел.
+        if (text.any { it in ".eE" }) return text.toDouble()
+        val asLong = text.toLong()
+        return if (asLong in Int.MIN_VALUE..Int.MAX_VALUE) asLong.toInt() else asLong
     }
 }

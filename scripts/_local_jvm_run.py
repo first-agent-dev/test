@@ -86,6 +86,27 @@ def find_definition(sym: str) -> pathlib.Path | None:
     return hits[0][3]
 
 
+TOPLEVEL_FUN_OR_VAL = r"(?:internal |private |public )?(?:fun|val|var)\s+{sym}\b"
+
+
+def find_toplevel_declaration(sym: str) -> pathlib.Path | None:
+    """A top-level `fun`/`val`/`var` named [sym] in the main sources.
+
+    The closure used to resolve a lowercase symbol only through a FILE named after it, so a
+    top-level function like `userStrategyId` or `strategyHashOf` was never pulled in and every
+    test touching it stalled — the class compiled and passed in CI but not locally.
+    """
+    pattern = re.compile("^" + TOPLEVEL_FUN_OR_VAL.format(sym=re.escape(sym)), re.M)
+    for f in sorted(MAIN.rglob("*.kt")):
+        try:
+            txt = f.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if pattern.search(txt):
+            return f
+    return None
+
+
 def test_methods(f: pathlib.Path, pkg: str) -> list[str]:
     selectors, errors = discover_source_test_methods(TESTROOT)
     if errors:
@@ -101,18 +122,13 @@ def test_methods(f: pathlib.Path, pkg: str) -> list[str]:
     method_names = [method[1:-1] if method.startswith("`") and method.endswith("`") else method for method in methods]
     return [f"{class_name}#{method}" for method in method_names]
 
-def run_classes(classes: list[str]) -> int:
-    if not require_toolchain():
-        return 2
-    env = runtime_env()
-    test_files = []
-    for class_name in classes:
-        hits = list(TESTROOT.rglob(f"{class_name}.kt"))
-        if len(hits) != 1:
-            print(f"expected exactly one {class_name}.kt, got {len(hits)}", file=sys.stderr)
-            return 2
-        test_files.append(hits[0])
+def compile_closure(test_files: list[pathlib.Path]) -> tuple[bool, str, set[pathlib.Path]]:
+    """Compile the given test files with the main files their symbols reach.
 
+    Returns (ok, last compiler stderr, main files pulled in). The caller decides what a
+    stalled closure means — running tests and the closure gate read it differently.
+    """
+    env = runtime_env()
     shutil.rmtree(BATCH_OUT, ignore_errors=True)  # stale classes from a previous closure must not leak into the run
     BATCH_OUT.mkdir(parents=True, exist_ok=True)
 
@@ -128,7 +144,7 @@ def run_classes(classes: list[str]) -> int:
             result = subprocess.run(command, capture_output=True, text=True, env=env)
         except OSError as exc:
             print(f"JVM compiler failed to start: {exc}", file=sys.stderr)
-            return 1
+            return False, f"JVM compiler failed to start: {exc}", main_files
         if result.returncode == 0:
             last_err = ""
             break
@@ -137,24 +153,160 @@ def run_classes(classes: list[str]) -> int:
         for sym in sorted(set(UNRESOLVED.findall(result.stderr))):
             if sym in skipped:
                 continue
+            definition: pathlib.Path | None
             if not sym[:1].isupper():
-                stem_hit = list(MAIN.rglob(f"{sym}.kt"))
-                if not stem_hit:
+                hits = list(MAIN.rglob(f"{sym}.kt"))
+                if not hits:
+                    found = find_toplevel_declaration(sym)
+                    hits = [found] if found else []
+                if not hits:
                     skipped.add(sym)
                     continue
-            definition = find_definition(sym)
+                definition = hits[0]
+            else:
+                definition = find_definition(sym)
             if definition and definition not in main_files and definition not in included:
                 main_files.add(definition)
                 added += 1
                 print(f"  + {definition.relative_to(WS)} (for {sym})", file=sys.stderr)
         if added == 0:
-            print("closure stalled; remaining errors:", file=sys.stderr)
-            print("\n".join(e for e in last_err.splitlines() if "error:" in e)[:4000], file=sys.stderr)
-            if skipped:
-                print(f"skipped lowercase syms: {sorted(skipped)}", file=sys.stderr)
-            return 1
-    if last_err:
-        print("closure iteration limit", file=sys.stderr)
+            return False, last_err, main_files
+    return (not last_err), last_err, main_files
+
+
+# --- Closure gate ---------------------------------------------------------------------------
+#
+# A test file that imports something this repository no longer defines is invisible to
+# --jvm-class unless somebody happens to ask for that very class, and invisible to the local gate
+# unless the class is in GATE_CLASSES. It surfaces only in CI, as a Kotlin compile error that voids
+# the whole JVM run. That is exactly how deleting a production class once left its test behind and
+# turned a green change into a red build (E508).
+#
+# Every symbol a test uses from the product must be imported — tests live in
+# `dev.firstagent.androidbypass.acceptance`, the product in `io.github.firstagentdev.byezapret` —
+# so "a test imports a name the product no longer has" is decidable from the sources alone, in
+# milliseconds, without compiling anything. That is what this gate checks.
+#
+# Names that only the Android/OkHttp side defines (R, BuildConfig, framework classes) are generated
+# or external and are reported as CI-only, never failed: SKILL.md §7 — "Android-framework or
+# real-OkHttp classes are CI-only".
+
+PRODUCT_IMPORT = re.compile(r"^import\s+io\.github\.firstagentdev\.byezapret\.([A-Za-z_][A-Za-z0-9_]*)", re.M)
+DECLARATION = "(?:class|object|interface|enum\\s+class|fun|val|var)\\s+{sym}\\b"
+GENERATED_OR_EXTERNAL = {"BuildConfig", "R"}
+
+
+MODIFIERS = {
+    "public", "internal", "private", "protected", "data", "sealed", "abstract", "open", "value",
+    "annotation", "enum", "inner", "inline", "const", "lateinit", "override", "operator", "infix",
+    "suspend", "tailrec", "external", "expect", "actual",
+}
+TYPE_KEYWORDS = {"class", "interface", "object"}
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def declared_name(line: str) -> str | None:
+    """The name a top-level Kotlin declaration introduces, or None.
+
+    Handles the forms this codebase actually uses: `data class X`, `fun interface X`,
+    `const val X`, plain `fun X(`, and extension functions such as
+    `internal fun Throwable?.isDnsResolutionFailure(` — where the receiver type sits between the
+    keyword and the name, which a single regular expression kept getting wrong.
+    `fun` itself is deliberately NOT a modifier here: consuming it would leave the plain
+    `fun x(` form with no keyword at all. `fun interface X` is read by the function branch, which
+    takes the last identifier of the line when there is no parameter list.
+    """
+    stripped = line.strip()
+    if not stripped or line[:1].isspace() or stripped.startswith(("//", "*", "/*", "@")):
+        return None
+    words = stripped.split()
+    index = 0
+    while index < len(words) and words[index] in MODIFIERS:
+        index += 1
+    if index >= len(words):
+        return None
+    keyword = words[index]
+    if keyword in TYPE_KEYWORDS:
+        rest = words[index + 1] if index + 1 < len(words) else ""
+        found = IDENT.match(rest)
+        return found.group(0) if found else None
+    if keyword == "fun":
+        head = stripped[: stripped.find("(")] if "(" in stripped else stripped
+        head = head.split("=")[0]
+        names = IDENT.findall(head)
+        return names[-1] if len(names) > 1 else None
+    if keyword in ("val", "var"):
+        rest = words[index + 1] if index + 1 < len(words) else ""
+        names = IDENT.findall(rest.split("=")[0])
+        return names[-1] if names else None
+    return None
+
+
+def product_symbols() -> set[str]:
+    """Every name declared in the production sources."""
+    symbols: set[str] = set()
+    for f in MAIN.rglob("*.kt"):
+        try:
+            lines = f.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            name = declared_name(line)
+            if name:
+                symbols.add(name)
+    return symbols
+
+
+def closure_gate() -> int:
+    if not require_toolchain():
+        return 2
+    declared = product_symbols()
+    broken: list[tuple[str, list[str]]] = []
+    external_only: list[tuple[str, list[str]]] = []
+    checked = 0
+    for test_file in sorted(TESTROOT.rglob("*Test.kt")):
+        try:
+            txt = test_file.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        checked += 1
+        imported = sorted(set(PRODUCT_IMPORT.findall(txt)))
+        missing = [name for name in imported if name not in declared]
+        if not missing:
+            continue
+        unexplained = [n for n in missing if n not in GENERATED_OR_EXTERNAL]
+        if unexplained:
+            broken.append((test_file.stem, unexplained))
+        else:
+            external_only.append((test_file.stem, missing))
+    print(f"closure gate: {checked} test files checked, {len(external_only)} import generated/external names, {len(broken)} are BROKEN")
+    for name, syms in external_only:
+        print(f"  CI-ONLY  {name}: {', '.join(syms)} (generated by Gradle, compiled in CI)")
+    for name, syms in broken:
+        print(f"  BROKEN   {name}: imports {', '.join(syms)} — no production source declares it")
+    if broken:
+        print("CLOSURE GATE FAILED — a test imports something the product no longer has")
+        return 1
+    print("CLOSURE GATE OK (CI still compiles and runs the Android-side classes)")
+    return 0
+
+
+def run_classes(classes: list[str]) -> int:
+    if not require_toolchain():
+        return 2
+    env = runtime_env()
+    test_files = []
+    for class_name in classes:
+        hits = list(TESTROOT.rglob(f"{class_name}.kt"))
+        if len(hits) != 1:
+            print(f"expected exactly one {class_name}.kt, got {len(hits)}", file=sys.stderr)
+            return 2
+        test_files.append(hits[0])
+
+    ok, last_err, main_files = compile_closure(test_files)
+    if not ok:
+        print("closure stalled; remaining errors:", file=sys.stderr)
+        print("\n".join(e for e in last_err.splitlines() if "error:" in e)[:4000], file=sys.stderr)
         return 1
 
     methods: list[str] = []
@@ -188,7 +340,11 @@ def main(argv: list[str] | None = None) -> int:
     modes.add_argument("--gate", action="store_true", help="run the classes of the full local gate")
     modes.add_argument("--class", dest="classes", nargs="+", metavar="TEST_CLASS",
                        help="run all discovered @Test methods from one or more classes")
+    modes.add_argument("--closure-gate", action="store_true",
+                       help="compile every test class' closure; fail only on names this repo does not define")
     args = parser.parse_args(argv)
+    if args.closure_gate:
+        return closure_gate()
     return run_classes(list(GATE_CLASSES) if args.gate else args.classes)
 
 
