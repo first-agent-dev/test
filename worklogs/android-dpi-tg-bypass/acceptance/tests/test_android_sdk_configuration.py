@@ -22,7 +22,6 @@ SCRIPT = ROOT / ".github" / "scripts" / "configure_android_sdk.sh"
 WORKFLOWS = ROOT / ".github" / "workflows"
 CI = WORKFLOWS / "android-ci.yml"
 RELEASE = WORKFLOWS / "android-release.yml"
-PUBLISH = WORKFLOWS / "publish-release-apk.yml"
 
 INVOCATION = "bash .github/scripts/configure_android_sdk.sh"
 
@@ -134,7 +133,7 @@ class AndroidSdkConfigurationScriptTest(unittest.TestCase):
 
 class AndroidSdkConfigurationWiringTest(unittest.TestCase):
     def test_every_workflow_job_calls_the_one_script_and_keeps_no_inline_copy(self):
-        expected = {CI: 2, RELEASE: 1, PUBLISH: 0}
+        expected = {CI: 2, RELEASE: 1}
         for workflow, count in expected.items():
             with self.subTest(workflow=workflow.name):
                 text = workflow.read_text(encoding="utf-8")
@@ -166,6 +165,14 @@ class AndroidSdkConfigurationWiringTest(unittest.TestCase):
                         f"{step_name} has drifted between android-ci.yml and android-release.yml",
                     )
                 self.assertEqual(len(set(ci_blocks)), 1, f"{step_name} differs between the CI jobs")
+
+    def test_only_the_two_expected_workflows_exist(self):
+        """`publish-release-apk.yml` was removed: it never ran once and only listened for v0.5.* tags.
+        It must not come back unnoticed."""
+        self.assertEqual(
+            sorted(path.name for path in WORKFLOWS.glob("*.yml")),
+            ["android-ci.yml", "android-release.yml"],
+        )
 
     def test_the_gradle_cache_override_stays_explained_everywhere(self):
         """The only place that explains the recurring Maven resolution flake is this comment;
