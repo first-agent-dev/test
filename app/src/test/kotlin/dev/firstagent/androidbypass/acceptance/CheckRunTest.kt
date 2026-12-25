@@ -166,7 +166,7 @@ class CheckRunTest {
         answer = { strategy, host -> if (host == video[0]) Outcome.NO_TCP else if (strategy == "s2") Outcome.SILENT else Outcome.OK }
         run(3, youtube)
         assertEquals(mapOf("s1" to Verdict.WORKS, "s2" to Verdict.FAILS, "s3" to Verdict.WORKS), verdicts())
-        assertEquals("the dead name is asked once", 1, asked.count { it.third == video[0] })
+        assertEquals("B4 (INV11.20): every candidate asks the dead name once, confirm round 2 too", 5, asked.count { it.third == video[0] })
 
         answer = { _, _ -> Outcome.DNS }
         val state = run(3, youtube)
@@ -175,9 +175,8 @@ class CheckRunTest {
     }
 
     /**
-     * CT-I07-6.2 (INV11.15 parity, B3): an engine refusal removes the name for this run exactly like
-     * NO_TCP does — B4 deliberately revisits this pin. The name was not answering through this
-     * strategy either way; nothing about other strategies is learned from it yet.
+     * CT-I07-6.2 pin, superseded by CT-I07-7.1 (B4): an engine refusal no longer removes the name —
+     * every candidate asks it once (cursor), the takeover to video[1] is per-strategy now.
      */
     @Test
     fun anEngineRefusalTakesOverToAnotherNameLikeNoTcpDoes() {
@@ -186,7 +185,52 @@ class CheckRunTest {
         }
         run(3, youtube)
         assertEquals(mapOf("s1" to Verdict.WORKS, "s2" to Verdict.FAILS, "s3" to Verdict.WORKS), verdicts())
-        assertEquals("the refused name is asked once", 1, asked.count { it.third == video[0] })
+        assertEquals("B4: the refused name is asked by every candidate, confirm round 2 too", 5, asked.count { it.third == video[0] })
+    }
+
+    /**
+     * CT-I07-7.1 (INV11.20, B4/P6): the P6 pair in one run — s1's engine refuses video[0], s2 comes
+     * through on the very same name. The refusal must not take the name away from the others.
+     */
+    @Test
+    fun anEngineRefusalDoesNotTakeTheNameAwayFromTheNextStrategies() {
+        answer = { strategy, host ->
+            when {
+                host == video[0] && strategy == "s1" -> Outcome.ENGINE_REFUSED
+                host == API -> if (strategy == "s3") Outcome.HELLO_LOST else Outcome.OK
+                else -> Outcome.OK
+            }
+        }
+        run(3, youtube)
+        assertTrue("s2 was asked at the refused name itself", asked.any { it.second == "s2" && it.third == video[0] })
+        assertEquals(
+            mapOf("s1" to Verdict.WORKS, "s2" to Verdict.WORKS, "s3" to Verdict.FAILS),
+            verdicts(),
+        )
+    }
+
+    /**
+     * CT-I07-7.2 (INV11.15/11.20, B4): NO_TCP does not take the name away either — every candidate
+     * asks it once and moves on; DNS still removes it for everybody. A run where nobody answered
+     * anywhere is still NO_ADDRESS (INV11.19).
+     */
+    @Test
+    fun noTcpDoesNotTakeTheNameAwayButDnsDoes() {
+        answer = { strategy, host ->
+            when {
+                host == video[0] -> Outcome.NO_TCP
+                strategy == "s2" -> Outcome.SILENT
+                else -> Outcome.OK
+            }
+        }
+        run(3, youtube)
+        assertEquals(mapOf("s1" to Verdict.WORKS, "s2" to Verdict.FAILS, "s3" to Verdict.WORKS), verdicts())
+        assertTrue("every candidate was asked at the dead name", asked.count { it.third == video[0] } >= 3)
+
+        val video0Before = asked.count { it.third == video[0] }
+        answer = { _, _ -> Outcome.DNS }
+        assertEquals(CheckState.NO_ADDRESS, run(3, youtube))
+        assertEquals("a DNS name is asked once, then removed for all", 1, asked.count { it.third == video[0] } - video0Before)
     }
 
     /**
@@ -286,7 +330,7 @@ class CheckRunTest {
         val named = progress.last { it.name != null }
         assertEquals("no-tcp", named.outcome)
         assertTrue("имя названо: ${named.name}", named.name.orEmpty().startsWith("rr"))
-        assertEquals("отказы подряд посчитаны", 3, named.noTcp)
+        assertEquals("B4: отказы подряд посчитаны по курсору каждого кандидата (3×3)", 9, named.noTcp)
         assertEquals("никто не ответил", 0, named.answered)
     }
 

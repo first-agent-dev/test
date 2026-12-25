@@ -99,10 +99,15 @@ internal class CheckRun(
 ) {
     private class Interrupted(val state: CheckState) : Exception()
 
-    /** What the selection knows. A name that does not answer at all is dropped from [names]. */
+    /**
+     * What the selection knows. Only DNS drops a name for everybody (INV11.15, B4); NO_TCP and an
+     * engine refusal just move the current strategy on (INV11.20). [answered]: somebody elicited a
+     * response that is none of DNS / NO_TCP / ENGINE_REFUSED at this target.
+     */
     private class Target(val names: MutableList<String>, val repeatFailure: Boolean) {
         val passed = LinkedHashMap<StrategyPoolEntry, MutableList<Long>>()
         val failed = LinkedHashSet<StrategyPoolEntry>()
+        var answered = false
     }
 
     private val home = network()
@@ -113,8 +118,8 @@ internal class CheckRun(
     private var lastOutcome: String? = null
     private var noTcpInARow = 0
 
-    /** CT-I07-5.2 (INV11.19): whether any target of any service stayed alive in this run. */
-    private var sawLiveTarget = false
+    /** CT-I07-5.2/7.2 (INV11.19): whether any target of any service answered somebody in this run. */
+    private var sawAnswer = false
 
     fun run(): CheckState = try {
         // Before anything is asked: with nothing to ask, the silence of the network is not the news (E509).
@@ -129,8 +134,8 @@ internal class CheckRun(
             onResults(service.id, results)
         }
         // Finished is not the same as found out: when nothing at all came through, say that instead —
-        // and tell apart whether any target stayed alive at all (INV11.19).
-        if (learned) CheckState.DONE else if (sawLiveTarget) CheckState.NO_ANSWER else CheckState.NO_ADDRESS
+        // and tell apart whether any target answered anybody at all (INV11.19).
+        if (learned) CheckState.DONE else if (sawAnswer) CheckState.NO_ANSWER else CheckState.NO_ADDRESS
     } catch (interrupted: Interrupted) {
         interrupted.state
     }
@@ -143,15 +148,15 @@ internal class CheckRun(
         var candidates = strategies
         targets.forEachIndexed { place, target ->
             select(service.id, target, candidates) { done -> if (place == 0) onProgress(progressOf(service.id, target, done, false)) }
-            // CT-I07-5.1 (INV11.18, B2/P5): a target whose names have all died asked nobody — it filters
-            // nobody and the funnel goes on to the live targets. It still caps the verdict in confirm().
-            if (target.names.isNotEmpty()) candidates = target.passed.keys.toList()
+            // CT-I07-5.1 as redefined by CT-I07-7.2 (INV11.18/11.19, B4): a target that answered nobody
+            // filters nobody — the funnel goes on. It still caps the verdict in confirm().
+            if (target.answered) candidates = target.passed.keys.toList()
         }
-        if (targets.none { it.names.isNotEmpty() }) {
-            // CT-I07-5.2 (INV11.19): every target died — the addresses themselves did not answer.
+        if (targets.none { it.answered }) {
+            // CT-I07-5.2/7.2 (INV11.19): no target answered anybody — the addresses themselves did not answer.
             return strategies.map { CheckResult(it, service.id, Verdict.UNCLEAR, null) }
         }
-        sawLiveTarget = true
+        sawAnswer = true
         val best = candidates.sortedBy { bucket(slowest(targets, it)) }.take(BEST)
         if (best.isNotEmpty()) onProgress(progressOf(service.id, targets.first(), strategies.size, true))
         val good = confirm(service.id, targets, best)
@@ -184,17 +189,25 @@ internal class CheckRun(
         for ((place, strategy) in candidates.withIndex()) {
             report(place)
             var answer: Attempt? = null
-            while (target.names.isNotEmpty()) {
-                answer = ask(strategy, service, target.names.first())
-                if (answer?.outcome?.blamesStrategy == true && target.repeatFailure) answer = ask(strategy, service, target.names.first())
+            // CT-I07-7.1/7.2 (INV11.20, B4): the cursor is this strategy's own — NO_TCP and an engine
+            // refusal move it to the next name, the name stays for the others. Only DNS removes.
+            val tried = HashSet<String>()
+            while (true) {
+                val name = target.names.firstOrNull { it !in tried } ?: break
+                tried += name
+                answer = ask(strategy, service, name)
+                if (answer?.outcome?.blamesStrategy == true && target.repeatFailure) answer = ask(strategy, service, name)
                 // Every address that was tried is worth a line on the screen, not only the last one.
                 report(place)
-                if (answer?.outcome != Outcome.DNS && answer?.outcome != Outcome.NO_TCP &&
-                    answer?.outcome != Outcome.ENGINE_REFUSED
-                ) break
-                // The server itself is out of reach. What failed there before proves nothing either.
-                target.names.removeAt(0)
-                doubtful.clear()
+                val outcome = answer?.outcome ?: break
+                if (outcome != Outcome.DNS && outcome != Outcome.NO_TCP && outcome != Outcome.ENGINE_REFUSED) {
+                    target.answered = true
+                    break
+                }
+                if (outcome == Outcome.DNS) {
+                    target.names.remove(name)
+                    doubtful.clear()
+                }
             }
             report(place)
             if (target.names.isEmpty()) return

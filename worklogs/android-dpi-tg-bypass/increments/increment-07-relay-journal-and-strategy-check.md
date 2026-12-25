@@ -95,6 +95,8 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-6.1 | INV10 | TEST-I07-6.1 | JVM TDD | `RelayTest#engineRefusalIsRecordedWithItsSocksCode` |
 | CT-I07-6.2 | INV11 | TEST-I07-6.2 | JVM TDD | `CheckRunTest#anEngineRefusalTakesOverToAnotherNameLikeNoTcpDoes` |
 | CT-I07-6.3 | INV10 | TEST-I07-6.3 | JVM TDD | `LabReportTest#engineRefusalsAreShownApartFromNoTcpWithTheirCode` |
+| CT-I07-7.1 | INV11 | TEST-I07-7.1 | JVM TDD | `CheckRunTest#anEngineRefusalDoesNotTakeTheNameAwayFromTheNextStrategies` |
+| CT-I07-7.2 | INV11 | TEST-I07-7.2 | JVM TDD | `CheckRunTest#noTcpDoesNotTakeTheNameAwayButDnsDoes` |
 
 ## 4. Срезы
 
@@ -358,6 +360,25 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Записи журнала с `engine-refused`/`engine_code` старым чтением: исход неизвестен словарям строк — показывается общим словом, поле игнорируется.
 
+### SLICE-I07-7 — Имя снимает только DNS; NO_TCP и отказ движка — курсор стратегии (дефект B4/P6)
+
+**INTENT:** снятие имени (`removeAt(0)`) построено на неверном допущении «адрес мёртв для всех»: пары P6 (тот же адрес, Δt=4 с: отказ на одной стратегии, `ok` на другой) доказывают зависимость от строки. По решению владельца (2026-12-25): имя снимает только DNS (резолвер один на все копии — уровень имени); `NO_TCP` и `engine-refused` переводят только текущую стратегию к следующему имени (курсор), имя остаётся остальным. Цена (мёртвое имя спрашивается каждой стратегией) принята как эксперимент до полевых логов; темп ограничивает INV11.5. Вина исходов не меняется (C1, ledger E517).
+
+**Не входит:** вина `ENGINE_REFUSED` (C1 — после device-логов); ужесточение `vouched()` до имени свидетеля; живой релей (переход к следующему адресу там уже построчный); устройство — NOT RUN.
+
+- CT-I07-7.1 [FUNCTIONAL] INV: INV11 — пара P6 в одном прогоне: `engine-refused` на имени X у s1 не отнимает X у s2; s2 спрашивает X сам и проходит по нему; вердикты обеих честные.
+- CT-I07-7.2 [FUNCTIONAL] INV: INV11 — `NO_TCP` не снимает имя (каждый кандидат спрашивает его один раз, дальше курсор); DNS снимает для всех как прежде; «цель ответила» теперь значит: был ответ вне {DNS, NO_TCP, engine-refused} — прогон без единого такого ответа по-прежнему `NO_ADDRESS` (INV11.19).
+
+**Устройство:** `Target.answered`; `select()` — курсор кандидата по ещё не спрошенным им (`tried`), снятие — только DNS. Воронка (срез 5) фильтрует по `answered`, все цели не ответили → все `UNCLEAR`; `run()` различает `NO_ADDRESS` по `sawAnswer`.
+
+**STEPS:**
+- [x] **STEP-I07-7.1:** курсор и пара P6 (7.1). **Выход:** `CheckRunTest` зелёный по 7.1, мутация снятия убита. Устройство — NOT RUN.
+- [x] **STEP-I07-7.2:** NO_TCP/DNS и NO_ADDRESS (7.2). **Выход:** `CheckRunTest` зелёный по 7.2, мутация курсора убита, пины срезов 5–6 обновлены сознательно. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 7):** `CheckRun.kt`, `CheckRunTest.kt`, этот план, реестр (INV11.12, INV11.15, INV11.19, INV11.20), `test_plan_consistency.py` (диапазон срезов I07 расширен 1–6 → 1–7), ledger, заметка предложений (аддендум решения к P6 в блоке 17).
+
+**Откат среза:** вернуть коммит. Форматы на диске не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -392,6 +413,8 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-6.1 | TEST-I07-6.1 | SITE: `RelayTcpLink.engineAnswered` | KILL: код снова выбрасывается — попытка пишется голым `no-tcp` без `engine_code`.
 - CT-I07-6.2 | TEST-I07-6.2 | SITE: `CheckRun.select` (снятие имени) | KILL: `engine-refused` выпадает из множества снятия имени — паритет B3 нарушен (будущий B4 здесь — мутация).
 - CT-I07-6.3 | TEST-I07-6.3 | SITE: `LabReport.seen` (ключ группировки) | KILL: `engine-refused` сливается с `no-tcp` в отчёте — код движка не виден.
+- CT-I07-7.1 | TEST-I07-7.1 | SITE: `CheckRun.select` (снятие по ENGINE_REFUSED) | KILL: отказ снова снимает имя для всех — s2 имя X не спрашивает, пара P6 мертва.
+- CT-I07-7.2 | TEST-I07-7.2 | SITE: `CheckRun.select` (курсор) | KILL: `NO_TCP` снова снимает имя для всех — мёртвое имя спрашивается один раз вместо каждого кандидата.
 
 ## 6. Готово, когда
 
@@ -448,7 +471,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   все вердикты «неясно» при живых адресах.
 - **B3 (P4; реализован SLICE-I07-6, затем P6/B4, устройство NOT RUN).** Развести производителей `no-tcp`: код SOCKS5 движка сохранять в попытку,
   исходы показывать раздельно (обратная совместимость чтения журнала). Только после этого — B4.
-- **B4 (P6).** Не вычёркивать имя для всех стратегий из-за `no-tcp`: `no-tcp` зависит от стратегии
+- **B4 (P6; реализован SLICE-I07-7, устройство NOT RUN).** Не вычёркивать имя для всех стратегий из-за `no-tcp`: `no-tcp` зависит от стратегии
   (11 пар в журналах владельца), а не только от адреса.
 - **B5 (D3/P2).** Смешение сетей: «Результаты» отчёта и экран диагностики показывают все сети под
   шапкой одной. Либо фильтр по текущей сети в обоих местах, либо явная группировка по сетям.
