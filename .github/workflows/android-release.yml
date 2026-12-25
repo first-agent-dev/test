@@ -1,8 +1,8 @@
 name: Android release
 
 # Distribution is intentionally fast: strict Gradle JVM unit tests + APK build +
-# GitHub Release. Full API 35 Android acceptance remains a separate lane in
-# android-ci.yml (lane=full); a successful release does not claim acceptance.
+# GitHub Release. Full API 35 Android acceptance is a separate manual dispatch of
+# android-ci.yml; a successful release does not claim device acceptance.
 on:
   push:
     tags:
