@@ -75,7 +75,8 @@ class LabService : Service() {
                 Log.i(TAG, "Strategy check ended: ${check().wire}")
             } catch (failure: Exception) {
                 Log.e(TAG, "Strategy check failed", failure)
-                lab?.end()
+                // E509: «остановлена» означало бы, что её остановил владелец. Она сорвалась.
+                lab?.end(CheckState.BROKEN)
             }
             mainHandler.post(::leave)
         }, "lab").apply { isDaemon = true }.also(Thread::start)

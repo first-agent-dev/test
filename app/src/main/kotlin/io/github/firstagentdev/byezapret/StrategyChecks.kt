@@ -149,7 +149,13 @@ internal class StrategyChecks(
             state = state,
             updated = json.getLong("updated"),
             progress = json.optJSONObject("progress")?.let {
-                CheckProgress(it.getString("service"), it.getInt("done"), it.getInt("total"), it.getBoolean("confirming"))
+                CheckProgress(
+                    it.getString("service"), it.getInt("done"), it.getInt("total"), it.getBoolean("confirming"),
+                    name = it.optString("name", "").ifEmpty { null },
+                    outcome = it.optString("outcome", "").ifEmpty { null },
+                    answered = it.optInt("answered", 0),
+                    noTcp = it.optInt("noTcp", 0),
+                )
             },
             trying = json.optString("trying", "").ifEmpty { null },
             skipped = json.optJSONArray("skipped")?.let { ids -> (0 until ids.length()).map(ids::getString) }.orEmpty(),
@@ -171,6 +177,7 @@ internal class StrategyChecks(
                     "progress",
                     status.progress?.let {
                         JSONObject().put("service", it.service).put("done", it.done).put("total", it.total).put("confirming", it.confirming)
+                            .put("name", it.name).put("outcome", it.outcome).put("answered", it.answered).put("noTcp", it.noTcp)
                     },
                 ),
         )

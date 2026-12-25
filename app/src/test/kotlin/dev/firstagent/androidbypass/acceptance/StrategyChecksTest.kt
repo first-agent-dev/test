@@ -108,6 +108,30 @@ class StrategyChecksTest {
         assertEquals("and does not stop the next check", listOf("b"), checks.read().checks.map { it.strategyId })
     }
 
+    /** CT-I09-2: то, что проверка знает о себе прямо сейчас, переживает запись в файл и чтение из него. */
+    @Test
+    fun whatTheRunIsDoingRightNowSurvivesTheFile() {
+        val live = status.copy(
+            progress = CheckProgress("youtube", 5, 26, false, "rr2---vimpelcom-vog2.googlevideo.com", "no-tcp", 2, 7),
+            skipped = listOf("pool-11"),
+        )
+        checks.write(live)
+        assertEquals(live, checks.read().status)
+        assertEquals("rr2---vimpelcom-vog2.googlevideo.com", checks.read().status?.progress?.name)
+        assertEquals("no-tcp", checks.read().status?.progress?.outcome)
+        assertEquals(2, checks.read().status?.progress?.answered)
+        assertEquals(7, checks.read().status?.progress?.noTcp)
+    }
+
+    /** A file written before these fields existed is still read: what it does not hold is simply not known. */
+    @Test
+    fun aFileWithoutTheNewerFieldsIsStillRead() {
+        file.writeText(
+            """{"engine":"engine-1","starts":{},"checks":[],"status":{"net":"cellular","state":"running","updated":1000000,"trying":null,"skipped":[],"progress":{"service":"youtube","done":3,"total":26,"confirming":false}}}""",
+        )
+        assertEquals(CheckProgress("youtube", 3, 26, false), checks.read().status?.progress)
+    }
+
     /** An older app reading a file a newer one wrote must not lose the results with the state it does not know. */
     @Test
     fun aStateThisVersionDoesNotKnowCostsOnlyTheState() {

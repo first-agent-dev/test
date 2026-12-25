@@ -34,10 +34,37 @@ internal enum class CheckState(val wire: String) {
      * Saying "done" here made the owner reinstall a perfectly good app (his log of 2026-12-24).
      */
     NO_ANSWER("no-answer"),
+
+    /**
+     * Nothing was asked at all: the engine takes none of the lines in the list, or no selected service
+     * gave a name to ask. The owner read "ни один сервер не ответил" here and took it for a broken
+     * network (his log of 2026-12-25) — INV10 forbids stating a guess as a fact, and INV13.7 forbids
+     * "ни одна не помогла" where none was tried.
+     */
+    NOTHING_TO_CHECK("nothing-to-check"),
+
+    /** The run died of its own accord, not by the user's hand: saying "остановлена" would blame him. */
+    BROKEN("broken"),
 }
 
-/** [done] of [total] strategies of [service] are through the selection; [confirming]: the best ones are being checked again. */
-internal data class CheckProgress(val service: String, val done: Int, val total: Int, val confirming: Boolean)
+/**
+ * [done] of [total] strategies of [service] are through the selection; [confirming]: the best ones are being
+ * checked again. [name] is the host being asked right now and [outcome] what came of the last attempt there,
+ * in the words of [Outcome]. [answered] counts the strategies that have come through so far. [noTcp] counts how
+ * often in a row the name did not answer at all.
+ *
+ * INV11.11: [noTcp] is an observation about the name, never a verdict on it. Nothing here may switch a server off.
+ */
+internal data class CheckProgress(
+    val service: String,
+    val done: Int,
+    val total: Int,
+    val confirming: Boolean,
+    val name: String? = null,
+    val outcome: String? = null,
+    val answered: Int = 0,
+    val noTcp: Int = 0,
+)
 
 /**
  * CT-I07-3.2 and 3.5 (INV11): goes through the list by itself. Services one after another; for each one
@@ -73,7 +100,14 @@ internal class CheckRun(
     private val startedAt = clock()
     private val sent = HashMap<String, ArrayDeque<Long>>()
 
+    // What the run is doing this very moment, for the screen (CT-I09-2). Nothing here decides a verdict.
+    private var asking: String? = null
+    private var lastOutcome: String? = null
+    private var noTcpInARow = 0
+
     fun run(): CheckState = try {
+        // Before anything is asked: with nothing to ask, the silence of the network is not the news (E509).
+        if (strategies.isEmpty() || services.isEmpty()) throw Interrupted(CheckState.NOTHING_TO_CHECK)
         if (!control()) throw Interrupted(CheckState.NO_CONTROL)
         var learned = false
         for (service in services) {
@@ -96,11 +130,11 @@ internal class CheckRun(
         }
         var candidates = strategies
         targets.forEachIndexed { place, target ->
-            select(service.id, target, candidates) { done -> if (place == 0) onProgress(CheckProgress(service.id, done, strategies.size, false)) }
+            select(service.id, target, candidates) { done -> if (place == 0) onProgress(progressOf(service.id, target, done, false)) }
             candidates = target.passed.keys.toList()
         }
         val best = candidates.sortedBy { bucket(slowest(targets, it)) }.take(BEST)
-        if (best.isNotEmpty()) onProgress(CheckProgress(service.id, strategies.size, strategies.size, true))
+        if (best.isNotEmpty()) onProgress(progressOf(service.id, targets.first(), strategies.size, true))
         val good = confirm(service.id, targets, best)
         return strategies.map { strategy ->
             val verdict = when {
@@ -134,11 +168,14 @@ internal class CheckRun(
             while (target.names.isNotEmpty()) {
                 answer = ask(strategy, service, target.names.first())
                 if (answer?.outcome?.blamesStrategy == true && target.repeatFailure) answer = ask(strategy, service, target.names.first())
+                // Every address that was tried is worth a line on the screen, not only the last one.
+                report(place)
                 if (answer?.outcome != Outcome.DNS && answer?.outcome != Outcome.NO_TCP) break
                 // The server itself is out of reach. What failed there before proves nothing either.
                 target.names.removeAt(0)
                 doubtful.clear()
             }
+            report(place)
             if (target.names.isEmpty()) return
             if (answer?.outcome == Outcome.OK) {
                 target.passed.getOrPut(strategy) { ArrayList() } += answer.ms
@@ -185,8 +222,13 @@ internal class CheckRun(
         send(CheckService.FINDER) { find(strategy, service) }.takeIf { it.isNotEmpty() }
     }.orEmpty()
 
-    private fun ask(strategy: StrategyPoolEntry, service: String, host: String): Attempt? =
-        send(host) { attempt(strategy, service, host) }
+    private fun ask(strategy: StrategyPoolEntry, service: String, host: String): Attempt? {
+        asking = host
+        val answer = send(host) { attempt(strategy, service, host) }
+        lastOutcome = answer?.outcome?.wire
+        noTcpInARow = if (answer?.outcome == Outcome.NO_TCP) noTcpInARow + 1 else 0
+        return answer
+    }
 
     /** The only place where a request leaves: limits, the network and the stop button are checked here. */
     private fun <T> send(host: String, request: () -> T): T {
@@ -204,6 +246,10 @@ internal class CheckRun(
         if (network() != home) throw Interrupted(CheckState.NETWORK)
         return answer
     }
+
+    /** One line of what is going on right now. [target] tells how many strategies have come through so far. */
+    private fun progressOf(service: String, target: Target, done: Int, confirming: Boolean) =
+        CheckProgress(service, done, strategies.size, confirming, asking, lastOutcome, target.passed.size, noTcpInARow)
 
     private fun slowest(targets: List<Target>, strategy: StrategyPoolEntry): Long =
         targets.maxOf { target -> target.passed[strategy]?.sorted()?.let { it[it.size / 2] } ?: 0 }

@@ -36,6 +36,8 @@ class DiagnosticsActivity : Activity() {
         body = findViewById(R.id.diagnostics_body)
         checkButton = findViewById<Button>(R.id.diagnostics_check_button).also { it.setOnClickListener { startOrStopCheck() } }
         checkBody = findViewById(R.id.diagnostics_check_body)
+        findViewById<Button>(R.id.diagnostics_report_button).setOnClickListener { showReport() }
+        findViewById<Button>(R.id.diagnostics_report_share_button).setOnClickListener { shareReport() }
         findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { shareJournal() }
         findViewById<Button>(R.id.diagnostics_clear_button).setOnClickListener { confirmClear() }
     }
@@ -57,6 +59,9 @@ class DiagnosticsActivity : Activity() {
         } else {
             val selection = (DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json"))).load() as? DomainSetRead.Valid)?.selection
             if (selection?.groups.orEmpty().none { it.enabled }) return toast(R.string.lab_nothing_selected)
+            // E509: незачем запускать прогон, которому нечего проверять, и незачем винить потом сеть.
+            val own = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE))).load()
+            if (checkable(own) == 0) return toast(if (own.isEmpty()) R.string.lab_nothing_in_list else R.string.lab_nothing_fits)
             startedAt = System.currentTimeMillis()
             LabService.start(this)
         }
@@ -71,20 +76,25 @@ class DiagnosticsActivity : Activity() {
             val selection = (DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json"))).load() as? DomainSetRead.Valid)?.selection
             // CT-I09-1 (INV11): what pressing the button will do, and how long it takes. Owner,
             // 2026-12-24: «перед запуском проверка писала бы, что именно она сейчас сделает и сколько это займёт».
-            val disclosure = LabDisclosure.of(own.size, selection?.groups.orEmpty().filter { it.enabled }.map { it.name })
-            CheckView(report.status, CheckedService.of(report.checks, own), disclosure)
+            val disclosure = LabDisclosure.of(own.size, selection?.groups.orEmpty().filter { it.enabled }.map { it.name }, checkable(own))
+            CheckView(
+                report.status,
+                CheckedService.of(report.checks, own),
+                disclosure,
+                own.withIndex().associate { (at, entry) -> entry.id to at + 1 },
+                report.starts[report.status?.network]?.time,
+            )
         },
-        show = { (status, services, disclosure) ->
+        show = { view ->
+            val status = view.status
             val now = System.currentTimeMillis()
             val starting = status.let { it == null || it.updated < startedAt } && now - startedAt < START_MS
             checkGoes = starting || status?.isGoing(now) == true
             checkButton.setText(if (checkGoes) R.string.lab_stop else R.string.lab_start)
-            val head = when {
-                starting -> getString(R.string.lab_starting)
-                status == null -> null
-                else -> describe(status, now)
-            }
-            checkBody.text = (LabCheckBody.of(checkGoes, head, disclosure) + services.map(::describe)).joinToString("\n\n")
+            // CT-I09-2: пока проверка идёт, видно, что она делает прямо сейчас, а не только «5 из 26».
+            val head = if (starting) listOf(LabStatus.STARTING) else LabStatus.of(status, view.startedAt, now, view.numbers)
+            checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + view.services.map(::describe))
+                .joinToString("\n\n")
             checkBody.removeCallbacks(everySecond)
             if (checkGoes) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -96,36 +106,27 @@ class DiagnosticsActivity : Activity() {
     )
 
     /** One read of everything the check block needs, so the page is drawn from a single moment. */
-    private data class CheckView(val status: CheckStatus?, val services: List<CheckedService>, val disclosure: String)
-
-    private fun describe(status: CheckStatus, now: Long): String = when (status.state) {
-        CheckState.RUNNING -> status.progress.let { progress ->
-            when {
-                !status.isGoing(now) -> getString(R.string.lab_interrupted)
-                progress == null -> getString(R.string.lab_starting)
-                progress.confirming -> getString(R.string.lab_confirming, serviceName(progress.service))
-                else -> getString(R.string.lab_progress, serviceName(progress.service), progress.done, progress.total)
-            }
-        }
-        CheckState.DONE -> getString(R.string.lab_done)
-        CheckState.NO_ANSWER -> getString(R.string.lab_no_answer)
-        CheckState.NO_CONTROL -> getString(R.string.lab_no_control)
-        CheckState.NETWORK -> getString(R.string.lab_network)
-        CheckState.TIME -> getString(R.string.lab_time)
-        CheckState.STOPPED -> getString(R.string.lab_stopped)
-        CheckState.OTHER_VPN -> getString(R.string.lab_other_vpn)
-    }
+    private data class CheckView(
+        val status: CheckStatus?,
+        val services: List<CheckedService>,
+        val disclosure: String,
+        val numbers: Map<String, Int>,
+        val startedAt: Long?,
+    )
 
     private fun describe(checked: CheckedService): String {
         fun list(strategies: List<Pair<Int, Long>>) = strategies.joinToString { (number, ms) -> getString(R.string.lab_strategy, number, ms) }
         val time = Date(checked.time).let { "${DateFormat.getDateFormat(this).format(it)} ${DateFormat.getTimeFormat(this).format(it)}" }
         return listOfNotNull(
             getString(R.string.lab_service, serviceName(checked.service), networkName(checked.network), time),
-            getString(R.string.lab_nothing).takeIf { checked.works.isEmpty() && checked.passed.isEmpty() },
+            // INV11.14 и INV13.7: «ни одна не прошла» говорим, только когда их правда пробовали. Пустой
+            // результат — это «проверить не удалось», и к стратегиям он отношения не имеет.
+            getString(if (checked.fails > 0) R.string.lab_nothing else R.string.lab_not_checked)
+                .takeIf { checked.works.isEmpty() && checked.passed.isEmpty() },
             checked.works.takeIf { it.isNotEmpty() }?.let { getString(R.string.lab_works, list(it)) },
             checked.passed.takeIf { it.isNotEmpty() }?.let { getString(R.string.lab_passed, list(it)) },
             checked.fails.takeIf { it > 0 }?.let { getString(R.string.lab_fails, it) },
-            checked.unclear.takeIf { it > 0 && it < checked.fails + checked.works.size + checked.passed.size + it }?.let { getString(R.string.lab_unclear, it) },
+            checked.unclear.takeIf { it > 0 }?.let { getString(R.string.lab_unclear, it) },
         ).joinToString("\n")
     }
 
@@ -175,6 +176,46 @@ class DiagnosticsActivity : Activity() {
         Outcome.NO_TCP.wire -> getString(R.string.diagnostics_no_tcp)
         Outcome.DNS.wire -> getString(R.string.diagnostics_dns)
         else -> failure
+    }
+
+    /** CT-I09-3 (INV11): отчёт о проверке можно посмотреть здесь же и отправить файлом. */
+    private fun showReport() = aside(
+        work = ::reportText,
+        show = { text ->
+            when {
+                text == null -> toast(R.string.lab_report_empty)
+                else -> AlertDialog.Builder(this)
+                    .setTitle(R.string.lab_report_show)
+                    .setMessage(text)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        },
+    )
+
+    private fun shareReport() = aside(
+        work = {
+            val text = reportText()
+            text to text?.let {
+                DiagnosticsExportActions.createPlainShareIntent(this, LabReport.SHARE_FILE_NAME, it, getString(R.string.lab_report_share))
+            }
+        },
+        show = { (text, intent) ->
+            when {
+                text == null -> toast(R.string.lab_report_empty)
+                intent == null -> toast(R.string.diagnostics_share_failed)
+                else -> startActivity(Intent.createChooser(intent, getString(R.string.lab_report_share)))
+            }
+        },
+    )
+
+    /** Сколько строк списка движок действительно примет: остальные проверка молча пропустит. */
+    private fun checkable(entries: List<StrategyPoolEntry>): Int = entries.count { Lab.engineLine(it.sourceLine) != null }
+
+    private fun reportText(): String? {
+        val report = strategyChecks().read()
+        val own = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE))).load()
+        return LabReport.of(report, own, ConnectionJournal.read(labJournalDirectory()), System.currentTimeMillis())
     }
 
     private fun shareJournal() = aside(

@@ -1,0 +1,166 @@
+package io.github.firstagentdev.byezapret
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import org.json.JSONObject
+
+/**
+ * CT-I09-3 (INV11): отчёт о проверке стратегий — человеческим языком, его можно посмотреть на экране и
+ * отправить файлом. Чистый Kotlin: ни Android, ни ресурсов.
+ *
+ * Владелец, 2026-12-25: «сделать возможность экспорта отчёта о проверке, его просмотра».
+ *
+ * Три правила, которые отчёт обязан соблюдать:
+ *  - INV10: не выдавать догадки за факт. Поэтому «что видела проверка» — это счётчики из журнала, а
+ *    «наблюдения» — только то, что этих счётчиков касается, без диагноза.
+ *  - INV11.11: имя сервера не приговаривается. Имя, не ответившее ни разу, остаётся именем: про него
+ *    сказано «не ответило», а не «не работает», и проверка его не выключает.
+ *  - INV13.7: если не ответило ни одно имя, отчёт не имеет права сказать «ни одна стратегия не прошла».
+ */
+internal object LabReport {
+    const val SHARE_FILE_NAME = "check-report.txt"
+
+    /** Чаще этого к одному имени подряд не ходим молча: об этом стоит сказать владельцу. */
+    const val PER_NAME_PER_MINUTE_NOTICE = 3
+
+    private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+
+    /** Null: рассказывать не о чем — проверки не было. */
+    fun of(
+        report: CheckReport,
+        entries: List<StrategyPoolEntry>,
+        journal: List<String>,
+        now: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String? {
+        val status = report.status
+        val services = CheckedService.of(report.checks, entries)
+        val seen = seen(status, journal, report.starts[status?.network]?.time)
+        if (status == null && services.isEmpty() && seen.isEmpty()) return null
+        val numbers = entries.withIndex().associate { (at, entry) -> entry.id to at + 1 }
+        return listOfNotNull(
+            "Отчёт о проверке стратегий",
+            head(status, report.starts[status?.network]?.time, numbers, now, zone),
+            null,
+            results(services, zone).takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            null,
+            whatItSaw(seen).takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            null,
+            observations(seen).takeIf { it.isNotEmpty() }?.joinToString("\n"),
+        ).joinToString("\n")
+    }
+
+    private fun head(status: CheckStatus?, startedAt: Long?, numbers: Map<String, Int>, now: Long, zone: ZoneId): String? {
+        if (status == null) return null
+        val end = if (status.state == CheckState.RUNNING && status.isGoing(now)) now else status.updated
+        return listOfNotNull(
+            "Сеть: ${LabStatus.networkName(status.network)}",
+            startedAt?.takeIf { it > 0 }?.let { "Начата: ${time(it, zone)}" },
+            startedAt?.takeIf { it > 0 && end >= it }?.let { "Длилась: ${LabStatus.duration(end - it)}" },
+            "Итог: ${outcome(status.state)}",
+            status.trying?.let { "Последняя стратегия: ${LabStatus.label(it, numbers)}" },
+        ).joinToString("\n")
+    }
+
+    private fun outcome(state: CheckState): String = when (state) {
+        CheckState.RUNNING -> "проверка идёт"
+        CheckState.DONE -> "проверка закончена"
+        CheckState.NO_ANSWER -> "проверить не удалось: ни один сервер не ответил. Это не приговор стратегиям"
+        CheckState.NO_CONTROL -> "не было интернета, результаты недостоверны"
+        CheckState.NETWORK -> "сеть сменилась, проверка остановлена"
+        CheckState.TIME -> "проверка шла 20 минут и остановлена, проверены не все сервисы"
+        CheckState.STOPPED -> "проверка остановлена"
+        CheckState.OTHER_VPN -> "включён другой VPN, результаты недостоверны"
+        CheckState.NOTHING_TO_CHECK -> "проверять было нечего: движок не принял ни одной стратегии из списка, либо не выбрано ни одного сервиса"
+        CheckState.BROKEN -> "проверка сорвалась, это не остановка с вашей стороны"
+    }
+
+    private fun results(services: List<CheckedService>, zone: ZoneId): List<String> = services.flatMap { checked ->
+        fun named(list: List<Pair<Int, Long>>) = list.joinToString(", ") { (number, ms) -> "#$number ($ms мс)" }
+        listOfNotNull(
+            "${LabStatus.serviceName(checked.service)}, ${LabStatus.networkName(checked.network)}, ${time(checked.time, zone)}",
+            "  работают, с них начнёт «Следующая»: ${named(checked.works)}".takeIf { checked.works.isNotEmpty() },
+            "  прошли один раз: ${named(checked.passed)}".takeIf { checked.passed.isNotEmpty() },
+            "  не открыли сервис: ${checked.fails}".takeIf { checked.fails > 0 },
+            "  неясно: ${checked.unclear}".takeIf { checked.unclear > 0 },
+            "  проверить не удалось: ни одна стратегия не дошла до сервиса. Это не приговор стратегиям."
+                .takeIf { checked.works.isEmpty() && checked.passed.isEmpty() && checked.fails == 0 },
+        )
+    }.let { if (it.isEmpty()) it else listOf("Результаты") + it }
+
+    /** Один сервер: сколько раз к нему обращались, по каким адресам и чем это кончалось. */
+    private class Seen(val host: String, val tries: Int, val ips: List<String>, val outcomes: Map<String, Int>, val perMinute: Int)
+
+    private fun seen(status: CheckStatus?, journal: List<String>, startedAt: Long?): List<Seen> {
+        val network = status?.network ?: return emptyList()
+        // Прогон не может начаться раньше, чем за MAX_RUN_MS до своей последней записи.
+        val from = startedAt?.takeIf { it > 0 } ?: (status.updated - CheckRun.MAX_RUN_MS)
+        val own = journal
+            .mapNotNull { text -> runCatching { JSONObject(text) }.getOrNull()?.let { it to (ConnectionJournal.timeOf(text) ?: 0L) } }
+            .filter { (line, _) -> line.optString("origin") == ConnectionRecord.LAB && line.optString("net") == network }
+            .filter { (_, time) -> time >= from }
+        return own.groupBy { (line, _) -> line.optString("host") }.map { (host, lines) ->
+            val attempts = lines.flatMap { (line, _) ->
+                val array = line.optJSONArray("attempts") ?: return@flatMap emptyList()
+                (0 until array.length()).map(array::getJSONObject)
+            }
+            Seen(
+                host = host,
+                tries = attempts.size,
+                ips = attempts.mapNotNull { it.optString("ip", "").ifEmpty { null } }.distinct(),
+                outcomes = attempts.groupingBy { it.optString("outcome") }.eachCount().toList()
+                    .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }).toMap(),
+                perMinute = busiestMinute(lines.map { it.second }),
+            )
+        }
+    }
+
+    /** Больше всего обращений к одному имени в любые 60 секунд. */
+    private fun busiestMinute(times: List<Long>): Int = times.maxOfOrNull { from -> times.count { it in from until from + CheckRun.MINUTE_MS } } ?: 0
+
+    private fun whatItSaw(seen: List<Seen>): List<String> {
+        if (seen.isEmpty()) return emptyList()
+        return listOf("Что видела проверка") + seen.flatMap { host ->
+            listOf(
+                "  ${host.host}",
+                "    попыток ${host.tries}, ${addresses(host.ips)}",
+            ) + host.outcomes.map { (outcome, count) -> "    ${LabStatus.outcomeName(outcome)} — $count" }
+        }
+    }
+
+    private fun addresses(ips: List<String>): String = when (ips.size) {
+        0 -> "адрес неизвестен"
+        else -> "адресов ${ips.size}: ${ips.joinToString(", ")}"
+    }
+
+    /**
+     * Наблюдения, а не приговоры (INV11.11). Ни одно из них не выключает имя и не отменяет стратегию:
+     * они существуют, чтобы следующая попытка и будущая автоматика знали, с чем столкнулись.
+     */
+    private fun observations(seen: List<Seen>): List<String> {
+        val lines = seen.mapNotNull { host ->
+            val nothingAtAll = host.outcomes.keys.all { it == "no-tcp" || it == "dns" }
+            when {
+                host.tries == 0 -> null
+                nothingAtAll -> "${host.host}: ни разу не ответил по TCP за ${host.tries} ${plural(host.tries, "попытку", "попытки", "попыток")}. " +
+                    "Имя остаётся в списке: это наблюдение, а не приговор."
+                else -> null
+            }
+        } + seen.filter { it.perMinute > PER_NAME_PER_MINUTE_NOTICE }
+            .map { "${it.host}: проверка обращалась к нему до ${it.perMinute} раз за 60 секунд." }
+        return if (lines.isEmpty()) emptyList() else listOf("Наблюдения") + lines.map { "  • $it" }
+    }
+
+    private fun time(ms: Long, zone: ZoneId): String = TIME.format(Instant.ofEpochMilli(ms).atZone(zone))
+
+    private fun plural(count: Int, one: String, few: String, many: String): String {
+        val hundred = count % 100
+        if (hundred in 11..14) return many
+        return when (count % 10) {
+            1 -> one
+            2, 3, 4 -> few
+            else -> many
+        }
+    }
+}

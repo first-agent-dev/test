@@ -129,8 +129,16 @@ class CheckRunTest {
         )
         assertEquals("three rounds at every target", 6, asked.count { it.second == "s2" })
         assertTrue("the other names of the video servers are used too", asked.any { it.third == video[1] })
-        assertEquals(CheckProgress("youtube", 8, 8, confirming = true), progress.last())
-        assertEquals(CheckProgress("youtube", 0, 8, confirming = false), progress.first())
+        val last = progress.last()
+        assertEquals("youtube" to (8 to 8), last.service to (last.done to last.total))
+        assertEquals("the best ones are being checked again", true, last.confirming)
+        assertEquals("какое имя проверялось последним", "youtubei.googleapis.com", last.name)
+        assertEquals("чем кончилась прошлая попытка", "ok", last.outcome)
+        assertEquals("сколько стратегий ответило", 8, last.answered)
+        val first = progress.first()
+        assertEquals("youtube" to (0 to 8), first.service to (first.done to first.total))
+        assertEquals(false, first.confirming)
+        assertEquals("до первой попытки имени ещё нет", null, first.name)
     }
 
     @Test
@@ -213,6 +221,63 @@ class CheckRunTest {
         answer = { strategy, _ -> if (strategy == "s1") null else Outcome.OK }
         run(3, youtube)
         assertEquals(mapOf("s1" to Verdict.UNCLEAR, "s2" to Verdict.WORKS, "s3" to Verdict.WORKS), verdicts())
+    }
+
+    /**
+     * CT-I09-2 / INV11: на каждом шаге прогон говорит, к какому имени он обратился, чем это кончилось и
+     * сколько раз подряд имя не ответило. INV11.11: счётчик отказов — наблюдение, он ни на что не влияет.
+     */
+    private val threeNames = CheckService("youtube", listOf(listOf("rr1---sn-a.googlevideo.com", "rr2---sn-a.googlevideo.com", "rr3---sn-a.googlevideo.com")))
+
+    @Test
+    fun everyStepSaysWhichNameWasAskedAndHowItEnded() {
+        answer = { _, _ -> Outcome.NO_TCP }
+        run(3, threeNames)
+        val named = progress.last { it.name != null }
+        assertEquals("no-tcp", named.outcome)
+        assertTrue("имя названо: ${named.name}", named.name.orEmpty().startsWith("rr"))
+        assertEquals("отказы подряд посчитаны", 3, named.noTcp)
+        assertEquals("никто не ответил", 0, named.answered)
+    }
+
+    @Test
+    fun oneAnswerClearsTheCountOfRefusalsInARow() {
+        var count = 0
+        answer = { _, _ -> if (count++ == 0) Outcome.NO_TCP else Outcome.OK }
+        run(3, threeNames)
+        assertTrue("после отказа счётчик вырос: $progress", progress.any { it.noTcp == 1 })
+        assertTrue("после ответа счётчик обнулился: $progress", progress.any { it.outcome == "ok" && it.noTcp == 0 })
+    }
+
+    /**
+     * INV10 и INV13.7 (E509): если проверять было нечего, прогон не смеет говорить «ни один сервер не
+     * ответил». Владелец видел именно эту надпись и решил, что сломалась сеть, хотя не было задано
+     * ни одного вопроса.
+     */
+    @Test
+    fun aRunThatHadNothingToAskDoesNotBlameTheNetwork() {
+        val oneService = CheckService("youtube", listOf(listOf("rr1---sn-a.googlevideo.com")))
+        assertEquals(
+            "движок не принял ни одной строки списка",
+            CheckState.NOTHING_TO_CHECK,
+            run(0, oneService),
+        )
+        assertEquals("не было задано ни одного вопроса", 0, asked.size)
+
+        assertEquals(
+            "ни одного сервиса для проверки",
+            CheckState.NOTHING_TO_CHECK,
+            run(2),
+        )
+        assertEquals(0, asked.size)
+    }
+
+    /** Настоящий молчащий сервер — это по-прежнему NO_ANSWER, а не «нечего проверять». */
+    @Test
+    fun aServerThatReallySaysNothingIsStillNoAnswer() {
+        answer = { _, _ -> Outcome.NO_TCP }
+        assertEquals(CheckState.NO_ANSWER, run(2, threeNames))
+        assertTrue("вопросы задавались", asked.isNotEmpty())
     }
 
     private companion object {

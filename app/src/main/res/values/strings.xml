@@ -144,26 +144,24 @@
     <string name="lab_start">Проверить стратегии</string>
     <string name="lab_stop">Остановить проверку</string>
     <string name="lab_nothing_selected">Сначала выберите сервисы в настройках: проверять пока нечего.</string>
-    <string name="lab_starting">Начинаем проверку…</string>
-    <string name="lab_progress">%1$s: проверено стратегий %2$d из %3$d</string>
-    <string name="lab_confirming">%1$s: ещё раз проверяем лучшие</string>
-    <string name="lab_done">Проверка закончена.</string>
-    <string name="lab_no_answer">Сеть не ответила: ни одна стратегия не дошла до сервиса, проверить ничего не удалось. Это не поломка. Повторите через 15 минут.</string>
-    <string name="lab_no_control">Нет интернета: проверка ничего не показала.</string>
-    <string name="lab_network">Сеть сменилась, проверка остановлена.</string>
-    <string name="lab_time">Проверка шла 20 минут и остановлена, проверены не все сервисы.</string>
-    <string name="lab_stopped">Проверка остановлена.</string>
-    <string name="lab_other_vpn">Включён другой VPN: проверка прошла бы через него и ничего не показала. Выключите его и повторите.</string>
-    <string name="lab_interrupted">Проверка прервалась. Можно начать ещё раз.</string>
+    <string name="lab_nothing_in_list">В списке нет стратегий: проверять нечего. Добавьте их в настройках.</string>
+    <string name="lab_nothing_fits">Ни одна стратегия списка не подходит движку: проверять нечего.</string>
     <string name="lab_service">%1$s, %2$s, %3$s</string>
     <string name="lab_works">работают, с них начнёт «Следующая»: %1$s</string>
     <string name="lab_passed">прошли один раз: %1$s</string>
     <string name="lab_fails">не открыли сервис: %1$d</string>
     <string name="lab_unclear">неясно: %1$d</string>
+    <!-- INV11.14 и INV13.7: пустой результат — это «проверить не удалось», а не «стратегии плохие». -->
+    <string name="lab_not_checked">Проверить не удалось: ни одна стратегия не дошла до сервиса. Это не приговор стратегиям. Повторите минут через 15.</string>
+    <!-- CT-I09-3: отчёт о проверке можно посмотреть на экране и отправить файлом. -->
+    <string name="lab_report_show">Отчёт о проверке</string>
+    <string name="lab_report_share">Поделиться отчётом о проверке</string>
+    <string name="lab_report_empty">Отчёта пока нет: проверка ещё не запускалась.</string>
     <string name="lab_nothing">Ни одна стратегия не прошла. Либо сейчас сеть не пускает к сервису никого, либо эти стратегии здесь не помогают. Повторите минут через 15.</string>
     <string name="lab_strategy">#%1$d (%2$d мс)</string>
     <string name="lab_notification_title">Проверяем стратегии</string>
-    <string name="lab_notification_text">Обход продолжает работать</string>
+    <!-- INV10: раньше здесь стояло «Обход продолжает работать» — неправда, когда обход выключен. -->
+    <string name="lab_notification_text">Проверка идёт, обход не прерывается</string>
     <string name="diagnostics_clear_cancel">Отмена</string>
     <string name="diagnostics_clear_confirm">Очистить</string>
 </resources>

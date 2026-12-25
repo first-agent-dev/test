@@ -1,0 +1,158 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.CheckReport
+import io.github.firstagentdev.byezapret.CheckStart
+import io.github.firstagentdev.byezapret.CheckState
+import io.github.firstagentdev.byezapret.CheckStatus
+import io.github.firstagentdev.byezapret.LabReport
+import io.github.firstagentdev.byezapret.StrategyCheck
+import io.github.firstagentdev.byezapret.StrategyPoolEntry
+import io.github.firstagentdev.byezapret.Verdict
+import io.github.firstagentdev.byezapret.strategyHashOf
+import java.time.Instant
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * CT-I09-3 / INV11: отчёт о проверке, который владелец может посмотреть и отправить. Владелец, 2026-12-25:
+ * «сделать возможность экспорта отчёта о проверке, его просмотра».
+ *
+ * Проверяется не только наличие строк, но и то, чего в отчёте быть не должно: INV11.11 запрещает
+ * приговаривать имя сервера, INV13.7 запрещает говорить «ни одна стратегия не прошла», когда ни одну
+ * не пробовали.
+ */
+class LabReportTest {
+    private val zone = ZoneId.of("UTC")
+    private val start = 1_790_000_000_000L
+    private val now = start + 165_000L
+    private val youtube = StrategyPoolEntry("pool-33", "Тридцать три", "-r3 -s1", "test")
+
+    private fun status(state: CheckState = CheckState.DONE) =
+        CheckStatus("cellular", state, start + 160_000, progress = null, trying = null)
+
+    private fun report(
+        state: CheckState = CheckState.DONE,
+        checks: List<StrategyCheck> = emptyList(),
+        starts: Map<String, CheckStart> = mapOf("cellular" to CheckStart(start, useful = true)),
+    ) = CheckReport(status(state), checks, starts)
+
+    private fun journal(vararg records: String) = records.toList()
+
+    /** Одна запись журнала лаборатории: [attempts] — пары «адрес, исход». */
+    private fun record(host: String, at: Long, vararg attempts: Pair<String, String>): String {
+        val tried = attempts.joinToString(",") { (ip, outcome) -> """{"strategy":"pool-33","ip":"$ip","outcome":"$outcome","ms":40}""" }
+        val time = Instant.ofEpochMilli(at).atZone(zone).toInstant().toString()
+        return """{"net":"cellular","service":"youtube","host":"$host","proto":"tcp","hello":1547,"attempts":[$tried],"origin":"lab","time":"$time"}"""
+    }
+
+    private fun text(
+        report: CheckReport = report(),
+        journal: List<String> = emptyList(),
+        entries: List<StrategyPoolEntry> = listOf(youtube),
+    ) = LabReport.of(report, entries, journal, now, zone)!!
+
+    @Test
+    fun beforeAnyCheckThereIsNoReport() {
+        assertNull(LabReport.of(CheckReport(null, emptyList()), listOf(youtube), emptyList(), now, zone))
+    }
+
+    @Test
+    fun theReportSaysWhenWhereHowLongAndHowItEnded() {
+        val text = text()
+        assertTrue(text, "Сеть: LTE" in text)
+        assertTrue(text, "Начата: 2026-09-21 14:13:20" in text)
+        assertTrue(text, "Длилась: 2 мин 40 с" in text)
+        assertTrue(text, "Итог: проверка закончена" in text)
+    }
+
+    /** INV13.7: пустой результат — это «проверить не удалось», а не «стратегии не помогли». */
+    @Test
+    fun anEmptyResultIsNeverCalledAFailureOfEveryStrategy() {
+        val unclear = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.UNCLEAR, null, start)
+        val text = text(report = report(checks = listOf(unclear)))
+        assertTrue(text, "проверить не удалось: ни одна стратегия не дошла до сервиса. Это не приговор стратегиям." in text)
+        assertTrue("отчёт не смеет обвинять стратегии: $text", "Ни одна стратегия не прошла" !in text)
+    }
+
+    @Test
+    fun whatWasFoundIsToldByTheNumbersOfTheMainList() {
+        val works = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.WORKS, 44, start)
+        val text = text(report = report(checks = listOf(works)))
+        assertTrue(text, "Результаты" in text)
+        assertTrue(text, "YouTube, LTE" in text)
+        assertTrue(text, "работают, с них начнёт «Следующая»: #1 (44 мс)" in text)
+    }
+
+    @Test
+    fun theReportCountsWhatTheCheckSawAtEveryName() {
+        val text = text(
+            journal = journal(
+                record("redirector.googlevideo.com", start + 1_000, "64.233.164.198" to "ok"),
+                record("redirector.googlevideo.com", start + 5_000, "64.233.164.198" to "no-tcp"),
+                record("redirector.googlevideo.com", start + 9_000, "64.233.164.198" to "no-tcp"),
+            ),
+        )
+        assertTrue(text, "Что видела проверка" in text)
+        assertTrue(text, "попыток 3, адресов 1: 64.233.164.198" in text)
+        assertTrue(text, "соединение по TCP не установилось — 2" in text)
+        assertTrue(text, "ответ получен — 1" in text)
+    }
+
+    /** INV11.11: имя, которое ни разу не ответило, остаётся в списке. Про него сказано «не ответило», а не «не работает». */
+    @Test
+    fun aNameThatNeverAnsweredIsAnObservationAndNeverASentence() {
+        val text = text(
+            journal = journal(
+                record("rr1---vimpelcom-vog2.googlevideo.com", start + 1_000, "128.75.236.172" to "no-tcp"),
+                record("rr1---vimpelcom-vog2.googlevideo.com", start + 40_000, "128.75.236.172" to "no-tcp"),
+                record("rr1---vimpelcom-vog2.googlevideo.com", start + 80_000, "128.75.236.172" to "no-tcp"),
+            ),
+        )
+        assertTrue(text, "Наблюдения" in text)
+        assertTrue(text, "ни разу не ответил по TCP за 3 попытки" in text)
+        assertTrue(text, "Имя остаётся в списке: это наблюдение, а не приговор." in text)
+        for (verdict in listOf("не работает", "выключ", "удалить", "исключ")) {
+            assertTrue("отчёт не смеет приговаривать имя («$verdict»): $text", verdict !in text.lowercase())
+        }
+    }
+
+    @Test
+    fun oftenAskingOneNameIsSaidOutLoud() {
+        val many = (0 until 6).map { record("youtubei.googleapis.com", start + it * 5_000L, "172.217.118.4" to "ok") }.toTypedArray()
+        val text = text(journal = journal(*many))
+        assertTrue(text, "проверка обращалась к нему до 6 раз за 60 секунд." in text)
+    }
+
+    @Test
+    fun anotherNetworkAndAnEarlierRunAreNotMixedIn() {
+        val other = """{"net":"wifi","service":"youtube","host":"redirector.googlevideo.com","attempts":[{"strategy":"pool-33","ip":"1.1.1.1","outcome":"no-tcp","ms":1}],"origin":"lab","time":"${Instant.ofEpochMilli(start + 1_000).atZone(zone)}"}"""
+        val old = record("rr1---old.googlevideo.com", start - 5_000_000, "2.2.2.2" to "no-tcp")
+        val text = text(journal = journal(other, old))
+        assertTrue(text, "Что видела проверка" !in text)
+    }
+
+    @Test
+    fun aDamagedLineOfTheJournalIsSkippedAndNotFatal() {
+        val text = text(journal = journal("не json вовсе", record("youtubei.googleapis.com", start + 2_000, "172.217.118.4" to "ok")))
+        assertTrue(text, "попыток 1" in text)
+    }
+
+    /** E509: отчёт тоже не смеет говорить «серверы не ответили», когда вопросов не было. */
+    @Test
+    fun aReportOfARunThatHadNothingToAskSaysExactlyThat() {
+        val text = text(report = report(state = CheckState.NOTHING_TO_CHECK, checks = emptyList()))
+        assertTrue(text, "Итог: проверять было нечего" in text)
+        assertTrue(text, "ни один сервер не ответил" !in text)
+
+        val broken = text(report = report(state = CheckState.BROKEN, checks = emptyList()))
+        assertTrue(broken, "Итог: проверка сорвалась" in broken)
+    }
+
+    @Test
+    fun theReportIsAFileTheUserCanSend() {
+        assertEquals("check-report.txt", LabReport.SHARE_FILE_NAME)
+    }
+}

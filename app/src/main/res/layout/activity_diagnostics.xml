@@ -30,6 +30,21 @@
                 android:layout_marginTop="8dp"
                 android:textIsSelectable="true" />
 
+            <!-- CT-I09-3 (INV11): отчёт о проверке — посмотреть и отправить. -->
+            <Button
+                android:id="@+id/diagnostics_report_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_report_show" />
+
+            <Button
+                android:id="@+id/diagnostics_report_share_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_report_share" />
+
             <TextView
                 android:id="@+id/diagnostics_disclosure"
                 android:layout_width="match_parent"

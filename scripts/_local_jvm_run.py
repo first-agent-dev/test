@@ -39,6 +39,7 @@ GATE_CLASSES = (
     "ConnectionJournalTest", "ConnectionSummaryTest", "StallDetectorTest", "TcpStateTest",
     "CheckRunTest", "CheckScheduleTest", "CheckTargetsTest", "LabEngineTest", "StrategyChecksTest", "NextShortlistTest",
     "ServiceHealthTest", "ProposalTest",
+    "LabStatusTest", "LabReportTest", "LabCheckBodyTest", "LabDisclosureTest",
 )
 
 

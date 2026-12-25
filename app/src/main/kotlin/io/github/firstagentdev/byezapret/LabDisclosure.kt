@@ -19,11 +19,16 @@ internal object LabDisclosure {
     /** Больше этого имён в перечислении не нужно: строка должна читаться, а не занимать экран. */
     private const val MAX_NAMED_SERVICES = 4
 
-    fun of(strategies: Int, services: List<String>): String {
+    /**
+     * [checkable] — сколько строк из [strategies] движок действительно примет. Владелец, 2026-12-25:
+     * обещание «проверим 5 стратегий» не должно стоять, когда проверять нечего (E509).
+     */
+    fun of(strategies: Int, services: List<String>, checkable: Int = strategies): String {
         if (services.isEmpty()) return "Сначала выберите сервисы в настройках: проверять нечего."
         if (strategies <= 0) return "В списке нет стратегий: проверять нечего. Добавьте их в настройках."
+        if (checkable <= 0) return "Ни одна стратегия списка не подходит движку: проверять нечего."
         // INV12.1: в стандартном списке не больше 30 строк — и обещание не выходит за этот потолок.
-        val counted = strategies.coerceAtMost(StrategyPool.MAX_ENTRIES)
+        val counted = checkable.coerceAtMost(StrategyPool.MAX_ENTRIES)
         val work = counted.toLong() * services.size * SECONDS_PER_STRATEGY_PER_SERVICE
         val low = (work * 0.7 / 60).toInt().coerceAtLeast(1)
         val high = (work * 2 / 60).toInt().coerceAtLeast(low + 1)
