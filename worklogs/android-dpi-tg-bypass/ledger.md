@@ -2781,3 +2781,8 @@ prune хвостом на 4 МиБ; запись из `TgRelaySession.emit` ря
 15.1/15.2/15.3 убиты; полный локальный гейт зелёный. Пин FileProvider в `test_plan_consistency`
 переведён с `ConnectionJournal.SHARE_FILE_NAME` в Activity на `JournalSharePlan.plan` (имена файлов
 живут в плане). Устройство: NOT RUN — нужен smoke владельца на TG-only установке.
+## E529 — Release prep: v0.6.5-rc3 (2026-12-25)
+
+versionCode 22. Включает SLICE-I07-15 (TG-журнал на диске, диагностика и шеринг по контурам)
+и perf-срезы сборки/CI (JDK 25, параллельные job'ы). Тег по прямому указанию владельца —
+без device-smoke (скорость); устройство NOT RUN.
