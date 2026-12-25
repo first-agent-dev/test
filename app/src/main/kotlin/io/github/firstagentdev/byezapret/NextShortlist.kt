@@ -61,9 +61,12 @@ internal object NextShortlist {
     fun ordered(entries: List<StrategyPoolEntry>, facts: NextFacts): List<StrategyPoolEntry> = ordered(entries, Ranks(facts))
 
     /** CT-I07-3.4: the best line that is known to serve [service], breaks no other one, and was not refused by the user. */
-    fun replacement(service: String, entries: List<StrategyPoolEntry>, facts: NextFacts): StrategyPoolEntry? {
+    fun replacement(service: String, entries: List<StrategyPoolEntry>, facts: NextFacts, excludeHash: String? = null): StrategyPoolEntry? {
         val ranks = Ranks(facts)
-        return rankedFor(service, entries, ranks).firstOrNull { !ranks.failsSomewhere(it) && ranks.vote(it) >= 0 }
+        // CT-I07-16.5 (INV13.13, CZ-06): the excluded (active) line is never its own replacement.
+        return rankedFor(service, entries, ranks).firstOrNull {
+            (excludeHash == null || strategyHashOf(it.sourceLine) != excludeHash) && !ranks.failsSomewhere(it) && ranks.vote(it) >= 0
+        }
     }
 
     private fun ordered(entries: List<StrategyPoolEntry>, ranks: Ranks): List<StrategyPoolEntry> {
@@ -85,8 +88,9 @@ internal object NextShortlist {
     private class Known(val service: String, val rank: Int, val ms: Long)
 
     private class Ranks(facts: NextFacts) {
+        // CT-I07-16.8 (INV13.4, CZ-08): a future-stamped vote is inert until its time comes.
         private val balance = facts.votes
-            .filter { it.networkType == facts.network && facts.nowMs - it.timestamp <= VOTE_TTL_MS }
+            .filter { it.networkType == facts.network && it.timestamp <= facts.nowMs && facts.nowMs - it.timestamp <= VOTE_TTL_MS }
             .groupBy { it.strategyHash }
             .mapValues { (_, own) -> own.sumOf { vote -> (if (vote.vote == FeedbackVote.CONFIRMED) 1 else -1).toInt() } }
         private val known: Map<String, List<Known>> = run {

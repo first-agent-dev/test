@@ -707,3 +707,13 @@ internal object DomainSetDefaults {
         "1337x.to",
     )
 }
+
+/**
+ * CT-I07-16.9 (INV9.13, adversarial CZ-05): the domain draft reaches disk only once the switch
+ * owner admitted the recomposed target. Persisting before admission (and moving the autosave
+ * diff base with it) made the saved list differ from the effective one whenever the owner
+ * answered Busy — the user saw "saved" domains the bypass never applied.
+ */
+internal object DomainSaveAdmission {
+    fun persist(admitted: Boolean): Boolean = admitted
+}

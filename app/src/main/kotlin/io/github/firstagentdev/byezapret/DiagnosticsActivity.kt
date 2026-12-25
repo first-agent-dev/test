@@ -37,7 +37,9 @@ class DiagnosticsActivity : Activity() {
     private lateinit var settingsStatus: TextView
 
     /** What the owner had in the fields when the screen opened; unrelated typing is never overwritten. */
-    private var settingsShown: List<String> = emptyList()
+    // CT-I07-16.4 (INV13.11, CZ-02): the draft tracker is the pure SettingsDraft — the Activity
+    // lifecycle (show/resume/save) only feeds it field snapshots.
+    private val settingsDraft = SettingsDraft()
 
     private val everySecond = Runnable { refreshCheck() }
 
@@ -72,8 +74,8 @@ class DiagnosticsActivity : Activity() {
         super.onResume()
         refresh()
         refreshCheck()
-        // CT-I07-14.1 (INV13.11, F1): reload only while untouched - any unsaved edit survives the resume.
-        if (SettingsReload.needed(settingsShown, settingsText())) showSettings()
+        // CT-I07-14.1/16.4 (INV13.11, F1/CZ-02): reload only while untouched - any unsaved edit survives the resume.
+        if (settingsDraft.untouched(settingsText())) showSettings()
     }
 
     override fun onPause() {
@@ -96,7 +98,7 @@ class DiagnosticsActivity : Activity() {
         settingsAnswer.setText(LabSettings.tenthsText(settings.answerMs / 100))
         settingsPairAttempts.setText(settings.pairAttempts.toString())
         settingsDialAttempts.setText(settings.dialAttempts.toString())
-        settingsShown = settingsText()
+        settingsDraft.show(settingsText())
     }
 
     private fun settingsText(): List<String> = listOf(
@@ -121,7 +123,7 @@ class DiagnosticsActivity : Activity() {
             return
         }
         if (LabSettingsStore(File(filesDir, LabSettingsStore.FILE)).save(settings)) {
-            settingsShown = settingsText()
+            settingsDraft.show(settingsText())
             settingsStatus.setText(R.string.lab_settings_applies_next)
             Toast.makeText(this, R.string.lab_settings_applies_next, Toast.LENGTH_LONG).show()
         } else {
@@ -151,6 +153,9 @@ class DiagnosticsActivity : Activity() {
             val report = strategyChecks().read()
             val own = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(prefs)).load()
             val selection = (DomainSetStore(FileDomainSetPersistence(File(filesDir, "domain-sets.json"))).load() as? DomainSetRead.Valid)?.selection
+            // CT-I07-16.2 (INV13.14, CZ-15): services measured in this run keep their headline honest.
+            val measuredFrom = report.status?.let { report.starts[it.network]?.time ?: 0L } ?: 0L
+            val measured = measuredFrom > 0 && report.checks.any { it.network == report.status?.network && it.time >= measuredFrom }
             // CT-I09-1 (INV11): what pressing the button will do, and how long it takes. Owner,
             // 2026-12-24: «перед запуском проверка писала бы, что именно она сейчас сделает и сколько это займёт».
             val disclosure = LabDisclosure.of(own.size, selection?.groups.orEmpty().filter { it.enabled }.map { it.name }, checkable(own))
@@ -164,6 +169,7 @@ class DiagnosticsActivity : Activity() {
                 disclosure,
                 own.withIndex().associate { (at, entry) -> entry.id to at + 1 },
                 report.starts[report.status?.network]?.time,
+                measured,
             )
         },
         show = { view ->
@@ -173,7 +179,7 @@ class DiagnosticsActivity : Activity() {
             checkGoes = starting || status?.isGoing(now) == true
             checkButton.setText(if (checkGoes) R.string.lab_stop else R.string.lab_start)
             // CT-I09-2: пока проверка идёт, видно, что она делает прямо сейчас, а не только «5 из 26».
-            val head = if (starting) listOf(LabStatus.STARTING) else LabStatus.of(status, view.startedAt, now, view.numbers)
+            val head = if (starting) listOf(LabStatus.STARTING) else LabStatus.of(status, view.startedAt, now, view.numbers, measured = view.measured)
             // CT-I07-5.3 (INV13.9): вывод по группам над списком сервисов — те же строки, что в отчёте.
             val conclusion = LabReport.conclusion(view.services, status?.network, status?.state).joinToString("\n").ifEmpty { null }
             checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + listOfNotNull(conclusion) + view.services.map(::describe) + listOfNotNull(view.otherNetworks))
@@ -196,6 +202,7 @@ class DiagnosticsActivity : Activity() {
         val disclosure: String,
         val numbers: Map<String, Int>,
         val startedAt: Long?,
+        val measured: Boolean,
     )
 
     private fun describe(checked: CheckedService): String {

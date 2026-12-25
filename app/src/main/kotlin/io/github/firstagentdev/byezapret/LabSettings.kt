@@ -141,3 +141,19 @@ internal class LabSettingsStore(private val file: File) {
 object SettingsReload {
     fun needed(shown: List<String>, current: List<String>): Boolean = shown.isNotEmpty() && shown == current
 }
+
+/**
+ * CT-I07-16.4 (INV13.11, adversarial CZ-02): the diagnostics screen's draft tracker as a pure
+ * state machine. `show` snapshots the field values as shown; `untouched` asks whether the fields
+ * still hold exactly those values. The Activity feeds it snapshots from its views — the lifecycle
+ * rule itself (show → resume → save) is JVM-witnessed here instead of living only in view code.
+ */
+internal class SettingsDraft {
+    private var shown: List<String> = emptyList()
+
+    fun show(values: List<String>) {
+        shown = values
+    }
+
+    fun untouched(current: List<String>): Boolean = SettingsReload.needed(shown, current)
+}

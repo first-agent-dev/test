@@ -176,4 +176,22 @@ class NextShortlistTest {
         assertEquals(5, pick(*all).size)
         assertEquals(emptyList<StrategyPoolEntry>(), NextShortlist.pick(emptyList(), NextFacts(emptyList(), NetworkType.WIFI, now)))
     }
+    /**
+     * CT-I07-16.8 (INV13.4, adversarial CZ-08): a vote stamped in the future (device clock moved
+     * forward) must not act now — and must not outlive the TTL simply by starting ahead of it.
+     */
+    @Test
+    fun votesFromTheFutureDoNotCountYet() {
+        assertEquals(
+            "future vote is inert",
+            pick(),
+            pick(vote("-s8", FeedbackVote.CONFIRMED, age = -60_000L)),
+        )
+        assertEquals(
+            "a vote whose time has come still counts",
+            "s8",
+            pick(vote("-s8", FeedbackVote.CONFIRMED, age = 60_000L)).first(),
+        )
+    }
+
 }

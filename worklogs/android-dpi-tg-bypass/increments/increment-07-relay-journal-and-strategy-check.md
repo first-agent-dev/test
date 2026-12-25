@@ -109,6 +109,16 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-15.1 | INV15 | TEST-I07-15.1 | JVM TDD | `TgJournalTest#aFinishedTgSessionIsWrittenAsOneShapeOnlyLine` |
 | CT-I07-15.2 | INV15 | TEST-I07-15.2 | JVM TDD | `TgJournalTest#tgSummaryCountsSessionsFailuresAndAttemptStages` |
 | CT-I07-15.3 | INV15 | TEST-I07-15.3 | JVM TDD | `TgJournalTest#sharePlanKeepsOnlyThePickedNonEmptyJournals` |
+| CT-I07-16.1 | INV11 | TEST-I07-16.1 | JVM TDD | `CheckRunTest#measuredServiceSurvivesTheControlThatStopsTheRun` |
+| CT-I07-16.2 | INV13 | TEST-I07-16.2 | JVM TDD | `LabReportTest#noControlHeadlineKeepsMeasuredServicesHonest` |
+| CT-I07-16.3 | INV11 | TEST-I07-16.3 | JVM TDD | `LabCheckBindingTest#failedBindNeverReachesUnbind` |
+| CT-I07-16.4 | INV13 | TEST-I07-16.4 | JVM TDD | `LabSettingsTest#settingsDraftReloadsOnlyWhileUntouched` |
+| CT-I07-16.5 | INV13 | TEST-I07-16.5 | JVM TDD | `ProposalTest#proposalNeverProposesTheActiveLine` |
+| CT-I07-16.6 | INV13 | TEST-I07-16.6 | JVM TDD | `PoolLadderPortTest#nextNeverReturnsTheActiveLine` |
+| CT-I07-16.7 | INV13 | TEST-I07-16.7 | JVM TDD | `ProposalTest#checkedSpeaksAboutTheProposedLine` |
+| CT-I07-16.8 | INV13 | TEST-I07-16.8 | JVM TDD | `NextShortlistTest#votesFromTheFutureDoNotCountYet` |
+| CT-I07-16.9 | INV9 | TEST-I07-16.9 | JVM TDD | `DomainSetStoreTest#draftPersistenceWaitsForOwnerAdmission` |
+| CT-I07-16.10 | INV9 | TEST-I07-16.10 | JVM TDD | `StrategySnapshotTest#liveLineWinsOverPersistedSessionForDomainPreset` |
 
 ## 4. Срезы
 
@@ -534,6 +544,35 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы не меняются.
 
+### SLICE-I07-16 — Adversarial CZ: измеренное не теряется, активная строка не кандидат, домены после допуска
+
+**INTENT:** Внешний adversarial review (база `344826d`, перепроверено по коду `cba58f9`, SLICE-I04-8 закрыт отдельно): CZ-15 контроль после сервиса выбрасывал уже измеренный сервис, а заголовок «результаты недостоверны» перекрывал сохранённое (полевой прогон в поезде); CZ-06 шторка предлагала саму активную строку, CZ-07 «Следующая» полным кругом возвращала активную; CZ-08 метки из будущего не истекали по TTL; CZ-01 необоснованный `unbindService` после неудачного bind к `:lab` ронял `:engine`; CZ-02 путь Activity для INV13.11 без чистого свидетеля; CZ-05 список доменов писался в файл до допуска владельца переключения; CZ-10 preset доменов брался от персистентной сессии и молча отменял отложенный выбор. Плюс hardening H-08: `checked` в предложении — про предлагаемую строку.
+
+**Не входит:** CZ-11 (нужен шов `LabEngine(records)` и полевой свидетель чередования), CZ-12/CZ-13/CZ-14 и Q1/Q2 (политика и формы — решение владельца), H-05 (удаление мёртвого `Socks5ProxyServer` — отдельно). Устройство — NOT RUN до smoke владельца.
+
+- CT-I07-16.1 [FUNCTIONAL] INV: INV11 — `CheckRun`: сервис, измеренный до упавшего последующего контроля, сохраняется в результаты; контроль останавливает прогон, но не выбрасывает измеренное.
+- CT-I07-16.2 [FUNCTIONAL] INV: INV13 — `LabReport` и статус на экране: итог NO_CONTROL/GOOGLE_SILENT при сохранённых сервисах говорит, что измерено и что не проверено, а не объявляет всё недостоверным.
+- CT-I07-16.3 [PRESERVATION] INV: INV11 — Подписка на `:lab` парная: неудачный bind не доходит до unbind; успешный завершается ровно одним unbind.
+- CT-I07-16.4 [PRESERVATION] INV: INV13 — Черновик настроек диагностики: перезагрузка из файла только пока поля не тронуты с момента показа; путь Activity повторяет чистый `SettingsDraft`.
+- CT-I07-16.5 [FUNCTIONAL] INV: INV13 — Предложение шторки никогда не предлагает включённую сейчас строку.
+- CT-I07-16.6 [FUNCTIONAL] INV: INV13 — «Следующая» никогда не возвращает включённую сейчас строку, даже полным кругом по списку.
+- CT-I07-16.7 [FUNCTIONAL] INV: INV13 — `Proposal.checked` говорит о предлагаемой строке в этой сети, а не о любом контроле сервиса.
+- CT-I07-16.8 [FUNCTIONAL] INV: INV13 — Голоса и живые результаты с меткой из будущего не действуют до наступления их времени.
+- CT-I07-16.9 [PRESERVATION] INV: INV9 — Список доменов пишется в файл и двигает базу автосейва только после допуска владельца переключения.
+- CT-I07-16.10 [PRESERVATION] INV: INV9 — Preset для компоновки доменов берётся от живой строки — отложенной или запущенной, — с приоритетом над персистентной сессией.
+
+**Устройство:** `CheckRun` пишет результаты сервиса до последующего контроля; `LabReport.outcome` и `LabStatus.ended` знают, было ли что-то измерено; `LabCheckBinding` — чистый гейт пары bind/unbind в `:engine`; `SettingsDraft` — чистый трекер черновика диагностики; `NextShortlist.replacement` принимает исключение активной строки, `PoolLadderPort` пропускает активную в цикле кандидатов; `DomainSaveAdmission` — гейт записи после допуска; `presetForSession` принимает живую строку первым приоритетом, владелец отдаёт её через `liveStrategyLine`.
+
+**STEPS:**
+- [x] **STEP-I07-16.1:** измеренное сохраняется и честно называется — `CheckRun`, `LabReport`, `LabStatus` (16.1–16.2). **Выход:** тесты CT-I07-16.1–16.2 зелёные, мутации убиты. Verified: ожидания старых тестов обновлены осознанно (измеренный сервис сохраняется и под GOOGLE_SILENT). Устройство — NOT RUN.
+- [x] **STEP-I07-16.2:** парность подписки и черновик настроек — `LabCheckBinding`, `SettingsDraft` (16.3–16.4). **Выход:** тесты CT-I07-16.3–16.4 зелёные, мутации убиты. Verified: `SettingsDraft` заменил `settingsShown` в DiagnosticsActivity; путь Activity — чистый трекер + пин проводки.
+- [x] **STEP-I07-16.3:** активная строка не кандидат, метки из будущего инертны (16.5–16.8). **Выход:** тесты CT-I07-16.5–16.8 зелёные, мутации убиты. Verified: промежуточное ожидание `resultsLiveInAFileForAWeekPerNetworkServiceAndLine` обновлено осознанно (метка now+5 инертна до своего времени).
+- [x] **STEP-I07-16.4:** домены только после допуска и поверх живой строки (16.9–16.10). **Выход:** тесты CT-I07-16.9–16.10 зелёные, мутации убиты; порядок в Activity — python-пин `test_adversarial_cz_bind_pairing_domain_admission_and_future_stamps`.
+
+**ALLOWED FILES (Slice 16):** `CheckRun.kt`, `CheckRunTest.kt`, `LabReport.kt`, `LabReportTest.kt`, `LabStatus.kt`, `LabStatusTest.kt`, `LabCheckBinding.kt` (новый), `LabCheckBindingTest.kt` (новый), `ByedpiEngineService.kt`, `LabSettings.kt`, `LabSettingsTest.kt`, `DiagnosticsActivity.kt`, `Proposal.kt`, `ProposalTest.kt`, `NextShortlist.kt`, `NextShortlistTest.kt`, `LiveTraffic.kt`, `PoolLadderPort.kt`, `PoolLadderPortTest.kt`, `DomainSetStore.kt`, `DomainSetStoreTest.kt`, `MainActivity.kt`, `StrategySnapshot.kt`, `StrategySnapshotTest.kt`, `EngineOrchestrator.kt`, этот план, реестр (INV11.3/11.24, INV13.4/13.13/13.14, INV9.13), `test_plan_consistency.py` (диапазон I07 1–16 → 1–17; пины CZ-01/CZ-05/CZ-08), ledger.
+
+**Откат среза:** вернуть коммит. Форматы файлов не меняются; INV11.3 уточнён в сторону сохранения измеренного.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -582,6 +621,16 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-15.1 | TEST-I07-15.1 | SITE: `TgJournal.record` (строка сессии) | KILL: сырой текст ошибки/домен попадает в строку либо попытки не пишутся — журнал теряет форму или течёт секреты.
 - CT-I07-15.2 | TEST-I07-15.2 | SITE: `TgJournalSummary.of` (подсчёт ошибочных закрытий) | KILL: ошибочные сессии не считаются — экран диагностики врёт про TG-контур.
 - CT-I07-15.3 | TEST-I07-15.3 | SITE: `JournalSharePlan.plan` (фильтр непустых) | KILL: пустой журнал уходит в шеринг или оба файла склеиваются — выбор владельца игнорируется.
+- CT-I07-16.1 | TEST-I07-16.1 | SITE: `CheckRun.run` (порядок onResults/controlPoint) | KILL: контроль снова раньше записи — измеренный сервис выбрасывается прогоном.
+- CT-I07-16.2 | TEST-I07-16.2 | SITE: `LabReport.outcome` (ветка measured) | KILL: заголовок снова объявляет всё недостоверным при сохранённых сервисах.
+- CT-I07-16.3 | TEST-I07-16.3 | SITE: `LabCheckBinding.end` | KILL: unbind после неудачного bind — `:engine` падает на старте проверки.
+- CT-I07-16.4 | TEST-I07-16.4 | SITE: `SettingsDraft.untouched` | KILL: перезагрузка при любой правке — черновик сбрасывается при возврате на экран.
+- CT-I07-16.5 | TEST-I07-16.5 | SITE: `NextShortlist.replacement` (excludeHash) | KILL: шторка предлагает саму активную строку.
+- CT-I07-16.6 | TEST-I07-16.6 | SITE: `PoolLadderPort.nextTarget` (скип активной) | KILL: «Следующая» полным кругом возвращает активную строку.
+- CT-I07-16.7 | TEST-I07-16.7 | SITE: `Proposal.of` (checked) | KILL: «проверено» снова про любой контроль сервиса, а не про предлагаемую строку.
+- CT-I07-16.8 | TEST-I07-16.8 | SITE: `NextShortlist.Ranks.balance` (фильтр времени) | KILL: голос из будущего снова действует сразу и живёт дольше TTL.
+- CT-I07-16.9 | TEST-I07-16.9 | SITE: `DomainSaveAdmission.persist` | KILL: файл списка пишется до допуска — при занятости сохранённое ≠ действующее.
+- CT-I07-16.10 | TEST-I07-16.10 | SITE: `presetForSession` (приоритет liveLine) | KILL: живая строка снова проигрывает персистентной сессии — правка доменов отменяет отложенный выбор.
 
 ## 6. Готово, когда
 

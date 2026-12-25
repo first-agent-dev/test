@@ -15,9 +15,18 @@ internal data class Proposal(
         /** Null: everything works, or what is known is about another strategy or another network. */
         fun of(activeLine: String, entries: List<StrategyPoolEntry>, facts: NextFacts): Proposal? {
             val troubles = facts.live.troubles.filter { it.network == facts.networkName && it.line == strategyHashOf(activeLine) }
-            val replacements = troubles.associateWith { NextShortlist.replacement(it.service, entries, facts) }
+            // CT-I07-16.5 (INV13.13, CZ-06): the active line is excluded from its own replacements.
+            val replacements = troubles.associateWith {
+                NextShortlist.replacement(it.service, entries, facts, excludeHash = strategyHashOf(activeLine))
+            }
             val trouble = troubles.firstOrNull { replacements[it] != null } ?: troubles.firstOrNull() ?: return null
-            return Proposal(trouble, replacements[trouble], facts.checks.any { it.network == facts.networkName && it.service == trouble.service })
+            val proposed = replacements[trouble]
+            // CT-I07-16.7 (INV13.13, H-08): checked speaks about the proposed line itself; with no
+            // proposal it keeps meaning "a check for this service already looked".
+            val checked = proposed?.let { line ->
+                facts.checks.any { it.network == facts.networkName && it.service == trouble.service && it.line == strategyHashOf(line.sourceLine) }
+            } ?: facts.checks.any { it.network == facts.networkName && it.service == trouble.service }
+            return Proposal(trouble, proposed, checked)
         }
 
         /**

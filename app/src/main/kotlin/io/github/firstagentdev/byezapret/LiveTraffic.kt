@@ -36,6 +36,7 @@ internal class LiveTraffic(private val file: File, private val clock: () -> Long
         }
     }
 
+    // CT-I07-16.8 (INV13.4, CZ-08): a future stamp is inert until its time comes.
     private fun results(array: JSONArray): List<LiveResult> = (0 until array.length()).map(array::getJSONObject).map { result ->
         LiveResult(
             network = result.getString("net"),
@@ -47,7 +48,7 @@ internal class LiveTraffic(private val file: File, private val clock: () -> Long
             ms = if (result.has("ms")) result.getLong("ms") else null,
             time = result.getLong("time"),
         )
-    }.filter { clock() - it.time <= NextShortlist.VOTE_TTL_MS }
+    }.filter { val now = clock(); it.time <= now && now - it.time <= NextShortlist.VOTE_TTL_MS }
 
     private fun json(results: Collection<LiveResult>) = JSONArray(
         results.map {

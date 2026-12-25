@@ -47,7 +47,11 @@ internal class PoolLadderPort(
         val (cursor, cursorLine) = if (activeIndex == null) derivedPosition(entries) else 0 to null
         val first = DpiStrategyLadder.nextTarget(activeIndex, cursor, entries, cursorLine)
         val walk = entries.indices.map { DpiStrategyLadder.lineAt((first + it) % entries.size, entries) }
+        // CT-I07-16.6 (INV13.13, CZ-07): the active line is never a candidate — neither via the
+        // proposal nor by walking the whole pool back onto it.
+        val activeLine = active?.strategyLine
         for (line in listOfNotNull(proposed()?.sourceLine) + walk) {
+            if (line == activeLine) continue
             val conflicted = DpiStrategyLadder.whiteSniConflict(line, scopeProvider())
             if (line !in excluded && !conflicted) {
                 val state = SessionState(line, active?.hostlistDomains ?: emptyList())

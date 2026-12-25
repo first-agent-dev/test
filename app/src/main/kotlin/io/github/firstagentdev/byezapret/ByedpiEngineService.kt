@@ -463,7 +463,9 @@ class ByedpiEngineService : Service() {
             start = ::startCheck,
         )
     }
-    private var checking = false
+    // CT-I07-16.3 (INV11.24, CZ-01): bind/unbind pairing — a failed bind registers nothing and
+    // must never reach unbindService (an unregistered unbind crashes this process).
+    private val labBinding = LabCheckBinding()
     private val check = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) = Unit
 
@@ -472,16 +474,13 @@ class ByedpiEngineService : Service() {
     }
 
     private fun startCheck() {
-        if (checking) return
-        checking = true
+        if (!labBinding.claim()) return
         Log.i(TAG, "Selected traffic: starting a strategy check")
-        if (!LabService.bind(this, check)) leaveCheck()
+        labBinding.bound(LabService.bind(this, check))
     }
 
     private fun leaveCheck() {
-        if (!checking) return
-        checking = false
-        unbindService(check)
+        if (labBinding.end()) unbindService(check)
     }
 
     private fun requestNativeStop() {

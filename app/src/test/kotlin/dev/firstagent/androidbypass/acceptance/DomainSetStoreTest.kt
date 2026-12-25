@@ -13,6 +13,7 @@ import io.github.firstagentdev.byezapret.DomainSetError
 import io.github.firstagentdev.byezapret.DomainSetRead
 import io.github.firstagentdev.byezapret.DomainSetSaveResult
 import io.github.firstagentdev.byezapret.DomainSetSelection
+import io.github.firstagentdev.byezapret.DomainSaveAdmission
 import io.github.firstagentdev.byezapret.DomainSetStore
 import io.github.firstagentdev.byezapret.FileDomainSetPersistence
 import io.github.firstagentdev.byezapret.ImportResult
@@ -20,6 +21,7 @@ import io.github.firstagentdev.byezapret.NormalizeResult
 import java.nio.file.Files
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -304,4 +306,14 @@ class DomainSetStoreTest {
         )
         assertEquals("last-good must survive a failed compose", good, store.lastGood)
     }
+    /**
+     * CT-I07-16.9 (INV9.13, adversarial CZ-05): the domain draft reaches the file only after the
+     * switch owner admitted the recomposed target — a Busy answer must not move the saved list.
+     */
+    @Test
+    fun draftPersistenceWaitsForOwnerAdmission() {
+        assertFalse(DomainSaveAdmission.persist(false))
+        assertTrue(DomainSaveAdmission.persist(true))
+    }
+
 }

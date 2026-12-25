@@ -24,6 +24,7 @@ import io.github.firstagentdev.byezapret.strategyHashOf
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -174,11 +175,58 @@ class ProposalTest {
         val wifi = good.copy(network = "wifi", works = false)
         val next = live("-s2", works = false)
         store.write(listOf(better, wifi, next))
-        assertEquals(setOf(good, better, wifi, next), store.read().results.toSet())
+        // CT-I07-16.8 (CZ-08): better is stamped now+5 — inert until the clock reaches it.
+        assertEquals(setOf(good, wifi, next), store.read().results.toSet())
 
         clock += NextShortlist.VOTE_TTL_MS + 1
         assertEquals("like a vote it does not hold for ever", listOf(better), store.read().results)
         file.writeText("{")
         assertEquals("a damaged file", LiveReport(), store.read())
     }
+    /**
+     * CT-I07-16.5 (INV13.13, adversarial CZ-06): the shade must never propose the line that is
+     * already on — even when a fresher check calls that very line the best for the troubled service.
+     */
+    @Test
+    fun proposalNeverProposesTheActiveLine() {
+        val proposal = Proposal.of(
+            "-s1",
+            entries,
+            facts(checks = checks + check("-s1", Verdict.WORKS, ms = 5, time = now + 60_000)),
+        )
+        assertEquals("-s4", proposal?.strategy?.sourceLine)
+    }
+
+    /**
+     * CT-I07-16.7 (INV13.13, hardening H-08): `checked` speaks about the proposed line. A check
+     * of some other line for the same service does not make the proposal checked.
+     */
+    @Test
+    fun checkedSpeaksAboutTheProposedLine() {
+        val proposal = Proposal.of(
+            "-s1",
+            entries,
+            facts(
+                checks = listOf(check("-s2", Verdict.WORKS, ms = 900)),
+                troubles = listOf(live("-s1", works = false), live("-s5", works = true)),
+                rejected = null,
+            ),
+        )
+        assertEquals("-s5", proposal?.strategy?.sourceLine)
+        assertFalse("s5 itself was never checked in this network", proposal!!.checked)
+    }
+
+    /** CT-I07-16.8 (INV13.4, adversarial CZ-08): a live result stamped in the future is not read as current yet. */
+    @Test
+    fun resultsFromTheFutureAreNotReadYet() {
+        var clock = now
+        val file = File(Files.createTempDirectory("live").toFile(), LiveTraffic.FILE)
+        val store = LiveTraffic(file) { clock }
+        val future = live("-s2", works = true).copy(time = now + 60_000)
+        store.write(listOf(future))
+        assertEquals("a future stamp does not act yet", LiveReport(), store.read())
+        clock = now + 60_000
+        assertEquals("once its time comes it counts", listOf(future), store.read().results)
+    }
+
 }

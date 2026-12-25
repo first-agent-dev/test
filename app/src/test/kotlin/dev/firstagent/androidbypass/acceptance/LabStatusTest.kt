@@ -127,4 +127,19 @@ class LabStatusTest {
     fun withoutAnyCheckThereIsNothingToSay() {
         assertEquals(emptyList<String>(), LabStatus.of(null, null, now, numbers))
     }
+    /**
+     * CT-I07-16.2 (INV13.14, adversarial CZ-15): the screen headline agrees with the report —
+     * kept measurements are not "the check showed nothing".
+     */
+    @Test
+    fun noControlHeadlineKeepsMeasuredServicesHonest() {
+        val ended = status(state = CheckState.NO_CONTROL, progress = null)
+        val measured = LabStatus.of(ended, startedAt = now - 60_000, now = now, numbers = numbers, measured = true).joinToString("\n")
+        assertTrue(measured, "измеренные" in measured)
+        assertTrue(measured, "ничего не показала" !in measured)
+
+        val empty = LabStatus.of(ended, startedAt = now - 60_000, now = now, numbers = numbers).joinToString("\n")
+        assertTrue(empty, "проверка ничего не показала" in empty)
+    }
+
 }

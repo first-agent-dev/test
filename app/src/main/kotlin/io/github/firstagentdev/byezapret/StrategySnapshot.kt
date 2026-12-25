@@ -83,9 +83,13 @@ internal data class StrategySnapshot(
  * CT-I07-4.1 (INV9.11, defect D1): with no session yet (fresh install, proxy never started)
  * the caller-supplied fallback line composes the preset instead of refusing; a live session
  * always wins over the fallback.
+ *
+ * CT-I07-16.10 (INV9.13, CZ-10): an explicit live line from the switch owner (staged or
+ * running) wins over both — the persisted session may be a stale last-good, and composing
+ * domains over it silently cancelled the staged selection.
  */
-internal fun presetForSession(session: SessionState?, fallbackLine: String? = null): ByeDpiPreset? {
-    val current = session ?: fallbackLine?.let { SessionState(it, emptyList()) } ?: return null
+internal fun presetForSession(session: SessionState?, fallbackLine: String? = null, liveLine: String? = null): ByeDpiPreset? {
+    val current = liveLine?.let { SessionState(it, emptyList()) } ?: session ?: fallbackLine?.let { SessionState(it, emptyList()) } ?: return null
     return when (val result = SessionStateStore.materialize(current, ByedpiEngineClient.neutralDefaultArguments())) {
         is SessionMaterializeResult.Materialized -> result.preset
         is SessionMaterializeResult.Invalid -> null

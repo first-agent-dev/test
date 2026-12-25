@@ -314,4 +314,22 @@ class PoolLadderPortTest {
         )
         assertNull(port.nextTarget(excluded = emptyList()))
     }
+    /**
+     * CT-I07-16.6 (INV13.13, adversarial CZ-07): "Next" must never land back on the active line —
+     * not even by walking the whole pool when everything else is excluded, and not in a one-line pool.
+     */
+    @Test
+    fun nextNeverReturnsTheActiveLine() {
+        val (port, _) = fixture(activeLine = baseEntries[2].sourceLine)
+        assertNull(
+            "full circle over excluded lines must not return the active line",
+            port.nextTarget(excluded = listOf(baseEntries[0].sourceLine, baseEntries[1].sourceLine)),
+        )
+        val (single, _) = fixture(
+            entries = listOf(baseEntries[0]),
+            activeLine = baseEntries[0].sourceLine,
+        )
+        assertNull("a one-line pool has nowhere to switch to", single.nextTarget(emptyList()))
+    }
+
 }

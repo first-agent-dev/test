@@ -70,11 +70,13 @@ class CheckRunTest {
 
         controls += listOf(Probe.ONLINE, Probe.OFFLINE)
         assertEquals(CheckState.NO_CONTROL, run(3, youtube))
-        assertEquals("the internet went away: no verdicts", emptyMap<String, List<CheckResult>>(), results)
+        // CT-I07-16.1 (CZ-15): the service measured before the control died is kept, not discarded.
+        assertEquals("measured before the lost control stays", setOf("youtube"), results.keys)
 
         controls += listOf(Probe.ONLINE, Probe.ONLINE, Probe.OFFLINE)
         assertEquals(CheckState.NO_CONTROL, run(3, youtube, CheckService("instagram", listOf(listOf("www.instagram.com")))))
-        assertEquals("what was finished before that stays", setOf("youtube"), results.keys)
+        // CT-I07-16.1 (CZ-15): both services were measured before their after-controls — both stay.
+        assertEquals("measured services stay when the next control stops the run", setOf("youtube", "instagram"), results.keys)
 
         // s1 always comes through, s2 only the first time, s3 never.
         var second = 0
@@ -374,14 +376,15 @@ class CheckRunTest {
 
     /**
      * CT-I07-11.1 (INV11.22, B7/P11): internet without Google, twice in a row at control points,
-     * stops the run as GOOGLE_SILENT — told apart from NO_CONTROL, with no verdicts from the
-     * interrupted service.
+     * stops the run as GOOGLE_SILENT — told apart from NO_CONTROL. The service measured between
+     * the two strikes keeps its verdicts (CT-I07-16.1/CZ-15: the after-control stops the run,
+     * it does not discard the measured); its headline says Google went silent (INV13.14).
      */
     @Test
     fun twoSilentGooglesStopTheRunAsGoogleSilentNotAsNoControl() {
         controls += listOf(Probe.GOOGLE_SILENT, Probe.GOOGLE_SILENT)
         assertEquals(CheckState.GOOGLE_SILENT, run(3, youtube))
-        assertTrue("the interrupted service left no verdicts", results.isEmpty())
+        assertEquals("the measured service keeps its verdicts", setOf("youtube"), results.keys)
     }
 
     @Test
@@ -491,4 +494,18 @@ class CheckRunTest {
     private companion object {
         const val API = "youtubei.googleapis.com"
     }
+    /**
+     * CT-I07-16.1 (INV11.3, adversarial CZ-15): the after-service control stops the run but must
+     * not discard the service that was just measured while the before-control still passed.
+     */
+    @Test
+    fun measuredServiceSurvivesTheControlThatStopsTheRun() {
+        controls += listOf(Probe.ONLINE, Probe.OFFLINE)
+        assertEquals(CheckState.NO_CONTROL, run(3, youtube))
+        assertEquals(
+            mapOf("s1" to Verdict.WORKS, "s2" to Verdict.WORKS, "s3" to Verdict.WORKS),
+            verdicts(),
+        )
+    }
+
 }

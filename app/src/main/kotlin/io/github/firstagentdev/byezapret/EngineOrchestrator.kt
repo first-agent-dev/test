@@ -329,6 +329,15 @@ class EngineOrchestrator internal constructor(
      *  is chosen by [selectStrategy] while stopped; [pendingStartSessionState] is frozen at
      *  start admission and becomes last-good only with matching READY + commit proof. */
     private var stagedSessionState: SessionState? = null
+
+    /**
+     * CT-I07-16.10 (INV9.13, CZ-10): the line the owner currently stands behind — the staged
+     * selection first, then the committed/running one. Null before any selection was made (the
+     * uiState default neutral line must not masquerade as a live choice).
+     */
+    internal val liveStrategyLine: String?
+        get() = stagedSessionState?.strategyLine
+            ?: uiState.activeStrategy.line.takeIf { uiState.selectedHostlistDomains != null }
     private var pendingStartSessionState: SessionState? = null
 
     /** C#3: the immutable admission freeze (see [pendingStart]). */

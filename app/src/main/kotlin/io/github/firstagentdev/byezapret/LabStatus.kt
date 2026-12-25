@@ -19,11 +19,11 @@ internal object LabStatus {
     /** Меньше двух отказов подряд — обычный шум сети, говорить о нём не о чем (INV10). */
     private const val WORTH_SAYING = 2
 
-    fun of(status: CheckStatus?, startedAt: Long?, now: Long, numbers: Map<String, Int>): List<String> {
+    fun of(status: CheckStatus?, startedAt: Long?, now: Long, numbers: Map<String, Int>, measured: Boolean = false): List<String> {
         if (status == null) return emptyList()
         val going = status.state == CheckState.RUNNING && status.isGoing(now)
         val head = when {
-            status.state != CheckState.RUNNING -> ended(status.state)
+            status.state != CheckState.RUNNING -> ended(status.state, measured)
             !status.isGoing(now) -> INTERRUPTED
             status.progress == null -> STARTING
             else -> head(status.progress!!, status.network)
@@ -61,20 +61,22 @@ internal object LabStatus {
         )
     }
 
-    private fun ended(state: CheckState): String = when (state) {
+    // CT-I07-16.2 (INV13.14, CZ-15): with services measured in this run kept, the headline must
+    // not claim the check showed nothing.
+    private fun ended(state: CheckState, measured: Boolean): String = when (state) {
         CheckState.RUNNING -> INTERRUPTED
         CheckState.DONE -> "Проверка закончена."
         // INV13.7: «ни одна не помогла» говорим, только когда их правда пробовали.
         CheckState.NO_ANSWER -> "Проверить не удалось: ни один сервер не ответил. Это не приговор стратегиям. Повторите через 15 минут."
         CheckState.NO_ADDRESS -> "Адреса не отвечают: ни одно имя не откликнулось по TCP. Это не приговор стратегиям. Повторите через 15 минут."
-        CheckState.NO_CONTROL -> "Нет интернета: проверка ничего не показала."
+        CheckState.NO_CONTROL -> if (measured) "Интернет пропал во время проверки: измеренные сервисы сохранены, остальные не проверены." else "Нет интернета: проверка ничего не показала."
         CheckState.NETWORK -> "Сеть сменилась, проверка остановлена."
         CheckState.TIME -> "Проверка шла 20 минут и остановлена, проверены не все сервисы."
         CheckState.STOPPED -> "Проверка остановлена."
         CheckState.OTHER_VPN -> "Включён другой VPN: проверка прошла бы через него и ничего не показала. Выключите его и повторите."
         CheckState.NOTHING_TO_CHECK -> "Проверять было нечего: движок не принял ни одной стратегии из списка, либо не выбрано ни одного сервиса."
         CheckState.BROKEN -> "Проверка сорвалась. Это не остановка с вашей стороны. Можно начать ещё раз."
-        CheckState.GOOGLE_SILENT -> "Сеть есть, но Google не отвечает: проверка не показала ничего о стратегиях. Повторите через 15 минут."
+        CheckState.GOOGLE_SILENT -> if (measured) "Сеть есть, но Google перестал отвечать: измеренные сервисы сохранены, остальные не проверены. Повторите через 15 минут." else "Сеть есть, но Google не отвечает: проверка не показала ничего о стратегиях. Повторите через 15 минут."
     }
 
     /** INV12.7: в диагностике номер из главного списка, а не id. id остаётся, если номера уже нет. */

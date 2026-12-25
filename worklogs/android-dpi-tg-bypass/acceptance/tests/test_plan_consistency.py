@@ -174,7 +174,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i07_contracts_have_tests_and_mutations_and_closed_steps_have_real_tests(self):
         plan = (PROJECT / "increments" / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
-        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 16))
+        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 17))
         tests = ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance"
         for step, contracts in re.findall(r"^- \[x\] \*\*(STEP-I07-[\d.]+):\*\*[^\n(]*\(([\d., –]+)\)", plan, re.MULTILINE):
             for number in re.findall(r"\d+\.\d+", contracts):
@@ -1056,6 +1056,26 @@ class PlanConsistency(unittest.TestCase):
         self.assertEqual(service.count("startingOrRunning.set(false)"), 4)
         entry = service.split("acceptExecutor.execute {", 1)[1].split("val effectiveDomains", 1)[0]
         self.assertNotIn("startingOrRunning.set(false)", entry)
+
+    def test_adversarial_cz_bind_pairing_domain_admission_and_future_stamps(self):
+        """CT-I07-16.3/16.9/16.8 (INV11.24/INV9.13/INV13.4): Android-side wiring of the pure gates."""
+        pkg = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        engine = (pkg / "ByedpiEngineService.kt").read_text(encoding="utf-8")
+        self.assertEqual(engine.count("unbindService(check)"), 1)
+        self.assertIn("labBinding.bound(LabService.bind(this, check))", engine)
+        self.assertIn("if (labBinding.end()) unbindService(check)", engine)
+
+        main = (pkg / "MainActivity.kt").read_text(encoding="utf-8")
+        save_block = main.split("private fun saveDomainSet()", 1)[1].split("private fun ", 1)[0]
+        self.assertLess(
+            save_block.index("DomainSaveAdmission.persist(admitted)"),
+            save_block.index("domainSetStore.save(draft)"),
+            "CT-I07-16.9: the draft is persisted only after the owner admission",
+        )
+        self.assertIn("liveLine = orchestrator?.liveStrategyLine", save_block)
+
+        live = (pkg / "LiveTraffic.kt").read_text(encoding="utf-8")
+        self.assertIn("it.time <= now", live)
 
 
 if __name__ == "__main__":

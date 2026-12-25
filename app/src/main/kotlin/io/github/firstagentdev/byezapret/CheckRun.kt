@@ -146,9 +146,12 @@ internal class CheckRun(
         for (service in services) {
             val results = check(service)
             if (network() != home) throw Interrupted(CheckState.NETWORK)
-            controlPoint()
+            // CT-I07-16.1 (INV11.3, CZ-15): record the measured service before the after-control.
+            // The control stops the run when the internet dies; it must not discard what was
+            // already measured while the before-control still passed.
             if (results.any { it.verdict != Verdict.UNCLEAR }) learned = true
             onResults(service.id, results)
+            controlPoint()
         }
         // Finished is not the same as found out: when nothing at all came through, say that instead —
         // and tell apart whether any target answered anybody at all (INV11.19).

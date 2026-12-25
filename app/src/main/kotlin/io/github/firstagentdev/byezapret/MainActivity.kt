@@ -1045,7 +1045,9 @@ class MainActivity : Activity() {
         // selection, or the first catalog line, instead of refusing to save the domains.
         val fallbackLine = orchestrator?.uiState?.activeStrategy?.line
             ?: userListStore.load().firstOrNull()?.sourceLine
-        val preset = presetForSession(sessionState, fallbackLine)
+        // CT-I07-16.10 (INV9.13, CZ-10): compose over the owner's live line (staged or running),
+        // not the persisted session — a stale last-good line would cancel the staged choice.
+        val preset = presetForSession(sessionState, fallbackLine, liveLine = orchestrator?.liveStrategyLine)
         if (preset == null) {
             findViewById<TextView>(R.id.settings_domain_status).text =
                 "Сначала выберите стратегию в списке"
@@ -1075,12 +1077,6 @@ class MainActivity : Activity() {
                 presetValidationPending = false
                 when (validation) {
                     is ByedpiValidatorClient.ValidationResult.Accepted -> {
-                        if (domainSetStore.save(draft) !is DomainSetSaveResult.Saved) {
-                            status.text = "Не удалось сохранить список доменов"
-                            return@post
-                        }
-                        // F1: база для computeDiff/автосейва = реально сохранённое состояние.
-                        domainSetPrevious = draft
                         val hostlist = configuration.hostlist
                         val activeLabel = configuration.summary()
                         // Q67 owner routing (review finding): a domain update is a
@@ -1095,10 +1091,18 @@ class MainActivity : Activity() {
                                 state = SessionState(preset.sourceLine, hostlist.domains),
                             ),
                         ) ?: false
-                        if (!admitted) {
-                            status.text = "Домены проверены, но конфигурация не применена: ByeDPI занят"
+                        // CT-I07-16.9 (INV9.13, CZ-05): persist only after admission. A Busy owner
+                        // leaves the saved file and the autosave diff base exactly as they were.
+                        if (!DomainSaveAdmission.persist(admitted)) {
+                            status.text = "Домены не сохранены: конфигурация не применена, ByeDPI занят"
                             return@post
                         }
+                        if (domainSetStore.save(draft) !is DomainSetSaveResult.Saved) {
+                            status.text = "Не удалось сохранить список доменов"
+                            return@post
+                        }
+                        // F1: база для computeDiff/автосейва = реально сохранённое состояние.
+                        domainSetPrevious = draft
                         updateDomainSetPreview()
                         status.text = if (hostlist.domains.isEmpty()) {
                             "Домены обновлены. Обрабатывается весь трафик"

@@ -42,10 +42,13 @@ internal object LabReport {
         val services = if (status == null) all else all.filter { it.network == status.network }
         val seen = seen(status, journal, report.starts[status?.network]?.time)
         if (status == null && services.isEmpty() && seen.isEmpty()) return null
+        // CT-I07-16.2 (INV13.14, CZ-15): services measured before the control died survive —
+        // the headline says so instead of declaring every kept result unreliable.
+        val measured = services.any { it.works.isNotEmpty() || it.passed.isNotEmpty() || it.fails > 0 || it.unclear > 0 }
         val numbers = entries.withIndex().associate { (at, entry) -> entry.id to at + 1 }
         return listOfNotNull(
             "Отчёт о проверке стратегий",
-            head(status, report.starts[status?.network]?.time, numbers, now, zone),
+            head(status, report.starts[status?.network]?.time, numbers, now, zone, measured),
             null,
             conclusion(services, status?.network, status?.state).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             null,
@@ -98,31 +101,31 @@ internal object LabReport {
         return if (names.isEmpty()) null else "Есть результаты в других сетях: " + names.joinToString(", ")
     }
 
-    private fun head(status: CheckStatus?, startedAt: Long?, numbers: Map<String, Int>, now: Long, zone: ZoneId): String? {
+    private fun head(status: CheckStatus?, startedAt: Long?, numbers: Map<String, Int>, now: Long, zone: ZoneId, measured: Boolean): String? {
         if (status == null) return null
         val end = if (status.state == CheckState.RUNNING && status.isGoing(now)) now else status.updated
         return listOfNotNull(
             "Сеть: ${LabStatus.networkName(status.network)}",
             startedAt?.takeIf { it > 0 }?.let { "Начата: ${time(it, zone)}" },
             startedAt?.takeIf { it > 0 && end >= it }?.let { "Длилась: ${LabStatus.duration(end - it)}" },
-            "Итог: ${outcome(status.state)}",
+            "Итог: ${outcome(status.state, measured)}",
             status.trying?.let { "Последняя стратегия: ${LabStatus.label(it, numbers)}" },
         ).joinToString("\n")
     }
 
-    private fun outcome(state: CheckState): String = when (state) {
+    private fun outcome(state: CheckState, measured: Boolean): String = when (state) {
         CheckState.RUNNING -> "проверка идёт"
         CheckState.DONE -> "проверка закончена"
         CheckState.NO_ANSWER -> "проверить не удалось: ни один сервер не ответил. Это не приговор стратегиям"
         CheckState.NO_ADDRESS -> "проверить не удалось: адреса не отвечают — ни одно имя не откликнулось по TCP. Это не приговор стратегиям"
-        CheckState.NO_CONTROL -> "не было интернета, результаты недостоверны"
+        CheckState.NO_CONTROL -> if (measured) "интернет пропал во время проверки: измеренные сервисы ниже, остальные не проверены" else "не было интернета, результаты недостоверны"
         CheckState.NETWORK -> "сеть сменилась, проверка остановлена"
         CheckState.TIME -> "проверка шла 20 минут и остановлена, проверены не все сервисы"
         CheckState.STOPPED -> "проверка остановлена"
         CheckState.OTHER_VPN -> "включён другой VPN, результаты недостоверны"
         CheckState.NOTHING_TO_CHECK -> "проверять было нечего: движок не принял ни одной стратегии из списка, либо не выбрано ни одного сервиса"
         CheckState.BROKEN -> "проверка сорвалась, это не остановка с вашей стороны"
-        CheckState.GOOGLE_SILENT -> "проверить не удалось: сеть есть, но Google не отвечает. Это не приговор стратегиям"
+        CheckState.GOOGLE_SILENT -> if (measured) "сеть есть, но Google перестал отвечать: измеренные сервисы ниже, остальные не проверены" else "проверить не удалось: сеть есть, но Google не отвечает. Это не приговор стратегиям"
     }
 
     private fun results(services: List<CheckedService>, zone: ZoneId): List<String> = services.flatMap { checked ->

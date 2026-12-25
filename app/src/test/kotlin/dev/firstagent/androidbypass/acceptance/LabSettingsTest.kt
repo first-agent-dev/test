@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.LabSettings
 import io.github.firstagentdev.byezapret.LabSettingsStore
+import io.github.firstagentdev.byezapret.SettingsDraft
 import io.github.firstagentdev.byezapret.SettingsReload
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
@@ -110,4 +111,19 @@ class LabSettingsTest {
             dir.deleteRecursively()
         }
     }
+    /**
+     * CT-I07-16.4 (INV13.11, adversarial CZ-02): the Activity-path draft tracker — shown values
+     * reload only while untouched; any edit blocks the reload until the screen shows anew.
+     */
+    @Test
+    fun settingsDraftReloadsOnlyWhileUntouched() {
+        val draft = SettingsDraft()
+        assertFalse("never shown: no reload over typing", draft.untouched(listOf("10", "5,0")))
+        draft.show(listOf("10", "5,0"))
+        assertTrue("untouched fields refresh from the file", draft.untouched(listOf("10", "5,0")))
+        assertFalse("any edit blocks the reload", draft.untouched(listOf("10", "5,1")))
+        draft.show(listOf("10", "5,1"))
+        assertTrue("after showing anew the new values are the baseline", draft.untouched(listOf("10", "5,1")))
+    }
+
 }

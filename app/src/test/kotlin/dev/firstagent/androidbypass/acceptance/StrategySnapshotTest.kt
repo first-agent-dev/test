@@ -173,4 +173,24 @@ class StrategySnapshotTest {
         )
         assertEquals("persisted.example", snapshot.hostlistText)
     }
+    /**
+     * CT-I07-16.10 (INV9.13, adversarial CZ-10): the live line (staged or running, as reported by
+     * the switch owner) wins over the persisted session when composing the domain preset — saving
+     * domains must never silently cancel a staged strategy choice. Without a live line the old
+     * chain (session, then fallback) is unchanged.
+     */
+    @Test
+    fun liveLineWinsOverPersistedSessionForDomainPreset() {
+        val persisted = StrategyPool.entries[0].sourceLine
+        val live = StrategyPool.entries[1].sourceLine
+        assertEquals(
+            live,
+            presetForSession(SessionState(persisted, emptyList()), persisted, liveLine = live)?.sourceLine,
+        )
+        assertEquals(
+            persisted,
+            presetForSession(SessionState(persisted, emptyList()), live)?.sourceLine,
+        )
+    }
+
 }

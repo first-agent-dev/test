@@ -301,4 +301,21 @@ class LabReportTest {
     fun theReportIsAFileTheUserCanSend() {
         assertEquals("check-report.txt", LabReport.SHARE_FILE_NAME)
     }
+    /**
+     * CT-I07-16.2 (INV13.14, adversarial CZ-15): with services measured before the internet died,
+     * the headline says what was measured and what was not checked — it must not declare every
+     * kept result unreliable. With nothing measured the old blunt headline stays.
+     */
+    @Test
+    fun noControlHeadlineKeepsMeasuredServicesHonest() {
+        val works = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.WORKS, 40, start)
+        val measured = text(report = report(state = CheckState.NO_CONTROL, checks = listOf(works)), entries = listOf(youtube))
+        assertTrue(measured, "измеренные" in measured)
+        assertTrue(measured, "не проверены" in measured)
+        assertTrue(measured, "недостоверны" !in measured)
+
+        val empty = text(report = report(state = CheckState.NO_CONTROL), entries = listOf(youtube))
+        assertTrue(empty, "не было интернета, результаты недостоверны" in empty)
+    }
+
 }
