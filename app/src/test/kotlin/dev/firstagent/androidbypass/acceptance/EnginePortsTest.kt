@@ -122,6 +122,15 @@ class EnginePortsTest {
     }
 
     @Test
+    fun pinnedCopiesNeverGiveWay() {
+        val taken = (1..5).map { checkNotNull(open("s$it")) }
+        val pinned = taken[2]
+        val next = checkNotNull(ports.open("next", listOf("--next"), pinned = setOf(pinned)))
+        assertNotEquals(pinned.slot, next.slot)
+        assertTrue("the pinned copy keeps serving", ports.isRunning(pinned))
+    }
+
+    @Test
     fun aCopyThatEndsByItselfIsReportedOnceAndItsFileIsUsedAgain() {
         val taken = (1..5).map { checkNotNull(open("s$it")) }
         val dead = taken[3]

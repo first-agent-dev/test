@@ -45,6 +45,107 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/lab_report_share" />
 
+            <!-- Laboratory pacing and patience (2026-12-25): owner-only knobs, saved to a file the
+                 :lab process reads at the start of the next check. Seconds are entered in tenths:
+                 "1,5" and "1.5" are the same. -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/lab_settings_title"
+                android:textAppearance="?android:attr/textAppearanceMedium" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_window_limit" />
+
+            <EditText
+                android:id="@+id/diagnostics_settings_window_limit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLines="1" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_window" />
+
+            <EditText
+                android:id="@+id/diagnostics_settings_window"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLines="1" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_cooldown" />
+
+            <EditText
+                android:id="@+id/diagnostics_settings_cooldown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLines="1" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_fast_streak" />
+
+            <EditText
+                android:id="@+id/diagnostics_settings_fast_streak"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLines="1" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_fast_threshold" />
+
+            <EditText
+                android:id="@+id/diagnostics_settings_fast_threshold"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLines="1" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_answer" />
+
+            <EditText
+                android:id="@+id/diagnostics_settings_answer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLines="1" />
+
+            <Button
+                android:id="@+id/diagnostics_settings_save"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_save" />
+
+            <TextView
+                android:id="@+id/diagnostics_settings_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+
             <TextView
                 android:id="@+id/diagnostics_disclosure"
                 android:layout_width="match_parent"

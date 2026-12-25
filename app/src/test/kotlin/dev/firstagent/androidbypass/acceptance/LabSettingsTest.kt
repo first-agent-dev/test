@@ -1,0 +1,69 @@
+package dev.firstagent.androidbypass.acceptance
+
+import io.github.firstagentdev.byezapret.LabSettings
+import io.github.firstagentdev.byezapret.LabSettingsStore
+import java.nio.file.Files
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Lab settings (2026-12-25): decimal comma and dot are the same tenth; junk and out-of-range are refused. */
+class LabSettingsTest {
+    @Test
+    fun tenthsAcceptOneDecimalWithCommaOrDot() {
+        assertEquals(15, LabSettings.parseTenths("1,5"))
+        assertEquals(15, LabSettings.parseTenths("1.5"))
+        assertEquals(20, LabSettings.parseTenths("2"))
+        assertEquals(0, LabSettings.parseTenths("0,0"))
+        assertEquals(19, LabSettings.parseTenths(" 1,9 "))
+    }
+
+    @Test
+    fun tenthsRefuseJunk() {
+        for (text in listOf("", "два", "1,55", "1..5", "-1,5", "+1", "1.", ".5", "1,5,2", "999999999")) {
+            assertNull("'$text'", LabSettings.parseTenths(text))
+        }
+    }
+
+    @Test
+    fun defaultsAreTheAcceptedOnesAndPatienceStaysBelowAnswer() {
+        val defaults = LabSettings.DEFAULTS
+        assertTrue(defaults.valid())
+        assertEquals(10, defaults.windowLimit)
+        assertEquals(5_000L, defaults.windowMs)
+        assertEquals(2_000L, defaults.cooldownMs)
+        assertEquals(5, defaults.fastStreak)
+        assertEquals(200L, defaults.fastThresholdMs)
+        assertEquals(1_900, defaults.answerMs)
+        assertEquals(1_400L, defaults.patienceMs)
+    }
+
+    @Test
+    fun outOfRangeFromTenthsIsRefused() {
+        assertNull(LabSettings.fromTenths(windowLimit = 10, windowTenths = 50, cooldownTenths = 20, fastStreak = 5, fastThresholdMs = 200, answerTenths = 12))
+        assertNull(LabSettings.fromTenths(windowLimit = 2, windowTenths = 50, cooldownTenths = 20, fastStreak = 5, fastThresholdMs = 200, answerTenths = 19))
+        assertNull(LabSettings.fromTenths(windowLimit = 10, windowTenths = 50, cooldownTenths = 51, fastStreak = 5, fastThresholdMs = 200, answerTenths = 19))
+        val accepted = LabSettings.fromTenths(windowLimit = 10, windowTenths = 50, cooldownTenths = 20, fastStreak = 5, fastThresholdMs = 200, answerTenths = 17)
+        assertEquals(1_700, accepted?.answerMs)
+        assertEquals(1_200L, accepted?.patienceMs)
+    }
+
+    @Test
+    fun storeRoundTripsAndCorruptionFallsBackToDefaults() {
+        val dir = Files.createTempDirectory("lab-settings").toFile()
+        try {
+            val store = LabSettingsStore(dir.resolve("lab-settings.json"))
+            assertEquals(LabSettings.DEFAULTS, store.load())
+            val custom = LabSettings(windowLimit = 7, windowMs = 8_000, cooldownMs = 1_500, fastStreak = 3, fastThresholdMs = 150, answerMs = 2_200)
+            assertTrue(store.save(custom))
+            assertEquals(custom, store.load())
+            dir.resolve("lab-settings.json").writeText("{broken")
+            assertEquals(LabSettings.DEFAULTS, store.load())
+            assertFalse(store.save(custom.copy(answerMs = 1_200)))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+}

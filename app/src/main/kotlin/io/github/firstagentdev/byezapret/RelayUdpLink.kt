@@ -57,13 +57,15 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
 
     private fun flow(to: SocksAddress): Flow? {
         flows[to]?.let { if (!it.mayRetry()) return it else flows -= to }
-        if (to.port == HTTPS && to.isName && relay.route.services.serviceOf(to.host) != null) {
+        // A new destination is decided by the table current now; a flow already open keeps its own.
+        val table = relay.snapshot()
+        if (to.port == HTTPS && to.isName && table.services.serviceOf(to.host) != null) {
             // CT-I07-2.3: the strategies of the list do nothing for QUIC. Without an answer the app turns to TCP.
             if (closedQuic.add(to)) relay.log.quicClosed()
             return null
         }
         if (flows.size >= MAX_DESTINATIONS) drop(flows.values.first())
-        return runCatching { Flow(to) }.getOrNull()?.also { flows[to] = it }
+        return runCatching { Flow(to, table) }.getOrNull()?.also { flows[to] = it }
     }
 
     private fun drop(flow: Flow, end: ConnectionEnd = ConnectionEnd.APP) {
@@ -88,8 +90,8 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
     }
 
     /** One destination: a control connection to the engine and the engine's UDP port. */
-    private inner class Flow(val to: SocksAddress) {
-        val via = relay.route.portFor(to.host.takeIf { to.isName })
+    private inner class Flow(val to: SocksAddress, val table: RouteTable) {
+        val via = table.portFor(to.host.takeIf { to.isName })
         val answered: Boolean get() = firstByteAt != null
         private val time = System.currentTimeMillis()
         private val network = relay.network()
@@ -131,7 +133,7 @@ internal class RelayUdpLink(private val relay: Relay, private val app: RelayWire
             ended = true
             control.close()
             runCatching { engineSide.close() }
-            val service = relay.route.services.serviceOf(to.host) ?: return relay.log.other(Outcome.UNKNOWN, up, down)
+            val service = relay.snapshot().services.serviceOf(to.host) ?: return relay.log.other(Outcome.UNKNOWN, up, down)
             relay.log.selected(
                 ConnectionRecord(
                     time = time,

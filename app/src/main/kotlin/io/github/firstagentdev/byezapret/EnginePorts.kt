@@ -31,6 +31,8 @@ internal class EnginePorts(
     private val onExit: (EnginePort) -> Unit,
     private val freePort: () -> Int = { ServerSocket(0, 1, Relay.LOOPBACK).use { it.localPort } },
     private val now: () -> Long = { System.nanoTime() / 1_000_000 },
+    /** Serializes copy starts across every ports instance of this process: libc has one getopt for all of them. */
+    private val startGate: Any = Any(),
 ) : AutoCloseable {
     private class Slot(val number: Int, val copy: EngineCopy) {
         var running: EnginePort? = null
@@ -48,10 +50,13 @@ internal class EnginePorts(
 
     /**
      * [line]: engine arguments without a port. Null: the copy did not start, the others go on as before.
-     * [inUse] never gives way: a new strategy that does not start must leave the present one working.
+     * [inUse] and every port in [pinned] never give way: a new strategy that does not start must leave
+     * the present routing working. [pinned] is the set of ports the current route table references.
      */
-    fun open(strategyId: String, line: List<String>, inUse: EnginePort? = null): EnginePort? =
-        open(strategyId, line, slots.drop(1).filter { it.number != inUse?.slot })
+    fun open(strategyId: String, line: List<String>, inUse: EnginePort? = null, pinned: Set<EnginePort> = emptySet()): EnginePort? {
+        val kept = pinned.map { it.slot }.toSet() + listOfNotNull(inUse?.slot)
+        return open(strategyId, line, slots.drop(1).filter { it.number !in kept })
+    }
 
     @Synchronized
     fun isRunning(port: EnginePort): Boolean = slots[port.slot].running?.port == port.port
@@ -75,7 +80,8 @@ internal class EnginePorts(
             }
             slot.loaded = true
             val arguments = listOf("--port", port.port.toString()) + line
-            if (slot.copy.start(arguments, deadline - now()) { ended(slot, port) } && !closing) {
+            val started = synchronized(startGate) { slot.copy.start(arguments, deadline - now()) { ended(slot, port) } }
+            if (started && !closing) {
                 slot.running = port
                 slot.line = line
                 slot.chosen = ++choices

@@ -107,11 +107,15 @@ class LabService : Service() {
             strategyChecks().begin(CheckStatus(networkName, CheckState.OTHER_VPN, System.currentTimeMillis(), progress = null, trying = null))
             return CheckState.OTHER_VPN
         }
+        val settings = LabSettingsStore(File(filesDir, LabSettingsStore.FILE)).load()
         val engine = LabEngine(
             copies = List(EnginePorts.COPIES, ::NativeEngineCopy),
             tcpState = { address, port -> TcpSocketState.parse(ByedpiNativeBridge.nativeTcpSockets(address.address, port)) },
             network = { networkName },
             log = journal::selected,
+            answerMs = settings.answerMs,
+            patienceMs = settings.patienceMs,
+            startGate = Any(),
         )
         return engine.use {
             Lab(
@@ -125,6 +129,7 @@ class LabService : Service() {
                 network = networkName,
                 networkId = { "$networkName/${connectivity?.activeNetwork}" },
                 control = { CONTROLS.any(::opens) },
+                settings = settings,
             ).also { lab = it }.run()
         }
     }

@@ -17,7 +17,17 @@ import java.nio.channels.SocketChannel
 internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : RelayLink {
     private val app: RelayWire = relay.wire(channel, ::onApp).apply { want(SelectionKey.OP_READ) }
     /** The copy this connection goes through. It stays the same when the user switches. */
-    private var via = relay.route.strategy
+    private var via = relay.snapshot().strategy
+
+    /**
+     * The routing table of this connection, captured at its first routing decision (the SOCKS request,
+     * or the ClientHello for an address-only request) and used for every port choice of this connection.
+     * Until then there is no decision to freeze: a greeting-only connection that survives a switch is
+     * routed by the new table, as before (B-lite). Service attribution at reporting time stays with the
+     * then-current table, exactly as before. Relay thread only.
+     */
+    private var table: RouteTable? = null
+    private fun routing(): RouteTable = table ?: relay.snapshot().also { table = it }
     private var engine: RelayWire = dial()
     private var engineSide = EngineSide.DIALING
     private var greeted = false
@@ -133,7 +143,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
             CONNECT -> {
                 target = address
                 requestedAt = relay.now()
-                goThrough(relay.route.portFor(address.host.takeIf { address.isName }))
+                goThrough(routing().portFor(address.host.takeIf { address.isName }))
                 if (address.ip != null) resolved(listOf(address.ip)) else relay.lookup(address.host, ::resolved)
             }
             UDP_ASSOCIATE -> {
@@ -171,7 +181,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
             val sent = hello
             attempted(
                 when {
-                    waited < PATIENCE_MS -> Outcome.CANCELLED
+                    waited < relay.patienceMs -> Outcome.CANCELLED
                     lastSockets.isNotEmpty() && lastSockets.all { it.connecting } -> Outcome.NO_TCP
                     sent == null -> Outcome.CANCELLED
                     !ClientHello.isTls(sent) -> Outcome.UNKNOWN
@@ -302,7 +312,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         if (inbox.isEmpty()) return
         if (hello == null && !target!!.isName) {
             // An address says nothing about the service, the ClientHello does (CT-I07-2.4).
-            goThrough(relay.route.portFor(ClientHello.serverName(inbox)))
+            goThrough(routing().portFor(ClientHello.serverName(inbox)))
             if (engineSide != EngineSide.OPEN) return // comes back here when the other copy has connected
         }
         hello = inbox
@@ -405,7 +415,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
             tcp = if (outcome == Outcome.OK || outcome == Outcome.CANCELLED) emptyList() else lastSockets,
         )
         val host = host()
-        val service = relay.route.services.serviceOf(host)
+        val service = relay.snapshot().services.serviceOf(host)
         relay.log.decided(service, if (service == null) "" else host, via.strategyId, network, outcome, ms)
     }
 
@@ -421,7 +431,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         if (target == null) return // a health check: a greeting and nothing else
         if (attempts.isEmpty()) attempted(Outcome.UNKNOWN)
         val host = host()
-        val service = relay.route.services.serviceOf(host)
+        val service = relay.snapshot().services.serviceOf(host)
             ?: return relay.log.other(attempts.last().outcome, up, down)
         relay.log.selected(
             ConnectionRecord(
@@ -460,7 +470,6 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
         const val TLS_HANDSHAKE = 22
         const val READS_PER_TURN = 4
         const val HELLO_WAIT_MS = 300L
-        const val PATIENCE_MS = 2_000L
         const val FIRST_PROBE_MS = 10L
         const val NEXT_ADDRESS_MS = 2_560L
         const val LAST_PROBE_MS = 5_120L

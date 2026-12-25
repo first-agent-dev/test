@@ -14,6 +14,8 @@ internal class Lab(
     /** Another answer than at the start: the phone has moved to another network. */
     private val networkId: () -> String,
     private val control: () -> Boolean,
+    /** Pacing of this check's own requests; defaults are the owner's diagnostics settings. */
+    private val settings: LabSettings = LabSettings.DEFAULTS,
 ) {
     private val lines = strategies.associateWith { engineLine(it.sourceLine) }
     private var progress: CheckProgress? = null
@@ -25,6 +27,7 @@ internal class Lab(
         // Runs that died one after another: each of them adds its line, a run that ends clears the list.
         skipped = checks.read().status?.takeIf { it.state == CheckState.RUNNING }?.let { it.skipped + listOfNotNull(it.trying) }.orEmpty()
         checks.begin(status(CheckState.RUNNING))
+        val clock = { System.nanoTime() / 1_000_000 }
         val state = CheckRun(
             strategies = strategies.filter { lines[it] != null && it.id !in skipped },
             services = services,
@@ -36,7 +39,7 @@ internal class Lab(
             },
             control = control,
             network = networkId,
-            clock = { System.nanoTime() / 1_000_000 },
+            clock = clock,
             sleep = {
                 Thread.sleep(it)
                 show() // waiting is not dying
@@ -47,6 +50,7 @@ internal class Lab(
                 show()
             },
             onResults = { service, results -> checks.write(status(CheckState.RUNNING), service, results) },
+            gate = AttemptGate(settings, clock),
         ).run()
         end(state)
         return state

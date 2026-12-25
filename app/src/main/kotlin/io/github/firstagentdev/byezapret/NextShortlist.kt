@@ -44,13 +44,26 @@ internal object NextShortlist {
         return (if (worthTrying.size >= ENOUGH) worthTrying else ordered).take(SIZE)
     }
 
+    /**
+     * The lines serving one service, in the usual global order (walking skeleton, seam 9 —
+     * 2026-12-25): votes, then the worst-service check (maximin), then the sum over services,
+     * then the worst answer time, then place in method. What this adds is only the separation:
+     * [replacement] and [pick] lay their cross-service safety filter on top of this list, while
+     * per-service application (B-full) will take it without the filter. Order today is unchanged.
+     */
+    fun rankedFor(service: String, entries: List<StrategyPoolEntry>, facts: NextFacts): List<StrategyPoolEntry> =
+        rankedFor(service, entries, Ranks(facts))
+
+    private fun rankedFor(service: String, entries: List<StrategyPoolEntry>, ranks: Ranks): List<StrategyPoolEntry> =
+        ordered(entries, ranks).filter { ranks.serves(it, service) }
+
     /** The whole list in the same order: a check goes through it from the most promising line on. */
     fun ordered(entries: List<StrategyPoolEntry>, facts: NextFacts): List<StrategyPoolEntry> = ordered(entries, Ranks(facts))
 
     /** CT-I07-3.4: the best line that is known to serve [service], breaks no other one, and was not refused by the user. */
     fun replacement(service: String, entries: List<StrategyPoolEntry>, facts: NextFacts): StrategyPoolEntry? {
         val ranks = Ranks(facts)
-        return ordered(entries, ranks).firstOrNull { ranks.serves(it, service) && !ranks.failsSomewhere(it) && ranks.vote(it) >= 0 }
+        return rankedFor(service, entries, ranks).firstOrNull { !ranks.failsSomewhere(it) && ranks.vote(it) >= 0 }
     }
 
     private fun ordered(entries: List<StrategyPoolEntry>, ranks: Ranks): List<StrategyPoolEntry> {

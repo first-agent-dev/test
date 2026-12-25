@@ -18,12 +18,28 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
-/** Where new connections go. Replaced as a whole, and only on the relay thread. */
-internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, val services: ServiceHosts) {
+/**
+ * Where new connections go. Replaced as a whole, and only on the relay thread.
+ * A connection captures the table it was accepted under and keeps deciding by it (B-lite, 2026-12-25):
+ * a later switch never changes the routing or the service attribution of a connection already open.
+ */
+internal class EngineRoute(
+    val strategy: EnginePort,
+    val neutral: EnginePort,
+    val services: ServiceHosts,
+    /** Monotonic number of this table inside one relay; 0 until the relay stamps it. */
+    val version: Long = 0,
+) {
     /** [host] is null when only the address is known. Nothing selected: the strategy works for every site. */
     fun portFor(host: String?): EnginePort =
         if (services.isEmpty || host?.let(services::serviceOf) != null) strategy else neutral
+
+    internal fun stamped(version: Long): EngineRoute =
+        if (this.version == version) this else EngineRoute(strategy, neutral, services, version)
 }
+
+/** The routing table a connection lives by. The name the B-full table will grow from. */
+internal typealias RouteTable = EngineRoute
 
 /**
  * CT-I07-1.1 (INV9): the only way from HEV and from proxy apps to the engine. SOCKS5 on the
@@ -38,6 +54,11 @@ internal class Relay(
     private val resolve: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
     private val onLinkFailure: (Exception) -> Unit = {},
     private val onFailure: (Throwable) -> Unit = {},
+    /**
+     * Silence longer than this is the strategy's failure; shorter is our own giving up (cancelled).
+     * Production keeps 2 s. The lab passes its derived value (answer timeout minus the margin), never above it.
+     */
+    val patienceMs: Long = DEFAULT_PATIENCE_MS,
 ) : AutoCloseable {
     private val selector = Selector.open()
     private val listener = ServerSocketChannel.open()
@@ -53,8 +74,14 @@ internal class Relay(
 
     /** Shared by all connections: only the relay thread touches it. */
     val buffer: ByteBuffer = ByteBuffer.allocateDirect(BUFFER_BYTES)
+
+    /** The current table. Connections capture it at accept (see [snapshot]); only the relay thread swaps it after start. */
     lateinit var route: EngineRoute
         private set
+    private var versions = 0L
+
+    /** The current table, captured by a connection at its first routing decision. Relay thread only. */
+    internal fun snapshot(): RouteTable = route
 
     /** Takes the port or throws. Returns the port that was bound. Connections wait there until [start]. */
     fun open(port: Int): Int {
@@ -73,7 +100,7 @@ internal class Relay(
 
     /** The engines behind [first] are ready. */
     fun start(first: EngineRoute) {
-        route = first
+        route = first.stamped(++versions)
         thread.start()
     }
 
@@ -83,7 +110,7 @@ internal class Relay(
      */
     fun switchTo(next: EngineRoute) = betweenTurns {
         val old = route.strategy
-        route = next
+        route = next.stamped(++versions)
         if (old.port != next.strategy.port) links.toList().forEach { it.leave(old, unansweredOnly = true) }
     }
 
@@ -203,6 +230,7 @@ internal class Relay(
     companion object {
         val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
         const val HANDSHAKE_MS = 10_000L
+        const val DEFAULT_PATIENCE_MS = 2_000L
         private const val DNS_THREADS = 32
         private const val BACKLOG = 256
         private const val BUFFER_BYTES = 65_536

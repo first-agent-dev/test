@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
@@ -24,6 +25,17 @@ class DiagnosticsActivity : Activity() {
     private lateinit var body: TextView
     private lateinit var checkButton: Button
     private lateinit var checkBody: TextView
+    private lateinit var settingsWindowLimit: EditText
+    private lateinit var settingsWindow: EditText
+    private lateinit var settingsCooldown: EditText
+    private lateinit var settingsFastStreak: EditText
+    private lateinit var settingsFastThreshold: EditText
+    private lateinit var settingsAnswer: EditText
+    private lateinit var settingsStatus: TextView
+
+    /** What the owner had in the fields when the screen opened; unrelated typing is never overwritten. */
+    private var settingsShown = ""
+
     private val everySecond = Runnable { refreshCheck() }
 
     /** The process of the check needs a moment before it writes its first line. */
@@ -38,6 +50,15 @@ class DiagnosticsActivity : Activity() {
         checkBody = findViewById(R.id.diagnostics_check_body)
         findViewById<Button>(R.id.diagnostics_report_button).setOnClickListener { showReport() }
         findViewById<Button>(R.id.diagnostics_report_share_button).setOnClickListener { shareReport() }
+        settingsWindowLimit = findViewById(R.id.diagnostics_settings_window_limit)
+        settingsWindow = findViewById(R.id.diagnostics_settings_window)
+        settingsCooldown = findViewById(R.id.diagnostics_settings_cooldown)
+        settingsFastStreak = findViewById(R.id.diagnostics_settings_fast_streak)
+        settingsFastThreshold = findViewById(R.id.diagnostics_settings_fast_threshold)
+        settingsAnswer = findViewById(R.id.diagnostics_settings_answer)
+        settingsStatus = findViewById(R.id.diagnostics_settings_status)
+        findViewById<Button>(R.id.diagnostics_settings_save).setOnClickListener { saveSettings() }
+        showSettings()
         findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { shareJournal() }
         findViewById<Button>(R.id.diagnostics_clear_button).setOnClickListener { confirmClear() }
     }
@@ -46,11 +67,57 @@ class DiagnosticsActivity : Activity() {
         super.onResume()
         refresh()
         refreshCheck()
+        if (settingsShown != settingsText()) showSettings()
     }
 
     override fun onPause() {
         checkBody.removeCallbacks(everySecond)
         super.onPause()
+    }
+
+    /**
+     * The lab pacing and patience (2026-12-25): six numbers, seconds in tenths so "1,5" and "1.5"
+     * are the same. Saved to a file atomically; the :lab process reads it at the start of the next
+     * check, so saving never disturbs a check already running.
+     */
+    private fun showSettings() {
+        val settings = LabSettingsStore(File(filesDir, LabSettingsStore.FILE)).load()
+        settingsWindowLimit.setText(settings.windowLimit.toString())
+        settingsWindow.setText(LabSettings.tenthsText((settings.windowMs / 100L).toInt()))
+        settingsCooldown.setText(LabSettings.tenthsText((settings.cooldownMs / 100L).toInt()))
+        settingsFastStreak.setText(settings.fastStreak.toString())
+        settingsFastThreshold.setText(settings.fastThresholdMs.toString())
+        settingsAnswer.setText(LabSettings.tenthsText(settings.answerMs / 100))
+        settingsShown = settingsText()
+    }
+
+    private fun settingsText(): String = listOf(
+        settingsWindowLimit, settingsWindow, settingsCooldown,
+        settingsFastStreak, settingsFastThreshold, settingsAnswer,
+    ).joinToString("") { it.text.toString() }
+
+    private fun saveSettings() {
+        val settings = LabSettings.fromTenths(
+            windowLimit = settingsWindowLimit.text.toString().trim().toIntOrNull() ?: -1,
+            windowTenths = LabSettings.parseTenths(settingsWindow.text.toString()) ?: -1,
+            cooldownTenths = LabSettings.parseTenths(settingsCooldown.text.toString()) ?: -1,
+            fastStreak = settingsFastStreak.text.toString().trim().toIntOrNull() ?: -1,
+            fastThresholdMs = settingsFastThreshold.text.toString().trim().toIntOrNull() ?: -1,
+            answerTenths = LabSettings.parseTenths(settingsAnswer.text.toString()) ?: -1,
+        )
+        if (settings == null) {
+            settingsStatus.setText(R.string.lab_settings_wrong)
+            Toast.makeText(this, R.string.lab_settings_wrong, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (LabSettingsStore(File(filesDir, LabSettingsStore.FILE)).save(settings)) {
+            settingsShown = settingsText()
+            settingsStatus.setText(R.string.lab_settings_applies_next)
+            Toast.makeText(this, R.string.lab_settings_applies_next, Toast.LENGTH_LONG).show()
+        } else {
+            settingsStatus.setText(R.string.lab_settings_failed)
+            Toast.makeText(this, R.string.lab_settings_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun startOrStopCheck() {

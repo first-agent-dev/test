@@ -80,7 +80,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-3.3 | INV13 | TEST-I07-3.3 | JVM TDD | `NextShortlistTest#voteBeatsTheCheckAndTheFasterOfTheWorkingOnesGoesFirst` |
 | CT-I07-3.4 | INV13 | TEST-I07-3.4 | JVM TDD | `ProposalTest#proposesOnlyWhenTheServiceIsBadAndNeverSwitchesByItself` |
 | CT-I07-3.4 | INV13 | TEST-I07-3.4-A | UI journey | `DpiVpnAcceptanceTest#startHevVpnWithRoutedProbeStopCascadeAndSystemRevoke`: YouTube перестал отвечать → слова в шторке → «Следующая» включает проверенную |
-| CT-I07-3.5 | INV11 | TEST-I07-3.5 | JVM TDD | `CheckRunTest#keepsTenClientHellosPerNamePerMinuteAndTwentyMinutesPerRun` |
+| CT-I07-3.5 | INV11 | TEST-I07-3.5 | JVM TDD | `CheckRunTest#keepsTheConfiguredClientHellosPerNameAndWindowAndTwentyMinutesPerRun` |
 | CT-I07-3.6 | INV10 | TEST-I07-3.6 | JVM TDD | `ServiceHealthTest#countsDecidedAttemptsOfTheCurrentStrategyOnly` |
 | CT-I07-3.7 | INV11 | TEST-I07-3.7 | JVM TDD | `LabEngineTest#sendsItsOwnClientHelloThroughTheStrategyAndReportsTheOutcomeOfTheRelay` |
 | CT-I07-3.7 | INV11 | TEST-I07-3.7-D | Device USB | Итог проверки совпал с голосом и живым трафиком: 11 и 33 работают, 39 нет (LTE) |

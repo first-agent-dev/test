@@ -87,6 +87,8 @@ internal class CheckRun(
     private val onProgress: (CheckProgress) -> Unit = {},
     private val onResults: (service: String, results: List<CheckResult>) -> Unit,
     private val random: Random = Random.Default,
+    /** Pacing of our own requests (window + cooldown), shared across the runs of one check. */
+    private val gate: AttemptGate = AttemptGate(LabSettings.DEFAULTS, clock),
 ) {
     private class Interrupted(val state: CheckState) : Exception()
 
@@ -98,7 +100,6 @@ internal class CheckRun(
 
     private val home = network()
     private val startedAt = clock()
-    private val sent = HashMap<String, ArrayDeque<Long>>()
 
     // What the run is doing this very moment, for the screen (CT-I09-2). Nothing here decides a verdict.
     private var asking: String? = null
@@ -225,23 +226,22 @@ internal class CheckRun(
     private fun ask(strategy: StrategyPoolEntry, service: String, host: String): Attempt? {
         asking = host
         val answer = send(host) { attempt(strategy, service, host) }
+        gate.completed(host, answer)
         lastOutcome = answer?.outcome?.wire
         noTcpInARow = if (answer?.outcome == Outcome.NO_TCP) noTcpInARow + 1 else 0
         return answer
     }
 
-    /** The only place where a request leaves: limits, the network and the stop button are checked here. */
+    /** The only place where a request leaves: pacing, the network and the stop button are checked here. */
     private fun <T> send(host: String, request: () -> T): T {
-        val own = sent.getOrPut(host) { ArrayDeque() }
         while (true) {
             if (stopped()) throw Interrupted(CheckState.STOPPED)
             if (network() != home) throw Interrupted(CheckState.NETWORK)
             if (clock() - startedAt >= MAX_RUN_MS) throw Interrupted(CheckState.TIME)
-            while (own.isNotEmpty() && clock() - own.first() >= MINUTE_MS) own.removeFirst()
-            if (own.size < PER_MINUTE) break
-            sleep((own.first() + MINUTE_MS - clock()).coerceIn(1, 1_000))
+            val wait = gate.tryAcquire(host)
+            if (wait <= 0L) break
+            sleep(wait.coerceIn(1, 1_000))
         }
-        own += clock()
         val answer = request()
         if (network() != home) throw Interrupted(CheckState.NETWORK)
         return answer
@@ -255,9 +255,6 @@ internal class CheckRun(
         targets.maxOf { target -> target.passed[strategy]?.sorted()?.let { it[it.size / 2] } ?: 0 }
 
     companion object {
-        /** To one name in a minute (Q70). Only our own requests: the YouTube app alone sends up to 19. */
-        const val PER_MINUTE = 10
-        const val MINUTE_MS = 60_000L
         const val MAX_RUN_MS = 20 * 60_000L
         const val BEST = 5
         private const val ROUNDS = 3

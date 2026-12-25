@@ -20,6 +20,7 @@ import org.json.JSONObject
  */
 internal object LabReport {
     const val SHARE_FILE_NAME = "check-report.txt"
+    private const val MINUTE_MS = 60_000L
 
     /** Чаще этого к одному имени подряд не ходим молча: об этом стоит сказать владельцу. */
     const val PER_NAME_PER_MINUTE_NOTICE = 3
@@ -117,7 +118,7 @@ internal object LabReport {
     }
 
     /** Больше всего обращений к одному имени в любые 60 секунд. */
-    private fun busiestMinute(times: List<Long>): Int = times.maxOfOrNull { from -> times.count { it in from until from + CheckRun.MINUTE_MS } } ?: 0
+    private fun busiestMinute(times: List<Long>): Int = times.maxOfOrNull { from -> times.count { it in from until from + MINUTE_MS } } ?: 0
 
     private fun whatItSaw(seen: List<Seen>): List<String> {
         if (seen.isEmpty()) return emptyList()

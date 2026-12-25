@@ -140,6 +140,36 @@ class NextShortlistTest {
         assertEquals(listOf("s8", "s6", "s3", "s4", "s5"), pick(vote("-s8", FeedbackVote.CONFIRMED), vote("-s2", FeedbackVote.REJECTED)))
     }
 
+    /**
+     * Walking skeleton, seam 9 (2026-12-25): serving one service is ranked on its own, and the
+     * cross-service safety filter is a separate step. s1 opens YouTube but fails Instagram: it
+     * stays in the YouTube ranking (behind s2, whose worst service is better), while the global
+     * replacement for YouTube must still skip it. Behavior of the shade is unchanged.
+     */
+    @Test
+    fun perServiceRankingIgnoresTheOtherServicesButReplacementDoesNot() {
+        val checks = listOf(
+            check("-s1", Verdict.WORKS, 90), check("-s1", Verdict.FAILS, service = "instagram"),
+            check("-s2", Verdict.WORKS, 300), check("-s2", Verdict.WORKS, 300, service = "instagram"),
+        )
+        val facts = NextFacts(emptyList(), NetworkType.CELLULAR, now, checks)
+        assertEquals(
+            "ranked for YouTube alone, the cross-service failure does not exclude s1 (order is the global one)",
+            listOf("s2", "s1"),
+            NextShortlist.rankedFor("youtube", list.take(2), facts).map { it.id },
+        )
+        assertEquals(
+            "but the replacement must not break Instagram",
+            "s2",
+            NextShortlist.replacement("youtube", list.take(2), facts)?.id,
+        )
+        assertEquals(
+            "and for Instagram only s2 serves at all",
+            listOf("s2"),
+            NextShortlist.rankedFor("instagram", list.take(2), facts).map { it.id },
+        )
+    }
+
     @Test
     fun everythingRejectedStillGivesFive() {
         val all = list.map { vote(it.sourceLine, FeedbackVote.REJECTED) }.toTypedArray()

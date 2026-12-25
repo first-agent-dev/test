@@ -76,7 +76,7 @@ internal class EngineRelay(
      */
     fun switchTo(strategyId: String, line: EngineLine, services: ServiceHosts, accept: () -> Boolean): Boolean {
         val present = working ?: return false
-        val strategy = ports.open(strategyId, line.arguments, inUse = present.strategy) ?: return false
+        val strategy = ports.open(strategyId, line.arguments, pinned = setOf(present.strategy)) ?: return false
         if (!accept()) return false
         val route = EngineRoute(strategy, present.neutral, services)
         working = route

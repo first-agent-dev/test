@@ -163,5 +163,17 @@
     <!-- INV10: раньше здесь стояло «Обход продолжает работать» — неправда, когда обход выключен. -->
     <string name="lab_notification_text">Проверка идёт, обход не прерывается</string>
     <string name="diagnostics_clear_cancel">Отмена</string>
+    <!-- Laboratory pacing and patience (2026-12-25): owner-only, see LabSettings. -->
+    <string name="lab_settings_title">Настройки проверки</string>
+    <string name="lab_settings_window_limit">Попыток на одно имя за окно, штук (3–30):</string>
+    <string name="lab_settings_window">Окно попыток, секунд (1–60), например 5 или 1,5:</string>
+    <string name="lab_settings_cooldown">Пауза после серии быстрых ответов, секунд (0–5):</string>
+    <string name="lab_settings_fast_streak">Сколько быстрых ответов подряд до паузы, штук (2–10):</string>
+    <string name="lab_settings_fast_threshold">Какой ответ быстрый, миллисекунд (50–1000):</string>
+    <string name="lab_settings_answer">Сколько ждать ответ сервера, секунд (1,7–3,0):</string>
+    <string name="lab_settings_save">Сохранить настройки проверки</string>
+    <string name="lab_settings_applies_next">Сохранено. Применится со следующей проверки.</string>
+    <string name="lab_settings_wrong">Не сохранено: проверьте числа и диапазоны.</string>
+    <string name="lab_settings_failed">Не удалось сохранить настройки.</string>
     <string name="diagnostics_clear_confirm">Очистить</string>
 </resources>

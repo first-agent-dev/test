@@ -6,6 +6,7 @@ import io.github.firstagentdev.byezapret.CheckResult
 import io.github.firstagentdev.byezapret.CheckRun
 import io.github.firstagentdev.byezapret.CheckService
 import io.github.firstagentdev.byezapret.CheckState
+import io.github.firstagentdev.byezapret.LabSettings
 import io.github.firstagentdev.byezapret.Outcome
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.Verdict
@@ -142,16 +143,17 @@ class CheckRunTest {
     }
 
     @Test
-    fun keepsTenClientHellosPerNamePerMinuteAndTwentyMinutesPerRun() {
+    fun keepsTheConfiguredClientHellosPerNameAndWindowAndTwentyMinutesPerRun() {
         run(30, youtube)
+        val settings = LabSettings.DEFAULTS
         asked.groupBy { it.third }.forEach { (host, own) ->
-            own.map { it.first }.windowed(CheckRun.PER_MINUTE + 1).forEach { times ->
-                assertTrue("$host: ${times.last() - times.first()} ms", times.last() - times.first() >= CheckRun.MINUTE_MS)
+            own.map { it.first }.windowed(settings.windowLimit + 1).forEach { times ->
+                assertTrue("$host: ${times.last() - times.first()} ms", times.last() - times.first() >= settings.windowMs)
             }
         }
         assertTrue("$clock ms", clock < 10 * 60_000L)
 
-        val many = (1..9).map { CheckService("service$it", listOf(listOf("host$it.example"))) }
+        val many = (1..12).map { CheckService("service$it", listOf(listOf("host$it.example"))) }
         clock = 0
         answer = { strategy, _ -> if (strategy == "s1") Outcome.OK else Outcome.SILENT }
         assertEquals(CheckState.TIME, run(30, *many.toTypedArray()))

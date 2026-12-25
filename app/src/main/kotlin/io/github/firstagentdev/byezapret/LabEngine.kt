@@ -21,6 +21,12 @@ internal class LabEngine(
     network: () -> String,
     /** Every attempt, for the journal of the lab. */
     private val log: (ConnectionRecord) -> Unit,
+    /** How long one attempt waits for the server's first byte. */
+    private val answerMs: Int = ANSWER_MS,
+    /** Relay patience of this lab: derived from the answer timeout (answer minus the margin) unless set. */
+    private val patienceMs: Long = (answerMs - LabSettings.PATIENCE_MARGIN_MS).toLong(),
+    /** Shared with other lab lanes: copy starts are serialized process-wide (one libc getopt). */
+    private val startGate: Any = Any(),
     resolve: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
     private val tls: SSLSocketFactory = SSLSocketFactory.getDefault() as SSLSocketFactory,
 ) : AutoCloseable {
@@ -36,8 +42,9 @@ internal class LabEngine(
         network = network,
         tcpState = tcpState,
         resolve = resolve,
+        patienceMs = patienceMs,
     )
-    private val ports = EnginePorts(copies, relay::closeLinks, onExit = {})
+    private val ports = EnginePorts(copies, relay::closeLinks, onExit = {}, startGate = startGate)
     private val relayPort = relay.open(0)
     private var started = false
 
@@ -99,7 +106,7 @@ internal class LabEngine(
         socket.getOutputStream().write(byteArrayOf(5, 1, 0, 3, name.size.toByte()) + name + byteArrayOf((HTTPS shr 8).toByte(), HTTPS.toByte()))
         val answer = ByteArray(10).also(input::readFully)
         if (answer[1].toInt() != 0) throw IOException("no connection")
-        socket.soTimeout = ANSWER_MS
+        socket.soTimeout = answerMs
     }
 
     override fun close() {
@@ -113,10 +120,12 @@ internal class LabEngine(
         private const val CONNECT_MS = 8_000
 
         /**
-         * 869 live answers took at most 1.05 s, half of them under 0.08 s. It must stay above the 2 s
-         * after which the relay calls silence a failure and not a cancelled connection.
+         * 869 live answers took at most 1.05 s, half of them under 0.08 s; by 2026-12-25 some 1384 answers
+         * still topped out at 1.046 s. The lab timeout must stay above the lab relay patience
+         * ([LabSettings.PATIENCE_MARGIN_MS] below it): silence at the timeout is then the strategy's
+         * failure, not a cancelled connection. Production patience stays 2 s in its own relay.
          */
-        const val ANSWER_MS = 4_000
+        const val ANSWER_MS = 1_900
         private const val RECORD_MS = 2_000L
         private const val PAGE_BYTES = 16 * 1024
     }

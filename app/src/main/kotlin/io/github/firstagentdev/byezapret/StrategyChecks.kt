@@ -93,13 +93,22 @@ internal class StrategyChecks(
     /** The file as it is, one line, for sharing. Null: there has been no check. */
     fun raw(): String? = runCatching { file.readText() }.getOrNull()
 
-    fun write(status: CheckStatus) = read().let { write(status, it.checks, it.starts) }
+    /** Writes are read-modify-write of the whole file: serialized, so parallel lanes cannot lose each other's results. */
+    private val lock = Any()
+
+    fun write(status: CheckStatus) = synchronized(lock) { read().let { write(status, it.checks, it.starts) } }
 
     /** The first word of a run: the pause before the next one is counted from here (CT-I07-3.1). */
-    fun begin(status: CheckStatus) = read().let { write(status, it.checks, it.starts + (status.network to CheckStart(clock(), useful = false))) }
+    fun begin(status: CheckStatus) = synchronized(lock) {
+        read().let { write(status, it.checks, it.starts + (status.network to CheckStart(clock(), useful = false))) }
+    }
 
     /** The new results of a service replace the old ones of this network, but "unclear" does not erase what was known. */
     fun write(status: CheckStatus, service: String, results: List<CheckResult>) {
+        synchronized(lock) { writeResults(status, service, results) }
+    }
+
+    private fun writeResults(status: CheckStatus, service: String, results: List<CheckResult>) {
         val now = clock()
         val report = read()
         val (old, others) = report.checks.partition { it.network == status.network && it.service == service }
