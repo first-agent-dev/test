@@ -101,6 +101,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-9.1 | INV11 | TEST-I07-9.1 | JVM TDD | `LabReportTest#legalDensityIsNotReportedAsAnAccusation` |
 | CT-I07-10.1 | INV11 | TEST-I07-10.1 | JVM TDD | `CheckRunTest#foundIsAskedOnceMoreWhenEveryDiscoveredNameDies` |
 | CT-I07-11.1 | INV11 | TEST-I07-11.1 | JVM TDD | `CheckRunTest#twoSilentGooglesStopTheRunAsGoogleSilentNotAsNoControl` |
+| CT-I07-12.1 | INV14 | TEST-I07-12.1 | JVM TDD | `StrategyChecksTest#statusWritesAreThrottledButTheFinalOneIsForced` |
 
 ## 4. Срезы
 
@@ -453,6 +454,23 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы не меняются.
 
+### SLICE-I07-12 — Hardening B16 по аудиту: статус не чаще 500 мс, shutdown без домработы, хвост журнала в отчёт
+
+**INTENT:** пере-аудит P13–P15 по коду (2026-12-25), релизный трек сессии 1 (решение владельца `scope_a`: только дешёвое и безопасное; дорогое — MVP+). P13 подтверждён: `Lab.show()` → `StrategyChecks.write(status)` = полный read-modify-write JSON-файла на каждый шаг прогона (прогресс, пейсинг-сны, каждая попытка). P14 подтверждён с уточнённой причиной: `leave()` на главном потоке (onDestroy/ACTION_STOP) ждёт `journal.close(1000)`; ожидание съедает домработу писателя (prune при старте процесса/по суткам) и запись на медленной флеше. P15 подтверждён: `reportText()` читает весь лабораторный журнал в память.
+
+**Не входит:** переписывание формата статуса/журнала; укорочение ожидания сброса с потерей хвоста (ждём на фоне, а не режем); prune на обычном пути; устройство — NOT RUN.
+
+- CT-I07-12.1 [FUNCTIONAL] INV: INV14 — (a) повторные промежуточные записи статуса внутри 500 мс не переписывают файл (при неизменном `trying`), после интервала — переписывают, смена `trying` и терминальная запись проходят всегда; (b) закрывающая порция журнала не прунит старые строки, обычный путь прунит как прежде; (c) хвостовое чтение возвращает последние строки целиком и по порядку, частичная первая строка отбрасывается.
+
+**Устройство:** `StrategyChecks.write(status, force)` + троттлинг 500 мс по его часам; `Lab.end()` — force. `ConnectionJournal.writeBatch`: `if (!closing) prune()`; `readTail(dir, maxBytes)` (байтовый хвост, UTF-8 после выравнивания на границу строки). `LabService.leave()`: синхронно — stopSelf/end/сервисы уведомления; `journal.close()` + killProcess — на фоновом потоке. `DiagnosticsActivity.reportText()` — `readTail(..., 2 МиБ)`.
+
+**STEPS:**
+- [x] **STEP-I07-12.1:** hardening-трио (12.1). **Выход:** тесты CT-I07-12.1 зелёные, мутации убиты. Устройство — NOT RUN (P14-часть на главном потоке — свидетель CI-компиляции, как экран в B5).
+
+**ALLOWED FILES (Slice 12):** `StrategyChecks.kt`, `Lab.kt`, `LabService.kt`, `ConnectionJournal.kt`, `DiagnosticsActivity.kt`, `StrategyChecksTest.kt`, `ConnectionJournalTest.kt`, этот план, реестр (INV14), `test_plan_consistency.py` (диапазон срезов I07 расширен 1–11 → 1–12), ledger.
+
+**Откат среза:** вернуть коммит. Форматы не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -491,9 +509,9 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-7.2 | TEST-I07-7.2 | SITE: `CheckRun.select` (курсор) | KILL: `NO_TCP` снова снимает имя для всех — мёртвое имя спрашивается один раз вместо каждого кандидата.
 - CT-I07-8.1 | TEST-I07-8.1 | SITE: `LabReport.of` (фильтр сети) | KILL: фильтр снят — чужие сети снова под шапкой одной, указателя нет.
 - CT-I07-9.1 | TEST-I07-9.1 | SITE: `LabReport.observations` | KILL: минутное наблюдение возвращено — легальная плотность снова названа обвинением.
-- CT-I07-10.1 | TEST-I07-10.1 | SITE: `check()` (повторный found) | KILL: повтор отключён — цель остаётся мёртвой до конца прогона, свежие адреса не появляются.
-- CT-I07-10.1p | TEST-I07-10.1 | SITE: `check()` (условие refresh) | KILL: проверка вида googlevideo снята — не-video цель «обновляется» чужими именами.
+- CT-I07-10.1 | TEST-I07-10.1 | SITE: `check()` (повторный found / условие refresh) | KILL: повтор отключён — цель остаётся мёртвой до конца прогона, свежие адреса не появляются; проверка вида googlevideo снята — не-video цель «обновляется» чужими именами.
 - CT-I07-11.1 | TEST-I07-11.1 | SITE: `CheckRun.controlPoint` (порог страйков) | KILL: порог 2→3 — слепой прогон не прерывается отдельным состоянием.
+- CT-I07-12.1 | TEST-I07-12.1 | SITE: `StrategyChecks.write(status)` / `ConnectionJournal.writeBatch` / `ConnectionJournal.readTail` | KILL: троттлинг снят (интервал 0) — статус переписывается на каждый шаг; prune на закрывающей порции возвращён — завершение снова платит за домработу; хвост заменён полным чтением — память отчёта снова размером с журнал.
 
 ## 6. Готово, когда
 
@@ -578,7 +596,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - **B15 (R1).** Сетка проб сокета 10…5120 мс не даёт порог перехода к следующему адресу точнее
   2,56/5,12 с; настройка 2,0–4,0 с для боевого контура требует проб, привязанных к порогу.
   Для лаборатории при ответе 1,9 с второй адрес недостижим — принято осознанно (блок 13 заметки).
-- **B16 (P13–P15).** Hardening из блока 5 заметки; перепроверить по существу перед взятием
+- **B16 (P13–P15; аудит и дешёвые фиксы — SLICE-I07-12, устройство NOT RUN).** Hardening из блока 5 заметки; перепроверить по существу перед взятием
   (в аудите блоком 17 не перепроверялись).
 - **B17 (P18, Q73).** Ветка `main` не является предком рабочей; релизы собираются с arena-ветки.
   Нужно решение владельца.

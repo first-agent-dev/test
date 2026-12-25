@@ -49,6 +49,26 @@ class StrategyChecksTest {
         assertEquals(Verdict.UNCLEAR, checks.read().checks.single { it.network == "cellular" && it.service == "youtube" }.verdict)
     }
 
+    /**
+     * CT-I07-12.1a (INV14.1, B16/P13): intermediate status writes are throttled - a status write is a
+     * full read-modify-write of the file, and a run makes hundreds of them. The final word never waits.
+     */
+    @Test
+    fun statusWritesAreThrottledButTheFinalOneIsForced() {
+        checks.write(status.copy(updated = now, trying = "a"))
+        now += 100
+        checks.write(status.copy(updated = now, trying = "a", progress = CheckProgress("youtube", 9, 26, false)))
+        assertEquals("inside the interval the file still says the first word", 3, checks.read().status?.progress?.done)
+        checks.write(status.copy(updated = now, trying = "b"))
+        assertEquals("a new strategy being tried is written at once: crash recovery reads trying", "b", checks.read().status?.trying)
+        now += 500
+        checks.write(status.copy(updated = now, trying = "b", progress = CheckProgress("youtube", 9, 26, false)))
+        assertEquals("after the interval the status is written again", 9, checks.read().status?.progress?.done)
+        now += 10
+        checks.write(status.copy(state = CheckState.DONE, updated = now, trying = null), force = true)
+        assertEquals("the final word never waits", CheckState.DONE, checks.read().status?.state)
+    }
+
     /** CT-I07-3.1: the pause is counted from the start, and only a run that found something out earns the long one. */
     @Test
     fun theStartOfARunIsKeptPerNetworkAndKnowsWhetherItWasOfUse() {

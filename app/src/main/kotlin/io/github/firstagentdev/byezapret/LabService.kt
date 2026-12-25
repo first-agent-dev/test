@@ -91,10 +91,16 @@ class LabService : Service() {
     private fun leave() {
         stopSelf()
         lab?.end()
-        journal.close()
         awake?.takeIf { it.isHeld }?.release()
         getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
-        Process.killProcess(Process.myPid())
+        // CT-I07-12.1b (INV14.2, B16/P14): flushing the journal may take up to a second on slow flash
+        // and must never sit on the main thread. The process ends when the flush is done and we kill
+        // it ourselves; if the system reaps us first, at most a second of journal tail is lost - the
+        // final status above is already written.
+        Thread {
+            journal.close()
+            Process.killProcess(Process.myPid())
+        }.start()
     }
 
     private fun check(): CheckState {

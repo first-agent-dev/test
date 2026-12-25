@@ -62,7 +62,7 @@ internal class Lab(
         if (ended) return
         ended = true
         trying = null
-        checks.write(status(state))
+        checks.write(status(state), force = true)
     }
 
     private fun <T> tried(strategy: StrategyPoolEntry, request: () -> T): T {

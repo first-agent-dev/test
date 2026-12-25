@@ -2,6 +2,7 @@ package io.github.firstagentdev.byezapret
 
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -103,7 +104,9 @@ internal class ConnectionJournal(
         if (dropped > 0) lines += line(clock(), JSONObject().put("lost", dropped))
         if (lines.isEmpty()) return
         try {
-            prune()
+            // CT-I07-12.1b (INV14.2, B16/P14): shutdown is not housekeeping time - the closing batch
+            // only flushes what is queued. Pruning resumes on the next run's first batch.
+            if (!closing) prune()
             directory.mkdirs()
             current.appendText(lines.joinToString("") { "$it\n" })
             if (current.length() > maxFileBytes && !current.renameTo(previous)) throw IOException("cannot rotate")
@@ -160,6 +163,33 @@ internal class ConnectionJournal(
         /** All lines, oldest first. Safe to call from another process while the journal is being written. */
         fun read(directory: File): List<String> = listOf(PREVIOUS, CURRENT).flatMap { name ->
             runCatching { File(directory, name).readLines() }.getOrDefault(emptyList())
+        }
+
+        /**
+         * CT-I07-12.1c (INV14.3, B16/P15): the last [maxBytes] of the journal, oldest first, whole
+         * lines only - the line the cut lands in is dropped, never shown halved. Bounds the memory of
+         * whoever only needs the recent tail (the report); exporting still reads everything.
+         */
+        fun readTail(directory: File, maxBytes: Long): List<String> {
+            val current = File(directory, CURRENT)
+            val currentSize = if (current.isFile) current.length() else 0L
+            val fromPrevious = (maxBytes - currentSize).coerceAtLeast(0L)
+            val previous = if (fromPrevious == 0L) emptyList() else tailLines(File(directory, PREVIOUS), fromPrevious)
+            return previous + tailLines(current, minOf(maxBytes, currentSize))
+        }
+
+        private fun tailLines(file: File, maxBytes: Long): List<String> {
+            if (!file.isFile || maxBytes <= 0L) return emptyList()
+            if (file.length() <= maxBytes) return runCatching { file.readLines() }.getOrDefault(emptyList())
+            val buffer = ByteArray(maxBytes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            runCatching {
+                RandomAccessFile(file, "r").use { raf ->
+                    raf.seek(file.length() - buffer.size)
+                    raf.readFully(buffer)
+                }
+            }.getOrElse { return emptyList() }
+            val from = buffer.indexOf('\n'.code.toByte()) + 1
+            return String(buffer, from, buffer.size - from, Charsets.UTF_8).lines().filter { it.isNotEmpty() }
         }
 
         /** Works while the engine is running: the journal opens its file anew for every write. */

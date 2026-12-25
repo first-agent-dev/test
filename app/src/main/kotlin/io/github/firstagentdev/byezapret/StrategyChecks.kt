@@ -96,7 +96,26 @@ internal class StrategyChecks(
     /** Writes are read-modify-write of the whole file: serialized, so parallel lanes cannot lose each other's results. */
     private val lock = Any()
 
-    fun write(status: CheckStatus) = synchronized(lock) { read().let { write(status, it.checks, it.starts) } }
+    private var lastStatusWriteAt: Long? = null
+    private var lastStatusTrying: String? = null
+
+    /**
+     * CT-I07-12.1a (INV14.1, B16/P13): a status write is a full read-modify-write of the file, and a run
+     * asks for hundreds of them (every progress step, every pacing wait, every attempt). Intermediate
+     * words are throttled to one per [SHOW_MIN_MS] - except a change of the strategy being tried:
+     * [CheckStatus.trying] is crash-recovery data (the next run skips that strategy), so it is never
+     * delayed. The final word ([force]) never waits either.
+     */
+    fun write(status: CheckStatus, force: Boolean = false) {
+        synchronized(lock) {
+            val now = clock()
+            val last = lastStatusWriteAt
+            if (!force && last != null && now - last < SHOW_MIN_MS && status.trying == lastStatusTrying) return@synchronized
+            lastStatusWriteAt = now
+            lastStatusTrying = status.trying
+            read().let { write(status, it.checks, it.starts) }
+        }
+    }
 
     /** The first word of a run: the pause before the next one is counted from here (CT-I07-3.1). */
     fun begin(status: CheckStatus) = synchronized(lock) {
@@ -203,5 +222,6 @@ internal class StrategyChecks(
     companion object {
         const val FILE = "strategy-checks.json"
         private const val KEEP_MS = 7L * 24 * 60 * 60 * 1000
+        private const val SHOW_MIN_MS = 500L
     }
 }

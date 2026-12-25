@@ -290,7 +290,9 @@ class DiagnosticsActivity : Activity() {
     private fun reportText(): String? {
         val report = strategyChecks().read()
         val own = UserStrategyListStore(SharedPrefsUserStrategyListPersistence(getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE))).load()
-        return LabReport.of(report, own, ConnectionJournal.read(labJournalDirectory()), System.currentTimeMillis())
+        // CT-I07-12.1c (INV14.3, B16/P15): the report needs the recent tail, not the whole journal -
+        // memory of this screen stays bounded however long the journal grows.
+        return LabReport.of(report, own, ConnectionJournal.readTail(labJournalDirectory(), REPORT_TAIL_BYTES), System.currentTimeMillis())
     }
 
     private fun shareJournal() = aside(
@@ -376,6 +378,7 @@ class DiagnosticsActivity : Activity() {
 /** The only way files leave the app: a copy in the cache, handed over through FileProvider. */
 internal object DiagnosticsExportActions {
     private const val CACHE_DIRECTORY = "diagnostic_reports"
+    private const val REPORT_TAIL_BYTES = 2L * 1024 * 1024
 
     /**
      * Vote history and connection journal (contract 8): complete and unredacted, because the user

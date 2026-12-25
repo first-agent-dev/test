@@ -48,6 +48,54 @@ class ConnectionJournalTest {
 
     private fun lines(directory: File = folder) = ConnectionJournal.read(directory).map(::JSONObject)
 
+    /**
+     * CT-I07-12.1b (INV14.2, B16/P14): the closing batch does not prune - housekeeping never sits on
+     * the shutdown path. A running journal prunes exactly as before. The writer is parked in a long
+     * poll, so the interrupt from close() deterministically makes the next batch the closing one;
+     * a pending counter line keeps that batch non-empty, which is when prune would run.
+     */
+    @Test
+    fun closingDoesNotPruneButARunningJournalDoes() {
+        val dir = Files.createTempDirectory("journal-prune").toFile()
+        val current = File(dir, "connections.jsonl")
+        val oldLine = JSONObject().put("time", "2000-01-01T00:00:00+03:00").put("old", 1).toString()
+        fun flushed(marker: String = "rr1.googlevideo.com") {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (System.nanoTime() < deadline) {
+                if (current.isFile && current.readText().contains(marker)) return
+                Thread.sleep(10)
+            }
+            throw AssertionError("the record never reached the file")
+        }
+        val parked = ConnectionJournal(dir, { now }, ZoneOffset.ofHours(3), ConnectionJournal.MAX_FILE_BYTES, 3_600_000)
+        parked.start()
+        parked.selected(record())
+        flushed() // the first batch pruned (nothing old yet) and stamped the next prune a day out
+        current.appendText(oldLine + "\n")
+        parked.other(Outcome.OK, 1, 0) // a counter line is due in the closing batch
+        now += TimeUnit.DAYS.toMillis(2) // pruning is due again, on the next running batch
+        parked.close()
+        assertTrue("the closing batch left housekeeping alone", current.readText().contains("\"old\":1"))
+        val second = journal(dir).apply { start() }
+        second.selected(record(host = "fresh.googlevideo.com"))
+        flushed("fresh.googlevideo.com") // a running batch: this one prunes
+        second.close()
+        assertFalse("a running journal prunes as before", current.readText().contains("\"old\":1"))
+    }
+
+    /** CT-I07-12.1c (INV14.3, B16/P15): the tail read returns whole last lines, oldest first. */
+    @Test
+    fun readTailKeepsOnlyTheLastWholeLines() {
+        val dir = Files.createTempDirectory("journal-tail").toFile()
+        fun line(n: Int) = JSONObject().put("n", n).put("pad", "xxxxxxxxxx").toString()
+        File(dir, "connections.1.jsonl").writeText((1..4).map(::line).joinToString("\n", postfix = "\n"))
+        File(dir, "connections.jsonl").writeText((5..8).map(::line).joinToString("\n", postfix = "\n"))
+        val each = (line(1).length + 1).toLong()
+        // Two and a half lines of the current file: the cut line is dropped, never shown halved.
+        assertEquals(listOf(line(7), line(8)), ConnectionJournal.readTail(dir, each * 2 + each / 2))
+        assertEquals("a limit above the size reads everything", (1..8).map(::line), ConnectionJournal.readTail(dir, each * 100))
+    }
+
     @Test
     fun writesOneRecordPerSelectedConnectionWithAClosedOutcome() {
         val lost = TcpSocketState(state = 1, acked = 1, received = 0, unacked = 1, retransmits = 4)
@@ -141,7 +189,16 @@ class ConnectionJournalTest {
     fun forgetsRecordsOlderThanSevenDays() {
         journal().apply { start(); selected(record("old.googlevideo.com")); close() }
         now += TimeUnit.DAYS.toMillis(8)
-        journal().apply { start(); selected(record("new.googlevideo.com")); close() }
+        journal().apply {
+            start()
+            selected(record("new.googlevideo.com"))
+            // CT-I07-12.1 (INV14.2): the closing batch only flushes now, so the prune lands in a
+            // running batch - wait until the new record (and the prune before it) hit the file.
+            val file = File(folder, "connections.jsonl")
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (System.nanoTime() < deadline && !(file.isFile && file.readText().contains("new.googlevideo.com"))) Thread.sleep(10)
+            close()
+        }
         assertEquals(listOf("new.googlevideo.com"), lines().map { it.getString("host") })
     }
 
