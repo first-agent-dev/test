@@ -13,7 +13,7 @@ internal class Lab(
     private val network: String,
     /** Another answer than at the start: the phone has moved to another network. */
     private val networkId: () -> String,
-    private val control: () -> Boolean,
+    private val control: () -> Probe,
     /** Pacing of this check's own requests; defaults are the owner's diagnostics settings. */
     private val settings: LabSettings = LabSettings.DEFAULTS,
 ) {

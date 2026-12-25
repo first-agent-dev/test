@@ -8,6 +8,7 @@ import io.github.firstagentdev.byezapret.CheckService
 import io.github.firstagentdev.byezapret.CheckState
 import io.github.firstagentdev.byezapret.LabSettings
 import io.github.firstagentdev.byezapret.Outcome
+import io.github.firstagentdev.byezapret.Probe
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.Verdict
 import kotlin.random.Random
@@ -21,7 +22,7 @@ class CheckRunTest {
     private val youtube = CheckService("youtube", listOf(video, listOf(API)))
     private var clock = 0L
     private var net = "cellular/1"
-    private val controls = ArrayDeque<Boolean>()
+    private val controls = ArrayDeque<Probe>()
     private val asked = ArrayList<Triple<Long, String, String>>() // time, strategy, host
     private val results = LinkedHashMap<String, List<CheckResult>>()
     private val progress = ArrayList<CheckProgress>()
@@ -46,7 +47,7 @@ class CheckRunTest {
             asked += Triple(clock, strategy.id, CheckService.FINDER)
             find(strategy.id)
         },
-        control = { controls.removeFirstOrNull() ?: true },
+        control = { controls.removeFirstOrNull() ?: Probe.ONLINE },
         network = { net },
         clock = { clock },
         sleep = { clock += it },
@@ -61,15 +62,15 @@ class CheckRunTest {
 
     @Test
     fun failedControlVoidsTheRunAndTwoOfThreeRoundsConfirm() {
-        controls += false
+        controls += Probe.OFFLINE
         assertEquals(CheckState.NO_CONTROL, run(3, youtube))
         assertEquals("without internet nobody is asked", 0, asked.size)
 
-        controls += listOf(true, false)
+        controls += listOf(Probe.ONLINE, Probe.OFFLINE)
         assertEquals(CheckState.NO_CONTROL, run(3, youtube))
         assertEquals("the internet went away: no verdicts", emptyMap<String, List<CheckResult>>(), results)
 
-        controls += listOf(true, true, false)
+        controls += listOf(Probe.ONLINE, Probe.ONLINE, Probe.OFFLINE)
         assertEquals(CheckState.NO_CONTROL, run(3, youtube, CheckService("instagram", listOf(listOf("www.instagram.com")))))
         assertEquals("what was finished before that stays", setOf("youtube"), results.keys)
 
@@ -332,6 +333,60 @@ class CheckRunTest {
             2, asked.count { it.third == CheckService.FINDER && it.second == "s1" },
         )
         assertEquals(setOf(Verdict.UNCLEAR), verdicts().values.toSet())
+    }
+
+    /**
+     * CT-I07-10.1 (INV11.21, B8, owner preset_too): preset googlevideo-shaped names — the journal
+     * snapshot of the video target in production — are refreshed too when they all die.
+     */
+    @Test
+    fun presetVideoNamesAreRefreshedWhenTheyAllDie() {
+        val journal = listOf("rr1---sn-dead.googlevideo.com")
+        val fresh = listOf("rr1---sn-fresh.googlevideo.com")
+        find = { strategy -> if (strategy == "s1") fresh else emptyList() }
+        answer = { strategy, host ->
+            when {
+                host in journal -> Outcome.NO_TCP
+                host in fresh && strategy == "s1" -> Outcome.OK
+                host in fresh -> Outcome.HELLO_LOST
+                else -> Outcome.OK
+            }
+        }
+        assertEquals(CheckState.DONE, run(3, CheckService("youtube", listOf(journal))))
+        assertEquals(
+            "FINDER asked once, for the refresh; the preset names were not asked for first",
+            1, asked.count { it.third == CheckService.FINDER && it.second == "s1" },
+        )
+        assertEquals(Verdict.WORKS, verdicts().getValue("s1"))
+    }
+
+    @Test
+    fun presetNamesOfAnotherKindAreNeverReplacedByFinderNames() {
+        val site = listOf("www.instagram.com")
+        find = { strategy -> if (strategy == "s1") listOf("rr1---sn-fresh.googlevideo.com") else emptyList() }
+        answer = { _, host -> if (host in site) Outcome.NO_TCP else Outcome.OK }
+        assertEquals(CheckState.NO_ADDRESS, run(3, CheckService("instagram", listOf(site))))
+        assertTrue("FINDER was never asked for this target", asked.none { it.third == CheckService.FINDER })
+    }
+
+    /**
+     * CT-I07-11.1 (INV11.22, B7/P11): internet without Google, twice in a row at control points,
+     * stops the run as GOOGLE_SILENT — told apart from NO_CONTROL, with no verdicts from the
+     * interrupted service.
+     */
+    @Test
+    fun twoSilentGooglesStopTheRunAsGoogleSilentNotAsNoControl() {
+        controls += listOf(Probe.GOOGLE_SILENT, Probe.GOOGLE_SILENT)
+        assertEquals(CheckState.GOOGLE_SILENT, run(3, youtube))
+        assertTrue("the interrupted service left no verdicts", results.isEmpty())
+    }
+
+    @Test
+    fun oneSilentGoogleResetByOnlineDoesNotStopTheRun() {
+        controls += listOf(Probe.GOOGLE_SILENT, Probe.ONLINE, Probe.GOOGLE_SILENT)
+        val insta = CheckService("instagram", listOf(listOf("www.instagram.com")))
+        assertEquals(CheckState.DONE, run(3, youtube, insta))
+        assertEquals(setOf("youtube", "instagram"), results.keys)
     }
 
     @Test

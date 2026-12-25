@@ -100,6 +100,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-8.1 | INV13 | TEST-I07-8.1 | JVM TDD | `LabReportTest#resultsOfOtherNetworksAreNotMixedInButAreNamed` |
 | CT-I07-9.1 | INV11 | TEST-I07-9.1 | JVM TDD | `LabReportTest#legalDensityIsNotReportedAsAnAccusation` |
 | CT-I07-10.1 | INV11 | TEST-I07-10.1 | JVM TDD | `CheckRunTest#foundIsAskedOnceMoreWhenEveryDiscoveredNameDies` |
+| CT-I07-11.1 | INV11 | TEST-I07-11.1 | JVM TDD | `CheckRunTest#twoSilentGooglesStopTheRunAsGoogleSilentNotAsNoControl` |
 
 ## 4. Срезы
 
@@ -433,6 +434,25 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы не меняются.
 
+> Дополнение к срезу 10 (решение владельца `preset_too`, 2026-12-25): повторный `found()` разрешён и целям с заданными именами — только с именами вида googlevideo (журнальные имена video-цели в проде — основной случай; FINDER возвращает именно такие). Расширение CT-I07-10.1, INV11.21 дополнен.
+
+### SLICE-I07-11 — Контроль различает «нет сети» и «Google не отвечает» (дефект B7/P11)
+
+**INTENT:** контроль сейчас — `CONTROLS.any(::opens)`: при штрафе ТСПУ по Google-IP прогон не отличает «нет сети» от «Google молчит» и уходит в NO_ADDRESS/NO_ANSWER с видом приговора. Дизайн (делегирован владельцу ассистенту как senior/owner): проба раздельная — интернет (example.com, один повтор при неудаче) и Google (gstatic). GOOGLE_SILENT — страйк; два страйка подряд → отдельное состояние `GOOGLE_SILENT`; ONLINE страйк сбрасывает; OFFLINE → NO_CONTROL как прежде. Продовый `find()` ничего не значит для не-googlevideo целей — поэтому preset-refresh среза 10 ограничен именами вида googlevideo (см. дополнение выше).
+
+**Не входит:** классификация сервисов по зависимости от Google (прерванный прогон сохраняет завершённые сервисы, как NO_CONTROL посреди); понижение вердиктов вместо прерывания; устройство — NOT RUN.
+
+- CT-I07-11.1 [FUNCTIONAL] INV: INV11 — две GOOGLE_SILENT подряд на точках контроля → состояние GOOGLE_SILENT (не NO_CONTROL), вердиктов прерванного сервиса нет; одна GOOGLE_SILENT, сброшенная ONLINE, прогон не прерывает; OFFLINE по-прежнему NO_CONTROL до любых попыток.
+
+**Устройство:** `Probe` в `CheckRun`; `control: () -> Probe` через `Lab` в `LabService` (`opens(example)` с повтором → gstatic); страйки в `CheckRun` (`GOOGLE_STRIKES = 2`); `CheckState.GOOGLE_SILENT` + строки в `LabStatus` и `LabReport`. Харнесс-тесты переведены с Boolean на Probe (сознательные пины).
+
+**STEPS:**
+- [x] **STEP-I07-11.1:** раздельная проба + GOOGLE_SILENT (11.1) и preset-refresh (10.1). **Выход:** `CheckRunTest` зелёный по 10.1/11.1, `LabReportTest`/`LabStatusTest` по строке состояния, мутации убиты. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 11):** `CheckRun.kt`, `Lab.kt`, `LabService.kt`, `LabStatus.kt`, `LabReport.kt`, `CheckRunTest.kt`, `LabEngineTest.kt` (пин control), `LabReportTest.kt`, `LabStatusTest.kt`, этот план, реестр (INV11.21 доп., INV11.22), `test_plan_consistency.py` (диапазон срезов I07 расширен 1–10 → 1–11), ledger.
+
+**Откат среза:** вернуть коммит. Форматы не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -472,6 +492,8 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-8.1 | TEST-I07-8.1 | SITE: `LabReport.of` (фильтр сети) | KILL: фильтр снят — чужие сети снова под шапкой одной, указателя нет.
 - CT-I07-9.1 | TEST-I07-9.1 | SITE: `LabReport.observations` | KILL: минутное наблюдение возвращено — легальная плотность снова названа обвинением.
 - CT-I07-10.1 | TEST-I07-10.1 | SITE: `check()` (повторный found) | KILL: повтор отключён — цель остаётся мёртвой до конца прогона, свежие адреса не появляются.
+- CT-I07-10.1p | TEST-I07-10.1 | SITE: `check()` (условие refresh) | KILL: проверка вида googlevideo снята — не-video цель «обновляется» чужими именами.
+- CT-I07-11.1 | TEST-I07-11.1 | SITE: `CheckRun.controlPoint` (порог страйков) | KILL: порог 2→3 — слепой прогон не прерывается отдельным состоянием.
 
 ## 6. Готово, когда
 
@@ -534,7 +556,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   шапкой одной. Либо фильтр по текущей сети в обоих местах, либо явная группировка по сетям.
 - **B6 (наследник D4; реализован SLICE-I07-9, устройство NOT RUN).** Наблюдение «до N раз за 60 секунд» в отчёте при окне 10/5 — легальная
   плотность, а не сигнал нарушения; формулировку пересмотреть, чтобы отчёт не обвинял сам себя.
-- **B7 (P11).** Контроль: `example.com` открылся, а Google-IP (gstatic) — нет: различать «нет сети»
+- **B7 (P11; реализован SLICE-I07-11, устройство NOT RUN).** Контроль: `example.com` открылся, а Google-IP (gstatic) — нет: различать «нет сети»
   от «Google не отвечает»; нужен порог от мигания статуса.
 - **B8 (P7; реализован SLICE-I07-10, устройство NOT RUN).** Повторный `found()` при смерти всех имён цели: не чаще одного раза на цель за прогон
   и через `AttemptGate` (это тоже обращение к Google).

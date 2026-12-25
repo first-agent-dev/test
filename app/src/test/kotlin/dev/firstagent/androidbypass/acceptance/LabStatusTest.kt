@@ -115,6 +115,14 @@ class LabStatusTest {
         assertEquals("Проверить не удалось: ни один сервер не ответил. Это не приговор стратегиям. Повторите через 15 минут.", noAnswer.lines().first())
     }
 
+    /** CT-I07-11.1 (INV11.22, B7/P11): «Google не отвечает» — не «нет интернета», на экране тоже. */
+    @Test
+    fun googleSilentIsToldApartFromNoInternetOnScreen() {
+        val silent = LabStatus.of(status(state = CheckState.GOOGLE_SILENT, progress = null, trying = null), null, now, numbers).joinToString("\n")
+        assertTrue(silent, "Google не отвечает" in silent)
+        assertTrue(silent, "Нет интернета" !in silent)
+    }
+
     @Test
     fun withoutAnyCheckThereIsNothingToSay() {
         assertEquals(emptyList<String>(), LabStatus.of(null, null, now, numbers))

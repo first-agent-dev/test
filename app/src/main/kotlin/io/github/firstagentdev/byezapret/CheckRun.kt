@@ -25,6 +25,9 @@ internal enum class Verdict(val wire: String, val rank: Int) {
 /** [ms]: time to the first answer at the slowest target. */
 internal data class CheckResult(val strategy: StrategyPoolEntry, val service: String, val verdict: Verdict, val ms: Long?)
 
+/** What one control point learned (CT-I07-11.1, INV11.22, B7/P11). */
+internal enum class Probe { ONLINE, GOOGLE_SILENT, OFFLINE }
+
 internal enum class CheckState(val wire: String) {
     RUNNING("running"), DONE("done"), NO_CONTROL("no-control"), NETWORK("network"), TIME("time"), STOPPED("stopped"),
     /** The VPN of another app is on: everything would go through it and "work". */
@@ -52,6 +55,13 @@ internal enum class CheckState(val wire: String) {
 
     /** The run died of its own accord, not by the user's hand: saying "остановлена" would blame him. */
     BROKEN("broken"),
+
+    /**
+     * CT-I07-11.1 (INV11.22, B7/P11): there is internet, but Google did not answer — twice in a row at
+     * control points. Told apart from [NO_CONTROL]: the network is alive, the run is blind, and that
+     * is not a verdict on the strategies either.
+     */
+    GOOGLE_SILENT("google-silent"),
 }
 
 /**
@@ -86,7 +96,7 @@ internal class CheckRun(
     private val attempt: (strategy: StrategyPoolEntry, service: String, host: String) -> Attempt?,
     /** Names for a target without any, asked at [CheckService.FINDER] through this strategy. Empty: no answer. */
     private val find: (strategy: StrategyPoolEntry, service: String) -> List<String>,
-    private val control: () -> Boolean,
+    private val control: () -> Probe,
     private val network: () -> String,
     private val clock: () -> Long,
     private val sleep: (Long) -> Unit,
@@ -130,12 +140,12 @@ internal class CheckRun(
     fun run(): CheckState = try {
         // Before anything is asked: with nothing to ask, the silence of the network is not the news (E509).
         if (strategies.isEmpty() || services.isEmpty()) throw Interrupted(CheckState.NOTHING_TO_CHECK)
-        if (!control()) throw Interrupted(CheckState.NO_CONTROL)
+        controlPoint()
         var learned = false
         for (service in services) {
             val results = check(service)
             if (network() != home) throw Interrupted(CheckState.NETWORK)
-            if (!control()) throw Interrupted(CheckState.NO_CONTROL)
+            controlPoint()
             if (results.any { it.verdict != Verdict.UNCLEAR }) learned = true
             onResults(service.id, results)
         }
@@ -144,6 +154,21 @@ internal class CheckRun(
         if (learned) CheckState.DONE else if (sawAnswer) CheckState.NO_ANSWER else CheckState.NO_ADDRESS
     } catch (interrupted: Interrupted) {
         interrupted.state
+    }
+
+    private var googleStrikes = 0
+
+    /**
+     * CT-I07-11.1 (INV11.22, B7/P11): OFFLINE stops the run as NO_CONTROL. GOOGLE_SILENT is a strike —
+     * [GOOGLE_STRIKES] in a row stop it as GOOGLE_SILENT: the network is alive, the run is blind to
+     * Google, and that must not read as "no internet" or as a verdict on strategies. ONLINE resets.
+     */
+    private fun controlPoint() {
+        when (control()) {
+            Probe.OFFLINE -> throw Interrupted(CheckState.NO_CONTROL)
+            Probe.GOOGLE_SILENT -> if (++googleStrikes >= GOOGLE_STRIKES) throw Interrupted(CheckState.GOOGLE_SILENT)
+            Probe.ONLINE -> googleStrikes = 0
+        }
     }
 
     private fun check(service: CheckService): List<CheckResult> {
@@ -158,10 +183,12 @@ internal class CheckRun(
         var candidates = strategies
         targets.forEachIndexed { place, target ->
             select(service.id, target, candidates) { done -> if (place == 0) onProgress(progressOf(service.id, target, done, false)) }
-            // CT-I07-10.1 (INV11.21, B8/P7): every name FINDER gave us died in this run — cache addresses
-            // change on the way, so ask FINDER once more (same pacing, through send) and re-select on the
-            // fresh names. At most once per target per run; preset names are not re-asked.
-            if (target.discovered && !target.answered && !target.refreshed) {
+            // CT-I07-10.1 (INV11.21, B8/P7): every name died in this run — cache addresses change on
+            // the way, so ask FINDER once more (same pacing, through send) and re-select on the fresh
+            // names. At most once per target per run. Preset names refresh too (owner preset_too: the
+            // journal snapshot is the production case) — but only names of FINDER's own kind, googlevideo:
+            // FINDER can only hand back those, so other preset targets are never replaced by strangers.
+            if (!target.answered && !target.refreshed && (target.discovered || target.names.any(CheckTargets.VIDEO::matches))) {
                 target.refreshed = true
                 val fresh = found(service.id)
                 if (fresh.isNotEmpty() && fresh != target.names) {
@@ -318,6 +345,8 @@ internal class CheckRun(
         private const val ROUNDS = 3
         private const val NEEDED = 2
         private const val DOUBT = 5
+        /** CT-I07-11.1 (INV11.22, B7/P11): silent-Google answers in a row before the run stops. */
+        private const val GOOGLE_STRIKES = 2
 
         /** Differences below 100 ms are chance (E499): they must not change the order. */
         fun bucket(ms: Long): Long = ms / 100

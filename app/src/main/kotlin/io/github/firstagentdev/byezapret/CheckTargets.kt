@@ -11,7 +11,7 @@ internal object CheckTargets {
 
     /** YouTube shows no video without its API, even when the video servers answer (E498). */
     private const val YOUTUBE_API = "youtubei.googleapis.com"
-    private val VIDEO = Regex("""rr?\d+---[a-z0-9-]+\.googlevideo\.com""")
+    internal val VIDEO = Regex("""rr?\d+---[a-z0-9-]+\.googlevideo\.com""")
     private val SITE = Regex("""=> ([a-z0-9-]+)\s""") // the space: the whole name has arrived
     private const val VIDEO_SITE = "video"
     private const val NAMES = 3

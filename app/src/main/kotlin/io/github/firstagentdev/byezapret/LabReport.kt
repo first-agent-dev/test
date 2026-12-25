@@ -113,6 +113,7 @@ internal object LabReport {
         CheckState.OTHER_VPN -> "включён другой VPN, результаты недостоверны"
         CheckState.NOTHING_TO_CHECK -> "проверять было нечего: движок не принял ни одной стратегии из списка, либо не выбрано ни одного сервиса"
         CheckState.BROKEN -> "проверка сорвалась, это не остановка с вашей стороны"
+        CheckState.GOOGLE_SILENT -> "проверить не удалось: сеть есть, но Google не отвечает. Это не приговор стратегиям"
     }
 
     private fun results(services: List<CheckedService>, zone: ZoneId): List<String> = services.flatMap { checked ->

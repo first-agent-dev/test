@@ -156,6 +156,14 @@ class LabReportTest {
         assertTrue(text, "Что видела проверка" !in text)
     }
 
+    /** CT-I07-11.1 (INV11.22, B7/P11): Google-silent is told apart from no internet in the report too. */
+    @Test
+    fun googleSilentIsToldApartFromNoInternet() {
+        val text = text(report = report(state = CheckState.GOOGLE_SILENT))
+        assertTrue(text, "Google не отвечает" in text)
+        assertTrue(text, "не было интернета" !in text)
+    }
+
     @Test
     fun aDamagedLineOfTheJournalIsSkippedAndNotFatal() {
         val text = text(journal = journal("не json вовсе", record("youtubei.googleapis.com", start + 2_000, "172.217.118.4" to "ok")))

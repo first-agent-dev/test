@@ -128,10 +128,20 @@ class LabService : Service() {
                 checks = strategyChecks(),
                 network = networkName,
                 networkId = { "$networkName/${connectivity?.activeNetwork}" },
-                control = { CONTROLS.any(::opens) },
+                control = { probe() },
                 settings = settings,
             ).also { lab = it }.run()
         }
+    }
+
+    /**
+     * CT-I07-11.1 (INV11.22, B7/P11): the internet probe is example.com, asked twice — a wrong OFFLINE
+     * wastes a whole run; the Google probe is gstatic. What each answer means is the run's business.
+     */
+    private fun probe(): Probe = when {
+        !opens(INTERNET) && !opens(INTERNET) -> Probe.OFFLINE
+        opens(GSTATIC) -> Probe.ONLINE
+        else -> Probe.GOOGLE_SILENT
     }
 
     /** A site nobody blocks, over ordinary HTTPS and without bypass: is there internet at all? */
@@ -164,7 +174,8 @@ class LabService : Service() {
         private const val ACTION_STOP = "io.github.firstagentdev.byezapret.lab.STOP"
         private const val NOTIFICATION_ID = 3109
         private const val CONTROL_MS = 5_000
-        private val CONTROLS = listOf("https://example.com/", "https://www.gstatic.com/generate_204")
+        private const val INTERNET = "https://example.com/"
+        private const val GSTATIC = "https://www.gstatic.com/generate_204"
 
         /** From a visible activity. A second start while a check is running changes nothing. */
         fun start(context: Context) {

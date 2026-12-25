@@ -10,6 +10,7 @@ import io.github.firstagentdev.byezapret.Lab
 import io.github.firstagentdev.byezapret.LabEngine
 import io.github.firstagentdev.byezapret.LabHello
 import io.github.firstagentdev.byezapret.Outcome
+import io.github.firstagentdev.byezapret.Probe
 import io.github.firstagentdev.byezapret.StrategyChecks
 import io.github.firstagentdev.byezapret.StrategyPoolEntry
 import io.github.firstagentdev.byezapret.TcpSocketState
@@ -109,7 +110,7 @@ class LabEngineTest {
         val checks = StrategyChecks(file, "17.3")
         val strategies = listOf("-s1", "-s7", "-s2", "no such option").mapIndexed { at, line -> StrategyPoolEntry("p$at", "P$at", line, "test") }
         val services = listOf(CheckService("youtube", listOf(listOf(VIDEO))))
-        fun run(control: () -> Boolean = { true }) = lab().use { engine ->
+        fun run(control: () -> Probe = { Probe.ONLINE }) = lab().use { engine ->
             Lab(strategies, services, engine, checks, "cellular", { "cellular/1" }, control).run()
         }
         assertEquals(CheckState.DONE, run())
@@ -135,7 +136,7 @@ class LabEngineTest {
         run()
         assertTrue("and only this time", records.any { it.attempts.last().strategy == "p0" })
 
-        assertEquals(CheckState.NO_CONTROL, run { false })
+        assertEquals(CheckState.NO_CONTROL, run { Probe.OFFLINE })
         assertEquals("a check without internet does not erase what is known", 3, checks.read().checks.size)
     }
 
@@ -155,7 +156,7 @@ class LabEngineTest {
                     if (records.size == 2) lab.end()
                     "wifi/1"
                 },
-                control = { true },
+                control = { Probe.ONLINE },
             )
             assertEquals(CheckState.STOPPED, lab.run())
             assertTrue("the app sees what is going on", "p1" in seen)
