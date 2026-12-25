@@ -18,6 +18,10 @@ internal data class LabSettings(
     val fastStreak: Int = 5,
     val fastThresholdMs: Long = 200,
     val answerMs: Int = 1_900,
+    /** CT-I07-13.2 (INV11.23, B14): asks of one name+strategy pair in the lab, 1..3. */
+    val pairAttempts: Int = 2,
+    /** CT-I07-13.1 (INV9.12, B14): addresses the relay dials per connection, 1..3. */
+    val dialAttempts: Int = 2,
 ) {
     /** Lab relay patience: always [PATIENCE_MARGIN_MS] below the lab answer timeout. */
     val patienceMs: Long get() = (answerMs - PATIENCE_MARGIN_MS).toLong()
@@ -28,7 +32,9 @@ internal data class LabSettings(
             cooldownMs in 0..5_000 &&
             fastStreak in 2..10 &&
             fastThresholdMs in 50..1_000 &&
-            answerMs in 1_700..3_000
+            answerMs in 1_700..3_000 &&
+            pairAttempts in 1..3 &&
+            dialAttempts in 1..3
 
     companion object {
         val DEFAULTS = LabSettings()
@@ -56,6 +62,8 @@ internal data class LabSettings(
             fastStreak: Int,
             fastThresholdMs: Int,
             answerTenths: Int,
+            pairAttempts: Int = DEFAULTS.pairAttempts,
+            dialAttempts: Int = DEFAULTS.dialAttempts,
         ): LabSettings? = LabSettings(
             windowLimit = windowLimit,
             windowMs = windowTenths * 100L,
@@ -63,6 +71,8 @@ internal data class LabSettings(
             fastStreak = fastStreak,
             fastThresholdMs = fastThresholdMs.toLong(),
             answerMs = answerTenths * 100,
+            pairAttempts = pairAttempts,
+            dialAttempts = dialAttempts,
         ).takeIf { it.valid() }
 
         fun tenthsText(tenths: Int): String = "${tenths / 10},${kotlin.math.abs(tenths % 10)}"
@@ -84,6 +94,8 @@ internal class LabSettingsStore(private val file: File) {
             fastStreak = json.optInt("fastStreak", LabSettings.DEFAULTS.fastStreak),
             fastThresholdMs = json.optLong("fastThresholdMs", LabSettings.DEFAULTS.fastThresholdMs),
             answerMs = json.optInt("answerMs", LabSettings.DEFAULTS.answerMs),
+            pairAttempts = json.optInt("pairAttempts", LabSettings.DEFAULTS.pairAttempts),
+            dialAttempts = json.optInt("dialAttempts", LabSettings.DEFAULTS.dialAttempts),
         )
         if (settings.valid()) settings else LabSettings.DEFAULTS
     } catch (_: Exception) {
@@ -103,6 +115,8 @@ internal class LabSettingsStore(private val file: File) {
                     .put("fastStreak", settings.fastStreak)
                     .put("fastThresholdMs", settings.fastThresholdMs)
                     .put("answerMs", settings.answerMs)
+                    .put("pairAttempts", settings.pairAttempts)
+                    .put("dialAttempts", settings.dialAttempts)
                     .toString(),
             )
             if (!next.renameTo(file)) throw IOException("cannot replace ${file.name}")

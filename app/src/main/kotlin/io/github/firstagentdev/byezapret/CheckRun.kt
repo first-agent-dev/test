@@ -104,6 +104,8 @@ internal class CheckRun(
     private val onProgress: (CheckProgress) -> Unit = {},
     private val onResults: (service: String, results: List<CheckResult>) -> Unit,
     private val random: Random = Random.Default,
+    /** CT-I07-13.2 (INV11.23, B14): asks of one name+strategy pair before moving on, 1..3. */
+    private val pairAttempts: Int = LabSettings.DEFAULTS.pairAttempts,
     /** Pacing of our own requests (window + cooldown), shared across the runs of one check. */
     private val gate: AttemptGate = AttemptGate(LabSettings.DEFAULTS, clock),
 ) {
@@ -116,7 +118,6 @@ internal class CheckRun(
      */
     private class Target(
         val names: MutableList<String>,
-        val repeatFailure: Boolean,
         /** CT-I07-10.1 (INV11.21, B8/P7): names came from FINDER, so they may be re-asked once. */
         val discovered: Boolean,
     ) {
@@ -176,7 +177,6 @@ internal class CheckRun(
         val targets = service.targets.mapIndexed { place, names ->
             Target(
                 names.ifEmpty { found(service.id) }.toMutableList(),
-                repeatFailure = place > 0,
                 discovered = names.isEmpty(),
             )
         }
@@ -245,7 +245,13 @@ internal class CheckRun(
                 val name = target.names.firstOrNull { it !in tried } ?: break
                 tried += name
                 answer = ask(strategy, service, name)
-                if (answer?.outcome?.blamesStrategy == true && target.repeatFailure) answer = ask(strategy, service, name)
+                // CT-I07-13.2 (INV11.23, B14): a blaming answer re-asks the same pair, up to
+                // pairAttempts in all; the last answer stands. (Was: once, and only past target 1.)
+                var tries = 1
+                while (answer?.outcome?.blamesStrategy == true && tries < pairAttempts) {
+                    answer = ask(strategy, service, name)
+                    tries++
+                }
                 // Every address that was tried is worth a line on the screen, not only the last one.
                 report(place)
                 val outcome = answer?.outcome ?: break

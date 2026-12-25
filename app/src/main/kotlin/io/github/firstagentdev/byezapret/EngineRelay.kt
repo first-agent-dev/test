@@ -16,6 +16,8 @@ internal class EngineRelay(
     onLinkFailure: (Exception) -> Unit,
     private val onSelectedTraffic: () -> Unit,
     private val health: ServiceHealth,
+    /** CT-I07-13.1 (INV9.12, B14): owner setting, read from LabSettings at engine start. */
+    dialAttempts: Int = Relay.DEFAULT_DIAL_ATTEMPTS,
 ) {
     private val ended = CountDownLatch(1)
     @Volatile private var failure: IOException? = null
@@ -36,6 +38,7 @@ internal class EngineRelay(
         tcpState = { address, port -> TcpSocketState.parse(ByedpiNativeBridge.nativeTcpSockets(address.address, port)) },
         onLinkFailure = onLinkFailure,
         onFailure = { fail("Сбой релея: ${it.message ?: it.javaClass.simpleName}", it) },
+        dialAttempts = dialAttempts,
     )
     private val ports = EnginePorts(List(EnginePorts.COPIES, ::NativeEngineCopy), relay::closeLinks, ::engineEnded)
 

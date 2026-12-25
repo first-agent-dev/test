@@ -172,6 +172,8 @@
     <string name="lab_settings_fast_streak">Сколько быстрых ответов подряд до паузы, штук (2–10):</string>
     <string name="lab_settings_fast_threshold">Какой ответ быстрый, миллисекунд (50–1000):</string>
     <string name="lab_settings_answer">Сколько ждать ответ сервера, секунд (1,7–3,0):</string>
+    <string name="lab_settings_pair_attempts">Попыток на пару «имя+стратегия» в проверке (1–3):</string>
+    <string name="lab_settings_dial_attempts">Адресов дозвона на соединение (1–3):</string>
     <string name="lab_settings_save">Сохранить настройки проверки</string>
     <string name="lab_settings_applies_next">Сохранено. Применится со следующей проверки.</string>
     <string name="lab_settings_wrong">Не сохранено: проверьте числа и диапазоны.</string>

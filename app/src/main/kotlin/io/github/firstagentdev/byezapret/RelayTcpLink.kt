@@ -161,7 +161,7 @@ internal class RelayTcpLink(private val relay: Relay, channel: SocketChannel) : 
 
     private fun resolved(found: List<InetAddress>) = guard {
         if (closed) return@guard
-        addresses = Relay.pickAddresses(found)
+        addresses = Relay.pickAddresses(found, relay.dialAttempts)
         attemptAt = relay.now()
         if (addresses.isEmpty()) {
             attempted(Outcome.DNS)

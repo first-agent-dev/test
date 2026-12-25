@@ -32,6 +32,7 @@ class CheckRunTest {
     /** What each strategy gets: null is an engine that did not start. */
     private var answer: (strategy: String, host: String) -> Outcome? = { _, _ -> Outcome.OK }
     private var ms: (String) -> Long = { 40 }
+    private var pairAttempts = 2
 
     private fun run(count: Int, vararg services: CheckService): CheckState = CheckRun(
         strategies = (1..count).map { StrategyPoolEntry("s$it", "S$it", "-s$it", "test") },
@@ -55,6 +56,7 @@ class CheckRunTest {
         onProgress = progress::add,
         onResults = { service, found -> results[service] = found },
         random = Random(1),
+        pairAttempts = pairAttempts,
     ).run()
 
     private fun verdicts(service: String = "youtube") = results.getValue(service).associate { it.strategy.id to it.verdict }
@@ -95,9 +97,10 @@ class CheckRunTest {
         assertEquals("nothing came through: no strategy is to blame", setOf(Verdict.UNCLEAR), verdicts().values.toSet())
         assertTrue("and its API was not asked", asked.none { it.third == API })
 
-        // The service goes silent for everyone after s3.
+        // The service goes silent for everyone after s3. (CT-I07-13.2 pin: the budget counts distinct
+        // strategies now - a blaming pair is re-asked by default, so raw ask counts grew.)
         asked.clear()
-        answer = { strategy, _ -> if (asked.count { it.third == video[0] } <= 3 && strategy != "s2") Outcome.OK else Outcome.HELLO_LOST }
+        answer = { strategy, _ -> if (asked.filter { it.third == video[0] }.map { it.second }.distinct().size <= 3 && strategy != "s2") Outcome.OK else Outcome.HELLO_LOST }
         run(20, youtube)
         val found = verdicts()
         assertEquals("s3 came through after it", Verdict.FAILS, found["s2"])
@@ -387,6 +390,22 @@ class CheckRunTest {
         val insta = CheckService("instagram", listOf(listOf("www.instagram.com")))
         assertEquals(CheckState.DONE, run(3, youtube, insta))
         assertEquals(setOf("youtube", "instagram"), results.keys)
+    }
+
+    /**
+     * CT-I07-13.2 (INV11.23, B14): a pair that keeps answering with blame is asked up to the
+     * configured attempts - the last answer counts - on every target, not only after the first.
+     */
+    @Test
+    fun aPairIsAskedUpToTheConfiguredAttempts() {
+        answer = { _, _ -> Outcome.HELLO_LOST }
+        pairAttempts = 1
+        run(1, youtube)
+        assertEquals("one ask of the pair", 1, asked.count { it.third == video[0] })
+        asked.clear()
+        pairAttempts = 3
+        run(1, youtube)
+        assertEquals("three asks of a pair that keeps blaming", 3, asked.count { it.third == video[0] })
     }
 
     @Test

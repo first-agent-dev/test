@@ -133,6 +133,32 @@
                 android:inputType="numberDecimal"
                 android:maxLines="1" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_pair_attempts" />
+
+            <EditText
+                android:id="@+id/diagnostics_settings_pair_attempts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLines="1" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/lab_settings_dial_attempts" />
+
+            <EditText
+                android:id="@+id/diagnostics_settings_dial_attempts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLines="1" />
+
             <Button
                 android:id="@+id/diagnostics_settings_save"
                 android:layout_width="match_parent"

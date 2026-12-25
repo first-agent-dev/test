@@ -59,6 +59,11 @@ internal class Relay(
      * Production keeps 2 s. The lab passes its derived value (answer timeout minus the margin), never above it.
      */
     val patienceMs: Long = DEFAULT_PATIENCE_MS,
+    /**
+     * CT-I07-13.1 (INV9.12, B14): how many addresses one connection may dial through, 1..3.
+     * Two is the old ceiling; the lab passes the same owner setting as the production relay.
+     */
+    val dialAttempts: Int = DEFAULT_DIAL_ATTEMPTS,
 ) : AutoCloseable {
     private val selector = Selector.open()
     private val listener = ServerSocketChannel.open()
@@ -236,11 +241,23 @@ internal class Relay(
         private const val BUFFER_BYTES = 65_536
         private const val CLOSE_WAIT_MS = 1_000L
 
-        /** The first address, then the first one of the other family: a broken IPv6 breaks all IPv6 addresses. */
-        fun pickAddresses(all: List<InetAddress>): List<InetAddress> {
+        const val DEFAULT_DIAL_ATTEMPTS = 2
+
+        /**
+         * Up to [limit] addresses for one connection: the first, then the first of the other family
+         * (a broken IPv6 breaks all IPv6 addresses), then the rest in DNS order. CT-I07-13.1
+         * (INV9.12, B14): the old fixed ceiling of two is now the owner's 1..3 choice, default two.
+         */
+        fun pickAddresses(all: List<InetAddress>, limit: Int = DEFAULT_DIAL_ATTEMPTS): List<InetAddress> {
             val first = all.firstOrNull() ?: return emptyList()
-            val second = all.firstOrNull { (it is Inet4Address) != (first is Inet4Address) } ?: all.getOrNull(1)
-            return listOfNotNull(first, second)
+            if (limit <= 0) return emptyList()
+            val picked = mutableListOf(first)
+            all.firstOrNull { (it is Inet4Address) != (first is Inet4Address) }?.let { picked += it }
+            for (address in all.drop(1)) {
+                if (picked.size >= limit) break
+                if (address !in picked) picked += address
+            }
+            return picked.take(limit)
         }
     }
 }

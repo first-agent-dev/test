@@ -102,6 +102,8 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-10.1 | INV11 | TEST-I07-10.1 | JVM TDD | `CheckRunTest#foundIsAskedOnceMoreWhenEveryDiscoveredNameDies` |
 | CT-I07-11.1 | INV11 | TEST-I07-11.1 | JVM TDD | `CheckRunTest#twoSilentGooglesStopTheRunAsGoogleSilentNotAsNoControl` |
 | CT-I07-12.1 | INV14 | TEST-I07-12.1 | JVM TDD | `StrategyChecksTest#statusWritesAreThrottledButTheFinalOneIsForced` |
+| CT-I07-13.1 | INV9 | TEST-I07-13.1 | JVM TDD | `RelayTest#pickAddressesHonoursTheDialLimit` |
+| CT-I07-13.2 | INV11 | TEST-I07-13.2 | JVM TDD | `CheckRunTest#aPairIsAskedUpToTheConfiguredAttempts` |
 
 ## 4. Срезы
 
@@ -471,6 +473,25 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы не меняются.
 
+### SLICE-I07-13 — Попытки 1–3 на обоих уровнях (дефект B14/P9, второй срез релизного трека)
+
+**INTENT:** владелец выбрал оба уровня (`b14_both`): (A) дозвон — число адресов соединения в релее (сейчас жёсткий потолок 2 в `Relay.pickAddresses`, значение 3 недостижимо); (B) пара «имя+стратегия» в лаборатории (сейчас жёстко 1 на первой цели, до 2 на остальных). Обе настройки 1–3, по умолчанию 2 (уровня дозвона — прежнее поведение 1:1; пары — прежнее поведение API-целей на все цели). Живут в `LabSettings` (R3a: экран диагностики; файл читают `:lab` и `:engine` при старте — prefs между процессами существующий дизайн сознательно не использует).
+
+**Не входит:** порог перехода к следующему адресу P10/B15 (сетка проб — MVP+); число подтверждающих раундов; устройство — NOT RUN.
+
+- CT-I07-13.1 [FUNCTIONAL] INV: INV9 — `pickAddresses` с лимитом 1 отдаёт только первый адрес; с лимитом 3 — первый, первый другого семейства, далее в порядке DNS; лимит 2 (по умолчанию) — прежние пины без изменений.
+- CT-I07-13.2 [FUNCTIONAL] INV: INV11 — пара, отвечающая винящим исходом, спрашивается ровно N раз (настройка 1 и 3 — свидетели); не-винящий ответ повторов не вызывает.
+
+**Устройство:** `Relay(dialAttempts)` + `pickAddresses(all, limit)`; `EngineRelay`/`LabEngine` получают число из `LabSettings` (ByedpiEngineService и LabService читают файл при старте); `CheckRun(pairAttempts)` — цикл повторов при винящем ответе в `select()`; `LabSettings.pairAttempts/dialAttempts` (valid 1..3, файл обратно совместим: старые файлы без ключей — defaults); поля в диагностике следом за лабораторными.
+
+**STEPS:**
+- [x] **STEP-I07-13.1:** уровень дозвона (13.1). **Выход:** `RelayTest` зелёный по 13.1, мутация убита. Устройство — NOT RUN.
+- [x] **STEP-I07-13.2:** уровень пары (13.2). **Выход:** `CheckRunTest` зелёный по 13.2, мутация убита. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 13):** `Relay.kt`, `RelayTcpLink.kt`, `EngineRelay.kt`, `ByedpiEngineService.kt`, `LabEngine.kt`, `LabService.kt`, `Lab.kt`, `CheckRun.kt`, `LabSettings.kt`, `DiagnosticsActivity.kt`, `res/layout/activity_diagnostics.xml`, `RelayTest.kt`, `CheckRunTest.kt`, `LabSettingsTest.kt`, этот план, реестр (INV9.12, INV11.23), `test_plan_consistency.py` (диапазон срезов I07 расширен 1–12 → 1–13), ledger.
+
+**Откат среза:** вернуть коммит. Форматы не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -512,6 +533,8 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-10.1 | TEST-I07-10.1 | SITE: `check()` (повторный found / условие refresh) | KILL: повтор отключён — цель остаётся мёртвой до конца прогона, свежие адреса не появляются; проверка вида googlevideo снята — не-video цель «обновляется» чужими именами.
 - CT-I07-11.1 | TEST-I07-11.1 | SITE: `CheckRun.controlPoint` (порог страйков) | KILL: порог 2→3 — слепой прогон не прерывается отдельным состоянием.
 - CT-I07-12.1 | TEST-I07-12.1 | SITE: `StrategyChecks.write(status)` / `ConnectionJournal.writeBatch` / `ConnectionJournal.readTail` | KILL: троттлинг снят (интервал 0) — статус переписывается на каждый шаг; prune на закрывающей порции возвращён — завершение снова платит за домработу; хвост заменён полным чтением — память отчёта снова размером с журнал.
+- CT-I07-13.1 | TEST-I07-13.1 | SITE: `Relay.pickAddresses` (лимит) | KILL: лимит игнорируется (всегда 2) — настройка дозвона не работает.
+- CT-I07-13.2 | TEST-I07-13.2 | SITE: `CheckRun.select` (цикл повторов пары) | KILL: повторы отключены — настройка пары не работает, всегда один запрос.
 
 ## 6. Готово, когда
 
@@ -591,7 +614,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
   устойчивость голоса от переворота за секунды (E5.2). Отложено владельцем (G4 заметки).
 - **B13 (R5; фикстура в SLICE-I07-9, механика — срезы 5/8).** Фикстура чужого полевого отчёта в тестах: отчёт не смешивает сети; «неясно: 26»
   при единицах попыток невозможно без предупреждения читателю.
-- **B14 (P9, Q72).** Выбор 1–3 попыток: сначала ответ владельца, какой уровень имеется в виду —
+- **B14 (P9, Q72; реализован SLICE-I07-13, устройство NOT RUN).** Выбор 1–3 попыток: сначала ответ владельца, какой уровень имеется в виду —
   дозвон до сервера (потолок 2 адреса в `Relay.pickAddresses`) или пара «имя+стратегия».
 - **B15 (R1).** Сетка проб сокета 10…5120 мс не даёт порог перехода к следующему адресу точнее
   2,56/5,12 с; настройка 2,0–4,0 с для боевого контура требует проб, привязанных к порогу.

@@ -138,6 +138,16 @@ class RelayTest {
         assertEquals(v6, Relay.pickAddresses(v6))
     }
 
+    /** CT-I07-13.1 (INV9.12, B14): the dial limit 1-3 caps the picked addresses; 2 is the old choice. */
+    @Test
+    fun pickAddressesHonoursTheDialLimit() {
+        val v6 = listOf(address("2001:db8::1"), address("2001:db8::2"))
+        val v4 = listOf(address("192.0.2.1"), address("192.0.2.2"))
+        assertEquals(listOf(v6[0]), Relay.pickAddresses(v6 + v4, 1))
+        assertEquals(listOf(v6[0], v4[0]), Relay.pickAddresses(v6 + v4, 2))
+        assertEquals(listOf(v6[0], v4[0], v6[1]), Relay.pickAddresses(v6 + v4, 3))
+    }
+
     /** CT-I07-2.4. The relay chooses the sites and the ports; the engine gets the strategy alone. */
     @Test
     fun theEngineGetsTheStrategyWithoutSitesAndPort() {

@@ -427,6 +427,7 @@ class ByedpiEngineService : Service() {
             onLinkFailure = { Log.e(TAG, "Relay lost one connection", it) },
             onSelectedTraffic = schedule::traffic,
             health = health,
+            dialAttempts = LabSettingsStore(File(filesDir, LabSettingsStore.FILE)).load().dialAttempts,
         )
     }
 

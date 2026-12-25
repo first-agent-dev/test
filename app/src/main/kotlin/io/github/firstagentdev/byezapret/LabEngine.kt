@@ -25,6 +25,8 @@ internal class LabEngine(
     private val answerMs: Int = ANSWER_MS,
     /** Relay patience of this lab: derived from the answer timeout (answer minus the margin) unless set. */
     private val patienceMs: Long = (answerMs - LabSettings.PATIENCE_MARGIN_MS).toLong(),
+    /** CT-I07-13.1 (INV9.12, B14): the same dial choice as the production relay. */
+    private val dialAttempts: Int = Relay.DEFAULT_DIAL_ATTEMPTS,
     /** Shared with other lab lanes: copy starts are serialized process-wide (one libc getopt). */
     private val startGate: Any = Any(),
     resolve: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
@@ -43,6 +45,7 @@ internal class LabEngine(
         tcpState = tcpState,
         resolve = resolve,
         patienceMs = patienceMs,
+        dialAttempts = dialAttempts,
     )
     private val ports = EnginePorts(copies, relay::closeLinks, onExit = {}, startGate = startGate)
     private val relayPort = relay.open(0)

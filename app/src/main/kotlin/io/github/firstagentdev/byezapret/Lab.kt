@@ -51,6 +51,7 @@ internal class Lab(
             },
             onResults = { service, results -> checks.write(status(CheckState.RUNNING), service, results) },
             gate = AttemptGate(settings, clock),
+            pairAttempts = settings.pairAttempts,
         ).run()
         end(state)
         return state

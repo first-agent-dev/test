@@ -121,6 +121,7 @@ class LabService : Service() {
             log = journal::selected,
             answerMs = settings.answerMs,
             patienceMs = settings.patienceMs,
+            dialAttempts = settings.dialAttempts,
             startGate = Any(),
         )
         return engine.use {

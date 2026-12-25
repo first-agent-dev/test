@@ -31,6 +31,8 @@ class DiagnosticsActivity : Activity() {
     private lateinit var settingsFastStreak: EditText
     private lateinit var settingsFastThreshold: EditText
     private lateinit var settingsAnswer: EditText
+    private lateinit var settingsPairAttempts: EditText
+    private lateinit var settingsDialAttempts: EditText
     private lateinit var settingsStatus: TextView
 
     /** What the owner had in the fields when the screen opened; unrelated typing is never overwritten. */
@@ -56,6 +58,8 @@ class DiagnosticsActivity : Activity() {
         settingsFastStreak = findViewById(R.id.diagnostics_settings_fast_streak)
         settingsFastThreshold = findViewById(R.id.diagnostics_settings_fast_threshold)
         settingsAnswer = findViewById(R.id.diagnostics_settings_answer)
+        settingsPairAttempts = findViewById(R.id.diagnostics_settings_pair_attempts)
+        settingsDialAttempts = findViewById(R.id.diagnostics_settings_dial_attempts)
         settingsStatus = findViewById(R.id.diagnostics_settings_status)
         findViewById<Button>(R.id.diagnostics_settings_save).setOnClickListener { saveSettings() }
         showSettings()
@@ -88,12 +92,14 @@ class DiagnosticsActivity : Activity() {
         settingsFastStreak.setText(settings.fastStreak.toString())
         settingsFastThreshold.setText(settings.fastThresholdMs.toString())
         settingsAnswer.setText(LabSettings.tenthsText(settings.answerMs / 100))
+        settingsPairAttempts.setText(settings.pairAttempts.toString())
+        settingsDialAttempts.setText(settings.dialAttempts.toString())
         settingsShown = settingsText()
     }
 
     private fun settingsText(): String = listOf(
         settingsWindowLimit, settingsWindow, settingsCooldown,
-        settingsFastStreak, settingsFastThreshold, settingsAnswer,
+        settingsFastStreak, settingsFastThreshold, settingsAnswer, settingsPairAttempts, settingsDialAttempts,
     ).joinToString("") { it.text.toString() }
 
     private fun saveSettings() {
@@ -104,6 +110,8 @@ class DiagnosticsActivity : Activity() {
             fastStreak = settingsFastStreak.text.toString().trim().toIntOrNull() ?: -1,
             fastThresholdMs = settingsFastThreshold.text.toString().trim().toIntOrNull() ?: -1,
             answerTenths = LabSettings.parseTenths(settingsAnswer.text.toString()) ?: -1,
+            pairAttempts = settingsPairAttempts.text.toString().trim().toIntOrNull() ?: -1,
+            dialAttempts = settingsDialAttempts.text.toString().trim().toIntOrNull() ?: -1,
         )
         if (settings == null) {
             settingsStatus.setText(R.string.lab_settings_wrong)
@@ -372,13 +380,13 @@ class DiagnosticsActivity : Activity() {
 
     private companion object {
         const val START_MS = 10_000L
+        const val REPORT_TAIL_BYTES = 2L * 1024 * 1024
     }
 }
 
 /** The only way files leave the app: a copy in the cache, handed over through FileProvider. */
 internal object DiagnosticsExportActions {
     private const val CACHE_DIRECTORY = "diagnostic_reports"
-    private const val REPORT_TAIL_BYTES = 2L * 1024 * 1024
 
     /**
      * Vote history and connection journal (contract 8): complete and unredacted, because the user
