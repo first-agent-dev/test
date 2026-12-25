@@ -241,7 +241,8 @@ class TgRelayService : Service() {
                 // CT-I04-9.1 (H-03): announce the CURRENT generation — a second start on the
                 // same port while this run was binding adopts its generation (activeGeneration).
                 if (!stopRequested && activeRunToken === runToken) {
-                    updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
+                    // SLICE-I07-18 (INV8, Q1): a non-default debug media mode stays visible in the shade.
+                    updateNotification("TG-прокси активен: 127.0.0.1:${config.port}$modeSuffix")
                     sendResult(RESULT_READY, config.port, null, activeGeneration)
                 }
             }

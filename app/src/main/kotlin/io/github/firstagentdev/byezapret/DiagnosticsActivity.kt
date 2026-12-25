@@ -181,7 +181,8 @@ class DiagnosticsActivity : Activity() {
             // CT-I09-2: пока проверка идёт, видно, что она делает прямо сейчас, а не только «5 из 26».
             val head = if (starting) listOf(LabStatus.STARTING) else LabStatus.of(status, view.startedAt, now, view.numbers, measured = view.measured)
             // CT-I07-5.3 (INV13.9): вывод по группам над списком сервисов — те же строки, что в отчёте.
-            val conclusion = LabReport.conclusion(view.services, status?.network, status?.state).joinToString("\n").ifEmpty { null }
+            // CT-I07-18.1 (INV13.9, CZ-13-A): same coverage rule as the report — the screen's run start.
+            val conclusion = LabReport.conclusion(view.services, status?.network, status?.state, view.startedAt ?: 0L).joinToString("\n").ifEmpty { null }
             checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + listOfNotNull(conclusion) + view.services.map(::describe) + listOfNotNull(view.otherNetworks))
                 .joinToString("\n\n")
             checkBody.removeCallbacks(everySecond)

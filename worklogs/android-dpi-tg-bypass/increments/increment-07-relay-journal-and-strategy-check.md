@@ -122,6 +122,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-17.1 | INV11 | TEST-I07-17.1 | JVM TDD | `LabEngineTest#lateRecordIsLoggedOnceAndNeverCreditedToTheNextAttempt` |
 | CT-I07-17.2 | INV13 | TEST-I07-17.2 | JVM TDD | `LabReportTest#previousRunTablesAreNamedAsPrevious` |
 | CT-I07-17.3 | INV14 | TEST-I07-17.3 | JVM TDD | `FeedbackHistoryLogTest#pruneRunsOffTheCallerThread` |
+| CT-I07-18.1 | INV13 | TEST-I07-18.1 | JVM TDD | `LabReportTest#universalWordOnlyWhenEveryShownServiceWasMeasuredInThisRun` |
 
 ## 4. Срезы
 
@@ -596,6 +597,23 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы файлов не меняются.
 
+### SLICE-I07-18 — CZ-13-A: «универсальная» только при полном свежем покрытии; Q1: debug-режим виден в шторке
+
+**INTENT:** Решения владельца от 2026-12-26 по триажу E532. CZ-13 (вариант A): `LabReport.conclusion` называет стратегию универсальной, только если каждый показанный сервис сети измерен в последнем запуске этой сети; при частичном покрытии — «работает во всех проверенных сервисах». Q1 (делегирован владельцем): debug-файл режима медиахоста не критичен — релиз игнорирует его (`BuildConfig.DEBUG`), CI ставится свежим; механизм оставлен как принятое исключение INV8, но не-default режим теперь виден в строке шторки (python-пин). CZ-14-A (немедленный перезапуск TG при «Сохранить» — статус-кво), Q2 (MTProto-секрет — пароль; уточнён INV9.10) и CZ-12 (принято нынешнее молчание шторки: `stopRelay` гасит строку синхронно с закрытием сокета; вариант B при `stopSelf` бессмысленен, C — непропорционален миллисекундному окну) — без кода.
+
+**Не входит:** устройство — NOT RUN.
+
+- CT-I07-18.1 [FUNCTIONAL] INV: INV13 — `LabReport.conclusion`: слово «универсальная» печатается только когда каждый показанный сервис сети измерен не раньше старта последнего запуска сети; при частичном покрытии — «во всех проверенных сервисах».
+
+**Устройство:** `conclusion` принимает `runStartedAt`; `LabReport.of` передаёт старт запуска сети, `DiagnosticsActivity` — `view.startedAt`. Строка TG «активен» в шторке добавляет уже вычисленный `modeSuffix`.
+
+**STEPS:**
+- [x] **STEP-I07-18.1:** покрытие и слово «универсальная» — `LabReport`, `DiagnosticsActivity` (18.1). **Выход:** тест CT-I07-18.1 зелёный, мутация убита. Verified: CT-I07-18.1 красный (слово «универсальная» при устаревшем сервисе) → зелёный, 21/0; мутация покрытия убита; Q1-пин зелёный, его мутация убита. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 18):** `LabReport.kt`, `LabReportTest.kt`, `DiagnosticsActivity.kt`, `TgRelayService.kt`, этот план, реестр (INV13.9, INV9.10, INV8), `test_plan_consistency.py` (диапазон I07 1–18 → 1–19, пин Q1), ledger.
+
+**Откат среза:** вернуть коммит. Форматы файлов не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -657,6 +675,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-17.1 | TEST-I07-17.1 | SITE: `LabEngine.through` (дренаж + фильтр времени записи) | KILL: поздняя запись снова кредитуется следующей попытке с тем же хостом и стратегией.
 - CT-I07-17.2 | TEST-I07-17.2 | SITE: `LabReport.of` (условие указателя previousNote) | KILL: таблицы прошлого запуска снова под шапкой текущего без указателя.
 - CT-I07-17.3 | TEST-I07-17.3 | SITE: `FeedbackHistoryLog.append` (постановка обрезки в исполнитель) | KILL: обрезка снова на потоке вызывающего — лаг на нажатии голоса.
+- CT-I07-18.1 | TEST-I07-18.1 | SITE: `LabReport.conclusion` (условие свежего покрытия) | KILL: слово «универсальная» снова при сервисе, измеренном только прошлым запуском.
 
 ## 6. Готово, когда
 

@@ -56,7 +56,7 @@ internal object LabReport {
             "Отчёт о проверке стратегий",
             head(status, report.starts[status?.network]?.time, numbers, now, zone, measured),
             null,
-            conclusion(services, status?.network, status?.state).takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            conclusion(services, status?.network, status?.state, runStartedAt).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             previousNote,
             null,
             results(services, zone).takeIf { it.isNotEmpty() }?.joinToString("\n"),
@@ -74,11 +74,15 @@ internal object LabReport {
      * Универсальная — только та, что работает (WORKS) в каждом проверенном сервисе ЭТОЙ сети; другой
      * сети результаты не в счёт. Ни одного WORKS — вывода нет: прежние строки уже говорят, что
      * проверить не удалось (INV13.7). Те же строки показывает экран диагностики.
+     * CT-I07-18.1 (INV13.9, CZ-13-A, владелец 2026-12-26): слово «универсальная» — только при
+     * полном свежем покрытии (каждый показанный сервис измерен в последнем запуске сети);
+     * иначе — «во всех проверенных сервисах».
      */
     internal fun conclusion(
         services: List<CheckedService>,
         network: String?,
         state: CheckState?,
+        runStartedAt: Long = 0L,
     ): List<String> {
         // CT-I07-14.2 (INV13.12, adversarial review F2): a headline that calls the results unreliable
         // must not be followed by a universal-strategy conclusion drawn from the kept earlier services.
@@ -90,10 +94,17 @@ internal object LabReport {
         if (own.isEmpty() || own.all { it.works.isEmpty() }) return emptyList()
         val universal = own.map { group -> group.works.map { it.first }.toSet() }
             .reduce { acc, next -> acc intersect next }.sorted()
-        return if (universal.isEmpty()) {
-            listOf("Вывод", "Универсальной стратегии нет")
-        } else {
-            listOf("Вывод", "Универсальная стратегия: " + universal.joinToString(", ") { "#$it" })
+        // CT-I07-18.1 (INV13.9, CZ-13-A): the word "universal" only under full fresh coverage —
+        // every shown service was measured in this network's latest run. Partial coverage (a
+        // service measured only by an earlier run) says "in all checked services" instead, and
+        // the strong "there is none" likewise needs full coverage.
+        val fullCoverage = runStartedAt > 0 && own.all { it.time >= runStartedAt }
+        val named = universal.joinToString(", ") { "#$it" }
+        return when {
+            universal.isEmpty() && fullCoverage -> listOf("Вывод", "Универсальной стратегии нет")
+            universal.isEmpty() -> listOf("Вывод", "Во всех проверенных сервисах общей стратегии нет")
+            fullCoverage -> listOf("Вывод", "Универсальная стратегия: $named")
+            else -> listOf("Вывод", "Работает во всех проверенных сервисах: $named")
         }
     }
 

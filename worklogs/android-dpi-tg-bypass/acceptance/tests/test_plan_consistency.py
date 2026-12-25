@@ -174,7 +174,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i07_contracts_have_tests_and_mutations_and_closed_steps_have_real_tests(self):
         plan = (PROJECT / "increments" / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
-        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 18))
+        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 19))
         tests = ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance"
         for step, contracts in re.findall(r"^- \[x\] \*\*(STEP-I07-[\d.]+):\*\*[^\n(]*\(([\d., –]+)\)", plan, re.MULTILINE):
             for number in re.findall(r"\d+\.\d+", contracts):
@@ -1065,6 +1065,12 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("busyPort == config.port", service)
         self.assertIn("TG-релей уже запущен на порту", service)
         self.assertIn("sendResult(RESULT_READY, config.port, null, activeGeneration)", service)
+
+
+    def test_debug_media_mode_is_visible_in_the_shade_line(self):
+        """SLICE-I07-18 (INV8, Q1): a non-default debug media mode rides into the shade line."""
+        service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
+        self.assertIn('updateNotification("TG-прокси активен: 127.0.0.1:${config.port}$modeSuffix")', service)
 
 
     def test_adversarial_cz_bind_pairing_domain_admission_and_future_stamps(self):

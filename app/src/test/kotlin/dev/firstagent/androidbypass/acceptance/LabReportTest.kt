@@ -334,4 +334,50 @@ class LabReportTest {
         assertTrue(current, "предыдущих запусков" !in current)
     }
 
+    /**
+     * CT-I07-18.1 (INV13.9, CZ-13-A): the word "universal" needs every shown service measured
+     * in this network's latest run; a service measured only by an earlier run downgrades the
+     * conclusion to "works in all checked services".
+     */
+    @Test
+    fun universalWordOnlyWhenEveryShownServiceWasMeasuredInThisRun() {
+        val other = StrategyPoolEntry("pool-34", "Тридцать четыре", "-r4 -s1", "test")
+        fun check(service: String, line: String, verdict: Verdict, at: Long) = StrategyCheck(
+            "cellular", service, if (line == "-r3 -s1") "pool-33" else "pool-34", strategyHashOf(line), verdict, 40, at,
+        )
+        val entries = listOf(youtube, other)
+
+        // instagram was measured only by the previous run: coverage is partial.
+        val staleInstagram = text(
+            report = report(checks = listOf(
+                check("youtube", "-r3 -s1", Verdict.WORKS, start),
+                check("instagram", "-r3 -s1", Verdict.WORKS, start - 60_000),
+            )),
+            entries = entries,
+        )
+        assertTrue(staleInstagram, "во всех проверенных сервисах: #1" in staleInstagram)
+        assertTrue(staleInstagram, "Универсальная стратегия:" !in staleInstagram)
+
+        // Every shown service measured in this run: the word is earned.
+        val freshBoth = text(
+            report = report(checks = listOf(
+                check("youtube", "-r3 -s1", Verdict.WORKS, start),
+                check("instagram", "-r3 -s1", Verdict.WORKS, start),
+            )),
+            entries = entries,
+        )
+        assertTrue(freshBoth, "Универсальная стратегия: #1" in freshBoth)
+
+        // Partial coverage and no common strategy: the strong "нет" is not earned either.
+        val staleNoCommon = text(
+            report = report(checks = listOf(
+                check("youtube", "-r3 -s1", Verdict.WORKS, start),
+                check("instagram", "-r4 -s1", Verdict.WORKS, start - 60_000),
+            )),
+            entries = entries,
+        )
+        assertTrue(staleNoCommon, "Во всех проверенных сервисах общей стратегии нет" in staleNoCommon)
+        assertTrue(staleNoCommon, "Универсальной стратегии нет" !in staleNoCommon)
+    }
+
 }
