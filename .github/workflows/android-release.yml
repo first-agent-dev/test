@@ -114,31 +114,13 @@ jobs:
         with:
           gradle-version: "9.6.0"
           cache-provider: basic
+          # Work branches are not the default branch: without this override setup-gradle
+          # treats them as read-only and never saves Gradle User Home, so every run
+          # cold-downloads Maven dependencies (the recurring resolution flake).
           cache-read-only: false
 
       - name: Configure Android SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [[ ! -x "$SDKMANAGER" ]]; then
-            echo "::error::sdkmanager not found or not executable: $SDKMANAGER"
-            exit 1
-          fi
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          "$SDKMANAGER" --version
-          set +e
-          yes | "$SDKMANAGER" --licenses
-          sdkmanager_status=${PIPESTATUS[1]}
-          set -e
-          if [[ "$sdkmanager_status" -ne 0 ]]; then
-            echo "::error::sdkmanager --licenses failed with exit code $sdkmanager_status"
-            exit "$sdkmanager_status"
-          fi
+        run: bash .github/scripts/configure_android_sdk.sh
 
       - name: Ensure compile and native SDK packages
         run: bash .github/scripts/ensure_android_sdk_packages.sh
