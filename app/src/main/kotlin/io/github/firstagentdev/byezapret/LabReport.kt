@@ -47,7 +47,7 @@ internal object LabReport {
             "Отчёт о проверке стратегий",
             head(status, report.starts[status?.network]?.time, numbers, now, zone),
             null,
-            conclusion(services, status?.network).takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            conclusion(services, status?.network, status?.state).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             null,
             results(services, zone).takeIf { it.isNotEmpty() }?.joinToString("\n"),
             null,
@@ -65,7 +65,16 @@ internal object LabReport {
      * сети результаты не в счёт. Ни одного WORKS — вывода нет: прежние строки уже говорят, что
      * проверить не удалось (INV13.7). Те же строки показывает экран диагностики.
      */
-    internal fun conclusion(services: List<CheckedService>, network: String?): List<String> {
+    internal fun conclusion(
+        services: List<CheckedService>,
+        network: String?,
+        state: CheckState?,
+    ): List<String> {
+        // CT-I07-14.2 (INV13.12, adversarial review F2): a headline that calls the results unreliable
+        // must not be followed by a universal-strategy conclusion drawn from the kept earlier services.
+        if (state == CheckState.NO_CONTROL || state == CheckState.GOOGLE_SILENT || state == CheckState.OTHER_VPN) {
+            return emptyList()
+        }
         if (network == null) return emptyList()
         val own = services.filter { it.network == network }
         if (own.isEmpty() || own.all { it.works.isEmpty() }) return emptyList()

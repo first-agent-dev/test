@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.LabSettings
 import io.github.firstagentdev.byezapret.LabSettingsStore
+import io.github.firstagentdev.byezapret.SettingsReload
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,6 +61,22 @@ class LabSettingsTest {
         assertFalse(LabSettings.DEFAULTS.copy(dialAttempts = 0).valid())
         assertFalse(LabSettings.DEFAULTS.copy(dialAttempts = 4).valid())
         assertTrue(LabSettings.DEFAULTS.copy(pairAttempts = 1, dialAttempts = 3).valid())
+    }
+
+    /**
+     * CT-I07-14.1 (INV13.11, review F1): the diagnostics fields reload from the file only while the
+     * owner has not typed since they were shown - unsaved typing is never reset by a resume.
+     */
+    @Test
+    fun settingsReloadOnlyWhileUntouched() {
+        val shown = listOf("10", "5,0", "2")
+        assertTrue("untouched fields refresh from the file", SettingsReload.needed(shown, shown))
+        assertFalse("any edit blocks the reload", SettingsReload.needed(shown, listOf("10", "5,0", "3")))
+        assertFalse(
+            "values are compared as a list, never glued together",
+            SettingsReload.needed(listOf("1", "23"), listOf("12", "3")),
+        )
+        assertFalse("a screen that never showed settings does not reload over typing", SettingsReload.needed(emptyList(), shown))
     }
 
     @Test

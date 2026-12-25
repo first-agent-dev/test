@@ -131,3 +131,13 @@ internal class LabSettingsStore(private val file: File) {
         const val FILE = "lab-settings.json"
     }
 }
+
+/**
+ * CT-I07-14.1 (INV13.11, adversarial review F1): the diagnostics screen reloads its settings fields
+ * from the file only while the owner has not typed since they were shown. Any unsaved edit blocks the
+ * reload - a resume must never silently reset what was just typed. The snapshot is the field values
+ * as a list: comparing them concatenated would let different edits collide ("1","23" vs "12","3").
+ */
+object SettingsReload {
+    fun needed(shown: List<String>, current: List<String>): Boolean = shown.isNotEmpty() && shown == current
+}

@@ -206,6 +206,21 @@ class LabReportTest {
         assertTrue(silent, "Универсальная" !in silent && "Универсальной" !in silent)
     }
 
+    /**
+     * CT-I07-14.2 (INV13.12, review F2): no universal conclusion is drawn from results whose headline
+     * already calls them unreliable - even when an earlier service was kept with a real WORKS.
+     */
+    @Test
+    fun conclusionIsNotDrawnFromUnreliableResults() {
+        val works = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.WORKS, 40, start)
+        for (state in listOf(CheckState.NO_CONTROL, CheckState.GOOGLE_SILENT, CheckState.OTHER_VPN)) {
+            val text = text(report = report(state = state, checks = listOf(works)), entries = listOf(youtube))
+            assertTrue("$state must not claim a universal strategy", "Универсальная" !in text && "Универсальной" !in text)
+        }
+        val done = text(report = report(state = CheckState.DONE, checks = listOf(works)), entries = listOf(youtube))
+        assertTrue(done, "Универсальная стратегия: #1" in done)
+    }
+
     /** CT-I07-5.2 (INV11.19): мёртвые адреса названы её исходом, а не «ни один сервер не ответил». */
     @Test
     fun aRunWhoseAddressesNeverAnsweredSaysExactlyThat() {

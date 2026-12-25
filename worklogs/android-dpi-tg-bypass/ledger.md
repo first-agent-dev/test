@@ -2743,3 +2743,13 @@ E410  DECIDED  Reversal of E407 (owner decision): exact JVM @Test inventory coun
 **Отклонённые подозрения** (с доказательствами в журнале): атрибуция по текущей таблице (документированное решение B-lite, семантика базы не менялась), FINDER без completed в гейт, резерв окна до запроса, хвост журнала внутри окна прогона, таймаут finder 1900 мс (принятые числа владельца), штампы троттлинга между прогонами, limit≤0 (guarded), порядок локов EnginePorts. **Hardening:** суммарный бюджет пробы H1; заморозка атрибуции в B-full H2.
 
 **Вердикт по тегу:** P0–P2 нет; ревью тег `v0.6.5-rc1` не блокирует. Устройство по-прежнему NOT RUN (smoke владельца).
+## E526 — SLICE-I07-14: adversarial review round 1 fixes F1+F2; round 2 review; release rc2 prep (2026-12-25)
+
+Второй раунд adversarial review по связанным модулям (журнал `notes/adversarial-review-round2-2026-12-25.md`):
+новых подтверждённых дефектов нет; один Probable (запоздалая запись `LabEngine.through()` при совпадении
+пары host+strategy) отложен без свидетеля. Фиксы раунда 1: F1 — `SettingsReload.needed(shown, current)`
+(перезагрузка полей только нетронутых; сравнение списком, не склейкой), CT-I07-14.1/INV13.11;
+F2 — `LabReport.conclusion(services, network, state)` не печатает вывод в NO_CONTROL/GOOGLE_SILENT/
+OTHER_VPN, CT-I07-14.2/INV13.12. Красные тесты воспроизвели оба дефекта; мутации 14.1/14.2 убиты.
+ALLOWed slice-14 files выдержаны (`DiagnosticsActivity` — проводака снимка списком в рамках F1).
+Версия: `0.6.5-rc2` (versionCode 21). Тег — после smoke владельца. Устройство: NOT RUN.

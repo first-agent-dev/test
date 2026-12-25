@@ -36,7 +36,7 @@ class DiagnosticsActivity : Activity() {
     private lateinit var settingsStatus: TextView
 
     /** What the owner had in the fields when the screen opened; unrelated typing is never overwritten. */
-    private var settingsShown = ""
+    private var settingsShown: List<String> = emptyList()
 
     private val everySecond = Runnable { refreshCheck() }
 
@@ -71,7 +71,8 @@ class DiagnosticsActivity : Activity() {
         super.onResume()
         refresh()
         refreshCheck()
-        if (settingsShown != settingsText()) showSettings()
+        // CT-I07-14.1 (INV13.11, F1): reload only while untouched - any unsaved edit survives the resume.
+        if (SettingsReload.needed(settingsShown, settingsText())) showSettings()
     }
 
     override fun onPause() {
@@ -97,10 +98,10 @@ class DiagnosticsActivity : Activity() {
         settingsShown = settingsText()
     }
 
-    private fun settingsText(): String = listOf(
+    private fun settingsText(): List<String> = listOf(
         settingsWindowLimit, settingsWindow, settingsCooldown,
         settingsFastStreak, settingsFastThreshold, settingsAnswer, settingsPairAttempts, settingsDialAttempts,
-    ).joinToString("") { it.text.toString() }
+    ).map { it.text.toString() }
 
     private fun saveSettings() {
         val settings = LabSettings.fromTenths(
@@ -173,7 +174,7 @@ class DiagnosticsActivity : Activity() {
             // CT-I09-2: пока проверка идёт, видно, что она делает прямо сейчас, а не только «5 из 26».
             val head = if (starting) listOf(LabStatus.STARTING) else LabStatus.of(status, view.startedAt, now, view.numbers)
             // CT-I07-5.3 (INV13.9): вывод по группам над списком сервисов — те же строки, что в отчёте.
-            val conclusion = LabReport.conclusion(view.services, status?.network).joinToString("\n").ifEmpty { null }
+            val conclusion = LabReport.conclusion(view.services, status?.network, status?.state).joinToString("\n").ifEmpty { null }
             checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + listOfNotNull(conclusion) + view.services.map(::describe) + listOfNotNull(view.otherNetworks))
                 .joinToString("\n\n")
             checkBody.removeCallbacks(everySecond)

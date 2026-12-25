@@ -104,6 +104,8 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-12.1 | INV14 | TEST-I07-12.1 | JVM TDD | `StrategyChecksTest#statusWritesAreThrottledButTheFinalOneIsForced` |
 | CT-I07-13.1 | INV9 | TEST-I07-13.1 | JVM TDD | `RelayTest#pickAddressesHonoursTheDialLimit` |
 | CT-I07-13.2 | INV11 | TEST-I07-13.2 | JVM TDD | `CheckRunTest#aPairIsAskedUpToTheConfiguredAttempts` |
+| CT-I07-14.1 | INV13 | TEST-I07-14.1 | JVM TDD | `LabSettingsTest#settingsReloadOnlyWhileUntouched` |
+| CT-I07-14.2 | INV13 | TEST-I07-14.2 | JVM TDD | `LabReportTest#conclusionIsNotDrawnFromUnreliableResults` |
 
 ## 4. Срезы
 
@@ -492,6 +494,24 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы не меняются.
 
+### SLICE-I07-14 — Фиксы adversarial review: черновик настроек не сбрасывается; вывода нет под недостоверными заголовками
+
+**INTENT:** второй раунд ревью (скилл android-adversarial-review, review-only раунд 1 + второй проход по связанным модулям: LabEngine/LabService/EnginePorts/RelayTcpLink failover/ConnectionJournal queue/Diagnostics threading) — новых подтверждённых дефектов не нашлось; закрываем F1/F2 раунда 1. F1: `onResume` перезагружал поля настроек при ЛЮБОЙ несохранённой правке (условие инвертировано). F2: `conclusion()` печатал универсальную стратегию под заголовками NO_CONTROL/GOOGLE_SILENT/OTHER_VPN.
+
+**Не входит:** вероятное отставание записи `LabEngine.through()` (H-запись в журнале ревью: нужна воспроизводимая задержка >RECORD_MS — доказательство отложено, фикс не делается без свидетеля); H1/H2 hardening; устройство — NOT RUN.
+
+- CT-I07-14.1 [FUNCTIONAL] INV: INV13 — перезагрузка полей настроек из файла происходит только пока поля нетронуты с момента показа; любая правка владельца блокирует перезагрузку (черновик не теряется).
+- CT-I07-14.2 [FUNCTIONAL] INV: INV13 — в состояниях NO_CONTROL/GOOGLE_SILENT/OTHER_VPN вывод не печатается даже при сохранённых WORKS; в DONE тот же набор даёт универсальную.
+
+**Устройство:** решение — чистый `SettingsReload.needed(shown, current)` в `LabSettings.kt` (JVM-свидетель), снимок — список значений полей (без склейки); `LabReport.conclusion(services, network, state)` — гард трёх состояний, оба вызывающих места прокидывают состояние.
+
+**STEPS:**
+- [ ] **STEP-I07-14.1:** F1 + F2 (14.1, 14.2). **Выход:** тесты CT-I07-14.1/14.2 зелёные, мутации убиты. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 14):** `LabSettings.kt`, `DiagnosticsActivity.kt`, `LabReport.kt`, `LabSettingsTest.kt`, `LabReportTest.kt`, этот план, реестр (INV13.11/13.12), `test_plan_consistency.py` (диапазон срезов I07 расширен 1–13 → 1–14), журнал ревью (раунд 2 + статусы F1/F2), ledger.
+
+**Откат среза:** вернуть коммит. Форматы не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -535,6 +555,8 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-12.1 | TEST-I07-12.1 | SITE: `StrategyChecks.write(status)` / `ConnectionJournal.writeBatch` / `ConnectionJournal.readTail` | KILL: троттлинг снят (интервал 0) — статус переписывается на каждый шаг; prune на закрывающей порции возвращён — завершение снова платит за домработу; хвост заменён полным чтением — память отчёта снова размером с журнал.
 - CT-I07-13.1 | TEST-I07-13.1 | SITE: `Relay.pickAddresses` (лимит) | KILL: лимит игнорируется (всегда 2) — настройка дозвона не работает.
 - CT-I07-13.2 | TEST-I07-13.2 | SITE: `CheckRun.select` (цикл повторов пары) | KILL: повторы отключены — настройка пары не работает, всегда один запрос.
+- CT-I07-14.1 | TEST-I07-14.1 | SITE: `SettingsReload.needed` | KILL: перезагрузка при любой правке (всегда true) — черновик настроек сбрасывается при возврате на экран.
+- CT-I07-14.2 | TEST-I07-14.2 | SITE: `LabReport.conclusion` (гард состояний) | KILL: гард снят — универсальная стратегия печатается под заголовком «результаты недостоверны».
 
 ## 6. Готово, когда
 
