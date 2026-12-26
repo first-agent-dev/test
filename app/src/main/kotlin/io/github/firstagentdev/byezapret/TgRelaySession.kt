@@ -174,6 +174,11 @@ data class TgSessionSummary(
      * subtract "failed" from "sessions" and mis-name a storm of rejects as healthy traffic.
      */
     val rejectReason: TgRejectReason? = null,
+    /**
+     * CZ-28: how long the session lived. Without it a journal cannot separate "the client gave up after
+     * 40 ms" from "we held it for a minute" - the exact question the 2026-12-26 media wall asked.
+     */
+    val durationMs: Long = 0L,
 )
 
 /**
@@ -228,7 +233,7 @@ class TgRelaySession(
     private val initTimeoutMs: Int = HANDSHAKE_TIMEOUT_MS,
     private val onOutcome: ((TgSessionSummary) -> Unit)? = null,
 ) {
-    private fun emit(summary: TgSessionSummary): TgSessionSummary {
+    private fun emitOutcome(summary: TgSessionSummary): TgSessionSummary {
         stats?.recordOutcome(summary)
         journal?.record(summary)
         onOutcome?.invoke(summary)
@@ -242,6 +247,14 @@ class TgRelaySession(
     )
 
     fun handle(clientSocket: Socket): TgSessionSummary {
+        val startedAtMs = System.currentTimeMillis()
+
+        /** CZ-28: every exit path records the session's own lifetime, not the caller's stopwatch. */
+        fun emit(summary: TgSessionSummary): TgSessionSummary = emitOutcome(
+            if (summary.durationMs > 0L) summary
+            else summary.copy(durationMs = System.currentTimeMillis() - startedAtMs),
+        )
+
         var dcIdx: Int? = null
         var transportKind: TgTransportKind? = null
         val c2uBytes = java.util.concurrent.atomic.AtomicLong(0L)

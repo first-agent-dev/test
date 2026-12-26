@@ -34,6 +34,7 @@ class DiagnosticsActivity : Activity() {
     private lateinit var settingsAnswer: EditText
     private lateinit var settingsPairAttempts: EditText
     private lateinit var settingsDialAttempts: EditText
+    private lateinit var extendedLogging: android.widget.CheckBox
     private lateinit var settingsStatus: TextView
 
     /** What the owner had in the fields when the screen opened; unrelated typing is never overwritten. */
@@ -65,6 +66,15 @@ class DiagnosticsActivity : Activity() {
         settingsDialAttempts = findViewById(R.id.diagnostics_settings_dial_attempts)
         settingsStatus = findViewById(R.id.diagnostics_settings_status)
         findViewById<Button>(R.id.diagnostics_settings_save).setOnClickListener { saveSettings() }
+        extendedLogging = findViewById(R.id.diagnostics_extended_logging)
+        extendedLogging.isChecked = getSharedPreferences(TgDiagnosticsSettings.PREFS, MODE_PRIVATE)
+            .getBoolean(TgDiagnosticsSettings.KEY_EXTENDED_LOGGING, false)
+        extendedLogging.setOnCheckedChangeListener { _, checked ->
+            getSharedPreferences(TgDiagnosticsSettings.PREFS, MODE_PRIVATE)
+                .edit()
+                .putBoolean(TgDiagnosticsSettings.KEY_EXTENDED_LOGGING, checked)
+                .apply()
+        }
         showSettings()
         findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { pickJournal() }
         findViewById<Button>(R.id.diagnostics_clear_button).setOnClickListener { confirmClear() }

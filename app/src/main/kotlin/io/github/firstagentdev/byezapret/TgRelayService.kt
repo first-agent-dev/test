@@ -45,6 +45,15 @@ class TgRelayService : Service() {
     private val sessionExecutor = TgSessionExecutors.newBounded()
     /** CZ-24: how fast rejects arrive, so the shade can show a storm instead of hiding it. */
     private val rejectWindow = TgRejectWindow()
+
+    /** CZ-30: rejects of this storm by class, so the shade can name the mistake instead of a count. */
+    private val rejectReasons = java.util.concurrent.ConcurrentHashMap<TgRejectReason, Int>()
+
+    /** CZ-30: sessions that actually reached upstream while the storm was running. */
+    private val liveSinceStorm = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** CZ-28: the network label written into the journal (cellular / wifi / vpn / none). */
+    @Volatile private var networkLabelCache: String = "unknown"
     /** CZ-24: bounds the handshake phase, not the pool the transfer pumps live in. */
     private val handshakeGate = TgHandshakeGate()
     /** CZ-25: rate-limited measurement of dials cut by our own WebSocket budget. */
@@ -189,7 +198,12 @@ class TgRelayService : Service() {
             val resources = TgTransportResources()
             transportResources = resources
             val stats = TgStats()
-            val tgJournal = TgJournal(tgJournalDirectory())
+            networkLabelCache = currentNetworkLabel()
+            val tgJournal = TgJournal(
+                directory = tgJournalDirectory(),
+                networkLabel = { networkLabelCache },
+                extended = extendedDiagnosticsEnabled(),
+            )
             journal = tgJournal
             val schemePreference = TgSchemePreference()
             val h2Health = TgRouteHealthStore()
@@ -226,7 +240,11 @@ class TgRelayService : Service() {
                 sensitiveDomains = effectiveDomains,
                 h2Health = h2Health,
                 skipDirectWsForMedia = (debugMediaHostMode == TgDirectMediaHostMode.SKIP_DIRECT_MEDIA),
-                onRouteDecision = { line -> Log.i(TAG, "tg route: $line") },
+                onRouteDecision = { line ->
+                    Log.i(TAG, "tg route: $line")
+                    // CZ-28: a decision that only exists in logcat cannot be audited from the file.
+                    tgJournal.recordRouteDecision(line)
+                },
             )
             val relaySession = TgRelaySession(
                 secretHex = config.secretHex,
@@ -246,6 +264,8 @@ class TgRelayService : Service() {
                 stats = stats,
             )
             isActive = true
+            // CZ-28: a restart is a fact the file must carry - it resets every route's state.
+            tgJournal.recordRun("start", activeGeneration)
             wsPool.warmup()
             val modeSuffix = if (debugMediaHostMode == TgDirectMediaHostMode.DEFAULT) {
                 ""
@@ -309,6 +329,7 @@ class TgRelayService : Service() {
                                     durationMs = (System.nanoTime() - sessionStartNs) / 1_000_000,
                                     censor = censor,
                                 )
+                                if (summary.transportKind != null) liveSinceStorm.incrementAndGet()
                                 if (summary.error != null) {
                                     Log.w(TAG, line)
                                 } else {
@@ -317,14 +338,26 @@ class TgRelayService : Service() {
                                 // CZ-24: a storm must be visible in the shade, at most one redraw per
                                 // refresh interval - the per-socket cost stays a counter increment.
                                 if (summary.rejectReason != null) {
+                                    val reason = summary.rejectReason
+                                    rejectReasons[reason] = (rejectReasons[reason] ?: 0) + 1
                                     rejectWindow.record()
                                     if (rejectWindow.takeRefresh()) {
                                         val lastMinute = rejectWindow.lastMinute()
+                                        val reasons = HashMap(rejectReasons)
+                                        val live = liveSinceStorm.get()
+                                        val hint = TgStaleLinkHint.choose(reasons, live)
                                         mainHandler.post {
-                                            showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port} · отказов за минуту: $lastMinute")
+                                            if (hint != null) {
+                                                // CZ-30: name the mistake, not just its size.
+                                                showTgShadeLine(TgStaleLinkHint.text(hint))
+                                            } else {
+                                                showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port} · отказов за минуту: $lastMinute")
+                                            }
                                         }
                                     }
                                 } else if (rejectWindow.takeRestore()) {
+                                    rejectReasons.clear()
+                                    liveSinceStorm.set(0)
                                     // The storm is over: a stale count in the shade would lie about now.
                                     mainHandler.post {
                                         showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port}")
@@ -452,6 +485,7 @@ class TgRelayService : Service() {
         activeRunToken = null
         isActive = false
         startingOrRunning.set(false)
+        journal?.recordRun("stop", activeGeneration)
         journal?.flush()
         closeSocketsAndResourcesAsync()
         sendResult(RESULT_STOPPED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, null, generation)
@@ -471,6 +505,7 @@ class TgRelayService : Service() {
         isActive = false
         startingOrRunning.set(false)
         unregisterNetworkResetCallback()
+        journal?.recordRun("stop", activeGeneration)
         journal?.flush()
         closeSocketsAndResourcesAsync()
         acceptExecutor.shutdownNow()
@@ -504,6 +539,8 @@ class TgRelayService : Service() {
                         wsTransport.resetFrontingPreference()
                         chain.resetDirectWsCooldowns()
                         wsPool.resetForNetworkChange()
+                        // CZ-28: the next session line must say which network it ran on.
+                        networkLabelCache = currentNetworkLabel()
                         stats.increment("network_generation_resets")
                         Log.i(TAG, "TG network generation ${decision.id}: reset scheme/preflight/directWs/wsPool caches")
                     }
@@ -661,6 +698,25 @@ class TgRelayService : Service() {
      * own it, so the text is deposited and the notification is re-rendered only when this service is
      * the sole writer - a storm must not turn into a notification tug of war.
      */
+    /** CZ-28: the owner's checkbox, read at run start so one run has one verbosity. */
+    private fun extendedDiagnosticsEnabled(): Boolean = runCatching {
+        getSharedPreferences(TgDiagnosticsSettings.PREFS, MODE_PRIVATE)
+            .getBoolean(TgDiagnosticsSettings.KEY_EXTENDED_LOGGING, false)
+    }.getOrDefault(false)
+
+    /** CZ-28: which network this run is on - shape only, never a carrier name or an address. */
+    private fun currentNetworkLabel(): String = runCatching {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return "unknown"
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "none"
+        when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+            else -> "other"
+        }
+    }.getOrDefault("unknown")
+
     private fun showTgShadeLine(text: String) {
         ContourShadeState.depositTg(text)
         broadcastShadeSync(line = text, renderer = true)

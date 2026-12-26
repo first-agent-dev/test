@@ -29,6 +29,13 @@ class TgJournal(
     private val maxBytes: Long = MAX_FILE_BYTES,
     /** Pruning rereads the whole file; a storm must not pay that per rejected socket. */
     private val pruneEveryMs: Long = PRUNE_EVERY_MS,
+    /** CZ-28: which network a session ran on - the confound that made the 2026-12-26 wall ambiguous. */
+    private val networkLabel: () -> String? = { null },
+    /**
+     * CZ-28: the owner's checkbox. Off by default; it changes verbosity only, never which facts the file
+     * records (see [lineOf] and [KEEP_REJECT_LINES_EXTENDED]).
+     */
+    private val extended: Boolean = false,
 ) {
     private val lock = Any()
     private var lastPruneMs: Long? = null
@@ -47,9 +54,9 @@ class TgJournal(
                 val reason = summary.rejectReason
                 if (reason == null) {
                     flushBucketLocked()
-                    appendLocked(lineOf(summary, now))
+                    appendLocked(lineOf(summary, now, networkLabel(), extended))
                 } else {
-                    bucketLocked(now / 1000, reason, lineOf(summary, now))
+                    bucketLocked(now / 1000, reason, lineOf(summary, now, networkLabel(), extended))
                 }
                 pruneIfDueLocked(now)
             }
@@ -76,10 +83,39 @@ class TgJournal(
         }
     }
 
+    /**
+     * CZ-28: a run marker. Until now the file could not answer "was the relay restarted between these
+     * two lines?", which is the difference between "the 5-minute cooldown failed" and "its state was
+     * recreated" - both plausible, and unprovable from the journal.
+     */
+    fun recordRun(event: String, generation: Int) {
+        val json = JSONObject()
+            .put("t", clock())
+            .put("run", event)
+            .put("gen", generation)
+            .put("ext", extended)
+        networkLabel()?.let { json.put("net", it) }
+        append(json.toString())
+    }
+
+    /** CZ-28: a route decision ("proven dead", "skipped", "recovered") as a line, not only logcat. */
+    fun recordRouteDecision(line: String) {
+        append(JSONObject().put("t", clock()).put("route_dec", line).toString())
+    }
+
     /** Writes out the rejects still being collected; safe on a shutdown path, never throws. */
     fun flush() {
         synchronized(lock) {
             runCatching { flushBucketLocked() }
+        }
+    }
+
+    private fun append(line: String) {
+        synchronized(lock) {
+            runCatching {
+                directory.mkdirs()
+                appendLocked(line)
+            }
         }
     }
 
@@ -88,12 +124,15 @@ class TgJournal(
         bucketSec = sec
         bucketCount++
         bucketReasons[reason] = (bucketReasons[reason] ?: 0) + 1
-        if (bucketCount <= KEEP_REJECT_LINES) bucket += line
+        if (bucketCount <= keepRejectLines) bucket += line
     }
+
+    private val keepRejectLines: Int
+        get() = if (extended) KEEP_REJECT_LINES_EXTENDED else KEEP_REJECT_LINES
 
     private fun flushBucketLocked() {
         if (bucketCount == 0) return
-        if (bucketCount <= KEEP_REJECT_LINES) {
+        if (bucketCount <= keepRejectLines) {
             bucket.forEach(::appendLocked)
         } else {
             appendLocked(rollupOf(bucketSec, bucketCount, bucketReasons))
@@ -152,6 +191,9 @@ class TgJournal(
         /** Rejects kept verbatim per second; the rest of the second becomes one rollup line. */
         const val KEEP_REJECT_LINES = 5
 
+        /** Extended diagnostics keeps more of a storm verbatim; the rollup still bounds the file. */
+        const val KEEP_REJECT_LINES_EXTENDED = 50
+
         /** How often the over-cap prune may reread the file (see [pruneIfDueLocked]). */
         const val PRUNE_EVERY_MS = 1_000L
 
@@ -169,7 +211,7 @@ class TgJournal(
                     .put("v", 1)
                     .put(
                         "fields",
-                        "t=ms,dc,transport,up,down,closed,reason,setup,attempts[];" +
+                        "t=ms,dc,transport,up,down,closed,reason,setup,dur,fault,net,attempts[];" + "run: relay start/stop with gen and net;route_dec: route decision text;" +
                             "reason: CLOSED_BEFORE_INIT|BAD_INIT|TLS_HELLO|HTTP_CLIENT|INIT_TIMEOUT|OTHER;" +
                             "rollup: rollup=count of rejects in that second, reasons=map;" +
                             "probe: one measured dial (ms, ok, route) - not a session",
@@ -189,7 +231,12 @@ class TgJournal(
             return !file.exists() || file.delete()
         }
 
-        internal fun lineOf(summary: TgSessionSummary, atMs: Long): String {
+        internal fun lineOf(
+            summary: TgSessionSummary,
+            atMs: Long,
+            network: String? = null,
+            extended: Boolean = false,
+        ): String {
             val json = JSONObject().put("t", atMs)
             summary.dcIdx?.let { json.put("dc", it) }
             summary.transportKind?.let { json.put("transport", it.name) }
@@ -198,6 +245,15 @@ class TgJournal(
                 .put("down", summary.bytesUpstreamToClient)
                 .put("closed", summary.closedBy.name)
                 .put("setup", summary.setupMs)
+                .put("dur", summary.durationMs)
+            // CZ-28: the class of the upstream failure, not just "UPSTREAM_ERROR" for everything.
+            TgSessionFault.classify(summary.error)?.let { json.put("fault", it.name) }
+            network?.let { json.put("net", it) }
+            if (extended) {
+                // Verbose, still shape-only: the error text is produced by our own code and censored
+                // before it reaches here. Bounded so a pathological text cannot bloat the file.
+                summary.error?.let { json.put("err", it.take(160)) }
+            }
             val attempts = JSONArray()
             summary.attempts.forEach { attempt ->
                 val one = JSONObject()
@@ -279,7 +335,7 @@ internal data class TgJournalSummary(
             val byTransport = HashMap<TgTransportKind, Int>()
             for (line in lines) {
                 val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
-                if (json.has("meta") || json.has("probe")) continue
+                if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec")) continue
                 if (json.optLong("t", 0L) < sinceMs) continue
                 val rolled = json.optInt("rollup", 0)
                 if (rolled > 0) {

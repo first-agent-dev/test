@@ -159,6 +159,12 @@
                 android:inputType="number"
                 android:maxLines="1" />
 
+            <CheckBox
+                android:id="@+id/diagnostics_extended_logging"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/diagnostics_extended_logging" />
+
             <Button
                 android:id="@+id/diagnostics_settings_save"
                 android:layout_width="match_parent"
