@@ -39,7 +39,7 @@ GATE_CLASSES = (
     "ConnectionJournalTest", "ConnectionSummaryTest", "StallDetectorTest", "TcpStateTest",
     "CheckRunTest", "CheckScheduleTest", "CheckTargetsTest", "LabEngineTest", "StrategyChecksTest", "NextShortlistTest",
     "ServiceHealthTest", "ProposalTest",
-    "LabStatusTest", "LabReportTest", "LabCheckBodyTest", "LabDisclosureTest",
+    "LabStatusTest", "LabReportTest", "LabCheckBodyTest", "LabDisclosureTest", "ControlEndpointsTest",
     # SLICE-I07-19 (R-1): every Tg* witness and every closed-defect seam test runs in the local gate,
     # except classes driving a real OkHttp loopback runtime (see GATE_EXCLUDED) — the local stub
     # client cannot execute calls, and Maven Central is unreachable from the sandbox, so those

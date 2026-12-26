@@ -2914,3 +2914,30 @@ A5 H-06-остаток (P4 hardening: дозапись под локом син�
 Проверки: LabReportTest 22/0; мутация A2 (условие→false) убита (`previousRunNote...` +
 `previousRunTablesAreNamedAsPrevious`); полный локальный гейт JVM 321/0 + closure 79 файлов;
 python 284 OK. Устройство/эмулятор NOT RUN.
+
+## E537 — SLICE-I07-20 (A1-1): контроль точным ответом + адаптивный набор + INCONCLUSIVE; run_acceptance.ps1 доведён до полного гейта (2026-12-26)
+
+По решениям владельца: A1 разрезан на два среза (второй — production-health по реальным потокам —
+отдельным SLICE-I07-21 позже); формула принята и проверена adversarial-ревью (R1–R8 в тексте среза:
+INCONCLUSIVE как CheckState с текстами, схлопывание OFFLINE/GOOGLE_SILENT, бюджет пробы и
+ограниченное чтение тела, подсчёт провалов только при живой сети, fallback полного набора).
+- A3-скрипт: `run_acceptance.ps1` оказался НЕ полным гейтом — запускал только instrumented
+  (`connectedDebugAndroidTest`), а все Tg*-свидетели живут в unit-наборе и им не исполнялись.
+  Дополнен: `-Suite full` теперь также гоняет `:app:testDebugUnitTest` целиком (хост, до install,
+  результат в том же вердикте), script_version /2, mode="full" (валидатор расширен).
+- A1-1: `LabService.probe()` переписан — адаптивный набор точных endpoint'ов
+  (`ControlEndpoints`: connectivitycheck generate_204 пустое тело 204/200, msft/firefox маркерный
+  текст trim, apple `<TITLE>Success</TITLE>`), общий дедлайн 10 c на пробу, чтение тела ограничено
+  и доводится до EOF (обрыв по дедлайну — не точный ответ). `Probe` = ONLINE/INCONCLUSIVE;
+  `CheckRun.controlPoint(learned)`: INCONCLUSIVE прерывает (состояние INCONCLUSIVE) только при
+  learned=false и sawAnswer=false, после измеренного сервиса прогон продолжается. Адаптив
+  (INV11.26, требование владельца): все точки на первых пробах сети; снятие после 2 засчитанных
+  провалов (засчёт только когда другая точка ответила точно в той же пробе); перепроверка каждые
+  5 проб; статистика по сети, ≤8 сетей; битая статистика = полный набор. NO_CONTROL/GOOGLE_SILENT
+  остаются в enum для старых статусов, новых не производится; тексты и distrust-списки дополнены
+  INCONCLUSIVE (LabReport/LabStatus). INV11.22 переписан, INV11.3 дополнен, INV11.26 записан.
+- Не вошло (флаг владельцу): direct/treated-baseline сервисов в воронке — нужна семантика вердиктов,
+  отдельным решением; production-health — SLICE-I07-21.
+Проверки: ControlEndpointsTest 5/0, CheckRunTest/LabReportTest/LabStatusTest/LabEngineTest зелёные;
+мутации exact/OR/alive-guard убиты; полный локальный гейт JVM 326/0 + closure 80 файлов + python
+284 OK. Устройство/эмулятор NOT RUN (калибровка endpoint'ов на устройстве владельца — позже).

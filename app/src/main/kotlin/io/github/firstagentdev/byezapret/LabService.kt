@@ -18,6 +18,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
 import android.util.Log
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.net.URL
@@ -41,6 +42,8 @@ class LabService : Service() {
     private var worker: Thread? = null
     private var awake: PowerManager.WakeLock? = null
     @Volatile private var lab: Lab? = null
+    private val controlStatsStore by lazy { ControlTargetStatsStore(this) }
+    @Volatile private var controlNetworkId: () -> String = { "" }
 
     /** The rule is asked once more here: if Android starts us anew after the end, it says no. */
     override fun onBind(intent: Intent?): IBinder {
@@ -124,6 +127,8 @@ class LabService : Service() {
             dialAttempts = settings.dialAttempts,
             startGate = Any(),
         )
+        val controlId = { "$networkName/${connectivity?.activeNetwork}" }
+        controlNetworkId = controlId
         return engine.use {
             Lab(
                 strategies = NextShortlist.ordered(
@@ -134,7 +139,7 @@ class LabService : Service() {
                 engine = engine,
                 checks = strategyChecks(),
                 network = networkName,
-                networkId = { "$networkName/${connectivity?.activeNetwork}" },
+                networkId = controlId,
                 control = { probe() },
                 settings = settings,
             ).also { lab = it }.run()
@@ -142,25 +147,63 @@ class LabService : Service() {
     }
 
     /**
-     * CT-I07-11.1 (INV11.22, B7/P11): the internet probe is example.com, asked twice — a wrong OFFLINE
-     * wastes a whole run; the Google probe is gstatic. What each answer means is the run's business.
+     * CT-I07-20.1/20.3 (INV11.22/11.26, A1-1): the control probe asks the adaptive endpoint set
+     * (all of them on a network's first probes) and counts only EXACT answers — an empty body
+     * for generate_204, the marker text for the rest. Any 2xx (a captive portal's page) no
+     * longer passes as "the network is alive"; example.com is gone — one foreign site decided
+     * too much. One shared deadline bounds the whole probe: a dead network must not cost five
+     * seconds per endpoint at every control point.
      */
-    private fun probe(): Probe = when {
-        !opens(INTERNET) && !opens(INTERNET) -> Probe.OFFLINE
-        opens(GSTATIC) -> Probe.ONLINE
-        else -> Probe.GOOGLE_SILENT
+    private fun probe(): Probe {
+        val networkId = controlNetworkId()
+        val loaded = controlStatsStore.load()
+        val seq = loaded.seq + 1
+        val deadline = System.nanoTime() + CONTROL_BUDGET_MS * 1_000_000L
+        val results = ControlEndpoints.active(loaded, networkId, seq)
+            .associate { it.id to opensExact(it, deadline) }
+        controlStatsStore.save(ControlEndpoints.record(loaded, networkId, seq, results))
+        return if (results.values.any { it }) Probe.ONLINE else Probe.INCONCLUSIVE
     }
 
-    /** A site nobody blocks, over ordinary HTTPS and without bypass: is there internet at all? */
-    private fun opens(address: String): Boolean = try {
-        val connection = URL(address).openConnection() as HttpsURLConnection
-        connection.connectTimeout = CONTROL_MS
-        connection.readTimeout = CONTROL_MS
-        connection.instanceFollowRedirects = false
-        try {
-            connection.responseCode in 200..299
-        } finally {
-            connection.disconnect()
+    /**
+     * One exact-answer check over ordinary HTTPS, direct (no bypass): the baseline itself.
+     * The body is read bounded and to its end — a deadline cut-off or an oversize body is
+     * unproven, never an exact empty answer.
+     */
+    private fun opensExact(target: ControlEndpoints.Target, deadlineNanos: Long): Boolean = try {
+        val remainingMs = (deadlineNanos - System.nanoTime()) / 1_000_000L
+        if (remainingMs <= 0) {
+            false
+        } else {
+            val connection = URL(target.url).openConnection() as HttpsURLConnection
+            val timeout = minOf(CONTROL_MS, remainingMs.toInt().coerceAtLeast(1))
+            connection.connectTimeout = timeout
+            connection.readTimeout = timeout
+            connection.instanceFollowRedirects = false
+            try {
+                val code = connection.responseCode
+                if (code != 200 && code != 204) {
+                    false
+                } else {
+                    val body = ByteArrayOutputStream()
+                    val buffer = ByteArray(512)
+                    val input = connection.inputStream
+                    var complete = false
+                    while (true) {
+                        if (System.nanoTime() >= deadlineNanos) break
+                        val read = input.read(buffer)
+                        if (read < 0) {
+                            complete = true
+                            break
+                        }
+                        body.write(buffer, 0, read)
+                        if (body.size() > BODY_CAP) break
+                    }
+                    complete && ControlEndpoints.exact(target, code, body.toByteArray())
+                }
+            } finally {
+                connection.disconnect()
+            }
         }
     } catch (_: IOException) {
         false
@@ -181,8 +224,10 @@ class LabService : Service() {
         private const val ACTION_STOP = "io.github.firstagentdev.byezapret.lab.STOP"
         private const val NOTIFICATION_ID = 3109
         private const val CONTROL_MS = 5_000
-        private const val INTERNET = "https://example.com/"
-        private const val GSTATIC = "https://www.gstatic.com/generate_204"
+        /** CT-I07-20.1 (A1-1): one shared deadline for a whole control probe, all endpoints. */
+        private const val CONTROL_BUDGET_MS = 10_000
+        /** Exact answers are tiny; anything past this is not one of them. */
+        private const val BODY_CAP = 4_096
 
         /** From a visible activity. A second start while a check is running changes nothing. */
         fun start(context: Context) {

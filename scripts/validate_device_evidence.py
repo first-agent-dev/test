@@ -37,7 +37,7 @@ from typing import Any
 
 SCHEMA_VERSION = 1
 RESULTS = {"PASS", "FAIL", "SKIP", "ERROR"}
-MODES = {"instrumented", "manual", "mixed"}
+MODES = {"instrumented", "manual", "mixed", "full"}
 OVERALLS = {"PASS", "FAIL", "INCONCLUSIVE"}
 _SHA40 = re.compile(r"^[0-9a-f]{40}$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")

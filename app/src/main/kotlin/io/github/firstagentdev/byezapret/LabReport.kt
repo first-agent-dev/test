@@ -86,7 +86,7 @@ internal object LabReport {
         state: CheckState?,
         runStartedAt: Long,
     ): String? = if (state != null && runStartedAt > 0 && services.isNotEmpty() &&
-        state in listOf(CheckState.NO_CONTROL, CheckState.GOOGLE_SILENT, CheckState.OTHER_VPN) &&
+        state in listOf(CheckState.NO_CONTROL, CheckState.GOOGLE_SILENT, CheckState.OTHER_VPN, CheckState.INCONCLUSIVE) &&
         services.all { it.time < runStartedAt }
     ) "Ниже — результаты предыдущих запусков в этой сети: текущий запуск ничего не измерил" else null
 
@@ -98,7 +98,7 @@ internal object LabReport {
     ): List<String> {
         // CT-I07-14.2 (INV13.12, adversarial review F2): a headline that calls the results unreliable
         // must not be followed by a universal-strategy conclusion drawn from the kept earlier services.
-        if (state == CheckState.NO_CONTROL || state == CheckState.GOOGLE_SILENT || state == CheckState.OTHER_VPN) {
+        if (state == CheckState.NO_CONTROL || state == CheckState.GOOGLE_SILENT || state == CheckState.OTHER_VPN || state == CheckState.INCONCLUSIVE) {
             return emptyList()
         }
         if (network == null) return emptyList()
@@ -156,6 +156,7 @@ internal object LabReport {
         CheckState.NOTHING_TO_CHECK -> "проверять было нечего: движок не принял ни одной стратегии из списка, либо не выбрано ни одного сервиса"
         CheckState.BROKEN -> "проверка сорвалась, это не остановка с вашей стороны"
         CheckState.GOOGLE_SILENT -> if (measured) "сеть есть, но Google перестал отвечать: измеренные сервисы ниже, остальные не проверены" else "проверить не удалось: сеть есть, но Google не отвечает. Это не приговор стратегиям"
+        CheckState.INCONCLUSIVE -> if (measured) "контрольные сайты не ответили так, чтобы доказать, что сеть жива: измеренные сервисы ниже, остальные не проверены" else "проверить не удалось: контрольные сайты не ответили так, чтобы доказать, что сеть жива. Это не приговор стратегиям"
     }
 
     private fun results(services: List<CheckedService>, zone: ZoneId): List<String> = services.flatMap { checked ->

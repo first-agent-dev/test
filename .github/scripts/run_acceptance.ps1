@@ -2,7 +2,11 @@
 .SYNOPSIS
   Device acceptance handshake, user side: build the debug APK from the current
   checkout, run the instrumented acceptance suite (plus optional manual items)
-  on a USB-attached Android device, and publish a machine-readable verdict as
+  on a USB-attached Android device (the 'full' suite ALSO runs the complete JVM unit
+  gate :app:testDebugUnitTest on the host — every unit class incl. Tg* — and merges
+  its results into the same verdict; found 2026-12-26: this script used to run the
+  instrumented suite only, so the Tg* unit witnesses never executed here), and
+  publish a machine-readable verdict as
   acceptance-result.json under worklogs/.../run-logs/<RUN_ID>/.
 
 .DESCRIPTION
@@ -53,7 +57,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ScriptVersion = "run_acceptance.ps1/1"
+$ScriptVersion = "run_acceptance.ps1/2"
 # Target package of the debug APK under test (manifest/tests pin the same name).
 $TargetPackage = "io.github.firstagentdev.byezapret"
 
@@ -170,6 +174,15 @@ $apkPath = "app\build\outputs\apk\debug\app-debug.apk"
 if (-not (Test-Path -LiteralPath $apkPath)) { Write-Error "APK not found at $apkPath"; exit 1 }
 $apkSha256 = (Get-FileHash -LiteralPath $apkPath -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Host "==> APK sha256: $apkSha256"
+
+# ---- full gate: JVM unit tests (every class incl. Tg*) on the host ----
+$unitGradleExit = 0
+if ($Suite -eq 'full') {
+    Remove-Item -Recurse -Force "app\build\test-results\testDebugUnitTest" -ErrorAction SilentlyContinue
+    Write-Host "==> Running JVM unit gate (full, incl. Tg*): :app:testDebugUnitTest"
+    & .\gradlew.bat :app:testDebugUnitTest
+    $unitGradleExit = $LASTEXITCODE
+}
 
 Write-Host "==> Installing on device $Serial..."
 & $Adb -s $Serial install -r $apkPath | Out-Null
@@ -297,7 +310,10 @@ $finished = (Get-Date).ToUniversalTime().ToString("o")
 # access is ambiguous for attribute-vs-element names (e.g. `name`) and produced zero
 # items on a well-formed testsuites-rooted AGP report (device-20261220T201011Z).
 $items = @()
-$xmlFiles = Get-ChildItem -Path "app\build\outputs\androidTest-results" -Recurse -Filter *.xml -ErrorAction SilentlyContinue
+$xmlFiles = @(Get-ChildItem -Path "app\build\outputs\androidTest-results" -Recurse -Filter *.xml -ErrorAction SilentlyContinue)
+if ($Suite -eq 'full') {
+    $xmlFiles += @(Get-ChildItem -Path "app\build\test-results\testDebugUnitTest" -Recurse -Filter *.xml -ErrorAction SilentlyContinue)
+}
 foreach ($file in $xmlFiles) {
     $doc = New-Object System.Xml.XmlDocument
     $doc.Load($file.FullName)
@@ -335,7 +351,7 @@ $results = @($items | ForEach-Object { $_.result })
 if ($results -contains 'FAIL' -or $results -contains 'ERROR') { $overall = 'FAIL' }
 elseif ($items.Count -eq 0 -or ($results | Where-Object { $_ -ne 'SKIP' }).Count -eq 0) { $overall = 'INCONCLUSIVE' }
 else { $overall = 'PASS' }
-if ($gradleTestsExit -ne 0 -and $overall -eq 'PASS') { $overall = 'FAIL' }
+if ((($gradleTestsExit -ne 0) -or ($unitGradleExit -ne 0)) -and $overall -eq 'PASS') { $overall = 'FAIL' }
 
 # ---- write evidence under run-logs/<RUN_ID>/ (log territory; realign-guard compatible) ----
 $runDir = Join-Path 'worklogs/android-dpi-tg-bypass/acceptance/run-logs' $RunId
@@ -346,7 +362,7 @@ $evidence = [ordered]@{
     commit = $fullSha
     apk_sha256 = $apkSha256
     device = [ordered]@{ model = (& $Adb -s $Serial shell getprop ro.product.model).Trim(); android = (& $Adb -s $Serial shell getprop ro.build.version.release).Trim() }
-    mode = if ($ManualFile) { 'mixed' } else { 'instrumented' }
+    mode = if ($ManualFile) { 'mixed' } elseif ($Suite -eq 'full') { 'full' } else { 'instrumented' }
     started = $started
     finished = $finished
     script_version = $ScriptVersion

@@ -100,7 +100,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-8.1 | INV13 | TEST-I07-8.1 | JVM TDD | `LabReportTest#resultsOfOtherNetworksAreNotMixedInButAreNamed` |
 | CT-I07-9.1 | INV11 | TEST-I07-9.1 | JVM TDD | `LabReportTest#legalDensityIsNotReportedAsAnAccusation` |
 | CT-I07-10.1 | INV11 | TEST-I07-10.1 | JVM TDD | `CheckRunTest#foundIsAskedOnceMoreWhenEveryDiscoveredNameDies` |
-| CT-I07-11.1 | INV11 | TEST-I07-11.1 | JVM TDD | `CheckRunTest#twoSilentGooglesStopTheRunAsGoogleSilentNotAsNoControl` |
+| CT-I07-11.1 | INV11 | TEST-I07-11.1 | JVM TDD | `CheckRunTest#inconclusiveControlStopsRunOnlyBeforeAnythingWasMeasured` |
 | CT-I07-12.1 | INV14 | TEST-I07-12.1 | JVM TDD | `StrategyChecksTest#statusWritesAreThrottledButTheFinalOneIsForced` |
 | CT-I07-13.1 | INV9 | TEST-I07-13.1 | JVM TDD | `RelayTest#pickAddressesHonoursTheDialLimit` |
 | CT-I07-13.2 | INV11 | TEST-I07-13.2 | JVM TDD | `CheckRunTest#aPairIsAskedUpToTheConfiguredAttempts` |
@@ -124,6 +124,9 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-17.3 | INV14 | TEST-I07-17.3 | JVM TDD | `FeedbackHistoryLogTest#pruneRunsOffTheCallerThread` |
 | CT-I07-18.1 | INV13 | TEST-I07-18.1 | JVM TDD | `LabReportTest#universalWordOnlyWhenEveryShownServiceWasMeasuredInThisRun` |
 | CT-I07-19.1 | INV13 | TEST-I07-19.1 | JVM TDD | `LabReportTest#previousRunNoteOnlyWhenEveryShownServicePredatesThisRun` |
+| CT-I07-20.1 | INV11 | TEST-I07-20.1 | JVM TDD | `ControlEndpointsTest#generate204NeedsEmptyBodyExactTextNeedsMarker` |
+| CT-I07-20.2 | INV11 | TEST-I07-20.2 | JVM TDD | `CheckRunTest#inconclusiveControlStopsRunOnlyBeforeAnythingWasMeasured` |
+| CT-I07-20.3 | INV11 | TEST-I07-20.3 | JVM TDD | `ControlEndpointsTest#twoCountedFailuresDemoteTargetUntilReprobeWindow` |
 
 ## 4. Срезы
 
@@ -628,6 +631,30 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 **STEPS:**
 - [ ] **STEP-I07-19.1:** указатель на экране, гейт R-1, удаление Socks5 (19.1). **Выход:** тест CT-I07-19.1 зелёный, мутация убита; расширенный гейт зелёный; пин полноты зелёный. Устройство — NOT RUN.
 
+### SLICE-I07-20 — A1-1: контроль точным ответом, адаптивный набор точек, INCONCLUSIVE вместо OFFLINE/GOOGLE_SILENT
+
+**ALLOWED FILES (Slice 20):** `ControlEndpoints.kt`, `ControlTargetStats.kt`, `CheckRun.kt`, `LabService.kt`, `LabReport.kt`, `LabStatus.kt`, `ControlEndpointsTest.kt`, `CheckRunTest.kt`, `LabReportTest.kt`, `LabEngineTest.kt`, `scripts/_local_jvm_run.py`, `.github/scripts/run_acceptance.ps1` и `scripts/validate_device_evidence.py` (дополнение device-скрипта до полного гейта по решению владельца, A3), реестр инвариантов (INV11.22/11.26), этот план, `test_plan_consistency.py` (диапазон срезов I07 расширен 1–19 → 1–20), ledger.
+
+**INTENT:** Решение владельца 2026-12-26 по A1/CZ-15-остатоку (аудит E535 + исследование владельца по probe-таргетам): обязательный прямой `example.com` и «любой 2xx» в `LabService` пересматриваются, а не дополняются. Три контракта: CT-I07-20.1 — проба засчитывает только точный ответ (пустое тело для generate_204: 204 или 200; маркерный текст, обрезанный по краям, для msft/firefox; заголовок `<TITLE>Success</TITLE>` для apple) по всем четырём endpoint'ам сразу, вердикт не зависит от первого успеха; CT-I07-20.2 — OR-прерывание: INCONCLUSIVE останавливает прогон (новым состоянием INCONCLUSIVE) только при learned=false и sawAnswer=false, после измеренного сервиса прогон продолжается; CT-I07-20.3 — адаптивный набор (INV11.26): снятие после 2 засчитанных провалов, перепроверка каждые 5 проб, статистика по сети, пустой набор невозможен. `Probe` сжимается до ONLINE/INCONCLUSIVE; NO_CONTROL/GOOGLE_SILENT остаются в enum только для чтения старых статусов (новые не производятся нигде).
+
+**Ревью принятой формулы (senior adversarial, 2026-12-26) — что было не так и как закрыто в срезе:**
+- R1. INCONCLUSIVE нельзя было оставить только значением Probe: остановка прогона — это CheckState, нужны тексты в LabReport/LabStatus и место в distrust-списках (INV13.12/13.15). Закрыто новым состоянием с текстами «контрольные сайты не ответили так, чтобы доказать, что сеть жива».
+- R2. Различие OFFLINE vs «все таргеты мертвы» необоснованно: исчерпание проб не отличает мёртвую сеть от сети, где отфильтрованы сами контрольные endpoint'ы или сломан TLS. Схлопнуто в INCONCLUSIVE (честность INV10); OFFLINE/GOOGLE_SILENT больше не производятся.
+- R3. Точное тело читается по сети: slow-trickle убьёт чтение дольше CONTROL_MS. Закрыто ограниченным чтением (потолок байт + общий дедлайн пробы, проверка между чанками) и общим бюджетом пробы на все точки (10 c), а не 5 c × 4 последовательно до каждого сервиса.
+- R4. generate_204 через прокси иногда превращается в 200 с пустым телом — пустота тела обязательна, код 200/204 оба допустимы; непустое тело при любом коде — не точный ответ.
+- R5. Адаптивное снятие без условия «сеть при этом жива» снимает всё за мёртвую сеть; без перепроверки — навсегда; без fallback'а — пустой набор. Все три закрыты правилами INV11.26 (засчёт только рядом с точным ответом другой точки; перепроверка каждые 5 проб; пустой набор = полный набор; битая статистика = полный набор).
+- R6. sawAnswer-защита OR-правила на практике почти недостижима как единственная нога (learned обычно уже true) — оставлена как дешёвая вторая нога, тест идёт по learned-ноге и стартовому прерыванию.
+- R7. Контрольные endpoint'ы часто в allowlist у DPI: ONLINE доказывает лишь «сеть жива», не «сервисы доступны» — тексты состояний этого не обещают.
+- R8. TLS-интерсепшн с чужим CA даст вечный INCONCLUSIVE — это честный исход, а не OFFLINE; обхода в этом срезе нет.
+
+**Не входит:** SLICE-I07-21 (отдельно, позже) — production-health по реальным потокам вместо зондов через 127.0.0.1:1080. Direct-baseline сервисов в воронке (direct failed / treated OK на той же цели из исследования владельца) — не в этом срезе: воронка не имеет прямого канала, а добавление меняет семантику вердиктов и отчёта; нужно отдельное решение владельца по семантике. Устройство — NOT RUN.
+
+- CT-I07-20.1 [FUNCTIONAL] INV: INV11 — `ControlEndpoints.exact`: точный ответ = статус+тело по таблице endpoint'ов; любой 2xx и непустое тело generate_204 точным не считаются.
+- CT-I07-20.2 [FUNCTIONAL] INV: INV11 — `CheckRun.controlPoint(learned)`: INCONCLUSIVE прерывает только при learned=false и sawAnswer=false (состояние INCONCLUSIVE); после learned прогон продолжается.
+- CT-I07-20.3 [FUNCTIONAL] INV: INV11 — `ControlEndpoints.record/active`: 2 засчитанных провала снимают точку для сети; перепроверка через 5 проб; мёртвая сеть провалов не засчитывает; пустой активный набор невозможен.
+
+- [ ] **STEP-I07-20.1:** точные пробы + адаптив + OR-прерывание (20.1–20.3). **Выход:** тесты CT зелёные, мутации убиты; полный локальный гейт + python зелёные; LabReport/LabStatus тексты INCONCLUSIVE. Устройство — NOT RUN (калибровка endpoint'ов на устройстве владельца — позже, набор включает все четыре).
+
 **ALLOWED FILES (Slice 19):** `LabReport.kt`, `LabReportTest.kt`, `DiagnosticsActivity.kt`, `scripts/_local_jvm_run.py`, `Socks5ProxyServer.kt` (удаление), `Socks5ProxyServerConnectionCapTest.kt` (удаление), этот план, реестр (INV13.15), `test_plan_consistency.py` (диапазон I07 1–19 → 1–20, пин гейта), ledger.
 
 **Откат среза:** вернуть коммит. Форматы файлов не меняются.
@@ -671,7 +698,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-8.1 | TEST-I07-8.1 | SITE: `LabReport.of` (фильтр сети) | KILL: фильтр снят — чужие сети снова под шапкой одной, указателя нет.
 - CT-I07-9.1 | TEST-I07-9.1 | SITE: `LabReport.observations` | KILL: минутное наблюдение возвращено — легальная плотность снова названа обвинением.
 - CT-I07-10.1 | TEST-I07-10.1 | SITE: `check()` (повторный found / условие refresh) | KILL: повтор отключён — цель остаётся мёртвой до конца прогона, свежие адреса не появляются; проверка вида googlevideo снята — не-video цель «обновляется» чужими именами.
-- CT-I07-11.1 | TEST-I07-11.1 | SITE: `CheckRun.controlPoint` (порог страйков) | KILL: порог 2→3 — слепой прогон не прерывается отдельным состоянием.
+- CT-I07-11.1 | TEST-I07-11.1 | SITE: `CheckRun.controlPoint` (INCONCLUSIVE без learned) | KILL: непроведённый контроль в начале снова пропускается — прогон идёт вслепую до конца.
 - CT-I07-12.1 | TEST-I07-12.1 | SITE: `StrategyChecks.write(status)` / `ConnectionJournal.writeBatch` / `ConnectionJournal.readTail` | KILL: троттлинг снят (интервал 0) — статус переписывается на каждый шаг; prune на закрывающей порции возвращён — завершение снова платит за домработу; хвост заменён полным чтением — память отчёта снова размером с журнал.
 - CT-I07-13.1 | TEST-I07-13.1 | SITE: `Relay.pickAddresses` (лимит) | KILL: лимит игнорируется (всегда 2) — настройка дозвона не работает.
 - CT-I07-13.2 | TEST-I07-13.2 | SITE: `CheckRun.select` (цикл повторов пары) | KILL: повторы отключены — настройка пары не работает, всегда один запрос.
@@ -695,6 +722,9 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-17.3 | TEST-I07-17.3 | SITE: `FeedbackHistoryLog.append` (постановка обрезки в исполнитель) | KILL: обрезка снова на потоке вызывающего — лаг на нажатии голоса.
 - CT-I07-18.1 | TEST-I07-18.1 | SITE: `LabReport.conclusion` (условие свежего покрытия) | KILL: слово «универсальная» снова при сервисе, измеренном только прошлым запуском.
 - CT-I07-19.1 | TEST-I07-19.1 | SITE: `LabReport.previousRunNote` (условие «все сервисы раньше запуска») | KILL: экран снова показывает таблицы прошлого запуска без указателя.
+- CT-I07-20.1 | TEST-I07-20.1 | SITE: `ControlEndpoints.exact` (проверка точного ответа) | KILL: любой 2xx снова считается доказательством живой сети — портал проходит за ONLINE.
+- CT-I07-20.2 | TEST-I07-20.2 | SITE: `CheckRun.controlPoint` (OR-условие прерывания) | KILL: INCONCLUSIVE снова прерывает прогон после уже измеренного сервиса, выбрасывая его продолжение.
+- CT-I07-20.3 | TEST-I07-20.3 | SITE: `ControlEndpoints.record` (подсчёт провалов) | KILL: мёртвая сеть снова снимает все точки подряд, либо снятая точка не возвращается в пробы.
 
 ## 6. Готово, когда
 

@@ -10,7 +10,7 @@
 | Быстрый локальный гейт (паритет push-лайна CI) | `.\gradlew.bat --no-daemon :app:lintDebug :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest` | lint + APK + юнит-тесты + androidTest-APK. Правильная повседневная команда |
 | Инструментация на эмуляторе (без мутаций) | `.\gradlew.bat :app:connectedDebugAndroidTest` (опц. фильтр класса) | эмулятор должен быть загружен (`adb devices` → `device`) |
 | Полный device-гейт на эмуляторе (мутации + публикация логов) | `.\github\scripts\run_i02_hev_acceptance.ps1 -Adb 'D:\Android\Sdk\platform-tools\adb.exe'` | preflight → baseline → мутации; сам публикует `test logs: … [skip ci]` |
-| Приёмка на телефоне (handshake) | `.\github\scripts\run_acceptance.ps1 -RunId <от агента> -ExpectSha <от агента>` | строку всегда выдаёт агент; одна команда → JSON-вердикт в репо |
+| Приёмка на телефоне (handshake) | `.\github\scripts\run_acceptance.ps1 -RunId <от агента> -ExpectSha <от агента>` | строку всегда выдаёт агент; одна команда → JSON-вердикт в репо | — полный прогон (по умолчанию): unit-гейт целиком (`:app:testDebugUnitTest`, включая Tg*) + instrumented на устройстве, один вердикт
 
 Правила: (1) в один момент времени только один гейт (не параллелить python/jvm и
 эмуляторные сессии); (2) после device-прогона сообщить агенту RUN_ID/итог — дальше
