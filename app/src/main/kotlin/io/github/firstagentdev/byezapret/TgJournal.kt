@@ -56,6 +56,26 @@ class TgJournal(
         }
     }
 
+    /**
+     * CZ-25: one measured dial - written when a dial cut by our own budget was allowed to finish anyway,
+     * so the release comparison answers "is 2.5 s too tight on LTE?" with numbers instead of opinions.
+     * Shape-only: a route class, a duration and a boolean.
+     */
+    fun recordProbe(route: TgRouteClass?, elapsedMs: Long, opened: Boolean) {
+        val json = JSONObject()
+            .put("t", clock())
+            .put("probe", PROBE_WS_OPEN)
+            .put("ms", elapsedMs)
+            .put("ok", opened)
+        route?.let { json.put("route", it.name) }
+        synchronized(lock) {
+            runCatching {
+                directory.mkdirs()
+                appendLocked(json.toString())
+            }
+        }
+    }
+
     /** Writes out the rejects still being collected; safe on a shutdown path, never throws. */
     fun flush() {
         synchronized(lock) {
@@ -135,6 +155,9 @@ class TgJournal(
         /** How often the over-cap prune may reread the file (see [pruneIfDueLocked]). */
         const val PRUNE_EVERY_MS = 1_000L
 
+        /** Probe kind for a WebSocket dial measured past our own budget. */
+        const val PROBE_WS_OPEN = "ws_open"
+
         private const val FILE = "tg.jsonl"
 
         /** The legend every journal file starts with; readers skip it, agents use it. */
@@ -148,7 +171,8 @@ class TgJournal(
                         "fields",
                         "t=ms,dc,transport,up,down,closed,reason,setup,attempts[];" +
                             "reason: CLOSED_BEFORE_INIT|BAD_INIT|INIT_TIMEOUT|OTHER;" +
-                            "rollup: rollup=count of rejects in that second, reasons=map",
+                            "rollup: rollup=count of rejects in that second, reasons=map;" +
+                            "probe: one measured dial (ms, ok, route) - not a session",
                     ),
             )
             .toString()
@@ -255,7 +279,7 @@ internal data class TgJournalSummary(
             val byTransport = HashMap<TgTransportKind, Int>()
             for (line in lines) {
                 val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
-                if (json.has("meta")) continue
+                if (json.has("meta") || json.has("probe")) continue
                 if (json.optLong("t", 0L) < sinceMs) continue
                 val rolled = json.optInt("rollup", 0)
                 if (rolled > 0) {

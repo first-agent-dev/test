@@ -47,6 +47,8 @@ class TgRelayService : Service() {
     private val rejectWindow = TgRejectWindow()
     /** CZ-24: bounds the handshake phase, not the pool the transfer pumps live in. */
     private val handshakeGate = TgHandshakeGate()
+    /** CZ-25: rate-limited measurement of dials cut by our own WebSocket budget. */
+    private val dialProbe = TgDialProbe()
     private val startingOrRunning = AtomicBoolean(false)
     private val activeClientSockets = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
     @Volatile private var serverSocket: ServerSocket? = null
@@ -199,6 +201,8 @@ class TgRelayService : Service() {
                 directMediaHostMode = debugMediaHostMode,
                 frontingClient = resources.frontingWsClient,
                 stats = stats,
+                dialProbe = dialProbe,
+                onDialProbe = { route, elapsedMs, opened -> tgJournal.recordProbe(route, elapsedMs, opened) },
             )
             val wsPool = TgWsPool(
                 connector = wsTransport,
@@ -222,6 +226,7 @@ class TgRelayService : Service() {
                 sensitiveDomains = effectiveDomains,
                 h2Health = h2Health,
                 skipDirectWsForMedia = (debugMediaHostMode == TgDirectMediaHostMode.SKIP_DIRECT_MEDIA),
+                onRouteDecision = { line -> Log.i(TAG, "tg route: $line") },
             )
             val relaySession = TgRelaySession(
                 secretHex = config.secretHex,

@@ -170,6 +170,9 @@ enum class TgDirectMediaHostMode {
 class TgWsTransport(
     private val client: OkHttpClient,
     private val connectTimeoutMs: Long = 2_500L,
+    /** CZ-25: measurement only - see [TgDialProbe]; null disables probing entirely. */
+    private val dialProbe: TgDialProbe? = null,
+    private val onDialProbe: ((TgRouteClass?, Long, Boolean) -> Unit)? = null,
     private val maxQueueFrames: Int = DEFAULT_MAX_QUEUE_FRAMES,
     private val schemePreference: TgSchemePreference = TgSchemePreference(),
     private val directMediaHostMode: TgDirectMediaHostMode = TgDirectMediaHostMode.DEFAULT,
@@ -431,7 +434,24 @@ class TgWsTransport(
         val opened = openLatch.await(connectTimeoutMs, TimeUnit.MILLISECONDS)
         val elapsedMs = (System.nanoTime() - startedNs) / 1_000_000L
         if (!opened) {
-            ws.cancel()
+            val probe = dialProbe
+            val reportProbe = onDialProbe
+            if (probe != null && reportProbe != null && probe.shouldProbe()) {
+                // CZ-25: this one dial is allowed to finish past the budget so the measured time is
+                // real; a rate-limited probe, so a storm cannot leave a trail of lingering sockets.
+                Thread({
+                    val lateOpened = try {
+                        openLatch.await(TgDialProbe.PROBE_EXTRA_MS, TimeUnit.MILLISECONDS)
+                    } catch (_: InterruptedException) {
+                        false
+                    }
+                    val totalMs = (System.nanoTime() - startedNs) / 1_000_000L
+                    reportProbe(routeClass, totalMs, lateOpened && openError.get() == null)
+                    ws.cancel()
+                }, "tg-dial-probe").apply { isDaemon = true }.start()
+            } else {
+                ws.cancel()
+            }
             // Nothing was observed inside the budget, so the stage stays UNKNOWN on purpose
             // (CT-I04-6.1): a timeout is not evidence that TCP, TLS or the upgrade was the culprit.
             throw WsConnectFailure(

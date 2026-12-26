@@ -92,6 +92,9 @@ class TgTransportChain(
     private val h2Health: TgRouteHealthStore = TgRouteHealthStore(clockMs = clockMs),
     private val skipDirectWsForMedia: Boolean = false,
     private val maxConnectBudgetMs: Long = DEFAULT_MAX_CONNECT_BUDGET_MS,
+    /** CZ-25: shape-only text about proven-dead routes; the service writes it to logcat. Never a domain. */
+    private val onRouteDecision: ((String) -> Unit)? = null,
+    private val routeCooldown: TgRouteCooldown = TgRouteCooldown(clock = clockMs),
 ) {
     private val directWsBlockedUntil = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     private val h2DomainCursor = java.util.concurrent.atomic.AtomicInteger(0)
@@ -154,7 +157,17 @@ class TgTransportChain(
         }
 
         val now = clockMs()
-        val directWsAllowed = !(isMediaDc && skipDirectWsForMedia) && now >= (directWsBlockedUntil[dcIdx] ?: 0L)
+        val directWsKey = "ws:$dcIdx"
+        val directWsAllowed = !(isMediaDc && skipDirectWsForMedia) &&
+            now >= (directWsBlockedUntil[dcIdx] ?: 0L) &&
+            routeCooldown.allow(directWsKey)
+        if (!directWsAllowed && directWsConnector != null && !routeCooldown.allow(directWsKey)) {
+            val verdict = routeCooldown.verdict(directWsKey)
+            onRouteDecision?.invoke(
+                "DIRECT_WS dc=${kotlin.math.abs(dcIdx)} skipped: proven dead after ${verdict.failures} failures, " +
+                    "cooling until +${((verdict.coolingUntilMs - now) / 1000).coerceAtLeast(0)}s",
+            )
+        }
         if (directWsConnector != null && directWsAllowed && !budgetExhausted()) {
             if (isCancelled()) {
                 return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
@@ -163,10 +176,18 @@ class TgTransportChain(
                 directWsConnector.connect(dcIdx, null)
             }?.let { conn ->
                 directWsBlockedUntil.remove(dcIdx)
+                routeCooldown.onSuccess(directWsKey)
                 return TgConnectResult.Connected(conn, attempts)
             }
             if (directWsCooldownMs > 0L) {
                 directWsBlockedUntil[dcIdx] = clockMs() + directWsCooldownMs
+            }
+            val wsVerdict = routeCooldown.onFailure(directWsKey)
+            if (wsVerdict.proven) {
+                onRouteDecision?.invoke(
+                    "DIRECT_WS dc=${kotlin.math.abs(dcIdx)} proven dead after ${wsVerdict.failures} failures: " +
+                        "cooldown ${TgRouteCooldown.COOLDOWN_MS / 1000}s",
+                )
             }
         }
 
@@ -196,14 +217,22 @@ class TgTransportChain(
                 return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
             }
             val tcpKey = kotlin.math.abs(dcIdx)
+            val tcpCooldownKey = "tcp:$tcpKey"
             val tcpNow = clockMs()
-            if (tcpNow >= (tcpBackoffUntilMs[tcpKey] ?: 0L)) {
+            if (!routeCooldown.allow(tcpCooldownKey)) {
+                val verdict = routeCooldown.verdict(tcpCooldownKey)
+                onRouteDecision?.invoke(
+                    "DIRECT_TCP dc=$tcpKey skipped: proven dead after ${verdict.failures} failures, " +
+                        "cooling until +${((verdict.coolingUntilMs - tcpNow) / 1000).coerceAtLeast(0)}s",
+                )
+            } else if (tcpNow >= (tcpBackoffUntilMs[tcpKey] ?: 0L)) {
                 val conn = tryAttempt(TgTransportKind.DIRECT_TCP, attempts) {
                     directTcpConnector.connect(dcIdx, null)
                 }
                 if (conn != null) {
                     tcpFailureStreak.remove(tcpKey)
                     tcpBackoffUntilMs.remove(tcpKey)
+                    routeCooldown.onSuccess(tcpCooldownKey)
                     return TgConnectResult.Connected(conn, attempts)
                 } else {
                     // CT-I04-4.4c / P0.6: exponential backoff 1s -> 2s -> 4s capped at 30s.
@@ -212,6 +241,13 @@ class TgTransportChain(
                     val shift = (streak - 1).coerceAtMost(5)
                     val delayMs = (TCP_BACKOFF_INITIAL_MS shl shift).coerceAtMost(TCP_BACKOFF_MAX_MS)
                     tcpBackoffUntilMs[tcpKey] = clockMs() + delayMs
+                    val tcpVerdict = routeCooldown.onFailure(tcpCooldownKey)
+                    if (tcpVerdict.proven) {
+                        onRouteDecision?.invoke(
+                            "DIRECT_TCP dc=$tcpKey proven dead after ${tcpVerdict.failures} failures: " +
+                                "cooldown ${TgRouteCooldown.COOLDOWN_MS / 1000}s",
+                        )
+                    }
                 }
             }
         }
