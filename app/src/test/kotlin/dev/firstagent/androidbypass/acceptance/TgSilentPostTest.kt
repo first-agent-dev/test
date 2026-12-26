@@ -28,10 +28,10 @@ import org.junit.Test
 class TgSilentPostTest {
 
     /**
-     * The silence deadline and the slot wait are constants, not behaviour, and this harness stubs
-     * okhttp (`OkHttpClient.newCall` throws), so the watchdog itself cannot be witnessed here. What is
-     * asserted is the contract the rc6 run violated: a POST may not be granted more patience than the
-     * client gives it, and a full slot table may not block the pump for a minute.
+     * The silence deadline is a constant, not behaviour, and this harness stubs okhttp
+     * (`OkHttpClient.newCall` throws), so the watchdog itself cannot be witnessed here. What is asserted
+     * is the contract the rc6 run violated: a POST may not be granted more patience than the client
+     * gives it. The slot wait stays at upstream parity (65 s) on purpose - see DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS.
      */
     @Test
     fun theSilenceDeadlineIsShorterThanTheClientsPatience() {
@@ -40,8 +40,8 @@ class TgSilentPostTest {
             TgH2MediaTransport.DEFAULT_FIRST_BYTE_TIMEOUT_MS in 1..10_000,
         )
         assertTrue(
-            "a full slot table must not block the client->upstream pump for a minute",
-            TgH2MediaTransport.DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS <= 10_000,
+            "the silence deadline must be shorter than the client's patience, whatever it is set to",
+            TgH2MediaTransport.DEFAULT_FIRST_BYTE_TIMEOUT_MS < TgH2MediaTransport.DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS,
         )
     }
 

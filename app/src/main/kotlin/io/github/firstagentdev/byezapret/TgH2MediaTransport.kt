@@ -524,10 +524,12 @@ class TgH2MediaTransport(
         const val MAX_QUEUE_REPLIES = 64
         const val MAX_PACKET_BYTES = 4 * 1024 * 1024
         /**
-         * CZ-32: was 65_000. A full slot table then blocked the client->upstream pump for a minute with
-         * no error at all - the same "silent patience" class of bug as the missing POST deadline.
+         * Parity with upstream `REQUEST_TIMEOUT=65s`, and deliberately NOT lowered by CZ-32: a full slot
+         * table blocking the client->upstream pump is real backpressure, and the rc6 run showed the table
+         * saturate once in 213 sessions (`LOCAL_CAPACITY`). Lowering it on suspicion would trade a proven
+         * flow-control bound for an unproven one - revisit only if a journal shows a `dur~65s` stall.
          */
-        const val DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS = 5_000L
+        const val DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS = 65_000L
         const val DEFAULT_FIRST_BYTE_TIMEOUT_MS = 6_000L
 
         /** One daemon thread for every channel's POST watchdog; cancelled work costs no thread. */
