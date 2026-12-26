@@ -480,6 +480,11 @@ class MainActivity : Activity() {
             is TgConfigValidation.Rejected -> {
                 tgController.onHandoffNotice(validated.reason)
             }
+            is TgConfigValidation.OldSchema -> {
+                // validate() never returns this - but the type is sealed, and an honest branch beats
+                // an else that would silently swallow a new state later (CZ-23).
+                tgController.onHandoffNotice(getString(R.string.tg_config_old_schema))
+            }
             is TgConfigValidation.Accepted -> {
                 val updated = validated.config
                 // Through the store: the primary value and the backup copy are written together.
