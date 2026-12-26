@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-26T20:23:10.092Z" hostname="runnervmee2he" time="0.021">
+  <properties/>
+  <testcase name="anotherSchemaVersionStillFallsBackToACurrentCopy" classname="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" time="0.004"/>
+  <testcase name="aLegacyFakeTlsDomainIsDroppedOnceWithANotice" classname="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" time="0.002"/>
+  <testcase name="aDamagedPreferenceWithNoCopyIssuesANewSecretAndSaysSo" classname="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" time="0.001"/>
+  <testcase name="firstRunCreatesASecretAndWritesBothCopies" classname="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" time="0.0"/>
+  <testcase name="anotherSchemaVersionStopsTheLoadAndNeverRotatesTheSecret" classname="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" time="0.0"/>
+  <testcase name="aStoredConfigIsLoadedAsIsAndGetsACopyItDidNotHaveYet" classname="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" time="0.001"/>
+  <testcase name="savingRefreshesTheCopySoTheNextLoadRestoresTheNewValue" classname="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" time="0.012"/>
+  <testcase name="aDamagedPreferenceIsRestoredFromTheCopyWithoutRotatingTheSecret" classname="dev.firstagent.androidbypass.acceptance.TgConfigLoadTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

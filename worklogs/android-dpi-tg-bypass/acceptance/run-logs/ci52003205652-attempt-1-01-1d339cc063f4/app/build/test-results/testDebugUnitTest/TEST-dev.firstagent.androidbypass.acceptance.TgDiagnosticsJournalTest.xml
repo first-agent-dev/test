@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgDiagnosticsJournalTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-26T20:23:10.115Z" hostname="runnervmee2he" time="0.007">
+  <properties/>
+  <testcase name="theExtendedSwitchChangesVerbosityOnly" classname="dev.firstagent.androidbypass.acceptance.TgDiagnosticsJournalTest" time="0.004"/>
+  <testcase name="extendedAddsTheCensoredErrorTextAndDefaultDoesNot" classname="dev.firstagent.androidbypass.acceptance.TgDiagnosticsJournalTest" time="0.001"/>
+  <testcase name="faultClassForTheFailuresWeActuallySaw" classname="dev.firstagent.androidbypass.acceptance.TgDiagnosticsJournalTest" time="0.0"/>
+  <testcase name="theHintNamesTheMistakeOnlyWhenTheEvidenceIsClear" classname="dev.firstagent.androidbypass.acceptance.TgDiagnosticsJournalTest" time="0.001"/>
+  <testcase name="runMarkersAndRouteDecisionsAreRecordedButNeverCountedAsSessions" classname="dev.firstagent.androidbypass.acceptance.TgDiagnosticsJournalTest" time="0.001"/>
+  <testcase name="aCleanSessionHasNoInventedFault" classname="dev.firstagent.androidbypass.acceptance.TgDiagnosticsJournalTest" time="0.0"/>
+  <testcase name="aSessionLineCarriesNetworkDurationAndTheClassOfTheUpstreamFailure" classname="dev.firstagent.androidbypass.acceptance.TgDiagnosticsJournalTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

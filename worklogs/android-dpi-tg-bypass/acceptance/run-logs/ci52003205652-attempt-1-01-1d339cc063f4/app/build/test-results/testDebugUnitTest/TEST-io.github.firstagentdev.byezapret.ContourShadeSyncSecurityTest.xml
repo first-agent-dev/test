@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.firstagentdev.byezapret.ContourShadeSyncSecurityTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-26T20:22:45.259Z" hostname="runnervmee2he" time="0.005">
+  <properties/>
+  <testcase name="signaturePermissionIsDerivedFromThePackageNameAndDiffersPerPackage" classname="io.github.firstagentdev.byezapret.ContourShadeSyncSecurityTest" time="0.0"/>
+  <testcase name="engineNotificationMirrorSwallowsMalformedParcelsInsteadOfCrashing" classname="io.github.firstagentdev.byezapret.ContourShadeSyncSecurityTest" time="0.001"/>
+  <testcase name="allShadeSyncSendersBroadcastUnderTheSignaturePermission" classname="io.github.firstagentdev.byezapret.ContourShadeSyncSecurityTest" time="0.002"/>
+  <testcase name="allShadeSyncReceiversRequireTheSignaturePermissionOnBothApiBranches" classname="io.github.firstagentdev.byezapret.ContourShadeSyncSecurityTest" time="0.002"/>
+  <testcase name="shadeSyncManifestDeclaresSignaturePermissionAndRequestsIt" classname="io.github.firstagentdev.byezapret.ContourShadeSyncSecurityTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

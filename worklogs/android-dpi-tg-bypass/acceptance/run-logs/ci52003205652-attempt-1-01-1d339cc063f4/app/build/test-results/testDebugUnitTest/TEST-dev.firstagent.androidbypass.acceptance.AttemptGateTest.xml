@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.AttemptGateTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-26T20:22:40.483Z" hostname="runnervmee2he" time="0.005">
+  <properties/>
+  <testcase name="slowOrFailedAnswersResetTheStreak" classname="dev.firstagent.androidbypass.acceptance.AttemptGateTest" time="0.004"/>
+  <testcase name="cooldownFollowsAStreakOfFastSuccesses" classname="dev.firstagent.androidbypass.acceptance.AttemptGateTest" time="0.001"/>
+  <testcase name="windowAdmitsTheLimitThenWaitsForTheOldestDispatch" classname="dev.firstagent.androidbypass.acceptance.AttemptGateTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

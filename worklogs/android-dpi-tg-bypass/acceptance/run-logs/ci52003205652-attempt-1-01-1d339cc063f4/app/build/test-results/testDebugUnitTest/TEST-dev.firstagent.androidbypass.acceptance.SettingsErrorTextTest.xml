@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.SettingsErrorTextTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-26T20:22:41.535Z" hostname="runnervmee2he" time="0.001">
+  <properties/>
+  <testcase name="whenAllIsWellTheLineIsEmptyAndRendersNothing" classname="dev.firstagent.androidbypass.acceptance.SettingsErrorTextTest" time="0.001"/>
+  <testcase name="aProxyErrorIsStillShown" classname="dev.firstagent.androidbypass.acceptance.SettingsErrorTextTest" time="0.0"/>
+  <testcase name="aRejectedConfigurationComesFirst" classname="dev.firstagent.androidbypass.acceptance.SettingsErrorTextTest" time="0.0"/>
+  <testcase name="anUnconfirmedEngineConfigurationIsStillShown" classname="dev.firstagent.androidbypass.acceptance.SettingsErrorTextTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
