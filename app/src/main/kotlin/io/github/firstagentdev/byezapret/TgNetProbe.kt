@@ -76,10 +76,13 @@ class TgNetProbe(
             .build()
         val startedNs = System.nanoTime()
         return try {
-            callClient.newCall(builder.build()).execute().use { response -> response.body?.bytes() }
-            val totalMs = (System.nanoTime() - startedNs) / 1_000_000L
-            val ttfb = firstByte.get().takeIf { it > 0L }?.let { (it - startedNs) / 1_000_000L } ?: totalMs
-            Result(probe, null, ttfb, totalMs, "ответ без статуса")
+            // The status is the whole answer: reading the body would multiply the probe's cost and tell
+            // us nothing new - a fast 4xx still proves the edge answers POST instead of blackholing it.
+            callClient.newCall(builder.build()).execute().use { response ->
+                val totalMs = (System.nanoTime() - startedNs) / 1_000_000L
+                val ttfb = firstByte.get().takeIf { it > 0L }?.let { (it - startedNs) / 1_000_000L } ?: totalMs
+                Result(probe, response.code, ttfb, totalMs, null)
+            }
         } catch (ioe: IOException) {
             val totalMs = (System.nanoTime() - startedNs) / 1_000_000L
             val ttfb = firstByte.get().takeIf { it > 0L }?.let { (it - startedNs) / 1_000_000L } ?: -1L

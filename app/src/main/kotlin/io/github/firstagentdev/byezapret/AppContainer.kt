@@ -46,6 +46,12 @@ object AppContainer {
 // declaration (they used to live in MainActivity's private companion).
 
 internal const val CONFIG_PREFS = "byedpi.configuration"
+
+/**
+ * CZ-33: the TG relay config JSON lives under this key. MainActivity keeps its own private copy, so the
+ * diagnostics screen needs this shared name to read the CF domains without widening MainActivity's API.
+ */
+internal const val TG_CONFIG_JSON_KEY = "tg_relay_config_json"
 internal const val KEY_RUNTIME_ARGUMENTS_JSON = "runtime_arguments_json"
 internal const val KEY_PROXY_STOP_CASCADE_PENDING = "proxy_stop_cascade_pending"
 internal const val KEY_PROXY_STOP_ENGINE_PHASE = "proxy_stop_cascade_engine_phase"
