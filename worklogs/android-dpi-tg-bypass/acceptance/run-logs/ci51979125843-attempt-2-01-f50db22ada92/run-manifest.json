@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "started_at_utc": "2026-12-26T16:59:55+00:00",
+  "finished_at_utc": "2026-12-26T17:00:18.904791+00:00",
+  "source_commit": "f50db22ada92",
+  "source_provenance": {
+    "captured_at_utc": "2026-12-26T17:00:18.773373+00:00",
+    "source_commit": "f50db22ada929bc9700719bbb42adcf81b8cbc42",
+    "source_branch": "arena/22cb3c11-test",
+    "source_tree_clean": true,
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_inputs": [],
+    "source_tree_fingerprint_sha256": "49c02d97b7b8819155408b2291f5d97d75e81ea2005df5127d40df4dad5083c9"
+  },
+  "branch": "arena/22cb3c11-test",
+  "result": "FAIL_OR_INTERRUPTED",
+  "test_exit_code": 1,
+  "command": [
+    ".github/scripts/publish_android_test_logs.py",
+    "--test-exit-code",
+    "1",
+    "--started-at",
+    "2026-12-26T16:59:55Z",
+    "--no-push",
+    "--github-output",
+    "/home/runner/work/_temp/_runner_file_commands/set_output_2b0067c9-2365-4cbe-ba77-1310c932da64"
+  ],
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "android_serial": "emulator-5554",
+  "sanitization": "query strings, common auth headers and token/password/secret key-values redacted",
+  "files": [
+    {
+      "path": "worklogs/android-dpi-tg-bypass/reports/20261220-device-smoke-failures-adversarial-audit-a51bd2178643.md",
+      "size_bytes": 7059,
+      "sha256": "3635f9bd4b8844f64179e8ea3d4b7e2a3ab4cbb5d2f0eb6a237fabf2454ad7b6"
+    },
+    {
+      "path": "worklogs/android-dpi-tg-bypass/reports/20261221-switch-source-audit-and-r4-05-06-fix.md",
+      "size_bytes": 10415,
+      "sha256": "00f214f4cfd241dd4d24162b8a55381f42254e9c9586298171f3a042141f4dcd"
+    }
+  ],
+  "omitted": []
+}
