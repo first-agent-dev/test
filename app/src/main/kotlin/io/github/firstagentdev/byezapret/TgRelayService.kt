@@ -45,6 +45,8 @@ class TgRelayService : Service() {
     private val sessionExecutor = TgSessionExecutors.newBounded()
     /** CZ-24: how fast rejects arrive, so the shade can show a storm instead of hiding it. */
     private val rejectWindow = TgRejectWindow()
+    /** CZ-24: bounds the handshake phase, not the pool the transfer pumps live in. */
+    private val handshakeGate = TgHandshakeGate()
     private val startingOrRunning = AtomicBoolean(false)
     private val activeClientSockets = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
     @Volatile private var serverSocket: ServerSocket? = null
@@ -270,8 +272,22 @@ class TgRelayService : Service() {
                             // cannot answer "did every media session die at ~25 s?" - the question the
                             // 2026-12-02 office Wi-Fi log left open (Q43).
                             val sessionStartNs = System.nanoTime()
+                            if (!handshakeGate.tryEnter()) {
+                                // CZ-24: too many handshakes in flight - refuse this socket quickly
+                                // rather than let a silent flood eat the threads the pumps need.
+                                stats.increment("handshake_refused")
+                                Log.w(TAG, "TG session refused: handshake gate is full")
+                                runCatching { client.close() }
+                                activeClientSockets.remove(client)
+                                runClients.remove(client)
+                                return@execute
+                            }
                             try {
-                                val summary = relaySession.handle(client)
+                                val summary = try {
+                                    relaySession.handle(client)
+                                } finally {
+                                    handshakeGate.exit()
+                                }
                                 // INV3: every emitted string (session error and each attempt error) goes
                                 // through the same censor, including the new CT-I04-6.1 attempt list.
                                 val censor: (String?) -> String? = { raw ->
@@ -300,8 +316,13 @@ class TgRelayService : Service() {
                                     if (rejectWindow.takeRefresh()) {
                                         val lastMinute = rejectWindow.lastMinute()
                                         mainHandler.post {
-                                            updateNotification("TG-прокси активен: 127.0.0.1:${config.port} · отказов за минуту: $lastMinute")
+                                            showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port} · отказов за минуту: $lastMinute")
                                         }
+                                    }
+                                } else if (rejectWindow.takeRestore()) {
+                                    // The storm is over: a stale count in the shade would lie about now.
+                                    mainHandler.post {
+                                        showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port}")
                                     }
                                 }
                             } finally {
@@ -628,6 +649,17 @@ class TgRelayService : Service() {
             }
         }
         broadcastShadeSync(renderer = true, sharedNotification = notification)
+    }
+
+    /**
+     * CZ-24: a status line that never fights over the shared notification. The engine or the VPN may
+     * own it, so the text is deposited and the notification is re-rendered only when this service is
+     * the sole writer - a storm must not turn into a notification tug of war.
+     */
+    private fun showTgShadeLine(text: String) {
+        ContourShadeState.depositTg(text)
+        broadcastShadeSync(line = text, renderer = true)
+        refreshOwnShadeIfRendering()
     }
 
     private fun updateNotification(text: String) {

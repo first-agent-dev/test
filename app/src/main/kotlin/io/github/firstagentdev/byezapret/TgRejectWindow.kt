@@ -17,6 +17,8 @@ internal class TgRejectWindow(
     private val stamps = ArrayDeque<Long>()
     private var total = 0L
     private var lastRefreshMs: Long? = null
+    /** A storm line is currently on screen and has not been taken back yet. */
+    private var announced = false
 
     fun record() {
         val now = clock()
@@ -40,6 +42,22 @@ internal class TgRejectWindow(
         if (stamps.isEmpty()) return false
         val last = lastRefreshMs
         if (last != null && now - last < refreshEveryMs) return false
+        lastRefreshMs = now
+        announced = true
+        return true
+    }
+
+    /**
+     * True once after a storm notice was shown and the window has drained: a stale "rejects: 386" in
+     * the shade is worse than no line at all, the owner must see the current state, not the last one.
+     */
+    fun takeRestore(): Boolean {
+        val now = clock()
+        trim(now)
+        if (!announced || stamps.isNotEmpty()) return false
+        val last = lastRefreshMs
+        if (last != null && now - last < refreshEveryMs) return false
+        announced = false
         lastRefreshMs = now
         return true
     }

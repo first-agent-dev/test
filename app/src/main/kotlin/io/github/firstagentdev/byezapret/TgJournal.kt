@@ -214,8 +214,9 @@ internal data class TgJournalSummary(
 
     companion object {
         /**
-         * Setup longer than this means Telegram already looks broken to the owner: three 10 s dial
-         * timeouts (TgRelaySession.HANDSHAKE_TIMEOUT_MS) plus a 5 s margin.
+         * Setup longer than this means Telegram already looks broken to the owner: three upstream
+         * dial timeouts of the chain (8-10 s each) plus a 5 s margin. Measured on the owner's journal:
+         * the worst real setup was 38.1 s, so the budget flags exactly those sessions.
          */
         const val SETUP_BUDGET_MS: Long = 35_000L
 

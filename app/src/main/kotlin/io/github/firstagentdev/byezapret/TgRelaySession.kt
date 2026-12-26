@@ -660,6 +660,11 @@ class TgRelaySession(
     }
 
     companion object {
-        private const val HANDSHAKE_TIMEOUT_MS = 10_000
+        /**
+         * CZ-24: the 64-byte init arrives immediately after connect (the storm's cadence was ~2 ms),
+         * so 3 s is already ~1000x the real need - and a silent socket cannot hold a session thread
+         * (and, through it, the pool shared with live pumps) for 10 s any more.
+         */
+        private const val HANDSHAKE_TIMEOUT_MS = 3_000
     }
 }

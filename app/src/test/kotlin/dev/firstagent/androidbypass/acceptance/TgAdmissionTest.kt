@@ -1,6 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.TgConfigValidation
+import io.github.firstagentdev.byezapret.TgHandshakeGate
 import io.github.firstagentdev.byezapret.TgRejectWindow
 import io.github.firstagentdev.byezapret.TgRelayConfig
 import io.github.firstagentdev.byezapret.TgSessionExecutors
@@ -33,7 +34,7 @@ class TgAdmissionTest {
         var accepted = 0
         try {
             // Way past core + queue + max: the excess has to be refused, not turned into threads.
-            repeat(400) {
+            repeat(700) {
                 try {
                     pool.execute { release.await(5, TimeUnit.SECONDS) }
                     accepted++
@@ -53,6 +54,45 @@ class TgAdmissionTest {
             release.countDown()
             pool.shutdownNow()
         }
+    }
+
+    /**
+     * CZ-24: silent sockets must not eat the pool the transfer pumps live in. The gate admits a
+     * bounded number of handshakes, refuses the rest quickly, and frees the slot on exit.
+     */
+    @Test
+    fun theHandshakeGateBoundsConcurrentHandshakesAndFreesSlots() {
+        val gate = TgHandshakeGate(limit = 3, waitMs = 20)
+        assertTrue(gate.tryEnter())
+        assertTrue(gate.tryEnter())
+        assertTrue(gate.tryEnter())
+        assertEquals(3, gate.busy())
+        assertFalse("past the limit a silent socket is refused, not queued forever", gate.tryEnter())
+        gate.exit()
+        assertEquals(2, gate.busy())
+        assertTrue("a freed slot is usable again", gate.tryEnter())
+        repeat(3) { gate.exit() }
+        assertEquals(0, gate.busy())
+        assertEquals("the default limit stays generous for one user", 24, TgHandshakeGate.LIMIT)
+    }
+
+    @Test
+    fun aStormNoticeIsTakenBackOnceTheWindowDrains() {
+        var now = 0L
+        val window = TgRejectWindow(clock = { now })
+        repeat(50) { window.record() }
+        assertTrue(window.takeRefresh())
+        assertFalse("the notice is not taken back while rejects keep coming", window.takeRestore())
+
+        now += TgRejectWindow.REFRESH_EVERY_MS
+        assertFalse("still inside the window", window.takeRestore())
+
+        now += TgRejectWindow.WINDOW_MS + 1
+        assertTrue("the storm is over: the stale count has to go", window.takeRestore())
+        assertFalse("exactly once", window.takeRestore())
+        // After a quiet period the gate stays silent until a new alert.
+        assertFalse(window.takeRefresh())
+        assertFalse(window.takeRestore())
     }
 
     @Test
