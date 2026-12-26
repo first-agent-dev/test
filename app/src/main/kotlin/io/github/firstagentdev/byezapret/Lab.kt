@@ -38,6 +38,7 @@ internal class Lab(
                 }?.let(CheckTargets::videoNames).orEmpty()
             },
             control = control,
+            direct = { host -> engine.directAnswer(host) },
             network = networkId,
             clock = clock,
             sleep = {
@@ -49,7 +50,7 @@ internal class Lab(
                 progress = it
                 show()
             },
-            onResults = { service, results -> checks.write(status(CheckState.RUNNING), service, results) },
+            onResults = { service, results, directOk -> checks.write(status(CheckState.RUNNING), service, results, directOk) },
             gate = AttemptGate(settings, clock),
             pairAttempts = settings.pairAttempts,
         ).run()

@@ -408,4 +408,19 @@ class LabReportTest {
         assertNull(LabReport.previousRunNote(stale, null, start))
     }
 
+
+    /**
+     * CT-I07-21.3 (INV13.9/11.27, A1-2): a service that answered directly is annotated as such,
+     * its UNCLEARs are not shown as "неясно", and it neither claims nor breaks the universal.
+     */
+    @Test
+    fun directOkServicesAreAnnotatedAndNeverBreakTheUniversal() {
+        val direct = StrategyCheck("cellular", "instagram", "pool-33", strategyHashOf("-r3 -s1"), Verdict.UNCLEAR, null, start, directOk = true)
+        val works = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.WORKS, 40, start)
+        val text = text(report = report(state = CheckState.DONE, checks = listOf(direct, works)))
+        assertTrue(text, "работает без обхода" in text)
+        assertTrue(text, "неясно" !in text)
+        assertTrue(text, "Универсальная стратегия: #1" in text)
+    }
+
 }

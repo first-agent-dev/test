@@ -14,6 +14,8 @@ internal data class StrategyCheck(
     val verdict: Verdict,
     val ms: Long?,
     val time: Long,
+    /** CT-I07-21.3 (INV11.27, A1-2): the service answered directly this run; no strategy was judged. */
+    val directOk: Boolean = false,
 )
 
 /** The run that is going on or was the last one. [updated] tells a run that goes on from one that died. */
@@ -54,6 +56,7 @@ internal data class CheckedService(
     val passed: List<Pair<Int, Long>>,
     val fails: Int,
     val unclear: Int,
+    val directOk: Boolean = false,
 ) {
     companion object {
         /** [entries]: the main list. A strategy that is no longer there is not shown. */
@@ -66,6 +69,7 @@ internal data class CheckedService(
                     network = key.first, service = key.second, time = own.maxOf { it.time },
                     works = numbered(Verdict.WORKS), passed = numbered(Verdict.PASSED),
                     fails = own.count { it.verdict == Verdict.FAILS }, unclear = own.count { it.verdict == Verdict.UNCLEAR },
+                    directOk = own.any { it.directOk },
                 )
             }.sortedByDescending { it.time }
         }
@@ -123,11 +127,11 @@ internal class StrategyChecks(
     }
 
     /** The new results of a service replace the old ones of this network, but "unclear" does not erase what was known. */
-    fun write(status: CheckStatus, service: String, results: List<CheckResult>) {
-        synchronized(lock) { writeResults(status, service, results) }
+    fun write(status: CheckStatus, service: String, results: List<CheckResult>, directOk: Boolean = false) {
+        synchronized(lock) { writeResults(status, service, results, directOk) }
     }
 
-    private fun writeResults(status: CheckStatus, service: String, results: List<CheckResult>) {
+    private fun writeResults(status: CheckStatus, service: String, results: List<CheckResult>, directOk: Boolean) {
         val now = clock()
         val report = read()
         val (old, others) = report.checks.partition { it.network == status.network && it.service == service }
@@ -136,10 +140,13 @@ internal class StrategyChecks(
             status,
             others + results.map { result ->
                 val line = strategyHashOf(result.strategy.sourceLine)
-                old.firstOrNull { it.line == line && result.verdict == Verdict.UNCLEAR }
-                    ?: StrategyCheck(status.network, service, result.strategy.id, line, result.verdict, result.ms, now)
+                // CT-I07-21.3 (INV11.27, A1-2): a direct-ok write is fresh knowledge ("reachable
+                // without bypass now"), not an unclear — it replaces the service's old verdicts
+                // wholesale instead of being merged underneath them.
+                val kept = if (directOk) null else old.firstOrNull { it.line == line && result.verdict == Verdict.UNCLEAR }
+                kept ?: StrategyCheck(status.network, service, result.strategy.id, line, result.verdict, result.ms, now, directOk)
             },
-            if (start != null && results.any { it.verdict != Verdict.UNCLEAR }) report.starts + (status.network to start.copy(useful = true)) else report.starts,
+            if (start != null && (directOk || results.any { it.verdict != Verdict.UNCLEAR })) report.starts + (status.network to start.copy(useful = true)) else report.starts,
         )
     }
 
@@ -162,6 +169,7 @@ internal class StrategyChecks(
             verdict = Verdict.entries.first { it.wire == check.getString("verdict") },
             ms = check.optLong("ms", -1).takeIf { it >= 0 },
             time = check.getLong("time"),
+            directOk = check.optBoolean("direct"),
         )
     }.filter { clock() - it.time in 0..KEEP_MS }
 
@@ -214,7 +222,7 @@ internal class StrategyChecks(
             JSONArray(
                 checks.map {
                     JSONObject().put("net", it.network).put("service", it.service).put("id", it.strategyId).put("line", it.line)
-                        .put("verdict", it.verdict.wire).put("ms", it.ms).put("time", it.time)
+                        .put("verdict", it.verdict.wire).put("ms", it.ms).put("time", it.time).put("direct", it.directOk)
                 },
             ),
         )
