@@ -275,6 +275,7 @@ class DiagnosticsActivity : Activity() {
                 R.string.diagnostics_tg_reasons,
                 reasons[TgRejectReason.CLOSED_BEFORE_INIT] ?: 0,
                 reasons[TgRejectReason.BAD_INIT] ?: 0,
+                reasons[TgRejectReason.INIT_TIMEOUT] ?: 0,
                 reasons[TgRejectReason.OTHER] ?: 0,
             ).takeIf { reasons.isNotEmpty() },
             getString(R.string.diagnostics_tg_live, summary.sessions, summary.mediaDcSessions, transport)

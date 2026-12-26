@@ -120,6 +120,13 @@ enum class TgRejectReason {
     /** The init arrived but is not a valid obf2 frame for our secret (a stale link, another client, a scanner). */
     BAD_INIT,
 
+    /**
+     * The socket stayed silent for the whole init window: no frame, no close. A silent socket is a
+     * different animal from a client that hung up - it holds a session thread and, before CZ-24, was
+     * counted as a failed session instead of a reject.
+     */
+    INIT_TIMEOUT,
+
     /** Rejected for a reason this build does not classify yet. */
     OTHER,
 }
@@ -206,6 +213,8 @@ class TgRelaySession(
     /** CT-I07-15.1 (INV15.1): finished sessions also land in the TG journal file. */
     private val journal: TgJournal? = null,
     private val drainTimeoutMs: Long = 2_000L,
+    /** CZ-24: only the init read uses it; the test suite dials it down instead of waiting 10 s. */
+    private val initTimeoutMs: Int = HANDSHAKE_TIMEOUT_MS,
     private val onOutcome: ((TgSessionSummary) -> Unit)? = null,
 ) {
     private fun emit(summary: TgSessionSummary): TgSessionSummary {
@@ -232,20 +241,25 @@ class TgRelaySession(
 
         try {
             clientSocket.tcpNoDelay = true
-            clientSocket.soTimeout = HANDSHAKE_TIMEOUT_MS
+            clientSocket.soTimeout = initTimeoutMs
             val clientIn = clientSocket.getInputStream()
             val clientOut = clientSocket.getOutputStream()
 
-            val initFrame = readExactly(clientIn, MtprotoObf2.INIT_SIZE)
+            var initTimedOut = false
+            val initFrame = readExactly(clientIn, MtprotoObf2.INIT_SIZE) { initTimedOut = true }
                 ?: return emit(
                     TgSessionSummary(
                         dcIdx = null,
                         transportKind = null,
                         bytesClientToUpstream = 0,
                         bytesUpstreamToClient = 0,
-                        error = "Client closed before 64-byte obf2 init",
+                        error = if (initTimedOut) {
+                            "Client sent no obf2 init within $initTimeoutMs ms"
+                        } else {
+                            "Client closed before 64-byte obf2 init"
+                        },
                         closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
-                        rejectReason = TgRejectReason.CLOSED_BEFORE_INIT,
+                        rejectReason = if (initTimedOut) TgRejectReason.INIT_TIMEOUT else TgRejectReason.CLOSED_BEFORE_INIT,
                     ),
                 )
 
@@ -644,12 +658,16 @@ class TgRelaySession(
         }
     }
 
-    private fun readExactly(input: InputStream, count: Int): ByteArray? {
+    private fun readExactly(input: InputStream, count: Int, onTimeout: () -> Unit = {}): ByteArray? {
         val out = ByteArray(count)
         var offset = 0
         while (offset < count) {
             val read = try {
                 input.read(out, offset, count - offset)
+            } catch (_: java.net.SocketTimeoutException) {
+                // CZ-24: a silent socket is a reject with its own reason, not a broken session.
+                onTimeout()
+                return null
             } catch (_: EOFException) {
                 return null
             }
@@ -661,10 +679,11 @@ class TgRelaySession(
 
     companion object {
         /**
-         * CZ-24: the 64-byte init arrives immediately after connect (the storm's cadence was ~2 ms),
-         * so 3 s is already ~1000x the real need - and a silent socket cannot hold a session thread
-         * (and, through it, the pool shared with live pumps) for 10 s any more.
+         * CZ-24: the init window stays at 10 s - shortening it would only classify a slow client as
+         * an error sooner, and the owner rightly refused behavioural drift. Silent sockets are bounded
+         * by [TgHandshakeGate] (24 concurrent handshakes) and now end as a reject with
+         * [TgRejectReason.INIT_TIMEOUT] instead of a failed session.
          */
-        private const val HANDSHAKE_TIMEOUT_MS = 3_000
+        private const val HANDSHAKE_TIMEOUT_MS = 10_000
     }
 }
