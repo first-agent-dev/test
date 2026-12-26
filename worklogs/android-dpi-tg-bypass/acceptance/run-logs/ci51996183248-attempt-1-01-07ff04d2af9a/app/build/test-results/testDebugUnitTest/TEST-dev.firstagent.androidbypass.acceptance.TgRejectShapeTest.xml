@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TgRejectShapeTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:23:20.468Z" hostname="runnervmee2he" time="0.001">
+  <properties/>
+  <testcase name="anObf2ShapedFrameWithAWrongKeyStaysBadInit" classname="dev.firstagent.androidbypass.acceptance.TgRejectShapeTest" time="0.0"/>
+  <testcase name="aCleartextHttpClientIsNotBlamedOnTheSecret" classname="dev.firstagent.androidbypass.acceptance.TgRejectShapeTest" time="0.001"/>
+  <testcase name="everyReasonHasAReadingForTheOwner" classname="dev.firstagent.androidbypass.acceptance.TgRejectShapeTest" time="0.0"/>
+  <testcase name="tlsClientHelloIsNamedAsSuchSoTheLegacyEeLinkIsObvious" classname="dev.firstagent.androidbypass.acceptance.TgRejectShapeTest" time="0.0"/>
+  <testcase name="shortBuffersNeverCrashAndNeverClaimAClassTheyCannotProve" classname="dev.firstagent.androidbypass.acceptance.TgRejectShapeTest" time="0.0"/>
+  <testcase name="tlsRecordVersionsOneToFourAreStillTls" classname="dev.firstagent.androidbypass.acceptance.TgRejectShapeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

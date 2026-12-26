@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.RelayTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:23:14.191Z" hostname="runnervmee2he" time="5.952">
+  <properties/>
+  <testcase name="pickAddressesHonoursTheDialLimit" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.001"/>
+  <testcase name="closesQuicOnlyForSelectedServices" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.012"/>
+  <testcase name="hungEngineIsVisibleOnThePublicPort" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.503"/>
+  <testcase name="aStopReportsWhatTheRequestHasComeTo" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="2.211"/>
+  <testcase name="triesTheSecondAddressOnlyWhenTheFirstNeverConnected" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.211"/>
+  <testcase name="engineRefusalIsRecordedWithItsSocksCode" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.002"/>
+  <testcase name="readsTheServerNameAndPicksAnotherAddressFamily" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.001"/>
+  <testcase name="switchKeepsAnsweredConnectionsAndFreesUnansweredOnes" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="2.717"/>
+  <testcase name="theEngineGetsTheStrategyWithoutSitesAndPort" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.0"/>
+  <testcase name="slowNameOfOneSiteDoesNotDelayOthers" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.103"/>
+  <testcase name="onlySelectedServicesGoThroughTheStrategy" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.014"/>
+  <testcase name="forwardsTcpAndUdpAndSendsTheClientHelloInOnePiece" classname="dev.firstagent.androidbypass.acceptance.RelayTest" time="0.176"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

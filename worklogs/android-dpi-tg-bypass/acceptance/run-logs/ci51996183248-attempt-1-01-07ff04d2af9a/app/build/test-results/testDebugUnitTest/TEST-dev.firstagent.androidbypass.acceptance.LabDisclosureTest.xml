@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.LabDisclosureTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:22:51.451Z" hostname="runnervmee2he" time="0.005">
+  <properties/>
+  <testcase name="namesWhatItWillDoAndHowLongItTakes" classname="dev.firstagent.androidbypass.acceptance.LabDisclosureTest" time="0.003"/>
+  <testcase name="everySelectedServiceIsNamed" classname="dev.firstagent.androidbypass.acceptance.LabDisclosureTest" time="0.0"/>
+  <testcase name="withoutStrategiesItSaysSoInsteadOfZeroMinutes" classname="dev.firstagent.androidbypass.acceptance.LabDisclosureTest" time="0.0"/>
+  <testcase name="withoutServicesItSaysThereIsNothingToCheckAndPromisesNoTime" classname="dev.firstagent.androidbypass.acceptance.LabDisclosureTest" time="0.001"/>
+  <testcase name="theTimeGrowsWithTheWork" classname="dev.firstagent.androidbypass.acceptance.LabDisclosureTest" time="0.0"/>
+  <testcase name="anAbsurdListIsCappedByTheStandardListSize" classname="dev.firstagent.androidbypass.acceptance.LabDisclosureTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

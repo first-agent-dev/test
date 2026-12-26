@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.VpnStartGateTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:23:20.645Z" hostname="runnervmee2he" time="0.001">
+  <properties/>
+  <testcase name="hintGoesAwayOnceWhenTheProxyStarts" classname="dev.firstagent.androidbypass.acceptance.VpnStartGateTest" time="0.0"/>
+  <testcase name="vpnStartsOverARunningOrAStartingProxyOnly" classname="dev.firstagent.androidbypass.acceptance.VpnStartGateTest" time="0.0"/>
+  <testcase name="withoutARefusedTapTheVpnStatusStaysAsItIs" classname="dev.firstagent.androidbypass.acceptance.VpnStartGateTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

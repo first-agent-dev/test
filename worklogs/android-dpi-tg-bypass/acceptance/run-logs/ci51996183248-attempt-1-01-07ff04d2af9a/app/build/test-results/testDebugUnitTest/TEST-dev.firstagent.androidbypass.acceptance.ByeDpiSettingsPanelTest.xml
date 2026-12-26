@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ByeDpiSettingsPanelTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:22:50.769Z" hostname="runnervmee2he" time="0.055">
+  <properties/>
+  <testcase name="theAppliedStrategyIsStillShownOnceAtTheTop" classname="dev.firstagent.androidbypass.acceptance.ByeDpiSettingsPanelTest" time="0.013"/>
+  <testcase name="theStatusLineNeverSaysWhichStrategyIsActive" classname="dev.firstagent.androidbypass.acceptance.ByeDpiSettingsPanelTest" time="0.013"/>
+  <testcase name="thePanelShowsExactlyTheItemsTheOwnerListed" classname="dev.firstagent.androidbypass.acceptance.ByeDpiSettingsPanelTest" time="0.018"/>
+  <testcase name="nothingWritesIntoTheRemovedViews" classname="dev.firstagent.androidbypass.acceptance.ByeDpiSettingsPanelTest" time="0.003"/>
+  <testcase name="theSelectedStrategyIsNotRepeatedInsideThePanel" classname="dev.firstagent.androidbypass.acceptance.ByeDpiSettingsPanelTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

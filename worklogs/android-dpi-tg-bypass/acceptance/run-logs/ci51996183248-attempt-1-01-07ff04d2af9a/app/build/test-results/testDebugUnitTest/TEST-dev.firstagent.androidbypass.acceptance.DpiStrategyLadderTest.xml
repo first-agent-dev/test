@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:22:51.204Z" hostname="runnervmee2he" time="0.022">
+  <properties/>
+  <testcase name="poolIndexMatchesExactLineAndNullForCustom" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.002"/>
+  <testcase name="strategyIdNeverMovesToAnotherLine" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="closeExpectedGapIgnoresForeignOpIdAndLeavesMonitorConsistent" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.001"/>
+  <testcase name="networkTypeClassifiesTransportListsDeterministically" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.003"/>
+  <testcase name="whiteSniConflictRejectsScopeBlockedHostsOnly" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.001"/>
+  <testcase name="cursorAdvanceWrapsWithinPool" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="outsideWindowTwoRealMissesStopVpn" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="nextTargetStepsForwardWrapsAndCustomUsesPersistedCursor" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.001"/>
+  <testcase name="methodsWithARecordCutShareTheCutOfBothYoutubeNames" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="guardWindowListenerGapNeverStopsVpn" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="staleEpochProbeIsDiscardedAndFreshProbesCountAfterClose" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <testcase name="standardListFollowsTheLineRulesAndImportsCleanly" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.012"/>
+  <testcase name="lineRulesCatchTheRevision1Defects" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.001"/>
+  <testcase name="ownerStrategiesAreInTheStandardList" classname="dev.firstagent.androidbypass.acceptance.DpiStrategyLadderTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

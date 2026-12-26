@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ConnectionJournalTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:22:51.025Z" hostname="runnervmee2he" time="7.318">
+  <properties/>
+  <testcase name="readTailKeepsOnlyTheLastWholeLines" classname="dev.firstagent.androidbypass.acceptance.ConnectionJournalTest" time="0.025"/>
+  <testcase name="recordHasThePathAndOtherSitesAreOnlyCounted" classname="dev.firstagent.androidbypass.acceptance.ConnectionJournalTest" time="0.011"/>
+  <testcase name="closingDoesNotPruneButARunningJournalDoes" classname="dev.firstagent.androidbypass.acceptance.ConnectionJournalTest" time="0.038"/>
+  <testcase name="writesOneRecordPerSelectedConnectionWithAClosedOutcome" classname="dev.firstagent.androidbypass.acceptance.ConnectionJournalTest" time="7.175"/>
+  <testcase name="staysBoundedCountsLossesAndNeverBlocksTraffic" classname="dev.firstagent.androidbypass.acceptance.ConnectionJournalTest" time="0.053"/>
+  <testcase name="forgetsRecordsOlderThanSevenDays" classname="dev.firstagent.androidbypass.acceptance.ConnectionJournalTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

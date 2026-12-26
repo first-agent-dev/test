@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.EnginePortsTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:22:58.371Z" hostname="runnervmee2he" time="0.018">
+  <properties/>
+  <testcase name="aLateReportOfOurOwnStopDoesNotTouchTheNextEngineOnTheSamePort" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.009"/>
+  <testcase name="noFreePortIsAFailureOfThatStrategyOnly" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.003"/>
+  <testcase name="aCopyThatEndsByItselfIsReportedOnceAndItsFileIsUsedAgain" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.0"/>
+  <testcase name="pinnedCopiesNeverGiveWay" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.001"/>
+  <testcase name="slowCopyDoesNotOutliveThePatienceOfTheSwitch" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.001"/>
+  <testcase name="oneStrategyPerPortAndAFailedCopyDisablesOnlyItself" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.002"/>
+  <testcase name="closeEndsAllCopiesAndNothingStartsLater" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.0"/>
+  <testcase name="aCopyThatDoesNotUnloadIsNotUsedAgain" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.001"/>
+  <testcase name="theStrategyChosenLongestAgoGivesWay" classname="dev.firstagent.androidbypass.acceptance.EnginePortsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
