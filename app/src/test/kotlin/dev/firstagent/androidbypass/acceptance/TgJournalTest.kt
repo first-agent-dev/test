@@ -93,10 +93,13 @@ class TgJournalTest {
         var tick = 0L
         // Real time steps ~1 s per burst-second; the synthetic clock follows the prune interval so the
         // bounded-file contract is exercised under realistic pacing (CZ-24 item 5 rate-limits pruning).
-        val small = TgJournal(smallDir, clock = { tick += TgJournal.PRUNE_EVERY_MS; tick }, maxBytes = 600)
+        // CZ-28 grew one session line by `dur`/`net`/`fault` (~40 bytes), so the synthetic cap has to
+        // stay above one line: a cap smaller than a single line proves nothing about bounding, it only
+        // forces the prune to keep the line that does not fit.
+        val small = TgJournal(smallDir, clock = { tick += TgJournal.PRUNE_EVERY_MS; tick }, maxBytes = 900)
         repeat(30) { small.record(summary(dc = it)) }
         val file = File(smallDir, "tg.jsonl")
-        assertTrue("journal stays bounded, was ${file.length()}", file.length() <= 600)
+        assertTrue("journal stays bounded, was ${file.length()}", file.length() <= 900)
         val kept = TgJournal.read(smallDir)
         assertTrue(kept.isNotEmpty())
         assertEquals(29, JSONObject(kept.last()).getInt("dc"))
