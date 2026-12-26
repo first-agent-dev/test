@@ -305,16 +305,35 @@ class TgRelayService : Service() {
                                 // rather than let a silent flood eat the threads the pumps need.
                                 stats.increment("handshake_refused")
                                 Log.w(TAG, "TG session refused: handshake gate is full")
+                                journal?.record(
+                                    TgSessionSummary(
+                                        dcIdx = null,
+                                        transportKind = null,
+                                        bytesClientToUpstream = 0,
+                                        bytesUpstreamToClient = 0,
+                                        error = "handshake gate full",
+                                        closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+                                        rejectReason = TgRejectReason.OTHER,
+                                    ),
+                                )
                                 runCatching { client.close() }
                                 activeClientSockets.remove(client)
                                 runClients.remove(client)
                                 return@execute
                             }
+                            // CZ-34: the gate bounds the *handshake*, as its contract says. Before this,
+                            // the permit was held for the whole session (dur up to 207 s), so the 25th
+                            // concurrent connection was closed instantly and invisibly - not even a journal
+                            // line - exactly what a media burst looks like from Telegram's side.
+                            val gateReleased = java.util.concurrent.atomic.AtomicBoolean(false)
+                            val releaseGate = {
+                                if (gateReleased.compareAndSet(false, true)) handshakeGate.exit()
+                            }
                             try {
                                 val summary = try {
-                                    relaySession.handle(client)
+                                    relaySession.handle(client, onHandshake = releaseGate)
                                 } finally {
-                                    handshakeGate.exit()
+                                    releaseGate()
                                 }
                                 // INV3: every emitted string (session error and each attempt error) goes
                                 // through the same censor, including the new CT-I04-6.1 attempt list.

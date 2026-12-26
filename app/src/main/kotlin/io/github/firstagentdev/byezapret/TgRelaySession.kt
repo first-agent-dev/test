@@ -246,7 +246,7 @@ class TgRelaySession(
         sensitiveDomains = sensitiveDomains,
     )
 
-    fun handle(clientSocket: Socket): TgSessionSummary {
+    fun handle(clientSocket: Socket, onHandshake: () -> Unit = {}): TgSessionSummary {
         val startedAtMs = System.currentTimeMillis()
 
         /** CZ-28: every exit path records the session's own lifetime, not the caller's stopwatch. */
@@ -304,6 +304,9 @@ class TgRelaySession(
             }
             val obf2 = (handshake as Obf2HandshakeResult.Accepted).session
             dcIdx = obf2.dcIdx
+            // CZ-34: the handshake is over, so the gate permit goes back now - the transfer pumps of a
+            // long-lived session must never hold a handshake slot.
+            onHandshake()
 
             // Remove handshake read timeout for long-lived MTProto streams.
             clientSocket.soTimeout = 0
