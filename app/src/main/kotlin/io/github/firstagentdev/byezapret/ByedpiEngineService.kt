@@ -26,8 +26,6 @@ import android.os.SystemClock
 import android.util.Log
 import java.io.File
 import java.io.IOException
-import java.net.InetSocketAddress
-import java.net.Socket
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -217,12 +215,12 @@ class ByedpiEngineService : Service() {
         }
 
         readiness.execute {
-            val ready = awaitSocks5Readiness()
+            val ready = awaitServing()
             var timeoutWon = false
             synchronized(lifecycleLock) {
                 if (ready && state.compareAndSet(EngineLifecycleState.STARTING, EngineLifecycleState.READY)) {
                     if (persistOutcome(LifecycleOutcomePhase.READY)) {
-                        Log.i(TAG, "SOCKS5 readiness greeting accepted")
+                        Log.i(TAG, "engines serving; readiness accepted")
                         updateNotification(getString(R.string.engine_notification_running))
                         sendResult(callback, RESULT_READY, null)
                     } else {
@@ -347,32 +345,20 @@ class ByedpiEngineService : Service() {
         }
     }
 
-    private fun awaitSocks5Readiness(): Boolean {
-        val deadline = System.nanoTime() + READY_TIMEOUT_MS * 1_000_000L
-        while (System.nanoTime() < deadline && state.get() == EngineLifecycleState.STARTING) {
-            if (relay?.isServing != true) { // another app may be answering on this port
-                if (!sleepBeforeReadinessRetry()) return false
-                continue
-            }
-            val socket = Socket()
-            try {
-                socket.connect(InetSocketAddress("127.0.0.1", ByedpiEngineClient.DEFAULT_LISTENER_PORT), 200)
-                socket.soTimeout = 400
-                socket.getOutputStream().apply {
-                    write(byteArrayOf(0x05, 0x01, 0x00))
-                    flush()
-                }
-                val input = socket.getInputStream()
-                if (input.read() == 0x05 && input.read() == 0x00) return true
-            } catch (_: IOException) {
-                // The native listener has not completed its SOCKS5 greeting yet.
-            } finally {
-                runCatching { socket.close() }
-            }
-            if (!sleepBeforeReadinessRetry()) return false
-        }
-        return false
-    }
+    /**
+     * CT-I07-22.1 (INV11.28, A1-2): readiness is the engines serving behind our relay. Each
+     * native copy is bound-verified inside EnginePorts.open (nativeCopyBound) and isServing
+     * flips only with the route installed, so that is the whole evidence. The old SOCKS
+     * greeting to our own relay listener proved nothing beyond it — the relay answers its
+     * own greeting — and could only kill a healthy start by timeout, so it is gone: no
+     * synthetic traffic for readiness, and production health stays real-flow records only.
+     */
+    private fun awaitServing(): Boolean = awaitEngineServing(
+        isServing = { relay?.isServing == true },
+        stillStarting = { state.get() == EngineLifecycleState.STARTING },
+        sleepRetry = ::sleepBeforeReadinessRetry,
+        timeoutMs = READY_TIMEOUT_MS,
+    )
 
     private fun sleepBeforeReadinessRetry(): Boolean = try {
         Thread.sleep(50)

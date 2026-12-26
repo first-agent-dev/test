@@ -102,14 +102,14 @@ class DpiNativeLifecycleAcceptanceTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             startProxyFromUi()
             assertTrue(
-                "Start Proxy must complete a SOCKS5 greeting before reporting READY",
+                "The public SOCKS port must answer greetings once the engines are serving",
                 awaitSocks5Greeting("127.0.0.1", 1080),
             )
             val enginePid = awaitEngineProcessId(context)
             assertNotNull("Ready ByeDPI engine must live in the isolated :engine process", enginePid)
             assertTrue("Engine process id must be valid", enginePid!! > 0)
             assertTrue(
-                "Engine readiness callback must update the UI after the SOCKS5 greeting",
+                "Engine readiness callback must update the UI once the engines are serving",
                 awaitStatusContains(it, R.id.proxy_status, DpiPresetFixtures.REVISION, 5_000),
             )
             it.recreate()

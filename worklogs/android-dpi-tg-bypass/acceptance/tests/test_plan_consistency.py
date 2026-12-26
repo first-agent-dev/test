@@ -174,7 +174,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i07_contracts_have_tests_and_mutations_and_closed_steps_have_real_tests(self):
         plan = (PROJECT / "increments" / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
-        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 22))
+        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 23))
         tests = ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance"
         for step, contracts in re.findall(r"^- \[x\] \*\*(STEP-I07-[\d.]+):\*\*[^\n(]*\(([\d., –]+)\)", plan, re.MULTILINE):
             for number in re.findall(r"\d+\.\d+", contracts):
@@ -1072,6 +1072,17 @@ class PlanConsistency(unittest.TestCase):
         service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
         self.assertIn('updateNotification("TG-прокси активен: 127.0.0.1:${config.port}$modeSuffix")', service)
 
+
+    def test_production_readiness_and_health_use_no_synthetic_socks_probe(self):
+        """SLICE-I07-22 (INV11.28): readiness is engines-serving evidence and service health is real-flow records — no synthetic SOCKS dial in either path."""
+        main = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        service = (main / "ByedpiEngineService.kt").read_text(encoding="utf-8")
+        self.assertNotIn("awaitSocks5Readiness", service, "the tautological greeting probe must not return (INV11.28)")
+        self.assertNotIn("byteArrayOf(0x05, 0x01, 0x00)", service, "no synthetic SOCKS greeting bytes in the engine service")
+        for name in ("ServiceHealth.kt", "LiveTraffic.kt"):
+            text = (main / name).read_text(encoding="utf-8")
+            for needle in ("java.net.Socket", "InetSocketAddress", "127.0.0.1", "openConnection"):
+                self.assertNotIn(needle, text, f"{name} judges by relay records only (INV11.28)")
 
     def test_local_gate_covers_every_test_class_or_excludes_it_explicitly(self):
         """SLICE-I07-19 (INV14, R-1): Tg*/seam witnesses run in the local gate; the rest is explicitly excluded."""
