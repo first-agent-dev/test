@@ -13,16 +13,13 @@ data class TgRelayConfig(
     val h2MediaEnabled: Boolean = true,
     val cfDomains: List<String> = emptyList(),
 ) {
-    fun linkSecret(): String {
-        val domain = fakeTlsDomain
-        return if (domain.isNullOrBlank()) {
-            "dd$secretHex"
-        } else {
-            val domainHex = domain.toByteArray(Charsets.UTF_8)
-                .joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-            "ee$secretHex$domainHex"
-        }
-    }
+    /**
+     * CZ-20: the link always carries the obf2 (`dd`) secret. The relay only speaks obf2, so an `ee`
+     * (FakeTLS) link is a dead link, and fake-TLS could only mask the loopback hop - the hop the
+     * carrier never sees. [fakeTlsDomain] stays in the schema for older files and is dropped on
+     * load ([TgConfigStore]), never used to build a link.
+     */
+    fun linkSecret(): String = "dd$secretHex"
 
     fun toTelegramProxyUri(): String =
         "tg://proxy?server=$host&port=$port&secret=${linkSecret()}"
@@ -39,7 +36,21 @@ data class TgRelayConfig(
 }
 
 sealed interface TgConfigValidation {
-    data class Accepted(val config: TgRelayConfig) : TgConfigValidation
+    /**
+     * [droppedFakeTlsDomain] is the legacy `fakeTlsDomain` found on disk: reported to the owner
+     * once, then dropped - the accepted config never carries it (CZ-20).
+     */
+    data class Accepted(
+        val config: TgRelayConfig,
+        val droppedFakeTlsDomain: String? = null,
+    ) : TgConfigValidation
+
+    /**
+     * CZ-23: JSON written by another schema version. This is an honest state, not damage: the owner
+     * decides what happens next, the secret is never rotated behind his back.
+     */
+    data class OldSchema(val version: Int?) : TgConfigValidation
+
     data class Rejected(val reason: String) : TgConfigValidation
 }
 
@@ -151,7 +162,6 @@ object TgRelayConfigCodec {
     fun validate(
         port: Int,
         secretHex: String,
-        fakeTlsDomain: String? = null,
         h2MediaEnabled: Boolean = true,
         cfDomains: List<String> = emptyList(),
     ): TgConfigValidation {
@@ -165,10 +175,6 @@ object TgRelayConfigCodec {
             return TgConfigValidation.Rejected(
                 "Секрет TG-прокси должен состоять ровно из 32 hex-символов",
             )
-        }
-        val normalizedFakeTls = fakeTlsDomain?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
-        if (normalizedFakeTls != null && !isValidDomain(normalizedFakeTls)) {
-            return TgConfigValidation.Rejected("Некорректный домен FakeTLS: $fakeTlsDomain")
         }
         val normalizedDomains = mutableListOf<String>()
         for (raw in cfDomains) {
@@ -185,7 +191,7 @@ object TgRelayConfigCodec {
                 host = TgRelayConfig.DEFAULT_HOST,
                 port = port,
                 secretHex = normalizedSecret,
-                fakeTlsDomain = normalizedFakeTls,
+                fakeTlsDomain = null,
                 h2MediaEnabled = h2MediaEnabled,
                 cfDomains = normalizedDomains,
             ),
@@ -212,9 +218,11 @@ object TgRelayConfigCodec {
             return TgConfigValidation.Rejected("Повреждённый JSON конфигурации TG-прокси")
         }
         val rawVersion = root.opt("schemaVersion")
-        if (rawVersion !is Int || rawVersion != SCHEMA_VERSION) {
-            return TgConfigValidation.Rejected("Неподдерживаемая версия схемы TG-прокси ($rawVersion)")
+        if (rawVersion !is Int) {
+            return TgConfigValidation.Rejected("Повреждённая версия схемы TG-прокси ($rawVersion)")
         }
+        // CZ-23: another schema is a state of its own, not damage - the caller decides, the secret stays.
+        if (rawVersion != SCHEMA_VERSION) return TgConfigValidation.OldSchema(rawVersion)
         val host = root.optString("host", "")
         if (host != TgRelayConfig.DEFAULT_HOST) {
             return TgConfigValidation.Rejected("TG-прокси разрешён только на ${TgRelayConfig.DEFAULT_HOST}")
@@ -224,7 +232,12 @@ object TgRelayConfigCodec {
             return TgConfigValidation.Rejected("Некорректный тип порта TG-прокси")
         }
         val secretHex = root.optString("secretHex", "")
-        val fakeTlsDomain = if (root.isNull("fakeTlsDomain")) null else root.optString("fakeTlsDomain", "")
+        // CZ-20: a legacy FakeTLS domain is reported once and dropped; it never rejects the config.
+        val legacyFakeTls = if (root.isNull("fakeTlsDomain")) {
+            null
+        } else {
+            root.optString("fakeTlsDomain", "").trim().lowercase().takeIf { it.isNotEmpty() }
+        }
         val rawH2 = root.opt("h2MediaEnabled")
         val h2Enabled = if (rawH2 is Boolean) rawH2 else true
         val domainsArray = root.optJSONArray("cfDomains")
@@ -233,12 +246,16 @@ object TgRelayConfigCodec {
         } else {
             emptyList()
         }
-        return validate(
+        val validated = validate(
             port = rawPort,
             secretHex = secretHex,
-            fakeTlsDomain = fakeTlsDomain,
             h2MediaEnabled = h2Enabled,
             cfDomains = domains,
         )
+        return if (validated is TgConfigValidation.Accepted && legacyFakeTls != null) {
+            validated.copy(droppedFakeTlsDomain = legacyFakeTls)
+        } else {
+            validated
+        }
     }
 }

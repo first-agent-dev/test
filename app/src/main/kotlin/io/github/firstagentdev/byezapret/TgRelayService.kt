@@ -74,12 +74,23 @@ class TgRelayService : Service() {
                 startForegroundCompat(mergedShadeNotification(), immediate = true)
                 broadcastShadeSync(line = "TG-прокси запускается...", renderer = true, request = true)
                 val decoded = TgRelayConfigCodec.decode(intent.getStringExtra(EXTRA_CONFIG_JSON))
-                if (decoded is TgConfigValidation.Rejected) {
-                    sendResult(RESULT_FAILED, TgRelayConfig.DEFAULT_PORT, decoded.reason, gen)
+                // CZ-23: a config from another schema version is refused by name, never guessed at.
+                val config = when (decoded) {
+                    is TgConfigValidation.Accepted -> decoded.config
+                    is TgConfigValidation.OldSchema -> null
+                    is TgConfigValidation.Rejected -> null
+                }
+                val refusal = when (decoded) {
+                    is TgConfigValidation.Accepted -> null
+                    is TgConfigValidation.OldSchema -> "Настройки TG сохранены другой версией приложения (schemaVersion=${decoded.version})"
+                    is TgConfigValidation.Rejected -> decoded.reason
+                }
+                if (config == null) {
+                    sendResult(RESULT_FAILED, TgRelayConfig.DEFAULT_PORT, refusal ?: "Конфигурация TG-прокси отклонена", gen)
                     releaseShadeForeground()
                     stopSelf(startId)
                 } else {
-                    startRelay((decoded as TgConfigValidation.Accepted).config, gen)
+                    startRelay(config, gen)
                 }
             }
             ACTION_STOP -> stopRelay(startId, gen)

@@ -5,6 +5,7 @@ import io.github.firstagentdev.byezapret.JournalSharePlan
 import io.github.firstagentdev.byezapret.TgAttemptStage
 import io.github.firstagentdev.byezapret.TgJournal
 import io.github.firstagentdev.byezapret.TgJournalSummary
+import io.github.firstagentdev.byezapret.TgRejectReason
 import io.github.firstagentdev.byezapret.TgRouteClass
 import io.github.firstagentdev.byezapret.TgSessionCloseCause
 import io.github.firstagentdev.byezapret.TgSessionSummary
@@ -67,8 +68,9 @@ class TgJournalTest {
         journal.record(summary(dc = 4))
 
         val lines = TgJournal.read(dir)
-        assertEquals(2, lines.size)
-        val first = JSONObject(lines[0])
+        assertEquals(3, lines.size) // legend + two sessions
+        assertTrue("a journal starts with its legend", JSONObject(lines[0]).has("meta"))
+        val first = JSONObject(lines[1])
         assertEquals(1_000L, first.getLong("t"))
         assertEquals(2, first.getInt("dc"))
         assertEquals("DIRECT_WS", first.getString("transport"))
@@ -127,11 +129,64 @@ class TgJournalTest {
 
         val summary = TgJournalSummary.of(lines, sinceMs = 1_000L)
         assertEquals(2, summary.sessions)
+        assertEquals(0, summary.rejected)
         assertEquals(1, summary.failedSessions)
+        assertEquals(mapOf(TgSessionCloseCause.UPSTREAM_ERROR to 1, TgSessionCloseCause.CLIENT_EOF to 1), summary.closeCauses)
+        assertEquals(mapOf(TgTransportKind.DIRECT_WS to 2), summary.transportMix)
         assertEquals(15L, summary.up)
         assertEquals(27L, summary.down)
         assertEquals(mapOf(TgAttemptStage.TLS to 2), summary.attemptsByStage)
         assertTrue(TgJournalSummary.of(emptyList(), sinceMs = 0).isEmpty)
+    }
+
+    /**
+     * R-3: a rejected session says why it died, and a storm of them collapses into one rollup line
+     * per second - the file stays readable and the sessions that carried traffic are not evicted.
+     */
+    @Test
+    fun rejectsCarryAClassAndAStormCollapsesIntoOneRollupLinePerSecond() {
+        val dir = Files.createTempDirectory("tgstorm").toFile()
+        var now = 1_000L
+        val journal = TgJournal(dir, clock = { now })
+
+        fun reject(reason: TgRejectReason) = TgSessionSummary(
+            dcIdx = null,
+            transportKind = null,
+            bytesClientToUpstream = 0,
+            bytesUpstreamToClient = 0,
+            error = "bad init for secret.example with key deadbeef",
+            closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+            rejectReason = reason,
+        )
+
+        repeat(3) { journal.record(reject(TgRejectReason.BAD_INIT)) }   // second 1: kept verbatim
+        now = 2_000L
+        repeat(200) { journal.record(reject(TgRejectReason.BAD_INIT)) } // second 2: one rollup line
+        now = 3_000L
+        journal.record(summary())                                        // flushes second 2
+
+        val lines = TgJournal.read(dir)
+        val verbatim = lines.filter { it.contains("\"reason\"") }
+        assertEquals(3, verbatim.size)
+        assertTrue(verbatim.all { JSONObject(it).getString("reason") == "BAD_INIT" })
+        val rollup = lines.single { it.contains("\"rollup\"") }
+        assertEquals(200, JSONObject(rollup).getInt("rollup"))
+        assertEquals(200, JSONObject(rollup).getJSONObject("reasons").getInt("BAD_INIT"))
+        assertEquals(2_000L, JSONObject(rollup).getLong("t"))
+        assertFalse("the storm must not leak the raw error", lines.any { "deadbeef" in it || "secret.example" in it })
+
+        val counted = TgJournalSummary.of(lines, sinceMs = 0L)
+        assertEquals(203, counted.rejected)
+        assertEquals(mapOf(TgRejectReason.BAD_INIT to 203), counted.rejectedByReason)
+        assertEquals(1, counted.sessions)
+        assertTrue("rejects dominate: ${counted.rejectedShare}", counted.rejectedShare > 0.99)
+
+        // A second with a handful of rejects stays verbatim: the file explains small failures.
+        val calmDir = Files.createTempDirectory("tgcalm").toFile()
+        val calm = TgJournal(calmDir, clock = { 5_000L })
+        repeat(5) { calm.record(reject(TgRejectReason.CLOSED_BEFORE_INIT)) }
+        calm.flush()
+        assertEquals(5, TgJournal.read(calmDir).count { it.contains("\"reason\"") })
     }
 
     /**

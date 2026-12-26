@@ -248,9 +248,10 @@ class MainActivity : Activity() {
         // Notification contentIntent (CT-I05-3.3): open straight into feedback_panel.
         if (intent?.getStringExtra(EXTRA_OPEN_PANEL) == PANEL_FEEDBACK) showFeedback()
         tgController.attachListener(tgControllerListener)
-        val initialTgConfig = loadOrCreateTgConfig()
-        bindTgSettingsInputs(initialTgConfig)
-        tgController.syncWithServiceActive(TgRelayService.isActive, initialTgConfig.port)
+        loadOrCreateTgConfig()?.let { initialTgConfig ->
+            bindTgSettingsInputs(initialTgConfig)
+            tgController.syncWithServiceActive(TgRelayService.isActive, initialTgConfig.port)
+        }
         ensureNotificationPermission()
         if (VpnModeService.isActive) {
             vpnStartRequested = true
@@ -395,20 +396,43 @@ class MainActivity : Activity() {
         statusView.text = if (state.handoffNotice.isBlank()) base else "$base\n${state.handoffNotice}"
     }
 
-    private fun loadOrCreateTgConfig(): TgRelayConfig {
-        val prefs = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
-        val decoded = TgRelayConfigCodec.decode(prefs.getString(KEY_TG_CONFIG_JSON, null))
-        if (decoded is TgConfigValidation.Accepted) return decoded.config
-        val fresh = (TgRelayConfigCodec.validate(
-            port = TgRelayConfig.DEFAULT_PORT,
-            secretHex = TgRelayConfigCodec.generateSecretHex(),
-        ) as TgConfigValidation.Accepted).config
-        prefs.edit().putString(KEY_TG_CONFIG_JSON, TgRelayConfigCodec.encode(fresh)).apply()
-        return fresh
+    /**
+     * CZ-23: the config with its local backup copy. Restore-before-rotate: the stored value is read
+     * first, the copy rescues a damaged one, and only then is a new secret issued - with the owner
+     * told what happened. Another schema version stops the load without touching the secret.
+     */
+    private val tgConfigStore: TgConfigStore by lazy {
+        TgConfigStore(
+            readStored = { getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).getString(KEY_TG_CONFIG_JSON, null) },
+            writeStored = { raw ->
+                getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_TG_CONFIG_JSON, raw)
+                    .apply()
+            },
+            backupFile = java.io.File(filesDir, TgConfigStore.BACKUP_FILE),
+        )
+    }
+
+    /** Null only when the stored config belongs to another schema version: nothing safe to start. */
+    private fun loadOrCreateTgConfig(): TgRelayConfig? {
+        val loaded = tgConfigStore.load()
+        val notice = tgConfigNotice(loaded)
+        if (notice.isNotEmpty()) tgController.onHandoffNotice(notice)
+        return loaded.config
+    }
+
+    private fun tgConfigNotice(load: TgConfigLoad): String = when {
+        TgConfigNotice.OLD_SCHEMA in load.notices -> getString(R.string.tg_config_old_schema)
+        TgConfigNotice.SECRET_REGENERATED in load.notices -> getString(R.string.tg_config_secret_regenerated)
+        TgConfigNotice.RESTORED_FROM_BACKUP in load.notices -> getString(R.string.tg_config_restored)
+        TgConfigNotice.FAKE_TLS_DROPPED in load.notices -> getString(R.string.tg_config_fake_tls_dropped)
+        else -> ""
     }
 
     private fun startTgRelay() {
-        val config = loadOrCreateTgConfig()
+        // A config from another schema version is not started: the owner is told, the secret stays.
+        val config = loadOrCreateTgConfig() ?: return
         val gen = tgController.beginStart(config.port)
         TgRelayService.start(this, config, tgCallback, gen)
     }
@@ -419,7 +443,7 @@ class MainActivity : Activity() {
     }
 
     private fun connectTelegram() {
-        val config = loadOrCreateTgConfig()
+        val config = loadOrCreateTgConfig() ?: return
         if (!TgRelayService.isActive && tgController.state.phase != TgUiPhase.STARTING) {
             val gen = tgController.beginStart(config.port)
             TgRelayService.start(this, config, tgCallback, gen)
@@ -442,14 +466,13 @@ class MainActivity : Activity() {
     }
 
     private fun saveTgSettings() {
-        val current = loadOrCreateTgConfig()
+        val current = loadOrCreateTgConfig() ?: return
         val rawDomains = findViewById<EditText>(R.id.tg_cf_domains_input).text?.toString().orEmpty()
         val decodedDomains = TgRelayConfigCodec.decodeUpstreamDomains(rawDomains)
         val h2Enabled = findViewById<android.widget.CheckBox>(R.id.tg_h2_media_checkbox).isChecked
         val validated = TgRelayConfigCodec.validate(
             port = current.port,
             secretHex = current.secretHex,
-            fakeTlsDomain = current.fakeTlsDomain,
             h2MediaEnabled = h2Enabled,
             cfDomains = decodedDomains,
         )
@@ -459,10 +482,8 @@ class MainActivity : Activity() {
             }
             is TgConfigValidation.Accepted -> {
                 val updated = validated.config
-                getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
-                    .edit()
-                    .putString(KEY_TG_CONFIG_JSON, TgRelayConfigCodec.encode(updated))
-                    .apply()
+                // Through the store: the primary value and the backup copy are written together.
+                tgConfigStore.save(updated)
                 bindTgSettingsInputs(updated)
                 tgController.onHandoffNotice(getString(R.string.tg_settings_saved, updated.cfDomains.size))
                 if (TgRelayService.isActive) {

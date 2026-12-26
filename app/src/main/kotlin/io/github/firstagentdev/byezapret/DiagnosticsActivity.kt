@@ -250,12 +250,36 @@ class DiagnosticsActivity : Activity() {
         }
     }
 
-    /** CT-I07-15.2 (INV15.2): the TG contour's own block; empty says so under its heading. */
+    /**
+     * CT-I07-15.2 (INV15.2) + R-3: the TG contour's own block; empty says so under its heading.
+     *
+     * Four lines an agent can act on: how much was rejected and how much of everything that is, why,
+     * what the live sessions looked like, and how long the setup took. Everything else (percentiles,
+     * bursts, per-stage tables) is derivable from the journal file and is not computed here.
+     */
     private fun describeTg(summary: TgJournalSummary): String {
         if (summary.isEmpty) return getString(R.string.diagnostics_tg_empty)
         val byStage = summary.attemptsByStage
+        val reasons = summary.rejectedByReason
+        val share = String.format(java.util.Locale.ROOT, "%.1f%%", summary.rejectedShare * 100.0)
+        val transport = summary.transportMix.entries
+            .sortedByDescending { it.value }
+            .joinToString(", ") { "${it.key.name} ${it.value}" }
+            .ifEmpty { "—" }
+        val closed = summary.closeCauses.entries
+            .sortedByDescending { it.value }
+            .joinToString(", ") { "${it.key.name} ${it.value}" }
         return listOfNotNull(
-            getString(R.string.diagnostics_tg_sessions, summary.sessions, summary.failedSessions),
+            getString(R.string.diagnostics_tg_sessions, summary.sessions, summary.rejected, share),
+            getString(
+                R.string.diagnostics_tg_reasons,
+                reasons[TgRejectReason.CLOSED_BEFORE_INIT] ?: 0,
+                reasons[TgRejectReason.BAD_INIT] ?: 0,
+                reasons[TgRejectReason.OTHER] ?: 0,
+            ).takeIf { reasons.isNotEmpty() },
+            getString(R.string.diagnostics_tg_live, summary.sessions, summary.mediaDcSessions, transport)
+                .takeIf { summary.sessions > 0 },
+            getString(R.string.diagnostics_tg_closed, closed).takeIf { closed.isNotEmpty() },
             getString(R.string.diagnostics_tg_bytes, summary.up, summary.down)
                 .takeIf { summary.up > 0 || summary.down > 0 },
             getString(
@@ -265,6 +289,12 @@ class DiagnosticsActivity : Activity() {
                 byStage[TgAttemptStage.TLS] ?: 0,
                 byStage[TgAttemptStage.UPGRADE] ?: 0,
             ).takeIf { byStage.isNotEmpty() },
+            getString(
+                R.string.diagnostics_tg_setup,
+                summary.setupMaxMs,
+                TgJournalSummary.SETUP_BUDGET_MS / 1000,
+                summary.setupOverBudget,
+            ).takeIf { summary.setupMaxMs > 0 },
         ).joinToString("\n")
     }
 

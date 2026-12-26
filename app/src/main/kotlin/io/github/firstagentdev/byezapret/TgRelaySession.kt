@@ -110,6 +110,21 @@ enum class TgSessionCloseCause {
 }
 
 /**
+ * R-3 / CZ-23 witness: why a session died before any upstream dial. The journal writes this class
+ * only - the raw text (which may name a domain or a secret) stays in logcat (INV3).
+ */
+enum class TgRejectReason {
+    /** The client opened the socket and closed it before the 64-byte obf2 init arrived. */
+    CLOSED_BEFORE_INIT,
+
+    /** The init arrived but is not a valid obf2 frame for our secret (a stale link, another client, a scanner). */
+    BAD_INIT,
+
+    /** Rejected for a reason this build does not classify yet. */
+    OTHER,
+}
+
+/**
  * Distinguishes benign abrupt client disconnects on the local loopback socket (Telegram closing
  * its socket mid-transfer: Broken pipe / Connection reset / SocketException) from genuine local
  * relay faults (CT-I04-5.2 / R6 / Q48).
@@ -136,6 +151,11 @@ data class TgSessionSummary(
      * Empty when the session never reached the transport chain (handshake rejected).
      */
     val attempts: List<TgTransportAttempt> = emptyList(),
+    /**
+     * R-3: set when the session never reached the transport chain. Without it the screen can only
+     * subtract "failed" from "sessions" and mis-name a storm of rejects as healthy traffic.
+     */
+    val rejectReason: TgRejectReason? = null,
 )
 
 /**
@@ -225,6 +245,7 @@ class TgRelaySession(
                         bytesUpstreamToClient = 0,
                         error = "Client closed before 64-byte obf2 init",
                         closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+                        rejectReason = TgRejectReason.CLOSED_BEFORE_INIT,
                     ),
                 )
 
@@ -238,6 +259,7 @@ class TgRelaySession(
                         bytesUpstreamToClient = 0,
                         error = handshake.reason,
                         closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+                        rejectReason = TgRejectReason.BAD_INIT,
                     ),
                 )
             }

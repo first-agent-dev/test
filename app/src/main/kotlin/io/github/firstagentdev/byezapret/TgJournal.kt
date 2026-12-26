@@ -8,11 +8,20 @@ import org.json.JSONObject
 internal fun Context.tgJournalDirectory() = File(noBackupFilesDir, TgJournal.DIRECTORY)
 
 /**
- * CT-I07-15.1 (INV15.1): the TG contour's own on-disk journal - one JSON line per finished relay
- * session. The line carries shape only (enum names and numbers): the raw error text, domains and
- * secrets never reach it (INV3), so it is safe to share as-is. Sessions are rare next to relay
- * connections, so the append is synchronous under a lock; a write failure is swallowed - the
- * journal must never break the relay. The file is pruned to its newest tail once over the cap.
+ * CT-I07-15.1 (INV15.1) + R-3: the TG contour's own on-disk journal - one JSON line per finished
+ * relay session, plus what the line alone cannot explain.
+ *
+ * Three line kinds, all shape-only (enum names and numbers): the raw error text, domains and secrets
+ * never reach the file (INV3), so it is safe to share as-is.
+ *  - `{"meta":…}` first line: the legend (journal name, version, field list), so a reader - human or
+ *    agent - never has to guess what `closed` or `reason` mean.
+ *  - a session line per finished session, with `reason` when the session never reached upstream.
+ *  - `{"t":…,"rollup":N,"reasons":{…}}` instead of hundreds of individual rejects in one second: a
+ *    storm must not evict the sessions that actually carried traffic, nor make the file unreadable.
+ *
+ * Up to [KEEP_REJECT_LINES] rejects per second are kept verbatim; past that the second collapses into
+ * one rollup line. A write failure is swallowed - the journal must never break the relay. The file is
+ * pruned to its newest tail once over [maxBytes], and the legend is re-added after pruning.
  */
 class TgJournal(
     private val directory: File,
@@ -21,15 +30,60 @@ class TgJournal(
 ) {
     private val lock = Any()
 
+    /** Rejects of the second being collected; flushed when the second changes or a session lands. */
+    private val bucket = ArrayList<String>()
+    private val bucketReasons = HashMap<TgRejectReason, Int>()
+    private var bucketSec = 0L
+    private var bucketCount = 0
+
     fun record(summary: TgSessionSummary) {
-        val line = lineOf(summary, clock())
+        val now = clock()
         synchronized(lock) {
             runCatching {
                 directory.mkdirs()
-                File(directory, FILE).appendText(line + "\n")
+                val reason = summary.rejectReason
+                if (reason == null) {
+                    flushBucketLocked()
+                    appendLocked(lineOf(summary, now))
+                } else {
+                    bucketLocked(now / 1000, reason, lineOf(summary, now))
+                }
                 pruneLocked()
             }
         }
+    }
+
+    /** Writes out the rejects still being collected; safe on a shutdown path, never throws. */
+    fun flush() {
+        synchronized(lock) {
+            runCatching { flushBucketLocked() }
+        }
+    }
+
+    private fun bucketLocked(sec: Long, reason: TgRejectReason, line: String) {
+        if (bucketCount > 0 && sec != bucketSec) flushBucketLocked()
+        bucketSec = sec
+        bucketCount++
+        bucketReasons[reason] = (bucketReasons[reason] ?: 0) + 1
+        if (bucketCount <= KEEP_REJECT_LINES) bucket += line
+    }
+
+    private fun flushBucketLocked() {
+        if (bucketCount == 0) return
+        if (bucketCount <= KEEP_REJECT_LINES) {
+            bucket.forEach(::appendLocked)
+        } else {
+            appendLocked(rollupOf(bucketSec, bucketCount, bucketReasons))
+        }
+        bucket.clear()
+        bucketReasons.clear()
+        bucketCount = 0
+    }
+
+    private fun appendLocked(line: String) {
+        val file = File(directory, FILE)
+        val needsLegend = !file.isFile || file.length() == 0L
+        file.appendText((if (needsLegend) "$META_LINE\n" else "") + line + "\n")
     }
 
     private fun pruneLocked() {
@@ -38,6 +92,7 @@ class TgJournal(
         val kept = ArrayList<String>()
         var keptBytes = 0L
         for (line in file.readLines().asReversed()) {
+            if (isMetaLine(line)) continue
             val bytes = line.toByteArray(Charsets.UTF_8).size + 1L
             if (keptBytes + bytes > maxBytes / 2 && kept.isNotEmpty()) break
             kept += line
@@ -45,7 +100,7 @@ class TgJournal(
         }
         val next = File(file.path + ".tmp")
         runCatching {
-            next.writeText(kept.asReversed().joinToString("\n", postfix = "\n"))
+            next.writeText(META_LINE + "\n" + kept.asReversed().joinToString("\n", postfix = "\n"))
             if (!next.renameTo(file)) next.delete()
         }
     }
@@ -56,7 +111,30 @@ class TgJournal(
 
         /** A day of TG sessions is nowhere near this; the cap is a safety bound, not a budget. */
         const val MAX_FILE_BYTES = 4L * 1024 * 1024
+
+        /** Rejects kept verbatim per second; the rest of the second becomes one rollup line. */
+        const val KEEP_REJECT_LINES = 5
+
         private const val FILE = "tg.jsonl"
+
+        /** The legend every journal file starts with; readers skip it, agents use it. */
+        val META_LINE: String = JSONObject()
+            .put(
+                "meta",
+                JSONObject()
+                    .put("journal", "tg")
+                    .put("v", 1)
+                    .put(
+                        "fields",
+                        "t=ms,dc,transport,up,down,closed,reason,setup,attempts[];" +
+                            "reason: CLOSED_BEFORE_INIT|BAD_INIT|OTHER;" +
+                            "rollup: rollup=count of rejects in that second, reasons=map",
+                    ),
+            )
+            .toString()
+
+        internal fun isMetaLine(line: String): Boolean =
+            runCatching { JSONObject(line).has("meta") }.getOrDefault(false)
 
         /** All lines, oldest first. Empty when nothing was ever recorded. */
         fun read(directory: File): List<String> =
@@ -71,6 +149,7 @@ class TgJournal(
             val json = JSONObject().put("t", atMs)
             summary.dcIdx?.let { json.put("dc", it) }
             summary.transportKind?.let { json.put("transport", it.name) }
+            summary.rejectReason?.let { json.put("reason", it.name) }
             json.put("up", summary.bytesClientToUpstream)
                 .put("down", summary.bytesUpstreamToClient)
                 .put("closed", summary.closedBy.name)
@@ -88,36 +167,103 @@ class TgJournal(
             json.put("attempts", attempts)
             return json.toString()
         }
+
+        internal fun rollupOf(atSec: Long, count: Int, reasons: Map<TgRejectReason, Int>): String {
+            val byReason = JSONObject()
+            reasons.forEach { (reason, n) -> byReason.put(reason.name, n) }
+            return JSONObject()
+                .put("t", atSec * 1000)
+                .put("rollup", count)
+                .put("reasons", byReason)
+                .toString()
+        }
     }
 }
 
 /**
- * CT-I07-15.2 (INV15.2): what the diagnostics screen can say about the TG contour over a window -
- * sessions, failed ones, volumes, and attempts that died at each stage. Damaged lines are skipped.
+ * CT-I07-15.2 (INV15.2) + R-3: what the diagnostics screen can say about the TG contour over a window.
+ *
+ * R-3 was the reason this stopped being "sessions and failures": with 39 317 rejects and 5 real
+ * sessions in three minutes the screen said "17 failed" and called the other 39 300 healthy. Rejects
+ * are now counted where they happen, with their class, and rolled-up rejects are counted too, so the
+ * numbers on the screen and in the file agree. Damaged lines are skipped.
  */
 internal data class TgJournalSummary(
     val sessions: Int,
+    val rejected: Int,
     val failedSessions: Int,
     val up: Long,
     val down: Long,
     val attemptsByStage: Map<TgAttemptStage, Int>,
+    val rejectedByReason: Map<TgRejectReason, Int> = emptyMap(),
+    val closeCauses: Map<TgSessionCloseCause, Int> = emptyMap(),
+    val transportMix: Map<TgTransportKind, Int> = emptyMap(),
+    /** Sessions on a media DC (Telegram uses the negative index for the media endpoint). */
+    val mediaDcSessions: Int = 0,
+    val setupMaxMs: Long = 0L,
+    val setupOverBudget: Int = 0,
 ) {
-    val isEmpty: Boolean get() = sessions == 0
+    val isEmpty: Boolean get() = sessions == 0 && rejected == 0
+
+    /** Rejects as a share of everything that touched the contour, for the one-line verdict. */
+    val rejectedShare: Double
+        get() = when (val total = sessions + rejected) {
+            0 -> 0.0
+            else -> rejected.toDouble() / total
+        }
 
     companion object {
+        /**
+         * Setup longer than this means Telegram already looks broken to the owner: three 10 s dial
+         * timeouts (TgRelaySession.HANDSHAKE_TIMEOUT_MS) plus a 5 s margin.
+         */
+        const val SETUP_BUDGET_MS: Long = 35_000L
+
         fun of(lines: List<String>, sinceMs: Long): TgJournalSummary {
             var sessions = 0
+            var rejected = 0
             var failed = 0
             var up = 0L
             var down = 0L
+            var mediaDc = 0
+            var setupMax = 0L
+            var setupOver = 0
             val byStage = HashMap<TgAttemptStage, Int>()
+            val byReason = HashMap<TgRejectReason, Int>()
+            val byClose = HashMap<TgSessionCloseCause, Int>()
+            val byTransport = HashMap<TgTransportKind, Int>()
             for (line in lines) {
                 val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
+                if (json.has("meta")) continue
                 if (json.optLong("t", 0L) < sinceMs) continue
+                val rolled = json.optInt("rollup", 0)
+                if (rolled > 0) {
+                    rejected += rolled
+                    val reasons = json.optJSONObject("reasons")
+                    if (reasons != null) {
+                        for (key in reasons.keys()) {
+                            val reason = rejectReasonOf(key) ?: continue
+                            byReason[reason] = (byReason[reason] ?: 0) + reasons.optInt(key, 0)
+                        }
+                    }
+                    continue
+                }
+                val reason = json.optString("reason", "").takeIf { it.isNotEmpty() }?.let(::rejectReasonOf)
+                if (reason != null) {
+                    rejected++
+                    byReason[reason] = (byReason[reason] ?: 0) + 1
+                    continue
+                }
                 sessions++
                 if (json.optString("closed") == TgSessionCloseCause.UPSTREAM_ERROR.name) failed++
                 up += json.optLong("up", 0L)
                 down += json.optLong("down", 0L)
+                closeCauseOf(json.optString("closed", ""))?.let { byClose[it] = (byClose[it] ?: 0) + 1 }
+                transportOf(json.optString("transport", ""))?.let { byTransport[it] = (byTransport[it] ?: 0) + 1 }
+                if (json.optInt("dc", 0) < 0) mediaDc++
+                val setup = json.optLong("setup", 0L)
+                if (setup > setupMax) setupMax = setup
+                if (setup > SETUP_BUDGET_MS) setupOver++
                 val attempts = json.optJSONArray("attempts") ?: continue
                 for (at in 0 until attempts.length()) {
                     val attempt = attempts.optJSONObject(at) ?: continue
@@ -126,8 +272,30 @@ internal data class TgJournalSummary(
                     byStage[stage] = (byStage[stage] ?: 0) + 1
                 }
             }
-            return TgJournalSummary(sessions, failed, up, down, byStage)
+            return TgJournalSummary(
+                sessions = sessions,
+                rejected = rejected,
+                failedSessions = failed,
+                up = up,
+                down = down,
+                attemptsByStage = byStage,
+                rejectedByReason = byReason,
+                closeCauses = byClose,
+                transportMix = byTransport,
+                mediaDcSessions = mediaDc,
+                setupMaxMs = setupMax,
+                setupOverBudget = setupOver,
+            )
         }
+
+        private fun rejectReasonOf(name: String): TgRejectReason? =
+            TgRejectReason.entries.firstOrNull { it.name == name }
+
+        private fun closeCauseOf(name: String): TgSessionCloseCause? =
+            TgSessionCloseCause.entries.firstOrNull { it.name == name }
+
+        private fun transportOf(name: String): TgTransportKind? =
+            TgTransportKind.entries.firstOrNull { it.name == name }
     }
 }
 

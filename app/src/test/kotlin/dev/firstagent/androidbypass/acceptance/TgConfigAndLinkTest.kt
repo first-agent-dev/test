@@ -5,6 +5,7 @@ import io.github.firstagentdev.byezapret.TgRelayConfig
 import io.github.firstagentdev.byezapret.TgRelayConfigCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,20 +31,28 @@ class TgConfigAndLinkTest {
         )
     }
 
+    /**
+     * CZ-20: the relay only speaks obf2, so the link is always `dd`; a legacy FakeTLS domain found on
+     * disk is reported once and dropped instead of building an `ee` link that could never work.
+     */
     @Test
-    fun buildsEeProxyUriWhenFakeTlsDomainIsProvided() {
-        val validated = TgRelayConfigCodec.validate(
-            port = 2443,
-            secretHex = validSecret,
-            fakeTlsDomain = "example.com",
-        )
-        assertTrue(validated is TgConfigValidation.Accepted)
-        val config = (validated as TgConfigValidation.Accepted).config
-        // "example.com" in hex = 6578616d706c652e636f6d
+    fun legacyFakeTlsDomainIsReportedAndNeverBuildsAnEeLink() {
+        val legacyJson = """
+            {"schemaVersion":1,"host":"127.0.0.1","port":2443,"secretHex":"$validSecret",
+             "fakeTlsDomain":"example.com","h2MediaEnabled":true,"cfDomains":[]}
+        """.trimIndent()
+        val decoded = TgRelayConfigCodec.decode(legacyJson)
+        assertTrue("Expected Accepted, got $decoded", decoded is TgConfigValidation.Accepted)
+        val accepted = decoded as TgConfigValidation.Accepted
+        assertEquals("example.com", accepted.droppedFakeTlsDomain)
+        assertNull("the accepted config never carries the domain", accepted.config.fakeTlsDomain)
         assertEquals(
-            "tg://proxy?server=127.0.0.1&port=2443&secret=ee${validSecret}6578616d706c652e636f6d",
-            config.toTelegramProxyUri(),
+            "tg://proxy?server=127.0.0.1&port=2443&secret=dd$validSecret",
+            accepted.config.toTelegramProxyUri(),
         )
+        // No domain at all -> no notice.
+        val plain = TgRelayConfigCodec.decode(TgRelayConfigCodec.encode(accepted.config))
+        assertEquals(null, (plain as TgConfigValidation.Accepted).droppedFakeTlsDomain)
     }
 
     @Test
@@ -52,10 +61,6 @@ class TgConfigAndLinkTest {
         assertTrue(TgRelayConfigCodec.validate(port = 70000, secretHex = validSecret) is TgConfigValidation.Rejected)
         assertTrue(TgRelayConfigCodec.validate(port = 1443, secretHex = "not-hex") is TgConfigValidation.Rejected)
         assertTrue(TgRelayConfigCodec.validate(port = 1443, secretHex = "abcd") is TgConfigValidation.Rejected)
-        assertTrue(
-            TgRelayConfigCodec.validate(port = 1443, secretHex = validSecret, fakeTlsDomain = "bad domain")
-                is TgConfigValidation.Rejected,
-        )
         assertTrue(
             TgRelayConfigCodec.validate(port = 1443, secretHex = validSecret, cfDomains = listOf("1.2.3.4"))
                 is TgConfigValidation.Rejected,
@@ -67,7 +72,6 @@ class TgConfigAndLinkTest {
         val accepted = TgRelayConfigCodec.validate(
             port = 1443,
             secretHex = validSecret,
-            fakeTlsDomain = "cdn.example.org",
             h2MediaEnabled = true,
             cfDomains = listOf("relay.example.net"),
         ) as TgConfigValidation.Accepted
@@ -77,8 +81,12 @@ class TgConfigAndLinkTest {
         assertTrue(decoded is TgConfigValidation.Accepted)
         assertEquals(accepted.config, (decoded as TgConfigValidation.Accepted).config)
 
+        // CZ-23: another schema version is an honest state of its own, not damage.
         val wrongSchema = encoded.replace("\"schemaVersion\":1", "\"schemaVersion\":99")
-        assertTrue(TgRelayConfigCodec.decode(wrongSchema) is TgConfigValidation.Rejected)
+        assertEquals(
+            TgConfigValidation.OldSchema(99),
+            TgRelayConfigCodec.decode(wrongSchema),
+        )
 
         val nonLoopback = encoded.replace("127.0.0.1", "0.0.0.0")
         assertTrue(TgRelayConfigCodec.decode(nonLoopback) is TgConfigValidation.Rejected)

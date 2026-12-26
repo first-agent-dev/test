@@ -869,3 +869,54 @@ CZ-23 сводится к «не прочитать → молча новый с
 | 8 | тесты | `TgJournalTest`, `TgConfigAndLinkTest`, `TgConfigLoadTest`; адресные `--jvm-class` + мутации |
 
 Открытым остаётся один вопрос — про облачный бэкап и правку INV3 (10.1).
+
+---
+
+# 11. Партия 1 — что сделано в коде (реализация)
+
+Решения владельца, применённые здесь: бэкап **только локальный** (манифест не меняется, INV3 в силе);
+`schemaVersion` — **честное состояние** без каркаса миграций; fake-TLS **убираем**; журнал — **YAGNI**
+(схема + `reason` + rollup, без статистики в приложении).
+
+## 11.1 Изменённые файлы и поведение
+
+| Файл | Что изменилось |
+|---|---|
+| `TgRelayConfig.kt` | `linkSecret()` = `"dd" + secret` всегда (ветка `ee` и hex-домен удалены). `TgConfigValidation` получил `OldSchema(version)`; `Accepted` несёт `droppedFakeTlsDomain`. `validate()` больше не принимает и не проверяет `fakeTlsDomain` (поле читается только для уведомления). `decode()`: `schemaVersion` не Int → `Rejected`; Int ≠ 1 → **`OldSchema`**, а не «повреждение» |
+| `TgConfigStore.kt` (новый) | `Loaded / Restored / Created / Corrupt / OldSchema` + уведомления `RESTORED_FROM_BACKUP / SECRET_REGENERATED / FAKE_TLS_DROPPED / OLD_SCHEMA`. Порядок: prefs → `filesDir/tg-config.backup.json` → новый секрет. Запись атомарная (`tmp`+rename). Битый текст сохраняется в `tg-config.backup.json.corrupt` **до** любых действий. `OldSchema` не трогает ни секрет, ни копию |
+| `TgRelaySession.kt` | `enum TgRejectReason { CLOSED_BEFORE_INIT, BAD_INIT, OTHER }`; `TgSessionSummary.rejectReason`; проставлен в двух точках отказа (нет 64 байт / `Obf2HandshakeResult.Rejected`) |
+| `TgJournal.kt` | строка-легенда `{"meta":…}` первой строкой (и после prune); поле `reason`; корзина на секунду: ≤5 отказов — построчно, больше — одна строка `{"rollup":N,"reasons":{…}}`; `flush()`. `TgJournalSummary`: `rejected`, `rejectedByReason`, `closeCauses`, `transportMix`, `mediaDcSessions`, `setupMaxMs`, `setupOverBudget`, `rejectedShare`, `SETUP_BUDGET_MS=35_000`. Rollup-строки учитываются в `rejected` |
+| `DiagnosticsActivity.kt` | `describeTg` — четыре смысловые строки: сессии/отказы(доля) · причины · живые (media DC, транспорт, завершения) · setup (max, порог, превышения). Статистика p50/p95 и сегментация **не** добавлены |
+| `MainActivity.kt` | `loadOrCreateTgConfig()` → `TgRelayConfig?` через `TgConfigStore`; уведомление отдаётся в `onHandoffNotice`; `saveTgSettings` пишет через стор (prefs + копия вместе); `connectTelegram`/`startTgRelay` не работают при `OldSchema` |
+| `TgRelayService.kt` | `when(decoded)`: `OldSchema` и `Rejected` → отказ с внятным текстом (`schemaVersion=…`), `Accepted` → старт |
+| `strings.xml` | `diagnostics_tg_sessions` с долей; новые `diagnostics_tg_reasons/live/closed/setup` и `tg_config_restored/secret_regenerated/old_schema/fake_tls_dropped` |
+
+## 11.2 Матрица состояний (что видит владелец)
+
+| Ситуация | Состояние | Секрет | Прокси | Строка на экране |
+|---|---|---|---|---|
+| Первый запуск | `CREATED` | новый | стартует | — |
+| Норма | `LOADED` | тот же | стартует | — |
+| Запись битая, копия цела | `RESTORED` | **тот же** | стартует | «восстановлены из резервной копии» |
+| Запись битая, копии нет | `CORRUPT` | новый | стартует | «секрет пересоздан, выдайте ссылку заново» |
+| Чужая схема, копии нет | `OLD_SCHEMA` | **тот же** | **не стартует** | «сохранены другой версией приложения» |
+| Чужая схема, копия текущая | `RESTORED` | из копии | стартует | «восстановлены из резервной копии» |
+| Старый `fakeTlsDomain` | `LOADED` | тот же | стартует | «домен FakeTLS отброшен», ссылка `dd` |
+
+## 11.3 Доказательства
+
+| Слой | Результат |
+|---|---|
+| Полный локальный гейт (`GATE_CLASSES` не менялся) | **215 тестов, 0 failed, 0 skipped**; closure 81 файл, **0 BROKEN** |
+| Адресные классы | `TgJournalTest` 4/4, `TgConfigAndLinkTest` 6/6, `TgConfigLoadTest` 8/8 |
+| Мутации | rollup 5→1000 ⇒ FAIL (203 строки вместо rollup); убрать восстановление из копии ⇒ 3 FAIL (`CORRUPT`/`OLD_SCHEMA` вместо `RESTORED`); `OldSchema`→`Rejected` ⇒ 2 FAIL; `dd`→`ee` ⇒ 2 FAIL |
+| Известный чужой сбой | `TgSessionOutcomeTest#closingFullH2ReplyQueueDeliversEofWithoutStrandingReceive` падает на `UnsupportedOperationException: okhttp stub` — воспроизведено на чистом `HEAD` в `/tmp/verify`, к правке не относится |
+| Android-слой (`MainActivity`, `TgRelayService`, `DiagnosticsActivity`, ресурсы) | **НЕ КОМПИЛИРОВАЛОСЬ локально** (гейт собирает только JVM-closure). APK/устройство/линт — **NOT RUN** |
+| Устройство/LTE | **NOT RUN** |
+
+## 11.4 Что осознанно не сделано (и почему)
+
+- Манифест/`allowBackup` не менялся: владелец выбрал локальную копию, INV3 без правок.
+- Миграции схемы нет: `OldSchema` — честное состояние; бамп без миграции запрещён правилом (пин в тестах не нужен, пока `SCHEMA_VERSION` не менялся).
+- `TgJournal.flush()` не подключён к остановке сервиса: последняя неполная секунда бури дописывается при следующей записи. Подключение требует правки `TgRelayService` (Android-слой, не проверяется локально) — вынесено в следующий срез.
+- Детектор бурь, p50/p95, сегментация кампаний — производные от файла, в коде не нужны.
