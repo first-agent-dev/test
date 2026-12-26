@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.TestLayerHygieneTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:47.137Z" hostname="runnervmee2he" time="0.013">
+  <properties/>
+  <testcase name="androidTestCarriesOnlySystemBoundarySmokesWithNoOneShotSamplers" classname="dev.firstagent.androidbypass.acceptance.TestLayerHygieneTest" time="0.013"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

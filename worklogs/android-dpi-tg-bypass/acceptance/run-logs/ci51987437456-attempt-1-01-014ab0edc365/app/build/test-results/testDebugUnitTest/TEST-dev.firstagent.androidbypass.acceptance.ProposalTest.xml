@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.ProposalTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:47.028Z" hostname="runnervmee2he" time="0.013">
+  <properties/>
+  <testcase name="resultsFromTheFutureAreNotReadYet" classname="dev.firstagent.androidbypass.acceptance.ProposalTest" time="0.002"/>
+  <testcase name="proposalNeverProposesTheActiveLine" classname="dev.firstagent.androidbypass.acceptance.ProposalTest" time="0.001"/>
+  <testcase name="proposesOnlyWhenTheServiceIsBadAndNeverSwitchesByItself" classname="dev.firstagent.androidbypass.acceptance.ProposalTest" time="0.002"/>
+  <testcase name="resultsLiveInAFileForAWeekPerNetworkServiceAndLine" classname="dev.firstagent.androidbypass.acceptance.ProposalTest" time="0.003"/>
+  <testcase name="checkedSpeaksAboutTheProposedLine" classname="dev.firstagent.androidbypass.acceptance.ProposalTest" time="0.0"/>
+  <testcase name="theReasonForASilentShadeIsWrittenDown" classname="dev.firstagent.androidbypass.acceptance.ProposalTest" time="0.001"/>
+  <testcase name="whatTheUserHasSeenFailIsNotOfferedUntilALaterCheck" classname="dev.firstagent.androidbypass.acceptance.ProposalTest" time="0.002"/>
+  <testcase name="withoutAProvenStrategyItOnlyTellsTheTrouble" classname="dev.firstagent.androidbypass.acceptance.ProposalTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

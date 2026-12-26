@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.LabSettingsTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:11:09.493Z" hostname="runnervmee2he" time="0.005">
+  <properties/>
+  <testcase name="storeRoundTripsAttemptChoicesAndOldFilesFallBackToDefaults" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.003"/>
+  <testcase name="settingsReloadOnlyWhileUntouched" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.0"/>
+  <testcase name="storeRoundTripsAndCorruptionFallsBackToDefaults" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.001"/>
+  <testcase name="tenthsRefuseJunk" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.001"/>
+  <testcase name="attemptChoicesDefaultToTwoAndRefuseOutsideOneToThree" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.0"/>
+  <testcase name="settingsDraftReloadsOnlyWhileUntouched" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.0"/>
+  <testcase name="defaultsAreTheAcceptedOnesAndPatienceStaysBelowAnswer" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.0"/>
+  <testcase name="tenthsAcceptOneDecimalWithCommaOrDot" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.0"/>
+  <testcase name="outOfRangeFromTenthsIsRefused" classname="dev.firstagent.androidbypass.acceptance.LabSettingsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.CheckRunTest" tests="28" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:46.588Z" hostname="runnervmee2he" time="0.046">
+  <properties/>
+  <testcase name="measuredServiceSurvivesTheControlThatStopsTheRun" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.013"/>
+  <testcase name="theApiIsAskedTwiceAndOnlyForStrategiesThatOpenTheVideo" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="anEngineRefusalTakesOverToAnotherNameLikeNoTcpDoes" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="everyStepSaysWhichNameWasAskedAndHowItEnded" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="withoutAJournalTheRunAsksWhereTheVideoIs" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="oneAnswerClearsTheCountOfRefusalsInARow" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.003"/>
+  <testcase name="foundIsNotRefreshedTwiceInOneRun" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="noTcpDoesNotTakeTheNameAwayButDnsDoes" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="oneSilentGoogleResetByOnlineDoesNotStopTheRun" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="theFiveFastestAreCheckedAgainAndSmallDifferencesDoNotCount" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="failedControlVoidsTheRunAndTwoOfThreeRoundsConfirm" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.002"/>
+  <testcase name="aRunWhereNoTargetStayedAliveIsNoAddressNotNoAnswer" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="aPairIsAskedUpToTheConfiguredAttempts" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="keepsTheConfiguredClientHellosPerNameAndWindowAndTwentyMinutesPerRun" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.006"/>
+  <testcase name="aServerThatReallySaysNothingIsNoAddressNotNothingToCheck" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.003"/>
+  <testcase name="aRunWhoseAddressesNeverAnsweredSaysNoAddress" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.0"/>
+  <testcase name="anEngineThatDoesNotStartIsNotAVerdictOnTheStrategy" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="oneStrategyThatAnsweredIsAlreadySomethingLearned" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="anEngineRefusalDoesNotTakeTheNameAwayFromTheNextStrategies" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.0"/>
+  <testcase name="presetVideoNamesAreRefreshedWhenTheyAllDie" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="aFailureCountsOnlyIfSomebodyComesThroughLater" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.002"/>
+  <testcase name="deadServerNameIsNotAVerdictAndAnotherNameTakesOver" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="deadPrimaryTargetStillAsksTheNextOnesButNoWorksWithoutIt" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.0"/>
+  <testcase name="anotherNetworkOrTheStopButtonEndsTheRunWithoutVerdicts" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="presetNamesOfAnotherKindAreNeverReplacedByFinderNames" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.0"/>
+  <testcase name="twoSilentGooglesStopTheRunAsGoogleSilentNotAsNoControl" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.001"/>
+  <testcase name="aRunThatHadNothingToAskDoesNotBlameTheNetwork" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.0"/>
+  <testcase name="foundIsAskedOnceMoreWhenEveryDiscoveredNameDies" classname="dev.firstagent.androidbypass.acceptance.CheckRunTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.LabStatusTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:46.945Z" hostname="runnervmee2he" time="0.005">
+  <properties/>
+  <testcase name="whatWasLeftOutBecauseOfCrashesIsCountedAndTheStrategyGoesByItsNumber" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.002"/>
+  <testcase name="withoutAnyCheckThereIsNothingToSay" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="nothingToCheckAndABrokenRunAreToldApartFromASilentNetwork" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="noAddressIsToldApartFromNoAnswer" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="googleSilentIsToldApartFromNoInternetOnScreen" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="whatTheCheckDoesNotKnowIsNotOnTheScreen" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="aCheckThatStoppedWritingSaysItWasInterrupted" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="whileItRunsTheScreenSaysWhatItIsDoingThisVeryMoment" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.001"/>
+  <testcase name="aCheckWithoutAnyAnswerDoesNotBlameTheStrategies" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="noControlHeadlineKeepsMeasuredServicesHonest" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="aFinishedCheckSaysHowLongItTookAndARunningOneSaysHowLongItHasBeen" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <testcase name="aSilentNameIsAnObservationAndNeverASentence" classname="dev.firstagent.androidbypass.acceptance.LabStatusTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

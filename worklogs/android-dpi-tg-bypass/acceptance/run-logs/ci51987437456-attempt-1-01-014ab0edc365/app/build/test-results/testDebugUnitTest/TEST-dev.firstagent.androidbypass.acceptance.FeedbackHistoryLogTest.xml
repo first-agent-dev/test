@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.FeedbackHistoryLogTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:53.866Z" hostname="runnervmee2he" time="0.258">
+  <properties/>
+  <testcase name="historyFailureIsReportedAndTheVoteStays" classname="dev.firstagent.androidbypass.acceptance.FeedbackHistoryLogTest" time="0.005"/>
+  <testcase name="pruneRunsOffTheCallerThread" classname="dev.firstagent.androidbypass.acceptance.FeedbackHistoryLogTest" time="0.003"/>
+  <testcase name="voteThatWasNotSavedIsNotInTheHistory" classname="dev.firstagent.androidbypass.acceptance.FeedbackHistoryLogTest" time="0.001"/>
+  <testcase name="eachTapIsOneLineWithTimeNetworkGroupStrategyAndVote" classname="dev.firstagent.androidbypass.acceptance.FeedbackHistoryLogTest" time="0.001"/>
+  <testcase name="whatTheShadeOffersStandsNextToTheVotes" classname="dev.firstagent.androidbypass.acceptance.FeedbackHistoryLogTest" time="0.001"/>
+  <testcase name="oversizedHistoryKeepsTheNewestWholeLines" classname="dev.firstagent.androidbypass.acceptance.FeedbackHistoryLogTest" time="0.247"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

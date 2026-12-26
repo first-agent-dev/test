@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:47.119Z" hostname="runnervmee2he" time="0.013">
+  <properties/>
+  <testcase name="resultsAreShownByTheNumberInTheMainListTheFastestFirst" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.002"/>
+  <testcase name="newResultsReplaceOnlyTheirNetworkAndServiceAndUnclearOnesEraseNothing" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.003"/>
+  <testcase name="oldForeignAndDamagedResultsAreNotThere" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.002"/>
+  <testcase name="statusWritesAreThrottledButTheFinalOneIsForced" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.001"/>
+  <testcase name="aStateThisVersionDoesNotKnowCostsOnlyTheState" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.001"/>
+  <testcase name="theStartOfARunIsKeptPerNetworkAndKnowsWhetherItWasOfUse" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.002"/>
+  <testcase name="whatTheRunIsDoingRightNowSurvivesTheFile" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.001"/>
+  <testcase name="aFileWithoutTheNewerFieldsIsStillRead" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.0"/>
+  <testcase name="aRunThatLearnedNothingIsWrittenDownAsSuch" classname="dev.firstagent.androidbypass.acceptance.StrategyChecksTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

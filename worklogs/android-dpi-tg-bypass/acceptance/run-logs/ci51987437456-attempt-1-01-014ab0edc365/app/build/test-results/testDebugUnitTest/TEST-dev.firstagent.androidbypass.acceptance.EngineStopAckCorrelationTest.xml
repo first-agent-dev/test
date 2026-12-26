@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.EngineStopAckCorrelationTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:46.900Z" hostname="runnervmee2he" time="0.007">
+  <properties/>
+  <testcase name="staleReadyAfterEngineDeathSettlesOnAuthoritativeSnapshot" classname="dev.firstagent.androidbypass.acceptance.EngineStopAckCorrelationTest" time="0.002"/>
+  <testcase name="staleFailedStateSettlesOnAuthoritativeStoppedSnapshot" classname="dev.firstagent.androidbypass.acceptance.EngineStopAckCorrelationTest" time="0.0"/>
+  <testcase name="plainStopAckWithoutRunIdentitySettlesTheCascade" classname="dev.firstagent.androidbypass.acceptance.EngineStopAckCorrelationTest" time="0.0"/>
+  <testcase name="staleSnapshotOfOlderRunRendersOnly" classname="dev.firstagent.androidbypass.acceptance.EngineStopAckCorrelationTest" time="0.001"/>
+  <testcase name="stopDeadlineExitWithoutTerminalSettlesTheCascade" classname="dev.firstagent.androidbypass.acceptance.EngineStopAckCorrelationTest" time="0.002"/>
+  <testcase name="uncorrelatedIdentityLessTerminalStaysRejectedDuringSwitch" classname="dev.firstagent.androidbypass.acceptance.EngineStopAckCorrelationTest" time="0.0"/>
+  <testcase name="authoritativeSnapshotNeverSettlesWhileOwnerInFlight" classname="dev.firstagent.androidbypass.acceptance.EngineStopAckCorrelationTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

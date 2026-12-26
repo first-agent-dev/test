@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.LabEngineTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:54.130Z" hostname="runnervmee2he" time="15.362">
+  <properties/>
+  <testcase name="sendsItsOwnClientHelloThroughTheStrategyAndReportsTheOutcomeOfTheRelay" classname="dev.firstagent.androidbypass.acceptance.LabEngineTest" time="0.063"/>
+  <testcase name="aWholeCheckLeavesItsResultsAndSkipsTheLineThatKilledTheLastOne" classname="dev.firstagent.androidbypass.acceptance.LabEngineTest" time="11.481"/>
+  <testcase name="lateRecordIsLoggedOnceAndNeverCreditedToTheNextAttempt" classname="dev.firstagent.androidbypass.acceptance.LabEngineTest" time="1.904"/>
+  <testcase name="theStopButtonIsWrittenDownAndNothingFollowsIt" classname="dev.firstagent.androidbypass.acceptance.LabEngineTest" time="0.007"/>
+  <testcase name="silenceIsAFailureNamedByTheKernelAsForLiveTraffic" classname="dev.firstagent.androidbypass.acceptance.LabEngineTest" time="1.904"/>
+  <testcase name="ownClientHelloHasTheShapeOfLiveOnes" classname="dev.firstagent.androidbypass.acceptance.LabEngineTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

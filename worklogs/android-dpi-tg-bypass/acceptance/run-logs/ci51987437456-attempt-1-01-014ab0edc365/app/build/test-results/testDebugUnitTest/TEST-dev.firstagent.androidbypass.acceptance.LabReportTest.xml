@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.LabReportTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:46.920Z" hostname="runnervmee2he" time="0.023">
+  <properties/>
+  <testcase name="anEmptyResultIsNeverCalledAFailureOfEveryStrategy" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.005"/>
+  <testcase name="anotherNetworkAndAnEarlierRunAreNotMixedIn" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.002"/>
+  <testcase name="theReportSaysWhenWhereHowLongAndHowItEnded" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.0"/>
+  <testcase name="aRunWhoseAddressesNeverAnsweredSaysExactlyThat" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.0"/>
+  <testcase name="previousRunTablesAreNamedAsPrevious" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.003"/>
+  <testcase name="universalWordOnlyWhenEveryShownServiceWasMeasuredInThisRun" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.001"/>
+  <testcase name="theReportIsAFileTheUserCanSend" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.001"/>
+  <testcase name="resultsOfOtherNetworksAreNotMixedInButAreNamed" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.0"/>
+  <testcase name="whatWasFoundIsToldByTheNumbersOfTheMainList" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.001"/>
+  <testcase name="aForeignFieldReportShapeIsShownWithoutMixingOrInventing" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.0"/>
+  <testcase name="noControlHeadlineKeepsMeasuredServicesHonest" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.0"/>
+  <testcase name="aReportOfARunThatHadNothingToAskSaysExactlyThat" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.0"/>
+  <testcase name="googleSilentIsToldApartFromNoInternet" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.001"/>
+  <testcase name="legalDensityIsNotReportedAsAnAccusation" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.002"/>
+  <testcase name="theReportCountsWhatTheCheckSawAtEveryName" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.001"/>
+  <testcase name="aDamagedLineOfTheJournalIsSkippedAndNotFatal" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.0"/>
+  <testcase name="engineRefusalsAreShownApartFromNoTcpWithTheirCode" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.002"/>
+  <testcase name="aNameThatNeverAnsweredIsAnObservationAndNeverASentence" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.001"/>
+  <testcase name="theConclusionNamesAUniversalStrategyOnlyWhenItWorksForEveryServiceOfThisNetwork" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.001"/>
+  <testcase name="beforeAnyCheckThereIsNoReport" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.0"/>
+  <testcase name="conclusionIsNotDrawnFromUnreliableResults" classname="dev.firstagent.androidbypass.acceptance.LabReportTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

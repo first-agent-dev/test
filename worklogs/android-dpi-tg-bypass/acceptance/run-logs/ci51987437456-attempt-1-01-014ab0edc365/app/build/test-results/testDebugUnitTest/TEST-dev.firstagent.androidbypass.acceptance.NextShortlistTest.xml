@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.firstagent.androidbypass.acceptance.NextShortlistTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:10:46.980Z" hostname="runnervmee2he" time="0.032">
+  <properties/>
+  <testcase name="rejectedLeavesAndConfirmedGoesFirst" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.003"/>
+  <testcase name="aStrategyIsAsGoodAsForItsWorstServiceAndTheRefusedOnesLeave" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.002"/>
+  <testcase name="votesOfAnotherNetworkAndStaleVotesDoNotCount" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.001"/>
+  <testcase name="mixedGroupsAreSummed" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.003"/>
+  <testcase name="everythingRejectedStillGivesFive" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.001"/>
+  <testcase name="withoutVotesItTakesTheBestLineOfEachMethodFirst" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.016"/>
+  <testcase name="perServiceRankingIgnoresTheOtherServicesButReplacementDoesNot" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.0"/>
+  <testcase name="liveTrafficGoesBeforeTheChecksAndAfterTheVotes" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.002"/>
+  <testcase name="voteBeatsTheCheckAndTheFasterOfTheWorkingOnesGoesFirst" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.001"/>
+  <testcase name="votesFromTheFutureDoNotCountYet" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.001"/>
+  <testcase name="withoutVotesItIsTheTopOfTheMainList" classname="dev.firstagent.androidbypass.acceptance.NextShortlistTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
