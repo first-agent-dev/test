@@ -279,7 +279,14 @@ class TgJournal(
             // CZ-32: a rejected socket never reached a transport, so it has no transport fault. The
             // rc6 run proved the confusion: 5 HANDSHAKE_REJECTED lines carried fault=RESET because the
             // classifier matched the word "closed" in "Client closed before 64-byte obf2 init".
-            if (summary.rejectReason == null) {
+            // CZ-35: `fault` answers "what did the transport break on". When the client is the one who
+            // left first, there is nothing to classify - and a number that calls a finished download a
+            // "RESET" is exactly what sent §19 of the register after the wrong suspect.
+            val faultBearing = summary.closedBy == TgSessionCloseCause.UPSTREAM_ERROR ||
+                summary.closedBy == TgSessionCloseCause.UPSTREAM_EOF ||
+                summary.closedBy == TgSessionCloseCause.LOCAL_ERROR ||
+                summary.closedBy == TgSessionCloseCause.LOCAL_CAPACITY
+            if (summary.rejectReason == null && faultBearing) {
                 TgSessionFault.classify(summary.error)?.let { json.put("fault", it.name) }
             }
             network?.let { json.put("net", it) }

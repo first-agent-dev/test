@@ -556,15 +556,36 @@ class TgRelayService : Service() {
                         // CT-I04-4.5b: reset ONLY scheme preference, verifiedApiUrls, directWsBlockedUntil,
                         // fronting preference, and the idle WS warmup pool. Never clear per-domain cooldowns
                         // or cancel active sockets.
-                        schemePreference.resetForGeneration(decision.id)
-                        h2Transport.clearVerifiedUrls()
-                        wsTransport.resetFrontingPreference()
-                        chain.resetDirectWsCooldowns()
-                        wsPool.resetForNetworkChange()
+                        // CZ-35 (N2): a flap on the *same* network must not wipe what the last dials proved -
+                        // otherwise every generation pays 2.5-4 s again to re-learn that TLS is cut and
+                        // KWS_MAIN never opens (rc8: one 7 764 ms setup and four 4 198-4 230 ms ones against
+                        // a 220 ms median). Only the caches that depend on addresses are dropped.
+                        val previousLabel = networkLabelCache
+                        val newLabel = currentNetworkLabel()
+                        val keepsMemory = TgNetworkResetPolicy.keepsRouteMemory(previousLabel, newLabel)
+                        if (keepsMemory) {
+                            h2Transport.clearVerifiedUrls()
+                            wsTransport.resetFrontingPreference()
+                            wsPool.resetForNetworkChange()
+                        } else {
+                            schemePreference.resetForGeneration(decision.id)
+                            h2Transport.clearVerifiedUrls()
+                            wsTransport.resetFrontingPreference()
+                            chain.resetDirectWsCooldowns()
+                            wsPool.resetForNetworkChange()
+                        }
                         // CZ-28: the next session line must say which network it ran on.
-                        networkLabelCache = currentNetworkLabel()
-                        stats.increment("network_generation_resets")
-                        Log.i(TAG, "TG network generation ${decision.id}: reset scheme/preflight/directWs/wsPool caches")
+                        networkLabelCache = newLabel
+                        stats.increment(if (keepsMemory) "network_generation_same" else "network_generation_resets")
+                        Log.i(
+                            TAG,
+                            "TG network generation ${decision.id} ($previousLabel -> $newLabel): " +
+                                if (keepsMemory) {
+                                    "same network - scheme preference and directWs parking kept"
+                                } else {
+                                    "reset scheme/preflight/directWs/wsPool caches"
+                                },
+                        )
                     }
                     GenerationDecision.Ignore,
                     GenerationDecision.Debounce,
