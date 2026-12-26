@@ -127,6 +127,9 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-20.1 | INV11 | TEST-I07-20.1 | JVM TDD | `ControlEndpointsTest#generate204NeedsEmptyBodyExactTextNeedsMarker` |
 | CT-I07-20.2 | INV11 | TEST-I07-20.2 | JVM TDD | `CheckRunTest#inconclusiveControlStopsRunOnlyBeforeAnythingWasMeasured` |
 | CT-I07-20.3 | INV11 | TEST-I07-20.3 | JVM TDD | `ControlEndpointsTest#twoCountedFailuresDemoteTargetUntilReprobeWindow` |
+| CT-I07-21.1 | INV11 | TEST-I07-21.1 | JVM TDD | `CheckRunTest#directOkSkipsTheFunnelAndRecordsTheDirectFact` |
+| CT-I07-21.2 | INV11 | TEST-I07-21.2 | JVM TDD | `LabEngineTest#directAnswerAsksTheSameHelloAndRetriesOnceAfterTimeout` |
+| CT-I07-21.3 | INV13 | TEST-I07-21.3 | JVM TDD | `LabReportTest#directOkServicesAreAnnotatedAndNeverBreakTheUniversal` |
 
 ## 4. Срезы
 
@@ -655,6 +658,29 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 - [ ] **STEP-I07-20.1:** точные пробы + адаптив + OR-прерывание (20.1–20.3). **Выход:** тесты CT зелёные, мутации убиты; полный локальный гейт + python зелёные; LabReport/LabStatus тексты INCONCLUSIVE. Устройство — NOT RUN (калибровка endpoint'ов на устройстве владельца — позже, набор включает все четыре).
 
+### SLICE-I07-21 — A1-2: прямая проба сервиса (direct-baseline), пропуск воронки при direct OK
+
+**INTENT:** Решение владельца 2026-12-26: direct OK → воронка пропускается. Перед воронкой по первичному имени сервиса тем же ClientHello (`LabHello`), что и treated-попытка, но прямым сокетом мимо движка, проверяется достижимость без обхода (INV11.27). Ответ → сервис записывается с фактом directOk, вердиктов стратегий не получает, прогон считает измеренным (learned+sawAnswer); нет ответа (таймауты: connect/read = `answerMs`, один повтор только после таймаута) → воронка как раньше. Имени нет (FINDER-цель) — пробы нет. Факт хранится на записях сервиса (`StrategyCheck.directOk`, `CheckedService.directOk`, JSON `direct` с дефолтом false), в отчёте/на экране — аннотация «работает без обхода», в универсальную (INV13.9) такие сервисы не входят.
+
+**ALLOWED FILES (Slice 21):** `LabEngine.kt`, `CheckRun.kt`, `Lab.kt`, `StrategyChecks.kt`, `LabReport.kt`, `DiagnosticsActivity.kt`, `res/values/strings.xml`, `CheckRunTest.kt`, `LabEngineTest.kt`, `LabReportTest.kt`, реестр инвариантов (INV11.27, INV13.9 доп.), этот план, `test_plan_consistency.py` (диапазон 1–21 → 1–22), ledger.
+
+**Ревью дизайна (adversarial, senior Android, 2026-12-26) — ловушки и решения:**
+- R1. Слияние записей: «UNCLEAR не стирает известное» (`writeResults`) пережило бы старые WORKS поверх прямого факта. Решение: directOk-запись замещает записи сервиса целиком — это новое знание, а не unclear-шум; заодно ставит `starts.useful`.
+- R2. Финальное состояние: прогон, где всё открылось напрямую, иначе кончился бы NO_ANSWER («ничего не ответило») — ложь. Решение: directOk ставит learned+sawAnswer → DONE.
+- R3. Универсальность: пустой works у прямого сервиса обнулял бы пересечение. Решение: такие сервисы исключены из расчёта (INV13.9 доп.), но входят в покрытие.
+- R4. Опасное направление ошибки — ложный direct OK (пропуск воронки по ошибке). Поэтому критерий тот же, что у treated: ответ на тот же ClientHello по прямому сокету; ложный отказ безопасен (воронка идёт).
+- R5. FINDER-цели без имени: прямой пробы нет, деградация в прежнее поведение — осознанно, порядок не меняется.
+- R6. TTL-кэш контроля рассмотрен и НЕ делается: direct-пропуск уже режет число контролей; кэш привносит протухание в OR-семантику. Отдельно, если полевая боль покажет.
+- R7. Прогресс-статус на прямой пробе не ставится (как у контрольных проб): одна строка состояния, ≤4×`answerMs` худший случай на сервис.
+
+**Не входит:** SLICE-I07-21 (production-health, отдельно). Устройство — NOT RUN.
+
+- CT-I07-21.1 [FUNCTIONAL] INV: INV11 — `CheckRun`: direct по первичному имени до воронки; OK → воронка пропущена, записи UNCLEAR с directOk, learned; имени нет → пробы нет.
+- CT-I07-21.2 [FUNCTIONAL] INV: INV11 — `LabEngine.directAnswer`: тот же `LabHello` прямым сокетом; ответ/отказ/таймаут-различение, ровно один повтор после таймаута.
+- CT-I07-21.3 [FUNCTIONAL] INV: INV13 — `StrategyChecks`/`LabReport`/экран: directOk замещает вердикты сервиса, аннотация «работает без обхода», универсальность не ломается и не заявляется прямым сервисом.
+
+- [ ] **STEP-I07-21.1:** direct-baseline + пропуск воронки (22.1–22.3). **Выход:** тесты CT зелёные, мутации убиты; полный локальный гейт + python зелёные. Устройство — NOT RUN.
+
 **ALLOWED FILES (Slice 19):** `LabReport.kt`, `LabReportTest.kt`, `DiagnosticsActivity.kt`, `scripts/_local_jvm_run.py`, `Socks5ProxyServer.kt` (удаление), `Socks5ProxyServerConnectionCapTest.kt` (удаление), этот план, реестр (INV13.15), `test_plan_consistency.py` (диапазон I07 1–19 → 1–20, пин гейта), ledger.
 
 **Откат среза:** вернуть коммит. Форматы файлов не меняются.
@@ -725,6 +751,9 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-20.1 | TEST-I07-20.1 | SITE: `ControlEndpoints.exact` (проверка точного ответа) | KILL: любой 2xx снова считается доказательством живой сети — портал проходит за ONLINE.
 - CT-I07-20.2 | TEST-I07-20.2 | SITE: `CheckRun.controlPoint` (OR-условие прерывания) | KILL: INCONCLUSIVE снова прерывает прогон после уже измеренного сервиса, выбрасывая его продолжение.
 - CT-I07-20.3 | TEST-I07-20.3 | SITE: `ControlEndpoints.record` (подсчёт провалов) | KILL: мёртвая сеть снова снимает все точки подряд, либо снятая точка не возвращается в пробы.
+- CT-I07-21.1 | TEST-I07-21.1 | SITE: `CheckRun` (пропуск воронки при directOk) | KILL: воронка снова идёт по сервису, уже открывшемуся напрямую.
+- CT-I07-21.2 | TEST-I07-21.2 | SITE: `LabEngine.directAnswer` (повтор после таймаута) | KILL: один таймаут снова решает — вторая попытка не делается.
+- CT-I07-21.3 | TEST-I07-21.3 | SITE: `StrategyChecks.writeResults` (замещение при directOk) | KILL: старые вердикты сервиса снова переживают прямой факт.
 
 ## 6. Готово, когда
 

@@ -104,12 +104,14 @@ internal class CheckRun(
     /** Names for a target without any, asked at [CheckService.FINDER] through this strategy. Empty: no answer. */
     private val find: (strategy: StrategyPoolEntry, service: String) -> List<String>,
     private val control: () -> Probe,
+    /** CT-I07-21.1 (INV11.27, A1-2): direct reachability of a service's primary name, no bypass. */
+    private val direct: (String) -> Boolean = { false },
     private val network: () -> String,
     private val clock: () -> Long,
     private val sleep: (Long) -> Unit,
     private val stopped: () -> Boolean = { false },
     private val onProgress: (CheckProgress) -> Unit = {},
-    private val onResults: (service: String, results: List<CheckResult>) -> Unit,
+    private val onResults: (service: String, results: List<CheckResult>, directOk: Boolean) -> Unit,
     private val random: Random = Random.Default,
     /** CT-I07-13.2 (INV11.23, B14): asks of one name+strategy pair before moving on, 1..3. */
     private val pairAttempts: Int = LabSettings.DEFAULTS.pairAttempts,
@@ -151,13 +153,25 @@ internal class CheckRun(
         controlPoint(learned = false)
         var learned = false
         for (service in services) {
-            val results = check(service)
+            // CT-I07-21.1 (INV11.27, A1-2): the direct baseline first — the same ClientHello as a
+            // treated attempt, over a direct socket, at the primary name only. An answer makes
+            // the funnel unnecessary (owner's decision, 2026-12-26): the service is recorded
+            // with the direct fact and no verdicts, and the run counts it as measured. No
+            // primary name (a FINDER-discovered target) — no baseline, the funnel runs as before.
+            val directOk = service.targets.firstOrNull()?.firstOrNull()?.let(direct) ?: false
+            val results = if (directOk) {
+                sawAnswer = true
+                learned = true
+                strategies.map { CheckResult(it, service.id, Verdict.UNCLEAR, null) }
+            } else {
+                check(service)
+            }
             if (network() != home) throw Interrupted(CheckState.NETWORK)
             // CT-I07-16.1 (INV11.3, CZ-15): record the measured service before the after-control.
             // The control stops the run when the internet dies; it must not discard what was
             // already measured while the before-control still passed.
             if (results.any { it.verdict != Verdict.UNCLEAR }) learned = true
-            onResults(service.id, results)
+            onResults(service.id, results, directOk)
             controlPoint(learned)
         }
         // Finished is not the same as found out: when nothing at all came through, say that instead —

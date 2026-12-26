@@ -4,6 +4,7 @@ import java.io.DataInputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
 import java.net.Socket
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -31,7 +32,7 @@ internal class LabEngine(
     private val dialAttempts: Int = Relay.DEFAULT_DIAL_ATTEMPTS,
     /** Shared with other lab lanes: copy starts are serialized process-wide (one libc getopt). */
     private val startGate: Any = Any(),
-    resolve: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
+    private val resolve: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
     private val tls: SSLSocketFactory = SSLSocketFactory.getDefault() as SSLSocketFactory,
 ) : AutoCloseable {
     private val relay = Relay(
@@ -58,6 +59,32 @@ internal class LabEngine(
             socket.getOutputStream().write(LabHello.of(host))
             socket.getInputStream().read()
         }
+
+    /**
+     * CT-I07-21.2 (INV11.27, A1-2): the direct baseline — the same own ClientHello as a treated
+     * attempt, but over a direct socket, bypassing the engine entirely. One variable differs
+     * (the path), so the answer is comparable to a treated one. A timeout is retried exactly
+     * once: on LTE one timeout is transient, not an answer. Connect and read both use the lab
+     * answer timeout, so the worst case per service stays bounded.
+     */
+    fun directAnswer(host: String, port: Int = HTTPS): Boolean {
+        repeat(2) { attemptIndex ->
+            try {
+                Socket().use { socket ->
+                    val address = resolve(host).firstOrNull() ?: return false
+                    socket.connect(InetSocketAddress(address, port), answerMs)
+                    socket.soTimeout = answerMs
+                    socket.getOutputStream().write(LabHello.of(host))
+                    return socket.getInputStream().read() >= 0
+                }
+            } catch (_: SocketTimeoutException) {
+                if (attemptIndex == 1) return false
+            } catch (_: IOException) {
+                return false
+            }
+        }
+        return false
+    }
 
     /** A small page over HTTPS, null if it did not come. What has come counts, also when the server keeps the connection open. */
     fun fetch(strategyId: String, line: List<String>, service: String, host: String, path: String): String? {

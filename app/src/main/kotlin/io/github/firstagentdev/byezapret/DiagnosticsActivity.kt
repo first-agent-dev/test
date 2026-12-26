@@ -216,11 +216,12 @@ class DiagnosticsActivity : Activity() {
             // INV11.14 и INV13.7: «ни одна не прошла» говорим, только когда их правда пробовали. Пустой
             // результат — это «проверить не удалось», и к стратегиям он отношения не имеет.
             getString(if (checked.fails > 0) R.string.lab_nothing else R.string.lab_not_checked)
-                .takeIf { checked.works.isEmpty() && checked.passed.isEmpty() },
+                .takeIf { checked.works.isEmpty() && checked.passed.isEmpty() && !checked.directOk },
+            getString(R.string.lab_direct_ok).takeIf { checked.directOk },
             checked.works.takeIf { it.isNotEmpty() }?.let { getString(R.string.lab_works, list(it)) },
             checked.passed.takeIf { it.isNotEmpty() }?.let { getString(R.string.lab_passed, list(it)) },
             checked.fails.takeIf { it > 0 }?.let { getString(R.string.lab_fails, it) },
-            checked.unclear.takeIf { it > 0 }?.let { getString(R.string.lab_unclear, it) },
+            checked.unclear.takeIf { it > 0 && !checked.directOk }?.let { getString(R.string.lab_unclear, it) },
         ).joinToString("\n")
     }
 

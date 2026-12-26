@@ -23,6 +23,9 @@ class CheckRunTest {
     private var clock = 0L
     private var net = "cellular/1"
     private val controls = ArrayDeque<Probe>()
+    private val directAnswers = ArrayDeque<Boolean>()
+    private var directCalls = 0
+    private val directFlags = LinkedHashMap<String, Boolean>()
     private val asked = ArrayList<Triple<Long, String, String>>() // time, strategy, host
     private val results = LinkedHashMap<String, List<CheckResult>>()
     private val progress = ArrayList<CheckProgress>()
@@ -49,12 +52,13 @@ class CheckRunTest {
             find(strategy.id)
         },
         control = { controls.removeFirstOrNull() ?: Probe.ONLINE },
+        direct = { directCalls++; directAnswers.removeFirstOrNull() ?: false },
         network = { net },
         clock = { clock },
         sleep = { clock += it },
         stopped = { asked.size >= stopAfter },
         onProgress = progress::add,
-        onResults = { service, found -> results[service] = found },
+        onResults = { service, found, directOk -> results[service] = found; directFlags[service] = directOk },
         random = Random(1),
         pairAttempts = pairAttempts,
     ).run()
@@ -513,6 +517,42 @@ class CheckRunTest {
             mapOf("s1" to Verdict.WORKS, "s2" to Verdict.WORKS, "s3" to Verdict.WORKS),
             verdicts(),
         )
+    }
+
+
+    /**
+     * CT-I07-21.1 (INV11.27, A1-2): a direct answer at the primary name skips the funnel — no
+     * strategy is asked, the service is recorded UNCLEAR with the direct fact, and the run
+     * counts it as measured (DONE, not NO_ANSWER).
+     */
+    @Test
+    fun directOkSkipsTheFunnelAndRecordsTheDirectFact() {
+        directAnswers += true
+        assertEquals(CheckState.DONE, run(3, youtube))
+        assertEquals("the funnel was not asked", 0, asked.size)
+        assertEquals(1, directCalls)
+        assertEquals(
+            mapOf("s1" to Verdict.UNCLEAR, "s2" to Verdict.UNCLEAR, "s3" to Verdict.UNCLEAR),
+            verdicts(),
+        )
+        assertEquals(true, directFlags["youtube"])
+    }
+
+    @Test
+    fun directFailureRunsTheFunnelAsBefore() {
+        directAnswers += false
+        assertEquals(CheckState.DONE, run(3, youtube))
+        assertTrue("the funnel was asked", asked.isNotEmpty())
+        assertEquals(false, directFlags["youtube"])
+        assertEquals(Verdict.WORKS, verdicts().getValue("s1"))
+    }
+
+    @Test
+    fun noPrimaryNameMeansNoDirectProbe() {
+        val nameless = CheckService("nameless", listOf(emptyList()))
+        assertEquals(CheckState.NO_ADDRESS, run(2, nameless))
+        assertEquals(0, directCalls)
+        assertEquals(false, directFlags["nameless"])
     }
 
 }

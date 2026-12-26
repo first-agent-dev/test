@@ -3,7 +3,9 @@ package dev.firstagent.androidbypass.acceptance
 import io.github.firstagentdev.byezapret.Attempt
 import io.github.firstagentdev.byezapret.CheckService
 import io.github.firstagentdev.byezapret.ConnectionEnd
+import io.github.firstagentdev.byezapret.CheckResult
 import io.github.firstagentdev.byezapret.CheckState
+import io.github.firstagentdev.byezapret.CheckStatus
 import io.github.firstagentdev.byezapret.ClientHello
 import io.github.firstagentdev.byezapret.ConnectionRecord
 import io.github.firstagentdev.byezapret.EngineCopy
@@ -19,12 +21,14 @@ import io.github.firstagentdev.byezapret.TcpSocketState
 import io.github.firstagentdev.byezapret.Verdict
 import java.io.File
 import java.net.InetAddress
+import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -204,6 +208,86 @@ class LabEngineTest {
         assertEquals("stale record plus this attempt's own, each once", 2, records.size)
         assertEquals(Outcome.OK, records[0].attempts.last().outcome)
         assertEquals(Outcome.HELLO_LOST, records[1].attempts.last().outcome)
+    }
+
+
+    /**
+     * CT-I07-21.2 (INV11.27, A1-2): the direct baseline sends the same own ClientHello over a
+     * direct socket — an answer counts, a timeout is retried exactly once, a refusal is final.
+     * The shared lab() resolve maps names to the TEST-NET fixture address, so this test builds
+     * its engine with a loopback resolve instead.
+     */
+    @Test
+    fun directAnswerAsksTheSameHelloAndRetriesOnceAfterTimeout() {
+        val hellos = CopyOnWriteArrayList<ByteArray>()
+        val answering = ServerSocket(0)
+        val silent = ServerSocket(0)
+        val accepted = java.util.concurrent.atomic.AtomicInteger(0)
+        try {
+            Thread {
+                val socket = answering.accept()
+                socket.soTimeout = 2_000
+                val buffer = ByteArray(4096)
+                var size = 0
+                while (size < buffer.size) {
+                    val read = socket.getInputStream().read(buffer, size, buffer.size - size)
+                    if (read < 0) break
+                    size += read
+                    if (size >= 5 && ClientHello.isWhole(buffer.copyOf(size))) break
+                }
+                hellos += buffer.copyOf(size)
+                socket.getOutputStream().write(0x16)
+                socket.close()
+            }.apply { isDaemon = true; start() }
+            Thread {
+                while (true) {
+                    val socket = try {
+                        silent.accept()
+                    } catch (_: Exception) {
+                        break
+                    }
+                    accepted.incrementAndGet()
+                    Thread {
+                        Thread.sleep(1_000)
+                        runCatching { socket.close() }
+                    }.apply { isDaemon = true; start() }
+                }
+            }.apply { isDaemon = true; start() }
+            LabEngine(
+                copies = List(EnginePorts.COPIES) { Copy() },
+                tcpState = { _, _ -> emptyList() },
+                network = { "cellular" },
+                log = records::add,
+                answerMs = 200,
+                resolve = { listOf(InetAddress.getByName("127.0.0.1")) },
+            ).use { engine ->
+                assertTrue(engine.directAnswer("direct.example", answering.localPort))
+                assertEquals(1, hellos.size)
+                assertEquals("direct.example", ClientHello.serverName(hellos.single()))
+                assertTrue(ClientHello.isWhole(hellos.single()))
+                assertFalse(engine.directAnswer("direct.example", silent.localPort))
+                assertEquals("one timeout, one retry", 2, accepted.get())
+                val refusedPort = ServerSocket(0).use { it.localPort }
+                assertFalse(engine.directAnswer("direct.example", refusedPort))
+            }
+        } finally {
+            answering.close()
+            silent.close()
+        }
+    }
+
+    /** CT-I07-21.3 (INV11.27): a direct-ok write replaces the service's old verdicts wholesale. */
+    @Test
+    fun directFactReplacesTheServicesOldVerdictsInTheChecksFile() {
+        val file = File(Files.createTempDirectory("lab").toFile(), StrategyChecks.FILE)
+        val checks = StrategyChecks(file, "17.3")
+        val status = CheckStatus("cellular", CheckState.RUNNING, 1_000L, progress = null, trying = null)
+        val entry = StrategyPoolEntry("p0", "P0", "-s1", "test")
+        checks.write(status, "youtube", listOf(CheckResult(entry, "youtube", Verdict.WORKS, 40)))
+        checks.write(status, "youtube", listOf(CheckResult(entry, "youtube", Verdict.UNCLEAR, null)), directOk = true)
+        val stored = checks.read().checks.single()
+        assertTrue(stored.directOk)
+        assertEquals(Verdict.UNCLEAR, stored.verdict)
     }
 
 }

@@ -103,8 +103,11 @@ internal object LabReport {
         }
         if (network == null) return emptyList()
         val own = services.filter { it.network == network }
-        if (own.isEmpty() || own.all { it.works.isEmpty() }) return emptyList()
-        val universal = own.map { group -> group.works.map { it.first }.toSet() }
+        // CT-I07-21.3 (INV11.27/13.9, A1-2): a service that answered directly needs no strategy —
+        // it neither claims the universal one nor breaks it with its empty works list.
+        val needing = own.filter { !it.directOk }
+        if (needing.isEmpty() || needing.all { it.works.isEmpty() }) return emptyList()
+        val universal = needing.map { group -> group.works.map { it.first }.toSet() }
             .reduce { acc, next -> acc intersect next }.sorted()
         // CT-I07-18.1 (INV13.9, CZ-13-A): the word "universal" only under full fresh coverage —
         // every shown service was measured in this network's latest run. Partial coverage (a
@@ -166,9 +169,10 @@ internal object LabReport {
             "  работают, с них начнёт «Следующая»: ${named(checked.works)}".takeIf { checked.works.isNotEmpty() },
             "  прошли один раз: ${named(checked.passed)}".takeIf { checked.passed.isNotEmpty() },
             "  не открыли сервис: ${checked.fails}".takeIf { checked.fails > 0 },
-            "  неясно: ${checked.unclear}".takeIf { checked.unclear > 0 },
+            "  работает без обхода".takeIf { checked.directOk },
+            "  неясно: ${checked.unclear}".takeIf { checked.unclear > 0 && !checked.directOk },
             "  проверить не удалось: ни одна стратегия не дошла до сервиса. Это не приговор стратегиям."
-                .takeIf { checked.works.isEmpty() && checked.passed.isEmpty() && checked.fails == 0 },
+                .takeIf { checked.works.isEmpty() && checked.passed.isEmpty() && checked.fails == 0 && !checked.directOk },
         )
     }.let { if (it.isEmpty()) it else listOf("Результаты") + it }
 

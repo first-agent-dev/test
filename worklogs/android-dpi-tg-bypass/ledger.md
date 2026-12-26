@@ -2941,3 +2941,25 @@ INCONCLUSIVE как CheckState с текстами, схлопывание OFFLI
 Проверки: ControlEndpointsTest 5/0, CheckRunTest/LabReportTest/LabStatusTest/LabEngineTest зелёные;
 мутации exact/OR/alive-guard убиты; полный локальный гейт JVM 326/0 + closure 80 файлов + python
 284 OK. Устройство/эмулятор NOT RUN (калибровка endpoint'ов на устройстве владельца — позже).
+
+## E538 — SLICE-I07-21 (A1-2): прямая проба сервиса, пропуск воронки при direct OK (2026-12-26)
+
+Решение владельца: direct OK → воронка пропускается. Нумерация: этот срез взял номер 21
+(direct-baseline), отложенный production-health сдвинут на SLICE-I07-22 — checker требует
+непрерывности 1..N, «резерв» под 21 ломал пин. E537 писал про 21=production-health — читать с этой поправкой.
+- `LabEngine.directAnswer`: тот же `LabHello`, что treated-попытка, но прямым сокетом мимо движка;
+  connect/read = `answerMs`, ровно один повтор после таймаута, отказ финален.
+- `CheckRun`: до воронки по первичному имени (`targets[0][0]`) — direct; ответил → воронка пропущена,
+  сервис записан UNCLEAR с фактом directOk, learned+sawAnswer (финальное DONE, не NO_ANSWER — ловушка R2 ревью).
+  Имени нет (FINDER-цель) → пробы нет, воронка как раньше. `onResults` получил третий параметр directOk.
+- `StrategyChecks`: `StrategyCheck.directOk` + JSON `direct` (дефолт false — старые файлы читаются);
+  directOk-запись замещает вердикты сервиса целиком (иначе «unclear не стирает известное» переживало бы
+  старые WORKS поверх прямого факта — ловушка R1) и ставит `starts.useful`. `CheckedService.directOk` —
+  производное any по записям.
+- Отчёт/экран: аннотация «работает без обхода», UNCLEAR-строки прямого сервиса подавлены;
+  универсальность (INV13.9 доп.) прямой сервис не заявляет и не ломает (фильтр needing, покрытие — по всем).
+- INV11.27 записан; TTL-кэш контроля рассмотрен и отложен (R6: direct-пропуск уже режет контроли,
+  кэш привносит протухание в OR-семантику).
+Проверки: CheckRunTest/LabEngineTest/LabReportTest/LabStatusTest целевые зелёные (74/0 до перенумерации CT);
+мутации skip-ветки / retry / замещения убиты; полный локальный гейт JVM 332/0 + closure 80 файлов + python OK.
+Устройство/эмулятор NOT RUN.
