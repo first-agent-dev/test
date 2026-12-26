@@ -1834,3 +1834,17 @@ C3 парковка TLS-класса и снятие legacy-блока.
 
 **N1 исправлен** (CZ-35): `fault` пишется только когда виноват транспорт (`UPSTREAM_ERROR`,
 `UPSTREAM_EOF`, `LOCAL_ERROR`, `LOCAL_CAPACITY`). Завершённая загрузка больше не «RESET».
+
+## 23.6 Партия 6 закрыта: rc9 (versionCode 28)
+
+| ID | Правка | Свидетель |
+|---|---|---|
+| CZ-35a (N1) | `fault` только при `UPSTREAM_ERROR`/`UPSTREAM_EOF`/`LOCAL_ERROR`/`LOCAL_CAPACITY` | `TgNetworkResetPolicyTest#aSessionTheClientEndedCarriesNoTransportFault` (завершённая загрузка без `fault`, настоящий сброс по-прежнему `RESET`) |
+| CZ-35b (N2) | `TgNetworkResetPolicy`: при смене поколения внутри той же сети схема и парковка `DIRECT_WS` не стираются | `TgNetworkResetPolicyTest#aFlapOnTheSameNetworkKeepsWhatTheDialsProved` |
+| N3 | снят как дефект (обоснование §23.5), бюджет пробы 8 с не менялся | — |
+
+Проверки: локальные ворота 215/0/0, замыкание 88/0 BROKEN, `TgNetworkResetPolicyTest` 2/2,
+`TgSilentPostTest` 4/4. CI: первый прогон `52007696495` дал красный **Android lint** при зелёных JVM-тестах;
+повтор того же коммита — зелёный, значит падение было флейком сборки, а не правкой. Отмечаю это честно:
+lint-джоб в этом проекте изредка краснеет на ровном месте, и лечить это «правкой кода» было бы той же
+ошибкой «по правдоподобию», что и со слотом.
