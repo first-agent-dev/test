@@ -13,9 +13,15 @@ on:
         description: "Existing version tag to build and publish (e.g. v0.6.1)"
         required: true
         type: string
+      allow_red_ci:
+        description: "Publish even though Android CI did not succeed for the tagged commit (logged as a warning)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  checks: read
 
 jobs:
   test-build-publish:
@@ -51,6 +57,14 @@ jobs:
             echo "Source tag: \`${tag}\` (versionName ${version_name})."
             echo "This workflow runs Gradle JVM tests and packages an APK only. Full Android acceptance is a separate Android CI run."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Refuse to publish without a green Android CI run for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          ALLOW_RED_CI: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_red_ci && '1' || '' }}
+        run: bash .github/scripts/assert_branch_ci_green.sh
 
       - name: Refuse a versionCode that a published release already owns
         env:
