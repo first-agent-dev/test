@@ -1292,6 +1292,18 @@ Android-слой менялся редко и не ссылался на нов�
 гейтом был бы остановлен; ни одного зелёного `Android CI` в последних 40 запусках ветки нет.
 Локально: `python3 -m unittest discover -s worklogs/.../acceptance/tests` ⇒ **293 теста OK**.
 
+Проверка гейта в обе стороны на живом API (не только фикстуры):
+
+| Коммит | Вердикт CI | Что сказал гейт |
+|---|---|---|
+| `f50db22a` (тег rc5) | `failure` (инфраструктура SDK-шага) | **отказ**: `did not succeed (conclusions: failure)`, exit 1 |
+| `7f9d8c2c` (этот коммит) | `success`: python-гейт, `JVM tests, lint, debug APK`, `Android lint` | **пропуск**: `succeeded for 7f9d8c2c…`, exit 0 |
+
+`7f9d8c2c` отличается от дерева тега только `.github/**` и `worklogs/**`, а его job
+`JVM tests, lint, debug APK` включает `:app:compileDebugKotlin`, полный `:app:testDebugUnitTest` и
+`:app:assembleDebug` — то есть **исходники тега компилируются и проходят полный JVM-набор в Android
+CI**, что на самом коммите тега доказать не удалось из-за инфраструктурного сбоя.
+
 Остаётся честно сказать: APK из §17.1 опубликован до появления этого гейта; сам APK собран
 релизным workflow (в нём шаги `:app:testDebugUnitTest`, `:app:assembleDebug` прошли успешно, run
 `51979136033`), то есть **код в теге компилируется и JVM-набор проходит в релизном workflow** — но
