@@ -23,6 +23,8 @@ import org.json.JSONObject
 
 /** The check of all strategies (CT-I07-3.2) and what happened to the connections of the selected services (CT-I07-1.7). */
 class DiagnosticsActivity : Activity() {
+    private var netCheckRunning = false
+
     private lateinit var body: TextView
     private lateinit var checkButton: Button
     private lateinit var checkBody: TextView
@@ -76,6 +78,7 @@ class DiagnosticsActivity : Activity() {
                 .apply()
         }
         showSettings()
+        findViewById<Button>(R.id.diagnostics_netcheck_button).setOnClickListener { runNetCheck() }
         findViewById<Button>(R.id.diagnostics_share_button).setOnClickListener { pickJournal() }
         findViewById<Button>(R.id.diagnostics_clear_button).setOnClickListener { confirmClear() }
     }

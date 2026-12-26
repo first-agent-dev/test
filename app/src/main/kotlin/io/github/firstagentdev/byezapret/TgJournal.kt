@@ -44,6 +44,9 @@ class TgJournal(
     private val bucket = ArrayList<String>()
     private val bucketReasons = HashMap<TgRejectReason, Int>()
     private var bucketSec = 0L
+    /** CZ-32: a run closes once. Two stop sites wrote two identical markers with the wrong gen. */
+    private var stopRecorded = false
+    private var runGeneration: Int? = null
     private var bucketCount = 0
 
     fun record(summary: TgSessionSummary) {
@@ -89,13 +92,39 @@ class TgJournal(
      * recreated" - both plausible, and unprovable from the journal.
      */
     fun recordRun(event: String, generation: Int) {
-        val json = JSONObject()
-            .put("t", clock())
-            .put("run", event)
-            .put("gen", generation)
-            .put("ext", extended)
-        networkLabel()?.let { json.put("net", it) }
-        append(json.toString())
+        synchronized(lock) {
+            if (event == "stop") {
+                if (stopRecorded) return
+                stopRecorded = true
+            } else {
+                stopRecorded = false
+                runGeneration = generation
+            }
+            // A stop marker reports the run it closes; gen_now keeps a real increment visible.
+            val gen = if (event == "stop") (runGeneration ?: generation) else generation
+            val json = JSONObject()
+                .put("t", clock())
+                .put("run", event)
+                .put("gen", gen)
+                .put("ext", extended)
+            if (event == "stop" && gen != generation) json.put("gen_now", generation)
+            networkLabel()?.let { json.put("net", it) }
+            append(json.toString())
+        }
+    }
+
+    /**
+     * CZ-33: an in-app probe of `/api` (TLS and plain, POST and HEAD) as one line, so the owner can
+     * answer "does the edge answer POST at all, and how fast is the first byte" without a PC or root.
+     * [probes] is a pre-built JSON array; the journal never parses it.
+     */
+    fun recordNetCheck(domain: String, probes: String) {
+        append(
+            JSONObject()
+                .put("t", clock())
+                .put("netcheck", JSONObject().put("domain", domain).put("probes", org.json.JSONArray(probes)))
+                .toString(),
+        )
     }
 
     /** CZ-28: a route decision ("proven dead", "skipped", "recovered") as a line, not only logcat. */
@@ -211,7 +240,7 @@ class TgJournal(
                     .put("v", 1)
                     .put(
                         "fields",
-                        "t=ms,dc,transport,up,down,closed,reason,setup,dur,fault,net,attempts[];" + "run: relay start/stop with gen and net;route_dec: route decision text;" +
+                        "t=ms,dc,transport,up,down,closed,reason,setup,dur,fault,net,attempts[];" + "run: relay start/stop with gen and net;route_dec: route decision text;netcheck: in-app /api probe (scheme,method,status,ttfb);" +
                             "reason: CLOSED_BEFORE_INIT|BAD_INIT|TLS_HELLO|HTTP_CLIENT|INIT_TIMEOUT|OTHER;" +
                             "rollup: rollup=count of rejects in that second, reasons=map;" +
                             "probe: one measured dial (ms, ok, route) - not a session",
@@ -247,7 +276,12 @@ class TgJournal(
                 .put("setup", summary.setupMs)
                 .put("dur", summary.durationMs)
             // CZ-28: the class of the upstream failure, not just "UPSTREAM_ERROR" for everything.
-            TgSessionFault.classify(summary.error)?.let { json.put("fault", it.name) }
+            // CZ-32: a rejected socket never reached a transport, so it has no transport fault. The
+            // rc6 run proved the confusion: 5 HANDSHAKE_REJECTED lines carried fault=RESET because the
+            // classifier matched the word "closed" in "Client closed before 64-byte obf2 init".
+            if (summary.rejectReason == null) {
+                TgSessionFault.classify(summary.error)?.let { json.put("fault", it.name) }
+            }
             network?.let { json.put("net", it) }
             if (extended) {
                 // Verbose, still shape-only: the error text is produced by our own code and censored
@@ -335,7 +369,11 @@ internal data class TgJournalSummary(
             val byTransport = HashMap<TgTransportKind, Int>()
             for (line in lines) {
                 val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
-                if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec")) continue
+                if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec") ||
+                    json.has("netcheck")
+                ) {
+                    continue
+                }
                 if (json.optLong("t", 0L) < sinceMs) continue
                 val rolled = json.optInt("rollup", 0)
                 if (rolled > 0) {

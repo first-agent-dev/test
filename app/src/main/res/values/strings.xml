@@ -141,6 +141,9 @@
     <string name="diagnostics_tg_title">TG-контур</string>
     <string name="diagnostics_tg_empty">TG-соединений пока нет</string>
     <string name="diagnostics_tg_sessions">Сессий за сутки: %1$d, отвергнуто до upstream: %2$d (%3$s)</string>
+    <string name="diagnostics_netcheck">Проверить /api (POST и HEAD, TLS и plain)</string>
+    <string name="diagnostics_netcheck_title">Проверка /api</string>
+    <string name="diagnostics_netcheck_no_domain">В конфигурации нет ни одного CF-домена.</string>
     <string name="diagnostics_extended_logging">Расширенная диагностика TG (подробнее в журнале)</string>
     <string name="diagnostics_tg_reasons">Отказы по причине: %1$s</string>
     <string name="diagnostics_tg_live">Живых сессий: %1$d, media DC: %2$d, транспорт: %3$s</string>

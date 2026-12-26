@@ -227,6 +227,9 @@ class TgRelayService : Service() {
                 client = resources.h2HttpClient,
                 stats = stats,
                 onRouteFailure = { dc, dom -> h2Health.markFailure(dc, dom) },
+                // CZ-32: a cooled (dc, domain) must not be re-entered; the chain then falls through to
+                // DIRECT_WS/CF_WS instead of repeating a silent POST until Telegram gives up.
+                routeAvailable = { dc, dom -> h2Health.isAvailable(dc, dom) },
                 schemePreference = schemePreference,
             )
             val tcpTransport = TgDirectTcpTransport()

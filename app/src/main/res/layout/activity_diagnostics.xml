@@ -166,6 +166,13 @@
                 android:text="@string/diagnostics_extended_logging" />
 
             <Button
+                android:id="@+id/diagnostics_netcheck_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/diagnostics_netcheck" />
+
+            <Button
                 android:id="@+id/diagnostics_settings_save"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

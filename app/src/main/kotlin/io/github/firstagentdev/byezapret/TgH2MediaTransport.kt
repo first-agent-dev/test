@@ -58,6 +58,15 @@ class TgH2MediaTransport(
     private val slotAcquireTimeoutMs: Long = DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS,
     private val onRouteFailure: ((dcIdx: Int, domain: String) -> Unit)? = null,
     private val schemePreference: TgSchemePreference = TgSchemePreference(),
+    /**
+     * CZ-32: how long one `/api` POST may stay unanswered before it counts as a failed transfer.
+     * The edge accepts the POST and sends nothing; without this deadline the only bound was OkHttp's
+     * 65 s idle timeout, i.e. we learned about the blackhole long after Telegram had given up (the
+     * rc6 LTE run: 83 sessions with down=0 and no fault of ours at all).
+     */
+    private val firstByteTimeoutMs: Long = DEFAULT_FIRST_BYTE_TIMEOUT_MS,
+    /** CZ-32: consults the (dc, domain) cooldown so a cooled route is not re-entered blindly. */
+    private val routeAvailable: ((dcIdx: Int, domain: String) -> Boolean)? = null,
 ) : TgUpstreamConnector {
     private data class VerifiedEndpoint(val url: String, val secure: Boolean)
 
@@ -78,6 +87,13 @@ class TgH2MediaTransport(
         val absDc = TgWsTransport.validateTelegramDc(dcIdx)
         val normalizedDomain = domain.trim().lowercase()
         val cacheKey = "$absDc:$normalizedDomain"
+        if (routeAvailable?.invoke(dcIdx, normalizedDomain) == false) {
+            throw TgDialFailure(
+                message = "CF-H2 media route cooling for dc$absDc",
+                attemptStage = TgAttemptStage.UNKNOWN,
+                attemptRoute = null,
+            )
+        }
 
         // CT-I04-6.1: a cached endpoint costs no I/O, so the attempt list stays empty and the chain
         // records a ~0 ms READY attempt; a fresh endpoint records one attempt per preflight dial.
@@ -154,9 +170,16 @@ class TgH2MediaTransport(
                     .build()
                 val call = client.newCall(request)
                 inFlightCalls.add(call)
+                val answered = java.util.concurrent.atomic.AtomicBoolean(false)
+                val watchdog =
+                    java.util.concurrent.atomic.AtomicReference<
+                        java.util.concurrent.ScheduledFuture<*>?,
+                    >(null)
                 call.enqueue(
                     object : Callback {
                         override fun onFailure(call: Call, e: IOException) {
+                            answered.set(true)
+                            watchdog.get()?.cancel(false)
                             inFlightCalls.remove(call)
                             inFlightSlots.release()
                             if (!closed.get()) {
@@ -168,6 +191,8 @@ class TgH2MediaTransport(
                         }
 
                         override fun onResponse(call: Call, response: Response) {
+                            answered.set(true)
+                            watchdog.get()?.cancel(false)
                             inFlightCalls.remove(call)
                             try {
                                 response.use { res ->
@@ -199,6 +224,32 @@ class TgH2MediaTransport(
                         }
                     },
                 )
+                // CZ-32: silence is a failure, not patience. Fires only when no response headers arrived.
+                if (firstByteTimeoutMs > 0) {
+                    watchdog.set(
+                        WATCHDOG.schedule(
+                            {
+                                if (answered.compareAndSet(false, true)) {
+                                    call.cancel()
+                                    if (!closed.get()) {
+                                        verifiedApiUrls.remove(cacheKey)
+                                        onRouteFailure?.invoke(dcIdx, normalizedDomain)
+                                        stats?.increment("h2_post_silent")
+                                        streamError.compareAndSet(
+                                            null,
+                                            java.net.SocketTimeoutException(
+                                                "no reply to CF /api POST within ${firstByteTimeoutMs}ms",
+                                            ),
+                                        )
+                                        close()
+                                    }
+                                }
+                            },
+                            firstByteTimeoutMs,
+                            TimeUnit.MILLISECONDS,
+                        ),
+                    )
+                }
             }
 
             override fun receive(): ByteArray? {
@@ -472,7 +523,18 @@ class TgH2MediaTransport(
         const val MAX_IN_FLIGHT_PER_CHANNEL = 8
         const val MAX_QUEUE_REPLIES = 64
         const val MAX_PACKET_BYTES = 4 * 1024 * 1024
-        const val DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS = 65_000L
+        /**
+         * CZ-32: was 65_000. A full slot table then blocked the client->upstream pump for a minute with
+         * no error at all - the same "silent patience" class of bug as the missing POST deadline.
+         */
+        const val DEFAULT_SLOT_ACQUIRE_TIMEOUT_MS = 5_000L
+        const val DEFAULT_FIRST_BYTE_TIMEOUT_MS = 6_000L
+
+        /** One daemon thread for every channel's POST watchdog; cancelled work costs no thread. */
+        private val WATCHDOG: java.util.concurrent.ScheduledExecutorService =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+                Thread(r, "tg-h2-ttfb").apply { isDaemon = true }
+            }
         const val PREFLIGHT_TIMEOUT_MS = 4_000L
         private val EOF_MARKER = ByteArray(0)
 
