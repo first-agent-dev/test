@@ -25,8 +25,8 @@ internal enum class Verdict(val wire: String, val rank: Int) {
 /** [ms]: time to the first answer at the slowest target. */
 internal data class CheckResult(val strategy: StrategyPoolEntry, val service: String, val verdict: Verdict, val ms: Long?)
 
-/** What one control point learned (CT-I07-11.1, INV11.22, B7/P11). */
-internal enum class Probe { ONLINE, GOOGLE_SILENT, OFFLINE }
+/** What one control point learned (CT-I07-20.2, INV11.22, A1-1): proven alive by an exact answer, or not proven. */
+internal enum class Probe { ONLINE, INCONCLUSIVE }
 
 internal enum class CheckState(val wire: String) {
     RUNNING("running"), DONE("done"), NO_CONTROL("no-control"), NETWORK("network"), TIME("time"), STOPPED("stopped"),
@@ -57,11 +57,18 @@ internal enum class CheckState(val wire: String) {
     BROKEN("broken"),
 
     /**
-     * CT-I07-11.1 (INV11.22, B7/P11): there is internet, but Google did not answer — twice in a row at
-     * control points. Told apart from [NO_CONTROL]: the network is alive, the run is blind, and that
-     * is not a verdict on the strategies either.
+     * CT-I07-11.1 (INV11.22, B7/P11): legacy — kept so statuses stored before 2026-12-26 still
+     * read. Since CT-I07-20.2 (A1-1) the control produces no new GOOGLE_SILENT: "Google did not
+     * answer" is INCONCLUSIVE like every other unproven network.
      */
     GOOGLE_SILENT("google-silent"),
+
+    /**
+     * CT-I07-20.2 (INV11.22, A1-1): no control endpoint gave an exact answer and the run had
+     * measured nothing yet. The control cannot prove the network is dead — endpoints may be
+     * filtered, TLS intercepted — so it says exactly that, and nothing about the strategies.
+     */
+    INCONCLUSIVE("inconclusive"),
 }
 
 /**
@@ -141,7 +148,7 @@ internal class CheckRun(
     fun run(): CheckState = try {
         // Before anything is asked: with nothing to ask, the silence of the network is not the news (E509).
         if (strategies.isEmpty() || services.isEmpty()) throw Interrupted(CheckState.NOTHING_TO_CHECK)
-        controlPoint()
+        controlPoint(learned = false)
         var learned = false
         for (service in services) {
             val results = check(service)
@@ -151,7 +158,7 @@ internal class CheckRun(
             // already measured while the before-control still passed.
             if (results.any { it.verdict != Verdict.UNCLEAR }) learned = true
             onResults(service.id, results)
-            controlPoint()
+            controlPoint(learned)
         }
         // Finished is not the same as found out: when nothing at all came through, say that instead —
         // and tell apart whether any target answered anybody at all (INV11.19).
@@ -160,19 +167,16 @@ internal class CheckRun(
         interrupted.state
     }
 
-    private var googleStrikes = 0
-
     /**
-     * CT-I07-11.1 (INV11.22, B7/P11): OFFLINE stops the run as NO_CONTROL. GOOGLE_SILENT is a strike —
-     * [GOOGLE_STRIKES] in a row stop it as GOOGLE_SILENT: the network is alive, the run is blind to
-     * Google, and that must not read as "no internet" or as a verdict on strategies. ONLINE resets.
+     * CT-I07-20.2 (INV11.22, A1-1): an INCONCLUSIVE control stops the run only before anything
+     * was measured ([learned] false and no target ever answered). Once a service is measured,
+     * a dead control no longer voids the run — the measurements happened while the earlier
+     * before-control still passed (CT-I07-16.1/CZ-15), and later services simply come back
+     * UNCLEAR. The old OFFLINE->NO_CONTROL and GOOGLE_SILENT strikes are retired: neither
+     * claim ("no internet", "Google is silent") is provable from failed control probes.
      */
-    private fun controlPoint() {
-        when (control()) {
-            Probe.OFFLINE -> throw Interrupted(CheckState.NO_CONTROL)
-            Probe.GOOGLE_SILENT -> if (++googleStrikes >= GOOGLE_STRIKES) throw Interrupted(CheckState.GOOGLE_SILENT)
-            Probe.ONLINE -> googleStrikes = 0
-        }
+    private fun controlPoint(learned: Boolean) {
+        if (control() == Probe.INCONCLUSIVE && !learned && !sawAnswer) throw Interrupted(CheckState.INCONCLUSIVE)
     }
 
     private fun check(service: CheckService): List<CheckResult> {
@@ -354,9 +358,6 @@ internal class CheckRun(
         private const val ROUNDS = 3
         private const val NEEDED = 2
         private const val DOUBT = 5
-        /** CT-I07-11.1 (INV11.22, B7/P11): silent-Google answers in a row before the run stops. */
-        private const val GOOGLE_STRIKES = 2
-
         /** Differences below 100 ms are chance (E499): they must not change the order. */
         fun bucket(ms: Long): Long = ms / 100
     }

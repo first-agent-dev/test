@@ -143,8 +143,10 @@ class LabEngineTest {
         run()
         assertTrue("and only this time", records.any { it.attempts.last().strategy == "p0" })
 
-        assertEquals(CheckState.NO_CONTROL, run { Probe.OFFLINE })
-        assertEquals("a check without internet does not erase what is known", 3, checks.read().checks.size)
+        // CT-I07-20.2 (A1-1): control always INCONCLUSIVE and nothing measured yet in THIS run
+        // — the run stops as INCONCLUSIVE; previously stored checks are not erased.
+        assertEquals(CheckState.INCONCLUSIVE, run { Probe.INCONCLUSIVE })
+        assertEquals("a check without a proven network does not erase what is known", 3, checks.read().checks.size)
     }
 
     @Test

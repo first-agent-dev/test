@@ -214,7 +214,7 @@ class LabReportTest {
     @Test
     fun conclusionIsNotDrawnFromUnreliableResults() {
         val works = StrategyCheck("cellular", "youtube", "pool-33", strategyHashOf("-r3 -s1"), Verdict.WORKS, 40, start)
-        for (state in listOf(CheckState.NO_CONTROL, CheckState.GOOGLE_SILENT, CheckState.OTHER_VPN)) {
+        for (state in listOf(CheckState.NO_CONTROL, CheckState.GOOGLE_SILENT, CheckState.OTHER_VPN, CheckState.INCONCLUSIVE)) {
             val text = text(report = report(state = state, checks = listOf(works)), entries = listOf(youtube))
             assertTrue("$state must not claim a universal strategy", "Универсальная" !in text && "Универсальной" !in text)
         }
@@ -396,6 +396,10 @@ class LabReportTest {
         assertEquals(
             "Ниже — результаты предыдущих запусков в этой сети: текущий запуск ничего не измерил",
             LabReport.previousRunNote(stale, CheckState.NO_CONTROL, start),
+        )
+        assertEquals(
+            "Ниже — результаты предыдущих запусков в этой сети: текущий запуск ничего не измерил",
+            LabReport.previousRunNote(stale, CheckState.INCONCLUSIVE, start),
         )
         assertNull(LabReport.previousRunNote(stale + shown("tiktok", start), CheckState.NO_CONTROL, start))
         assertNull("a good state never carries the pointer", LabReport.previousRunNote(stale, CheckState.DONE, start))

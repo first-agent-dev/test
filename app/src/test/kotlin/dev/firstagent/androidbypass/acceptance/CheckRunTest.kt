@@ -64,19 +64,22 @@ class CheckRunTest {
 
     @Test
     fun failedControlVoidsTheRunAndTwoOfThreeRoundsConfirm() {
-        controls += Probe.OFFLINE
-        assertEquals(CheckState.NO_CONTROL, run(3, youtube))
-        assertEquals("without internet nobody is asked", 0, asked.size)
+        // CT-I07-20.2 (INV11.22, A1-1): INCONCLUSIVE before anything was measured stops the run
+        // as INCONCLUSIVE — the control no longer claims a "no internet" it cannot prove.
+        controls += Probe.INCONCLUSIVE
+        assertEquals(CheckState.INCONCLUSIVE, run(3, youtube))
+        assertEquals("without a proven network nobody is asked", 0, asked.size)
 
-        controls += listOf(Probe.ONLINE, Probe.OFFLINE)
-        assertEquals(CheckState.NO_CONTROL, run(3, youtube))
-        // CT-I07-16.1 (CZ-15): the service measured before the control died is kept, not discarded.
+        // CT-I07-20.2 (INV11.22, A1-1): after a measured service an INCONCLUSIVE control does
+        // not stop the run (OR-rule); the measured service stays either way (CT-I07-16.1/CZ-15).
+        controls += listOf(Probe.ONLINE, Probe.INCONCLUSIVE)
+        assertEquals(CheckState.DONE, run(3, youtube))
         assertEquals("measured before the lost control stays", setOf("youtube"), results.keys)
 
-        controls += listOf(Probe.ONLINE, Probe.ONLINE, Probe.OFFLINE)
-        assertEquals(CheckState.NO_CONTROL, run(3, youtube, CheckService("instagram", listOf(listOf("www.instagram.com")))))
+        controls += listOf(Probe.ONLINE, Probe.ONLINE, Probe.INCONCLUSIVE)
+        assertEquals(CheckState.DONE, run(3, youtube, CheckService("instagram", listOf(listOf("www.instagram.com")))))
         // CT-I07-16.1 (CZ-15): both services were measured before their after-controls — both stay.
-        assertEquals("measured services stay when the next control stops the run", setOf("youtube", "instagram"), results.keys)
+        assertEquals("measured services stay when a later control goes inconclusive", setOf("youtube", "instagram"), results.keys)
 
         // s1 always comes through, s2 only the first time, s3 never.
         var second = 0
@@ -375,21 +378,24 @@ class CheckRunTest {
     }
 
     /**
-     * CT-I07-11.1 (INV11.22, B7/P11): internet without Google, twice in a row at control points,
-     * stops the run as GOOGLE_SILENT — told apart from NO_CONTROL. The service measured between
-     * the two strikes keeps its verdicts (CT-I07-16.1/CZ-15: the after-control stops the run,
-     * it does not discard the measured); its headline says Google went silent (INV13.14).
+     * CT-I07-11.1 as superseded by CT-I07-20.2 (INV11.22, A1-1): GOOGLE_SILENT/strikes are retired.
+     * An INCONCLUSIVE control before anything was measured stops the run as INCONCLUSIVE — the
+     * control cannot prove "no internet" (or "Google is silent") and must not claim either.
+     * This is the TEST-I07-20.2 selector; the TEST-I07-11.1 row now points here (same site).
      */
     @Test
-    fun twoSilentGooglesStopTheRunAsGoogleSilentNotAsNoControl() {
-        controls += listOf(Probe.GOOGLE_SILENT, Probe.GOOGLE_SILENT)
-        assertEquals(CheckState.GOOGLE_SILENT, run(3, youtube))
-        assertEquals("the measured service keeps its verdicts", setOf("youtube"), results.keys)
+    fun inconclusiveControlStopsRunOnlyBeforeAnythingWasMeasured() {
+        controls += Probe.INCONCLUSIVE
+        assertEquals(CheckState.INCONCLUSIVE, run(3, youtube))
+        assertEquals("nothing was asked without a proven network", 0, asked.size)
+        assertTrue(results.isEmpty())
     }
 
     @Test
-    fun oneSilentGoogleResetByOnlineDoesNotStopTheRun() {
-        controls += listOf(Probe.GOOGLE_SILENT, Probe.ONLINE, Probe.GOOGLE_SILENT)
+    fun inconclusiveAfterMeasuredServiceDoesNotStopTheRun() {
+        // CT-I07-20.2 (INV11.22, A1-1): ONLINE, INCONCLUSIVE after youtube was measured, ONLINE —
+        // the run finishes and both services keep their verdicts.
+        controls += listOf(Probe.ONLINE, Probe.INCONCLUSIVE, Probe.ONLINE)
         val insta = CheckService("instagram", listOf(listOf("www.instagram.com")))
         assertEquals(CheckState.DONE, run(3, youtube, insta))
         assertEquals(setOf("youtube", "instagram"), results.keys)
@@ -495,13 +501,14 @@ class CheckRunTest {
         const val API = "youtubei.googleapis.com"
     }
     /**
-     * CT-I07-16.1 (INV11.3, adversarial CZ-15): the after-service control stops the run but must
-     * not discard the service that was just measured while the before-control still passed.
+     * CT-I07-16.1 (INV11.3, adversarial CZ-15), extended by CT-I07-20.2 (INV11.22, A1-1): the
+     * service measured while the before-control passed is kept — and since A1-1 a dead
+     * after-control does not stop the run at all (INCONCLUSIVE with learned=true continues).
      */
     @Test
     fun measuredServiceSurvivesTheControlThatStopsTheRun() {
-        controls += listOf(Probe.ONLINE, Probe.OFFLINE)
-        assertEquals(CheckState.NO_CONTROL, run(3, youtube))
+        controls += listOf(Probe.ONLINE, Probe.INCONCLUSIVE)
+        assertEquals(CheckState.DONE, run(3, youtube))
         assertEquals(
             mapOf("s1" to Verdict.WORKS, "s2" to Verdict.WORKS, "s3" to Verdict.WORKS),
             verdicts(),
