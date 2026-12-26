@@ -333,6 +333,49 @@ class DiagnosticsActivity : Activity() {
     }
 
     /** CT-I09-3 (INV11): отчёт о проверке можно посмотреть здесь же и отправить файлом. */
+    /**
+     * CZ-33: probes the CF `/api` edge from the app itself (TLS and plain, POST and HEAD) and writes the
+     * result into the TG journal, so the owner can send the answer along with the journal and needs
+     * neither a PC nor root - Termius cannot read another app's logcat on Android 4.1+ anyway.
+     */
+    private fun runNetCheck() {
+        if (netCheckRunning) return
+        val raw = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).getString(TG_CONFIG_JSON_KEY, null)
+        val domains = runCatching {
+            val array = org.json.JSONObject(raw ?: "").optJSONArray("cfDomains")
+            (0 until (array?.length() ?: 0)).mapNotNull { array?.optString(it)?.takeIf(String::isNotBlank) }
+        }.getOrDefault(emptyList())
+        if (domains.isEmpty()) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle(getString(R.string.diagnostics_netcheck_title))
+                .setMessage(getString(R.string.diagnostics_netcheck_no_domain))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        netCheckRunning = true
+        Thread {
+            val report = ArrayList<String>()
+            for (domain in domains.take(3)) {
+                val results = TgNetProbe().probe(domain)
+                runCatching {
+                    TgJournal(applicationContext.tgJournalDirectory())
+                        .recordNetCheck(domain, TgNetProbe.probesJson(results))
+                }
+                report.add(domain + "\n" + results.joinToString("\n") { it.describe() })
+            }
+            netCheckRunning = false
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                android.app.AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.diagnostics_netcheck_title))
+                    .setMessage(report.joinToString("\n\n"))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
     private fun showReport() = aside(
         work = ::reportText,
         show = { text ->
