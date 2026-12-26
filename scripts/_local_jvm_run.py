@@ -48,6 +48,11 @@ GATE_CLASSES = (
     "TgBridgeLoopbackTest", "TgConfigAndLinkTest", "TgControllerTest",
     "TgDialBudgetTest", "TgFrontingTest", "TgJournalTest", "TgLogCensorTest",
     "TgNetworkGenerationTrackerTest", "TgTransportFallbackTest", "TgWsPoolTest",
+    # The TG witnesses of the rc5-rc9 defect batches: they run on the stub client (no real sockets),
+    # so they belong in the local gate exactly like the ones above.
+    "TgAdmissionTest", "TgConfigLoadTest", "TgDiagnosticsJournalTest", "TgInitTimeoutTest",
+    "TgNetworkResetPolicyTest", "TgRejectShapeTest", "TgRouteCooldownTest", "TgSessionPoolTest",
+    "TgSilentPostTest", "TgDomainProofTest",
     "LabCheckBindingTest", "LabSettingsTest", "DomainSetStoreTest", "PoolLadderPortTest",
     "StrategySnapshotTest", "FeedbackHistoryLogTest",
 )

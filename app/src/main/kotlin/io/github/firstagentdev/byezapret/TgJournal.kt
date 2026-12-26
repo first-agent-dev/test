@@ -359,7 +359,13 @@ internal data class TgJournalSummary(
          * dial timeouts of the chain (8-10 s each) plus a 5 s margin. Measured on the owner's journal:
          * the worst real setup was 38.1 s, so the budget flags exactly those sessions.
          */
-        const val SETUP_BUDGET_MS: Long = 35_000L
+        /**
+         * INV-TG-SETUP-1: the invariant is 12 s. It used to be 35 s - a value chosen when nobody had
+         * measured, and one that hid exactly the pathology it was meant to catch (rc6 H2 sessions with
+         * `setup` 4-8 s while media starved). A session that needs more than 12 s to get going is
+         * already "Telegram that does not work", and the counter must say so.
+         */
+        const val SETUP_BUDGET_MS: Long = 12_000L
 
         fun of(lines: List<String>, sinceMs: Long): TgJournalSummary {
             var sessions = 0

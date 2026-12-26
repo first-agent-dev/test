@@ -574,6 +574,16 @@ class TgRelayService : Service() {
                             chain.resetDirectWsCooldowns()
                             wsPool.resetForNetworkChange()
                         }
+                        // CZ-36 (D3): a changed network leaves the old sockets dead. Upstream OkHttp keeps
+                        // them in the pool and hands them out again - a recycled dead socket is exactly the
+                        // "bytes went up, nothing came back" shape this contour spent days chasing. The
+                        // eviction is unconditional: it costs one handshake per route on the next dial.
+                        val evicted = runCatching { transportResources?.connectionPool?.evictAll() }.isSuccess
+                        journal?.recordRouteDecision(
+                            "network generation ${decision.id} ($previousLabel -> $newLabel): " +
+                                "okhttp pools evicted=$evicted, " +
+                                if (keepsMemory) "route memory kept" else "route memory reset",
+                        )
                         // CZ-28: the next session line must say which network it ran on.
                         networkLabelCache = newLabel
                         stats.increment(if (keepsMemory) "network_generation_same" else "network_generation_resets")

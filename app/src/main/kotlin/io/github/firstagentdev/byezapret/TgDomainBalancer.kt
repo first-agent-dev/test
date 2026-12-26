@@ -15,6 +15,9 @@ class TgDomainBalancer(
         .distinct()
 
     private val cooldownUntilMs = HashMap<String, Long>()
+    /** INV-TG-HEALTH-2: consecutive failures per domain, and the 5-minute park once they are proof. */
+    private val failureStreak = HashMap<String, Int>()
+    private val provenDeadUntilMs = HashMap<String, Long>()
     private var cursor: Int = 0
 
     fun isEmpty(): Boolean = normalizedDomains.isEmpty()
@@ -27,7 +30,7 @@ class TgDomainBalancer(
         for (attempt in 0 until count) {
             val idx = (cursor + attempt) % count
             val domain = normalizedDomains[idx]
-            val blockedUntil = cooldownUntilMs[domain] ?: 0L
+            val blockedUntil = maxOf(cooldownUntilMs[domain] ?: 0L, provenDeadUntilMs[domain] ?: 0L)
             if (now >= blockedUntil) {
                 cursor = (idx + 1) % count
                 return domain
@@ -36,18 +39,34 @@ class TgDomainBalancer(
         return null
     }
 
+    /**
+     * INV-TG-HEALTH-2 (owner's rule, same as routes): a domain that fails three times in a row is
+     * **proven** dead and parked for five minutes; the first two failures only cost the short cooldown.
+     * After the park expires exactly one dial is allowed - it is the probe: success clears the proof,
+     * another failure re-proves it and starts a fresh park.
+     */
     @Synchronized
     fun markFailure(domain: String) {
         val key = domain.trim().lowercase()
-        if (key in normalizedDomains) {
-            cooldownUntilMs[key] = clockMs() + cooldownMs
-        }
+        if (key !in normalizedDomains) return
+        val now = clockMs()
+        cooldownUntilMs[key] = now + cooldownMs
+        val streak = (failureStreak[key] ?: 0) + 1
+        failureStreak[key] = streak
+        if (streak >= PROOF_FAILURES) provenDeadUntilMs[key] = now + PROVEN_COOLDOWN_MS
     }
 
     @Synchronized
     fun markSuccess(domain: String) {
-        cooldownUntilMs.remove(domain.trim().lowercase())
+        val key = domain.trim().lowercase()
+        cooldownUntilMs.remove(key)
+        failureStreak.remove(key)
+        provenDeadUntilMs.remove(key)
     }
+
+    /** True while the domain is parked on proof; diagnostics and journal lines only. */
+    @Synchronized
+    fun provenDead(domain: String): Boolean = clockMs() < (provenDeadUntilMs[domain.trim().lowercase()] ?: 0L)
 
     @Synchronized
     fun snapshotAvailableCount(): Int {
@@ -60,6 +79,12 @@ class TgDomainBalancer(
 
     companion object {
         const val DEFAULT_COOLDOWN_MS: Long = 30_000L
+
+        /** Consecutive failures that count as proof (owner's rule: three). */
+        const val PROOF_FAILURES: Int = 3
+
+        /** Same five minutes as a proven-dead route. */
+        const val PROVEN_COOLDOWN_MS: Long = 300_000L
     }
 }
 
