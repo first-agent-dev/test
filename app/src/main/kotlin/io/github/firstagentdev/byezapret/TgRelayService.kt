@@ -578,7 +578,7 @@ class TgRelayService : Service() {
                         // them in the pool and hands them out again - a recycled dead socket is exactly the
                         // "bytes went up, nothing came back" shape this contour spent days chasing. The
                         // eviction is unconditional: it costs one handshake per route on the next dial.
-                        val evicted = runCatching { transportResources?.connectionPool?.evictAll() }.isSuccess
+                        val evicted = runCatching { transportResources?.httpClient?.connectionPool?.evictAll() }.isSuccess
                         journal?.recordRouteDecision(
                             "network generation ${decision.id} ($previousLabel -> $newLabel): " +
                                 "okhttp pools evicted=$evicted, " +
