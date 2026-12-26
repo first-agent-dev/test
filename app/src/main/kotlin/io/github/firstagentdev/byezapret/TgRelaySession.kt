@@ -32,7 +32,9 @@ class TgDirectTcpTransport(
             // Only the DC index is named - never the resolved IP or any domain (INV3).
             throw TgDialFailure(
                 message = "Direct TCP connect failed for dc$absDc: ${failure.message ?: failure.javaClass.simpleName}",
-                attemptStage = classifyFailureStage(failure),
+                // The budget belongs to socket.connect, so a timeout here is a TCP-phase failure - and
+                // this is the one place where that is provable (CZ-24, item 1).
+                attemptStage = classifyFailureStage(failure, timeoutStage = TgAttemptStage.TCP),
                 attemptRoute = TgRouteClass.DC_TCP,
                 cause = failure,
             )

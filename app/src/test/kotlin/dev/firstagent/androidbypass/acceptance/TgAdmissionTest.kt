@@ -1,6 +1,8 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.TgAttemptStage
 import io.github.firstagentdev.byezapret.TgConfigValidation
+import io.github.firstagentdev.byezapret.classifyFailureStage
 import io.github.firstagentdev.byezapret.TgHandshakeGate
 import io.github.firstagentdev.byezapret.TgRejectWindow
 import io.github.firstagentdev.byezapret.TgRelayConfig
@@ -114,6 +116,26 @@ class TgAdmissionTest {
         assertEquals("the window rolls, the total does not", 0, window.lastMinute())
         assertEquals(3L, window.total())
         assertFalse("nothing to redraw when the window is empty", window.takeRefresh())
+    }
+
+    /**
+     * CZ-24 (item 1): a timeout has no phase of its own. Where the caller can prove the phase it is
+     * used; where it cannot, the failure stays UNKNOWN instead of being guessed into a phase.
+     */
+    @Test
+    fun aTimeoutIsClassifiedOnlyWhereThePhaseIsProvable() {
+        val timeout = java.net.SocketTimeoutException("connect timed out")
+        assertEquals(TgAttemptStage.TCP, classifyFailureStage(timeout, timeoutStage = TgAttemptStage.TCP))
+        assertEquals("nothing provable stays unproven", TgAttemptStage.UNKNOWN, classifyFailureStage(timeout))
+
+        // A timeout wrapping a TLS failure keeps the inner, proven phase.
+        val tlsWrapped = java.io.InterruptedIOException("handshake").apply { initCause(javax.net.ssl.SSLHandshakeException("bad cert")) }
+        assertEquals(
+            TgAttemptStage.TLS,
+            classifyFailureStage(tlsWrapped, timeoutStage = TgAttemptStage.UPGRADE),
+        )
+        assertEquals(TgAttemptStage.DNS, classifyFailureStage(java.net.UnknownHostException("d.example")))
+        assertEquals(TgAttemptStage.TCP, classifyFailureStage(java.net.ConnectException("refused")))
     }
 
     @Test

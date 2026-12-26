@@ -27,8 +27,11 @@ class TgJournal(
     private val directory: File,
     private val clock: () -> Long = System::currentTimeMillis,
     private val maxBytes: Long = MAX_FILE_BYTES,
+    /** Pruning rereads the whole file; a storm must not pay that per rejected socket. */
+    private val pruneEveryMs: Long = PRUNE_EVERY_MS,
 ) {
     private val lock = Any()
+    private var lastPruneMs: Long? = null
 
     /** Rejects of the second being collected; flushed when the second changes or a session lands. */
     private val bucket = ArrayList<String>()
@@ -48,7 +51,7 @@ class TgJournal(
                 } else {
                     bucketLocked(now / 1000, reason, lineOf(summary, now))
                 }
-                pruneLocked()
+                pruneIfDueLocked(now)
             }
         }
     }
@@ -86,6 +89,20 @@ class TgJournal(
         file.appendText((if (needsLegend) "$META_LINE\n" else "") + line + "\n")
     }
 
+    /**
+     * CZ-24 (item 5): the over-cap prune is O(file). At 664 rejects/s it would reread 4 MB per socket,
+     * so it runs at most once per [pruneEveryMs]; between runs the file may overshoot the cap by what
+     * one interval of traffic weighs (tens of KB), which the next prune takes back.
+     */
+    private fun pruneIfDueLocked(now: Long) {
+        val file = File(directory, FILE)
+        if (!file.isFile || file.length() <= maxBytes) return
+        val last = lastPruneMs
+        if (last != null && now - last < pruneEveryMs) return
+        lastPruneMs = now
+        pruneLocked()
+    }
+
     private fun pruneLocked() {
         val file = File(directory, FILE)
         if (!file.isFile || file.length() <= maxBytes) return
@@ -114,6 +131,9 @@ class TgJournal(
 
         /** Rejects kept verbatim per second; the rest of the second becomes one rollup line. */
         const val KEEP_REJECT_LINES = 5
+
+        /** How often the over-cap prune may reread the file (see [pruneIfDueLocked]). */
+        const val PRUNE_EVERY_MS = 1_000L
 
         private const val FILE = "tg.jsonl"
 

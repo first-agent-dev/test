@@ -106,7 +106,20 @@ class TgDialFailure(
  * the direct TCP fallback. Anything ambiguous - a bare `EOFException`, a `SocketException` reset,
  * a read timeout - stays [TgAttemptStage.UNKNOWN] rather than guessing.
  */
-internal fun classifyFailureStage(failure: Throwable?): TgAttemptStage {
+/**
+ * Stage classification for one failed dial.
+ *
+ * `SocketTimeoutException` / `InterruptedIOException` carry **no phase of their own**: the same class
+ * is thrown by a TCP connect, a TLS handshake and a read. [timeoutStage] is the phase the caller can
+ * actually prove - a direct TCP dial knows its timeout is [TgAttemptStage.TCP], a caller that cannot
+ * prove anything passes the default and the failure stays [TgAttemptStage.UNKNOWN] instead of being
+ * guessed into a phase (the mistake the 2.5 s "dead DIRECT_WS" reading was built on).
+ */
+internal fun classifyFailureStage(
+    failure: Throwable?,
+    timeoutStage: TgAttemptStage = TgAttemptStage.UNKNOWN,
+): TgAttemptStage {
+    var timedOut = false
     var current: Throwable? = failure
     var depth = 0
     while (current != null && depth < 8) {
@@ -117,11 +130,16 @@ internal fun classifyFailureStage(failure: Throwable?): TgAttemptStage {
             is ProtocolException -> TgAttemptStage.UPGRADE
             else -> null
         }
+        // A proven phase anywhere in the chain outranks a timeout wrapper: a TLS failure that
+        // surfaced as an interrupt is still a TLS failure.
         if (stage != null) return stage
+        if (current is java.net.SocketTimeoutException || current is java.io.InterruptedIOException) {
+            timedOut = true
+        }
         current = current.cause
         depth++
     }
-    return TgAttemptStage.UNKNOWN
+    return if (timedOut) timeoutStage else TgAttemptStage.UNKNOWN
 }
 
 /**

@@ -91,7 +91,9 @@ class TgJournalTest {
         // Bounded: an over-full journal keeps only the newest tail and never loses the last line.
         val smallDir = Files.createTempDirectory("tgjournalsmall").toFile()
         var tick = 0L
-        val small = TgJournal(smallDir, clock = { ++tick }, maxBytes = 600)
+        // Real time steps ~1 s per burst-second; the synthetic clock follows the prune interval so the
+        // bounded-file contract is exercised under realistic pacing (CZ-24 item 5 rate-limits pruning).
+        val small = TgJournal(smallDir, clock = { tick += TgJournal.PRUNE_EVERY_MS; tick }, maxBytes = 600)
         repeat(30) { small.record(summary(dc = it)) }
         val file = File(smallDir, "tg.jsonl")
         assertTrue("journal stays bounded, was ${file.length()}", file.length() <= 600)
@@ -187,6 +189,34 @@ class TgJournalTest {
         repeat(5) { calm.record(reject(TgRejectReason.CLOSED_BEFORE_INIT)) }
         calm.flush()
         assertEquals(5, TgJournal.read(calmDir).count { it.contains("\"reason\"") })
+    }
+
+    /**
+     * CZ-24 (item 5): once the journal is over its cap the prune rereads the whole file. Doing that per
+     * rejected socket is O(file) per reject; it is now rate-limited, and the file still comes back
+     * under the cap as soon as the interval allows.
+     */
+    @Test
+    fun pruningIsRateLimitedSoAStormDoesNotRereadTheWholeFilePerReject() {
+        val stormDir = Files.createTempDirectory("tgprunestorm").toFile()
+        val frozen = TgJournal(stormDir, clock = { 10_000L }, maxBytes = 2_000)
+        repeat(80) { frozen.record(summary(dc = it)) }
+        val stormFile = File(stormDir, "tg.jsonl")
+        assertTrue(
+            "within one prune interval the file may overshoot the cap: ${stormFile.length()}",
+            stormFile.length() > 2_000,
+        )
+
+        val calmDir = Files.createTempDirectory("tgprunecalm").toFile()
+        var now = 0L
+        val calm = TgJournal(calmDir, clock = { now }, maxBytes = 2_000)
+        repeat(80) {
+            now += TgJournal.PRUNE_EVERY_MS
+            calm.record(summary(dc = it))
+        }
+        val calmFile = File(calmDir, "tg.jsonl")
+        assertTrue("pruning still keeps the file bounded: ${calmFile.length()}", calmFile.length() <= 2_000)
+        assertEquals(79, JSONObject(TgJournal.read(calmDir).last()).getInt("dc"))
     }
 
     /**
