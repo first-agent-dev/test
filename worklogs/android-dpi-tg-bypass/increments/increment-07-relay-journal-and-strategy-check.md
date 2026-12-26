@@ -130,6 +130,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-21.1 | INV11 | TEST-I07-21.1 | JVM TDD | `CheckRunTest#directOkSkipsTheFunnelAndRecordsTheDirectFact` |
 | CT-I07-21.2 | INV11 | TEST-I07-21.2 | JVM TDD | `LabEngineTest#directAnswerAsksTheSameHelloAndRetriesOnceAfterTimeout` |
 | CT-I07-21.3 | INV13 | TEST-I07-21.3 | JVM TDD | `LabReportTest#directOkServicesAreAnnotatedAndNeverBreakTheUniversal` |
+| CT-I07-22.1 | INV11 | TEST-I07-22.1 | JVM TDD | `EngineReadinessTest#servingWithinDeadlineIsReady` |
 
 ## 4. Срезы
 
@@ -681,6 +682,19 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 - [ ] **STEP-I07-21.1:** direct-baseline + пропуск воронки (22.1–22.3). **Выход:** тесты CT зелёные, мутации убиты; полный локальный гейт + python зелёные. Устройство — NOT RUN.
 
+### SLICE-I07-22 — A1-2 проверка: production-health уже по потокам; readiness без синтетического greeting
+
+**INTENT:** Аудит корректности постановки «production-health заменить пробами по реальным потокам»: сервисное здоровье прода УЖЕ судится только по реальным потокам (`ServiceHealth` из записей релея, CT-I07-3.6/INV10.6; потребители — публикация статуса движка и `LiveTraffic` для «Следующей»). Строить вторую систему здоровья поверх синтетики — дубль с расходящимися показаниями (YAGNI). Единственная синтетика в прод-пути — SOCKS-greeting в собственный relay в `awaitSocks5Readiness`: тавтология (readiness гейтится `isServing`, а обе нативные копии bound-verified внутри `EnginePorts.open` через `nativeCopyBound`, маршрут установлен; greeting отвечает собственная ручка релея) с риском ложно убить здоровый старт по таймауту. Срез: greeting удалён, readiness = `isServing` до того же дедлайна; INV11.28 фиксирует границу «синтетика — только лаборатория»; пин в python-гейте не даёт greeting вернуться.
+
+**ALLOWED FILES (Slice 22):** `ByedpiEngineService.kt`, `EngineReadiness.kt`, `DpiNativeLifecycleAcceptanceTest.kt` (тексты сообщений ассертов), `EngineReadinessTest.kt`, `scripts/_local_jvm_run.py`, реестр инвариантов (INV11.28), этот план, `test_plan_consistency.py` (пин INV11.28, диапазон 1–21 → 1–22), ledger.
+
+**Проверка корректности постановки (adversarial, 2026-12-26):** R1 «новая система здоровья по потокам» не нужна — `ServiceHealth` уже потоковая; второй контур только разойдётся. R2 greeting не был health по намерению (только STARTING→READY), но семантически пуст — удалён, а не переименован. R3 ложно-отрицательный greeting убивал здоровый старт (READY_TIMEOUT → STOPPING) — устранён с пробой. R4 валидатор импорта — честный парсерный («listener не запускался»), не health, не тронут. R5 лабораторные пробы (контроль/воронка/direct) — измерения по INV11.1, не production-health; граница закреплена INV11.28.
+
+- CT-I07-22.1 [FUNCTIONAL] INV: INV11 — `awaitEngineServing`: готовность ровно когда копии служат за релеем (дедлайн/выход из STARTING/прерванный сон — не готовность); greeting в собственный листенер удалён.
+
+- [x] **STEP-I07-22.1:** readiness по isServing без greeting + INV11.28 + пин (22.1). **Выход:** тест CT зелёный, мутации цикла и пина убиты; полный локальный гейт зелёный. Устройство — NOT RUN.
+
+
 **ALLOWED FILES (Slice 19):** `LabReport.kt`, `LabReportTest.kt`, `DiagnosticsActivity.kt`, `scripts/_local_jvm_run.py`, `Socks5ProxyServer.kt` (удаление), `Socks5ProxyServerConnectionCapTest.kt` (удаление), этот план, реестр (INV13.15), `test_plan_consistency.py` (диапазон I07 1–19 → 1–20, пин гейта), ledger.
 
 **Откат среза:** вернуть коммит. Форматы файлов не меняются.
@@ -754,6 +768,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-21.1 | TEST-I07-21.1 | SITE: `CheckRun` (пропуск воронки при directOk) | KILL: воронка снова идёт по сервису, уже открывшемуся напрямую.
 - CT-I07-21.2 | TEST-I07-21.2 | SITE: `LabEngine.directAnswer` (повтор после таймаута) | KILL: один таймаут снова решает — вторая попытка не делается.
 - CT-I07-21.3 | TEST-I07-21.3 | SITE: `StrategyChecks.writeResults` (замещение при directOk) | KILL: старые вердикты сервиса снова переживают прямой факт.
+- CT-I07-22.1 | TEST-I07-22.1 | SITE: `awaitEngineServing` (условие готовности) | KILL: готовность снова наступает без serving — движок объявляется готовым до запуска копий.
 
 ## 6. Готово, когда
 
