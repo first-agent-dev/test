@@ -29,7 +29,12 @@ class TgAdmissionTest {
     fun theSessionPoolHasACeilingAndRefusesInsteadOfGrowing() {
         val pool = TgSessionExecutors.newBounded()
         assertEquals(TgSessionExecutors.MAX_THREADS, pool.maximumPoolSize)
-        assertEquals(TgSessionExecutors.QUEUE_CAPACITY, pool.queue.remainingCapacity())
+        // CZ-34: the ceiling is the *thread* count, never a queue. A bounded queue is how rc5 capped the
+        // whole relay at 8 threads (a ThreadPoolExecutor grows past core only when the queue is full):
+        // rc4 carried 85 MB in 91 s over 30 long sessions, rc5+ carried 3.9 MB in 291 s over 213 short
+        // ones. So the queue must hand work straight to a thread.
+        assertEquals("work must never wait in a queue", 0, pool.queue.remainingCapacity())
+        assertEquals("core threads are created on demand, like a cached pool", 0, pool.corePoolSize)
 
         val release = CountDownLatch(1)
         var refused = 0
