@@ -2889,3 +2889,28 @@ A3 R-1 (P3; шире реестра: в `GATE_CLASSES` нет 53 из 74 кла�
 A4 H-05 (P4 hardening: `Socks5ProxyServer` — только свой файл и тест, ссылок из прода нет; удалить),
 A5 H-06-остаток (P4 hardening: дозапись под локом синхронна). Документ:
 `notes/adversarial-audit-non-tg-contour-2026-12-26.md`. Код не менялся; устройство NOT RUN.
+
+## E536 — SLICE-I07-19: CZ-16 указатель на экран + R-1 гейт 21→37 с пином полноты + H-05 удаление Socks5 (2026-12-26)
+
+Решения владельца по аудиту E535 (A2/A3/A4 — как рекомендовано; A5 принят без кода; A1/CZ-15-остаток
+ждёт политики зонда после экспертной оценки исследования владельца).
+- A2/CZ-16: условие и текст указателя «ниже — предыдущие запуски» вынесены в один чистый предикат
+  `LabReport.previousRunNote(services, state, runStartedAt)`; прежняя инлайн-логика `LabReport.of`
+  заменена вызовом, тот же предикат показывает указатель на экране диагностики
+  (`DiagnosticsActivity`), ровно под заголовком. INV13.15 распространён на экран. CT-I07-19.1 +
+  тест `previousRunNoteOnlyWhenEveryShownServicePredatesThisRun`.
+- A3/R-1: `GATE_CLASSES` 21→37 (10 локально-исполняемых Tg* + свидетели LabCheckBinding/LabSettings/
+  DomainSetStore/PoolLadderPort/StrategySnapshot/FeedbackHistoryLog). Остальные 37 классов +
+  4 Tg-класса, требующих настоящего OkHttp loopback-runtime (`TgAttemptTelemetryTest`,
+  `TgH2ValidationTest`, `TgRouteHealthIsolationTest`, `TgSessionOutcomeTest`), — явный
+  `GATE_EXCLUDED` с причинами; compile-only OkHttp-стаб расширен записывающим Builder
+  (таймауты/socketFactory/hostnameVerifier/Response.Builder; `newBuilder()` копирует настройки,
+  как настоящий клиент) — это ввело `TgFrontingTest` в локальный гейт. Maven Central из песочницы
+  недостижим (SSL rc=35), поэтому 4 класса честно остаются CI-only с причиной в списке, а не
+  притворяются запущенными. Пин полноты: каждый тест-класс обязан быть в гейте или в исключениях;
+  мутация пина убита.
+- A4/H-05: `Socks5ProxyServer.kt` и `Socks5ProxyServerConnectionCapTest.kt` удалены (ни одного
+  рефа из прода/скриптов/CI перед удалением; после — grep пуст, closure-гейт зелён).
+Проверки: LabReportTest 22/0; мутация A2 (условие→false) убита (`previousRunNote...` +
+`previousRunTablesAreNamedAsPrevious`); полный локальный гейт JVM 321/0 + closure 79 файлов;
+python 284 OK. Устройство/эмулятор NOT RUN.

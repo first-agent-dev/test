@@ -174,7 +174,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i07_contracts_have_tests_and_mutations_and_closed_steps_have_real_tests(self):
         plan = (PROJECT / "increments" / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
-        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 19))
+        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 20))
         tests = ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance"
         for step, contracts in re.findall(r"^- \[x\] \*\*(STEP-I07-[\d.]+):\*\*[^\n(]*\(([\d., –]+)\)", plan, re.MULTILINE):
             for number in re.findall(r"\d+\.\d+", contracts):
@@ -1071,6 +1071,22 @@ class PlanConsistency(unittest.TestCase):
         """SLICE-I07-18 (INV8, Q1): a non-default debug media mode rides into the shade line."""
         service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
         self.assertIn('updateNotification("TG-прокси активен: 127.0.0.1:${config.port}$modeSuffix")', service)
+
+
+    def test_local_gate_covers_every_test_class_or_excludes_it_explicitly(self):
+        """SLICE-I07-19 (INV14, R-1): Tg*/seam witnesses run in the local gate; the rest is explicitly excluded."""
+        script = (ROOT / "scripts/_local_jvm_run.py").read_text(encoding="utf-8")
+        gate = set(re.findall(r'"(\w+)"', script.split("GATE_CLASSES = (", 1)[1].split("\n)", 1)[0]))
+        excluded = set(re.findall(r'"(\w+)":', script.split("GATE_EXCLUDED = {", 1)[1].split("\n}", 1)[0]))
+        classes = {path.stem for path in (ROOT / "app/src/test").rglob("*Test.kt")}
+        self.assertEqual(classes, gate | excluded, "a test class drifted out of the local gate without an explicit exclusion")
+        self.assertFalse(gate & excluded, "a test class is both gated and excluded")
+        tg_excluded_ok = {c for c in excluded if c.startswith("Tg")}
+        self.assertTrue({c for c in classes if c.startswith("Tg")} <= gate | tg_excluded_ok, "every Tg* witness must run in the gate or carry an explicit exclusion")
+        for tg in ("TgBridgeLoopbackTest", "TgConfigAndLinkTest", "TgControllerTest", "TgDialBudgetTest", "TgFrontingTest", "TgJournalTest", "TgLogCensorTest", "TgNetworkGenerationTrackerTest", "TgTransportFallbackTest", "TgWsPoolTest"):
+            self.assertIn(tg, gate)
+        for witness in ("LabCheckBindingTest", "LabSettingsTest", "DomainSetStoreTest", "PoolLadderPortTest", "StrategySnapshotTest", "FeedbackHistoryLogTest"):
+            self.assertIn(witness, gate)
 
 
     def test_adversarial_cz_bind_pairing_domain_admission_and_future_stamps(self):

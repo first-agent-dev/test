@@ -183,7 +183,9 @@ class DiagnosticsActivity : Activity() {
             // CT-I07-5.3 (INV13.9): вывод по группам над списком сервисов — те же строки, что в отчёте.
             // CT-I07-18.1 (INV13.9, CZ-13-A): same coverage rule as the report — the screen's run start.
             val conclusion = LabReport.conclusion(view.services, status?.network, status?.state, view.startedAt ?: 0L).joinToString("\n").ifEmpty { null }
-            checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + listOfNotNull(conclusion) + view.services.map(::describe) + listOfNotNull(view.otherNetworks))
+            // CT-I07-19.1 (INV13.15, CZ-16): the same previous-run pointer the report carries.
+            val previousNote = LabReport.previousRunNote(view.services, status?.state, view.startedAt ?: 0L)
+            checkBody.text = (LabCheckBody.of(checkGoes, head.joinToString("\n").ifEmpty { null }, view.disclosure) + listOfNotNull(conclusion, previousNote) + view.services.map(::describe) + listOfNotNull(view.otherNetworks))
                 .joinToString("\n\n")
             checkBody.removeCallbacks(everySecond)
             if (checkGoes) {

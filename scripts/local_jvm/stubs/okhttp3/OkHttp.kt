@@ -64,13 +64,37 @@ class ResponseBody {
     fun string(): String = ""
 }
 
-class Response private constructor() : java.io.Closeable {
-    val code: Int = 0
-    val protocol: Protocol = Protocol.HTTP_1_1
-    val body: ResponseBody? = null
-    val isSuccessful: Boolean = false
+class Response internal constructor(
+    val code: Int = 0,
+    val protocol: Protocol = Protocol.HTTP_1_1,
+    val body: ResponseBody? = null,
+) : java.io.Closeable {
+    val isSuccessful: Boolean get() = code in 200..299
     fun header(name: String): String? = null
     override fun close() {}
+
+    // SLICE-I07-19 (R-1): recording builder — Tg tests construct responses to drive real logic.
+    class Builder {
+        private var code = 0
+        private var protocol = Protocol.HTTP_1_1
+        private var body: ResponseBody? = null
+
+        fun request(request: Request): Builder = this
+        fun protocol(protocol: Protocol): Builder {
+            this.protocol = protocol
+            return this
+        }
+        fun code(code: Int): Builder {
+            this.code = code
+            return this
+        }
+        fun message(message: String): Builder = this
+        fun body(body: ResponseBody): Builder {
+            this.body = body
+            return this
+        }
+        fun build(): Response = Response(code, protocol, body)
+    }
 }
 
 class Handshake private constructor()
@@ -148,26 +172,78 @@ open class WebSocketListener {
     open fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {}
 }
 
-class OkHttpClient {
-    val dispatcher: Dispatcher = Dispatcher()
-    val connectionPool: ConnectionPool = ConnectionPool()
+class OkHttpClient(
+
+    val socketFactory: javax.net.SocketFactory? = null,
+    val hostnameVerifier: HostnameVerifier? = null,
+    val connectTimeoutMillis: Int = 0,
+    val readTimeoutMillis: Int = 0,
+    val writeTimeoutMillis: Int = 0,
+    val callTimeoutMillis: Long = 0,
+    val dispatcher: Dispatcher = Dispatcher(),
+    val connectionPool: ConnectionPool = ConnectionPool(),
+) {
 
     fun newCall(request: Request): Call = throw UnsupportedOperationException("okhttp stub")
 
     fun newWebSocket(request: Request, listener: WebSocketListener): WebSocket =
         throw UnsupportedOperationException("okhttp stub")
 
+    // Real OkHttpClient.newBuilder() copies every setting (OkHttpClient.kt) — the stub mirrors it.
     fun newBuilder(): Builder = Builder()
+        .dispatcher(dispatcher)
+        .connectionPool(connectionPool)
+        .connectTimeout(connectTimeoutMillis.toLong(), TimeUnit.MILLISECONDS)
+        .readTimeout(readTimeoutMillis.toLong(), TimeUnit.MILLISECONDS)
+        .writeTimeout(writeTimeoutMillis.toLong(), TimeUnit.MILLISECONDS)
+        .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
+        .also { b ->
+            socketFactory?.let { b.socketFactory(it) }
+            hostnameVerifier?.let { b.hostnameVerifier(it) }
+        }
 
+    // SLICE-I07-19 (R-1): the builder records settings the Tg validation tests assert on.
     class Builder {
+        private var socketFactory: javax.net.SocketFactory? = null
+        private var hostnameVerifier: HostnameVerifier? = null
+        private var connectMs = 0
+        private var readMs = 0
+        private var writeMs = 0
+        private var callMs = 0L
+        private var dispatcher = Dispatcher()
+        private var connectionPool = ConnectionPool()
+
         fun protocols(protocols: List<Protocol>): Builder = this
         fun dns(dns: Dns): Builder = this
-        fun dispatcher(dispatcher: Dispatcher): Builder = this
+        fun dispatcher(dispatcher: Dispatcher): Builder {
+            this.dispatcher = dispatcher
+            return this
+        }
+        fun connectionPool(connectionPool: ConnectionPool): Builder {
+            this.connectionPool = connectionPool
+            return this
+        }
         fun eventListener(listener: EventListener): Builder = this
-        fun connectTimeout(timeout: Long, unit: TimeUnit): Builder = this
-        fun readTimeout(timeout: Long, unit: TimeUnit): Builder = this
-        fun writeTimeout(timeout: Long, unit: TimeUnit): Builder = this
-        fun callTimeout(timeout: Long, unit: TimeUnit): Builder = this
+        fun socketFactory(socketFactory: javax.net.SocketFactory): Builder {
+            this.socketFactory = socketFactory
+            return this
+        }
+        fun connectTimeout(timeout: Long, unit: TimeUnit): Builder {
+            connectMs = unit.toMillis(timeout).toInt()
+            return this
+        }
+        fun readTimeout(timeout: Long, unit: TimeUnit): Builder {
+            readMs = unit.toMillis(timeout).toInt()
+            return this
+        }
+        fun writeTimeout(timeout: Long, unit: TimeUnit): Builder {
+            writeMs = unit.toMillis(timeout).toInt()
+            return this
+        }
+        fun callTimeout(timeout: Long, unit: TimeUnit): Builder {
+            callMs = unit.toMillis(timeout)
+            return this
+        }
         fun pingInterval(timeout: Long, unit: TimeUnit): Builder = this
         fun sslSocketFactory(
             sslSocketFactory: javax.net.ssl.SSLSocketFactory,
@@ -175,10 +251,13 @@ class OkHttpClient {
         ): Builder = this
 
         fun sslSocketFactory(sslSocketFactory: javax.net.ssl.SSLSocketFactory): Builder = this
-        fun hostnameVerifier(verifier: HostnameVerifier): Builder = this
+        fun hostnameVerifier(verifier: HostnameVerifier): Builder {
+            hostnameVerifier = verifier
+            return this
+        }
         fun retryOnConnectionFailure(retry: Boolean): Builder = this
         fun followRedirects(follow: Boolean): Builder = this
         fun followSslRedirects(follow: Boolean): Builder = this
-        fun build(): OkHttpClient = OkHttpClient()
+        fun build(): OkHttpClient = OkHttpClient(socketFactory, hostnameVerifier, connectMs, readMs, writeMs, callMs, dispatcher, connectionPool)
     }
 }

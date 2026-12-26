@@ -1,6 +1,7 @@
 package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.CheckReport
+import io.github.firstagentdev.byezapret.CheckedService
 import io.github.firstagentdev.byezapret.CheckStart
 import io.github.firstagentdev.byezapret.CheckState
 import io.github.firstagentdev.byezapret.CheckStatus
@@ -378,6 +379,29 @@ class LabReportTest {
         )
         assertTrue(staleNoCommon, "Во всех проверенных сервисах общей стратегии нет" in staleNoCommon)
         assertTrue(staleNoCommon, "Универсальной стратегии нет" !in staleNoCommon)
+    }
+
+    /**
+     * CT-I07-19.1 (INV13.15, CZ-16): the previous-run pointer is one pure predicate shared by the
+     * report and the diagnostics screen — it appears only when every shown service predates this
+     * network's latest run under an unreliable-result state.
+     */
+    @Test
+    fun previousRunNoteOnlyWhenEveryShownServicePredatesThisRun() {
+        fun shown(service: String, at: Long) = CheckedService(
+            network = "cellular", service = service, time = at,
+            works = listOf(33 to 40L), passed = emptyList(), fails = 0, unclear = 0,
+        )
+        val stale = listOf(shown("youtube", start - 60_000), shown("instagram", start - 30_000))
+        assertEquals(
+            "Ниже — результаты предыдущих запусков в этой сети: текущий запуск ничего не измерил",
+            LabReport.previousRunNote(stale, CheckState.NO_CONTROL, start),
+        )
+        assertNull(LabReport.previousRunNote(stale + shown("tiktok", start), CheckState.NO_CONTROL, start))
+        assertNull("a good state never carries the pointer", LabReport.previousRunNote(stale, CheckState.DONE, start))
+        assertNull("no run start — no claim", LabReport.previousRunNote(stale, CheckState.NO_CONTROL, 0L))
+        assertNull(LabReport.previousRunNote(emptyList(), CheckState.NO_CONTROL, start))
+        assertNull(LabReport.previousRunNote(stale, null, start))
     }
 
 }
