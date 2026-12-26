@@ -45,12 +45,10 @@ internal object LabReport {
         // CT-I07-16.2 (INV13.14, CZ-15): services measured before the control died survive —
         // the headline says so instead of declaring every kept result unreliable.
         val measured = services.any { it.works.isNotEmpty() || it.passed.isNotEmpty() || it.fails > 0 || it.unclear > 0 }
-        // CT-I07-17.2 (INV13.15, CZ-16): tables entirely from before this run are named as previous.
         val runStartedAt = report.starts[status?.network]?.time ?: 0L
-        val previousNote = if (status != null && runStartedAt > 0 && services.isNotEmpty() &&
-            status.state in listOf(CheckState.NO_CONTROL, CheckState.GOOGLE_SILENT, CheckState.OTHER_VPN) &&
-            services.all { it.time < runStartedAt }
-        ) "Ниже — результаты предыдущих запусков в этой сети: текущий запуск ничего не измерил" else null
+        // CT-I07-17.2 (INV13.15, CZ-16): tables entirely from before this run are named as previous.
+        // CT-I07-19.1 (INV13.15, CZ-16): one predicate, one text — the report and the screen share it.
+        val previousNote = previousRunNote(services, status?.state, runStartedAt)
         val numbers = entries.withIndex().associate { (at, entry) -> entry.id to at + 1 }
         return listOfNotNull(
             "Отчёт о проверке стратегий",
@@ -78,6 +76,20 @@ internal object LabReport {
      * полном свежем покрытии (каждый показанный сервис измерен в последнем запуске сети);
      * иначе — «во всех проверенных сервисах».
      */
+    /**
+     * CT-I07-19.1 (INV13.15, CZ-16): the previous-run pointer — shown only when every shown service
+     * predates this network's latest run under a state whose headline already distrusts the run.
+     * One text for the report file and the diagnostics screen.
+     */
+    internal fun previousRunNote(
+        services: List<CheckedService>,
+        state: CheckState?,
+        runStartedAt: Long,
+    ): String? = if (state != null && runStartedAt > 0 && services.isNotEmpty() &&
+        state in listOf(CheckState.NO_CONTROL, CheckState.GOOGLE_SILENT, CheckState.OTHER_VPN) &&
+        services.all { it.time < runStartedAt }
+    ) "Ниже — результаты предыдущих запусков в этой сети: текущий запуск ничего не измерил" else null
+
     internal fun conclusion(
         services: List<CheckedService>,
         network: String?,

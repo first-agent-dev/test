@@ -40,7 +40,63 @@ GATE_CLASSES = (
     "CheckRunTest", "CheckScheduleTest", "CheckTargetsTest", "LabEngineTest", "StrategyChecksTest", "NextShortlistTest",
     "ServiceHealthTest", "ProposalTest",
     "LabStatusTest", "LabReportTest", "LabCheckBodyTest", "LabDisclosureTest",
+    # SLICE-I07-19 (R-1): every Tg* witness and every closed-defect seam test runs in the local gate,
+    # except classes driving a real OkHttp loopback runtime (see GATE_EXCLUDED) — the local stub
+    # client cannot execute calls, and Maven Central is unreachable from the sandbox, so those
+    # stay CI-backed with an explicit reason instead of pretending to run.
+    "TgBridgeLoopbackTest", "TgConfigAndLinkTest", "TgControllerTest",
+    "TgDialBudgetTest", "TgFrontingTest", "TgJournalTest", "TgLogCensorTest",
+    "TgNetworkGenerationTrackerTest", "TgTransportFallbackTest", "TgWsPoolTest",
+    "LabCheckBindingTest", "LabSettingsTest", "DomainSetStoreTest", "PoolLadderPortTest",
+    "StrategySnapshotTest", "FeedbackHistoryLogTest",
 )
+
+# SLICE-I07-19 (R-1): every other test class under app/src/test is excluded EXPLICITLY, with the reason.
+# CI runs the whole suite; a pin (test_plan_consistency) fails if a class drifts out of gate+excluded.
+GATE_EXCLUDED = {
+    "AppContainerTest": "subset: app-wiring contract, CI-only",
+    "ApplicationIdentityTest": "subset: identity contract, CI-only",
+    "AttemptGateTest": "subset: pacing contract, CI-only",
+    "ByedpiConfigurationTest": "subset: config codec, CI-only",
+    "ByedpiHostlistTest": "subset: config codec, CI-only",
+    "ByedpiCliImporterTest": "subset: config codec, CI-only",
+    "ByeDpiSettingsPanelTest": "subset: UI contract, CI-only",
+    "ContourShadePolicyTest": "subset: UI contract, CI-only",
+    "ContourShadeSyncSecurityTest": "subset: UI contract, CI-only",
+    "DpiFeedbackStoreTest": "subset: store contract, CI-only",
+    "DpiStrategyLadderTest": "subset: ladder contract, CI-only",
+    "EmptySelectionNoticeTest": "subset: UI contract, CI-only",
+    "EngineRunContextTest": "subset: engine-lifecycle contract, CI-only",
+    "EngineStatusProjectionTest": "subset: engine-lifecycle contract, CI-only",
+    "EngineStopAckCorrelationTest": "subset: engine-lifecycle contract, CI-only",
+    "EngineStopTransitionTest": "subset: engine-lifecycle contract, CI-only",
+    "EngineVpnSurvivalTest": "subset: engine-lifecycle contract, CI-only",
+    "HevTunnelAttributionTest": "subset: engine-lifecycle contract, CI-only",
+    "HevVpnConfigTest": "subset: engine-lifecycle contract, CI-only",
+    "LifecycleOutcomeStoreTest": "subset: store contract, CI-only",
+    "MtprotoMsgSplitterTest": "subset: codec contract, CI-only",
+    "MtprotoObf2Test": "subset: codec contract, CI-only",
+    "NumberingTest": "subset: misc contract, CI-only",
+    "PresetStoreTest": "subset: store contract, CI-only",
+    "RunJournalTest": "subset: store contract, CI-only",
+    "SessionStateStoreTest": "subset: store contract, CI-only",
+    "SettingsErrorTextTest": "subset: misc contract, CI-only",
+    "SettingsMergeUiTest": "subset: UI contract, CI-only",
+    "ShadeActionRouterTest": "subset: UI contract, CI-only",
+    "ShadeRenderGateTest": "subset: UI contract, CI-only",
+    "ShadeSettleTest": "subset: UI contract, CI-only",
+    "ShellObservationPolicyTest": "subset: misc contract, CI-only",
+    "StrategyPoolUiTest": "subset: UI contract, CI-only",
+    "UserStrategyListStoreTest": "subset: store contract, CI-only",
+    "VoteGuardTest": "subset: misc contract, CI-only",
+    "VpnLifecycleTransitionTest": "subset: engine-lifecycle contract, CI-only",
+    "VpnStartGateTest": "subset: engine-lifecycle contract, CI-only",
+    "WsRankingRemovedTest": "subset: misc contract, CI-only",
+    "TgAttemptTelemetryTest": "real-OkHttp loopback runtime required (stub client cannot execute calls); CI-only",
+    "TgH2ValidationTest": "real-OkHttp loopback runtime required (stub client cannot execute calls); CI-only",
+    "TgRouteHealthIsolationTest": "real-OkHttp loopback runtime required (stub client cannot execute calls); CI-only",
+    "TgSessionOutcomeTest": "real-OkHttp loopback runtime required (stub client cannot execute calls); CI-only",
+}
 
 
 def runtime_env() -> dict[str, str]:

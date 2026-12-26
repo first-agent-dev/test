@@ -123,6 +123,7 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-17.2 | INV13 | TEST-I07-17.2 | JVM TDD | `LabReportTest#previousRunTablesAreNamedAsPrevious` |
 | CT-I07-17.3 | INV14 | TEST-I07-17.3 | JVM TDD | `FeedbackHistoryLogTest#pruneRunsOffTheCallerThread` |
 | CT-I07-18.1 | INV13 | TEST-I07-18.1 | JVM TDD | `LabReportTest#universalWordOnlyWhenEveryShownServiceWasMeasuredInThisRun` |
+| CT-I07-19.1 | INV13 | TEST-I07-19.1 | JVM TDD | `LabReportTest#previousRunNoteOnlyWhenEveryShownServicePredatesThisRun` |
 
 ## 4. Срезы
 
@@ -614,6 +615,23 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы файлов не меняются.
 
+### SLICE-I07-19 — CZ-16: указатель прошлого запуска на экране; R-1: гейт 21→37 + пин полноты; H-05: удаление мёртвого Socks5
+
+**INTENT:** Решения владельца от 2026-12-26 по аудиту E535. A2/CZ-16: указатель «ниже — предыдущие запуски» зеркалится на экран диагностики чистым предикатом `LabReport.previousRunNote` (один источник текста для отчёта и экрана). A3/R-1: `GATE_CLASSES` расширен минимумом (10 из 14 Tg* — локально исполняемых на compile-only OkHttp-стабе; 4 Tg-класса требуют настоящего OkHttp loopback-runtime и исключены явно с причиной; + свидетели закрытых CZ/H: 21→37 класс), остальные классы — явный `GATE_EXCLUDED` с причинами, пин полноты в python-гейте. A4/H-05: удалены `Socks5ProxyServer.kt` и его тест (ссылок из прода нет). A5/H-06-остаток принят без кода. A1/CZ-15-остаток (политика зонда) и TG-пункты — отдельными решениями, этим срезом не закрываются.
+
+**Не входит:** CZ-15 (выбор политики зонда), TG-контур CZ-18/21/22/23 и R-2 (решения владельца по TG-A..E), устройство — NOT RUN.
+
+- CT-I07-19.1 [FUNCTIONAL] INV: INV13 — `LabReport.previousRunNote`: указатель прошлого запуска строится одним чистым предикатом и показывается в отчёте и на экране при тех же условиях (все показанные сервисы раньше старта последнего запуска сети в «плохом» состоянии).
+
+**Устройство:** условие и текст вынесены из `LabReport.of` в `previousRunNote(services, state, runStartedAt)`; `DiagnosticsActivity` вкладывает строку в композицию экрана рядом с conclusion. `scripts/_local_jvm_run.py`: +20 классов в гейт, `GATE_EXCLUDED` на остальные; `Socks5ProxyServer` и тест удалены.
+
+**STEPS:**
+- [ ] **STEP-I07-19.1:** указатель на экране, гейт R-1, удаление Socks5 (19.1). **Выход:** тест CT-I07-19.1 зелёный, мутация убита; расширенный гейт зелёный; пин полноты зелёный. Устройство — NOT RUN.
+
+**ALLOWED FILES (Slice 19):** `LabReport.kt`, `LabReportTest.kt`, `DiagnosticsActivity.kt`, `scripts/_local_jvm_run.py`, `Socks5ProxyServer.kt` (удаление), `Socks5ProxyServerConnectionCapTest.kt` (удаление), этот план, реестр (INV13.15), `test_plan_consistency.py` (диапазон I07 1–19 → 1–20, пин гейта), ledger.
+
+**Откат среза:** вернуть коммит. Форматы файлов не меняются.
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -676,6 +694,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-17.2 | TEST-I07-17.2 | SITE: `LabReport.of` (условие указателя previousNote) | KILL: таблицы прошлого запуска снова под шапкой текущего без указателя.
 - CT-I07-17.3 | TEST-I07-17.3 | SITE: `FeedbackHistoryLog.append` (постановка обрезки в исполнитель) | KILL: обрезка снова на потоке вызывающего — лаг на нажатии голоса.
 - CT-I07-18.1 | TEST-I07-18.1 | SITE: `LabReport.conclusion` (условие свежего покрытия) | KILL: слово «универсальная» снова при сервисе, измеренном только прошлым запуском.
+- CT-I07-19.1 | TEST-I07-19.1 | SITE: `LabReport.previousRunNote` (условие «все сервисы раньше запуска») | KILL: экран снова показывает таблицы прошлого запуска без указателя.
 
 ## 6. Готово, когда
 
