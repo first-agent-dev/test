@@ -141,7 +141,7 @@
     <string name="diagnostics_tg_title">TG-контур</string>
     <string name="diagnostics_tg_empty">TG-соединений пока нет</string>
     <string name="diagnostics_tg_sessions">Сессий за сутки: %1$d, отвергнуто до upstream: %2$d (%3$s)</string>
-    <string name="diagnostics_tg_reasons">Отказы — закрыто до init: %1$d, плохой init: %2$d, молчали до таймаута: %3$d, прочее: %4$d</string>
+    <string name="diagnostics_tg_reasons">Отказы по причине: %1$s</string>
     <string name="diagnostics_tg_live">Живых сессий: %1$d, media DC: %2$d, транспорт: %3$s</string>
     <string name="diagnostics_tg_closed">Завершено: %1$s</string>
     <string name="diagnostics_tg_setup">Установка соединения: максимум %1$d мс, дольше %2$d с: %3$d</string>

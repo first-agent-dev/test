@@ -170,7 +170,7 @@ class TgJournal(
                     .put(
                         "fields",
                         "t=ms,dc,transport,up,down,closed,reason,setup,attempts[];" +
-                            "reason: CLOSED_BEFORE_INIT|BAD_INIT|INIT_TIMEOUT|OTHER;" +
+                            "reason: CLOSED_BEFORE_INIT|BAD_INIT|TLS_HELLO|HTTP_CLIENT|INIT_TIMEOUT|OTHER;" +
                             "rollup: rollup=count of rejects in that second, reasons=map;" +
                             "probe: one measured dial (ms, ok, route) - not a session",
                     ),

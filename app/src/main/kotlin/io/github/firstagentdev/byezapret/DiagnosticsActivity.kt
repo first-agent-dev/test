@@ -273,10 +273,9 @@ class DiagnosticsActivity : Activity() {
             getString(R.string.diagnostics_tg_sessions, summary.sessions, summary.rejected, share),
             getString(
                 R.string.diagnostics_tg_reasons,
-                reasons[TgRejectReason.CLOSED_BEFORE_INIT] ?: 0,
-                reasons[TgRejectReason.BAD_INIT] ?: 0,
-                reasons[TgRejectReason.INIT_TIMEOUT] ?: 0,
-                reasons[TgRejectReason.OTHER] ?: 0,
+                TgRejectReason.entries
+                    .filter { (reasons[it] ?: 0) > 0 }
+                    .joinToString(", ") { reason -> "${reason.name} ${reasons[reason]}" },
             ).takeIf { reasons.isNotEmpty() },
             getString(R.string.diagnostics_tg_live, summary.sessions, summary.mediaDcSessions, transport)
                 .takeIf { summary.sessions > 0 },

@@ -129,6 +129,15 @@ enum class TgRejectReason {
      */
     INIT_TIMEOUT,
 
+    /**
+     * CZ-31: the client spoke TLS (a legacy `ee`/FakeTLS link from a release that handed those out, or
+     * any TLS client). No obf2 secret could ever match it - the store must drop that proxy entry.
+     */
+    TLS_HELLO,
+
+    /** CZ-31: a cleartext HTTP client hit the port - not Telegram at all. */
+    HTTP_CLIENT,
+
     /** Rejected for a reason this build does not classify yet. */
     OTHER,
 }
@@ -275,7 +284,8 @@ class TgRelaySession(
                         bytesUpstreamToClient = 0,
                         error = handshake.reason,
                         closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
-                        rejectReason = TgRejectReason.BAD_INIT,
+                        // CZ-31: the first bytes decide *whose* link this is; BAD_INIT alone never could.
+                        rejectReason = TgRejectShape.classify(initFrame),
                     ),
                 )
             }
