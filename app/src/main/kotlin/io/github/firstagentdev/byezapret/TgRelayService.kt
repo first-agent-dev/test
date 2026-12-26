@@ -28,6 +28,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.SocketException
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -39,15 +40,19 @@ class TgRelayService : Service() {
     private val acceptExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "tg-relay-accept").apply { isDaemon = true }
     }
-    private val sessionExecutor = Executors.newCachedThreadPool { runnable ->
-        Thread(runnable, "tg-relay-session").apply { isDaemon = true }
-    }
+    // CZ-24: bounded - any co-resident app can open sockets on the loopback port, and the pool
+    // must refuse rather than grow the process without a ceiling.
+    private val sessionExecutor = TgSessionExecutors.newBounded()
+    /** CZ-24: how fast rejects arrive, so the shade can show a storm instead of hiding it. */
+    private val rejectWindow = TgRejectWindow()
     private val startingOrRunning = AtomicBoolean(false)
     private val activeClientSockets = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var transportResources: TgTransportResources? = null
     @Volatile private var networkCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var activeConfig: TgRelayConfig? = null
+    /** CZ-24: the run's journal, so a stop can push its last partial second to disk. */
+    @Volatile private var journal: TgJournal? = null
     @Volatile private var receiver: ResultReceiver? = null
     @Volatile private var activeGeneration: Int = 0
     /** CT-I04-9.1 (H-03): identity of the run owning the fields and the accept task; adoption
@@ -75,16 +80,8 @@ class TgRelayService : Service() {
                 broadcastShadeSync(line = "TG-прокси запускается...", renderer = true, request = true)
                 val decoded = TgRelayConfigCodec.decode(intent.getStringExtra(EXTRA_CONFIG_JSON))
                 // CZ-23: a config from another schema version is refused by name, never guessed at.
-                val config = when (decoded) {
-                    is TgConfigValidation.Accepted -> decoded.config
-                    is TgConfigValidation.OldSchema -> null
-                    is TgConfigValidation.Rejected -> null
-                }
-                val refusal = when (decoded) {
-                    is TgConfigValidation.Accepted -> null
-                    is TgConfigValidation.OldSchema -> "Настройки TG сохранены другой версией приложения (schemaVersion=${decoded.version})"
-                    is TgConfigValidation.Rejected -> decoded.reason
-                }
+                val refusal = TgStartupRefusal.of(decoded)
+                val config = (decoded as? TgConfigValidation.Accepted)?.config
                 if (config == null) {
                     sendResult(RESULT_FAILED, TgRelayConfig.DEFAULT_PORT, refusal ?: "Конфигурация TG-прокси отклонена", gen)
                     releaseShadeForeground()
@@ -189,6 +186,7 @@ class TgRelayService : Service() {
             transportResources = resources
             val stats = TgStats()
             val tgJournal = TgJournal(tgJournalDirectory())
+            journal = tgJournal
             val schemePreference = TgSchemePreference()
             val h2Health = TgRouteHealthStore()
             val balancer = TgDomainBalancer(effectiveDomains)
@@ -266,38 +264,62 @@ class TgRelayService : Service() {
                     val client = socket.accept()
                     activeClientSockets.add(client)
                     runClients.add(client)
-                    sessionExecutor.execute {
-                        // Wall-clock lifetime of the session, including teardown. setupMs alone
-                        // cannot answer "did every media session die at ~25 s?" - the question the
-                        // 2026-12-02 office Wi-Fi log left open (Q43).
-                        val sessionStartNs = System.nanoTime()
-                        try {
-                            val summary = relaySession.handle(client)
-                            // INV3: every emitted string (session error and each attempt error) goes
-                            // through the same censor, including the new CT-I04-6.1 attempt list.
-                            val censor: (String?) -> String? = { raw ->
-                                raw?.let {
-                                    TgLogCensor.censor(
-                                        it,
-                                        secrets = listOf(config.secretHex),
-                                        sensitiveDomains = effectiveDomains,
-                                    )
+                    val admitted = try {
+                        sessionExecutor.execute {
+                            // Wall-clock lifetime of the session, including teardown. setupMs alone
+                            // cannot answer "did every media session die at ~25 s?" - the question the
+                            // 2026-12-02 office Wi-Fi log left open (Q43).
+                            val sessionStartNs = System.nanoTime()
+                            try {
+                                val summary = relaySession.handle(client)
+                                // INV3: every emitted string (session error and each attempt error) goes
+                                // through the same censor, including the new CT-I04-6.1 attempt list.
+                                val censor: (String?) -> String? = { raw ->
+                                    raw?.let {
+                                        TgLogCensor.censor(
+                                            it,
+                                            secrets = listOf(config.secretHex),
+                                            sensitiveDomains = effectiveDomains,
+                                        )
+                                    }
                                 }
+                                val line = TgSessionLog.formatLine(
+                                    summary = summary,
+                                    durationMs = (System.nanoTime() - sessionStartNs) / 1_000_000,
+                                    censor = censor,
+                                )
+                                if (summary.error != null) {
+                                    Log.w(TAG, line)
+                                } else {
+                                    Log.i(TAG, line)
+                                }
+                                // CZ-24: a storm must be visible in the shade, at most one redraw per
+                                // refresh interval - the per-socket cost stays a counter increment.
+                                if (summary.rejectReason != null) {
+                                    rejectWindow.record()
+                                    if (rejectWindow.takeRefresh()) {
+                                        val lastMinute = rejectWindow.lastMinute()
+                                        mainHandler.post {
+                                            updateNotification("TG-прокси активен: 127.0.0.1:${config.port} · отказов за минуту: $lastMinute")
+                                        }
+                                    }
+                                }
+                            } finally {
+                                activeClientSockets.remove(client)
+                                runClients.remove(client)
                             }
-                            val line = TgSessionLog.formatLine(
-                                summary = summary,
-                                durationMs = (System.nanoTime() - sessionStartNs) / 1_000_000,
-                                censor = censor,
-                            )
-                            if (summary.error != null) {
-                                Log.w(TAG, line)
-                            } else {
-                                Log.i(TAG, line)
-                            }
-                        } finally {
-                            activeClientSockets.remove(client)
-                            runClients.remove(client)
                         }
+                        true
+                    } catch (_: RejectedExecutionException) {
+                        false
+                    }
+                    if (!admitted) {
+                        // CZ-24: the pool is at its ceiling - refuse this client instead of growing.
+                        runCatching { client.close() }
+                        activeClientSockets.remove(client)
+                        runClients.remove(client)
+                        stats.increment("admission_rejected")
+                        Log.w(TAG, "TG session refused: admission ceiling reached")
                     }
                 }
             } catch (_: SocketException) {
@@ -404,6 +426,7 @@ class TgRelayService : Service() {
         activeRunToken = null
         isActive = false
         startingOrRunning.set(false)
+        journal?.flush()
         closeSocketsAndResourcesAsync()
         sendResult(RESULT_STOPPED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, null, generation)
         releaseShadeForeground()
@@ -422,6 +445,7 @@ class TgRelayService : Service() {
         isActive = false
         startingOrRunning.set(false)
         unregisterNetworkResetCallback()
+        journal?.flush()
         closeSocketsAndResourcesAsync()
         acceptExecutor.shutdownNow()
         sessionExecutor.shutdownNow()
