@@ -1848,3 +1848,47 @@ C3 парковка TLS-класса и снятие legacy-блока.
 повтор того же коммита — зелёный, значит падение было флейком сборки, а не правкой. Отмечаю это честно:
 lint-джоб в этом проекте изредка краснеет на ровном месте, и лечить это «правкой кода» было бы той же
 ошибкой «по правдоподобию», что и со слотом.
+
+---
+
+# 24. Партия 7 + интеграция DPI-контура другого агента (rc10, versionCode 29)
+
+## 24.1 Что взято из `arena/4c83a3ed-test`
+
+Шесть коммитов после точки ветвления `344826dc`, перенесены `cherry-pick` без конфликтов:
+
+| Коммит | Что | Проверка |
+|---|---|---|
+| `1fb5558d` | аудит non-TG секции реестра (docs) | — |
+| `e273e3a3` | SLICE-I07-19: указатель экрана CZ-16, ворота 21→37 с пином, удаление `Socks5ProxyServer` (H-05) | удалённый сервер не используется: замыкание 0 BROKEN |
+| `288dbd69` | SLICE-I07-20: `ControlEndpoints`, `ControlTargetStats`, точный адаптивный зонд, `INCONCLUSIVE` | `ControlEndpointsTest` в воротах, зелёный |
+| `aef33e7c` | SLICE-I07-21: пропуск воронки при рабочем direct | `LabEngineTest`, `LabReportTest`, `CheckRunTest` зелёные |
+| `cca0f0bf` | SLICE-I07-22: `EngineReadiness` (готовность из свидетельств обслуживания), убран приветственный зонд | `EngineReadinessTest` зелёный |
+| `0ec96e76` | путь ledger E539 (docs) | — |
+
+Ловушка, которую дала интеграция: `SLICE-I07-19` меняет **стабы okhttp**, и локальные ворота падают с
+`unresolved reference 'hostnameVerifier'`, пока стабы не пересобраны (`./scripts/restore.sh --env-only`).
+Это состояние `/tmp`, а не код; после пересборки ворота зелёные.
+
+Правило R-1 из `SLICE-I07-19` («каждый `Tg*`-свидетель в локальных воротах») потребовало добавить в
+`GATE_CLASSES` наши девять классов: `TgAdmissionTest`, `TgConfigLoadTest`, `TgDiagnosticsJournalTest`,
+`TgInitTimeoutTest`, `TgNetworkResetPolicyTest`, `TgRejectShapeTest`, `TgRouteCooldownTest`,
+`TgSessionPoolTest`, `TgSilentPostTest` (+ позже `TgDomainProofTest`). Ворота: **382 теста / 0 падений**,
+питон-гейт **295 OK**, замыкание 91 файл / 0 BROKEN.
+
+## 24.2 Партия 7
+
+| ID | Правка | Свидетель |
+|---|---|---|
+| **CZ-36 (D3)** | при смене поколения сети `httpClient.connectionPool.evictAll()` + строка в журнале `network generation N (a -> b): okhttp pools evicted=…, route memory kept/reset` | CI-ловушка: поле живёт в `httpClient` ресурсов, а не в самих ресурсах — первая сборка упала, исправлено |
+| **INV-TG-HEALTH-2** | `TgDomainBalancer`: 3 подряд отказа ⇒ парковка домена 5 минут, успех сбрасывает серию, после парковки одна проба | `TgDomainProofTest` 3/3 |
+| **INV-TG-SETUP-1** | `SETUP_BUDGET_MS` 35 000 → 12 000 | тот же тест (`theSetupInvariantIsTwelveSeconds`) |
+
+D1 (куллдаун передачи) — пропущен по решению владельца.
+
+## 24.3 Состояние списка после rc10
+
+Закрыто: CZ-24 / CZ-25 / CZ-28 / CZ-30 / CZ-31 / CZ-32a,b,d,e / CZ-33 / CZ-34 / CZ-35a,b / CZ-36,
+INV-TG-HEALTH-1, INV-TG-HEALTH-2, INV-TG-TCP-1, INV-TG-SETUP-1, INV-TG-STAGE-1 (в измеримой части).
+Открыто: **D1** (пропущен владельцем), INV-TG-SETUP-1 — теперь только счётчик в сводке (реализован),
+дальше — только данные с устройства.
