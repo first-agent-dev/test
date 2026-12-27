@@ -11,6 +11,12 @@ import java.util.concurrent.ConcurrentHashMap
  * route is skipped until [COOLDOWN_MS] passes. After the cooldown exactly one attempt is allowed - it is
  * the probe: a success clears the record, a failure re-proves it and starts a fresh 5-minute cooldown.
  *
+ * rc17 (RC14-11): "exactly one" is enforced, not hoped for. [allow] used to read `coolingUntilMs` with
+ * no lock while [onFailure] wrote it under one, and an expired cooldown admitted **every** concurrent
+ * caller at once - a fleet of probes instead of one. Admission now happens inside the same
+ * `synchronized(entry)` as the write, and the probe is reserved for [PROBE_LEASE_MS] so a probe that
+ * dies without reporting cannot park the route for a whole cooldown window.
+ *
  * Shape-only keys ("ws:2", "tcp:2"): no domain, no address ever enters this class (INV3).
  */
 class TgRouteCooldown(
@@ -28,14 +34,48 @@ class TgRouteCooldown(
         val isProbe: Boolean get() = proven && !cooling
     }
 
-    private class Entry(var failures: Int = 0, var coolingUntilMs: Long = 0L, var proven: Boolean = false)
+    private class Entry(
+        var failures: Int = 0,
+        var coolingUntilMs: Long = 0L,
+        var proven: Boolean = false,
+        /** rc17 (RC14-11): until when the single post-cooldown probe is already claimed. */
+        var probeUntilMs: Long = 0L,
+    )
 
     private val entries = ConcurrentHashMap<String, Entry>()
 
-    /** False while the route is cooling: the caller must skip the dial instead of paying its timeout. */
+    /**
+     * False while the route is cooling, and false after the cooldown while its single probe is claimed.
+     *
+     * **A query, not a claim.** `TgUpstreamTransport` asks this twice for one decision (the dial and the
+     * diagnostic), and asking must never consume the probe - a query with a side effect would spend the
+     * one allowed attempt on a route that was skipped for another reason. Dialling reserves the probe
+     * with [claimProbe].
+     */
     fun allow(key: String): Boolean {
         val entry = entries[key] ?: return true
-        return clock() >= entry.coolingUntilMs
+        synchronized(entry) {
+            val now = clock()
+            if (now < entry.coolingUntilMs) return false
+            if (!entry.proven) return true
+            return now >= entry.probeUntilMs
+        }
+    }
+
+    /**
+     * Reserves the single post-cooldown probe for a dial that is about to happen. False when another
+     * session is already probing: the caller falls through to the next route instead of piling on.
+     */
+    fun claimProbe(key: String): Boolean {
+        val entry = entries[key] ?: return true
+        synchronized(entry) {
+            val now = clock()
+            if (now < entry.coolingUntilMs) return false
+            if (!entry.proven) return true
+            if (now < entry.probeUntilMs) return false
+            entry.probeUntilMs = now + PROBE_LEASE_MS
+            return true
+        }
     }
 
     fun onFailure(key: String): Verdict {
@@ -45,6 +85,8 @@ class TgRouteCooldown(
             if (entry.failures >= proofFailures) {
                 entry.proven = true
                 entry.coolingUntilMs = clock() + cooldownMs
+                // A new cooldown starts clean: the next probe is claimed again once it expires.
+                entry.probeUntilMs = 0L
             }
             return Verdict(
                 cooling = entry.proven,
@@ -81,5 +123,11 @@ class TgRouteCooldown(
 
         /** Owner's decision: 5 minutes of silence for a proven-dead route, then one probe. */
         const val COOLDOWN_MS = 5 * 60 * 1000L
+
+        /**
+         * rc17 (RC14-11): how long the single probe is reserved. Longer than a dial budget, far shorter
+         * than [COOLDOWN_MS] - a probe that dies without reporting must not park the route for 5 minutes.
+         */
+        const val PROBE_LEASE_MS = 30_000L
     }
 }

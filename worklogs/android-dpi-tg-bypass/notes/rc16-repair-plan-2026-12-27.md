@@ -2,7 +2,7 @@
 Plan-Format: AI-NATIVE-PLAN-V2
 Kind: repair-increment (rc16)
 date: 2026-12-27
-status: GROUP-A-LANDED (B/C pending)
+status: DONE (A+B+C+review)
 source: notes/adversarial-review-tg-rc14-round2-2026-12-27.md (adjudicated in §33 of the defect register)
 ---
 
@@ -59,8 +59,12 @@ Android-witness там, где нужен порядок событий; каж�
 - [ ] Android-селектор `stopBeforeReadyLeavesNoListenerAndNoActiveFlag` — **названный долг**: в манифест
       не зарегистрирован, потому что регистрация делает его гейтовым для приёмки
 - [ ] Приёмка на телефоне (владелец)
-- [ ] Группа B: `RC14-07`, `RC14-10`, `RC14-11`
-- [ ] Группа C: `RC14-12`, `H1–H3`
+- [x] Группа B: `RC14-07` (`submitPump`), `RC14-10` (CAS), `RC14-11` (`allow`/`claimProbe`) — мутации 3/3
+- [x] Группа C: `RC14-12` (файловый лок + уникальный tmp), `H1` (run-scoped счётчики), `H2` (эвристика
+      названа), `H3` (guard между bind и accept-loop) — мутация 1/1 + структурные пины
+- [x] Adversarial diff review (`reviews/adversarial-review-rc16-rc17-diff-2026-12-27.md`): 3 дефекта в
+      моих же правках найдены и закрыты, 2 дефекта качества тестов закрыты
+- [ ] Приёмка на телефоне (владелец)
 
 ## Границы
 

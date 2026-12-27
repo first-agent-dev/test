@@ -39,7 +39,15 @@ class TgJournal(
      */
     private val extended: Boolean = false,
 ) {
-    private val lock = Any()
+    /**
+     * rc17 (RC14-12): one lock **per journal file**, shared by every instance in the process.
+     *
+     * The service, the diagnostics screen and the application's trim each build their own [TgJournal];
+     * with a per-instance lock they could rename a pruned file over lines another instance had just
+     * appended, and the shared `tg.jsonl.tmp` name let two pruners write into the same temp file at once.
+     * The file is the resource; the lock belongs to the file, not to the object.
+     */
+    private val lock: Any = lockFor(File(directory, FILE_NAME))
     private var lastPruneMs: Long? = null
 
     /** Rejects of the second being collected; flushed when the second changes or a session lands. */
@@ -405,7 +413,10 @@ class TgJournal(
             kept += line
             keptBytes += bytes
         }
-        val next = File(file.path + ".tmp")
+        // rc17 (RC14-12): a unique temp per prune. Two pruners can overlap even with the shared lock when
+        // a crash writer is in flight; a shared `.tmp` let one overwrite the other's half-written file and
+        // then rename it into place.
+        val next = File(file.path + TEMP_SUFFIX + processTag + "." + pruneCounter.incrementAndGet())
         runCatching {
             next.writeText(META_LINE + "\n" + kept.asReversed().joinToString("\n", postfix = "\n"))
             if (!next.renameTo(file)) next.delete()
@@ -413,6 +424,18 @@ class TgJournal(
     }
 
     companion object {
+        /** rc17 (RC14-12): prefix of a prune's temporary file - unique per process and per prune. */
+        private const val TEMP_SUFFIX = ".tmp."
+
+        private val processTag: String = java.util.UUID.randomUUID().toString().substring(0, 8)
+        private val pruneCounter = java.util.concurrent.atomic.AtomicLong(0L)
+
+        /** One lock per canonical journal path, so two instances cannot interleave against one file. */
+        private val fileLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+        internal fun lockFor(file: File): Any =
+            fileLocks.computeIfAbsent(runCatching { file.canonicalPath }.getOrDefault(file.path)) { Any() }
+
         const val DIRECTORY = "tg-journal"
         const val SHARE_FILE_NAME = "tg-journal.txt"
 

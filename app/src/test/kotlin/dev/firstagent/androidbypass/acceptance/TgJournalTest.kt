@@ -238,4 +238,50 @@ class TgJournalTest {
         assertEquals(emptyList<Pair<String, String>>(), JournalSharePlan.plan("", "", JournalSharePlan.Pick.BOTH))
         assertEquals(emptyList<Pair<String, String>>(), JournalSharePlan.plan("", "tg-lines\n", JournalSharePlan.Pick.DPI))
     }
+
+    // ---- rc17 (RC14-12): one journal file, one lock, one temp per prune ------------------------
+
+    @Test
+    fun twoInstancesOnOneFileNeverInterleaveIntoBrokenRows() {
+        val dir = java.nio.file.Files.createTempDirectory("tgjournal-shared").toFile()
+        // Small cap + immediate prune: two instances prune while the other appends.
+        fun journal() = TgJournal(dir, maxBytes = 2_048L, pruneEveryMs = 0L)
+        val first = journal()
+        val second = journal()
+        val threads = 6
+        val perThread = 40
+        val workers = (0 until threads).map { t ->
+            Thread {
+                val j = if (t % 2 == 0) first else second
+                repeat(perThread) { n -> j.recordProbe(TgRouteClass.KWS_MAIN, elapsedMs = (t * 100 + n).toLong(), opened = n % 2 == 0) }
+            }.apply { start() }
+        }
+        workers.forEach { it.join(30_000) }
+
+        val lines = TgJournal.read(dir)
+        assertTrue("the file must still hold a readable tail", lines.isNotEmpty())
+        for (line in lines) {
+            // The legend line is a JSON object too; every kept row must parse either way.
+            assertTrue(
+                "a row written under a shared lock must never be torn by another instance's prune: $line",
+                runCatching { org.json.JSONObject(line) }.isSuccess,
+            )
+        }
+        val leftovers = dir.listFiles().orEmpty().filter { it.name.contains(".tmp") }
+        assertTrue("a prune's temp file must not survive it: $leftovers", leftovers.isEmpty())
+    }
+
+    @Test
+    fun everyInstanceUsesTheSameLockForTheSameFile() {
+        val dir = java.nio.file.Files.createTempDirectory("tgjournal-lock").toFile()
+        TgJournal(dir)
+        TgJournal(dir)
+        // Two journals of one directory must share the file's lock: appending through each of them
+        // must never run concurrently with the other's prune.
+        val lockA = TgJournal.lockFor(java.io.File(dir, TgJournal.FILE_NAME))
+        val lockB = TgJournal.lockFor(java.io.File(dir.canonicalFile, TgJournal.FILE_NAME))
+        assertTrue("one file, one lock", lockA === lockB)
+        assertTrue("a second instance must not get its own lock", lockA === lockB)
+
+    }
 }

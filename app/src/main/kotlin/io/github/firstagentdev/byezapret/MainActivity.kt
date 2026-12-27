@@ -377,6 +377,11 @@ class MainActivity : Activity() {
             when (resultCode) {
                 TgRelayService.RESULT_READY -> tgController.onServiceState(TgUiPhase.RUNNING, port, callbackGeneration = gen)
                 TgRelayService.RESULT_STOPPED -> tgController.onServiceState(TgUiPhase.STOPPED, port, callbackGeneration = gen)
+                // rc17: a refusal is not a failure - the relay is still running, so the phase stays and
+                // the owner is told why the request was not applied.
+                TgRelayService.RESULT_REFUSED -> tgController.onHandoffNotice(
+                    resultData?.getString(TgRelayService.EXTRA_ERROR) ?: getString(R.string.tg_start_refused),
+                )
                 TgRelayService.RESULT_FAILED -> tgController.onServiceState(
                     TgUiPhase.FAILED,
                     port,

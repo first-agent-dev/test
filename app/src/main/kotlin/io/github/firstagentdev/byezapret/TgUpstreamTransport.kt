@@ -168,7 +168,9 @@ class TgTransportChain(
                     "cooling until +${((verdict.coolingUntilMs - now) / 1000).coerceAtLeast(0)}s",
             )
         }
-        if (directWsConnector != null && directWsAllowed && !budgetExhausted()) {
+        // rc17 (RC14-11): the probe is claimed here, at the dial, not while asking whether a dial is
+        // allowed - the query above is used twice (dial + diagnostic) and must stay side-effect free.
+        if (directWsConnector != null && directWsAllowed && !budgetExhausted() && routeCooldown.claimProbe(directWsKey)) {
             if (isCancelled()) {
                 return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
             }
@@ -225,7 +227,7 @@ class TgTransportChain(
                     "DIRECT_TCP dc=$tcpKey skipped: proven dead after ${verdict.failures} failures, " +
                         "cooling until +${((verdict.coolingUntilMs - tcpNow) / 1000).coerceAtLeast(0)}s",
                 )
-            } else if (tcpNow >= (tcpBackoffUntilMs[tcpKey] ?: 0L)) {
+            } else if (tcpNow >= (tcpBackoffUntilMs[tcpKey] ?: 0L) && routeCooldown.claimProbe(tcpCooldownKey)) {
                 val conn = tryAttempt(TgTransportKind.DIRECT_TCP, attempts) {
                     directTcpConnector.connect(dcIdx, null)
                 }

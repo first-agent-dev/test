@@ -129,7 +129,8 @@ class TgRelayServiceInstrumentationTest {
             assertTrue(socket.isConnected)
         }
 
-        // Another port while busy: honest FAILED with its own generation, relay untouched.
+        // Another port while busy: an honest REFUSAL with its own generation, relay untouched.
+        // rc17: the code is REFUSED, not FAILED - nothing broke, so the screen must not say "ошибка".
         val otherConfig = (TgRelayConfigCodec.validate(
             port = 11445,
             secretHex = TgRelayConfigCodec.generateSecretHex(),
@@ -142,8 +143,8 @@ class TgRelayServiceInstrumentationTest {
             failedGeneration.set(data?.getInt(TgRelayService.EXTRA_GENERATION, -1) ?: -1)
             failedLatch.countDown()
         }, generation = 3)
-        assertTrue("Timed out waiting for FAILED", failedLatch.await(10, TimeUnit.SECONDS))
-        assertEquals(TgRelayService.RESULT_FAILED, failedCode.get())
+        assertTrue("Timed out waiting for REFUSED", failedLatch.await(10, TimeUnit.SECONDS))
+        assertEquals(TgRelayService.RESULT_REFUSED, failedCode.get())
         assertEquals(3, failedGeneration.get())
         assertTrue("relay must still be active after the refused start", TgRelayService.isActive)
         Socket().use { socket ->

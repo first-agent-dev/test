@@ -358,6 +358,24 @@ Catches: green build-only claims, untested release artifacts, missing/skip-only 
 4. **Свидетели.** JVM: `TgBusyStartTest` (9), `TgRunLifecycleTest` (6). Устройство: точный порядок
    «Start → Stop до READY» — Level-2 вопрос, селектор ещё не зарегистрирован в манифесте (см. §34).
 
+## INV17 (rc17) — продолжение: один владелец у прибора, один смысл у ответа
+
+1. **Запрос допуска не имеет побочных эффектов.** `TgRouteCooldown.allow(key)` только отвечает «можно
+   ли»; заявка единственной post-cooldown пробы делается `claimProbe(key)` ровно в точке диала (WS и TCP).
+   Причина: транспорт спрашивает `allow()` дважды на одно решение (диал + диагностика), и побочный
+   эффект в запросе тратил пробу на пропущенный маршрут.
+2. **Лок журнала принадлежит файлу, а не экземпляру.** `TgJournal.lockFor(canonicalPath)` — единственный
+   путь получить лок; два экземпляра на один файл делят один лок. Временный файл пруна уникален
+   (`.tmp.<processTag>.<counter>`). Crash-writer пишет без лока **намеренно** (обработчик падения).
+3. **Отказ не равен провалу.** Start, отклонённый супервизором при живом релее, отвечает
+   `RESULT_REFUSED` и показывается уведомлением; фаза UI не меняется. `RESULT_FAILED` означает «работать
+   нельзя», `RESULT_READY` — «прогон идёт с этими настройками».
+4. **Штормовые измерения принадлежат прогону.** `rejectWindow`, `liveSinceStorm`, `lastOwnerSample`
+   создаются/сбрасываются в начале прогона: рестарт не наследует ни темп отказов, ни сэмпл владельца.
+5. **Аварийная очистка подчиняется владению.** Любой `catch` вокруг участка bind→accept-loop освобождает
+   ресурсы и снимает флаги только при `activeRunToken === runToken`; чужой прогон не теряет ни сокет, ни
+   публикацию.
+
 ## Traceability and evidence rules
 
 - Increment files own all CT contracts and acceptance mapping. Each CT has one type (`FUNCTIONAL`, `CONSTRAINT`, or `PRESERVATION`) and exactly one `INV:`.

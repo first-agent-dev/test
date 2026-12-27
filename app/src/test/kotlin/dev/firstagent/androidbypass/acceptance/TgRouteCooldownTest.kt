@@ -151,4 +151,108 @@ class TgRouteCooldownTest {
         assertEquals(TgTransportKind.DIRECT_WS, attempt.kind)
         assertEquals(TgAttemptStage.UNKNOWN, attempt.stage)
     }
+
+    // ---- rc17 (RC14-11): one probe, not a fleet ------------------------------------------------
+
+    @Test
+    fun onlyOneDialIsAdmittedAfterTheCooldownExpires() {
+        var now = 0L
+        val cooldown = TgRouteCooldown(clock = { now })
+        repeat(TgRouteCooldown.PROOF_FAILURES) { cooldown.onFailure("ws:2") }
+        now += TgRouteCooldown.COOLDOWN_MS
+
+        val threads = 8
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val ready = java.util.concurrent.CountDownLatch(threads)
+        val admitted = java.util.concurrent.atomic.AtomicInteger(0)
+        val workers = (1..threads).map {
+            Thread {
+                ready.countDown()
+                gate.await()
+                if (cooldown.claimProbe("ws:2")) admitted.incrementAndGet()
+            }.apply { start() }
+        }
+        ready.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        gate.countDown()
+        workers.forEach { it.join(5_000) }
+
+        assertEquals("the cooldown admits exactly one probe, never a fleet", 1, admitted.get())
+    }
+
+    @Test
+    fun aProbeThatNeverReportsIsReleasedAfterItsLease() {
+        var now = 0L
+        val cooldown = TgRouteCooldown(clock = { now })
+        repeat(TgRouteCooldown.PROOF_FAILURES) { cooldown.onFailure("ws:2") }
+        now += TgRouteCooldown.COOLDOWN_MS
+
+        assertTrue("the first caller takes the probe", cooldown.claimProbe("ws:2"))
+        assertFalse("nobody else gets it", cooldown.claimProbe("ws:2"))
+        assertFalse("and asking permission is not permission either", cooldown.allow("ws:2"))
+
+        now += TgRouteCooldown.PROBE_LEASE_MS
+        assertTrue(
+            "a probe that died without reporting must not park the route for a whole cooldown",
+            cooldown.claimProbe("ws:2"),
+        )
+    }
+
+    @Test
+    fun aFailedProbeStartsAFreshCooldown() {
+        var now = 0L
+        val cooldown = TgRouteCooldown(clock = { now })
+        repeat(TgRouteCooldown.PROOF_FAILURES) { cooldown.onFailure("ws:2") }
+        now += TgRouteCooldown.COOLDOWN_MS
+        assertTrue(cooldown.claimProbe("ws:2"))
+
+        cooldown.onFailure("ws:2")
+        assertFalse("the probe failed: the route is parked again", cooldown.allow("ws:2"))
+        now += TgRouteCooldown.COOLDOWN_MS
+        assertTrue("and the next window hands out one probe again", cooldown.claimProbe("ws:2"))
+    }
+
+    /** rc17 (RC14-10): the probe budget is a claim; two dials must not both be measured. */
+    @Test
+    fun atMostOneDialIsMeasuredPerIntervalAcrossThreads() {
+        val threads = 8
+        val started = java.util.concurrent.CountDownLatch(threads)
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val probe = TgDialProbe(
+            clock = {
+                started.countDown()
+                gate.await()
+                1_000L
+            },
+        )
+        val admitted = java.util.concurrent.atomic.AtomicInteger(0)
+        val workers = (1..threads).map {
+            Thread {
+                if (probe.shouldProbe()) admitted.incrementAndGet()
+            }.apply { start() }
+        }
+        assertTrue(started.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        gate.countDown()
+        workers.forEach { it.join(5_000) }
+
+        assertEquals("one measurement per interval, whoever asks", 1, admitted.get())
+    }
+
+    /**
+     * rc17 (RC14-11, found by the adversarial review of that very fix): `allow()` is asked twice per
+     * decision - once for the dial, once for the diagnostic - so a query that claimed the probe spent the
+     * one allowed attempt on a route that was skipped for another reason, and the route then looked busy
+     * for a whole lease without a single dial.
+     */
+    @Test
+    fun askingWhetherARouteIsAllowedDoesNotSpendItsProbe() {
+        var now = 0L
+        val cooldown = TgRouteCooldown(clock = { now })
+        repeat(TgRouteCooldown.PROOF_FAILURES) { cooldown.onFailure("ws:2") }
+        now += TgRouteCooldown.COOLDOWN_MS
+
+        assertTrue("the route is not cooling any more", cooldown.allow("ws:2"))
+        assertTrue("asking twice answers the same and costs nothing", cooldown.allow("ws:2"))
+        assertTrue("the dial still gets the one probe", cooldown.claimProbe("ws:2"))
+        assertFalse("and only the dial", cooldown.claimProbe("ws:2"))
+    }
 }
