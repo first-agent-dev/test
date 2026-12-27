@@ -65,7 +65,6 @@
     <string name="tg_h2_media_label">Использовать H2 Media</string>
     <string name="tg_save_settings">Сохранить настройки TG</string>
     <string name="tg_settings_saved">Настройки TG сохранены (доменов: %1$d)</string>
-    <string name="tg_config_restored">Настройки TG восстановлены из резервной копии — прежняя ссылка продолжает работать</string>
     <string name="tg_config_secret_regenerated">Секрет TG пересоздан: сохранённые настройки не читаются. Выдайте ссылку заново</string>
     <string name="tg_config_old_schema">Настройки TG сохранены другой версией приложения. Секрет не изменён — нажмите «Подключить Telegram», чтобы создать новые</string>
     <string name="tg_config_fake_tls_dropped">Домен FakeTLS отброшен: релей работает только по obf2, ссылка — dd</string>

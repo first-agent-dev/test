@@ -68,10 +68,24 @@ class SecretContainerRulesTest(unittest.TestCase):
                 f"a backup on API 29-30 would still carry domain={domain}",
             )
 
-    def test_the_config_backup_copy_lives_outside_files_dir(self) -> None:
-        source = (MAIN / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text()
-        self.assertIn("noBackupFilesDir, TgConfigStore.BACKUP_FILE", source)
-        self.assertNotIn("filesDir, TgConfigStore.BACKUP_FILE", source)
+    def test_the_config_lives_in_one_no_backup_container(self) -> None:
+        """rc13 (SSOT): the secret has one container, and it is not a backup-covered directory.
+
+        rc12 kept the secret in prefs plus a copy in `noBackupFilesDir`. The copy was a second owner
+        and is gone; the rule it protected - never in `filesDir`, never in prefs, never in a copy -
+        is what keeps being witnessed, now against the single storage.
+        """
+        storage = (MAIN / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "TgConfigStorage.kt").read_text()
+        self.assertIn("noBackupFilesDir", storage)
+        self.assertNotIn("filesDir", storage.replace("noBackupFilesDir", ""))
+
+        store = (MAIN / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "TgConfigStore.kt").read_text()
+        self.assertNotIn("writeBackup", store, "a second copy is a second owner")
+        self.assertNotIn("restoreFromBackup", store, "restoring a copy can resurrect an old secret")
+
+        activity = (MAIN / "kotlin" / "io" / "github" / "firstagentdev" / "byezapret" / "MainActivity.kt").read_text()
+        self.assertNotIn("TgConfigStore(", activity, "the activity must ask the one owner, not build its own")
+        self.assertNotIn("TG_CONFIG_JSON_KEY", activity, "no reader may bypass the store")
 
 
 class NetCheckNamesNoDomainTest(unittest.TestCase):

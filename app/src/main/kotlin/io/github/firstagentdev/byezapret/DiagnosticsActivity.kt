@@ -348,10 +348,9 @@ class DiagnosticsActivity : Activity() {
      */
     private fun runNetCheck() {
         if (!netCheckRunning.compareAndSet(false, true)) return
-        val raw = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).getString(TG_CONFIG_JSON_KEY, null)
+        // rc13 (SSOT): read through the store, not through a private copy of the prefs key.
         val domains = runCatching {
-            val array = org.json.JSONObject(raw ?: "").optJSONArray("cfDomains")
-            (0 until (array?.length() ?: 0)).mapNotNull { array?.optString(it)?.takeIf(String::isNotBlank) }
+            TgConfigHolder.of(this).peek()?.cfDomains.orEmpty().filter(String::isNotBlank)
         }.getOrDefault(emptyList())
         if (domains.isEmpty()) {
             // The gate was taken before the config was read: give it back, or one empty config would

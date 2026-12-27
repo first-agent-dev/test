@@ -57,22 +57,19 @@ class ByeZapretApplication : Application() {
         }.onFailure { failure -> Log.w(TAG, "TG crash trace not installed", failure) }
     }
 
-    /** The configured proxy secret, for censoring a crash message (INV3). Never logged by itself. */
+    /**
+     * rc13 (SSOT): the secret for censoring comes from the store - the one owner - and never from a
+     * private read of the prefs key. A crash reporter that reads the secret its own way is a second
+     * owner: it keeps answering with a value the relay has already replaced.
+     */
     private fun tgSecretHex(): String? = runCatching {
-        tgConfigJson()?.optString("secretHex")?.takeIf { it.isNotBlank() }
+        TgConfigHolder.of(this).peek()?.secretHex?.takeIf { it.isNotBlank() }
     }.getOrNull()
 
     /** The configured CF front domains, for censoring a crash message (INV3). */
     private fun tgCfDomains(): List<String> = runCatching {
-        val array = tgConfigJson()?.optJSONArray("cfDomains") ?: return emptyList()
-        List(array.length()) { index -> array.optString(index, "") }.filter { it.isNotBlank() }
+        TgConfigHolder.of(this).peek()?.cfDomains.orEmpty().filter { it.isNotBlank() }
     }.getOrDefault(emptyList())
-
-    private fun tgConfigJson(): JSONObject? {
-        val raw = getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
-            .getString(TG_CONFIG_JSON_KEY, null) ?: return null
-        return runCatching { JSONObject(raw) }.getOrNull()
-    }
 
     /**
      * F-rc10-1: trim levels climbing before a silent death are the difference between "our thread threw"

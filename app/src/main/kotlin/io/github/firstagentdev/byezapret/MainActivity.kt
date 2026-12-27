@@ -400,26 +400,12 @@ class MainActivity : Activity() {
     }
 
     /**
-     * CZ-23: the config with its local backup copy. Restore-before-rotate: the stored value is read
-     * first, the copy rescues a damaged one, and only then is a new secret issued - with the owner
-     * told what happened. Another schema version stops the load without touching the secret.
+     * rc13 (SSOT): the activity does not build a store any more - it asks the one owner for it. A
+     * second constructor is a second place the secret could live, and that is exactly the "double
+     * ownership" this release removes. Another schema version stops the load without touching the
+     * secret.
      */
-    private val tgConfigStore: TgConfigStore by lazy {
-        TgConfigStore(
-            readStored = { getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).getString(TG_CONFIG_JSON_KEY, null) },
-            writeStored = { raw ->
-                getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
-                    .edit()
-                    .putString(TG_CONFIG_JSON_KEY, raw)
-                    .apply()
-            },
-            // F2 (rc2..rc10 review): this copy carries the proxy secret. `filesDir` is included in an
-            // Android 12+ device-to-device transfer even with allowBackup=false (that flag now only
-            // governs cloud backup, dataExtractionRules governs D2D), so the copy moves to
-            // noBackupFilesDir - where the journal already lives - and never leaves the phone.
-            backupFile = java.io.File(noBackupFilesDir, TgConfigStore.BACKUP_FILE),
-        )
-    }
+    private val tgConfigStore: TgConfigStore by lazy { TgConfigHolder.of(this) }
 
     /** Null only when the stored config belongs to another schema version: nothing safe to start. */
     private fun loadOrCreateTgConfig(): TgRelayConfig? {
@@ -432,7 +418,6 @@ class MainActivity : Activity() {
     private fun tgConfigNotice(load: TgConfigLoad): String = when {
         TgConfigNotice.OLD_SCHEMA in load.notices -> getString(R.string.tg_config_old_schema)
         TgConfigNotice.SECRET_REGENERATED in load.notices -> getString(R.string.tg_config_secret_regenerated)
-        TgConfigNotice.RESTORED_FROM_BACKUP in load.notices -> getString(R.string.tg_config_restored)
         TgConfigNotice.FAKE_TLS_DROPPED in load.notices -> getString(R.string.tg_config_fake_tls_dropped)
         else -> ""
     }

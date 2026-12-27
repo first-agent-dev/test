@@ -1,7 +1,5 @@
 package io.github.firstagentdev.byezapret
 
-import java.io.File
-
 /**
  * CZ-23: what the stored TG config turned out to be. Every case is named instead of collapsing into
  * "we got something unusable", so the owner is told the truth and the secret is not rotated for a
@@ -10,9 +8,6 @@ import java.io.File
 enum class TgConfigState {
     /** Stored config read as-is: the normal case. */
     LOADED,
-
-    /** Stored config was unreadable, the local backup copy was: the secret (and the link) survive. */
-    RESTORED,
 
     /** Nothing was ever stored: first run, a new secret is expected. */
     CREATED,
@@ -26,7 +21,6 @@ enum class TgConfigState {
 
 /** What the owner has to be told about this load, once. */
 enum class TgConfigNotice {
-    RESTORED_FROM_BACKUP,
     SECRET_REGENERATED,
     FAKE_TLS_DROPPED,
     OLD_SCHEMA,
@@ -44,79 +38,69 @@ data class TgConfigLoad(
 }
 
 /**
- * CZ-23: the TG config with a local backup copy and restore-before-rotate order.
+ * CZ-23 + rc13: the TG config, read from and written to **one** storage ([TgConfigStorage]).
  *
- * Storage is whatever the caller injects (SharedPreferences JSON string in production, a map in
- * tests), so the whole decision table is JVM-provable. The backup copy lives next to the app's
- * private files - a reinstall still loses it, an update or a damaged preference does not.
+ * rc13 deleted the backup copy and the restore-before-rotate order it existed for. The copy was a
+ * second owner of the secret, and a second owner can disagree: a damaged primary resurrected an
+ * *older* secret, the app kept using the newer one, and Telegram kept knocking with the resurrected
+ * one - "double ownership" with two links in the wild. The atomic single-file write in
+ * [TgConfigFileStorage] answers the failure the copy was there for; what is left is one secret with
+ * one owner.
  *
- * Order on load: stored value -> backup copy -> new secret. A legacy `fakeTlsDomain` is dropped with
- * a notice (CZ-20); another schema version stops the load without touching the secret.
+ * Order on load: the stored value -> a new secret, with the state named. A legacy `fakeTlsDomain` is
+ * dropped with a notice (CZ-20); another schema version stops the load without touching the secret.
  */
 class TgConfigStore(
-    private val readStored: () -> String?,
-    private val writeStored: (String) -> Unit,
-    private val backupFile: File,
+    private val storage: TgConfigStorage,
     private val generateSecret: () -> String = TgRelayConfigCodec::generateSecretHex,
     private val defaultPort: Int = TgRelayConfig.DEFAULT_PORT,
 ) {
     fun load(): TgConfigLoad {
-        val stored = readStored()
+        val stored = storage.read()
         return when (val decoded = TgRelayConfigCodec.decode(stored)) {
-            is TgConfigValidation.Accepted -> fromStored(decoded, stored.orEmpty())
-            is TgConfigValidation.OldSchema -> restoreFromBackup()
-                ?: TgConfigLoad(
-                    state = TgConfigState.OLD_SCHEMA,
-                    config = null,
-                    notices = listOf(TgConfigNotice.OLD_SCHEMA),
-                    detail = "schemaVersion=${decoded.version}",
+            is TgConfigValidation.Accepted -> fromStored(decoded)
+            is TgConfigValidation.OldSchema -> TgConfigLoad(
+                state = TgConfigState.OLD_SCHEMA,
+                config = null,
+                notices = listOf(TgConfigNotice.OLD_SCHEMA),
+                detail = "schemaVersion=${decoded.version}",
+            )
+            is TgConfigValidation.Rejected -> if (stored.isNullOrBlank()) {
+                createFresh(TgConfigState.CREATED)
+            } else {
+                createFresh(
+                    TgConfigState.CORRUPT,
+                    notices = listOf(TgConfigNotice.SECRET_REGENERATED),
+                    detail = decoded.reason,
                 )
-            is TgConfigValidation.Rejected -> {
-                // Keep the damaged text next to the copy for a postmortem - whether or not the copy
-                // then saves us, the evidence must not vanish.
-                if (!stored.isNullOrBlank()) {
-                    runCatching { File(backupFile.path + CORRUPT_SUFFIX).writeText(stored) }
-                }
-                restoreFromBackup() ?: if (stored.isNullOrBlank()) {
-                    createFresh(TgConfigState.CREATED)
-                } else {
-                    createFresh(TgConfigState.CORRUPT, notices = listOf(TgConfigNotice.SECRET_REGENERATED), detail = decoded.reason)
-                }
             }
         }
     }
 
-    /** Writes the config to its primary storage and refreshes the backup copy. */
-    fun save(config: TgRelayConfig) {
-        val raw = TgRelayConfigCodec.encode(config)
-        writeStored(raw)
-        writeBackup(raw)
+    /**
+     * The stored config as it is, or null: no state, **no side effect**. Callers that only need to
+     * read a value (censoring a crash message, the diagnostics screen) must not mint a secret by
+     * looking, and must not be a second owner either - this is still the store's storage.
+     */
+    fun peek(): TgRelayConfig? = when (val decoded = TgRelayConfigCodec.decode(storage.read())) {
+        is TgConfigValidation.Accepted -> decoded.config
+        else -> null
     }
 
-    private fun fromStored(accepted: TgConfigValidation.Accepted, stored: String): TgConfigLoad {
+    /** Writes the config - and nothing else. rc13: no copy, no sidecar, one owner. */
+    fun save(config: TgRelayConfig) {
+        storage.write(TgRelayConfigCodec.encode(config))
+    }
+
+    private fun fromStored(accepted: TgConfigValidation.Accepted): TgConfigLoad {
         val legacy = accepted.droppedFakeTlsDomain
-        if (legacy == null) {
-            ensureBackup(stored)
-            return TgConfigLoad(TgConfigState.LOADED, accepted.config)
-        }
+        if (legacy == null) return TgConfigLoad(TgConfigState.LOADED, accepted.config)
         // Rewrite once without the legacy field, so the notice is shown exactly once.
         save(accepted.config)
         return TgConfigLoad(
             state = TgConfigState.LOADED,
             config = accepted.config,
             notices = listOf(TgConfigNotice.FAKE_TLS_DROPPED),
-        )
-    }
-
-    private fun restoreFromBackup(): TgConfigLoad? {
-        val raw = runCatching { backupFile.takeIf { it.isFile }?.readText() }.getOrNull() ?: return null
-        val decoded = TgRelayConfigCodec.decode(raw)
-        if (decoded !is TgConfigValidation.Accepted) return null
-        save(decoded.config)
-        return TgConfigLoad(
-            state = TgConfigState.RESTORED,
-            config = decoded.config,
-            notices = listOf(TgConfigNotice.RESTORED_FROM_BACKUP),
         )
     }
 
@@ -134,28 +118,14 @@ class TgConfigStore(
         return TgConfigLoad(state, fresh, notices, detail)
     }
 
-    /** A config that reads fine but has no copy yet gets one: the next load can then restore it. */
-    private fun ensureBackup(raw: String) {
-        val current = runCatching { backupFile.takeIf { it.isFile }?.readText() }.getOrNull()
-        if (current != null && TgRelayConfigCodec.decode(current) is TgConfigValidation.Accepted) return
-        writeBackup(raw)
-    }
-
-    private fun writeBackup(raw: String) {
-        runCatching {
-            backupFile.parentFile?.mkdirs()
-            val next = File(backupFile.path + ".tmp")
-            next.writeText(raw)
-            if (!next.renameTo(backupFile)) {
-                backupFile.delete()
-                if (!next.renameTo(backupFile)) next.delete()
-            }
-        }
-    }
-
     companion object {
-        /** The backup copy inside the app's private files directory; never in a backup-covered place. */
-        const val BACKUP_FILE = "tg-config.backup.json"
-        const val CORRUPT_SUFFIX = ".corrupt"
+        /**
+         * rc12's second copy of the secret, in `noBackupFilesDir`. rc13 deletes it on migration and
+         * never writes it again; the name stays here because the migration has to name what it removes.
+         */
+        const val LEGACY_BACKUP_FILE = "tg-config.backup.json"
+
+        /** rc12's damage sidecar next to that copy - also a copy of a secret, also deleted. */
+        const val LEGACY_CORRUPT_SUFFIX = ".corrupt"
     }
 }

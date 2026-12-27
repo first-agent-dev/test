@@ -47,9 +47,6 @@ class TgRelayService : Service() {
     /** CZ-24: how fast rejects arrive, so the shade can show a storm instead of hiding it. */
     private val rejectWindow = TgRejectWindow()
 
-    /** CZ-30: rejects of this storm by class, so the shade can name the mistake instead of a count. */
-    private val rejectReasons = java.util.concurrent.ConcurrentHashMap<TgRejectReason, Int>()
-
     /** CZ-30: sessions that actually reached upstream while the storm was running. */
     private val liveSinceStorm = java.util.concurrent.atomic.AtomicInteger(0)
 
@@ -113,6 +110,9 @@ class TgRelayService : Service() {
 
     @Volatile private var lastOwnerSample: OwnerSample? = null
 
+    /** rc13: what the last sample answered; -1 means the platform refused and a retry is due. */
+    @Volatile private var lastSampleUid: Int = -1
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -147,6 +147,13 @@ class TgRelayService : Service() {
                 }
             }
             ACTION_STOP -> stopRelay(startId, gen)
+            null -> {
+                // rc13: this is the system redelivering a sticky start after the process died -
+                // the very case L7 could only answer from a foreground activity. Nothing is passed
+                // in, so the answer comes from the two owners that survive a kill: the intent flag
+                // (was it switched on?) and the config store (with which secret?).
+                if (!restoreAfterProcessDeath(startId)) return START_NOT_STICKY
+            }
             else -> {
                 registerShadeReceiver()
                 createNotificationChannel()
@@ -157,7 +164,44 @@ class TgRelayService : Service() {
                 stopSelf(startId)
             }
         }
-        return START_NOT_STICKY
+        // rc13: START_STICKY is what lets the relay come back on its own after the system or a
+        // native crash killed the process, instead of waiting for MainActivity to be opened. The
+        // null-intent branch above refuses when the owner had switched the relay off, so nothing
+        // restarts behind their back; a self-stop is not restarted by the platform either.
+        return START_STICKY
+    }
+
+    /**
+     * rc13: rebuild a run from persistent state alone. Used when the platform restarts this service
+     * with a null intent; refuses (and stops) unless the owner had the relay switched on and the
+     * store can produce a config to listen with.
+     */
+    private fun restoreAfterProcessDeath(startId: Int): Boolean {
+        if (!tgRelayIntentFlag().shouldRestore()) {
+            stopSelf(startId)
+            return false
+        }
+        val config = runCatching { TgConfigHolder.of(this).load().config }.getOrNull()
+        if (config == null) {
+            Log.w(TAG, "TG relay restart refused: no usable stored config")
+            stopSelf(startId)
+            return false
+        }
+        // The platform restarted a service that used to be in the foreground. On Android 12+ that is
+        // not the same permission as an owner-initiated start, so a refusal here must not become the
+        // next crash: the relay comes up either way, the shade line is what is lost.
+        runCatching {
+            registerShadeReceiver()
+            createNotificationChannel()
+            ContourShadeState.depositTg("TG-прокси восстанавливается...")
+            startForegroundCompat(mergedShadeNotification(), immediate = true)
+            broadcastShadeSync(line = "TG-прокси восстанавливается...", renderer = true, request = true)
+        }.onFailure { failure ->
+            Log.w(TAG, "TG relay restart: foreground refused (${failure.javaClass.simpleName})")
+        }
+        Log.i(TAG, "TG relay restart after process death, port=${config.port}")
+        startRelay(config, generation = 0)
+        return true
     }
 
     private fun startRelay(config: TgRelayConfig, generation: Int) {
@@ -419,13 +463,16 @@ class TgRelayService : Service() {
                                 // CZ-24: a storm must be visible in the shade, at most one redraw per
                                 // refresh interval - the per-socket cost stays a counter increment.
                                 if (summary.rejectReason != null) {
-                                    val reason = summary.rejectReason
-                                    rejectReasons[reason] = (rejectReasons[reason] ?: 0) + 1
-                                    rejectWindow.record()
+                                    // rc13: the window is the single owner of storm bookkeeping - it
+                                    // counts, it names the reasons, and it is thread-safe. rc12 kept
+                                    // the reasons in a second mutable map here and recorded into an
+                                    // unsynchronized deque, which is the NPE that killed the process
+                                    // three times in the owner's 2026-12-27 journal.
+                                    rejectWindow.record(summary.rejectReason)
                                     reportStormOwner(remotePort)
                                     if (rejectWindow.takeRefresh()) {
                                         val lastMinute = rejectWindow.lastMinute()
-                                        val reasons = HashMap(rejectReasons)
+                                        val reasons = rejectWindow.reasons()
                                         val live = liveSinceStorm.get()
                                         val hint = TgStaleLinkHint.choose(reasons, live)
                                         mainHandler.post {
@@ -438,7 +485,6 @@ class TgRelayService : Service() {
                                         }
                                     }
                                 } else if (rejectWindow.takeRestore()) {
-                                    rejectReasons.clear()
                                     liveSinceStorm.set(0)
                                     // The storm is over: a stale count in the shade would lie about now.
                                     mainHandler.post {
@@ -793,9 +839,13 @@ class TgRelayService : Service() {
     private fun sampleStormOwner(remotePort: Int) {
         val now = System.currentTimeMillis()
         val last = lastOwnerMs.get()
-        if (last != 0L && now - last < TgJournal.OWNER_EVERY_MS) return
+        // rc13: a refusal is not a sample. If the platform named nobody, try another live socket in
+        // two seconds instead of holding the -1 for half a minute.
+        val every = if (lastSampleUid >= 0) TgJournal.OWNER_EVERY_MS else OWNER_RETRY_MS
+        if (last != 0L && now - last < every) return
         if (!lastOwnerMs.compareAndSet(last, now)) return
         val uid = connectionOwnerUid(remotePort)
+        lastSampleUid = uid
         val packages = runCatching { packageManager.getPackagesForUid(uid)?.toList().orEmpty() }
             .getOrDefault(emptyList())
         lastOwnerSample = OwnerSample(uid, packages, remotePort, now)
@@ -806,6 +856,11 @@ class TgRelayService : Service() {
      * is not evidence about *this* socket any more, and guessing would be worse than saying nothing.
      */
     private fun reportStormOwner(remotePort: Int) {
+        // rc13: the *write* is rate-limited too, not only the sample. rc12 wrote one line per
+        // rejected socket - 43 654 lines / 3.8 MB in 138 s on the owner's device, which buried the
+        // session lines the log exists for. One line per TgRejectWindow.OWNER_EVERY_MS tells the
+        // same story: who, how fast, and (via the rollup) why.
+        if (!rejectWindow.takeOwnerReport()) return
         val sample = lastOwnerSample ?: return
         if (System.currentTimeMillis() - sample.atMs > TgJournal.OWNER_EVERY_MS * 2) return
         val rate = runCatching { rejectWindow.lastMinute() }.getOrDefault(0)
@@ -814,16 +869,32 @@ class TgRelayService : Service() {
         Log.i(TAG, "TG storm owner: $label sampledPort=${sample.port} port=$remotePort rate=$rate")
     }
 
-    /** The platform's answer for one loopback 4-tuple; -1 when it refuses or the call is unavailable. */
+    /**
+     * The platform's answer for one loopback 4-tuple; -1 when it refuses or the call is unavailable.
+     *
+     * rc13: the owner's 2026-12-27 journal held 43 654 owner lines, every one `uid:-1 pkg:"unknown"`,
+     * so the instrument named nobody on the very device it was built for. The platform matches a
+     * *socket* by its own (local, remote) pair, and a loopback connection has two sockets: ours is
+     * `(port, clientPort)`, the client's is `(clientPort, port)`. Asking only the first way round can
+     * only ever find our own socket - so both orders are asked now, and the answer that names somebody
+     * wins. A refusal is still -1: the logcat line says so instead of pretending.
+     */
     private fun connectionOwnerUid(remotePort: Int): Int {
         if (remotePort <= 0) return -1
-        return runCatching {
-            val manager = getSystemService(ConnectivityManager::class.java) ?: return -1
-            val loopback = java.net.InetAddress.getLoopbackAddress()
-            val local = java.net.InetSocketAddress(loopback, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT)
-            val remote = java.net.InetSocketAddress(loopback, remotePort)
-            manager.getConnectionOwnerUid(android.system.OsConstants.IPPROTO_TCP, local, remote)
-        }.getOrDefault(-1)
+        val manager = runCatching { getSystemService(ConnectivityManager::class.java) }.getOrNull() ?: return -1
+        val port = activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT
+        val loopback = java.net.InetAddress.getLoopbackAddress()
+        val asServer = java.net.InetSocketAddress(loopback, port)
+        val asClient = java.net.InetSocketAddress(loopback, remotePort)
+        var refusal = -1
+        for ((local, remote) in listOf(asServer to asClient, asClient to asServer)) {
+            val uid = runCatching {
+                manager.getConnectionOwnerUid(android.system.OsConstants.IPPROTO_TCP, local, remote)
+            }.getOrDefault(-1)
+            if (uid >= 0) return uid
+            refusal = uid
+        }
+        return refusal
     }
 
     /**
@@ -1038,6 +1109,9 @@ class TgRelayService : Service() {
 
         /** F-rc10-1: how often the main looper proves it is alive; the beat reports the gap. */
         private const val MAIN_TICK_MS = 5_000L
+
+        /** rc13: how soon the storm owner is sampled again after a refusal to name anybody. */
+        private const val OWNER_RETRY_MS = 2_000L
 
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_TG_RELAY"
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_TG_RELAY"

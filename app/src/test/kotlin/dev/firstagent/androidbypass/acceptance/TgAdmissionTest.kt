@@ -4,6 +4,7 @@ import io.github.firstagentdev.byezapret.TgAttemptStage
 import io.github.firstagentdev.byezapret.TgConfigValidation
 import io.github.firstagentdev.byezapret.classifyFailureStage
 import io.github.firstagentdev.byezapret.TgHandshakeGate
+import io.github.firstagentdev.byezapret.TgRejectReason
 import io.github.firstagentdev.byezapret.TgRejectWindow
 import io.github.firstagentdev.byezapret.TgRelayConfig
 import io.github.firstagentdev.byezapret.TgSessionExecutors
@@ -87,7 +88,7 @@ class TgAdmissionTest {
     fun aStormNoticeIsTakenBackOnceTheWindowDrains() {
         var now = 0L
         val window = TgRejectWindow(clock = { now })
-        repeat(50) { window.record() }
+        repeat(50) { window.record(TgRejectReason.BAD_INIT) }
         assertTrue(window.takeRefresh())
         assertFalse("the notice is not taken back while rejects keep coming", window.takeRestore())
 
@@ -107,7 +108,7 @@ class TgAdmissionTest {
         var now = 1_000L
         val window = TgRejectWindow(clock = { now })
 
-        repeat(3) { window.record() }
+        repeat(3) { window.record(TgRejectReason.BAD_INIT) }
         assertEquals(3, window.lastMinute())
         assertEquals(3L, window.total())
         assertTrue("the first refresh is due immediately", window.takeRefresh())
@@ -121,6 +122,92 @@ class TgAdmissionTest {
         assertEquals("the window rolls, the total does not", 0, window.lastMinute())
         assertEquals(3L, window.total())
         assertFalse("nothing to redraw when the window is empty", window.takeRefresh())
+    }
+
+    /**
+     * rc13 regression witness for the crash the owner hit three times on 2026-12-27: the window was an
+     * unsynchronized `ArrayDeque` written by every session thread at once, and at ~470 rejects/s the
+     * unboxing in `trim()` threw `NullPointerException` on `tg-relay-session` and took the process with
+     * it. A reject counter must survive any number of threads doing both - counting and asking - and it
+     * must still count exactly.
+     */
+    @Test
+    fun aStormFromManyThreadsNeitherThrowsNorLosesRejects() {
+        var now = 1_000L
+        val window = TgRejectWindow(clock = { now })
+        val threads = 8
+        // Each writer does enough work that the threads genuinely overlap: a short loop can finish
+        // before its neighbours start, and a race that never overlaps proves nothing.
+        val perThread = 100_000
+        val start = java.util.concurrent.CountDownLatch(1)
+        val readersStop = java.util.concurrent.atomic.AtomicBoolean(false)
+        val failures = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
+
+        val readers = (0 until 2).map {
+            Thread {
+                start.await()
+                while (!readersStop.get()) {
+                    try {
+                        window.lastMinute()
+                        window.reasons()
+                        window.takeRefresh()
+                        window.takeRestore()
+                        window.takeOwnerReport()
+                    } catch (failure: Throwable) {
+                        failures += failure
+                    }
+                }
+            }
+        }
+        val writers = (0 until threads).map {
+            Thread {
+                start.await()
+                repeat(perThread) {
+                    try {
+                        window.record(TgRejectReason.BAD_INIT)
+                    } catch (failure: Throwable) {
+                        failures += failure
+                    }
+                }
+            }
+        }
+        readers.forEach { it.start() }
+        writers.forEach { it.start() }
+        start.countDown()
+        writers.forEach { it.join() }
+        readersStop.set(true)
+        readers.forEach { it.join() }
+
+        assertTrue("no reader or writer may throw: ${failures.firstOrNull()}", failures.isEmpty())
+        assertEquals((threads * perThread).toLong(), window.total())
+        assertEquals("every reject stays inside one window", threads * perThread, window.lastMinute())
+        assertEquals(threads * perThread, window.reasons()[TgRejectReason.BAD_INIT])
+        // Keep the clock moving only after the storm: the window is time-based, not count-based.
+        now += TgRejectWindow.WINDOW_MS + 1_000L
+        assertEquals("the window rolls over", 0, window.lastMinute())
+        assertTrue(window.reasons().isEmpty())
+    }
+
+    /**
+     * rc13: the owner line in the journal is written once per interval. rc12 gated the sample and not
+     * the write, so 43 654 rejects became 43 654 lines (3.8 MB in 138 s) and pushed the session lines
+     * out of the file the log exists for.
+     */
+    @Test
+    fun theOwnerLineIsWrittenOncePerIntervalWhateverTheRejectRateIs() {
+        var now = 1_000L
+        val window = TgRejectWindow(clock = { now })
+        var written = 0
+        repeat(5_000) {
+            window.record(TgRejectReason.BAD_INIT)
+            if (window.takeOwnerReport()) written++
+        }
+        assertEquals("one line for one storm, not one per socket", 1, written)
+
+        now += TgRejectWindow.OWNER_EVERY_MS - 1
+        assertFalse(window.takeOwnerReport())
+        now += 1
+        assertTrue("the next interval is due", window.takeOwnerReport())
     }
 
     /**
