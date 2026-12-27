@@ -138,6 +138,12 @@ class TgJournal(
             val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
             val run = json.optString("run")
             if (run.isEmpty()) continue
+            // rc13: `beat` is a sign of *life*, not a closing marker. Counting it as "the last run
+            // line" made every run that lived past its first beat look cleanly closed - so
+            // `prev_unclean` never fired for a real death, and the owner's 2026-12-27 journals show
+            // three process deaths followed by a `start` with no marker at all. Only the markers that
+            // close or open a run are evidence here.
+            if (run == BEAT) continue
             return if (run == RUN_START) json.optLong("t", 0L) else null
         }
         return null

@@ -179,7 +179,28 @@ data class TgSessionSummary(
      * 40 ms" from "we held it for a minute" - the exact question the 2026-12-26 media wall asked.
      */
     val durationMs: Long = 0L,
-)
+) {
+    companion object {
+        /**
+         * rc13: the shape of a session that died inside our own code rather than on the network.
+         *
+         * Such an exception used to escape the session task, where the default uncaught handler (rc11,
+         * L6) ends the process - one bad socket, one dead relay. A fault is now a `session` line with
+         * `closed:"LOCAL_ERROR"` and an `internal:` error, which is what the journal already knows how
+         * to read; this factory exists so the shape is pinned by a JVM witness instead of living only
+         * in the service, which the local gate cannot compile.
+         */
+        fun internal(kind: String, censoredText: String): TgSessionSummary = TgSessionSummary(
+            dcIdx = null,
+            transportKind = null,
+            bytesClientToUpstream = 0,
+            bytesUpstreamToClient = 0,
+            error = if (censoredText.isBlank()) "internal: $kind" else "internal: $kind: $censoredText",
+            closedBy = TgSessionCloseCause.LOCAL_ERROR,
+            rejectReason = null,
+        )
+    }
+}
 
 /**
  * Records how a relay session ended (CT-I04-4.1a).

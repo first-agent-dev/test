@@ -491,6 +491,14 @@ class TgRelayService : Service() {
                                         showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port}")
                                     }
                                 }
+                            } catch (failure: Throwable) {
+                                // rc13: a connection that fails is a fact about that connection, not a
+                                // reason for the process to end. Before this, anything thrown past the
+                                // session body reached the default uncaught handler - and the handler
+                                // installed in rc11 kills the process on purpose - so one bad socket
+                                // could take the whole relay with it. The owner's rule for this contour
+                                // is that processes behave: the fault becomes a journal line.
+                                reportSessionFault(failure, config, effectiveDomains)
                             } finally {
                                 activeClientSockets.remove(client)
                                 runClients.remove(client)
@@ -867,6 +875,25 @@ class TgRelayService : Service() {
         val label = TgPeerOwner.label(sample.uid, sample.packages, android.os.Process.myUid())
         journal?.recordRejectOwner(sample.uid, if (sample.uid < 0) listOf(label) else sample.packages, remotePort, rate)
         Log.i(TAG, "TG storm owner: $label sampledPort=${sample.port} port=$remotePort rate=$rate")
+    }
+
+    /**
+     * rc13: turns an escaped session exception into a `session` line with `closed:"LOCAL_ERROR"` and
+     * an `internal:` error, censored like every other emitted string (INV3). One bad connection must
+     * never be able to end the process, and a failing one must never be able to hide.
+     */
+    private fun reportSessionFault(failure: Throwable, config: TgRelayConfig, effectiveDomains: List<String>) {
+        val kind = failure.javaClass.simpleName
+        val text = runCatching {
+            TgLogCensor.censor(
+                failure.message ?: "",
+                secrets = listOf(config.secretHex),
+                sensitiveDomains = effectiveDomains,
+            )
+        }.getOrDefault("")
+        stats.increment("session_fault")
+        Log.w(TAG, "TG session fault: $kind${if (text.isBlank()) "" else ": $text"}")
+        runCatching { journal?.record(TgSessionSummary.internal(kind, text)) }
     }
 
     /**

@@ -7,6 +7,8 @@ import io.github.firstagentdev.byezapret.TgPeerOwner
 import io.github.firstagentdev.byezapret.TgProcessExit
 import io.github.firstagentdev.byezapret.TgProcessExitRecord
 import io.github.firstagentdev.byezapret.TgRelayIntentFlag
+import io.github.firstagentdev.byezapret.TgSessionCloseCause
+import io.github.firstagentdev.byezapret.TgSessionSummary
 import java.io.File
 import java.nio.file.Files
 import org.json.JSONObject
@@ -87,6 +89,51 @@ class TgObservabilityTest {
         assertNull("the first run had nothing to compare against", starts[0].opt("prev_unclean"))
         assertTrue("the previous run left no stop marker", starts[1].optBoolean("prev_unclean"))
         dir.deleteRecursively()
+    }
+
+    /**
+     * rc13, found in the owner's 2026-12-27 journal (17): the app died three times and the next
+     * `start` carried no `prev_unclean` at all. The reason was this instrument, not the app being
+     * clean: `beat` lines carry a `run` key too, and the reader took the last line that had one - a
+     * beat written 30 s into a run hid the fact that the run never closed. A liveness marker is not
+     * a closing marker.
+     */
+    @Test
+    fun aBeatDoesNotHideAnUncleanDeath() {
+        val dir = tempDir()
+        TgJournal(dir).apply {
+            recordRun("start", 1)
+            recordBeat(generation = 1, mainStallMs = 0L, heapMb = 8L)
+            recordBeat(generation = 1, mainStallMs = 0L, heapMb = 9L)
+            flush()
+        }
+        val previousStart = TgJournal(dir).recordRun("start", 1)
+        TgJournal(dir).flush()
+        assertTrue("the previous run never closed: its start time is evidence", previousStart != null && previousStart > 0L)
+        val last = TgJournal.read(dir).map { JSONObject(it) }.last { it.optString("run") == "start" }
+        assertTrue("two beats must not make a death look like a clean close", last.optBoolean("prev_unclean"))
+        dir.deleteRecursively()
+    }
+
+    /**
+     * rc13: a connection that fails inside our code is a `session` line with `LOCAL_ERROR` - not an
+     * escaping exception. Before this the default uncaught handler (rc11, L6) ended the process, so one
+     * bad socket could kill the relay; the shape is pinned here because the service is not on the JVM
+     * class path and this is the part of it that can be witnessed.
+     */
+    @Test
+    fun anInternalSessionFaultIsAnOrdinaryLocalErrorLine() {
+        val bare = TgSessionSummary.internal("NullPointerException", "")
+        assertEquals("we know only that we failed", TgSessionCloseCause.LOCAL_ERROR, bare.closedBy)
+        assertNull("the fault claims no upstream", bare.dcIdx)
+        assertNull(bare.transportKind)
+        assertEquals(0L, bare.bytesClientToUpstream)
+        assertEquals("no trailing colon when there is no message", "internal: NullPointerException", bare.error)
+
+        val withText = TgSessionSummary.internal("IllegalStateException", "socket closed")
+        assertEquals("internal: IllegalStateException: socket closed", withText.error)
+        assertEquals(TgSessionCloseCause.LOCAL_ERROR, withText.closedBy)
+        assertNull("a fault is not a reject: the storm counters must not absorb it", withText.rejectReason)
     }
 
     @Test
