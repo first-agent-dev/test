@@ -301,11 +301,18 @@ class TgJournal(
      * a revision that did not reset across an uninstall means the old value was reused; `store:"local"`
      * means this device has no anchor and durability does not apply.
      */
-    fun recordConfig(rev: Int, store: String, port: Int) {
+    fun recordConfig(rev: Int, store: String, port: Int, persisted: Boolean = true) {
         append(
             JSONObject()
                 .put("t", clock())
-                .put("config", JSONObject().put("rev", rev).put("store", store).put("port", port))
+                .put(
+                    "config",
+                    JSONObject()
+                        .put("rev", rev)
+                        .put("store", store)
+                        .put("port", port)
+                        .put("persisted", persisted),
+                )
                 .toString(),
         )
     }
@@ -459,7 +466,7 @@ class TgJournal(
                             "fatal:uncaught(type,msg,frames);exit:why the previous process ended(reason,ts,proc,imp);" +
                             "trim:onTrimMemory;reject_owner:uid,pkg,port,rate at accept;route_dec:route decision;" +
                             "netcheck:/api probe(idx,fp);rollup:rejects/second;probe:one dial(ms,ok,route);" +
-                            "config:which storage and revision this run uses(rev,store,port)",                    ),
+                            "config:which storage, revision and durability this run uses(rev,store,port,persisted)",                    ),
             )
             .toString()
 

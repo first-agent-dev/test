@@ -137,22 +137,48 @@ class TgConfigFileStorage(private val file: File) : TgConfigStorage {
 }
 
 /**
- * rc13: the one-time move from rc12's four owners to the local file.
+ * True when [raw] is a value this build can actually read: an envelope-wrapped config or a bare rc13
+ * config, of this schema version ([TgConfigValidation.Accepted]) or of another one
+ * ([TgConfigValidation.OldSchema], which is still a *value* - the store refuses to rotate it and the
+ * screen asks the owner). Plain text, half-written JSON and anything else is **not** a value.
+ *
+ * rc16 (D-rc16-3): the migration used to ask `isNullOrBlank()`, which made garbage count as "already
+ * migrated" and let the one real secret be deleted. A file is not a value because it has bytes.
+ */
+internal object TgConfigText {
+    fun isConfigValue(raw: String?): Boolean {
+        val entry = TgConfigEnvelope.decode(raw) ?: return false
+        val inner = entry.rawConfig ?: return false
+        return when (TgRelayConfigCodec.decode(inner)) {
+            is TgConfigValidation.Accepted, is TgConfigValidation.OldSchema -> true
+            else -> false
+        }
+    }
+}
+
+/**
+ * rc13: the one-time move from rc12's four owners to the single storage - and, since rc15, the move
+ * from the local copy to the durable anchor as well.
  *
  * It is additive and ordered so no secret can be lost or resurrected:
- * 1. the local file wins if it already holds something;
- * 2. otherwise the legacy prefs value is adopted **verbatim** (a config of another schema version is
- *    moved as text, so [TgConfigStore] can still refuse to rotate it by name);
- * 3. only after the local file is known to hold the value are the legacy owners removed - the prefs
- *    key and rc12's copy file with its `.corrupt` sidecar.
+ * 1. the target wins if it already holds a **readable** value ([isUsable]); bytes that do not decode
+ *    are not a value and must not cost the legacy owner its life;
+ * 2. otherwise the legacy value is adopted **verbatim** (a config of another schema version is moved
+ *    as text, so [TgConfigStore] can still refuse to rotate it by name) and re-read before the move is
+ *    believed;
+ * 3. only after the target is known to hold that value are the legacy owners removed - the prefs key,
+ *    the rc12 copy with its `.corrupt` sidecar and (for the rc15 move) the local copy itself.
  *
- * If neither location holds anything there is nothing to adopt and nothing is deleted.
+ * If neither location holds a readable value there is nothing to adopt and nothing is deleted: the
+ * bytes stay where they are, [TgConfigStore] sees them and rotates by name instead of silently
+ * starting over.
  */
 internal class TgConfigMigration(
     private val storage: TgConfigStorage,
     private val readLegacy: () -> String?,
     private val clearLegacy: () -> Unit,
     private val deleteLegacyCopies: () -> Unit,
+    private val isUsable: (String) -> Boolean,
 ) {
     enum class Outcome {
         /** The legacy value was moved into the single storage. */
@@ -168,13 +194,18 @@ internal class TgConfigMigration(
     fun run(): Outcome {
         val current = runCatching { storage.read() }.getOrNull()
         val outcome = when {
-            !current.isNullOrBlank() -> Outcome.SINGLE_ALREADY
+            // D-rc16-3: only a readable value means "already migrated". Garbage in the target used to
+            // be enough to delete the legacy owner - data loss dressed up as a completed migration.
+            current != null && !current.isBlank() && isUsable(current) -> Outcome.SINGLE_ALREADY
             else -> {
                 val legacy = runCatching { readLegacy() }.getOrNull()
-                if (legacy.isNullOrBlank()) return Outcome.EMPTY
+                // Nothing readable to adopt: keep every byte where it is, delete nothing.
+                if (legacy.isNullOrBlank() || !isUsable(legacy)) return Outcome.EMPTY
                 runCatching { storage.write(legacy) }
-                // Re-read instead of trusting the write: a failed write must not cost the legacy copy.
-                if (runCatching { storage.read() }.getOrNull().isNullOrBlank()) return Outcome.EMPTY
+                // Re-read instead of trusting the write: a failed or partial write must not cost the
+                // legacy copy, so the re-read must decode, not merely be non-blank.
+                val moved = runCatching { storage.read() }.getOrNull()
+                if (moved == null || !isUsable(moved)) return Outcome.EMPTY
                 Outcome.ADOPTED
             }
         }
@@ -213,6 +244,7 @@ internal object TgConfigHolder {
                 readLegacy = { prefs.getString(TG_CONFIG_JSON_KEY, null) },
                 clearLegacy = { prefs.edit().remove(TG_CONFIG_JSON_KEY).apply() },
                 deleteLegacyCopies = deleteRc12Copies,
+                isUsable = TgConfigText::isConfigValue,
             ).run()
         }
         if (anchor == null) {
@@ -230,6 +262,7 @@ internal object TgConfigHolder {
                 readLegacy = { local.read() },
                 clearLegacy = { local.delete(); Unit },
                 deleteLegacyCopies = deleteRc12Copies,
+                isUsable = TgConfigText::isConfigValue,
             ).run()
         }
         return TgConfigStore(storage = anchor, storeKind = TgConfigStore.STORE_ANCHOR)

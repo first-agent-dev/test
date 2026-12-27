@@ -1059,12 +1059,52 @@ class PlanConsistency(unittest.TestCase):
         self.assertNotIn("startingOrRunning.set(false)", entry)
 
     def test_second_tg_start_adopts_generation_while_first_is_starting(self):
-        """CT-I04-9.1 (INV6, H-03): same-port second start adopts the generation; other port fails."""
-        service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
+        """CT-I04-9.1 (INV6, H-03) + rc16 (D-rc16-1): the busy decision is named, never a port comparison."""
+        pkg = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        service = (pkg / "TgRelayService.kt").read_text(encoding="utf-8")
+        decision = (pkg / "TgBusyStart.kt").read_text(encoding="utf-8")
         self.assertIn("activeRunToken !== runToken", service)
-        self.assertIn("busyPort == config.port", service)
-        self.assertIn("TG-релей уже запущен на порту", service)
-        self.assertIn("sendResult(RESULT_READY, config.port, null, activeGeneration)", service)
+        # rc16 (D-rc16-1): the old `busyPort == config.port` adopted a different config on the same port
+        # and announced READY for a run that did not exist. The service may only delegate now.
+        self.assertNotIn("busyPort == config.port", service)
+        self.assertIn("TgBusyStart.decide(activeConfig, config)", service)
+        self.assertIn("is TgBusyStart.Refuse ->", service)
+        self.assertIn("sendResult(RESULT_FAILED, config.port, decision.reason, generation)", service)
+        self.assertIn("sendResult(RESULT_READY, config.port, null, generation)", service)
+        self.assertIn("active.sameRunAs(incoming) -> Adopt", decision)
+        self.assertIn("active.port != incoming.port -> Refuse", decision)
+        # D-rc16-5: a busy relay with no known config used to match neither branch and answer nothing.
+        self.assertIn("active == null -> Refuse(REASON_NO_ACTIVE)", decision)
+
+    def test_rc16_config_authority_persist_reporting_and_honest_stop(self):
+        """rc16 (D-rc16-1..5): one named decision per defect, each with its JVM witness."""
+        pkg = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        service = (pkg / "TgRelayService.kt").read_text(encoding="utf-8")
+        store = (pkg / "TgConfigStore.kt").read_text(encoding="utf-8")
+        storage = (pkg / "TgConfigStorage.kt").read_text(encoding="utf-8")
+        journal = (pkg / "TgJournal.kt").read_text(encoding="utf-8")
+        lifecycle = (pkg / "TgRunLifecycle.kt").read_text(encoding="utf-8")
+
+        # D-rc16-2: a failed write is reported, not swallowed into a crash and not ignored.
+        self.assertIn("fun save(config: TgRelayConfig): Boolean", store)
+        self.assertIn("val persisted = save(fresh)", store)
+        self.assertIn("if (written) knownRev = rev", store)
+        self.assertIn("PERSIST_FAILED", store)
+        self.assertIn('.put("persisted", persisted)', journal)
+        self.assertIn("persisted = durable", service)
+
+        # D-rc16-3: garbage is not a value, so it cannot cost the legacy owner its life.
+        self.assertIn("isUsable = TgConfigText::isConfigValue", storage)
+        self.assertIn("current != null && !current.isBlank() && isUsable(current)", storage)
+        self.assertIn("if (legacy.isNullOrBlank() || !isUsable(legacy)) return Outcome.EMPTY", storage)
+
+        # D-rc16-4: existence decides whether a stop is delivered, never `isActive`.
+        self.assertIn("TgRunLifecycle.stopAction(serviceAlive)", service)
+        self.assertIn("fun stopAction(serviceAlive: Boolean): StopAction", lifecycle)
+        self.assertIn("fun mayPublish(stopRequested: Boolean, ownsToken: Boolean): Boolean", lifecycle)
+        self.assertIn("if (!claimListener(runToken, socket)) {", service)
+        self.assertIn("if (!claimActive(runToken)) {", service)
+        self.assertNotIn("if (!isActive) {\n                val bundle", service)
 
 
     def test_debug_media_mode_is_visible_in_the_shade_line(self):

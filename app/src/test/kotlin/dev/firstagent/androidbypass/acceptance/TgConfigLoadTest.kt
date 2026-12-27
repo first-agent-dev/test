@@ -5,6 +5,7 @@ import io.github.firstagentdev.byezapret.TgConfigMigration
 import io.github.firstagentdev.byezapret.TgConfigNotice
 import io.github.firstagentdev.byezapret.TgConfigState
 import io.github.firstagentdev.byezapret.TgConfigStorage
+import io.github.firstagentdev.byezapret.TgConfigText
 import io.github.firstagentdev.byezapret.TgConfigStore
 import io.github.firstagentdev.byezapret.TgConfigValidation
 import io.github.firstagentdev.byezapret.TgRelayConfig
@@ -53,7 +54,17 @@ class TgConfigLoadTest {
         }
     }
 
-    private fun store(storage: MemoryStorage, kind: String = TgConfigStore.STORE_ANCHOR) =
+    /** rc16 (D-rc16-2): a storage whose write fails - the device's "no space / unmounted" case. */
+    private class FailingStorage(var stored: String? = null) : TgConfigStorage {
+        val writes = mutableListOf<String>()
+        override fun read(): String? = stored
+        override fun write(raw: String) {
+            writes += raw
+            throw java.io.IOException("no space left on device")
+        }
+    }
+
+    private fun store(storage: TgConfigStorage, kind: String = TgConfigStore.STORE_ANCHOR) =
         TgConfigStore(storage = storage, storeKind = kind)
 
     private fun configJson(secret: String = "0123456789abcdef0123456789abcdef", port: Int = 1443, version: Int = 1) = """
@@ -280,6 +291,7 @@ class TgConfigLoadTest {
             readLegacy = { legacy },
             clearLegacy = { legacy = null; legacyCleared = true },
             deleteLegacyCopies = { copiesDeleted = true },
+            isUsable = TgConfigText::isConfigValue,
         ).run()
 
         assertEquals(TgConfigMigration.Outcome.ADOPTED, outcome)
@@ -301,6 +313,7 @@ class TgConfigLoadTest {
             readLegacy = { local.stored },
             clearLegacy = { localDeleted = true; local.stored = null },
             deleteLegacyCopies = {},
+            isUsable = TgConfigText::isConfigValue,
         ).run()
 
         assertEquals(TgConfigMigration.Outcome.ADOPTED, outcome)
@@ -319,6 +332,7 @@ class TgConfigLoadTest {
             readLegacy = { "{\"schemaVersion\":1,\"secretHex\":\"$newSecret\"}" },
             clearLegacy = { legacyCleared = true },
             deleteLegacyCopies = {},
+            isUsable = TgConfigText::isConfigValue,
         ).run()
 
         assertEquals(TgConfigMigration.Outcome.SINGLE_ALREADY, outcome)
@@ -337,10 +351,120 @@ class TgConfigLoadTest {
             readLegacy = { null },
             clearLegacy = { legacyCleared = true },
             deleteLegacyCopies = { copiesDeleted = true },
+            isUsable = TgConfigText::isConfigValue,
         ).run()
 
         assertEquals(TgConfigMigration.Outcome.EMPTY, outcome)
         assertFalse("a first run must not delete anything", legacyCleared)
         assertFalse(copiesDeleted)
+    }
+
+    // ---- D-rc16-3 (RC14-05): a file is a value only when it decodes --------------------------
+
+    @Test
+    fun aMigrationOverGarbageStillMovesTheRealCleanValue() {
+        val anchor = MemoryStorage("not json at all")
+        var legacy: String? = configJson(port = 1447)
+        var legacyCleared = false
+
+        val outcome = TgConfigMigration(
+            storage = anchor,
+            readLegacy = { legacy },
+            clearLegacy = { legacy = null; legacyCleared = true },
+            deleteLegacyCopies = {},
+            isUsable = TgConfigText::isConfigValue,
+        ).run()
+
+        assertEquals("garbage is not already-migrated", TgConfigMigration.Outcome.ADOPTED, outcome)
+        assertEquals(configJson(port = 1447), anchor.stored)
+        assertTrue("the legacy owner goes away only after the move", legacyCleared)
+        assertNull(legacy)
+    }
+
+    @Test
+    fun aMigrationWhereNothingDecodesDeletesNothing() {
+        val anchor = MemoryStorage("not json at all")
+        var legacyCleared = false
+        var copiesDeleted = false
+
+        val outcome = TgConfigMigration(
+            storage = anchor,
+            readLegacy = { "{not json either" },
+            clearLegacy = { legacyCleared = true },
+            deleteLegacyCopies = { copiesDeleted = true },
+            isUsable = TgConfigText::isConfigValue,
+        ).run()
+
+        assertEquals(TgConfigMigration.Outcome.EMPTY, outcome)
+        assertFalse("no readable value anywhere: every byte stays for diagnosis", legacyCleared)
+        assertFalse(copiesDeleted)
+        assertEquals("the garbage is not overwritten either", "not json at all", anchor.stored)
+    }
+
+    @Test
+    fun aMigrationNeverOverwritesAValueOfAnotherSchema() {
+        val anchor = MemoryStorage("{\"schemaVersion\":99,\"secretHex\":\"" + newSecret + "\"}")
+        var legacyCleared = false
+
+        val outcome = TgConfigMigration(
+            storage = anchor,
+            readLegacy = { configJson() },
+            clearLegacy = { legacyCleared = true },
+            deleteLegacyCopies = {},
+            isUsable = TgConfigText::isConfigValue,
+        ).run()
+
+        assertEquals(
+            "another schema is a value: the store refuses to rotate it, the screen asks the owner",
+            TgConfigMigration.Outcome.SINGLE_ALREADY,
+            outcome,
+        )
+        assertTrue(legacyCleared)
+    }
+
+    // ---- D-rc16-2 (RC14-13, owner decision): a write failure is reported, not fatal --------------
+
+    @Test
+    fun aFirstRunThatCannotBeWrittenStillRunsAndSaysSo() {
+        val storage = FailingStorage()
+
+        val load = store(storage).load()
+
+        assertEquals(TgConfigState.CREATED, load.state)
+        assertFalse("the caller is told the value did not land", load.persisted)
+        assertEquals(listOf(TgConfigNotice.PERSIST_FAILED), load.notices)
+        assertEquals("the run continues with the secret it has", 1443, load.config?.port)
+        assertEquals(32, load.config?.secretHex?.length)
+        assertEquals(1, storage.writes.size)
+    }
+
+    @Test
+    fun aDamagedConfigThatCannotBeRewrittenStillRotatesAndSaysSo() {
+        val storage = FailingStorage("not json at all")
+
+        val load = store(storage).load()
+
+        assertEquals(TgConfigState.CORRUPT, load.state)
+        assertEquals(
+            listOf(TgConfigNotice.SECRET_REGENERATED, TgConfigNotice.PERSIST_FAILED),
+            load.notices,
+        )
+        assertFalse(load.persisted)
+        assertTrue(load.config!!.port in 1444..1483)
+    }
+
+    @Test
+    fun anUpgradeThatCannotBeWrittenKeepsTheSecretAndSaysSo() {
+        val storage = FailingStorage(configJson())
+        val subject = store(storage)
+
+        val load = subject.load()
+
+        assertEquals(TgConfigState.LOADED, load.state)
+        assertEquals(oldSecret, load.config?.secretHex)
+        assertFalse(load.persisted)
+        assertEquals(listOf(TgConfigNotice.PERSIST_FAILED), load.notices)
+        // Same instance on purpose: the in-memory revision must not advance past bytes that never landed.
+        assertEquals("the revision is not raised when the bytes did not land", 0, subject.revision())
     }
 }

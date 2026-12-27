@@ -25,6 +25,13 @@ enum class TgConfigNotice {
     SECRET_REGENERATED,
     FAKE_TLS_DROPPED,
     OLD_SCHEMA,
+
+    /**
+     * rc16 (D-rc16-2, owner decision 2026-12-27): the value could not be written back. The run
+     * continues with the config it has - and the owner is told, because this secret now lives only in
+     * memory and will not survive the next start.
+     */
+    PERSIST_FAILED,
 }
 
 /** The outcome of [TgConfigStore.load]: a state, the config to run (unless [TgConfigState.OLD_SCHEMA]) and notices. */
@@ -34,6 +41,11 @@ data class TgConfigLoad(
     val notices: List<TgConfigNotice> = emptyList(),
     /** Shape-only explanation for the screen and logcat (enum names and numbers, never a secret). */
     val detail: String? = null,
+    /**
+     * rc16 (D-rc16-2): false when the value could not be written to the one storage. The config is
+     * still returned - the owner keeps working - but the journal says so and the screen warns.
+     */
+    val persisted: Boolean = true,
 ) {
     val canStartRelay: Boolean get() = config != null
 }
@@ -88,13 +100,15 @@ class TgConfigStore(
             // CZ-20: the legacy field is dropped by rewriting the config once, so the notice is shown
             // once and the next load has nothing left to report. A bare rc13 config is upgraded to the
             // enveloped form in the same write - the bytes move, never the secret.
+            var persisted = true
             if (validation.droppedFakeTlsDomain != null) {
-                save(config)
+                persisted = save(config)
                 notices += TgConfigNotice.FAKE_TLS_DROPPED
             } else if (entry.rev < 1) {
-                save(config)
+                persisted = save(config)
             }
-            return TgConfigLoad(TgConfigState.LOADED, config, notices)
+            if (!persisted) notices += TgConfigNotice.PERSIST_FAILED
+            return TgConfigLoad(TgConfigState.LOADED, config, notices, persisted = persisted)
         }
 
         if (validation is TgConfigValidation.OldSchema) {
@@ -140,11 +154,19 @@ class TgConfigStore(
      * on which instance does the write: a second store in the same process (or a fresh one after a
      * restart) must not lower the counter and make an older value look current again.
      */
-    fun save(config: TgRelayConfig) = synchronized(lock) {
+    /**
+     * rc16 (D-rc16-2, owner decision): a write failure is **reported, not swallowed and not fatal**.
+     * The revision is raised only when the bytes actually landed, and the caller learns the outcome so
+     * the run can continue with an honest notice instead of dying with an IOException on a UI path.
+     */
+    fun save(config: TgRelayConfig): Boolean = synchronized(lock) {
         val onDisk = TgConfigEnvelope.decode(runCatching { storage.read() }.getOrNull())?.rev ?: 0
         val rev = maxOf(knownRev, onDisk) + 1
-        knownRev = rev
-        storage.write(TgConfigEnvelope.encode(rev, TgRelayConfigCodec.encode(config)))
+        val written = runCatching {
+            storage.write(TgConfigEnvelope.encode(rev, TgRelayConfigCodec.encode(config)))
+        }.isSuccess
+        if (written) knownRev = rev
+        written
     }
 
     /**
@@ -164,8 +186,9 @@ class TgConfigStore(
         val port = if (rotated) rotatedPort(knownRev + 1) else defaultPort
         val validated = TgRelayConfigCodec.validate(port = port, secretHex = generateSecret())
         val fresh = (validated as? TgConfigValidation.Accepted)!!.config
-        save(fresh)
-        return TgConfigLoad(state, fresh, notices, detail)
+        val persisted = save(fresh)
+        val allNotices = if (persisted) notices else notices + TgConfigNotice.PERSIST_FAILED
+        return TgConfigLoad(state, fresh, allNotices, detail, persisted = persisted)
     }
 
     companion object {

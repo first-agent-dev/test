@@ -410,6 +410,9 @@ class MainActivity : Activity() {
     /** Null only when the stored config belongs to another schema version: nothing safe to start. */
     private fun loadOrCreateTgConfig(): TgRelayConfig? {
         val loaded = tgConfigStore.load()
+        // D-rc16-2: a failed write is a fact for the log as well - the owner gets the notice, the
+        // journal line `config` carries `persisted:false`, and logcat keeps the store's own state.
+        if (!loaded.persisted) Log.w("TgConfig", "tg config not persisted: state=${loaded.state} store=${tgConfigStore.storeKind}")
         val notice = tgConfigNotice(loaded)
         if (notice.isNotEmpty()) tgController.onHandoffNotice(notice)
         return loaded.config
@@ -418,6 +421,7 @@ class MainActivity : Activity() {
     private fun tgConfigNotice(load: TgConfigLoad): String = when {
         TgConfigNotice.OLD_SCHEMA in load.notices -> getString(R.string.tg_config_old_schema)
         TgConfigNotice.SECRET_REGENERATED in load.notices -> getString(R.string.tg_config_secret_regenerated)
+        TgConfigNotice.PERSIST_FAILED in load.notices -> getString(R.string.tg_config_persist_failed)
         TgConfigNotice.FAKE_TLS_DROPPED in load.notices -> getString(R.string.tg_config_fake_tls_dropped)
         else -> ""
     }

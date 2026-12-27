@@ -78,6 +78,12 @@ class TgRelayService : Service() {
     @Volatile private var stopRequested: Boolean = false
 
     /**
+     * rc16 (D-rc16-4): the listener socket and the run's visibility are published under one lock, so a
+     * stop can never slip between "the socket exists" and "the run is visible".
+     */
+    private val runLock = Any()
+
+    /**
      * F-rc10-1: when the main looper last ran. The beat line is written from a background scheduler, so
      * a frozen main thread still produces evidence - which is exactly what an ANR-class death looks like
      * from outside (no crash, no stop marker, nothing).
@@ -224,23 +230,24 @@ class TgRelayService : Service() {
 
     private fun startRelay(config: TgRelayConfig, generation: Int) {
         if (!startingOrRunning.compareAndSet(false, true)) {
-            val busyPort = activeConfig?.port
-            when {
-                busyPort == config.port -> {
-                    // CT-I04-9.1 (H-03): same port while starting/running — adopt this
-                    // generation. The owning task announces READY with the CURRENT
-                    // generation once bound (its post reads activeGeneration); if the
-                    // relay is already up, READY goes out now.
+            // rc16 (D-rc16-1, D-rc16-5): one named decision instead of a port comparison. Adopting a
+            // start that asks for a different config would announce READY for a run that does not
+            // exist; silence (the old fall-through) would leave the screen in STARTING.
+            when (val decision = TgBusyStart.decide(activeConfig, config)) {
+                TgBusyStart.Adopt -> {
+                    // CT-I04-9.1 (H-03): same run while starting/running — adopt this generation. The
+                    // owning task announces READY with the CURRENT generation once bound; if the relay
+                    // is already up, READY goes out now.
                     activeGeneration = generation
                     if (isActive) {
                         updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
                         sendResult(RESULT_READY, config.port, null, generation)
                     }
                 }
-                busyPort != null -> {
-                    // CT-I04-9.1 (H-03): another port while busy — this start loses
-                    // honestly instead of vanishing; running configuration untouched.
-                    sendResult(RESULT_FAILED, config.port, "TG-релей уже запущен на порту $busyPort", generation)
+                is TgBusyStart.Refuse -> {
+                    // CT-I04-9.1 (H-03): the running configuration stays untouched and the request
+                    // loses honestly, with a reason the owner can act on.
+                    sendResult(RESULT_FAILED, config.port, decision.reason, generation)
                 }
             }
             return
@@ -299,7 +306,15 @@ class TgRelayService : Service() {
                 return@execute
             }
 
-            serverSocket = socket
+            if (!claimListener(runToken, socket)) {
+                // rc16 (D-rc16-4): stopped between bind and publication - the socket goes away here and
+                // the run never becomes visible.
+                try {
+                    socket.close()
+                } catch (_: IOException) {
+                }
+                return@execute
+            }
             val resources = TgTransportResources()
             transportResources = resources
             val stats = TgStats()
@@ -371,7 +386,13 @@ class TgRelayService : Service() {
                 wsPool = wsPool,
                 stats = stats,
             )
-            isActive = true
+            if (!claimActive(runToken)) {
+                // rc16 (D-rc16-4): the owner already stopped this run while it was initialising. Close
+                // what was built and do NOT write the persistent ACTIVE flag: a later app open must not
+                // restore a run that was explicitly stopped.
+                closeSocketsAndResourcesAsync()
+                return@execute
+            }
             // L7 (round-2 review): the flag the next app open reads. Written when a listener is actually
             // bound, cleared only by an explicit stop - so a kill leaves it active and is restorable.
             tgRelayIntentFlag().markActive()
@@ -381,7 +402,16 @@ class TgRelayService : Service() {
             // without a secret and without asking anybody to believe a comment.
             runCatching {
                 val store = TgConfigHolder.of(this)
-                tgJournal.recordConfig(rev = store.revision(), store = store.storeKind, port = config.port)
+                // D-rc16-2: `persisted:false` is the honest note that this run's config is not what the
+                // storage holds (a failed write), so it exists only in memory. The owner is warned on the
+                // screen; the journal keeps the fact next to the revision that actually landed.
+                val durable = runCatching { store.peek() == config }.getOrDefault(false)
+                tgJournal.recordConfig(
+                    rev = store.revision(),
+                    store = store.storeKind,
+                    port = config.port,
+                    persisted = durable,
+                )
             }
             // F-rc11-3: the previous run left no marker, so the process died. Ask the platform why -
             // "the system killed us" and "we crashed natively" produce the same silence in this file.
@@ -646,11 +676,28 @@ class TgRelayService : Service() {
     }
 
 
+    /** rc16 (D-rc16-4): publishes the listener socket only if this run still owns the relay. */
+    private fun claimListener(runToken: Any, socket: ServerSocket): Boolean = synchronized(runLock) {
+        if (!TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) return false
+        serverSocket = socket
+        true
+    }
+
+    /** rc16 (D-rc16-4): the one place a run becomes visible - gated, and in the same lock as the socket. */
+    private fun claimActive(runToken: Any): Boolean = synchronized(runLock) {
+        if (!TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) return false
+        isActive = true
+        true
+    }
+
     private fun closeSocketsAndResourcesAsync() {
         // Loopback ServerSocket.close() performs no network I/O and frees port 1443 immediately
         // so a rapid Stop -> Start never hits BindException (EADDRINUSE).
-        val srv = serverSocket
-        serverSocket = null
+        val srv = synchronized(runLock) {
+            val current = serverSocket
+            serverSocket = null
+            current
+        }
         try {
             srv?.close()
         } catch (_: IOException) {
@@ -702,7 +749,13 @@ class TgRelayService : Service() {
         super.onTaskRemoved(rootIntent)
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        serviceAlive = true
+    }
+
     override fun onDestroy() {
+        serviceAlive = false
         unregisterShadeReceiver()
         stopRequested = true
         isActive = false
@@ -1182,6 +1235,9 @@ class TgRelayService : Service() {
         const val RESULT_FAILED = 32
 
         @Volatile var isActive: Boolean = false
+
+        /** rc16 (D-rc16-4): does a service instance exist right now? Set by [onCreate], cleared by [onDestroy]. */
+        @Volatile private var serviceAlive: Boolean = false
             private set
 
         fun start(context: Context, config: TgRelayConfig, receiver: ResultReceiver, generation: Int) {
@@ -1195,12 +1251,11 @@ class TgRelayService : Service() {
         }
 
         fun stop(context: Context, receiver: ResultReceiver, generation: Int) {
-            if (!isActive) {
-                val bundle = Bundle().apply {
-                    putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
-                    putInt(EXTRA_GENERATION, generation)
-                }
-                receiver.send(RESULT_STOPPED, bundle)
+            // rc16 (D-rc16-4): existence of the service instance decides, not `isActive`. Asking
+            // `isActive` answered "stopped" during STARTING without delivering ACTION_STOP, so the start
+            // task went on to bind, mark ACTIVE and announce READY - the owner's Stop was a lie.
+            if (TgRunLifecycle.stopAction(serviceAlive) == TgRunLifecycle.StopAction.ANSWER_STOPPED) {
+                answerStopped(receiver, generation)
                 return
             }
             val intent = Intent(context, TgRelayService::class.java).apply {
@@ -1211,12 +1266,16 @@ class TgRelayService : Service() {
             try {
                 context.startService(intent)
             } catch (_: IllegalStateException) {
-                val bundle = Bundle().apply {
-                    putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
-                    putInt(EXTRA_GENERATION, generation)
-                }
-                receiver.send(RESULT_STOPPED, bundle)
+                answerStopped(receiver, generation)
             }
+        }
+
+        private fun answerStopped(receiver: ResultReceiver, generation: Int) {
+            val bundle = Bundle().apply {
+                putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
+                putInt(EXTRA_GENERATION, generation)
+            }
+            receiver.send(RESULT_STOPPED, bundle)
         }
     }
 }
