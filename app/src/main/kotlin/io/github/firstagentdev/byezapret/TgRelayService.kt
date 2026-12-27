@@ -835,7 +835,10 @@ class TgRelayService : Service() {
         if (Build.VERSION.SDK_INT >= 30) {
             val manager = runCatching { getSystemService(ActivityManager::class.java) }.getOrNull()
             if (manager != null) {
-                val processName = runCatching { applicationContext.processName }.getOrNull()
+                // The relay runs in the default process, and the platform names that process with the
+                // package name (the manifest gives TgRelayService no `android:process`). Matching on it
+                // keeps the routine deaths of `:engine`/`:lab`/`:validator` out of the answer.
+                val processName = packageName
                 val records = runCatching {
                     manager.getHistoricalProcessExitReasons(packageName, 0, 8).map { info ->
                         TgProcessExitRecord(
