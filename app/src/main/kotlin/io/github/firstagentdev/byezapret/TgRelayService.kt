@@ -498,7 +498,7 @@ class TgRelayService : Service() {
                                 // installed in rc11 kills the process on purpose - so one bad socket
                                 // could take the whole relay with it. The owner's rule for this contour
                                 // is that processes behave: the fault becomes a journal line.
-                                reportSessionFault(failure, config, effectiveDomains)
+                                reportSessionFault(failure, config, effectiveDomains, stats)
                             } finally {
                                 activeClientSockets.remove(client)
                                 runClients.remove(client)
@@ -882,7 +882,12 @@ class TgRelayService : Service() {
      * an `internal:` error, censored like every other emitted string (INV3). One bad connection must
      * never be able to end the process, and a failing one must never be able to hide.
      */
-    private fun reportSessionFault(failure: Throwable, config: TgRelayConfig, effectiveDomains: List<String>) {
+    private fun reportSessionFault(
+        failure: Throwable,
+        config: TgRelayConfig,
+        effectiveDomains: List<String>,
+        stats: TgStats,
+    ) {
         val kind = failure.javaClass.simpleName
         val text = runCatching {
             TgLogCensor.censor(
