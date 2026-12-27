@@ -15,11 +15,6 @@ enum class TgConfigState {
     /** Stored config is damaged and nothing was left to restore from: a new secret is issued. */
     CORRUPT,
 
-    /**
-     * rc14: read from the durable anchor after the local copy was gone - the reinstall case. The
-     * secret (and therefore the link that is already in Telegram) is the previous one, not a new one.
-     */
-    ADOPTED,
 
     /** Stored config belongs to another schema version: no rotation, no start, owner decides. */
     OLD_SCHEMA,
@@ -28,7 +23,6 @@ enum class TgConfigState {
 /** What the owner has to be told about this load, once. */
 enum class TgConfigNotice {
     SECRET_REGENERATED,
-    ADOPTED_FROM_DURABLE,
     FAKE_TLS_DROPPED,
     OLD_SCHEMA,
 }
@@ -45,135 +39,119 @@ data class TgConfigLoad(
 }
 
 /**
- * CZ-23 + rc13 + rc14: the TG config with exactly one **logical** value and a lifetime that survives
- * a reinstall.
+ * CZ-23 + rc13 + rc14 + rc15: the TG config with exactly one value, one file and one owner.
  *
- * The problem this class answers is not "where to keep a file" but "how can an old secret be
- * impossible". Three mechanisms, in order of importance:
+ * The question this class answers is not "where to keep a file" but "how can an old secret be
+ * impossible". rc14 answered it with two locations and a revision, and the cross-audit found the hole:
+ * with two files, "the highest *decodable* revision wins" still returns an older value whenever the
+ * newest bytes are damaged. rc15 removes the question instead of answering it:
  *
- * 1. **A revision, not a preference.** Every location carries `rev` ([TgConfigEnvelope]); the highest
- *    revision is the secret, and that is a fact about the bytes. A lower revision is never returned
- *    and is rewritten on sight, so a stale copy cannot be resurrected by a damaged file.
- * 2. **Two locations that heal.** The local copy (`noBackupFilesDir`) and the durable anchor
- *    (`Android/media/<pkg>`) are compared on every load; the loser is rewritten to the winner's bytes.
- *    After a reinstall only the anchor is left, so the same secret comes back - the link in Telegram
- *    keeps working and no second key is ever minted.
- * 3. **Rotation moves the listener.** A new secret is minted only when nothing decodes at all, and
- *    then the relay also takes a different port ([rotatedPort]). A client that still holds the old key
- *    knocks on a port nobody listens on and gets a closed socket - it can never even reach the reject
- *    path, which is what the owner's "storm must be unreachable" means in practice.
+ * 1. **One storage.** The store reads and writes exactly one file ([TgConfigStorage]); the other file
+ *    is deleted by the one-time move in [TgConfigHolder]. Nothing to compare means nothing to get
+ *    wrong, and a damaged file cannot resurrect what the other file still remembered.
+ * 2. **A value is returned only if it decodes.** Never a fallback, never a repair: bytes that do not
+ *    decode are a lost config, and a lost config is a rotation.
+ * 3. **Rotation moves the listener.** When there was something on disk and it cannot be read, the new
+ *    secret also comes with a different port ([rotatedPort]). A client that still holds the old key
+ *    knocks on a port nobody listens on and gets a closed socket - it never reaches the handshake.
+ *    A first run (nothing on disk at all) keeps the documented default port.
  *
  * A legacy `fakeTlsDomain` is dropped with a notice (CZ-20); another schema version stops the load
  * without touching the secret.
  */
 class TgConfigStore(
-    private val local: TgConfigStorage,
-    private val durable: TgConfigStorage? = null,
+    private val storage: TgConfigStorage,
     private val generateSecret: () -> String = TgRelayConfigCodec::generateSecretHex,
     private val defaultPort: Int = TgRelayConfig.DEFAULT_PORT,
+    /** `anchor` or `local` - reported by the journal so a device difference is never silent. */
+    val storeKind: String = STORE_LOCAL,
 ) {
     private val lock = Any()
 
     /** The highest revision this instance has seen or written; saves only ever go up from here. */
     private var knownRev: Int = 0
 
-    /** A location and what it currently says. */
-    private class Located(
-        val storage: TgConfigStorage,
-        val rev: Int,
-        val entry: TgConfigEnvelope.Entry?,
-        val validation: TgConfigValidation?,
-    ) {
-        val config: TgRelayConfig? get() = (validation as? TgConfigValidation.Accepted)?.config
-        val isEmpty: Boolean get() = entry == null
-    }
-
-    private fun located(): List<Located> = listOfNotNull(local, durable).map { storage ->
-        val entry = TgConfigEnvelope.decode(runCatching { storage.read() }.getOrNull())
-        Located(
-            storage = storage,
-            rev = entry?.rev ?: -1,
-            entry = entry,
-            validation = entry?.rawConfig?.let { TgRelayConfigCodec.decode(it) },
-        )
-    }
+    /** The revision of the value that is currently stored (0 when there is none). */
+    fun revision(): Int = synchronized(lock) { knownRev }
 
     fun load(): TgConfigLoad = synchronized(lock) {
-        val all = located()
-        knownRev = maxOf(knownRev, all.maxOfOrNull { it.rev } ?: 0)
+        val raw = runCatching { storage.read() }.getOrNull()
+        val hadBytes = !raw.isNullOrBlank()
+        val entry = TgConfigEnvelope.decode(raw)
+        val validation = entry?.rawConfig?.let { TgRelayConfigCodec.decode(it) }
+        val config = (validation as? TgConfigValidation.Accepted)?.config
 
-        // The winner is the highest revision that actually decodes. A higher revision that does not
-        // decode is still evidence of a previous life - it decides the port, never the secret.
-        val accepted = all.filter { it.config != null }.maxByOrNull { it.rev }
-        if (accepted != null) {
-            val adopted = accepted.storage !== local
-            val rev = maxOf(all.maxOf { it.rev }, 1)
-            heal(all, winnerRaw = accepted.entry!!.rawConfig.orEmpty(), rev = rev)
+        if (config != null) {
+            val rev = entry!!.rev
             knownRev = maxOf(knownRev, rev)
-            val notices = buildList {
-                if (adopted) add(TgConfigNotice.ADOPTED_FROM_DURABLE)
-                // CZ-20: the legacy field is dropped by rewriting the config once, so the notice is
-                // shown exactly once and the next load has nothing left to report.
-                if ((accepted.validation as? TgConfigValidation.Accepted)?.droppedFakeTlsDomain != null) {
-                    save(accepted.config!!)
-                    add(TgConfigNotice.FAKE_TLS_DROPPED)
-                }
+            val notices = mutableListOf<TgConfigNotice>()
+            // CZ-20: the legacy field is dropped by rewriting the config once, so the notice is shown
+            // once and the next load has nothing left to report. A bare rc13 config is upgraded to the
+            // enveloped form in the same write - the bytes move, never the secret.
+            if (validation.droppedFakeTlsDomain != null) {
+                save(config)
+                notices += TgConfigNotice.FAKE_TLS_DROPPED
+            } else if (entry.rev < 1) {
+                save(config)
             }
-            return TgConfigLoad(
-                state = if (adopted) TgConfigState.ADOPTED else TgConfigState.LOADED,
-                config = accepted.config,
-                notices = notices,
-            )
+            return TgConfigLoad(TgConfigState.LOADED, config, notices)
         }
 
-        val oldSchema = all.filter { it.validation is TgConfigValidation.OldSchema }.maxByOrNull { it.rev }
-        if (oldSchema != null) {
+        if (validation is TgConfigValidation.OldSchema) {
             return TgConfigLoad(
                 state = TgConfigState.OLD_SCHEMA,
                 config = null,
                 notices = listOf(TgConfigNotice.OLD_SCHEMA),
-                detail = "schemaVersion=${(oldSchema.validation as TgConfigValidation.OldSchema).version}",
+                detail = "schemaVersion=${validation.version}",
             )
         }
 
-        // Nothing decodes. Whether anything at all is on disk decides two things: the state the owner
-        // is shown, and whether an old link may be out there (which moves the port).
-        val hadHistory = all.any { !it.isEmpty }
-        val damaged = all.firstOrNull { !it.isEmpty }?.validation as? TgConfigValidation.Rejected
-        return if (damaged != null) {
+        // Nothing decodes. Bytes on disk that cannot be read are a lost config - and a lost config
+        // rotates the secret *and* the port. An empty storage is a first run and keeps the default.
+        val rejected = validation as? TgConfigValidation.Rejected
+        return if (hadBytes) {
             createFresh(
                 state = TgConfigState.CORRUPT,
                 notices = listOf(TgConfigNotice.SECRET_REGENERATED),
-                detail = damaged.reason,
-                hadHistory = true,
+                detail = rejected?.reason ?: "unreadable storage",
+                rotated = true,
             )
         } else {
-            createFresh(TgConfigState.CREATED, hadHistory = hadHistory)
+            createFresh(TgConfigState.CREATED, rotated = false)
         }
     }
 
     /**
      * The stored config as it is, or null: no state, **no side effect**. Callers that only need to
-     * read a value (censoring a crash message, the diagnostics screen, the service's own guard) must
-     * not mint a secret by looking, and must not be a second owner either.
+     * read a value (censoring a crash message, the diagnostics screen, the service's authorisation)
+     * must not mint a secret by looking, and must not be a second owner either.
      */
     fun peek(): TgRelayConfig? = synchronized(lock) {
-        located().filter { it.config != null }.maxByOrNull { it.rev }?.config
-    }
-
-    /** Writes the config to both locations at the next revision - and nothing else. */
-    fun save(config: TgRelayConfig) = synchronized(lock) {
-        val rev = maxOf(knownRev, located().maxOfOrNull { it.rev } ?: 0) + 1
-        val raw = TgConfigEnvelope.encode(rev, TgRelayConfigCodec.encode(config))
-        knownRev = rev
-        writeAll(raw)
+        val entry = TgConfigEnvelope.decode(runCatching { storage.read() }.getOrNull()) ?: return null
+        (TgRelayConfigCodec.decode(entry.rawConfig) as? TgConfigValidation.Accepted)?.config?.also {
+            knownRev = maxOf(knownRev, entry.rev)
+        }
     }
 
     /**
-     * rc14: a rotation moves the listener too. The old link is dead either way (its secret no longer
-     * opens anything), and with a different port the client that still holds it cannot even reach a
-     * socket - it gets a closed port instead of a rejected handshake. Never the default port: that is
-     * the one an old link from a first install would point at.
+     * Writes the config at the next revision to the one storage - and nothing else.
+     *
+     * The revision is read back from the storage before it is raised, so monotonicity does not depend
+     * on which instance does the write: a second store in the same process (or a fresh one after a
+     * restart) must not lower the counter and make an older value look current again.
+     */
+    fun save(config: TgRelayConfig) = synchronized(lock) {
+        val onDisk = TgConfigEnvelope.decode(runCatching { storage.read() }.getOrNull())?.rev ?: 0
+        val rev = maxOf(knownRev, onDisk) + 1
+        knownRev = rev
+        storage.write(TgConfigEnvelope.encode(rev, TgRelayConfigCodec.encode(config)))
+    }
+
+    /**
+     * rc14/rc15: a rotation moves the listener too. The old link is dead either way (its secret no
+     * longer opens anything), and with a different port the client that still holds it cannot even
+     * reach a socket - it gets a closed port instead of a rejected handshake. Never the default port:
+     * that is the one an old link from a first install would point at.
      */
     private fun rotatedPort(rev: Int): Int = defaultPort + 1 + Math.floorMod(rev, PORT_SPREAD)
 
@@ -181,36 +159,13 @@ class TgConfigStore(
         state: TgConfigState,
         notices: List<TgConfigNotice> = emptyList(),
         detail: String? = null,
-        hadHistory: Boolean = false,
+        rotated: Boolean,
     ): TgConfigLoad {
-        // A first run keeps the documented default port; anything else means an old link is out
-        // there, so the new listener must not answer it.
-        val port = if (hadHistory) rotatedPort(knownRev + 1) else defaultPort
+        val port = if (rotated) rotatedPort(knownRev + 1) else defaultPort
         val validated = TgRelayConfigCodec.validate(port = port, secretHex = generateSecret())
-        val fresh = (validated as TgConfigValidation.Accepted).config
+        val fresh = (validated as? TgConfigValidation.Accepted)!!.config
         save(fresh)
         return TgConfigLoad(state, fresh, notices, detail)
-    }
-
-    /**
-     * Rewrites every location that is not the winner at the winner's revision. The bytes are always
-     * re-encoded, so a location that still holds an rc13 bare config is upgraded in the same pass -
-     * after a heal both files are byte-identical and there is exactly one value to disagree about.
-     */
-    private fun heal(all: List<Located>, winnerRaw: String, rev: Int) {
-        if (winnerRaw.isBlank()) return
-        val raw = TgConfigEnvelope.encode(rev, winnerRaw)
-        for (candidate in all) {
-            if (candidate.entry?.rawConfig == winnerRaw && candidate.rev == rev) continue
-            runCatching { candidate.storage.write(raw) }
-        }
-    }
-
-    private fun writeAll(raw: String) {
-        // Durable first: if the process dies between the two writes the local copy stays at the old
-        // revision, and the next load heals it forward from the durable one.
-        durable?.let { runCatching { it.write(raw) } }
-        local.write(raw)
     }
 
     companion object {
@@ -219,6 +174,12 @@ class TgConfigStore(
          * a link the owner copies once, not a namespace.
          */
         const val PORT_SPREAD = 40
+
+        /** The durable anchor: outside the app data directory. */
+        const val STORE_ANCHOR = "anchor"
+
+        /** The local copy: inside the app data directory, used when the device has no media dir. */
+        const val STORE_LOCAL = "local"
 
         /**
          * rc12's second copy of the secret, in `noBackupFilesDir`. rc13 deleted it and never writes it

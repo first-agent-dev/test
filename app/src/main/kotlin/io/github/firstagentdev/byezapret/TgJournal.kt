@@ -294,6 +294,22 @@ class TgJournal(
         )
     }
 
+    /**
+     * rc15: what this run is actually running with - the storage kind, the revision and the port. Shape
+     * only, never a secret. The cross-audit of 2026-12-27 was right that "the secret survives a
+     * reinstall" was a claim with no evidence attached; this line is the evidence. `store:"anchor"` plus
+     * a revision that did not reset across an uninstall means the old value was reused; `store:"local"`
+     * means this device has no anchor and durability does not apply.
+     */
+    fun recordConfig(rev: Int, store: String, port: Int) {
+        append(
+            JSONObject()
+                .put("t", clock())
+                .put("config", JSONObject().put("rev", rev).put("store", store).put("port", port))
+                .toString(),
+        )
+    }
+
     /** CZ-28: a route decision ("proven dead", "skipped", "recovered") as a line, not only logcat. */
     fun recordRouteDecision(line: String) {
         append(JSONObject().put("t", clock()).put("route_dec", line).toString())
@@ -442,7 +458,8 @@ class TgJournal(
                             "prev_unclean:no stop marker before it (the process was killed);" +
                             "fatal:uncaught(type,msg,frames);exit:why the previous process ended(reason,ts,proc,imp);" +
                             "trim:onTrimMemory;reject_owner:uid,pkg,port,rate at accept;route_dec:route decision;" +
-                            "netcheck:/api probe(idx,fp);rollup:rejects/second;probe:one dial(ms,ok,route)",                    ),
+                            "netcheck:/api probe(idx,fp);rollup:rejects/second;probe:one dial(ms,ok,route);" +
+                            "config:which storage and revision this run uses(rev,store,port)",                    ),
             )
             .toString()
 
@@ -588,7 +605,7 @@ internal data class TgJournalSummary(
                 val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
                 // rc11: `trim` and `reject_owner` are liveness/ownership facts, not sessions - a summary
                 // that counted them would report two phantom "sessions" per storm minute.
-                if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec") ||
+                if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec") || json.has("config") ||
                     json.has("netcheck") || json.has("trim") || json.has("reject_owner") || json.has("exit")
                 ) {
                     continue

@@ -9,6 +9,7 @@ import io.github.firstagentdev.byezapret.TgConfigStore
 import io.github.firstagentdev.byezapret.TgConfigValidation
 import io.github.firstagentdev.byezapret.TgRelayConfig
 import io.github.firstagentdev.byezapret.TgRelayConfigCodec
+import io.github.firstagentdev.byezapret.TgStartConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -17,274 +18,258 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * CZ-23 + rc13 + rc14: a TG config that cannot be read is not the same as a TG config that was never
- * written, and - the rc14 rule (INV16) - a secret that is no longer current must be impossible to
- * process, while the *current* one must survive a reinstall.
+ * CZ-23 + rc13 + rc14 + rc15: one TG secret, one file, one owner - and an old secret that cannot be
+ * processed.
  *
- * The rc12 witnesses pinned the backup-copy contract; rc13 deleted the copy (a second owner that could
- * resurrect an older secret). rc14 keeps the single logical value and restores durability the only way
- * that does not resurrect anything: a durable anchor plus a revision, so "which value is current" is a
- * fact about the bytes and not a guess about which file is more important.
+ * History matters here, because the rules are answers to specific found defects:
+ *  - rc12 kept a backup copy and restored it before rotating (a second owner that could resurrect an
+ *    older secret);
+ *  - rc13 deleted the copy (one owner, but nothing survived an uninstall);
+ *  - rc14 added a durable anchor and compared two locations by revision - and the cross-audit of
+ *    2026-12-27 found the hole: "highest *decodable* revision" still returns an older value when the
+ *    newest bytes are damaged;
+ *  - rc15 keeps **one** storage and never falls back. A damaged value is a lost value, and a lost value
+ *    rotates the secret *and* the port.
  *
- * The scenarios below are the owner's own: first launch after install, uninstall (data directory
- * deleted), reinstall, update, a damaged file, and the one case where a new secret is unavoidable -
- * and must not be reachable by the client that still holds the old one.
+ * The owner's scenarios are the test names: first run after install, uninstall + reinstall, update,
+ * damaged value, another schema, and the one case where a new secret is unavoidable.
  */
 class TgConfigLoadTest {
 
     private val oldSecret = "0123456789abcdef0123456789abcdef"
     private val newSecret = "ffffffffffffffffffffffffffffffff"
 
-    /** A storage that counts writes and remembers everything it was ever given. */
     private class MemoryStorage(var stored: String? = null) : TgConfigStorage {
         val writes = mutableListOf<String>()
-        override fun read(): String? = stored
+        val reads = mutableListOf<String?>()
+        override fun read(): String? {
+            reads += stored
+            return stored
+        }
+
         override fun write(raw: String) {
             writes += raw
             stored = raw
         }
     }
 
-    private class Fixture {
-        val local = MemoryStorage()
-
-        /** The durable anchor (`Android/media/<pkg>`). Null models a device without it. */
-        val durable = MemoryStorage()
-        val store = TgConfigStore(local = local, durable = durable)
-    }
+    private fun store(storage: MemoryStorage, kind: String = TgConfigStore.STORE_ANCHOR) =
+        TgConfigStore(storage = storage, storeKind = kind)
 
     private fun configJson(secret: String = "0123456789abcdef0123456789abcdef", port: Int = 1443, version: Int = 1) = """
         {"schemaVersion":$version,"host":"127.0.0.1","port":$port,"secretHex":"$secret",
          "fakeTlsDomain":null,"h2MediaEnabled":true,"cfDomains":["cf-edge.example.com"]}
     """.trimIndent()
 
-    private fun accepted(raw: String?): TgRelayConfig {
+    private fun storedConfig(raw: String?): TgRelayConfig {
         val entry = TgConfigEnvelope.decode(raw)
         return (TgRelayConfigCodec.decode(entry?.rawConfig) as TgConfigValidation.Accepted).config
     }
 
-    private fun storedSecret(storage: MemoryStorage): String = accepted(storage.stored).secretHex
-
     // ---- first launch after install ------------------------------------------------------------
 
     @Test
-    fun theFirstRunAfterInstallCreatesOneSecretInBothLocations() {
-        val f = Fixture()
-        val load = f.store.load()
+    fun theFirstRunAfterInstallCreatesOneSecretInOneFile() {
+        val storage = MemoryStorage()
+        val load = store(storage).load()
 
         assertEquals(TgConfigState.CREATED, load.state)
         assertTrue(load.notices.isEmpty())
         val config = requireNotNull(load.config)
         assertEquals(32, config.secretHex.length)
         assertEquals("a first run keeps the documented port", 1443, config.port)
-        assertEquals("one value, written to both locations", 2, f.local.writes.size + f.durable.writes.size)
-        assertEquals("both locations agree byte for byte", f.local.stored, f.durable.stored)
-        assertEquals(1, TgConfigEnvelope.decode(f.local.stored)?.rev)
+        assertEquals("one value, one write", 1, storage.writes.size)
+        assertEquals(1, TgConfigEnvelope.decode(storage.stored)?.rev)
     }
 
     @Test
-    fun aLoadThatFindsOneValueWritesNothing() {
-        val f = Fixture()
-        f.store.load()
-        val writesBefore = f.local.writes.size + f.durable.writes.size
+    fun aLoadThatFindsAValueWritesNothing() {
+        val storage = MemoryStorage()
+        store(storage).load()
+        val writesBefore = storage.writes.size
 
-        val again = f.store.load()
+        val again = store(storage).load()
 
         assertEquals(TgConfigState.LOADED, again.state)
         assertTrue(again.notices.isEmpty())
-        assertEquals("reading is not writing", writesBefore, f.local.writes.size + f.durable.writes.size)
+        assertEquals("reading is not writing", writesBefore, storage.writes.size)
     }
 
-    // ---- uninstall / reinstall: the owner's scenario -------------------------------------------
+    // ---- uninstall / reinstall, update --------------------------------------------------------
 
     /**
-     * Uninstall deletes the app data directory, `noBackupFilesDir` included; `Android/media/<pkg>`
-     * survives. The next launch must adopt the durable value - same secret, same link, no second key
-     * and therefore no second entry in Telegram.
+     * Uninstall deletes the app data directory. The store is then constructed on the anchor, which is
+     * outside it, so the same value is read straight back - same secret, same link, nothing minted. The
+     * *durability itself* is a platform question measured on the device (journal line `config`); this
+     * witness pins the store side: an anchor that holds a value is used as it is.
      */
     @Test
-    fun afterAnUninstallTheDurableAnchorBringsTheSameSecretBack() {
-        val before = Fixture()
-        val original = requireNotNull(before.store.load().config)
-        val durableBytes = before.durable.stored
+    fun anAnchorThatHoldsAValueIsUsedWithoutMintingAnything() {
+        val before = MemoryStorage()
+        val original = requireNotNull(store(before).load().config)
 
-        // Uninstall + install: the app's own storage is gone, the anchor is not.
-        val after = Fixture()
-        after.durable.stored = durableBytes
-        val load = after.store.load()
-
-        assertEquals(TgConfigState.ADOPTED, load.state)
-        assertEquals(listOf(TgConfigNotice.ADOPTED_FROM_DURABLE), load.notices)
-        assertEquals("the link in Telegram keeps working", original, load.config)
-        assertEquals("the local copy is filled from the anchor", original, accepted(after.local.stored))
-        assertEquals("nothing was minted", false, after.local.writes.any { it.contains(newSecret) })
-    }
-
-    /** An update keeps the data directory: the local copy is current and the anchor is healed to it. */
-    @Test
-    fun anUpdateKeepsTheSecretAndHealsANeglectedAnchor() {
-        val f = Fixture()
-        val config = requireNotNull(f.store.load().config)
-        // The anchor was not written for some reason (a mounted card, a full disk): stale revision.
-        f.durable.stored = TgConfigEnvelope.encode(rev = 1, configJson(secret = newSecret))
-
-        val load = f.store.load()
+        val afterUninstall = MemoryStorage(before.stored)
+        val load = store(afterUninstall).load()
 
         assertEquals(TgConfigState.LOADED, load.state)
-        assertEquals(config, load.config)
-        assertEquals(
-            "the newer revision wins and the stale one is rewritten, never returned",
-            config.secretHex,
-            storedSecret(f.durable),
-        )
+        assertEquals("the link in Telegram keeps working", original, load.config)
+        assertEquals("nothing is minted and nothing is rewritten", 0, afterUninstall.writes.size)
     }
 
-    /** The inverse: the anchor holds the newer value. The local copy must not win by seniority. */
     @Test
-    fun theNewerRevisionWinsWhereverItLives() {
-        val f = Fixture()
-        f.local.stored = TgConfigEnvelope.encode(rev = 2, configJson(secret = oldSecret))
-        f.durable.stored = TgConfigEnvelope.encode(rev = 3, configJson(secret = newSecret, port = 1444))
+    fun anUpdateKeepsTheSecretAndItsPort() {
+        val storage = MemoryStorage(TgConfigEnvelope.encode(rev = 4, configJson(port = 1447)))
+        val load = store(storage).load()
 
-        val load = f.store.load()
-
-        assertEquals(TgConfigState.ADOPTED, load.state)
-        assertEquals(newSecret, load.config?.secretHex)
-        assertEquals(1444, load.config?.port)
-        assertEquals("both locations now carry the winner", newSecret, storedSecret(f.local))
-        assertFalse(f.local.stored!!.contains(oldSecret))
+        assertEquals(TgConfigState.LOADED, load.state)
+        assertEquals(oldSecret, load.config?.secretHex)
+        assertEquals(1447, load.config?.port)
+        assertTrue("a current file is read, not rewritten", storage.writes.isEmpty())
     }
 
-    // ---- rotation: only when nothing decodes, and then the listener moves ----------------------
+    // ---- a value that does not decode: no fallback, rotation, and a moved port -----------------
 
     /**
-     * The one case a new secret is unavoidable. It comes with a different port on purpose: the client
-     * that still holds the old key knocks on a port nobody listens on and never reaches the handshake
-     * at all. That is what makes the storm unreachable instead of merely survivable.
+     * rc15 answers the cross-audit's counter-example: with two files rc14 could return an older value
+     * when the newest bytes were damaged. There is only one file now, and damaged bytes are a **lost**
+     * config: a new secret, a different port, and no fallback anywhere.
      */
     @Test
-    fun aRotationIssuesANewSecretAndMovesTheListenerOffTheOldPort() {
-        val f = Fixture()
-        f.local.stored = "not json at all"
-        f.durable.stored = TgConfigEnvelope.encode(rev = 7, "{ \"broken\": true }")
+    fun damagedBytesRotateTheSecretAndMoveTheListener() {
+        val storage = MemoryStorage("not json at all")
 
-        val load = f.store.load()
+        val load = store(storage).load()
 
         assertEquals(TgConfigState.CORRUPT, load.state)
         assertEquals(listOf(TgConfigNotice.SECRET_REGENERATED), load.notices)
         val rotated = requireNotNull(load.config)
-        assertNotEquals("a damaged config is replaced, not restored", 1443, rotated.port)
+        assertNotEquals("a damaged config is replaced, never restored", 1443, rotated.port)
         assertTrue("the rotated port stays inside the documented spread", rotated.port in 1444..1483)
-        assertEquals("the revision only goes up", 8, TgConfigEnvelope.decode(f.local.stored)?.rev)
-        assertEquals("no old secret survives the rotation", rotated.secretHex, storedSecret(f.durable))
-        assertFalse("the old text is not kept anywhere", f.local.stored!!.contains("not json at all"))
+        assertEquals(1, TgConfigEnvelope.decode(storage.stored)?.rev)
+        assertFalse("the damaged text is not kept anywhere", storage.stored!!.contains("not json at all"))
     }
 
-    /** A reinstall after a rotation must keep the rotated port too - the link includes it. */
+    /** An envelope whose inner config is damaged is the same case - and it must not fall back. */
+    @Test
+    fun aDamagedEnvelopeRotatesAndKeepsTheRevisionGoingUp() {
+        val storage = MemoryStorage(TgConfigEnvelope.encode(rev = 7, "{\"schemaVersion\":1,\"port\":\"x\"}"))
+
+        val load = store(storage).load()
+
+        assertEquals(TgConfigState.CORRUPT, load.state)
+        assertEquals("the revision only goes up", 8, TgConfigEnvelope.decode(storage.stored)?.rev)
+        assertEquals(load.config, store(storage).load().config)
+    }
+
+    /** A rotated config (and its port) is what a later reinstall finds - the pair stays together. */
     @Test
     fun aRotatedConfigSurvivesTheNextReinstallWithItsPort() {
-        val before = Fixture()
-        before.local.stored = "damaged"
-        val rotated = requireNotNull(before.store.load().config)
+        val damaged = MemoryStorage("damaged")
+        val rotated = requireNotNull(store(damaged).load().config)
+        assertNotEquals(1443, rotated.port)
 
-        val after = Fixture()
-        after.durable.stored = before.durable.stored
-        assertEquals(rotated, after.store.load().config)
+        val afterUninstall = MemoryStorage(damaged.stored)
+        val load = store(afterUninstall).load()
+        assertEquals(rotated, load.config)
+        assertEquals(rotated.port, load.config?.port)
     }
 
     // ---- legacy shapes ------------------------------------------------------------------------
 
-    /** An rc13 bare config (no envelope) is upgraded in place; the secret is untouched. */
     @Test
-    fun aLegacyBareConfigIsAdoptedAndUpgraded() {
-        val f = Fixture()
-        f.local.stored = configJson()
+    fun aLegacyBareConfigIsUpgradedInPlaceWithoutTouchingTheSecret() {
+        val storage = MemoryStorage(configJson())
 
-        val load = f.store.load()
+        val load = store(storage).load()
 
         assertEquals(TgConfigState.LOADED, load.state)
         assertEquals(oldSecret, load.config?.secretHex)
-        assertEquals(1, TgConfigEnvelope.decode(f.local.stored)?.rev)
-        assertEquals("the anchor is created from it", oldSecret, storedSecret(f.durable))
+        assertEquals("the revision is added, the secret is not", 1, TgConfigEnvelope.decode(storage.stored)?.rev)
+        assertEquals(oldSecret, storedConfig(storage.stored).secretHex)
     }
 
     @Test
     fun anotherSchemaVersionStopsTheLoadAndNeverRotatesTheSecret() {
-        val f = Fixture()
-        f.local.stored = configJson(version = 99)
+        val storage = MemoryStorage(configJson(version = 99))
 
-        val load = f.store.load()
+        val load = store(storage).load()
 
         assertEquals(TgConfigState.OLD_SCHEMA, load.state)
         assertEquals(listOf(TgConfigNotice.OLD_SCHEMA), load.notices)
         assertNull("there is nothing safe to start with", load.config)
         assertFalse(load.canStartRelay)
-        assertTrue("the stored secret must survive untouched", f.local.stored!!.contains("\"schemaVersion\":99"))
+        assertTrue("nothing is written", storage.writes.isEmpty())
+        assertTrue("the stored secret must survive untouched", storage.stored!!.contains("\"schemaVersion\":99"))
     }
 
     @Test
     fun aLegacyFakeTlsDomainIsDroppedOnceWithANotice() {
-        val f = Fixture()
-        f.local.stored = """
+        val storage = MemoryStorage(
+            """
             {"schemaVersion":1,"host":"127.0.0.1","port":1443,"secretHex":"$oldSecret",
              "fakeTlsDomain":"example.com","h2MediaEnabled":true,"cfDomains":[]}
-        """.trimIndent()
+            """.trimIndent(),
+        )
 
-        val load = f.store.load()
+        val load = store(storage).load()
 
         assertEquals(TgConfigState.LOADED, load.state)
         assertEquals(listOf(TgConfigNotice.FAKE_TLS_DROPPED), load.notices)
         assertNull(load.config?.fakeTlsDomain)
         assertTrue("the link is dd", load.config!!.toTelegramProxyUri().endsWith("secret=dd$oldSecret"))
-        assertFalse("the legacy field is not written back", f.local.stored!!.contains("example.com"))
-        assertTrue(f.store.load().notices.isEmpty())
+        assertFalse("the legacy field is not written back", storage.stored!!.contains("example.com"))
+        assertTrue(store(storage).load().notices.isEmpty())
     }
 
     // ---- one writer, no second owner ----------------------------------------------------------
 
     @Test
     fun savingRaisesTheRevisionAndLeavesTheOldSecretUnreadable() {
-        val f = Fixture()
-        val first = requireNotNull(f.store.load().config)
+        val storage = MemoryStorage()
+        val first = requireNotNull(store(storage).load().config)
         val rotated = first.copy(secretHex = newSecret)
-        f.store.save(rotated)
+        store(storage).save(rotated)
 
-        assertEquals(rotated, accepted(f.local.stored))
-        assertEquals(rotated, accepted(f.durable.stored))
-        assertEquals(2, TgConfigEnvelope.decode(f.local.stored)?.rev)
-        assertFalse("the previous secret is not readable anywhere", f.local.stored!!.contains(first.secretHex))
-        assertFalse(f.durable.stored!!.contains(first.secretHex))
-    }
-
-    /** No anchor on this device: the app still works, on the local copy only. */
-    @Test
-    fun aDeviceWithoutADurableAnchorStillRuns() {
-        val local = MemoryStorage()
-        val store = TgConfigStore(local = local, durable = null)
-
-        val load = store.load()
-
-        assertEquals(TgConfigState.CREATED, load.state)
-        assertEquals(1, local.writes.size)
-        assertEquals(load.config, store.load().config)
+        assertEquals(rotated, storedConfig(storage.stored))
+        assertFalse("the previous secret is not readable anywhere", storage.stored!!.contains(first.secretHex))
+        assertEquals(2, TgConfigEnvelope.decode(storage.stored)?.rev)
     }
 
     @Test
     fun peekNeverTouchesAnything() {
-        val f = Fixture()
-        assertNull(f.store.peek())
-        assertTrue("looking must not create a secret", f.local.writes.isEmpty() && f.durable.writes.isEmpty())
+        val storage = MemoryStorage()
+        assertNull(store(storage).peek())
+        assertTrue("looking must not create a secret", storage.writes.isEmpty())
 
-        val loaded = requireNotNull(f.store.load().config)
-        val writes = f.local.writes.size + f.durable.writes.size
-        assertEquals(loaded, f.store.peek())
-        assertEquals("peek writes nothing, heals nothing", writes, f.local.writes.size + f.durable.writes.size)
+        val loaded = requireNotNull(store(storage).load().config)
+        val writes = storage.writes.size
+        assertEquals(loaded, store(storage).peek())
+        assertEquals("peek writes nothing", writes, storage.writes.size)
+
+        storage.stored = "damaged"
+        assertNull(store(storage).peek())
+        assertEquals("damaged", storage.stored)
+        assertEquals(writes, storage.writes.size)
     }
 
-    // ---- rc13 migration: rc12's owners are still removed --------------------------------------
+    /**
+     * rc15 (the cross-audit's finding): the service must not be able to start from an intent. No store,
+     * no run - even when a valid config arrives in the intent.
+     */
+    @Test
+    fun aRunNeedsTheStoreAndNothingElseAuthorisesIt() {
+        val fromIntent = (TgRelayConfigCodec.decode(configJson(secret = newSecret)) as TgConfigValidation.Accepted).config
+        assertNull("an intent config is not a reason to run", TgStartConfig.resolve(stored = null))
+        assertNotEquals(fromIntent.secretHex, "00")
+
+        val stored = (TgRelayConfigCodec.decode(configJson()) as TgConfigValidation.Accepted).config
+        assertEquals("the store's value is what runs", stored, TgStartConfig.resolve(stored))
+    }
+
+    // ---- migrations: rc12 -> rc13, rc13/rc14 -> rc15 ------------------------------------------
 
     @Test
-    fun theMigrationAdoptsTheLegacyValueAndDeletesTheOtherOwners() {
+    fun thePrefsMigrationAdoptsTheLegacyValueAndDeletesTheOtherOwners() {
         val storage = MemoryStorage()
         var legacy: String? = configJson()
         var legacyCleared = false
@@ -304,24 +289,42 @@ class TgConfigLoadTest {
         assertTrue("rc12's copy and its sidecar are removed", copiesDeleted)
     }
 
+    /** rc15: rc13/rc14's local copy is moved into the anchor and then deleted - one file afterwards. */
     @Test
-    fun aMigrationNeverOverwritesAConfigThatIsAlreadyInTheNewPlace() {
+    fun theLocalCopyIsMovedIntoTheAnchorAndThenDeleted() {
+        val local = MemoryStorage(configJson(port = 1447))
+        val anchor = MemoryStorage()
+        var localDeleted = false
+
+        val outcome = TgConfigMigration(
+            storage = anchor,
+            readLegacy = { local.stored },
+            clearLegacy = { localDeleted = true; local.stored = null },
+            deleteLegacyCopies = {},
+        ).run()
+
+        assertEquals(TgConfigMigration.Outcome.ADOPTED, outcome)
+        assertEquals(configJson(port = 1447), anchor.stored)
+        assertTrue("the second file is gone, not kept as a copy", localDeleted)
+        assertNull(local.stored)
+    }
+
+    @Test
+    fun aMigrationNeverOverwritesAnAnchorThatAlreadyHoldsAValue() {
         val storage = MemoryStorage(configJson())
         var legacyCleared = false
-        var copiesDeleted = false
 
         val outcome = TgConfigMigration(
             storage = storage,
             readLegacy = { "{\"schemaVersion\":1,\"secretHex\":\"$newSecret\"}" },
             clearLegacy = { legacyCleared = true },
-            deleteLegacyCopies = { copiesDeleted = true },
+            deleteLegacyCopies = {},
         ).run()
 
         assertEquals(TgConfigMigration.Outcome.SINGLE_ALREADY, outcome)
         assertEquals(configJson(), storage.stored)
         assertEquals("nothing is written", 0, storage.writes.size)
-        assertTrue(legacyCleared)
-        assertTrue(copiesDeleted)
+        assertTrue("the stale legacy owner is still removed", legacyCleared)
     }
 
     @Test

@@ -183,13 +183,10 @@ class TgRelayService : Service() {
     private fun resolveStartConfig(decoded: TgConfigValidation): TgRelayConfig? {
         val fromIntent = (decoded as? TgConfigValidation.Accepted)?.config
         val stored = runCatching { TgConfigHolder.of(this).peek() }.getOrNull()
-        if (stored == null) return fromIntent
-        if (fromIntent == null) return stored
-        if (fromIntent.secretHex != stored.secretHex || fromIntent.port != stored.port) {
+        if (stored != null && fromIntent != null && fromIntent != stored) {
             Log.w(TAG, "TG start: the intent config is not the stored one, the store wins")
-            return stored
         }
-        return fromIntent
+        return TgStartConfig.resolve(stored)
     }
 
     /**
@@ -380,6 +377,12 @@ class TgRelayService : Service() {
             tgRelayIntentFlag().markActive()
             // CZ-28: a restart is a fact the file must carry - it resets every route's state.
             val previousUncleanStartMs = tgJournal.recordRun("start", activeGeneration)
+            // rc15: which storage and revision this run actually uses - the evidence INV16.7 needs,
+            // without a secret and without asking anybody to believe a comment.
+            runCatching {
+                val store = TgConfigHolder.of(this)
+                tgJournal.recordConfig(rev = store.revision(), store = store.storeKind, port = config.port)
+            }
             // F-rc11-3: the previous run left no marker, so the process died. Ask the platform why -
             // "the system killed us" and "we crashed natively" produce the same silence in this file.
             if (previousUncleanStartMs != null) {

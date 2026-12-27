@@ -16,14 +16,22 @@ import org.json.JSONObject
  *
  * So the config lives in two places that are kept at one revision:
  *
- * | location | survives | role |
- * |---|---|---|
- * | `Android/media/<pkg>/tg/config.json` | reinstall, update | durable anchor (`getExternalMediaDirs`, no permission) |
- * | `noBackupFilesDir/tg/config.json` | update | fast local copy, dies with the data directory |
+ * | location | role |
+ * |---|---|
+ * | `Android/media/<pkg>/tg/config.json` | the anchor: outside the app's data directory, so an uninstall does not reach it |
+ * | `noBackupFilesDir/tg/config.json` | the storage on devices that expose no media directory, and the source of the one-time move into the anchor |
  *
- * Neither is "a backup of the other": both carry the same envelope with the same `rev`, the highest
- * revision wins, and the loser is rewritten on the spot. A lower revision is never returned - that is
- * what used to resurrect an old secret.
+ * **One storage is active at a time.** The store never reads two files and never compares them, because
+ * "which of two values is current" is exactly the question that resurrects an old secret when the
+ * answer is wrong. rc14 compared two locations by revision; rc15 keeps the revision as a fact about a
+ * single file and deletes the other copy.
+ *
+ * **What is verified and what is not:** the code guarantees (a) only one file is ever read or written,
+ * (b) a value is returned only if it decodes, (c) anything else - unparsable bytes, a damaged envelope,
+ * a config from another schema - never falls back to another value, and a lost config rotates the
+ * secret *and* the port. Whether the platform keeps `Android/media/<pkg>` across an uninstall is the
+ * one thing this sandbox cannot prove: it is measured on the owner's device by the `config` journal line
+ * and the link staying the same, and INV16 says so in those words.
  */
 interface TgConfigStorage {
     fun read(): String?
@@ -69,6 +77,14 @@ internal object TgConfigEnvelope {
  */
 class TgConfigFileStorage(private val file: File) : TgConfigStorage {
     override fun read(): String? = runCatching { file.takeIf { it.isFile }?.readText() }.getOrNull()
+
+    /** Used once, by the migration that moves rc13/rc14's local copy into the anchor. */
+    internal fun delete(): Boolean = runCatching {
+        File(file.path + ".tmp").delete()
+        file.delete()
+    }.getOrDefault(false)
+
+    internal val path: String get() = file.path
 
     override fun write(raw: String) {
         file.parentFile?.mkdirs()
@@ -181,20 +197,42 @@ internal object TgConfigHolder {
 
     private fun build(context: Context): TgConfigStore {
         val local = TgConfigFileStorage.of(context)
+        val anchor = TgConfigFileStorage.durableOf(context)
+        val prefs = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
+        val deleteRc12Copies: () -> Unit = {
+            val copy = File(context.noBackupFilesDir, TgConfigStore.LEGACY_BACKUP_FILE)
+            copy.delete()
+            File(copy.path + TgConfigStore.LEGACY_CORRUPT_SUFFIX).delete()
+            Unit
+        }
+        // rc13 migration: rc12 kept the secret in prefs; move it into the local file, then drop the
+        // prefs key and rc12's copy so the old owners stop existing.
         runCatching {
-            val prefs = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
             TgConfigMigration(
                 storage = local,
                 readLegacy = { prefs.getString(TG_CONFIG_JSON_KEY, null) },
                 clearLegacy = { prefs.edit().remove(TG_CONFIG_JSON_KEY).apply() },
-                deleteLegacyCopies = {
-                    val copy = File(context.noBackupFilesDir, TgConfigStore.LEGACY_BACKUP_FILE)
-                    copy.delete()
-                    File(copy.path + TgConfigStore.LEGACY_CORRUPT_SUFFIX).delete()
-                },
+                deleteLegacyCopies = deleteRc12Copies,
             ).run()
         }
-        return TgConfigStore(local = local, durable = TgConfigFileStorage.durableOf(context))
+        if (anchor == null) {
+            // No app-specific media directory on this device: the local copy is the only storage.
+            // One value, still one owner - it just does not survive a reinstall, and the journal's
+            // `config` line says `store:"local"` so that is never a silent difference.
+            return TgConfigStore(storage = local, storeKind = TgConfigStore.STORE_LOCAL)
+        }
+        // rc15 migration: rc13/rc14 kept the secret in the local copy. Move it into the anchor and
+        // delete the copy in the same step - the point of the anchor is a reinstall-surviving value,
+        // and the point of the deletion is that there is no second file to disagree with it later.
+        runCatching {
+            TgConfigMigration(
+                storage = anchor,
+                readLegacy = { local.read() },
+                clearLegacy = { local.delete(); Unit },
+                deleteLegacyCopies = deleteRc12Copies,
+            ).run()
+        }
+        return TgConfigStore(storage = anchor, storeKind = TgConfigStore.STORE_ANCHOR)
     }
 
     /** Test seam: forget the cached instance (JVM witnesses never call [of]). */
