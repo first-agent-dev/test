@@ -106,6 +106,12 @@ class TgConfigFileStorage(private val file: File) : TgConfigStorage {
          * secret can survive a reinstall without a cloud copy. Null when the device exposes no
          * external media directory at all: the store then runs with the local copy only and says so.
          */
+        // `getExternalMediaDirs()` is deprecated in API 29 with no replacement that returns this path:
+        // the sanctioned alternative is a MediaStore insert, which would put a credential into the
+        // user's media index (and therefore into anything that can read media). The directory itself is
+        // still served by the platform, needs no permission and is the only app-private* path that
+        // survives uninstall - which is exactly what INV16 requires.
+        @Suppress("DEPRECATION")
         fun durableOf(context: Context): TgConfigStorage? = runCatching {
             val roots = context.getExternalMediaDirs()?.filterNotNull().orEmpty()
             val root = roots.firstOrNull { it.isDirectory || it.mkdirs() } ?: return null
