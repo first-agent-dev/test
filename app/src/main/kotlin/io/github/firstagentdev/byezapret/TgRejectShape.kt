@@ -49,9 +49,45 @@ object TgRejectShape {
     fun explain(reason: TgRejectReason): String = when (reason) {
         TgRejectReason.TLS_HELLO -> "в Telegram осталась ссылка с FakeTLS (ee) из старой версии"
         TgRejectReason.HTTP_CLIENT -> "на порт приходит HTTP-клиент, а не Telegram"
-        TgRejectReason.BAD_INIT -> "в Telegram ссылка с другим секретом"
+        // rc11: the 2026-12-27 storm proved this message can accuse the wrong party - the owner had
+        // no stale entry, and we still cannot name the sender from the handshake alone (the journal's
+        // `reject_owner` line can). Say what is known: the key did not match ours.
+        TgRejectReason.BAD_INIT -> "клиент прислал рукопожатие с чужим ключом"
         TgRejectReason.CLOSED_BEFORE_INIT -> "клиент закрыл сокет, не прислав init"
         TgRejectReason.INIT_TIMEOUT -> "клиент молчал до таймаута init"
         TgRejectReason.OTHER -> "причина не классифицирована"
+    }
+}
+
+/**
+ * rc11 (owner's test 2026-12-27): `BAD_INIT` on 57 642 sockets could not say whether the client held a
+ * wrong key or *we* applied a rule of our own - and the difference decides whose bug it is.
+ *
+ * The refusal text itself never reaches the journal (INV3: a storm must not leak an error string), so
+ * this maps our own refusal constants to a fixed vocabulary of codes. Anything unrecognised is not
+ * written at all: a whitelist cannot leak, a blacklist can.
+ */
+object TgRejectCause {
+    const val CLOSED_BEFORE_INIT = "closed_before_init"
+    const val INIT_TIMEOUT = "init_timeout"
+    const val OBF2_TAG = "obf2_tag"
+    const val OBF2_DC0 = "obf2_dc_zero"
+    const val OBF2_SIZE = "obf2_size"
+    const val OBF2_LENGTH = "obf2_length"
+    const val SECRET_SHAPE = "secret_shape"
+    const val GATE_FULL = "gate_full"
+
+    /** The constant this refusal came from, or null when the text is not one of ours. */
+    fun of(error: String?): String? = when {
+        error == null -> null
+        error.startsWith("Client sent no obf2 init within") -> INIT_TIMEOUT
+        error == "Client closed before 64-byte obf2 init" -> CLOSED_BEFORE_INIT
+        error == "Unsupported MTProto protocol tag" -> OBF2_TAG
+        error == "Invalid DC index 0" -> OBF2_DC0
+        error == "Handshake must be exactly 64 bytes" -> OBF2_SIZE
+        error == "Unexpected AES-CTR output length" -> OBF2_LENGTH
+        error == "Invalid 32-char hex secret" -> SECRET_SHAPE
+        error == "handshake gate full" -> GATE_FULL
+        else -> null
     }
 }

@@ -403,14 +403,18 @@ class MainActivity : Activity() {
      */
     private val tgConfigStore: TgConfigStore by lazy {
         TgConfigStore(
-            readStored = { getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).getString(KEY_TG_CONFIG_JSON, null) },
+            readStored = { getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).getString(TG_CONFIG_JSON_KEY, null) },
             writeStored = { raw ->
                 getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE)
                     .edit()
-                    .putString(KEY_TG_CONFIG_JSON, raw)
+                    .putString(TG_CONFIG_JSON_KEY, raw)
                     .apply()
             },
-            backupFile = java.io.File(filesDir, TgConfigStore.BACKUP_FILE),
+            // F2 (rc2..rc10 review): this copy carries the proxy secret. `filesDir` is included in an
+            // Android 12+ device-to-device transfer even with allowBackup=false (that flag now only
+            // governs cloud backup, dataExtractionRules governs D2D), so the copy moves to
+            // noBackupFilesDir - where the journal already lives - and never leaves the phone.
+            backupFile = java.io.File(noBackupFilesDir, TgConfigStore.BACKUP_FILE),
         )
     }
 
@@ -1500,7 +1504,6 @@ class MainActivity : Activity() {
 
     private companion object {
         const val VPN_CONSENT_REQUEST = 4102
-        const val KEY_TG_CONFIG_JSON = "tg_relay_config_json"
     }
 }
 

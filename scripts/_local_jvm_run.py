@@ -52,7 +52,7 @@ GATE_CLASSES = (
     # so they belong in the local gate exactly like the ones above.
     "TgAdmissionTest", "TgConfigLoadTest", "TgDiagnosticsJournalTest", "TgInitTimeoutTest",
     "TgNetworkResetPolicyTest", "TgRejectShapeTest", "TgRouteCooldownTest", "TgSessionPoolTest",
-    "TgSilentPostTest", "TgDomainProofTest",
+    "TgSilentPostTest", "TgDomainProofTest", "TgObservabilityTest",
     "LabCheckBindingTest", "LabSettingsTest", "DomainSetStoreTest", "PoolLadderPortTest",
     "StrategySnapshotTest", "FeedbackHistoryLogTest",
 )

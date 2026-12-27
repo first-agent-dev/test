@@ -51,7 +51,7 @@ class TgRejectShapeTest {
         // Random-looking 64 bytes: this is what a stale `dd` link looks like before decryption fails.
         val frame = ByteArray(64) { (it * 37 + 11).toByte() }
         assertEquals(TgRejectReason.BAD_INIT, TgRejectShape.classify(frame))
-        assertEquals("в Telegram ссылка с другим секретом", TgRejectShape.explain(TgRejectReason.BAD_INIT))
+        assertEquals("клиент прислал рукопожатие с чужим ключом", TgRejectShape.explain(TgRejectReason.BAD_INIT))
     }
 
     @Test

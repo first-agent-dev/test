@@ -73,6 +73,18 @@ class TgRelayService : Service() {
     @Volatile private var activeRunToken: Any? = null
     @Volatile private var stopRequested: Boolean = false
 
+    /**
+     * F-rc10-1: when the main looper last ran. The beat line is written from a background scheduler, so
+     * a frozen main thread still produces evidence - which is exactly what an ANR-class death looks like
+     * from outside (no crash, no stop marker, nothing).
+     */
+    private val mainTickMs = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Storm instrumentation: when the owner of a rejecting socket was last named in the journal. */
+    private val lastOwnerMs = java.util.concurrent.atomic.AtomicLong(0L)
+
+    @Volatile private var heartbeatExecutor: java.util.concurrent.ScheduledExecutorService? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -269,6 +281,7 @@ class TgRelayService : Service() {
             isActive = true
             // CZ-28: a restart is a fact the file must carry - it resets every route's state.
             tgJournal.recordRun("start", activeGeneration)
+            startHeartbeat()
             wsPool.warmup()
             val modeSuffix = if (debugMediaHostMode == TgDirectMediaHostMode.DEFAULT) {
                 ""
@@ -294,6 +307,8 @@ class TgRelayService : Service() {
                     val client = socket.accept()
                     activeClientSockets.add(client)
                     runClients.add(client)
+                    // Storm instrumentation: the port must be read before the session closes the socket.
+                    val remotePort = runCatching { client.port }.getOrDefault(-1)
                     val admitted = try {
                         sessionExecutor.execute {
                             // Wall-clock lifetime of the session, including teardown. setupMs alone
@@ -363,6 +378,7 @@ class TgRelayService : Service() {
                                     val reason = summary.rejectReason
                                     rejectReasons[reason] = (rejectReasons[reason] ?: 0) + 1
                                     rejectWindow.record()
+                                    nameTheStormOnce(remotePort)
                                     if (rejectWindow.takeRefresh()) {
                                         val lastMinute = rejectWindow.lastMinute()
                                         val reasons = HashMap(rejectReasons)
@@ -507,6 +523,7 @@ class TgRelayService : Service() {
         activeRunToken = null
         isActive = false
         startingOrRunning.set(false)
+        stopHeartbeat()
         journal?.recordRun("stop", activeGeneration)
         journal?.flush()
         closeSocketsAndResourcesAsync()
@@ -526,6 +543,7 @@ class TgRelayService : Service() {
         stopRequested = true
         isActive = false
         startingOrRunning.set(false)
+        stopHeartbeat()
         unregisterNetworkResetCallback()
         journal?.recordRun("stop", activeGeneration)
         journal?.flush()
@@ -619,6 +637,78 @@ class TgRelayService : Service() {
             cm.unregisterNetworkCallback(cb)
         } catch (_: Throwable) {
         }
+    }
+
+    /**
+     * F-rc10-1: one beat line every half minute, written from a background scheduler. Reader value:
+     * the last beat before a death pins it to +/-30 s, `main_stall_ms` separates a frozen main thread
+     * from a dead process, and `heap_mb` shows whether memory was climbing.
+     */
+    private fun startHeartbeat() {
+        stopHeartbeat()
+        mainTickMs.set(System.currentTimeMillis())
+        val scheduler = Executors.newSingleThreadScheduledExecutor { runnable ->
+            Thread(runnable, "tg-relay-beat").apply { isDaemon = true }
+        }
+        heartbeatExecutor = scheduler
+        runCatching {
+            scheduler.scheduleAtFixedRate(
+                {
+                    runCatching {
+                        val runtime = Runtime.getRuntime()
+                        val heapMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L)
+                        val stall = System.currentTimeMillis() - mainTickMs.get()
+                        journal?.recordBeat(activeGeneration, stall, heapMb)
+                    }
+                },
+                TgJournal.BEAT_EVERY_MS,
+                TgJournal.BEAT_EVERY_MS,
+                java.util.concurrent.TimeUnit.MILLISECONDS,
+            )
+        }
+        val tick = object : Runnable {
+            override fun run() {
+                mainTickMs.set(System.currentTimeMillis())
+                if (isActive) mainHandler.postDelayed(this, MAIN_TICK_MS)
+            }
+        }
+        mainHandler.post(tick)
+    }
+
+    private fun stopHeartbeat() {
+        heartbeatExecutor?.let { runCatching { it.shutdownNow() } }
+        heartbeatExecutor = null
+    }
+
+    /**
+     * Storm instrumentation (2026-12-27): name the app that owns a refusing socket, at most once per
+     * [TgJournal.OWNER_EVERY_MS]. The 2026-12-27 journal held 57 642 rejects and not one word about who
+     * sent them; guessing "a stale Telegram entry" cost the owner a wasted check.
+     */
+    private fun nameTheStormOnce(remotePort: Int) {
+        val now = System.currentTimeMillis()
+        val last = lastOwnerMs.get()
+        if (last != 0L && now - last < TgJournal.OWNER_EVERY_MS) return
+        if (!lastOwnerMs.compareAndSet(last, now)) return
+        val uid = connectionOwnerUid(remotePort)
+        val packages = runCatching { packageManager.getPackagesForUid(uid)?.toList().orEmpty() }
+            .getOrDefault(emptyList())
+        val rate = runCatching { rejectWindow.lastMinute() }.getOrDefault(0)
+        val label = TgPeerOwner.label(uid, packages, android.os.Process.myUid())
+        journal?.recordRejectOwner(uid, if (uid < 0) listOf(label) else packages, remotePort, rate)
+        Log.i(TAG, "TG storm owner: $label port=$remotePort rate=$rate")
+    }
+
+    /** The platform's answer for one loopback 4-tuple; -1 when it refuses or the call is unavailable. */
+    private fun connectionOwnerUid(remotePort: Int): Int {
+        if (remotePort <= 0) return -1
+        return runCatching {
+            val manager = getSystemService(ConnectivityManager::class.java) ?: return -1
+            val loopback = java.net.InetAddress.getLoopbackAddress()
+            val local = java.net.InetSocketAddress(loopback, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT)
+            val remote = java.net.InetSocketAddress(loopback, remotePort)
+            manager.getConnectionOwnerUid(android.system.OsConstants.IPPROTO_TCP, local, remote)
+        }.getOrDefault(-1)
     }
 
     private fun sendResult(code: Int, port: Int, error: String?, generation: Int) {
@@ -800,6 +890,9 @@ class TgRelayService : Service() {
     companion object {
         private const val DEBUG_MEDIA_HOST_MODE_FILE = "debug_tg_media_host_mode.txt"
         private const val TAG = "TgRelayService"
+
+        /** F-rc10-1: how often the main looper proves it is alive; the beat reports the gap. */
+        private const val MAIN_TICK_MS = 5_000L
 
         const val ACTION_START = "io.github.firstagentdev.byezapret.action.START_TG_RELAY"
         const val ACTION_STOP = "io.github.firstagentdev.byezapret.action.STOP_TG_RELAY"

@@ -11,6 +11,7 @@ import android.os.ResultReceiver
 import android.util.Log
 import java.util.concurrent.Executors
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Single creation point for the production orchestrator graph (design doc §10 S3,
@@ -28,6 +29,7 @@ class ByeZapretApplication : Application() {
             orchestratorFactory = { buildOrchestrator(this) },
         )
         if (!installed) return
+        installTgCrashTrace()
         val orchestrator = AppContainer.orchestrator ?: return
         // D9: vpnPhase init seed from the service-owned isActive hint.
         orchestrator.onVpnPhase(if (VpnModeService.isActive) VpnUiPhase.RUNNING else VpnUiPhase.STOPPED)
@@ -36,6 +38,56 @@ class ByeZapretApplication : Application() {
         runCatching { orchestrator.coldStart() }
             .onFailure { failure -> Log.w(TAG, "Cold-start reconcile failed", failure) }
     }
+
+    /**
+     * F-rc10-1 (owner's test 2026-12-27): the app died three times in eight minutes and left no trace
+     * anywhere - no journal line, no file, nothing to distinguish a crash from the system killing the
+     * process. This installs the one hook that answers it on the phone, because the owner triages from
+     * the phone: a `fatal` line in the same journal file that is already being sent.
+     *
+     * It never changes behaviour: the platform handler still runs, the process still dies.
+     */
+    private fun installTgCrashTrace() {
+        runCatching {
+            TgCrashTrace.install(
+                directory = tgJournalDirectory(),
+                secrets = { listOfNotNull(tgSecretHex()) },
+                sensitiveDomains = { tgCfDomains() },
+            )
+        }.onFailure { failure -> Log.w(TAG, "TG crash trace not installed", failure) }
+    }
+
+    /** The configured proxy secret, for censoring a crash message (INV3). Never logged by itself. */
+    private fun tgSecretHex(): String? = runCatching {
+        tgConfigJson()?.optString("secretHex")?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    /** The configured CF front domains, for censoring a crash message (INV3). */
+    private fun tgCfDomains(): List<String> = runCatching {
+        val array = tgConfigJson()?.optJSONArray("cfDomains") ?: return emptyList()
+        List(array.length()) { index -> array.optString(index, "") }.filter { it.isNotBlank() }
+    }.getOrDefault(emptyList())
+
+    private fun tgConfigJson(): JSONObject? {
+        val raw = getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
+            .getString(TG_CONFIG_JSON_KEY, null) ?: return null
+        return runCatching { JSONObject(raw) }.getOrNull()
+    }
+
+    /**
+     * F-rc10-1: trim levels climbing before a silent death are the difference between "our thread threw"
+     * and "the system decided we were too big". Only pressure levels are written, once per change, so a
+     * chatty platform cannot turn this into a log flood.
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level !in PRESSURE_TRIM_LEVELS) return
+        if (level == lastTrimLevel) return
+        lastTrimLevel = level
+        runCatching { TgJournal(tgJournalDirectory()).recordTrim(level) }
+    }
+
+    @Volatile private var lastTrimLevel: Int = Int.MIN_VALUE
 
     private fun buildOrchestrator(context: Context): EngineOrchestrator {
         val appContext = context.applicationContext
@@ -144,6 +196,9 @@ class ByeZapretApplication : Application() {
 
     private companion object {
         const val TAG = "ByeZapretApplication"
+
+        /** TRIM_MEMORY_RUNNING_LOW/CRITICAL and TRIM_MEMORY_COMPLETE: the levels an OOM kill follows. */
+        val PRESSURE_TRIM_LEVELS = setOf(10, 15, 80)
     }
 }
 

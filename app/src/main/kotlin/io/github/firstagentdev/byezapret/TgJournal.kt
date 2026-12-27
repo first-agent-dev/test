@@ -11,8 +11,10 @@ internal fun Context.tgJournalDirectory() = File(noBackupFilesDir, TgJournal.DIR
  * CT-I07-15.1 (INV15.1) + R-3: the TG contour's own on-disk journal - one JSON line per finished
  * relay session, plus what the line alone cannot explain.
  *
- * Three line kinds, all shape-only (enum names and numbers): the raw error text, domains and secrets
- * never reach the file (INV3), so it is safe to share as-is.
+ * Shape-only by construction (enum names, numbers, fingerprints): session error texts, domains and
+ * secrets never reach the file (INV3), so it is safe to share as-is. Two deliberate exceptions are
+ * themselves shape-only: a refused socket's `why` (a code from a fixed vocabulary, never client data) and
+ * a `/api` probe's 8-hex domain fingerprint instead of the domain.
  *  - `{"meta":…}` first line: the legend (journal name, version, field list), so a reader - human or
  *    agent - never has to guess what `closed` or `reason` mean.
  *  - a session line per finished session, with `reason` when the session never reached upstream.
@@ -108,21 +110,126 @@ class TgJournal(
                 .put("gen", gen)
                 .put("ext", extended)
             if (event == "stop" && gen != generation) json.put("gen_now", generation)
+            // F-rc10-1: the previous run of *this file* ended without its stop marker - the process was
+            // killed or crashed, not stopped. Without this flag a reader cannot tell the two apart, and
+            // the 2026-12-27 test showed three such runs with no trace of why.
+            if (event == "start" && previousRunUncleanLocked()) json.put("prev_unclean", true)
             networkLabel()?.let { json.put("net", it) }
             append(json.toString())
         }
     }
 
     /**
-     * CZ-33: an in-app probe of `/api` (TLS and plain, POST and HEAD) as one line, so the owner can
-     * answer "does the edge answer POST at all, and how fast is the first byte" without a PC or root.
-     * [probes] is a pre-built JSON array; the journal never parses it.
+     * F-rc10-1: was the last run in this file left open? Reads the tail only - the call happens once per
+     * run start, not per session. A missing file, a legend-only file or a trailing `stop` all mean "no".
      */
-    fun recordNetCheck(domain: String, probes: String) {
+    private fun previousRunUncleanLocked(): Boolean {
+        val file = File(directory, FILE_NAME)
+        if (!file.isFile) return false
+        val lines = runCatching { file.readLines() }.getOrDefault(emptyList())
+        for (line in lines.asReversed()) {
+            if (isMetaLine(line)) continue
+            val run = runCatching { JSONObject(line).optString("run") }.getOrDefault("")
+            if (run.isEmpty()) continue
+            return run == "start"
+        }
+        return false
+    }
+
+    /**
+     * CZ-33 (as corrected by the rc2..rc10 review, F1): an in-app probe of `/api` (TLS and plain, POST
+     * and HEAD) as one line, so the owner can answer "does the edge answer POST at all, and how fast is
+     * the first byte" without a PC or root.
+     *
+     * The domain itself is **never written**: the journal leaves the device through a share sheet, and
+     * a front domain in a shared file is exactly what INV3 exists to prevent. The line carries the
+     * probe's position in the list ([index]) and an 8-hex fingerprint ([fingerprint]) - enough to match
+     * two runs or two lines, not enough to learn the address. Probe error texts are censored against
+     * the very domain and secret they may quote (DNS failures name the host).
+     *
+     * F3: the whole body is wrapped, so a malformed [probes] payload cannot throw at the caller - the
+     * journal's contract is that it never breaks the relay or the diagnostics screen.
+     */
+    fun recordNetCheck(index: Int, domain: String, probes: String) {
+        runCatching {
+            val safeProbes = runCatching {
+                val array = JSONArray(probes)
+                for (i in 0 until array.length()) {
+                    val one = array.optJSONObject(i) ?: continue
+                    val raw = one.optString("err", "")
+                    if (raw.isEmpty()) continue
+                    one.put(
+                        "err",
+                        TgLogCensor.censor(raw, sensitiveDomains = listOf(domain)).take(120),
+                    )
+                }
+                array
+            }.getOrElse { JSONArray() }
+            append(
+                JSONObject()
+                    .put("t", clock())
+                    .put(
+                        "netcheck",
+                        JSONObject()
+                            .put("idx", index)
+                            .put("fp", fingerprint(domain))
+                            .put("probes", safeProbes),
+                    )
+                    .toString(),
+            )
+        }
+    }
+
+    /** Eight hex characters of the domain's hash: stable across runs, useless as an address. */
+    internal fun fingerprint(domain: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(domain.trim().lowercase().toByteArray(Charsets.UTF_8))
+        return digest.take(4).joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * F-rc10-1: "the app was alive at t". One line every [BEAT_EVERY_MS] answers the question the
+     * 2026-12-27 journal could not: *when* the process stopped existing, and whether its main thread
+     * was frozen ([mainStallMs]) shortly before that. [heapMb] is the live heap, the size an OOM kill
+     * would show.
+     */
+    fun recordBeat(generation: Int, mainStallMs: Long, heapMb: Long) {
         append(
             JSONObject()
                 .put("t", clock())
-                .put("netcheck", JSONObject().put("domain", domain).put("probes", org.json.JSONArray(probes)))
+                .put("run", BEAT)
+                .put("gen", generation)
+                .put("main_stall_ms", mainStallMs)
+                .put("heap_mb", heapMb)
+                .toString(),
+        )
+    }
+
+    /**
+     * F-rc10-1: a live process was told by the platform that memory is tight. Trim levels climbing
+     * before a silent death are the difference between "our thread threw" and "the system took us out".
+     */
+    fun recordTrim(level: Int) {
+        append(JSONObject().put("t", clock()).put("trim", level).toString())
+    }
+
+    /**
+     * Storm instrumentation (2026-12-27): who is actually knocking on the local port. One line per
+     * [OWNER_EVERY_MS] while a storm is running, shape-only: a uid, a package name and a port number -
+     * no traffic, no payload, no secret. A storm the owner cannot name cannot be fixed.
+     */
+    fun recordRejectOwner(uid: Int, packages: List<String>, remotePort: Int, rejectRate: Int) {
+        append(
+            JSONObject()
+                .put("t", clock())
+                .put(
+                    "reject_owner",
+                    JSONObject()
+                        .put("uid", uid)
+                        .put("pkg", packages.joinToString(",").take(120))
+                        .put("port", remotePort)
+                        .put("rate", rejectRate),
+                )
                 .toString(),
         )
     }
@@ -144,6 +251,10 @@ class TgJournal(
             runCatching {
                 directory.mkdirs()
                 appendLocked(line)
+                // H1 (rc2..rc10 review): the cap was enforced only from record(), so a run that wrote
+                // nothing but route/marker lines could pass MAX_FILE_BYTES and stay there. The prune is
+                // rate-limited by PRUNE_EVERY_MS, so paying it from every writer costs nothing.
+                pruneIfDueLocked(clock())
             }
         }
     }
@@ -172,7 +283,7 @@ class TgJournal(
     }
 
     private fun appendLocked(line: String) {
-        val file = File(directory, FILE)
+        val file = File(directory, FILE_NAME)
         val needsLegend = !file.isFile || file.length() == 0L
         file.appendText((if (needsLegend) "$META_LINE\n" else "") + line + "\n")
     }
@@ -183,7 +294,7 @@ class TgJournal(
      * one interval of traffic weighs (tens of KB), which the next prune takes back.
      */
     private fun pruneIfDueLocked(now: Long) {
-        val file = File(directory, FILE)
+        val file = File(directory, FILE_NAME)
         if (!file.isFile || file.length() <= maxBytes) return
         val last = lastPruneMs
         if (last != null && now - last < pruneEveryMs) return
@@ -192,7 +303,7 @@ class TgJournal(
     }
 
     private fun pruneLocked() {
-        val file = File(directory, FILE)
+        val file = File(directory, FILE_NAME)
         if (!file.isFile || file.length() <= maxBytes) return
         val kept = ArrayList<String>()
         var keptBytes = 0L
@@ -229,7 +340,18 @@ class TgJournal(
         /** Probe kind for a WebSocket dial measured past our own budget. */
         const val PROBE_WS_OPEN = "ws_open"
 
-        private const val FILE = "tg.jsonl"
+        /** F-rc10-1: the liveness marker's `run` value - it is not a start or a stop. */
+        const val BEAT = "beat"
+
+        /** F-rc10-1: one beat every half minute is 120 lines an hour, and pins a death to +/-30 s. */
+        const val BEAT_EVERY_MS = 30_000L
+
+        /** Owner label for a storm, at most once per half minute: a storm is one fact, not 400/s. */
+        const val OWNER_EVERY_MS = 30_000L
+
+
+        /** The journal's file name; [TgCrashTrace] writes the same file from a crash path. */
+        internal const val FILE_NAME = "tg.jsonl"
 
         /** The legend every journal file starts with; readers skip it, agents use it. */
         val META_LINE: String = JSONObject()
@@ -253,10 +375,10 @@ class TgJournal(
 
         /** All lines, oldest first. Empty when nothing was ever recorded. */
         fun read(directory: File): List<String> =
-            runCatching { File(directory, FILE).readLines() }.getOrDefault(emptyList())
+            runCatching { File(directory, FILE_NAME).readLines() }.getOrDefault(emptyList())
 
         fun clear(directory: File): Boolean {
-            val file = File(directory, FILE)
+            val file = File(directory, FILE_NAME)
             return !file.exists() || file.delete()
         }
 
@@ -288,6 +410,12 @@ class TgJournal(
                 summary.closedBy == TgSessionCloseCause.LOCAL_CAPACITY
             if (summary.rejectReason == null && faultBearing) {
                 TgSessionFault.classify(summary.error)?.let { json.put("fault", it.name) }
+            }
+            // Storm instrumentation (2026-12-27): `BAD_INIT` alone cannot say whether the client held a
+            // wrong key or we applied a rule of our own. The code below is a whitelisted constant of
+            // ours - the refusal *text* stays out of the file (INV3), see TgRejectCause.
+            if (summary.rejectReason != null) {
+                TgRejectCause.of(summary.error)?.let { json.put("why", it) }
             }
             network?.let { json.put("net", it) }
             if (extended) {
@@ -382,8 +510,10 @@ internal data class TgJournalSummary(
             val byTransport = HashMap<TgTransportKind, Int>()
             for (line in lines) {
                 val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
+                // rc11: `trim` and `reject_owner` are liveness/ownership facts, not sessions - a summary
+                // that counted them would report two phantom "sessions" per storm minute.
                 if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec") ||
-                    json.has("netcheck")
+                    json.has("netcheck") || json.has("trim") || json.has("reject_owner")
                 ) {
                     continue
                 }

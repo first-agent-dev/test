@@ -84,7 +84,7 @@ class TgSilentPostTest {
     fun aNetCheckLineDoesNotDisturbTheSummary() {
         val dir = Files.createTempDirectory("tg-journal").toFile()
         val journal = TgJournal(dir)
-        journal.recordNetCheck("cf.example", """[{"probe":"tls_post","ttfb":6000,"total":6000,"err":"timeout"}]""")
+        journal.recordNetCheck(0, "cf.example", """[{"probe":"tls_post","ttfb":6000,"total":6000,"err":"timeout"}]""")
         val lines = TgJournal.read(dir)
         val netChecks = lines.filter { it.contains("\"netcheck\"") }
         assertEquals("one netcheck line, plus the legend", 1, netChecks.size)
@@ -92,6 +92,7 @@ class TgSilentPostTest {
         val summary = TgJournalSummary.of(lines, 0L)
         assertEquals("a probe is not a session", 0, summary.sessions)
         assertFalse(netChecks.single().contains("secret"))
+        assertFalse("F1: the line names no domain", netChecks.single().contains("cf.example"))
         dir.deleteRecursively()
     }
 }

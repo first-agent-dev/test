@@ -23,7 +23,12 @@ import org.json.JSONObject
 
 /** The check of all strategies (CT-I07-3.2) and what happened to the connections of the selected services (CT-I07-1.7). */
 class DiagnosticsActivity : Activity() {
-    private var netCheckRunning = false
+    /**
+     * H3 (rc2..rc10 review): the flag was written from the probe thread and read from the UI thread.
+     * Two fast taps on a device with relaxed memory ordering could start two probes at once; the gate
+     * is now atomic, so "one probe at a time" is a property and not a hope.
+     */
+    private val netCheckRunning = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private lateinit var body: TextView
     private lateinit var checkButton: Button
@@ -342,13 +347,16 @@ class DiagnosticsActivity : Activity() {
      * neither a PC nor root - Termius cannot read another app's logcat on Android 4.1+ anyway.
      */
     private fun runNetCheck() {
-        if (netCheckRunning) return
+        if (!netCheckRunning.compareAndSet(false, true)) return
         val raw = getSharedPreferences(CONFIG_PREFS, MODE_PRIVATE).getString(TG_CONFIG_JSON_KEY, null)
         val domains = runCatching {
             val array = org.json.JSONObject(raw ?: "").optJSONArray("cfDomains")
             (0 until (array?.length() ?: 0)).mapNotNull { array?.optString(it)?.takeIf(String::isNotBlank) }
         }.getOrDefault(emptyList())
         if (domains.isEmpty()) {
+            // The gate was taken before the config was read: give it back, or one empty config would
+            // wedge the button for the rest of the process's life.
+            netCheckRunning.set(false)
             android.app.AlertDialog.Builder(this)
                 .setTitle(getString(R.string.diagnostics_netcheck_title))
                 .setMessage(getString(R.string.diagnostics_netcheck_no_domain))
@@ -356,18 +364,19 @@ class DiagnosticsActivity : Activity() {
                 .show()
             return
         }
-        netCheckRunning = true
         Thread {
             val report = ArrayList<String>()
-            for (domain in domains.take(3)) {
+            // One journal instance for the whole probe: two writers on one file is how a prune and an
+            // append can cross (H2).
+            val journal = runCatching { TgJournal(applicationContext.tgJournalDirectory()) }.getOrNull()
+            domains.take(3).forEachIndexed { index, domain ->
                 val results = TgNetProbe().probe(domain)
-                runCatching {
-                    TgJournal(applicationContext.tgJournalDirectory())
-                        .recordNetCheck(domain, TgNetProbe.probesJson(results))
-                }
+                // F1: the line carries the probe's position and a fingerprint, never the domain - the
+                // journal leaves the device through a share sheet (INV3).
+                runCatching { journal?.recordNetCheck(index, domain, TgNetProbe.probesJson(results)) }
                 report.add(domain + "\n" + results.joinToString("\n") { it.describe() })
             }
-            netCheckRunning = false
+            netCheckRunning.set(false)
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 android.app.AlertDialog.Builder(this)
