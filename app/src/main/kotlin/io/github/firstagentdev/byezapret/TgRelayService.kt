@@ -137,7 +137,7 @@ class TgRelayService : Service() {
                 val decoded = TgRelayConfigCodec.decode(intent.getStringExtra(EXTRA_CONFIG_JSON))
                 // CZ-23: a config from another schema version is refused by name, never guessed at.
                 val refusal = TgStartupRefusal.of(decoded)
-                val config = (decoded as? TgConfigValidation.Accepted)?.config
+                val config = if (refusal != null) null else resolveStartConfig(decoded)
                 if (config == null) {
                     sendResult(RESULT_FAILED, TgRelayConfig.DEFAULT_PORT, refusal ?: "Конфигурация TG-прокси отклонена", gen)
                     releaseShadeForeground()
@@ -169,6 +169,27 @@ class TgRelayService : Service() {
         // null-intent branch above refuses when the owner had switched the relay off, so nothing
         // restarts behind their back; a self-stop is not restarted by the platform either.
         return START_STICKY
+    }
+
+    /**
+     * rc14: the intent carries a **hint**, the store carries the secret.
+     *
+     * The activity and the service can disagree - a stale activity instance, an intent queued across a
+     * process death, a config the owner changed while the service was busy. Starting from the intent
+     * alone would let the relay listen with a secret the store no longer has, which is exactly the
+     * "an old secret is being processed" case this contour forbids (INV16). The store wins whenever it
+     * has an answer.
+     */
+    private fun resolveStartConfig(decoded: TgConfigValidation): TgRelayConfig? {
+        val fromIntent = (decoded as? TgConfigValidation.Accepted)?.config
+        val stored = runCatching { TgConfigHolder.of(this).peek() }.getOrNull()
+        if (stored == null) return fromIntent
+        if (fromIntent == null) return stored
+        if (fromIntent.secretHex != stored.secretHex || fromIntent.port != stored.port) {
+            Log.w(TAG, "TG start: the intent config is not the stored one, the store wins")
+            return stored
+        }
+        return fromIntent
     }
 
     /**

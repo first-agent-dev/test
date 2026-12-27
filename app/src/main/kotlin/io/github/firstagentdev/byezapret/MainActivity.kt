@@ -417,6 +417,7 @@ class MainActivity : Activity() {
 
     private fun tgConfigNotice(load: TgConfigLoad): String = when {
         TgConfigNotice.OLD_SCHEMA in load.notices -> getString(R.string.tg_config_old_schema)
+        TgConfigNotice.ADOPTED_FROM_DURABLE in load.notices -> getString(R.string.tg_config_adopted)
         TgConfigNotice.SECRET_REGENERATED in load.notices -> getString(R.string.tg_config_secret_regenerated)
         TgConfigNotice.FAKE_TLS_DROPPED in load.notices -> getString(R.string.tg_config_fake_tls_dropped)
         else -> ""

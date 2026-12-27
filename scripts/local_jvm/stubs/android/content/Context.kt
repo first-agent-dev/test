@@ -8,6 +8,10 @@ open class Context {
     val filesDir: File get() = File("/tmp/f4stubs/files").apply { mkdirs() }
     val cacheDir: File get() = File("/tmp/f4stubs/cache").apply { mkdirs() }
     val packageName: String get() = "io.github.firstagentdev.byezapret"
+
+    /** Mirror of the platform API: app-specific media dirs, elements nullable, no permission needed. */
+    fun getExternalMediaDirs(): Array<File?>? = arrayOf(File("/tmp/f4stubs/media/io.github.firstagentdev.byezapret").apply { mkdirs() })
+
     val applicationContext: Context get() = this
     val packageManager: Any get() = this
 
