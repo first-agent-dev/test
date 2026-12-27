@@ -53,7 +53,17 @@ object TgCrashTrace {
                 )
             }
             // The evidence is written; hand the process back to the platform unchanged.
-            previous?.uncaughtException(thread, failure)
+            // L6 (round-2 review): "unchanged" includes dying. If the platform had no handler installed,
+            // the old `previous?.` form swallowed the failure and left the process alive in an unknown
+            // state - the one thing a crash trace must never do.
+            val delegate = previous
+            if (delegate != null && delegate !== Thread.getDefaultUncaughtExceptionHandler()) {
+                delegate.uncaughtException(thread, failure)
+            } else {
+                // Ourselves, or nothing: kill it the way the platform would.
+                android.os.Process.killProcess(android.os.Process.myPid())
+                kotlin.system.exitProcess(10)
+            }
         }
         true
     }.getOrDefault(false)

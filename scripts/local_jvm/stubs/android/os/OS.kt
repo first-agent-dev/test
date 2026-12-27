@@ -37,6 +37,14 @@ class Handler(looper: Looper?) {
     fun removeCallbacks(runnable: Runnable) {}
 }
 
+object Process {
+    @JvmStatic
+    fun myPid(): Int = 0
+
+    @JvmStatic
+    fun killProcess(pid: Int) {}
+}
+
 class Looper private constructor() {
     companion object {
         @JvmStatic

@@ -4,6 +4,9 @@ import io.github.firstagentdev.byezapret.TgCrashTrace
 import io.github.firstagentdev.byezapret.TgJournal
 import io.github.firstagentdev.byezapret.TgJournalSummary
 import io.github.firstagentdev.byezapret.TgPeerOwner
+import io.github.firstagentdev.byezapret.TgProcessExit
+import io.github.firstagentdev.byezapret.TgProcessExitRecord
+import io.github.firstagentdev.byezapret.TgRelayIntentFlag
 import java.io.File
 import java.nio.file.Files
 import org.json.JSONObject
@@ -234,5 +237,140 @@ class TgObservabilityTest {
             TgPeerOwner.label(10_123, listOf("org.telegram.messenger"), 10_000),
         )
         assertEquals("an unnamed uid is still a lead", "uid:10123", TgPeerOwner.label(10_123, emptyList(), 10_000))
+    }
+
+
+    // ---- L1 (round-2 review): a dead listener closes the run, a dead process does not ---------
+
+    @Test
+    fun aListenerDeathClosesTheRunWithoutCallingTheProcessDead() {
+        val dir = tempDir()
+        TgJournal(dir).apply {
+            recordRun("start", 1)
+            // L1: an accept loop that ends on its own (EMFILE after a storm, a socket error) is a dead
+            // listener, not a dead process - the run has to be closed, or the next start lies about a kill.
+            recordRunDied("Too many open files", 1)
+            flush()
+        }
+        val next = TgJournal(dir)
+        val previousStartMs = next.recordRun("start", 2)
+        next.flush()
+        assertNull("a died run is closed, not unclean", previousStartMs)
+        val lines = TgJournal.read(dir).map { JSONObject(it) }
+        val died = lines.single { it.optString("run") == "died" }
+        assertEquals("the cause is the whole point of the line", "Too many open files", died.getString("why"))
+        assertEquals(1, died.getInt("gen"))
+        val second = lines.last { it.optString("run") == "start" }
+        assertNull("a dead listener must not read as a dead process", second.opt("prev_unclean"))
+        assertEquals("a marker is not a session", 0, TgJournalSummary.of(TgJournal.read(dir), 0L).sessions)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun anUncleanRunHandsTheNextStartTheMomentToExplain() {
+        val dir = tempDir()
+        TgJournal(dir, clock = { 1_000L }).apply {
+            recordRun("start", 1)
+            flush()
+        }
+        val next = TgJournal(dir, clock = { 5_000L })
+        val previousStartMs = next.recordRun("start", 2)
+        next.flush()
+        assertEquals("the caller now knows which window to ask the platform about", 1_000L, previousStartMs)
+        val flagged = TgJournal.read(dir).map { JSONObject(it) }
+            .last { it.optString("run") == "start" }
+        assertTrue(flagged.optBoolean("prev_unclean"))
+        dir.deleteRecursively()
+    }
+
+    // ---- F-rc11-3 (round-2 review): the platform's own exit reason ----------------------------
+
+    @Test
+    fun aProcessExitLineCarriesAPlatformReasonAndIsNotASession() {
+        val dir = tempDir()
+        val journal = TgJournal(dir)
+        journal.recordProcessExit(TgProcessExitRecord(1_700_000_000_000L, 5, "io.example", 100, "killed"))
+        journal.recordProcessExit(null)
+        val exits = TgJournal.read(dir).map { JSONObject(it) }
+            .mapNotNull { it.optJSONObject("exit") }
+        assertEquals("a native crash was invisible to the crash handler", "CRASH_NATIVE", exits[0].getString("reason"))
+        assertEquals(1_700_000_000_000L, exits[0].getLong("ts"))
+        assertEquals("io.example", exits[0].getString("proc"))
+        assertEquals("on API 29 there is nothing to ask, and the file says so", "NOT_REPORTED", exits[1].getString("reason"))
+        assertEquals("an exit record is not a session", 0, TgJournalSummary.of(TgJournal.read(dir), 0L).sessions)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun theExitReasonVocabularyCoversWhatThePlatformCanSay() {
+        assertEquals("LOW_MEMORY", TgProcessExit.reasonName(3))
+        assertEquals("CRASH_NATIVE", TgProcessExit.reasonName(5))
+        assertEquals("ANR", TgProcessExit.reasonName(6))
+        assertEquals("USER_REQUESTED", TgProcessExit.reasonName(10))
+        assertEquals("FREEZER", TgProcessExit.reasonName(13))
+        assertEquals("a code we do not know is not guessed at", "UNKNOWN", TgProcessExit.reasonName(99))
+    }
+
+    @Test
+    fun theExitRecordIsTheNewestOneOfOurOwnProcess() {
+        val records = listOf(
+            TgProcessExitRecord(100L, 2, "io.example", 100, null),
+            TgProcessExitRecord(300L, 3, "io.example:lab", 100, null),
+            TgProcessExitRecord(200L, 6, "io.example", 100, null),
+        )
+        val picked = TgProcessExit.pick(records, "io.example", 0L)
+        assertEquals(
+            "another process of the same package dies routinely and would name the wrong cause",
+            200L,
+            picked?.timestampMs ?: -1L,
+        )
+        assertEquals("ANR", TgProcessExit.reasonName(picked?.reason ?: -1))
+        assertNull(
+            "a record older than the run that died explains nothing",
+            TgProcessExit.pick(records, "io.example", 250L),
+        )
+        assertEquals(
+            "a record the platform did not name is still better than silence",
+            300L,
+            TgProcessExit.pick(records, null, 0L)?.timestampMs ?: -1L,
+        )
+    }
+
+    // ---- F-rc11-1/F-rc11-4 (round-2 review): what the beat measures ---------------------------
+
+    @Test
+    fun theBeatSeparatesAFrozenThreadFromADeviceThatSlept() {
+        val dir = tempDir()
+        TgJournal(dir).recordBeat(generation = 5, mainStallMs = 0L, heapMb = 16L, sleepMs = 98_000L)
+        val line = JSONObject(TgJournal.read(dir).single { it.contains("\"beat\"") })
+        assertEquals("a healthy main thread misses no tick", 0L, line.getLong("main_stall_ms"))
+        assertEquals("and a device that slept says so instead", 98_000L, line.getLong("sleep_ms"))
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun theLegendNamesEveryFieldAReaderWillMeet() {
+        val dir = tempDir()
+        TgJournal(dir).recordRouteDecision("marker")
+        val legend = TgJournal.read(dir).first()
+        for (field in listOf("beat", "sleep_ms", "main_stall_ms", "died", "prev_unclean", "fatal", "exit", "trim", "reject_owner", "route_dec", "netcheck", "rollup", "probe")) {
+            assertTrue("F-rc11-2: the legend must explain `$field`", legend.contains(field))
+        }
+        dir.deleteRecursively()
+    }
+
+    // ---- L7 (round-2 review): restore only what the owner had switched on --------------------
+
+    @Test
+    fun theRelayIntentFlagRestoresOnlyWhatWasOn() {
+        var stored: String? = null
+        val flag = TgRelayIntentFlag(read = { stored }, write = { stored = it })
+        assertFalse("a fresh install restores nothing", flag.shouldRestore())
+        flag.markActive()
+        assertTrue("a killed process leaves the relay the owner had on", flag.shouldRestore())
+        flag.markStopped()
+        assertFalse("an explicit stop is the owner's decision, not a death", flag.shouldRestore())
+        stored = "garbage"
+        assertFalse("an unreadable value is not a reason to start a proxy", flag.shouldRestore())
     }
 }

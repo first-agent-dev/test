@@ -252,6 +252,9 @@ class MainActivity : Activity() {
             bindTgSettingsInputs(initialTgConfig)
             tgController.syncWithServiceActive(TgRelayService.isActive, initialTgConfig.port)
         }
+        // L7: this is a fresh process, so "isActive" is false for a relay the owner had switched on
+        // before the system killed it. Restore only what was on, never what was switched off.
+        restoreTgRelayAfterProcessDeath()
         ensureNotificationPermission()
         if (VpnModeService.isActive) {
             vpnStartRequested = true
@@ -439,6 +442,21 @@ class MainActivity : Activity() {
         val config = loadOrCreateTgConfig() ?: return
         val gen = tgController.beginStart(config.port)
         TgRelayService.start(this, config, tgCallback, gen)
+    }
+
+    /**
+     * L7 (round-2 review): a killed process takes the relay with it and `START_NOT_STICKY` means nobody
+     * brings it back - the 2026-12-27 field journal shows a run that simply stopped existing 27 s in.
+     * The service records the owner's intent, so the next open of the app can restore it; the start is
+     * issued from a foreground activity, which is the only place Android 12+ allows an FGS to be started.
+     */
+    private fun restoreTgRelayAfterProcessDeath() {
+        if (TgRelayService.isActive || tgController.state.phase == TgUiPhase.STARTING) return
+        if (!tgRelayIntentFlag().shouldRestore()) return
+        val config = loadOrCreateTgConfig() ?: return
+        val gen = tgController.beginStart(config.port)
+        TgRelayService.start(this, config, tgCallback, gen)
+        tgController.onHandoffNotice(getString(R.string.tg_restored_after_death))
     }
 
     private fun stopTgRelay() {

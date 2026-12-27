@@ -93,10 +93,10 @@ class TgJournal(
      * two lines?", which is the difference between "the 5-minute cooldown failed" and "its state was
      * recreated" - both plausible, and unprovable from the journal.
      */
-    fun recordRun(event: String, generation: Int) {
+    fun recordRun(event: String, generation: Int): Long? {
         synchronized(lock) {
             if (event == "stop") {
-                if (stopRecorded) return
+                if (stopRecorded) return null
                 stopRecorded = true
             } else {
                 stopRecorded = false
@@ -113,28 +113,77 @@ class TgJournal(
             // F-rc10-1: the previous run of *this file* ended without its stop marker - the process was
             // killed or crashed, not stopped. Without this flag a reader cannot tell the two apart, and
             // the 2026-12-27 test showed three such runs with no trace of why.
-            if (event == "start" && previousRunUncleanLocked()) json.put("prev_unclean", true)
+            // F-rc11-3: the call also returns the start of the run it found open, so the caller can ask
+            // the platform (ActivityManager exit reasons) why that process ended - the one fact this file
+            // cannot carry on its own.
+            val previousStartMs = if (event == "start") previousUncleanStartMsLocked() else null
+            if (previousStartMs != null) json.put("prev_unclean", true)
             networkLabel()?.let { json.put("net", it) }
             append(json.toString())
+            return previousStartMs
         }
     }
 
     /**
-     * F-rc10-1: was the last run in this file left open? Reads the tail only - the call happens once per
-     * run start, not per session. A missing file, a legend-only file or a trailing `stop` all mean "no".
+     * F-rc10-1: was the last run in this file left open, and when did it start? A missing file, a
+     * legend-only file, a trailing `stop` and a trailing `died` (L1) all mean "no". The timestamp is 0
+     * when the line carried none - the caller then asks the platform without a lower bound.
      */
-    private fun previousRunUncleanLocked(): Boolean {
+    private fun previousUncleanStartMsLocked(): Long? {
         val file = File(directory, FILE_NAME)
-        if (!file.isFile) return false
+        if (!file.isFile) return null
         val lines = runCatching { file.readLines() }.getOrDefault(emptyList())
         for (line in lines.asReversed()) {
             if (isMetaLine(line)) continue
-            val run = runCatching { JSONObject(line).optString("run") }.getOrDefault("")
+            val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
+            val run = json.optString("run")
             if (run.isEmpty()) continue
-            return run == "start"
+            return if (run == RUN_START) json.optLong("t", 0L) else null
         }
-        return false
+        return null
     }
+
+    /**
+     * L1 (round-2 review): the accept loop can end on its own - a bind that later fails, `EMFILE` after a
+     * storm, a socket error the loop does not retry. The run is then over, and the file must say so: a
+     * `died` line names the cause and, unlike a missing stop marker, does NOT make the next start look
+     * like a dead process.
+     */
+    fun recordRunDied(cause: String, generation: Int) {
+        synchronized(lock) { stopRecorded = true }
+        append(
+            JSONObject()
+                .put("t", clock())
+                .put("run", RUN_DIED)
+                .put("gen", generation)
+                .put("why", cause)
+                .toString(),
+        )
+    }
+
+    /**
+     * F-rc11-3 (round-2 review): why the *previous* process ended, from the platform's own exit reasons.
+     * Written right after a `start` that carried `prev_unclean`, so a silent death stops being a guess
+     * between "the system killed us" and "we crashed natively".
+     */
+    internal fun recordProcessExit(record: TgProcessExitRecord?) {
+        val payload = JSONObject()
+        if (record == null) {
+            payload.put("reason", "NOT_REPORTED")
+        } else {
+            payload.put("reason", TgProcessExit.reasonName(record.reason))
+            payload.put("ts", record.timestampMs)
+            record.processName?.let { payload.put("proc", it) }
+            payload.put("imp", record.importance)
+            record.description?.take(120)?.let { payload.put("desc", it) }
+        }
+        append(JSONObject().put("t", clock()).put("exit", payload).toString())
+    }
+
+    /** L3 (round-2 review): the prune is O(file) and belongs off the stop path. */
+    private fun onMainThread(): Boolean = runCatching {
+        android.os.Looper.myLooper() != null && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+    }.getOrDefault(false)
 
     /**
      * CZ-33 (as corrected by the rc2..rc10 review, F1): an in-app probe of `/api` (TLS and plain, POST
@@ -193,13 +242,18 @@ class TgJournal(
      * was frozen ([mainStallMs]) shortly before that. [heapMb] is the live heap, the size an OOM kill
      * would show.
      */
-    fun recordBeat(generation: Int, mainStallMs: Long, heapMb: Long) {
+    fun recordBeat(generation: Int, mainStallMs: Long, heapMb: Long, sleepMs: Long = 0L) {
         append(
             JSONObject()
                 .put("t", clock())
                 .put("run", BEAT)
                 .put("gen", generation)
+                // F-rc11-1/F-rc11-4: ticks the main thread MISSED, not the time since its last tick - the
+                // old form read ~5000 ms on a perfectly healthy process and hid real stalls among them.
                 .put("main_stall_ms", mainStallMs)
+                // F-rc11-4: the field journal could not separate "our main thread froze" from "the device
+                // slept"; deep sleep delays every timer, and only this number tells them apart.
+                .put("sleep_ms", sleepMs)
                 .put("heap_mb", heapMb)
                 .toString(),
         )
@@ -254,7 +308,10 @@ class TgJournal(
                 // H1 (rc2..rc10 review): the cap was enforced only from record(), so a run that wrote
                 // nothing but route/marker lines could pass MAX_FILE_BYTES and stay there. The prune is
                 // rate-limited by PRUNE_EVERY_MS, so paying it from every writer costs nothing.
-                pruneIfDueLocked(clock())
+                // L3 (round-2 review): except on the main thread, where it lands on the stop path
+                // (stopRelay/onDestroy/onTrimMemory) and rereads the whole file. Sessions, beats, probes
+                // and route decisions are written from background threads and prune as before.
+                if (!onMainThread()) pruneIfDueLocked(clock())
             }
         }
     }
@@ -305,12 +362,17 @@ class TgJournal(
     private fun pruneLocked() {
         val file = File(directory, FILE_NAME)
         if (!file.isFile || file.length() <= maxBytes) return
+        // The legend is rewritten together with the kept tail, so it comes out of the same budget: a
+        // legend that grew (rc12) must not be able to push the file past its own cap. Caught by the
+        // scaled-down cap in TgJournalTest, where the legend is a real fraction of the limit.
+        val legendBytes = META_LINE.toByteArray(Charsets.UTF_8).size + 1L
+        val budget = minOf(maxBytes / 2, (maxBytes - legendBytes - 1L).coerceAtLeast(0L))
         val kept = ArrayList<String>()
         var keptBytes = 0L
         for (line in file.readLines().asReversed()) {
             if (isMetaLine(line)) continue
             val bytes = line.toByteArray(Charsets.UTF_8).size + 1L
-            if (keptBytes + bytes > maxBytes / 2 && kept.isNotEmpty()) break
+            if (keptBytes + bytes > budget && kept.isNotEmpty()) break
             kept += line
             keptBytes += bytes
         }
@@ -343,6 +405,11 @@ class TgJournal(
         /** F-rc10-1: the liveness marker's `run` value - it is not a start or a stop. */
         const val BEAT = "beat"
 
+        /** L1: the run ended without a stop request - the listener died, the process did not. */
+        const val RUN_DIED = "died"
+
+        const val RUN_START = "start"
+
         /** F-rc10-1: one beat every half minute is 120 lines an hour, and pins a death to +/-30 s. */
         const val BEAT_EVERY_MS = 30_000L
 
@@ -362,11 +429,14 @@ class TgJournal(
                     .put("v", 1)
                     .put(
                         "fields",
-                        "t=ms,dc,transport,up,down,closed,reason,setup,dur,fault,net,attempts[];" + "run: relay start/stop with gen and net;route_dec: route decision text;netcheck: in-app /api probe (scheme,method,status,ttfb);" +
-                            "reason: CLOSED_BEFORE_INIT|BAD_INIT|TLS_HELLO|HTTP_CLIENT|INIT_TIMEOUT|OTHER;" +
-                            "rollup: rollup=count of rejects in that second, reasons=map;" +
-                            "probe: one measured dial (ms, ok, route) - not a session",
-                    ),
+                        "t=ms,dc,transport,up,down,closed,setup,dur,fault,net,attempts[];" +
+                            "reason:CLOSED_BEFORE_INIT|BAD_INIT|TLS_HELLO|HTTP_CLIENT|INIT_TIMEOUT|OTHER;" +
+                            "run:start|stop, died(why - the listener died, the run is closed), " +
+                            "beat(main_stall_ms=missed ticks, sleep_ms=device sleep, heap_mb);" +
+                            "prev_unclean:no stop marker before it (the process was killed);" +
+                            "fatal:uncaught(type,msg,frames);exit:why the previous process ended(reason,ts,proc,imp);" +
+                            "trim:onTrimMemory;reject_owner:uid,pkg,port,rate at accept;route_dec:route decision;" +
+                            "netcheck:/api probe(idx,fp);rollup:rejects/second;probe:one dial(ms,ok,route)",                    ),
             )
             .toString()
 
@@ -513,7 +583,7 @@ internal data class TgJournalSummary(
                 // rc11: `trim` and `reject_owner` are liveness/ownership facts, not sessions - a summary
                 // that counted them would report two phantom "sessions" per storm minute.
                 if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec") ||
-                    json.has("netcheck") || json.has("trim") || json.has("reject_owner")
+                    json.has("netcheck") || json.has("trim") || json.has("reject_owner") || json.has("exit")
                 ) {
                     continue
                 }
