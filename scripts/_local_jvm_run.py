@@ -53,6 +53,10 @@ GATE_CLASSES = (
     "TgAdmissionTest", "TgConfigLoadTest", "TgDiagnosticsJournalTest", "TgInitTimeoutTest",
     "TgNetworkResetPolicyTest", "TgRejectShapeTest", "TgRouteCooldownTest", "TgSessionPoolTest",
     "TgSilentPostTest", "TgDomainProofTest", "TgObservabilityTest",
+    # rc16: the busy-start decision and the honest-stop policy are pure - they belong here.
+    "TgBusyStartTest", "TgRunLifecycleTest",
+    # rc17: the rejected-pump cleanup witness runs on the stub client and a real loopback pair.
+    "TgPumpRejectionTest",
     "LabCheckBindingTest", "LabSettingsTest", "DomainSetStoreTest", "PoolLadderPortTest",
     "StrategySnapshotTest", "FeedbackHistoryLogTest",
 )

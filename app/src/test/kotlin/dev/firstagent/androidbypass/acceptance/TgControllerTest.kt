@@ -131,4 +131,131 @@ class TgControllerTest {
         assertEquals(TgUiPhase.RUNNING, restarted.state.phase)
     }
 
+    /** A refused request must not make the run that is already starting look stale. */
+    @Test
+    fun refusedStartDoesNotInvalidateTheOriginalRunReady() {
+        val controller = TgController()
+        val originalGeneration = controller.beginStart(1443)
+        val refusedGeneration = controller.beginStart(1444)
+
+        assertTrue(
+            controller.onStartRefused(
+                notice = "settings changed",
+                port = 1443,
+                active = false,
+                activeGeneration = originalGeneration,
+                callbackGeneration = refusedGeneration,
+            ),
+        )
+        assertEquals(TgUiPhase.STARTING, controller.state.phase)
+        assertEquals(1443, controller.state.port)
+        assertTrue(
+            "the original run is still active; its READY must remain acceptable",
+            controller.onServiceState(TgUiPhase.RUNNING, 1443, callbackGeneration = originalGeneration),
+        )
+        assertEquals(TgUiPhase.RUNNING, controller.state.phase)
+    }
+
+    /** A refusal while the old run is already listening restores RUNNING and its original port. */
+    @Test
+    fun refusedStartRestoresTheRunningRun() {
+        val controller = TgController()
+        val originalGeneration = controller.beginStart(1443)
+        controller.onServiceState(TgUiPhase.RUNNING, 1443, callbackGeneration = originalGeneration)
+        val refusedGeneration = controller.beginStart(1444)
+
+        assertTrue(
+            controller.onStartRefused(
+                notice = "already running elsewhere",
+                port = 1443,
+                active = true,
+                activeGeneration = originalGeneration,
+                callbackGeneration = refusedGeneration,
+            ),
+        )
+        assertEquals(TgUiPhase.RUNNING, controller.state.phase)
+        assertEquals(1443, controller.state.port)
+        assertEquals("already running elsewhere", controller.state.handoffNotice)
+    }
+
+    /** RC18-N7: a refusal is a callback too; an old generation must not overwrite a newer run. */
+    @Test
+    fun staleRefusalCannotOverwriteTheCurrentRun() {
+        val controller = TgController()
+        val originalGeneration = controller.beginStart(1443)
+        controller.onServiceState(TgUiPhase.RUNNING, 1443, callbackGeneration = originalGeneration)
+        val refusedGeneration = controller.beginStart(1444)
+        controller.beginStart(1445)
+        val beforeStaleRefusal = controller.state
+
+        assertFalse(
+            controller.onStartRefused(
+                notice = "stale refusal",
+                port = 1443,
+                active = true,
+                activeGeneration = originalGeneration,
+                callbackGeneration = refusedGeneration,
+            ),
+        )
+        assertEquals(beforeStaleRefusal, controller.state)
+    }
+
+    @Test
+    fun refusalDoesNotReuseGenerationsForLaterRequests() {
+        val controller = TgController()
+        val originalGeneration = controller.beginStart(1443)
+        val refusedGeneration = controller.beginStart(1444)
+        assertTrue(
+            controller.onStartRefused(
+                notice = "settings changed",
+                port = 1443,
+                active = false,
+                activeGeneration = originalGeneration,
+                callbackGeneration = refusedGeneration,
+            ),
+        )
+
+        val nextStart = controller.beginStart(1445)
+        assertTrue("a later start must not reuse the refused generation", nextStart > refusedGeneration)
+        val nextStop = controller.beginStop()
+        assertTrue("a later stop must not reuse an earlier generation", nextStop > nextStart)
+    }
+
+    @Test
+    fun restorationGenerationZeroCanBeAcceptedFromARefusalSnapshot() {
+        val controller = TgController()
+        val refusedGeneration = controller.beginStart()
+
+        assertTrue(
+            controller.onStartRefused(
+                notice = "restored run",
+                port = 1443,
+                active = true,
+                activeGeneration = 0,
+                callbackGeneration = refusedGeneration,
+            ),
+        )
+        assertEquals(0, controller.generation)
+        assertTrue(
+            controller.onServiceState(TgUiPhase.RUNNING, 1443, callbackGeneration = 0),
+        )
+    }
+
+    @Test
+    fun refusalRejectsAnActiveGenerationFromTheFuture() {
+        val controller = TgController()
+        val requestGeneration = controller.beginStart()
+
+        assertFalse(
+            controller.onStartRefused(
+                notice = "invalid snapshot",
+                port = 1443,
+                active = true,
+                activeGeneration = requestGeneration + 1,
+                callbackGeneration = requestGeneration,
+            ),
+        )
+        assertEquals(requestGeneration, controller.generation)
+    }
+
 }

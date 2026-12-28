@@ -63,12 +63,12 @@ class ByeZapretApplication : Application() {
      * owner: it keeps answering with a value the relay has already replaced.
      */
     private fun tgSecretHex(): String? = runCatching {
-        TgConfigHolder.of(this).peek()?.secretHex?.takeIf { it.isNotBlank() }
+        TgConfigHolder.peek(this)?.secretHex?.takeIf { it.isNotBlank() }
     }.getOrNull()
 
     /** The configured CF front domains, for censoring a crash message (INV3). */
     private fun tgCfDomains(): List<String> = runCatching {
-        TgConfigHolder.of(this).peek()?.cfDomains.orEmpty().filter { it.isNotBlank() }
+        TgConfigHolder.peek(this)?.cfDomains.orEmpty().filter { it.isNotBlank() }
     }.getOrDefault(emptyList())
 
     /**

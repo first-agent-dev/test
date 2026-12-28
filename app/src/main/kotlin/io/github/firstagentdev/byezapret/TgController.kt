@@ -27,11 +27,21 @@ class TgController(
     var state: TgUiState = initialState
         private set
 
+    /** The last callback generation accepted by the UI; it may move back to the surviving run. */
     var generation: Int = 0
         private set
 
+    /** Request ids never move backwards, even when a refusal restores an older active run. */
+    private var generationCounter: Int = 0
+
     /** CT-I04-8.1 (INV6, CZ-04): a start issued while STOPPING — resume-sync may then trust the live service over the stale STOPPING phase. */
     private var restartRequested: Boolean = false
+
+    private fun allocateGeneration(): Int {
+        val allocated = ++generationCounter
+        generation = allocated
+        return allocated
+    }
 
     fun attachListener(listener: (TgUiState) -> Unit) {
         listeners.add(listener)
@@ -43,7 +53,7 @@ class TgController(
     }
 
     fun beginStart(port: Int = TgRelayConfig.DEFAULT_PORT): Int {
-        val gen = ++generation
+        val gen = allocateGeneration()
         if (state.phase == TgUiPhase.STOPPING) {
             // CT-I04-8.1 (CZ-04): stay STOPPING until the service answers, but remember the restart
             // so its READY (and a resume-sync against the live service) is not dropped as stale.
@@ -55,7 +65,7 @@ class TgController(
     }
 
     fun beginStop(): Int {
-        val gen = ++generation
+        val gen = allocateGeneration()
         restartRequested = false
         updateState(state.copy(phase = TgUiPhase.STOPPING, error = null))
         return gen
@@ -95,6 +105,37 @@ class TgController(
         }
         if (phase == TgUiPhase.RUNNING || phase == TgUiPhase.STOPPED) restartRequested = false
         updateState(state.copy(phase = phase, port = port, error = error))
+        return true
+    }
+
+    /**
+     * A busy start was refused; the existing run was not replaced. Resynchronise to the run snapshot
+     * carried by the service so its in-flight READY/FAILED callbacks are not mistaken for stale ones.
+     * A refusal from an older request is ignored.
+     */
+    fun onStartRefused(
+        notice: String,
+        port: Int,
+        active: Boolean,
+        activeGeneration: Int,
+        callbackGeneration: Int,
+    ): Boolean {
+        if (callbackGeneration != generation) return false
+        // The surviving run is older than the refused request. Never accept a future snapshot,
+        // and never let the callback generation move beyond the allocated request counter.
+        if (activeGeneration < 0 || activeGeneration > callbackGeneration ||
+            activeGeneration > generationCounter
+        ) return false
+        generation = activeGeneration
+        restartRequested = false
+        updateState(
+            state.copy(
+                phase = if (active) TgUiPhase.RUNNING else TgUiPhase.STARTING,
+                port = port,
+                error = null,
+                handoffNotice = notice,
+            ),
+        )
         return true
     }
 

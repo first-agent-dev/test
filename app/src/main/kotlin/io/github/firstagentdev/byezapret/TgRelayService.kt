@@ -44,8 +44,11 @@ class TgRelayService : Service() {
     // CZ-24: bounded - any co-resident app can open sockets on the loopback port, and the pool
     // must refuse rather than grow the process without a ceiling.
     private val sessionExecutor = TgSessionExecutors.newBounded()
-    /** CZ-24: how fast rejects arrive, so the shade can show a storm instead of hiding it. */
-    private val rejectWindow = TgRejectWindow()
+    /**
+     * CZ-24: how fast rejects arrive, so the shade can show a storm instead of hiding it.
+     * rc17 (H1): replaced at every run start - a rate belongs to a run, not to the service.
+     */
+    @Volatile private var rejectWindow = TgRejectWindow()
 
     /** CZ-30: sessions that actually reached upstream while the storm was running. */
     private val liveSinceStorm = java.util.concurrent.atomic.AtomicInteger(0)
@@ -72,10 +75,18 @@ class TgRelayService : Service() {
      */
     @Volatile private var receiverRef: java.lang.ref.WeakReference<ResultReceiver>? = null
     @Volatile private var activeGeneration: Int = 0
+    /** Highest request id seen by this service instance; run identity remains in activeRunToken. */
+    @Volatile private var latestRequestGeneration: Int = 0
     /** CT-I04-9.1 (H-03): identity of the run owning the fields and the accept task; adoption
      *  changes activeGeneration but never the token, a superseding start replaces it. */
     @Volatile private var activeRunToken: Any? = null
     @Volatile private var stopRequested: Boolean = false
+
+    /**
+     * rc16 (D-rc16-4): the listener socket and the run's visibility are published under one lock, so a
+     * stop can never slip between "the socket exists" and "the run is visible".
+     */
+    private val runLock = Any()
 
     /**
      * F-rc10-1: when the main looper last ran. The beat line is written from a background scheduler, so
@@ -126,7 +137,29 @@ class TgRelayService : Service() {
             receiverRef = java.lang.ref.WeakReference(incomingReceiver)
         }
         val gen = intent?.getIntExtra(EXTRA_GENERATION, 0) ?: 0
-        when (intent?.action) {
+        val action = intent?.action
+        val hasActiveRun = activeRunToken != null || startingOrRunning.get()
+        if (action == ACTION_START && TgRunLifecycle.startRequestIsStale(
+                incomingGeneration = gen,
+                latestRequestGeneration = latestRequestGeneration,
+                activeGeneration = activeGeneration,
+                hasActiveRun = hasActiveRun,
+            )
+        ) {
+            // A late start must not adopt a newer run or resurrect an older config. Its own caller
+            // still gets an honest refusal; the current run and its token remain untouched.
+            sendResult(
+                RESULT_REFUSED,
+                activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT,
+                "TG start request is stale",
+                gen,
+                active = isActive,
+                activeGeneration = activeGeneration,
+            )
+            return START_STICKY
+        }
+        if (gen > 0) latestRequestGeneration = maxOf(latestRequestGeneration, gen)
+        when (action) {
             ACTION_START -> {
                 // Always enter foreground immediately on ACTION_START to satisfy Android 12+ FGS contract.
                 registerShadeReceiver()
@@ -183,13 +216,10 @@ class TgRelayService : Service() {
     private fun resolveStartConfig(decoded: TgConfigValidation): TgRelayConfig? {
         val fromIntent = (decoded as? TgConfigValidation.Accepted)?.config
         val stored = runCatching { TgConfigHolder.of(this).peek() }.getOrNull()
-        if (stored == null) return fromIntent
-        if (fromIntent == null) return stored
-        if (fromIntent.secretHex != stored.secretHex || fromIntent.port != stored.port) {
+        if (stored != null && fromIntent != null && fromIntent != stored) {
             Log.w(TAG, "TG start: the intent config is not the stored one, the store wins")
-            return stored
         }
-        return fromIntent
+        return TgStartConfig.resolve(stored)
     }
 
     /**
@@ -198,11 +228,25 @@ class TgRelayService : Service() {
      * store can produce a config to listen with.
      */
     private fun restoreAfterProcessDeath(startId: Int): Boolean {
+        // A null-intent redelivery is not a new run. Never let it adopt/reset a live positive
+        // generation; a genuinely recreated service has no active run and may restore with zero.
+        if (startingOrRunning.get() || isActive) return true
         if (!tgRelayIntentFlag().shouldRestore()) {
             stopSelf(startId)
             return false
         }
-        val config = runCatching { TgConfigHolder.of(this).load().config }.getOrNull()
+        if (latestRequestGeneration > 0) {
+            // Only a genuinely recreated service (latestRequestGeneration == 0) may perform a
+            // zero-generation restoration. A redelivery in an older instance must not resurrect
+            // a run after a newer request or explicit stop.
+            stopSelf(startId)
+            return false
+        }
+        // Recovery is a read, not a second config-creation path: use the same store-only
+        // authorisation as ACTION_START and refuse when there is no persisted value.
+        val config = TgStartConfig.resolve(
+            runCatching { TgConfigHolder.of(this).peek() }.getOrNull(),
+        )
         if (config == null) {
             Log.w(TAG, "TG relay restart refused: no usable stored config")
             stopSelf(startId)
@@ -227,23 +271,33 @@ class TgRelayService : Service() {
 
     private fun startRelay(config: TgRelayConfig, generation: Int) {
         if (!startingOrRunning.compareAndSet(false, true)) {
-            val busyPort = activeConfig?.port
-            when {
-                busyPort == config.port -> {
-                    // CT-I04-9.1 (H-03): same port while starting/running — adopt this
-                    // generation. The owning task announces READY with the CURRENT
-                    // generation once bound (its post reads activeGeneration); if the
-                    // relay is already up, READY goes out now.
+            // rc16 (D-rc16-1, D-rc16-5): one named decision instead of a port comparison. Adopting a
+            // start that asks for a different config would announce READY for a run that does not
+            // exist; silence (the old fall-through) would leave the screen in STARTING.
+            when (val decision = TgBusyStart.decide(activeConfig, config)) {
+                TgBusyStart.Adopt -> {
+                    // CT-I04-9.1 (H-03): same run while starting/running — adopt this generation. The
+                    // owning task announces READY with the CURRENT generation once bound; if the relay
+                    // is already up, READY goes out now.
                     activeGeneration = generation
                     if (isActive) {
                         updateNotification("TG-прокси активен: 127.0.0.1:${config.port}")
                         sendResult(RESULT_READY, config.port, null, generation)
                     }
                 }
-                busyPort != null -> {
-                    // CT-I04-9.1 (H-03): another port while busy — this start loses
-                    // honestly instead of vanishing; running configuration untouched.
-                    sendResult(RESULT_FAILED, config.port, "TG-релей уже запущен на порту $busyPort", generation)
+                is TgBusyStart.Refuse -> {
+                    // CT-I04-9.1 (H-03): the running configuration stays untouched and the request
+                    // loses honestly, with a reason the owner can act on. rc17: the code is REFUSED, not
+                    // FAILED - the relay is still running exactly as before, so a screen that says
+                    // "ошибка" would be as untrue as the false READY this replaced.
+                    sendResult(
+                        RESULT_REFUSED,
+                        activeConfig?.port ?: config.port,
+                        decision.reason,
+                        generation,
+                        active = isActive,
+                        activeGeneration = activeGeneration,
+                    )
                 }
             }
             return
@@ -251,6 +305,12 @@ class TgRelayService : Service() {
         stopRequested = false
         activeConfig = config
         activeGeneration = generation
+        // rc17 (H1): storm instrumentation is run-scoped. A quick restart used to carry the previous run's
+        // reject rate, "live since storm" count and owner sample into the new run's lines, which made the
+        // journal accuse the wrong window.
+        rejectWindow = TgRejectWindow()
+        liveSinceStorm.set(0)
+        lastOwnerSample = null
         // CT-I04-9.1 (H-03): this run's ownership token — the accept task's guards compare
         // identity, so a same-port adoption (newer generation, same run) never kills it.
         val runToken = Any()
@@ -258,367 +318,429 @@ class TgRelayService : Service() {
         updateNotification("TG-прокси запускается (127.0.0.1:${config.port})")
 
         acceptExecutor.execute {
-            if (stopRequested || activeRunToken !== runToken) {
-                // CT-I04-8.2 (CZ-03): never clear startingOrRunning here — after a superseding
-                // start it belongs to the new run, after a stop stopRelay already cleared it.
-                // CT-I04-9.1 (H-03): ownership is the token, not the generation — an adopted
-                // generation must not read as supersession.
-                return@execute
-            }
-            val effectiveDomains = config.effectiveCfDomains()
-            val socket = try {
-                ServerSocket().apply {
-                    reuseAddress = true
-                    bind(InetSocketAddress(TgRelayConfig.DEFAULT_HOST, config.port), 64)
+            try {
+                if (stopRequested || activeRunToken !== runToken) {
+                    // CT-I04-8.2 (CZ-03): never clear startingOrRunning here — after a superseding
+                    // start it belongs to the new run, after a stop stopRelay already cleared it.
+                    // CT-I04-9.1 (H-03): ownership is the token, not the generation — an adopted
+                    // generation must not read as supersession.
+                    return@execute
                 }
-            } catch (failure: IOException) {
-                val safeMsg = TgLogCensor.censor(
-                    failure.message ?: "Не удалось открыть порт 127.0.0.1:${config.port}",
-                    secrets = listOf(config.secretHex),
-                    sensitiveDomains = effectiveDomains,
+                val effectiveDomains = config.effectiveCfDomains()
+                val socket = try {
+                    ServerSocket().apply {
+                        reuseAddress = true
+                        bind(InetSocketAddress(TgRelayConfig.DEFAULT_HOST, config.port), 64)
+                    }
+                } catch (failure: IOException) {
+                    val safeMsg = TgLogCensor.censor(
+                        failure.message ?: "Не удалось открыть порт 127.0.0.1:${config.port}",
+                        secrets = listOf(config.secretHex),
+                        sensitiveDomains = effectiveDomains,
+                    )
+                    Log.e(TAG, "Failed to bind TG listener: $safeMsg")
+                    // CT-I04-8.2 (CZ-03): a superseded run's bind failure must neither clear the
+                    // current run's flags nor stop the service from under it.
+                    // CT-I04-9.1 (H-03): report to whoever owns the run now (adopted generation included).
+                    if (activeRunToken === runToken) startingOrRunning.set(false)
+                    mainHandler.post {
+                        if (activeRunToken === runToken) {
+                            sendResult(RESULT_FAILED, config.port, safeMsg, activeGeneration)
+                            releaseShadeForeground()
+                            stopSelf()
+                        }
+                    }
+                    return@execute
+                }
+
+                if (stopRequested || activeRunToken !== runToken) {
+                    // CT-I04-9.1 (H-03): token guard — see the task-entry guard.
+                    try {
+                        socket.close()
+                    } catch (_: IOException) {
+                    }
+                    // CT-I04-8.2 (CZ-03): flags belong to the superseding run (or were cleared by stopRelay).
+                    return@execute
+                }
+
+                if (!claimListener(runToken, socket)) {
+                    // rc16 (D-rc16-4): stopped between bind and publication - the socket goes away here and
+                    // the run never becomes visible.
+                    try {
+                        socket.close()
+                    } catch (_: IOException) {
+                    }
+                    return@execute
+                }
+                val resources = TgTransportResources()
+                transportResources = resources
+                val stats = TgStats()
+                networkLabelCache = currentNetworkLabel()
+                val tgJournal = TgJournal(
+                    directory = tgJournalDirectory(),
+                    networkLabel = { networkLabelCache },
+                    extended = extendedDiagnosticsEnabled(),
                 )
-                Log.e(TAG, "Failed to bind TG listener: $safeMsg")
-                // CT-I04-8.2 (CZ-03): a superseded run's bind failure must neither clear the
-                // current run's flags nor stop the service from under it.
-                // CT-I04-9.1 (H-03): report to whoever owns the run now (adopted generation included).
-                if (activeRunToken === runToken) startingOrRunning.set(false)
+                journal = tgJournal
+                val schemePreference = TgSchemePreference()
+                val h2Health = TgRouteHealthStore()
+                val balancer = TgDomainBalancer(effectiveDomains)
+                val debugMediaHostMode = resolveDebugMediaHostMode()
+                val wsTransport = TgWsTransport(
+                    client = resources.httpClient,
+                    schemePreference = schemePreference,
+                    directMediaHostMode = debugMediaHostMode,
+                    frontingClient = resources.frontingWsClient,
+                    stats = stats,
+                    dialProbe = dialProbe,
+                    onDialProbe = { route, elapsedMs, opened -> tgJournal.recordProbe(route, elapsedMs, opened) },
+                )
+                val wsPool = TgWsPool(
+                    connector = wsTransport,
+                    executor = sessionExecutor,
+                    stats = stats,
+                )
+                val h2Transport = TgH2MediaTransport(
+                    client = resources.h2HttpClient,
+                    stats = stats,
+                    onRouteFailure = { dc, dom -> h2Health.markFailure(dc, dom) },
+                    // CZ-32: a cooled (dc, domain) must not be re-entered; the chain then falls through to
+                    // DIRECT_WS/CF_WS instead of repeating a silent POST until Telegram gives up.
+                    routeAvailable = { dc, dom -> h2Health.isAvailable(dc, dom) },
+                    schemePreference = schemePreference,
+                )
+                val tcpTransport = TgDirectTcpTransport()
+                val chain = TgTransportChain(
+                    h2MediaConnector = h2Transport,
+                    directWsConnector = wsPool.asConnector(),
+                    cfWsConnector = wsTransport,
+                    directTcpConnector = tcpTransport,
+                    cfBalancer = balancer,
+                    secretsToCensor = listOf(config.secretHex),
+                    sensitiveDomains = effectiveDomains,
+                    h2Health = h2Health,
+                    skipDirectWsForMedia = (debugMediaHostMode == TgDirectMediaHostMode.SKIP_DIRECT_MEDIA),
+                    onRouteDecision = { line ->
+                        Log.i(TAG, "tg route: $line")
+                        // CZ-28: a decision that only exists in logcat cannot be audited from the file.
+                        tgJournal.recordRouteDecision(line)
+                    },
+                )
+                val relaySession = TgRelaySession(
+                    secretHex = config.secretHex,
+                    h2MediaEnabled = config.h2MediaEnabled,
+                    transportChain = chain,
+                    relayExecutor = sessionExecutor,
+                    sensitiveDomains = effectiveDomains,
+                    stats = stats,
+                    journal = tgJournal,
+                )
+                registerNetworkResetCallback(
+                    schemePreference = schemePreference,
+                    h2Transport = h2Transport,
+                    wsTransport = wsTransport,
+                    chain = chain,
+                    wsPool = wsPool,
+                    stats = stats,
+                )
+                if (!claimActive(runToken)) {
+                    // rc16 (D-rc16-4): the owner already stopped this run while it was initialising. Close
+                    // what was built and do NOT write the persistent ACTIVE flag: a later app open must not
+                    // restore a run that was explicitly stopped.
+                    closeSocketsAndResourcesAsync()
+                    return@execute
+                }
+                // L7 (round-2 review): the flag the next app open reads. Written when a listener is actually
+                // bound, cleared only by an explicit stop - so a kill leaves it active and is restorable.
+                tgRelayIntentFlag().markActive()
+                // CZ-28: a restart is a fact the file must carry - it resets every route's state.
+                val previousUncleanStartMs = tgJournal.recordRun("start", activeGeneration)
+                // rc15: which storage and revision this run actually uses - the evidence INV16.7 needs,
+                // without a secret and without asking anybody to believe a comment.
+                runCatching {
+                    val store = TgConfigHolder.of(this)
+                    // D-rc16-2: `persisted:false` is the honest note that this run's config is not what the
+                    // storage holds (a failed write), so it exists only in memory. The owner is warned on the
+                    // screen; the journal keeps the fact next to the revision that actually landed.
+                    val durable = runCatching { store.peek() == config }.getOrDefault(false)
+                    tgJournal.recordConfig(
+                        rev = store.revision(),
+                        store = store.storeKind,
+                        port = config.port,
+                        persisted = durable,
+                    )
+                }
+                // F-rc11-3: the previous run left no marker, so the process died. Ask the platform why -
+                // "the system killed us" and "we crashed natively" produce the same silence in this file.
+                if (previousUncleanStartMs != null) {
+                    tgJournal.recordProcessExit(readProcessExitSince(previousUncleanStartMs))
+                }
+                startHeartbeat()
+                wsPool.warmup()
+                val modeSuffix = if (debugMediaHostMode == TgDirectMediaHostMode.DEFAULT) {
+                    ""
+                } else {
+                    " [debugMediaHostMode=$debugMediaHostMode]"
+                }
+                Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}$modeSuffix")
                 mainHandler.post {
-                    if (activeRunToken === runToken) {
-                        sendResult(RESULT_FAILED, config.port, safeMsg, activeGeneration)
+                    // CT-I04-9.1 (H-03): announce the CURRENT generation — a second start on the
+                    // same port while this run was binding adopts its generation (activeGeneration).
+                    if (!stopRequested && activeRunToken === runToken) {
+                        // SLICE-I07-18 (INV8, Q1): a non-default debug media mode stays visible in the shade.
+                        updateNotification("TG-прокси активен: 127.0.0.1:${config.port}$modeSuffix")
+                        sendResult(RESULT_READY, config.port, null, activeGeneration)
+                    }
+                }
+
+                // CT-I04-8.2 (CZ-03): this run's own clients — teardown of a superseded run must
+                // never close (or wait for) sockets the current run accepted.
+                val runClients = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
+                var listenerDeath: String? = null
+                try {
+                    while (!stopRequested && startingOrRunning.get() && !socket.isClosed) {
+                        val client = socket.accept()
+                        activeClientSockets.add(client)
+                        runClients.add(client)
+                        // Storm instrumentation: the port must be read before the session closes the socket.
+                        val remotePort = runCatching { client.port }.getOrDefault(-1)
+                        // L5 (round-2 review): the kernel forgets a connection the moment it closes, and the
+                        // reject branch below runs after the session closed it - so the owner is sampled here,
+                        // on a live socket, at most once per OWNER_EVERY_MS. The reject branch only reports.
+                        sampleStormOwner(remotePort)
+                        val admitted = try {
+                            sessionExecutor.execute {
+                                // Wall-clock lifetime of the session, including teardown. setupMs alone
+                                // cannot answer "did every media session die at ~25 s?" - the question the
+                                // 2026-12-02 office Wi-Fi log left open (Q43).
+                                val sessionStartNs = System.nanoTime()
+                                if (!handshakeGate.tryEnter()) {
+                                    // CZ-24: too many handshakes in flight - refuse this socket quickly
+                                    // rather than let a silent flood eat the threads the pumps need.
+                                    stats.increment("handshake_refused")
+                                    Log.w(TAG, "TG session refused: handshake gate is full")
+                                    journal?.record(
+                                        TgSessionSummary(
+                                            dcIdx = null,
+                                            transportKind = null,
+                                            bytesClientToUpstream = 0,
+                                            bytesUpstreamToClient = 0,
+                                            error = "handshake gate full",
+                                            closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+                                            rejectReason = TgRejectReason.OTHER,
+                                        ),
+                                    )
+                                    runCatching { client.close() }
+                                    activeClientSockets.remove(client)
+                                    runClients.remove(client)
+                                    return@execute
+                                }
+                                // CZ-34: the gate bounds the *handshake*, as its contract says. Before this,
+                                // the permit was held for the whole session (dur up to 207 s), so the 25th
+                                // concurrent connection was closed instantly and invisibly - not even a journal
+                                // line - exactly what a media burst looks like from Telegram's side.
+                                val gateReleased = java.util.concurrent.atomic.AtomicBoolean(false)
+                                val releaseGate = {
+                                    if (gateReleased.compareAndSet(false, true)) handshakeGate.exit()
+                                }
+                                try {
+                                    val summary = try {
+                                        relaySession.handle(client, onHandshake = releaseGate)
+                                    } finally {
+                                        releaseGate()
+                                    }
+                                    // INV3: every emitted string (session error and each attempt error) goes
+                                    // through the same censor, including the new CT-I04-6.1 attempt list.
+                                    val censor: (String?) -> String? = { raw ->
+                                        raw?.let {
+                                            TgLogCensor.censor(
+                                                it,
+                                                secrets = listOf(config.secretHex),
+                                                sensitiveDomains = effectiveDomains,
+                                            )
+                                        }
+                                    }
+                                    val line = TgSessionLog.formatLine(
+                                        summary = summary,
+                                        durationMs = (System.nanoTime() - sessionStartNs) / 1_000_000,
+                                        censor = censor,
+                                    )
+                                    if (summary.transportKind != null) liveSinceStorm.incrementAndGet()
+                                    if (summary.error != null) {
+                                        Log.w(TAG, line)
+                                    } else {
+                                        Log.i(TAG, line)
+                                    }
+                                    // CZ-24: a storm must be visible in the shade, at most one redraw per
+                                    // refresh interval - the per-socket cost stays a counter increment.
+                                    if (summary.rejectReason != null) {
+                                        // rc13: the window is the single owner of storm bookkeeping - it
+                                        // counts, it names the reasons, and it is thread-safe. rc12 kept
+                                        // the reasons in a second mutable map here and recorded into an
+                                        // unsynchronized deque, which is the NPE that killed the process
+                                        // three times in the owner's 2026-12-27 journal.
+                                        rejectWindow.record(summary.rejectReason)
+                                        reportStormOwner(remotePort)
+                                        if (rejectWindow.takeRefresh()) {
+                                            val lastMinute = rejectWindow.lastMinute()
+                                            val reasons = rejectWindow.reasons()
+                                            val live = liveSinceStorm.get()
+                                            val hint = TgStaleLinkHint.choose(reasons, live)
+                                            mainHandler.post {
+                                                if (hint != null) {
+                                                    // CZ-30: name the mistake, not just its size.
+                                                    showTgShadeLine(TgStaleLinkHint.text(hint))
+                                                } else {
+                                                    showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port} · отказов за минуту: $lastMinute")
+                                                }
+                                            }
+                                        }
+                                    } else if (rejectWindow.takeRestore()) {
+                                        liveSinceStorm.set(0)
+                                        // The storm is over: a stale count in the shade would lie about now.
+                                        mainHandler.post {
+                                            showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port}")
+                                        }
+                                    }
+                                } catch (failure: Throwable) {
+                                    // rc13: a connection that fails is a fact about that connection, not a
+                                    // reason for the process to end. Before this, anything thrown past the
+                                    // session body reached the default uncaught handler - and the handler
+                                    // installed in rc11 kills the process on purpose - so one bad socket
+                                    // could take the whole relay with it. The owner's rule for this contour
+                                    // is that processes behave: the fault becomes a journal line.
+                                    reportSessionFault(failure, config, effectiveDomains, stats)
+                                } finally {
+                                    activeClientSockets.remove(client)
+                                    runClients.remove(client)
+                                }
+                            }
+                            true
+                        } catch (_: RejectedExecutionException) {
+                            false
+                        }
+                        if (!admitted) {
+                            // CZ-24: the pool is at its ceiling - refuse this client instead of growing.
+                            runCatching { client.close() }
+                            activeClientSockets.remove(client)
+                            runClients.remove(client)
+                            stats.increment("admission_rejected")
+                            Log.w(TAG, "TG session refused: admission ceiling reached")
+                        }
+                    }
+                } catch (_: SocketException) {
+                    // Expected when stopRelay() closes serverSocket.
+                } catch (failure: IOException) {
+                    val safeMsg = TgLogCensor.censor(
+                        failure.message ?: "Ошибка TG listener",
+                        secrets = listOf(config.secretHex),
+                        sensitiveDomains = effectiveDomains,
+                    )
+                    listenerDeath = safeMsg
+                    Log.e(TAG, "TG accept loop error: $safeMsg")
+                } catch (failure: Throwable) {
+                    // L1 (round-2 review): anything that escapes the loop ends the run - it must not end it
+                    // silently. Errors (an OOM in the accept thread) are reported the same way as IO failures.
+                    val safeMsg = TgLogCensor.censor(
+                        failure.message ?: failure.javaClass.simpleName,
+                        secrets = listOf(config.secretHex),
+                        sensitiveDomains = effectiveDomains,
+                    )
+                    listenerDeath = safeMsg
+                    Log.e(TAG, "TG accept loop died: $safeMsg")
+                } finally {
+                    // L1: identity is read before the cleanup below can clear it.
+                    val listenerGoneWithoutStop = !stopRequested && activeRunToken === runToken
+                    unregisterNetworkResetCallback()
+                    wsPool.close()
+                    for (client in runClients.toList()) {
+                        try {
+                            client.close()
+                        } catch (_: IOException) {
+                        }
+                        activeClientSockets.remove(client)
+                    }
+                    runClients.clear()
+                    // Wait briefly for closing sessions to finish emitting their TgSessionSummary
+                    // into stats so the final "TG stats summary" includes their transferred bytes.
+                    val drainDeadlineNs = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(1_500L)
+                    while (runClients.isNotEmpty() && System.nanoTime() < drainDeadlineNs) {
+                        try {
+                            Thread.sleep(25L)
+                        } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            break
+                        }
+                    }
+                    // Defence in depth for INV3: TgStats keys are enum/metric identifiers only, but
+                    // increment(name) is public, so the summary is censored like every other emission.
+                    Log.i(
+                        TAG,
+                        "TG stats summary: " + TgLogCensor.censor(
+                            stats.formatSummary(),
+                            secrets = listOf(config.secretHex),
+                            sensitiveDomains = effectiveDomains,
+                        ),
+                    )
+                    // CT-I04-8.2 (CZ-03): shared flags and resources are cleared only while the fields
+                    // still belong to this run. After a stop, stopRelay already cleared them (and the
+                    // async teardown closed the captured resources); after a superseding start, the
+                    // fields point at the new run and are not this task's to touch.
+                    if (transportResources === resources) {
+                        transportResources = null
+                        isActive = false
+                        startingOrRunning.set(false)
+                        if (activeRunToken === runToken) activeRunToken = null
+                        try {
+                            resources.close()
+                        } catch (_: Throwable) {
+                        }
+                    }
+                    if (serverSocket === socket) serverSocket = null
+                    try {
+                        socket.close()
+                    } catch (_: IOException) {
+                    }
+                    // L1 (round-2 review): the run is over either way, but only a death needs a story. A stop
+                    // request or a superseding start owns the shutdown; anything else leaves the app saying
+                    // "активен" about a port nobody listens on.
+                    if (listenerGoneWithoutStop) {
+                        // Called right here, not posted: the cleanup above has already cleared the run token,
+                        // so a posted guard would read "superseded" and the death would vanish - the exact
+                        // silence this finding is about. Every call below is thread-safe on Android.
+                        reportListenerDeath(config.port, listenerDeath ?: "listener closed")
+                    }
+                }
+            } catch (failure: Throwable) {
+                // rc17 (H3): everything between the bind and the accept loop used to sit outside any
+                // guard. A constructor or an unexpected runtime failure there left the port bound, the
+                // ACTIVE flag unset and the shade claiming "запускается" forever - a run that neither
+                // works nor ends. One owner for that failure: release this run's fields (only while they
+                // are still ours), tell the owner, and stop the service.
+                Log.e(
+                    TAG,
+                    "TG relay init failed: " + TgLogCensor.censor(
+                        failure.message ?: failure.javaClass.simpleName,
+                        secrets = listOf(config.secretHex),
+                        sensitiveDomains = config.effectiveCfDomains(),
+                    ),
+                )
+                // CT-I04-8.2 (CZ-03) holds here too: a superseded task must not clear the run that replaced
+                // it. Only the owner of the token releases the shared fields.
+                if (activeRunToken === runToken) {
+                    closeSocketsAndResourcesAsync()
+                    startingOrRunning.set(false)
+                    stopHeartbeat()
+                }
+                mainHandler.post {
+                    // The failure, its notification and the service stop all belong to this run.
+                    // A stop or a newer start may have changed ownership while this was queued.
+                    if (TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) {
+                        activeRunToken = null
+                        sendResult(RESULT_FAILED, config.port, "Не удалось запустить TG-прокси", activeGeneration)
                         releaseShadeForeground()
                         stopSelf()
                     }
-                }
-                return@execute
-            }
-
-            if (stopRequested || activeRunToken !== runToken) {
-                // CT-I04-9.1 (H-03): token guard — see the task-entry guard.
-                try {
-                    socket.close()
-                } catch (_: IOException) {
-                }
-                // CT-I04-8.2 (CZ-03): flags belong to the superseding run (or were cleared by stopRelay).
-                return@execute
-            }
-
-            serverSocket = socket
-            val resources = TgTransportResources()
-            transportResources = resources
-            val stats = TgStats()
-            networkLabelCache = currentNetworkLabel()
-            val tgJournal = TgJournal(
-                directory = tgJournalDirectory(),
-                networkLabel = { networkLabelCache },
-                extended = extendedDiagnosticsEnabled(),
-            )
-            journal = tgJournal
-            val schemePreference = TgSchemePreference()
-            val h2Health = TgRouteHealthStore()
-            val balancer = TgDomainBalancer(effectiveDomains)
-            val debugMediaHostMode = resolveDebugMediaHostMode()
-            val wsTransport = TgWsTransport(
-                client = resources.httpClient,
-                schemePreference = schemePreference,
-                directMediaHostMode = debugMediaHostMode,
-                frontingClient = resources.frontingWsClient,
-                stats = stats,
-                dialProbe = dialProbe,
-                onDialProbe = { route, elapsedMs, opened -> tgJournal.recordProbe(route, elapsedMs, opened) },
-            )
-            val wsPool = TgWsPool(
-                connector = wsTransport,
-                executor = sessionExecutor,
-                stats = stats,
-            )
-            val h2Transport = TgH2MediaTransport(
-                client = resources.h2HttpClient,
-                stats = stats,
-                onRouteFailure = { dc, dom -> h2Health.markFailure(dc, dom) },
-                // CZ-32: a cooled (dc, domain) must not be re-entered; the chain then falls through to
-                // DIRECT_WS/CF_WS instead of repeating a silent POST until Telegram gives up.
-                routeAvailable = { dc, dom -> h2Health.isAvailable(dc, dom) },
-                schemePreference = schemePreference,
-            )
-            val tcpTransport = TgDirectTcpTransport()
-            val chain = TgTransportChain(
-                h2MediaConnector = h2Transport,
-                directWsConnector = wsPool.asConnector(),
-                cfWsConnector = wsTransport,
-                directTcpConnector = tcpTransport,
-                cfBalancer = balancer,
-                secretsToCensor = listOf(config.secretHex),
-                sensitiveDomains = effectiveDomains,
-                h2Health = h2Health,
-                skipDirectWsForMedia = (debugMediaHostMode == TgDirectMediaHostMode.SKIP_DIRECT_MEDIA),
-                onRouteDecision = { line ->
-                    Log.i(TAG, "tg route: $line")
-                    // CZ-28: a decision that only exists in logcat cannot be audited from the file.
-                    tgJournal.recordRouteDecision(line)
-                },
-            )
-            val relaySession = TgRelaySession(
-                secretHex = config.secretHex,
-                h2MediaEnabled = config.h2MediaEnabled,
-                transportChain = chain,
-                relayExecutor = sessionExecutor,
-                sensitiveDomains = effectiveDomains,
-                stats = stats,
-                journal = tgJournal,
-            )
-            registerNetworkResetCallback(
-                schemePreference = schemePreference,
-                h2Transport = h2Transport,
-                wsTransport = wsTransport,
-                chain = chain,
-                wsPool = wsPool,
-                stats = stats,
-            )
-            isActive = true
-            // L7 (round-2 review): the flag the next app open reads. Written when a listener is actually
-            // bound, cleared only by an explicit stop - so a kill leaves it active and is restorable.
-            tgRelayIntentFlag().markActive()
-            // CZ-28: a restart is a fact the file must carry - it resets every route's state.
-            val previousUncleanStartMs = tgJournal.recordRun("start", activeGeneration)
-            // F-rc11-3: the previous run left no marker, so the process died. Ask the platform why -
-            // "the system killed us" and "we crashed natively" produce the same silence in this file.
-            if (previousUncleanStartMs != null) {
-                tgJournal.recordProcessExit(readProcessExitSince(previousUncleanStartMs))
-            }
-            startHeartbeat()
-            wsPool.warmup()
-            val modeSuffix = if (debugMediaHostMode == TgDirectMediaHostMode.DEFAULT) {
-                ""
-            } else {
-                " [debugMediaHostMode=$debugMediaHostMode]"
-            }
-            Log.i(TAG, "TG local listener bound on 127.0.0.1:${config.port}$modeSuffix")
-            mainHandler.post {
-                // CT-I04-9.1 (H-03): announce the CURRENT generation — a second start on the
-                // same port while this run was binding adopts its generation (activeGeneration).
-                if (!stopRequested && activeRunToken === runToken) {
-                    // SLICE-I07-18 (INV8, Q1): a non-default debug media mode stays visible in the shade.
-                    updateNotification("TG-прокси активен: 127.0.0.1:${config.port}$modeSuffix")
-                    sendResult(RESULT_READY, config.port, null, activeGeneration)
-                }
-            }
-
-            // CT-I04-8.2 (CZ-03): this run's own clients — teardown of a superseded run must
-            // never close (or wait for) sockets the current run accepted.
-            val runClients = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
-            var listenerDeath: String? = null
-            try {
-                while (!stopRequested && startingOrRunning.get() && !socket.isClosed) {
-                    val client = socket.accept()
-                    activeClientSockets.add(client)
-                    runClients.add(client)
-                    // Storm instrumentation: the port must be read before the session closes the socket.
-                    val remotePort = runCatching { client.port }.getOrDefault(-1)
-                    // L5 (round-2 review): the kernel forgets a connection the moment it closes, and the
-                    // reject branch below runs after the session closed it - so the owner is sampled here,
-                    // on a live socket, at most once per OWNER_EVERY_MS. The reject branch only reports.
-                    sampleStormOwner(remotePort)
-                    val admitted = try {
-                        sessionExecutor.execute {
-                            // Wall-clock lifetime of the session, including teardown. setupMs alone
-                            // cannot answer "did every media session die at ~25 s?" - the question the
-                            // 2026-12-02 office Wi-Fi log left open (Q43).
-                            val sessionStartNs = System.nanoTime()
-                            if (!handshakeGate.tryEnter()) {
-                                // CZ-24: too many handshakes in flight - refuse this socket quickly
-                                // rather than let a silent flood eat the threads the pumps need.
-                                stats.increment("handshake_refused")
-                                Log.w(TAG, "TG session refused: handshake gate is full")
-                                journal?.record(
-                                    TgSessionSummary(
-                                        dcIdx = null,
-                                        transportKind = null,
-                                        bytesClientToUpstream = 0,
-                                        bytesUpstreamToClient = 0,
-                                        error = "handshake gate full",
-                                        closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
-                                        rejectReason = TgRejectReason.OTHER,
-                                    ),
-                                )
-                                runCatching { client.close() }
-                                activeClientSockets.remove(client)
-                                runClients.remove(client)
-                                return@execute
-                            }
-                            // CZ-34: the gate bounds the *handshake*, as its contract says. Before this,
-                            // the permit was held for the whole session (dur up to 207 s), so the 25th
-                            // concurrent connection was closed instantly and invisibly - not even a journal
-                            // line - exactly what a media burst looks like from Telegram's side.
-                            val gateReleased = java.util.concurrent.atomic.AtomicBoolean(false)
-                            val releaseGate = {
-                                if (gateReleased.compareAndSet(false, true)) handshakeGate.exit()
-                            }
-                            try {
-                                val summary = try {
-                                    relaySession.handle(client, onHandshake = releaseGate)
-                                } finally {
-                                    releaseGate()
-                                }
-                                // INV3: every emitted string (session error and each attempt error) goes
-                                // through the same censor, including the new CT-I04-6.1 attempt list.
-                                val censor: (String?) -> String? = { raw ->
-                                    raw?.let {
-                                        TgLogCensor.censor(
-                                            it,
-                                            secrets = listOf(config.secretHex),
-                                            sensitiveDomains = effectiveDomains,
-                                        )
-                                    }
-                                }
-                                val line = TgSessionLog.formatLine(
-                                    summary = summary,
-                                    durationMs = (System.nanoTime() - sessionStartNs) / 1_000_000,
-                                    censor = censor,
-                                )
-                                if (summary.transportKind != null) liveSinceStorm.incrementAndGet()
-                                if (summary.error != null) {
-                                    Log.w(TAG, line)
-                                } else {
-                                    Log.i(TAG, line)
-                                }
-                                // CZ-24: a storm must be visible in the shade, at most one redraw per
-                                // refresh interval - the per-socket cost stays a counter increment.
-                                if (summary.rejectReason != null) {
-                                    // rc13: the window is the single owner of storm bookkeeping - it
-                                    // counts, it names the reasons, and it is thread-safe. rc12 kept
-                                    // the reasons in a second mutable map here and recorded into an
-                                    // unsynchronized deque, which is the NPE that killed the process
-                                    // three times in the owner's 2026-12-27 journal.
-                                    rejectWindow.record(summary.rejectReason)
-                                    reportStormOwner(remotePort)
-                                    if (rejectWindow.takeRefresh()) {
-                                        val lastMinute = rejectWindow.lastMinute()
-                                        val reasons = rejectWindow.reasons()
-                                        val live = liveSinceStorm.get()
-                                        val hint = TgStaleLinkHint.choose(reasons, live)
-                                        mainHandler.post {
-                                            if (hint != null) {
-                                                // CZ-30: name the mistake, not just its size.
-                                                showTgShadeLine(TgStaleLinkHint.text(hint))
-                                            } else {
-                                                showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port} · отказов за минуту: $lastMinute")
-                                            }
-                                        }
-                                    }
-                                } else if (rejectWindow.takeRestore()) {
-                                    liveSinceStorm.set(0)
-                                    // The storm is over: a stale count in the shade would lie about now.
-                                    mainHandler.post {
-                                        showTgShadeLine("TG-прокси активен: 127.0.0.1:${config.port}")
-                                    }
-                                }
-                            } catch (failure: Throwable) {
-                                // rc13: a connection that fails is a fact about that connection, not a
-                                // reason for the process to end. Before this, anything thrown past the
-                                // session body reached the default uncaught handler - and the handler
-                                // installed in rc11 kills the process on purpose - so one bad socket
-                                // could take the whole relay with it. The owner's rule for this contour
-                                // is that processes behave: the fault becomes a journal line.
-                                reportSessionFault(failure, config, effectiveDomains, stats)
-                            } finally {
-                                activeClientSockets.remove(client)
-                                runClients.remove(client)
-                            }
-                        }
-                        true
-                    } catch (_: RejectedExecutionException) {
-                        false
-                    }
-                    if (!admitted) {
-                        // CZ-24: the pool is at its ceiling - refuse this client instead of growing.
-                        runCatching { client.close() }
-                        activeClientSockets.remove(client)
-                        runClients.remove(client)
-                        stats.increment("admission_rejected")
-                        Log.w(TAG, "TG session refused: admission ceiling reached")
-                    }
-                }
-            } catch (_: SocketException) {
-                // Expected when stopRelay() closes serverSocket.
-            } catch (failure: IOException) {
-                val safeMsg = TgLogCensor.censor(
-                    failure.message ?: "Ошибка TG listener",
-                    secrets = listOf(config.secretHex),
-                    sensitiveDomains = effectiveDomains,
-                )
-                listenerDeath = safeMsg
-                Log.e(TAG, "TG accept loop error: $safeMsg")
-            } catch (failure: Throwable) {
-                // L1 (round-2 review): anything that escapes the loop ends the run - it must not end it
-                // silently. Errors (an OOM in the accept thread) are reported the same way as IO failures.
-                val safeMsg = TgLogCensor.censor(
-                    failure.message ?: failure.javaClass.simpleName,
-                    secrets = listOf(config.secretHex),
-                    sensitiveDomains = effectiveDomains,
-                )
-                listenerDeath = safeMsg
-                Log.e(TAG, "TG accept loop died: $safeMsg")
-            } finally {
-                // L1: identity is read before the cleanup below can clear it.
-                val listenerGoneWithoutStop = !stopRequested && activeRunToken === runToken
-                unregisterNetworkResetCallback()
-                wsPool.close()
-                for (client in runClients.toList()) {
-                    try {
-                        client.close()
-                    } catch (_: IOException) {
-                    }
-                    activeClientSockets.remove(client)
-                }
-                runClients.clear()
-                // Wait briefly for closing sessions to finish emitting their TgSessionSummary
-                // into stats so the final "TG stats summary" includes their transferred bytes.
-                val drainDeadlineNs = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(1_500L)
-                while (runClients.isNotEmpty() && System.nanoTime() < drainDeadlineNs) {
-                    try {
-                        Thread.sleep(25L)
-                    } catch (_: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                        break
-                    }
-                }
-                // Defence in depth for INV3: TgStats keys are enum/metric identifiers only, but
-                // increment(name) is public, so the summary is censored like every other emission.
-                Log.i(
-                    TAG,
-                    "TG stats summary: " + TgLogCensor.censor(
-                        stats.formatSummary(),
-                        secrets = listOf(config.secretHex),
-                        sensitiveDomains = effectiveDomains,
-                    ),
-                )
-                // CT-I04-8.2 (CZ-03): shared flags and resources are cleared only while the fields
-                // still belong to this run. After a stop, stopRelay already cleared them (and the
-                // async teardown closed the captured resources); after a superseding start, the
-                // fields point at the new run and are not this task's to touch.
-                if (transportResources === resources) {
-                    transportResources = null
-                    isActive = false
-                    startingOrRunning.set(false)
-                    if (activeRunToken === runToken) activeRunToken = null
-                    try {
-                        resources.close()
-                    } catch (_: Throwable) {
-                    }
-                }
-                if (serverSocket === socket) serverSocket = null
-                try {
-                    socket.close()
-                } catch (_: IOException) {
-                }
-                // L1 (round-2 review): the run is over either way, but only a death needs a story. A stop
-                // request or a superseding start owns the shutdown; anything else leaves the app saying
-                // "активен" about a port nobody listens on.
-                if (listenerGoneWithoutStop) {
-                    // Called right here, not posted: the cleanup above has already cleared the run token,
-                    // so a posted guard would read "superseded" and the death would vanish - the exact
-                    // silence this finding is about. Every call below is thread-safe on Android.
-                    reportListenerDeath(config.port, listenerDeath ?: "listener closed")
                 }
             }
         }
@@ -643,11 +765,28 @@ class TgRelayService : Service() {
     }
 
 
+    /** rc16 (D-rc16-4): publishes the listener socket only if this run still owns the relay. */
+    private fun claimListener(runToken: Any, socket: ServerSocket): Boolean = synchronized(runLock) {
+        if (!TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) return false
+        serverSocket = socket
+        true
+    }
+
+    /** rc16 (D-rc16-4): the one place a run becomes visible - gated, and in the same lock as the socket. */
+    private fun claimActive(runToken: Any): Boolean = synchronized(runLock) {
+        if (!TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) return false
+        isActive = true
+        true
+    }
+
     private fun closeSocketsAndResourcesAsync() {
         // Loopback ServerSocket.close() performs no network I/O and frees port 1443 immediately
         // so a rapid Stop -> Start never hits BindException (EADDRINUSE).
-        val srv = serverSocket
-        serverSocket = null
+        val srv = synchronized(runLock) {
+            val current = serverSocket
+            serverSocket = null
+            current
+        }
         try {
             srv?.close()
         } catch (_: IOException) {
@@ -677,6 +816,29 @@ class TgRelayService : Service() {
     }
 
     private fun stopRelay(startId: Int, generation: Int) {
+        if (generation > 0) latestRequestGeneration = maxOf(latestRequestGeneration, generation)
+        val hasActiveRun = activeRunToken != null || startingOrRunning.get()
+        when (TgRunLifecycle.stopDecision(
+            activeGeneration = activeGeneration,
+            incomingGeneration = generation,
+            hasActiveRun = hasActiveRun,
+            latestRequestGeneration = latestRequestGeneration,
+        )) {
+            TgRunLifecycle.StopDecision.STALE -> {
+                // The stop belongs to an older request. Do not clear the current token, close its
+                // sockets, or emit STOPPED for a run that is still alive; answer with its snapshot.
+                sendResult(
+                    RESULT_REFUSED,
+                    activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT,
+                    "TG stop request is stale",
+                    generation,
+                    active = isActive,
+                    activeGeneration = activeGeneration,
+                )
+                return
+            }
+            TgRunLifecycle.StopDecision.STOP -> Unit
+        }
         stopRequested = true
         activeGeneration = generation
         activeRunToken = null
@@ -699,7 +861,16 @@ class TgRelayService : Service() {
         super.onTaskRemoved(rootIntent)
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        serviceAlive = true
+        startPending = false
+    }
+
     override fun onDestroy() {
+        serviceAlive = false
+        startPending = false
+        activeRunToken = null
         unregisterShadeReceiver()
         stopRequested = true
         isActive = false
@@ -980,11 +1151,20 @@ class TgRelayService : Service() {
         return null
     }
 
-    private fun sendResult(code: Int, port: Int, error: String?, generation: Int) {
+    private fun sendResult(
+        code: Int,
+        port: Int,
+        error: String?,
+        generation: Int,
+        active: Boolean? = null,
+        activeGeneration: Int? = null,
+    ) {
         val bundle = Bundle().apply {
             putInt(EXTRA_PORT, port)
             putInt(EXTRA_GENERATION, generation)
             if (error != null) putString(EXTRA_ERROR, error)
+            if (active != null) putBoolean(EXTRA_ACTIVE, active)
+            if (activeGeneration != null) putInt(EXTRA_ACTIVE_GENERATION, activeGeneration)
         }
         receiverRef?.get()?.send(code, bundle)
     }
@@ -1172,13 +1352,31 @@ class TgRelayService : Service() {
         const val EXTRA_CONFIG_JSON = "config_json"
         const val EXTRA_PORT = "port"
         const val EXTRA_GENERATION = "generation"
+        const val EXTRA_ACTIVE = "active"
+        const val EXTRA_ACTIVE_GENERATION = "active_generation"
         const val EXTRA_ERROR = "error"
 
         const val RESULT_READY = 30
         const val RESULT_STOPPED = 31
         const val RESULT_FAILED = 32
 
+        /**
+         * rc17 (D-rc16-1 follow-up): the request was refused while the relay keeps running. Neither
+         * READY (nothing changed) nor FAILED (nothing broke) is true, so it gets its own answer.
+         */
+        const val RESULT_REFUSED = 33
+
         @Volatile var isActive: Boolean = false
+
+        /** rc16 (D-rc16-4): does a service instance exist right now? Set by [onCreate], cleared by [onDestroy]. */
+        @Volatile private var serviceAlive: Boolean = false
+            private set
+
+        /**
+         * RC18-N4: `startForegroundService` has returned, but Android has not run `onCreate` yet.
+         * The request still owns a possible listener, so Stop must not answer STOPPED and skip it.
+         */
+        @Volatile private var startPending: Boolean = false
             private set
 
         fun start(context: Context, config: TgRelayConfig, receiver: ResultReceiver, generation: Int) {
@@ -1188,16 +1386,21 @@ class TgRelayService : Service() {
                 putExtra(EXTRA_RECEIVER, receiver)
                 putExtra(EXTRA_GENERATION, generation)
             }
-            context.startForegroundService(intent)
+            startPending = true
+            try {
+                context.startForegroundService(intent)
+            } catch (failure: Throwable) {
+                startPending = false
+                throw failure
+            }
         }
 
         fun stop(context: Context, receiver: ResultReceiver, generation: Int) {
-            if (!isActive) {
-                val bundle = Bundle().apply {
-                    putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
-                    putInt(EXTRA_GENERATION, generation)
-                }
-                receiver.send(RESULT_STOPPED, bundle)
+            // rc16 (D-rc16-4): existence of the service instance decides, not `isActive`. Asking
+            // `isActive` answered "stopped" during STARTING without delivering ACTION_STOP, so the start
+            // task went on to bind, mark ACTIVE and announce READY - the owner's Stop was a lie.
+            if (TgRunLifecycle.stopAction(serviceAlive, startPending) == TgRunLifecycle.StopAction.ANSWER_STOPPED) {
+                answerStopped(receiver, generation)
                 return
             }
             val intent = Intent(context, TgRelayService::class.java).apply {
@@ -1208,12 +1411,26 @@ class TgRelayService : Service() {
             try {
                 context.startService(intent)
             } catch (_: IllegalStateException) {
-                val bundle = Bundle().apply {
-                    putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
-                    putInt(EXTRA_GENERATION, generation)
-                }
-                receiver.send(RESULT_STOPPED, bundle)
+                // A pending start may still bind. Never turn a failed dispatch into a false STOPPED.
+                answerFailed(receiver, generation, context.getString(R.string.tg_stop_failed))
             }
+        }
+
+        private fun answerStopped(receiver: ResultReceiver, generation: Int) {
+            val bundle = Bundle().apply {
+                putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
+                putInt(EXTRA_GENERATION, generation)
+            }
+            receiver.send(RESULT_STOPPED, bundle)
+        }
+
+        private fun answerFailed(receiver: ResultReceiver, generation: Int, error: String) {
+            val bundle = Bundle().apply {
+                putInt(EXTRA_PORT, TgRelayConfig.DEFAULT_PORT)
+                putInt(EXTRA_GENERATION, generation)
+                putString(EXTRA_ERROR, error)
+            }
+            receiver.send(RESULT_FAILED, bundle)
         }
     }
 }

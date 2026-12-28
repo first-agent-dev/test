@@ -71,6 +71,7 @@ I04 is complete when all binary exit criteria pass:
 | TEST-I04-6.1 | CT-I04-6.1 / CT-I04-6.2 | JVM TDD | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.TgAttemptTelemetryTest.*'` |
 | TEST-I04-8.1 | CT-I04-8.1 | JVM TDD | `gradle :app:testDebugUnitTest --tests 'dev.firstagent.androidbypass.acceptance.TgControllerTest.*'` |
 | TEST-I04-8.2-A | CT-I04-8.2 / CT-I04-8.3 | Android instrumentation | `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash'` |
+| TEST-I04-8.4-A | CT-I04-8.2 / CT-I04-8.3 | Android instrumentation | `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#stopImmediatelyAfterStartReleasesThePortAndSuppressesLateReady'` |
 | TEST-I04-9.1-A | CT-I04-9.1 | Android instrumentation | `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly'` |
 
 ## Slices

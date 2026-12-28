@@ -24,11 +24,11 @@ enum class TgStaleLinkHint {
         /** Owner-facing text, one line: what to do, not what we measured. */
         fun text(hint: TgStaleLinkHint): String = when (hint) {
             LEGACY_EE_ENTRY ->
-                "Telegram стучится ссылкой FakeTLS (ee) из старой версии — удалите этот прокси в Telegram и подключите заново"
+                "похоже, Telegram стучится ссылкой FakeTLS (ee) из старой версии — удалите этот прокси в Telegram и подключите заново"
             STALE_DD_LINK ->
-                "Telegram стучится старым секретом — замените прокси в Telegram на актуальную ссылку"
+                "похоже, Telegram стучится старым секретом — замените прокси в Telegram на актуальную ссылку"
             HTTP_CLIENT_STORM ->
-                "На порт TG-прокси приходит HTTP-клиент, а не Telegram"
+                "похоже, на порт TG-прокси приходит HTTP-клиент, а не Telegram"
         }
 
         /**

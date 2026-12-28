@@ -39,7 +39,15 @@ class TgJournal(
      */
     private val extended: Boolean = false,
 ) {
-    private val lock = Any()
+    /**
+     * rc17 (RC14-12): one lock **per journal file**, shared by every instance in the process.
+     *
+     * The service, the diagnostics screen and the application's trim each build their own [TgJournal];
+     * with a per-instance lock they could rename a pruned file over lines another instance had just
+     * appended, and the shared `tg.jsonl.tmp` name let two pruners write into the same temp file at once.
+     * The file is the resource; the lock belongs to the file, not to the object.
+     */
+    private val lock: Any = lockFor(File(directory, FILE_NAME))
     private var lastPruneMs: Long? = null
 
     /** Rejects of the second being collected; flushed when the second changes or a session lands. */
@@ -294,6 +302,29 @@ class TgJournal(
         )
     }
 
+    /**
+     * rc15: what this run is actually running with - the storage kind, the revision and the port. Shape
+     * only, never a secret. The cross-audit of 2026-12-27 was right that "the secret survives a
+     * reinstall" was a claim with no evidence attached; this line is the evidence. `store:"anchor"` plus
+     * a revision that did not reset across an uninstall means the old value was reused; `store:"local"`
+     * means this device has no anchor and durability does not apply.
+     */
+    fun recordConfig(rev: Int, store: String, port: Int, persisted: Boolean = true) {
+        append(
+            JSONObject()
+                .put("t", clock())
+                .put(
+                    "config",
+                    JSONObject()
+                        .put("rev", rev)
+                        .put("store", store)
+                        .put("port", port)
+                        .put("persisted", persisted),
+                )
+                .toString(),
+        )
+    }
+
     /** CZ-28: a route decision ("proven dead", "skipped", "recovered") as a line, not only logcat. */
     fun recordRouteDecision(line: String) {
         append(JSONObject().put("t", clock()).put("route_dec", line).toString())
@@ -382,7 +413,10 @@ class TgJournal(
             kept += line
             keptBytes += bytes
         }
-        val next = File(file.path + ".tmp")
+        // rc17 (RC14-12): a unique temp per prune. Two pruners can overlap even with the shared lock when
+        // a crash writer is in flight; a shared `.tmp` let one overwrite the other's half-written file and
+        // then rename it into place.
+        val next = File(file.path + TEMP_SUFFIX + processTag + "." + pruneCounter.incrementAndGet())
         runCatching {
             next.writeText(META_LINE + "\n" + kept.asReversed().joinToString("\n", postfix = "\n"))
             if (!next.renameTo(file)) next.delete()
@@ -390,6 +424,18 @@ class TgJournal(
     }
 
     companion object {
+        /** rc17 (RC14-12): prefix of a prune's temporary file - unique per process and per prune. */
+        private const val TEMP_SUFFIX = ".tmp."
+
+        private val processTag: String = java.util.UUID.randomUUID().toString().substring(0, 8)
+        private val pruneCounter = java.util.concurrent.atomic.AtomicLong(0L)
+
+        /** One lock per canonical journal path, so two instances cannot interleave against one file. */
+        private val fileLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+        internal fun lockFor(file: File): Any =
+            fileLocks.computeIfAbsent(runCatching { file.canonicalPath }.getOrDefault(file.path)) { Any() }
+
         const val DIRECTORY = "tg-journal"
         const val SHARE_FILE_NAME = "tg-journal.txt"
 
@@ -442,7 +488,8 @@ class TgJournal(
                             "prev_unclean:no stop marker before it (the process was killed);" +
                             "fatal:uncaught(type,msg,frames);exit:why the previous process ended(reason,ts,proc,imp);" +
                             "trim:onTrimMemory;reject_owner:uid,pkg,port,rate at accept;route_dec:route decision;" +
-                            "netcheck:/api probe(idx,fp);rollup:rejects/second;probe:one dial(ms,ok,route)",                    ),
+                            "netcheck:/api probe(idx,fp);rollup:rejects/second;probe:one dial(ms,ok,route);" +
+                            "config:which storage, revision and durability this run uses(rev,store,port,persisted)",                    ),
             )
             .toString()
 
@@ -588,7 +635,7 @@ internal data class TgJournalSummary(
                 val json = runCatching { JSONObject(line) }.getOrNull() ?: continue
                 // rc11: `trim` and `reject_owner` are liveness/ownership facts, not sessions - a summary
                 // that counted them would report two phantom "sessions" per storm minute.
-                if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec") ||
+                if (json.has("meta") || json.has("probe") || json.has("run") || json.has("route_dec") || json.has("config") ||
                     json.has("netcheck") || json.has("trim") || json.has("reject_owner") || json.has("exit")
                 ) {
                     continue

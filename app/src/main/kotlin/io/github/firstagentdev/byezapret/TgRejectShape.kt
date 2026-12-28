@@ -16,7 +16,13 @@ package io.github.firstagentdev.byezapret
  * shape-only and cheap: no secret, no domain, no client data ever leaves this function.
  *
  * The MTProto obf2 spec itself blacklists these first bytes (`0xef`, and the HTTP verbs), which is why
- * recognising them is not a heuristic about the network - it is the protocol's own "this is not obf2".
+ * recognising them is not a guess about the network - it is the protocol's own "this is not obf2".
+ *
+ * **rc17 (H2): it is still a heuristic, and is now worded as one.** A *valid* obf2 frame carrying the
+ * wrong key is random-looking, so a crafted or coincidental prefix can be labelled as a legacy `ee` link
+ * or an HTTP client. The hints read "похоже, …" and the journal keeps the machine reason
+ * (`TLS_HELLO`/`HTTP_CLIENT`/`BAD_INIT`); neither is proof of who connected, and the owner is never told
+ * that it is.
  */
 object TgRejectShape {
     /** TLS record: `0x16` handshake, `0x03` major version, minor 0..4. A FakeTLS client starts here. */
@@ -47,8 +53,10 @@ object TgRejectShape {
 
     /** Human-facing explanation for the diagnostics screen and the stale-link hint. */
     fun explain(reason: TgRejectReason): String = when (reason) {
-        TgRejectReason.TLS_HELLO -> "в Telegram осталась ссылка с FakeTLS (ee) из старой версии"
-        TgRejectReason.HTTP_CLIENT -> "на порт приходит HTTP-клиент, а не Telegram"
+        // rc17 (H2): both of these are *shapes*, not proofs. A crafted or coincidental prefix can look
+        // like a TLS hello; the wording says "похоже" because the app cannot name the sender here.
+        TgRejectReason.TLS_HELLO -> "похоже, в Telegram осталась ссылка с FakeTLS (ee) из старой версии"
+        TgRejectReason.HTTP_CLIENT -> "похоже, на порт приходит HTTP-клиент, а не Telegram"
         // rc11: the 2026-12-27 storm proved this message can accuse the wrong party - the owner had
         // no stale entry, and we still cannot name the sender from the handshake alone (the journal's
         // `reject_owner` line can). Say what is known: the key did not match ours.

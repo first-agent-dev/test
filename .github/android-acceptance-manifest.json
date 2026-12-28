@@ -81,6 +81,13 @@
       "test_ids": [
         "TEST-I04-9.1-A"
       ]
+    },
+    {
+      "id": "A23",
+      "selector": "dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#stopImmediatelyAfterStartReleasesThePortAndSuppressesLateReady",
+      "test_ids": [
+        "TEST-I04-8.4-A"
+      ]
     }
   ],
   "profiles": {
@@ -98,7 +105,8 @@
         "A19",
         "A20",
         "A21",
-        "A22"
+        "A22",
+        "A23"
       ]
     }
   }

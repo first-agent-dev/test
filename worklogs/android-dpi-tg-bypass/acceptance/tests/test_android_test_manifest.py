@@ -57,10 +57,10 @@ class AndroidTestManifestTest(unittest.TestCase):
         self.assertEqual(sorted(manifest.profiles), ["full"])
         full = profile_for(manifest, "full")
 
-        # CT-I04-8.3 (CZ-09): A21 (TG restart smoke) joined the gating profile — 9 -> 10.
-        self.assertEqual(len(full.selectors), 11)
+        # CT-I04-8.4: A23 (immediate TG Stop) joined the gating profile — 11 -> 12.
+        self.assertEqual(len(full.selectors), 12)
         self.assertTrue(full.gating)
-        self.assertEqual(len(manifest.selectors), 11)
+        self.assertEqual(len(manifest.selectors), 12)
         full_ids = {entry.selector_id for entry in full.selectors}
         self.assertTrue({"A08", "A15"}.issubset(full_ids),
                         "A08 and A15 stay in the gating full profile")

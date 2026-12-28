@@ -350,7 +350,7 @@ class DiagnosticsActivity : Activity() {
         if (!netCheckRunning.compareAndSet(false, true)) return
         // rc13 (SSOT): read through the store, not through a private copy of the prefs key.
         val domains = runCatching {
-            TgConfigHolder.of(this).peek()?.cfDomains.orEmpty().filter(String::isNotBlank)
+            TgConfigHolder.peek(this)?.cfDomains.orEmpty().filter(String::isNotBlank)
         }.getOrDefault(emptyList())
         if (domains.isEmpty()) {
             // The gate was taken before the config was read: give it back, or one empty config would

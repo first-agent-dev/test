@@ -29,6 +29,7 @@ class TestLayerHygieneTest {
         "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
         // CT-I04-9.1 (H-03): the second start adopts its generation while the first binds.
         "TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly",
+        "TgRelayServiceInstrumentationTest#stopImmediatelyAfterStartReleasesThePortAndSuppressesLateReady",
     )
 
     private fun androidTestRoot(): File {

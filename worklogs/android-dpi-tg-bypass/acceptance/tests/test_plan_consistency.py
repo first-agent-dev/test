@@ -829,11 +829,12 @@ class PlanConsistency(unittest.TestCase):
             # it lived as an orphan outside the manifest until SLICE-I04-8.
             "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
             "TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly",
+            "TgRelayServiceInstrumentationTest#stopImmediatelyAfterStartReleasesThePortAndSuppressesLateReady",
         )
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 11)
-        self.assertEqual(len(manifest_selectors()), 11)
+        self.assertEqual(len(actual_methods), 12)
+        self.assertEqual(len(manifest_selectors()), 12)
         self.assertTrue(
             {
                 "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
@@ -1054,18 +1055,157 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn("transportResources === resources", service)
         self.assertIn("runClients.isNotEmpty()", service)
         self.assertIn("if (activeRunToken === runToken) startingOrRunning.set(false)", service)
-        self.assertEqual(service.count("startingOrRunning.set(false)"), 4)
+        # rc17 (H3): the init-failure guard is a fifth site, and it is token-guarded like the rest.
+        self.assertEqual(service.count("startingOrRunning.set(false)"), 5)
         entry = service.split("acceptExecutor.execute {", 1)[1].split("val effectiveDomains", 1)[0]
         self.assertNotIn("startingOrRunning.set(false)", entry)
+        catch_block = service.split("} catch (failure: Throwable) {", 1)[1].split("mainHandler.post {", 1)[0]
+        self.assertIn("if (activeRunToken === runToken) {", catch_block)
+
+    def test_rc18_stale_init_failure_cannot_stop_a_newer_run(self):
+        """RC18-N5: every side effect of an init failure belongs to the run that failed."""
+        service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
+        init_failure = service.split("TG relay init failed:", 1)[1].split("private fun reportListenerDeath", 1)[0]
+        posted = init_failure.split("mainHandler.post {", 1)[1]
+        self.assertIn("TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)", posted)
+        self.assertLess(posted.index("TgRunLifecycle.mayPublish"), posted.index("sendResult(RESULT_FAILED"))
+        self.assertLess(posted.index("TgRunLifecycle.mayPublish"), posted.index("stopSelf()"))
+
+    def test_rc18_process_restore_uses_the_same_non_mutating_store_authorisation(self):
+        """RC18-N2: sticky recovery may not mint/rotate a config behind the normal start path."""
+        service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
+        restore = service.split("private fun restoreAfterProcessDeath", 1)[1].split("private fun startRelay", 1)[0]
+        self.assertIn("TgStartConfig.resolve", restore)
+        self.assertIn(".peek()", restore)
+        self.assertNotIn(".load()", restore)
+
+    def test_rc18_settings_save_failure_cannot_report_success_or_restart(self):
+        """RC18-N1: persistence and the active-run side effects have separate typed outcomes."""
+        main = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/MainActivity.kt").read_text(encoding="utf-8")
+        accepted = main.split("is TgConfigValidation.Accepted ->", 1)[1].split("private fun ensureNotificationPermission", 1)[0]
+        self.assertIn("TgConfigSave.save", accepted)
+        saved = accepted.split("is TgConfigSave.Saved", 1)[1].split("is TgConfigSave.PersistFailed", 1)[0]
+        failed = accepted.split("is TgConfigSave.PersistFailed", 1)[1]
+        self.assertIn("tg_settings_saved", saved)
+        self.assertIn("TgRelayService.stop", saved)
+        self.assertNotIn("tg_settings_saved", failed)
+        self.assertNotIn("TgRelayService.stop", failed)
+        self.assertIn("tg_config_persist_failed", failed)
 
     def test_second_tg_start_adopts_generation_while_first_is_starting(self):
-        """CT-I04-9.1 (INV6, H-03): same-port second start adopts the generation; other port fails."""
-        service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
+        """CT-I04-9.1 (INV6, H-03) + rc16 (D-rc16-1): the busy decision is named, never a port comparison."""
+        pkg = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        service = (pkg / "TgRelayService.kt").read_text(encoding="utf-8")
+        decision = (pkg / "TgBusyStart.kt").read_text(encoding="utf-8")
         self.assertIn("activeRunToken !== runToken", service)
-        self.assertIn("busyPort == config.port", service)
-        self.assertIn("TG-релей уже запущен на порту", service)
-        self.assertIn("sendResult(RESULT_READY, config.port, null, activeGeneration)", service)
+        # rc16 (D-rc16-1): the old `busyPort == config.port` adopted a different config on the same port
+        # and announced READY for a run that did not exist. The service may only delegate now.
+        self.assertNotIn("busyPort == config.port", service)
+        self.assertIn("TgBusyStart.decide(activeConfig, config)", service)
+        self.assertIn("is TgBusyStart.Refuse ->", service)
+        refusal = service.split("is TgBusyStart.Refuse ->", 1)[1].split("return", 1)[0]
+        self.assertIn("activeConfig?.port ?: config.port", refusal)
+        self.assertIn("active = isActive", refusal)
+        self.assertIn("activeGeneration = activeGeneration", refusal)
+        self.assertIn("sendResult(RESULT_READY, config.port, null, generation)", service)
+        self.assertIn("active.sameRunAs(incoming) -> Adopt", decision)
+        self.assertIn("active.port != incoming.port -> Refuse", decision)
+        # D-rc16-5: a busy relay with no known config used to match neither branch and answer nothing.
+        self.assertIn("active == null -> Refuse(REASON_NO_ACTIVE)", decision)
 
+    def test_rc16_config_authority_persist_reporting_and_honest_stop(self):
+        """rc16 (D-rc16-1..5): one named decision per defect, each with its JVM witness."""
+        pkg = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        service = (pkg / "TgRelayService.kt").read_text(encoding="utf-8")
+        store = (pkg / "TgConfigStore.kt").read_text(encoding="utf-8")
+        storage = (pkg / "TgConfigStorage.kt").read_text(encoding="utf-8")
+        journal = (pkg / "TgJournal.kt").read_text(encoding="utf-8")
+        lifecycle = (pkg / "TgRunLifecycle.kt").read_text(encoding="utf-8")
+
+        # D-rc16-2: a failed write is reported, not swallowed into a crash and not ignored.
+        self.assertIn("fun save(config: TgRelayConfig): Boolean", store)
+        self.assertIn("val persisted = save(fresh)", store)
+        self.assertIn("if (written) knownRev = rev", store)
+        self.assertIn("PERSIST_FAILED", store)
+        self.assertIn('.put("persisted", persisted)', journal)
+        self.assertIn("persisted = durable", service)
+
+        # D-rc16-3: garbage is not a value, so it cannot cost the legacy owner its life.
+        self.assertIn("isUsable = TgConfigText::isConfigValue", storage)
+        self.assertIn("current != null && !current.isBlank() && isUsable(current)", storage)
+        self.assertIn("if (legacyRead.isFailure) return Outcome.UNREADABLE", storage)
+        self.assertIn("legacy.isNullOrBlank() || !isUsable(legacy) -> return Outcome.EMPTY", storage)
+
+        # D-rc16-4: existence decides whether a stop is delivered, never `isActive`.
+        self.assertIn("TgRunLifecycle.stopAction(serviceAlive, startPending)", service)
+        self.assertIn("fun stopAction(serviceAlive: Boolean, startPending: Boolean = false): StopAction", lifecycle)
+        self.assertIn("serviceAlive || startPending", lifecycle)
+        self.assertIn("fun mayPublish(stopRequested: Boolean, ownsToken: Boolean): Boolean", lifecycle)
+        self.assertIn("if (!claimListener(runToken, socket)) {", service)
+        self.assertIn("if (!claimActive(runToken)) {", service)
+        self.assertNotIn("if (!isActive) {\n                val bundle", service)
+
+
+    def test_rc17_transport_cleanup_and_atomic_probes(self):
+        """rc17 (RC14-07/10/11): one owner for the upstream, a claimed probe budget, a locked admission."""
+        pkg = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        session = (pkg / "TgRelaySession.kt").read_text(encoding="utf-8")
+        probe = (pkg / "TgDialProbe.kt").read_text(encoding="utf-8")
+        cooldown = (pkg / "TgRouteCooldown.kt").read_text(encoding="utf-8")
+
+        # RC14-07: a rejected pump submission is part of the run's ownership.
+        self.assertIn("fun submitPump(pump: () -> Unit): Future<*>", session)
+        self.assertEqual(2, session.count("val u2cFuture = submitPump {"), "both pumps submit through the guarded helper")
+        self.assertNotIn("val u2cFuture = relayExecutor.submit {", session)
+        self.assertIn("tearDownBoth()", session)
+        self.assertIn("throw rejected", session)
+
+        # RC14-10: the probe budget is a claim. A plain mutable field cannot express that, so its
+        # absence is the enforcer - a concurrency witness cannot deterministically reproduce the window.
+        self.assertIn("lastStartMs.compareAndSet(last, now)", probe)
+        self.assertNotIn("private var lastStartMs", probe)
+        self.assertIn("const val PROBE_EXTRA_MS = 10_000L", probe)
+
+        # RC14-11: admission happens in the same critical section as the failure update, and the single
+        # post-cooldown probe is reserved.
+        self.assertGreaterEqual(cooldown.count("synchronized(entry)"), 2)
+        self.assertIn("if (now < entry.probeUntilMs) return false", cooldown)
+        self.assertIn("entry.probeUntilMs = now + PROBE_LEASE_MS", cooldown)
+        self.assertIn("entry.probeUntilMs = 0L", cooldown)
+
+    def test_rc17_journal_ownership_and_run_scoped_storm_state(self):
+        """rc17 (RC14-12, H1-H3): one lock per journal file, unique prune temp, run-scoped storm state."""
+        pkg = ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret"
+        journal = (pkg / "TgJournal.kt").read_text(encoding="utf-8")
+        service = (pkg / "TgRelayService.kt").read_text(encoding="utf-8")
+        shape = (pkg / "TgRejectShape.kt").read_text(encoding="utf-8")
+
+        # RC14-12: the file is the resource, so the lock belongs to the file; the prune temp is unique.
+        self.assertIn("private val lock: Any = lockFor(File(directory, FILE_NAME))", journal)
+        self.assertIn("internal fun lockFor(file: File): Any", journal)
+        self.assertIn("pruneCounter.incrementAndGet()", journal)
+        self.assertNotIn('File(file.path + ".tmp")', journal)
+
+        # H1: a storm rate belongs to a run, so a new run starts from zero rather than inheriting it.
+        self.assertGreaterEqual(service.count("rejectWindow = TgRejectWindow()"), 2)
+        self.assertIn("liveSinceStorm.set(0)", service)
+        self.assertIn("lastOwnerSample = null", service)
+
+        # H2: the shape hints say "похоже" - the app cannot name the sender from the handshake alone.
+        self.assertIn("похоже, в Telegram осталась ссылка", shape)
+        self.assertIn("похоже, на порт приходит HTTP-клиент", shape)
+
+        # H3: nothing between the bind and the accept loop escapes unguarded.
+        self.assertIn("} catch (failure: Throwable) {", service)
+        self.assertIn("TG relay init failed:", service)
+
+        # rc17 (found by the review of rc16): a refused start while the relay keeps running is neither
+        # READY nor FAILED, and the screen must not claim a failure that did not happen.
+        self.assertIn("const val RESULT_REFUSED = 33", service)
+        self.assertIn("const val EXTRA_ACTIVE_GENERATION", service)
+        main = (pkg / "MainActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("TgRelayService.RESULT_REFUSED -> tgController.onStartRefused(", main)
+        self.assertIn("TgRelayService.EXTRA_ACTIVE_GENERATION", main)
 
     def test_debug_media_mode_is_visible_in_the_shade_line(self):
         """SLICE-I07-18 (INV8, Q1): a non-default debug media mode rides into the shade line."""

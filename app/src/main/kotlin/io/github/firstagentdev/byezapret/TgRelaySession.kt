@@ -6,6 +6,8 @@ import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Future
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -385,9 +387,25 @@ class TgRelaySession(
                 }
             }
 
+            /**
+             * rc17 (RC14-07): the pump submission is part of the run's ownership, not a fire-and-forget.
+             *
+             * The production pool is bounded with a `SynchronousQueue`, so `submit` rejects when the
+             * pool is saturated or already shut down - exactly the case a stop during connect produces.
+             * Before this, the rejection escaped with the upstream already connected, and the outer
+             * `finally` closes only the client: a `DIRECT_TCP` upstream (a raw socket that is not owned
+             * by [TgTransportResources]) stayed open, outliving the session whose client had gone.
+             */
+            fun submitPump(pump: () -> Unit): Future<*> = try {
+                relayExecutor.submit(pump)
+            } catch (rejected: RejectedExecutionException) {
+                tearDownBoth()
+                throw rejected
+            }
+
             if (upstream.kind == TgTransportKind.H2_MEDIA) {
                 // HTTP/2 POST /api transport exchanges unframed MTProto packets (no outbound obf2).
-                val u2cFuture = relayExecutor.submit {
+                val u2cFuture = submitPump {
                     try {
                         while (!tornDown.get()) {
                             val replyBody = try {
@@ -544,7 +562,7 @@ class TgRelaySession(
             }
 
             // Pump upstream -> client on a worker thread.
-            val u2cFuture = relayExecutor.submit {
+            val u2cFuture = submitPump {
                 try {
                     while (!tornDown.get()) {
                         val upstreamWireChunk = try {

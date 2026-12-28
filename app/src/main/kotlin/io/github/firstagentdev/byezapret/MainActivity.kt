@@ -377,6 +377,19 @@ class MainActivity : Activity() {
             when (resultCode) {
                 TgRelayService.RESULT_READY -> tgController.onServiceState(TgUiPhase.RUNNING, port, callbackGeneration = gen)
                 TgRelayService.RESULT_STOPPED -> tgController.onServiceState(TgUiPhase.STOPPED, port, callbackGeneration = gen)
+                // rc17: a refusal is not a failure - the relay is still running, so the phase stays and
+                // the owner is told why the request was not applied.
+                TgRelayService.RESULT_REFUSED -> tgController.onStartRefused(
+                    notice = resultData?.getString(TgRelayService.EXTRA_ERROR) ?: getString(R.string.tg_start_refused),
+                    port = port,
+                    active = resultData?.getBoolean(TgRelayService.EXTRA_ACTIVE, TgRelayService.isActive)
+                        ?: TgRelayService.isActive,
+                    activeGeneration = resultData?.getInt(
+                        TgRelayService.EXTRA_ACTIVE_GENERATION,
+                        tgController.generation,
+                    ) ?: tgController.generation,
+                    callbackGeneration = gen,
+                )
                 TgRelayService.RESULT_FAILED -> tgController.onServiceState(
                     TgUiPhase.FAILED,
                     port,
@@ -407,21 +420,27 @@ class MainActivity : Activity() {
      */
     private val tgConfigStore: TgConfigStore by lazy { TgConfigHolder.of(this) }
 
-    /** Null only when the stored config belongs to another schema version: nothing safe to start. */
-    private fun loadOrCreateTgConfig(): TgRelayConfig? {
+    /** Null when the schema is unknown, the store cannot be read, or durability is required but absent. */
+    private fun loadOrCreateTgConfig(requirePersisted: Boolean = false): TgRelayConfig? {
         val loaded = tgConfigStore.load()
+        // D-rc16-2: a failed write is a fact for the log as well - the owner gets the notice, the
+        // journal line `config` carries `persisted:false`, and logcat keeps the store's own state.
+        if (!loaded.persisted) Log.w("TgConfig", "tg config not persisted: state=${loaded.state} store=${tgConfigStore.storeKind}")
         val notice = tgConfigNotice(loaded)
         if (notice.isNotEmpty()) tgController.onHandoffNotice(notice)
+        if (requirePersisted && !loaded.canHandoff) return null
         return loaded.config
     }
 
-    private fun tgConfigNotice(load: TgConfigLoad): String = when {
-        TgConfigNotice.OLD_SCHEMA in load.notices -> getString(R.string.tg_config_old_schema)
-        TgConfigNotice.ADOPTED_FROM_DURABLE in load.notices -> getString(R.string.tg_config_adopted)
-        TgConfigNotice.SECRET_REGENERATED in load.notices -> getString(R.string.tg_config_secret_regenerated)
-        TgConfigNotice.FAKE_TLS_DROPPED in load.notices -> getString(R.string.tg_config_fake_tls_dropped)
-        else -> ""
-    }
+    private fun tgConfigNotice(load: TgConfigLoad): String = load.notices.mapNotNull { notice ->
+        when (notice) {
+            TgConfigNotice.OLD_SCHEMA -> getString(R.string.tg_config_old_schema)
+            TgConfigNotice.READ_FAILED -> getString(R.string.tg_config_read_failed)
+            TgConfigNotice.SECRET_REGENERATED -> getString(R.string.tg_config_secret_regenerated)
+            TgConfigNotice.PERSIST_FAILED -> getString(R.string.tg_config_persist_failed)
+            TgConfigNotice.FAKE_TLS_DROPPED -> getString(R.string.tg_config_fake_tls_dropped)
+        }
+    }.distinct().joinToString("\n")
 
     private fun startTgRelay() {
         // A config from another schema version is not started: the owner is told, the secret stays.
@@ -439,7 +458,7 @@ class MainActivity : Activity() {
     private fun restoreTgRelayAfterProcessDeath() {
         if (TgRelayService.isActive || tgController.state.phase == TgUiPhase.STARTING) return
         if (!tgRelayIntentFlag().shouldRestore()) return
-        val config = loadOrCreateTgConfig() ?: return
+        val config = loadOrCreateTgConfig(requirePersisted = true) ?: return
         val gen = tgController.beginStart(config.port)
         TgRelayService.start(this, config, tgCallback, gen)
         tgController.onHandoffNotice(getString(R.string.tg_restored_after_death))
@@ -451,7 +470,8 @@ class MainActivity : Activity() {
     }
 
     private fun connectTelegram() {
-        val config = loadOrCreateTgConfig() ?: return
+        // Never hand an ephemeral secret to Telegram: the next process may not reproduce it.
+        val config = loadOrCreateTgConfig(requirePersisted = true) ?: return
         if (!TgRelayService.isActive && tgController.state.phase != TgUiPhase.STARTING) {
             val gen = tgController.beginStart(config.port)
             TgRelayService.start(this, config, tgCallback, gen)
@@ -495,15 +515,29 @@ class MainActivity : Activity() {
             }
             is TgConfigValidation.Accepted -> {
                 val updated = validated.config
-                // Through the store: the primary value and the backup copy are written together.
-                tgConfigStore.save(updated)
-                bindTgSettingsInputs(updated)
-                tgController.onHandoffNotice(getString(R.string.tg_settings_saved, updated.cfDomains.size))
-                if (TgRelayService.isActive) {
-                    val stopGen = tgController.beginStop()
-                    TgRelayService.stop(this, tgCallback, stopGen)
-                    val startGen = tgController.beginStart(updated.port)
-                    TgRelayService.start(this, updated, tgCallback, startGen)
+                when (val saved = TgConfigSave.save(tgConfigStore, updated)) {
+                    is TgConfigSave.Saved -> {
+                        bindTgSettingsInputs(saved.config)
+                        tgController.onHandoffNotice(getString(R.string.tg_settings_saved, saved.config.cfDomains.size))
+                        if (TgRelayService.isActive) {
+                            val stopGen = tgController.beginStop()
+                            TgRelayService.stop(this, tgCallback, stopGen)
+                            val startGen = tgController.beginStart(saved.config.port)
+                            TgRelayService.start(this, saved.config, tgCallback, startGen)
+                        }
+                    }
+                    is TgConfigSave.PersistFailed -> {
+                        // Do not apply or restart with the unsaved value. Keep the last readable
+                        // config in the inputs and tell the owner that the write did not land. If
+                        // even that read failed, say so rather than presenting null as absence.
+                        bindTgSettingsInputs(saved.current ?: current)
+                        val notice = if (saved.readFailed) {
+                            getString(R.string.tg_config_read_failed)
+                        } else {
+                            getString(R.string.tg_config_persist_failed)
+                        }
+                        tgController.onHandoffNotice(notice)
+                    }
                 }
             }
         }

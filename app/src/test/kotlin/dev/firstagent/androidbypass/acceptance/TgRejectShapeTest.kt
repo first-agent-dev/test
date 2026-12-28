@@ -2,6 +2,7 @@ package dev.firstagent.androidbypass.acceptance
 
 import io.github.firstagentdev.byezapret.TgRejectReason
 import io.github.firstagentdev.byezapret.TgRejectShape
+import io.github.firstagentdev.byezapret.TgStaleLinkHint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -68,6 +69,14 @@ class TgRejectShapeTest {
     fun everyReasonHasAReadingForTheOwner() {
         for (reason in TgRejectReason.entries) {
             assertTrue(reason.name, TgRejectShape.explain(reason).isNotBlank())
+        }
+    }
+
+    /** RC18-N6: a prefix is a shape, not proof of the sender; the shade must not turn it into one. */
+    @Test
+    fun shadeHintsKeepTheSameHeuristicLimitAsTheClassifier() {
+        for (hint in TgStaleLinkHint.entries) {
+            assertTrue(hint.name, TgStaleLinkHint.text(hint).startsWith("похоже"))
         }
     }
 }

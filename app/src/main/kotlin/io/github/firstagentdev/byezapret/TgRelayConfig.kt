@@ -27,6 +27,24 @@ data class TgRelayConfig(
     fun effectiveCfDomains(): List<String> =
         if (cfDomains.isNotEmpty()) cfDomains else TgRelayConfigCodec.defaultCfProxyDomains()
 
+    /**
+     * rc16 (D-rc16-1): does [other] describe the **same run** - the same link and the same effective
+     * route settings? A busy relay may only adopt a start that asks for what it already does. Two
+     * configs differing in domains, H2 or the (legacy) fake-TLS field are different runs even when the
+     * port matches, and announcing READY for them would describe a run that does not exist.
+     *
+     * The comparison is on [effectiveCfDomains] so "default list" and "the same list written out"
+     * compare equal - the relay cannot tell them apart, and neither should this.
+     */
+    fun sameRunAs(other: TgRelayConfig): Boolean =
+        schemaVersion == other.schemaVersion &&
+            host == other.host &&
+            port == other.port &&
+            secretHex == other.secretHex &&
+            fakeTlsDomain == other.fakeTlsDomain &&
+            h2MediaEnabled == other.h2MediaEnabled &&
+            effectiveCfDomains() == other.effectiveCfDomains()
+
     companion object {
         const val DEFAULT_HOST: String = "127.0.0.1"
         const val DEFAULT_PORT: Int = 1443
