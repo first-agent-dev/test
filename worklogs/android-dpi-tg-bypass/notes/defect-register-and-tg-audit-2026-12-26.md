@@ -2458,3 +2458,24 @@ cooldown после неудачной пробы, «запрос не трат�
 `./scripts/test_local.sh` → **LOCAL GATE OK**: python **304**, mypy OK, **JVM 447/0/0** (было 439),
 closure gate 0 BROKEN. Мутации среза: pump-rejection KILLED, probe-query KILLED, probe-reservation KILLED,
 journal-lock KILLED. Устройство: **NOT RUN**.
+
+## 35.8 Дистрибуция: релиз создаёт только workflow (урок rc17 → rc18)
+
+`v0.6.5-rc17` был опубликован вручную (`gh release create`) до прогона `android-release.yml`. Последствия,
+которые стоит помнить:
+
+1. Тег `v*` **сам запускает** `android-release.yml`, и этот workflow отказывается работать с уже
+   опубликованным релизом («refusing to replace its immutable assets») — ручной релиз блокирует штатный путь.
+2. Удаление релиза не освобождает имя: репозиторий использует **immutable releases**, и публикация на этом
+   теге после удаления отвечает `422 tag_name was used by an immutable release`. Тег `v0.6.5-rc17`
+   остаётся только исходным указателем, без релиза.
+3. Правильный порядок: bump версии → коммит → зелёный CI → тег → `git push origin <tag>` → дождаться
+   `android-release.yml`, который соберёт APK, посчитает `SHA256SUMS`, скачает ассеты обратно, проверит
+   хеш и только затем опубликует.
+4. `workflow_dispatch` без `--ref` берёт файл workflow **из ветки по умолчанию** (там сетап JDK 17), а
+   `gradle.properties` требует JDK 24+ флаг `-XX:+UseCompactObjectHeaders` → «Could not create the Java
+   Virtual Machine». Диспатчить только с `--ref <tag>`.
+
+Итог: `v0.6.5-rc18` (versionCode 37) = содержимое rc17 + приложенный `app-debug.apk` (12 276 564 байт) и
+`SHA256SUMS`; workflow проверил хеш скачиванием до публикации. Release-подпись в секретах отсутствует,
+поэтому публикуется debug-сборка как prerelease — это записано в самом workflow.
