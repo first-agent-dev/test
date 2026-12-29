@@ -163,8 +163,10 @@ class TgDiagnosticsJournalTest {
             "too few rejects to accuse anyone",
             TgStaleLinkHint.choose(mapOf(TgRejectReason.BAD_INIT to 10), liveSessions = 0),
         )
-        assertNull(
-            "traffic is flowing: the entry in use works",
+        // CT-I07-23.13 supersedes the old silence here: with traffic flowing and BAD_INIT
+        // dominant, the working entry coexists with a storming stale one - name it, with the path.
+        assertEquals(
+            TgStaleLinkHint.STALE_ENTRY_ALONGSIDE_LIVE,
             TgStaleLinkHint.choose(stale, liveSessions = 2),
         )
         assertNull(

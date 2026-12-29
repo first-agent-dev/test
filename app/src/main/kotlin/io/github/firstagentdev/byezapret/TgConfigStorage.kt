@@ -5,33 +5,35 @@ import java.io.File
 import org.json.JSONObject
 
 /**
- * rc13/rc14 - **SSOT for the TG config: one secret, one owner, one logical value.**
+ * SLICE-I07-23 (INV16 v2) - **SSOT for the TG config: one secret, one owner, one file.**
  *
  * The owner's rule for this contour: the relay accepts and forwards traffic for exactly one MTProto
- * secret; an old secret must be impossible to process, not merely unlikely. That rules out every
- * second live copy - the rc12 backup file, a `.corrupt` sidecar, a direct read of the prefs key, a
- * stale copy in an activity's intent. What it does *not* rule out is **durability**: the secret has to
- * survive a reinstall, and `uninstall` deletes the whole app data directory, `noBackupFilesDir`
- * included.
- *
- * So the config lives in two places that are kept at one revision:
+ * secret; an old secret must be impossible to process, not merely unlikely. What changed in
+ * SLICE-I07-23 is the durability answer. The rc13-rc18 design kept a second, durable copy of the
+ * secret in `Android/media/<pkg>` so it would survive an uninstall; on the owner's device that
+ * survival never materialised, and the two-location dance produced the production defect instead:
+ * a reinstall minted a new secret on the old port 1443, so Telegram's stale entry stormed the new
+ * listener forever. Preservation across uninstall is therefore **abandoned by owner decision**, and
+ * with it every anchor/local/revision-comparison mechanism. What remains:
  *
  * | location | role |
  * |---|---|
- * | `Android/media/<pkg>/tg/config.json` | the anchor: outside the app's data directory, so an uninstall does not reach it |
- * | `noBackupFilesDir/tg/config.json` | the storage on devices that expose no media directory, and the source of the one-time move into the anchor |
+ * | `noBackupFilesDir/tg/config.json` | the one and only storage: private, never backed up, dies with the app data directory |
  *
- * **One storage is active at a time.** The store never reads two files and never compares them, because
- * "which of two values is current" is exactly the question that resurrects an old secret when the
- * answer is wrong. rc14 compared two locations by revision; rc15 keeps the revision as a fact about a
- * single file and deletes the other copy.
+ * A same-signing-key **update** keeps this file for free - that is the preservation users actually
+ * experience (APK update from GitHub, later Play Store), and it needs no mechanism at all.
+ * An **uninstall** is a first run: a new secret on a freshly minted wide-range port (INV18), so
+ * Telegram's leftover entry points at a port nobody listens on. The one-time adoption below exists
+ * only so the rc18 -> new update path keeps the owner's current link working with zero user actions:
+ * if the private file holds no usable value, the exact legacy value (secret + port + revision) is
+ * adopted verbatim, once, and the adopted-from copies are then removed best-effort.
  *
- * **What is verified and what is not:** the code guarantees (a) only one file is ever read or written,
- * (b) a value is returned only if it decodes, (c) anything else - unparsable bytes, a damaged envelope,
- * a config from another schema - never falls back to another value, and a lost config rotates the
- * secret *and* the port. Whether the platform keeps `Android/media/<pkg>` across an uninstall is the
- * one thing this sandbox cannot prove: it is measured on the owner's device by the `config` journal line
- * and the link staying the same, and INV16 says so in those words.
+ * **What is verified and what is not:** the code guarantees (a) only the private file is ever read
+ * or written by the store, (b) a value is returned only if it decodes, (c) an I/O error is
+ * fail-closed (`UNREADABLE`, never a mint), and (d) a fresh mint never lands in the historical
+ * 1443-1483 port band. Whether an update preserves the file is a platform property measured on the
+ * owner's device by the `config` journal line (`store`, `state`, `rev`, `port`) and the link
+ * staying the same; INV16 v2 says so in those words.
  */
 interface TgConfigStorage {
     /** Null means confirmed absence; an I/O failure must be allowed to propagate to the caller. */
@@ -42,10 +44,9 @@ interface TgConfigStorage {
 /**
  * The on-disk envelope: `{"v":1,"rev":N,"config":{…}}`.
  *
- * The revision is what makes two locations safe: `rev` only grows, so "the newest value" is a fact
- * about the bytes rather than a guess about which file is more important. A config written by rc13
- * and earlier has no envelope; it reads as `rev = 0`, which loses to any enveloped value and is then
- * rewritten in the new form.
+ * The revision is a fact about the single file's history (it only grows, so a save can never make
+ * an older value look current). A config written by rc13 and earlier has no envelope; it reads as
+ * `rev = 0` and is then rewritten in the enveloped form on load.
  */
 internal object TgConfigEnvelope {
     const val VERSION = 1
@@ -104,17 +105,6 @@ class TgConfigFileStorage internal constructor(
         null
     }
 
-    /** Used once, by the migration that moves rc13/rc14's local copy into the anchor. */
-    internal fun delete(): Boolean {
-        // deleteIfExists distinguishes confirmed absence from a failed delete and propagates
-        // permission/I/O errors instead of letting cleanup look successful.
-        java.nio.file.Files.deleteIfExists(File(file.path + ".tmp").toPath())
-        java.nio.file.Files.deleteIfExists(file.toPath())
-        return true
-    }
-
-    internal val path: String get() = file.path
-
     override fun write(raw: String) {
         file.parentFile?.mkdirs()
         val next = File(file.path + ".tmp")
@@ -134,30 +124,29 @@ class TgConfigFileStorage internal constructor(
     }
 
     companion object {
-        /** Directory under the storage root; the same name in both locations. */
+        /** Directory under the storage root. */
         const val DIR = "tg"
         const val FILE = "config.json"
 
-        /** The local copy: never backed up, never transferred, dies with the app's data directory. */
+        /**
+         * The one storage (INV16 v2): `noBackupFilesDir/tg/config.json` - inside the app data
+         * directory, never backed up, never transferred. A same-key update keeps it; an uninstall
+         * removes it, and the fresh mint then draws a wide-range port (INV18).
+         */
         fun of(context: Context): TgConfigFileStorage {
             val dir = File(context.noBackupFilesDir, DIR)
             return TgConfigFileStorage(File(dir, FILE))
         }
 
         /**
-         * The durable anchor: `Android/media/<pkg>/tg/config.json`.
+         * The rc18-era durable anchor: `Android/media/<pkg>/tg/config.json`.
          *
-         * `getExternalMediaDirs()` is the platform's own answer for app-specific media storage - no
-         * permission, no `MANAGE_EXTERNAL_STORAGE`, and it is *not* part of cloud or device-transfer
-         * backup. Unlike `Android/data/<pkg>` it survives uninstall, which is the only reason the
-         * secret can survive a reinstall without a cloud copy. Null when the device exposes no
-         * external media directory at all: the store then runs with the local copy only and says so.
+         * Kept **only** so the one-time adoption can read the legacy value on the rc18 -> new
+         * update path (see [TgConfigAdopt]). Nothing writes it any more, and preservation across
+         * uninstall through it is abandoned (INV16 v2). `getExternalMediaDirs()` needs no
+         * permission; with `createDirectory = false` the read never creates directories - null
+         * when the device exposes no existing app-specific media directory.
          */
-        // `getExternalMediaDirs()` is deprecated in API 29 with no replacement that returns this path:
-        // the sanctioned alternative is a MediaStore insert, which would put a credential into the
-        // user's media index (and therefore into anything that can read media). The directory itself is
-        // still served by the platform, needs no permission and is the only app-private* path that
-        // survives uninstall - which is exactly what INV16 requires.
         @Suppress("DEPRECATION")
         fun durableOf(context: Context, createDirectory: Boolean = true): TgConfigStorage? {
             val roots = context.getExternalMediaDirs()?.filterNotNull().orEmpty()
@@ -191,93 +180,69 @@ internal object TgConfigText {
 }
 
 /**
- * rc13: the one-time move from rc12's four owners to the single storage - and, since rc15, the move
- * from the local copy to the durable anchor as well.
+ * SLICE-I07-23 (INV16 v2): the one-time adoption of the exact legacy value into the private file.
  *
- * It is additive and ordered so no secret can be lost or resurrected:
- * 1. the target wins if it already holds a **readable** value ([isUsable]); bytes that do not decode
- *    are not a value and must not cost the legacy owner its life;
- * 2. otherwise the legacy value is adopted **verbatim** (a config of another schema version is moved
- *    as text, so [TgConfigStore] can still refuse to rotate it by name) and re-read before the move is
- *    believed;
- * 3. only after the target is known to hold that exact value are the legacy owners removed - the
- *    prefs key, the rc12 copy with its `.corrupt` sidecar and (for the rc15 move) the local copy itself.
+ * Runs once, in [TgConfigHolder.build], before the store exists - never inside `load()`/`peek()`,
+ * never on a read-only path. The rules are the INV16 v2 contract:
  *
- * If neither location holds a readable value there is nothing to adopt and nothing is deleted: the
- * bytes stay where they are, [TgConfigStore] sees them and rotates by name instead of silently
- * starting over. If either read fails, migration returns `UNREADABLE` and preserves every owner;
- * an I/O error is not permission to rotate or delete.
+ * 1. **Private wins.** If the private file already holds a readable value ([TgConfigText]), nothing
+ *    is read from legacy and nothing is written - adoption is not a choice between two values.
+ * 2. **Adopt only into emptiness or corruption.** Otherwise the legacy value is adopted **verbatim**
+ *    (secret + port + revision, exactly as the old build wrote it - an old-schema value stays
+ *    recognisable so the store can still refuse it by name) and re-read before the move is believed.
+ * 3. **Never on an I/O error.** An unreadable private file, an unreadable legacy source, a failed
+ *    write or a mismatched re-read all yield [Outcome.UNREADABLE] and touch nothing: the holder then
+ *    hands out a store that cannot mint, because minting beside an uncertain legacy value is exactly
+ *    how the two-entries-one-port collision was manufactured.
+ *
+ * Removing the adopted-from copies is **not** part of this class: the holder runs it best-effort
+ * after a confirmed adoption ([TgConfigAdoptSources.cleanupAdopted]). A cleanup failure loses
+ * nothing (the private file holds the value) and resurrects nothing (nothing reads the copies while
+ * the private file is usable), so unlike the rc15 migration it is not fail-closed.
  */
-internal class TgConfigMigration(
+internal class TgConfigAdopt(
     private val storage: TgConfigStorage,
     private val readLegacy: () -> String?,
-    private val clearLegacy: () -> Unit,
-    private val deleteLegacyCopies: () -> Unit,
-    private val isUsable: (String) -> Boolean,
 ) {
     enum class Outcome {
-        /** The legacy value was moved into the single storage. */
+        /** The legacy value was adopted verbatim into the private file (and re-read confirmed). */
         ADOPTED,
 
-        /** The single storage already held a value; the legacy owners were removed. */
-        SINGLE_ALREADY,
+        /** The private file already holds a readable value; legacy was not consulted. */
+        ALREADY_PRIVATE,
 
-        /** Nothing anywhere: a first run, nothing written, nothing deleted. */
-        EMPTY,
+        /** No readable value anywhere: a first run (or a corrupt private file with no legacy). */
+        NOTHING,
 
-        /** The target could not be read; legacy owners and target bytes must remain untouched. */
+        /** Something could not be read or confirmed; every owner must remain untouched. */
         UNREADABLE,
-
-        /** The value was readable, but at least one legacy cleanup operation failed. */
-        CLEANUP_FAILED,
     }
 
     fun run(): Outcome {
         val currentRead = runCatching { storage.read() }
         if (currentRead.isFailure) return Outcome.UNREADABLE
         val current = currentRead.getOrNull()
-        // Even when the target is already usable, an unreadable legacy owner is not permission to
-        // delete it. Read it before deciding whether cleanup is safe.
+        if (current != null && !current.isBlank() && TgConfigText.isConfigValue(current)) {
+            return Outcome.ALREADY_PRIVATE
+        }
         val legacyRead = runCatching { readLegacy() }
         if (legacyRead.isFailure) return Outcome.UNREADABLE
         val legacy = legacyRead.getOrNull()
-        val outcome = when {
-            // D-rc16-3: only a readable value means "already migrated". Garbage in the target used to
-            // be enough to delete the legacy owner - data loss dressed up as a completed migration.
-            current != null && !current.isBlank() && isUsable(current) -> Outcome.SINGLE_ALREADY
-            legacy.isNullOrBlank() || !isUsable(legacy) -> return Outcome.EMPTY
-            else -> {
-                val write = runCatching { storage.write(legacy) }
-                if (write.isFailure) return Outcome.UNREADABLE
-                // Re-read instead of trusting the write: a failed, partial, or mismatched write must
-                // not cost the legacy copy. The re-read must be the exact submitted value and decode;
-                // if adoption was attempted but could not be confirmed, this is UNREADABLE, not an
-                // empty first run.
-                val movedRead = runCatching { storage.read() }
-                if (movedRead.isFailure) return Outcome.UNREADABLE
-                val moved = movedRead.getOrNull()
-                // Adoption is a move, not a choice between two valid values. A storage that
-                // acknowledges a write but leaves different valid bytes must not cost the legacy
-                // owner its life; require the exact value that was submitted.
-                if (moved == null || moved != legacy || !isUsable(moved)) return Outcome.UNREADABLE
-                Outcome.ADOPTED
-            }
-        }
-        val cleanup = runCatching {
-            clearLegacy()
-            deleteLegacyCopies()
-        }
-        if (cleanup.isFailure) return Outcome.CLEANUP_FAILED
-        return outcome
+        if (legacy.isNullOrBlank() || !TgConfigText.isConfigValue(legacy)) return Outcome.NOTHING
+        val write = runCatching { storage.write(legacy) }
+        if (write.isFailure) return Outcome.UNREADABLE
+        // Re-read instead of trusting the write: a failed, partial, or mismatched write must not
+        // cost the legacy copy. The re-read must be the exact submitted value and decode; if
+        // adoption was attempted but could not be confirmed, this is UNREADABLE, not a first run.
+        val movedRead = runCatching { storage.read() }
+        if (movedRead.isFailure) return Outcome.UNREADABLE
+        val moved = movedRead.getOrNull()
+        if (moved == null || moved != legacy || !TgConfigText.isConfigValue(moved)) return Outcome.UNREADABLE
+        return Outcome.ADOPTED
     }
 }
 
-/**
- * rc14: the process-wide owner. Every reader - activity, service, application, diagnostics - asks for
- * the store here, so "who holds the secret" has one answer and there is no second constructor that
- * could be pointed at a different place.
- */
-/** A store used only while an owner-selection read/write is uncertain. It can never mint or replace. */
+/** A store used only while the one-time adoption is uncertain. It can never mint or replace. */
 private object TgConfigUnreadableStorage : TgConfigStorage {
     override fun read(): String? = throw java.io.IOException("tg config storage is unreadable")
     override fun write(raw: String) {
@@ -285,25 +250,33 @@ private object TgConfigUnreadableStorage : TgConfigStorage {
     }
 }
 
-private fun unreadableTgConfigStore(storeKind: String): TgConfigStore =
-    TgConfigStore(storage = TgConfigUnreadableStorage, storeKind = storeKind)
+private fun unreadableTgConfigStore(): TgConfigStore =
+    TgConfigStore(storage = TgConfigUnreadableStorage, storeKind = TgConfigStore.STORE_PRIVATE)
 
-/** Injectable owner operations keep the holder's fail-closed selection testable without Android. */
-internal data class TgConfigOwnerSources(
-    val local: TgConfigStorage,
-    val anchor: TgConfigStorage?,
-    val readPrefs: () -> String?,
-    val clearPrefs: () -> Unit,
-    val deleteRc12Copies: () -> Unit,
-    val deleteLocal: () -> Boolean,
+/**
+ * Injectable owner operations keep the holder's fail-closed adoption testable without Android.
+ *
+ * [cleanupAdopted] removes the adopted-from copies (rc12 prefs key, rc12 backup file). It runs only
+ * after a confirmed adoption and its failures are ignored by the holder - see [TgConfigAdopt].
+ */
+internal data class TgConfigAdoptSources(
+    val private: TgConfigStorage,
+    val readLegacy: () -> String?,
+    val cleanupAdopted: () -> Unit = {},
 )
 
 /**
- * rc14: the process-wide owner. Every reader - activity, service, application, diagnostics - asks for
- * the store here, so "who holds the secret" has one answer and there is no second constructor that
- * could be pointed at a different place. The holder is public only so the separate androidTest
- * compilation can install/reset its explicit test hooks; runtime owner selection and read-only
- * lookup remain internal to the app module.
+ * SLICE-I07-23 (INV16 v2): the process-wide owner. Every reader - activity, service, application,
+ * diagnostics - asks for the store here, so "who holds the secret" has one answer and there is no
+ * second constructor that could be pointed at a different place. The holder is public only so the
+ * separate androidTest compilation can install/reset its explicit test hooks; runtime owner
+ * selection and read-only lookup remain internal to the app module.
+ *
+ * Building the store runs the one-time adoption ([TgConfigAdopt]) exactly once per process: on the
+ * rc18 -> new update the private file is still empty, so the owner's current secret/port/revision
+ * is adopted verbatim and the relay keeps the existing link with zero user actions. If the adoption
+ * cannot be confirmed the holder returns a store that cannot mint ([TgConfigUnreadableStorage]) -
+ * fail-closed, retried on the next process start.
  */
 object TgConfigHolder {
     @Volatile private var cached: TgConfigStore? = null
@@ -311,120 +284,82 @@ object TgConfigHolder {
     internal fun of(context: Context): TgConfigStore =
         cached ?: synchronized(this) {
             cached ?: runCatching { build(context.applicationContext) }
-                .getOrElse { unreadableTgConfigStore(TgConfigStore.STORE_LOCAL) }
+                .getOrElse { unreadableTgConfigStore() }
                 .also { cached = it }
         }
 
     /**
-     * A genuinely read-only holder lookup. It never runs either migration, clears prefs, deletes a
-     * legacy owner, or creates a config. Service authorization uses the explicit store path when
-     * it is allowed to perform the one-time owner migration.
+     * A genuinely read-only holder lookup. It never runs the one-time adoption, clears prefs,
+     * deletes a legacy copy, or creates a config: it reads only the private file. (The relay's
+     * start paths go through [of], which adopts first - a peek before any [of] on a just-updated
+     * install may therefore still return null until the first load, which is the honest answer to
+     * "what does the private file hold right now".)
      */
     internal fun peek(context: Context): TgRelayConfig? {
         cached?.let { return it.peek() }
         val appContext = context.applicationContext
         return synchronized(this) {
-            cached?.peek() ?: run {
-                val local = TgConfigFileStorage.of(appContext)
-                val anchor = TgConfigFileStorage.durableOf(appContext, createDirectory = false)
-                peekStorage(local, anchor)
-            }
+            cached?.peek() ?: TgConfigStore(storage = TgConfigFileStorage.of(appContext)).peek()
         }
     }
 
-    private fun peekStorage(local: TgConfigStorage, anchor: TgConfigStorage?): TgRelayConfig? {
-        val selected = anchor ?: local
-        val kind = if (anchor == null) TgConfigStore.STORE_LOCAL else TgConfigStore.STORE_ANCHOR
-        return TgConfigStore(storage = selected, storeKind = kind).peek()
-    }
-
-    /** Test seam proving that a read-only lookup does not invoke migration callbacks. */
-    internal fun peekForTests(sources: TgConfigOwnerSources): TgRelayConfig? =
-        peekStorage(sources.local, sources.anchor)
+    /** Test seam proving that a read-only lookup does not invoke adoption callbacks. */
+    internal fun peekForTests(sources: TgConfigAdoptSources): TgRelayConfig? =
+        TgConfigStore(storage = sources.private).peek()
 
     private fun build(context: Context): TgConfigStore {
-        val local = TgConfigFileStorage.of(context)
-        val anchor = try {
-            TgConfigFileStorage.durableOf(context)
-        } catch (_: Throwable) {
-            return unreadableTgConfigStore(TgConfigStore.STORE_ANCHOR)
-        }
+        val private = TgConfigFileStorage.of(context)
         val prefs = context.getSharedPreferences(CONFIG_PREFS, Context.MODE_PRIVATE)
-        val deleteRc12Copies: () -> Unit = {
-            val copy = File(context.noBackupFilesDir, TgConfigStore.LEGACY_BACKUP_FILE)
-            java.nio.file.Files.deleteIfExists(copy.toPath())
-            java.nio.file.Files.deleteIfExists(
-                File(copy.path + TgConfigStore.LEGACY_CORRUPT_SUFFIX).toPath(),
-            )
-        }
         return selectStore(
-            TgConfigOwnerSources(
-                local = local,
-                anchor = anchor,
-                readPrefs = { prefs.getString(TG_CONFIG_JSON_KEY, null) },
-                clearPrefs = {
-                    if (!prefs.edit().remove(TG_CONFIG_JSON_KEY).commit()) {
-                        throw java.io.IOException("tg config: could not clear legacy preferences")
+            TgConfigAdoptSources(
+                private = private,
+                readLegacy = {
+                    // One-time-adopt sources, read-only and in priority order: rc15's durable
+                    // anchor file, then the rc12 prefs value. Only bytes that decode as a config
+                    // value count - garbage must never masquerade as an adoptable secret, and a
+                    // peek must never create directories (createDirectory = false).
+                    val anchorRaw = runCatching {
+                        TgConfigFileStorage.durableOf(context, createDirectory = false)?.read()
+                    }.getOrNull()
+                    anchorRaw?.takeIf { TgConfigText.isConfigValue(it) }
+                        ?: prefs.getString(TG_CONFIG_JSON_KEY, null)
+                            ?.takeIf { TgConfigText.isConfigValue(it) }
+                },
+                cleanupAdopted = {
+                    // Best-effort removal of the adopted-from copies. Runs only after a confirmed
+                    // adoption; failures are ignored (see TgConfigAdoptSources).
+                    runCatching { prefs.edit().remove(TG_CONFIG_JSON_KEY).commit() }
+                    runCatching {
+                        val copy = File(context.noBackupFilesDir, TgConfigStore.LEGACY_BACKUP_FILE)
+                        java.nio.file.Files.deleteIfExists(copy.toPath())
+                        java.nio.file.Files.deleteIfExists(
+                            File(copy.path + TgConfigStore.LEGACY_CORRUPT_SUFFIX).toPath(),
+                        )
                     }
                 },
-                deleteRc12Copies = deleteRc12Copies,
-                deleteLocal = { local.delete() },
             ),
         )
     }
 
-    private fun selectStore(sources: TgConfigOwnerSources): TgConfigStore {
-        // rc13 migration: rc12 kept the secret in prefs; move it into the local file, then drop the
-        // prefs key and rc12's copy so the old owners stop existing.
-        val localMigration = runCatching {
-            TgConfigMigration(
-                storage = sources.local,
-                readLegacy = sources.readPrefs,
-                clearLegacy = sources.clearPrefs,
-                deleteLegacyCopies = sources.deleteRc12Copies,
-                isUsable = TgConfigText::isConfigValue,
-            ).run()
-        }.getOrDefault(TgConfigMigration.Outcome.UNREADABLE)
-        if (localMigration == TgConfigMigration.Outcome.UNREADABLE ||
-            localMigration == TgConfigMigration.Outcome.CLEANUP_FAILED
-        ) {
-            // Do not select a store which could mistake a later successful read for confirmed
-            // absence and mint a replacement while the legacy owner is still present. A cleanup
-            // failure is uncertain too: stop before another migration or an authorized handoff.
-            return unreadableTgConfigStore(TgConfigStore.STORE_LOCAL)
+    private fun selectStore(sources: TgConfigAdoptSources): TgConfigStore {
+        val outcome = runCatching { TgConfigAdopt(sources.private, sources.readLegacy).run() }
+            .getOrDefault(TgConfigAdopt.Outcome.UNREADABLE)
+        if (outcome == TgConfigAdopt.Outcome.UNREADABLE) {
+            // Adoption could not be confirmed (I/O error, failed or mismatched write): authorising
+            // a minting store beside an uncertain legacy value could manufacture the
+            // two-entries-one-port collision INV18 exists to prevent. Fail closed; the next
+            // process start retries the adoption.
+            return unreadableTgConfigStore()
         }
-        val anchor = sources.anchor ?: run {
-            // No app-specific media directory on this device: the local copy is the only storage.
-            return TgConfigStore(storage = sources.local, storeKind = TgConfigStore.STORE_LOCAL)
+        if (outcome == TgConfigAdopt.Outcome.ADOPTED) {
+            // The value now lives in the private file; remove the adopted-from copies best-effort.
+            runCatching { sources.cleanupAdopted() }
         }
-        // rc15 migration: rc13/rc14 kept the secret in the local copy. An unreadable target,
-        // legacy owner, or unconfirmed adoption must not be ignored: selecting the anchor could
-        // otherwise create a fresh secret beside the preserved legacy value.
-        val anchorMigration = runCatching {
-            TgConfigMigration(
-                storage = anchor,
-                readLegacy = { sources.local.read() },
-                clearLegacy = {
-                    if (!sources.deleteLocal()) {
-                        throw java.io.IOException("tg config: could not remove legacy local copy")
-                    }
-                },
-                deleteLegacyCopies = sources.deleteRc12Copies,
-                isUsable = TgConfigText::isConfigValue,
-            ).run()
-        }.getOrDefault(TgConfigMigration.Outcome.UNREADABLE)
-        if (anchorMigration == TgConfigMigration.Outcome.UNREADABLE ||
-            anchorMigration == TgConfigMigration.Outcome.CLEANUP_FAILED
-        ) {
-            // Keep the readable target and every owner whose deletion failed for diagnosis/retry,
-            // but do not authorize this process while migration cleanup is uncertain.
-            return unreadableTgConfigStore(TgConfigStore.STORE_ANCHOR)
-        }
-        return TgConfigStore(storage = anchor, storeKind = TgConfigStore.STORE_ANCHOR)
+        return TgConfigStore(storage = sources.private, storeKind = TgConfigStore.STORE_PRIVATE)
     }
 
-    /** Test seam for the complete two-owner selection policy, without an Android Context. */
-    internal fun buildForTests(sources: TgConfigOwnerSources): TgConfigStore = selectStore(sources)
+    /** Test seam for the complete one-time adoption policy, without an Android Context. */
+    internal fun buildForTests(sources: TgConfigAdoptSources): TgConfigStore = selectStore(sources)
 
     /** Public test hook for the separate androidTest compilation; never used by production callers. */
     fun installForTests(store: TgConfigStore) {

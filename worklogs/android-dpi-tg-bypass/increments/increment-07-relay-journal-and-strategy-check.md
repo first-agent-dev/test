@@ -131,6 +131,23 @@ dependencies: [RM-android-bypass-I03, RM-android-bypass-I04, RM-android-bypass-I
 | CT-I07-21.2 | INV11 | TEST-I07-21.2 | JVM TDD | `LabEngineTest#directAnswerAsksTheSameHelloAndRetriesOnceAfterTimeout` |
 | CT-I07-21.3 | INV13 | TEST-I07-21.3 | JVM TDD | `LabReportTest#directOkServicesAreAnnotatedAndNeverBreakTheUniversal` |
 | CT-I07-22.1 | INV11 | TEST-I07-22.1 | JVM TDD | `EngineReadinessTest#servingWithinDeadlineIsReady` |
+| CT-I07-23.1 | INV16 | TEST-I07-23.1 | JVM TDD | `TgConfigLoadTest#validPrivateLoadKeepsSecretAndPortAndWritesNothing` |
+| CT-I07-23.2 | INV16 | TEST-I07-23.2 | JVM TDD | `TgConfigLoadTest#ioErrorOnPrivateReadNeitherMintsNorWrites` |
+| CT-I07-23.3 | INV16 | TEST-I07-23.3 | JVM TDD | `TgConfigLoadTest#adoptLegacyValueWhenPrivateIsEmptyOrDamaged` |
+| CT-I07-23.4 | INV16 | TEST-I07-23.4 | JVM TDD | `TgConfigLoadTest#unconfirmedWriteReportsPersistedFalseAndKeepsRevision` |
+| CT-I07-23.5 | INV18 | TEST-I07-23.5 | JVM TDD | `TgConfigLoadTest#freshMintChoosesPortOutsideHistoricalRange` |
+| CT-I07-23.6 | INV18 | TEST-I07-23.6 | JVM TDD | `TgCollisionPolicyTest#zeroAcceptsPlusBadInitStormAllowsRotation` |
+| CT-I07-23.7 | INV18 | TEST-I07-23.7 | JVM TDD | `TgCollisionPolicyTest#rotationAbortsWhenBindOrPersistFails` |
+| CT-I07-23.8 | INV18 | TEST-I07-23.8 | JVM TDD | `TgCollisionPolicyTest#rotationNoticeOffersConnectUntilFirstAccept` |
+| CT-I07-23.9 | INV19 | TEST-I07-23.9 | JVM TDD | `TgStormPolicyTest#streaksArePerClassAndConnectionResetsBoth` |
+| CT-I07-23.10 | INV19 | TEST-I07-23.10 | JVM TDD | `TgRelaySessionStormTest#handedOffSocketSurvivesSessionFinallyUntilSchedulerClosesIt` |
+| CT-I07-23.11 | INV15 | TEST-I07-23.11 | JVM TDD | `TgJournalTest#rejectBucketFlushesOnlyAtSecondBoundary` |
+| CT-I07-23.12 | INV19 | TEST-I07-23.12 | JVM TDD | `TgObservabilityTest#routeDecisionsCoalesceWithinWindow` |
+| CT-I07-23.13 | INV15 | TEST-I07-23.13 | JVM TDD | `TgObservabilityTest#staleHintFiresWithLiveTrafficWhenBadInitDominates` |
+| CT-I07-23.14 | INV10 | TEST-I07-23.14 | JVM TDD | `TgObservabilityTest#rejectWindowRecordsReasonsWithoutOwnerSampling` |
+| CT-I07-23.15 | INV9 | TEST-I07-23.15 | JVM TDD | `TgRouteCooldownTest#earlyProbeIsSingleFlightByLease` |
+| CT-I07-23.8 | INV18 | TEST-I07-23.8-A | Headless Android | `TgCollisionRotationInstrumentationTest#badInitStormRotatesPortPersistsAndConnectActionOpensMainActivity` (манифест A24; adversarial F6: свидетель — реальное уведомление и его PendingIntent, не ручной интент теста) |
+| CT-I07-23.10 | INV19 | TEST-I07-23.10-A | Headless Android | `TgSessionHoldAcceptanceTest#heldSocketSurvivesUntilSchedulerClosesIt` (манифест A26; adversarial F6: прежний A25 цитировал restart-smoke и held не упражнял) |
 
 ## 4. Срезы
 
@@ -699,6 +716,51 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 
 **Откат среза:** вернуть коммит. Форматы файлов не меняются.
 
+### SLICE-I07-23 — Конфиг без якоря, порт как поколение, шторм как класс (решение владельца 2026-12-28)
+
+**ALLOWED FILES (Slice 23):** `TgConfigStorage.kt` (перепись: одно приватное место + adopt-читалка legacy), `TgConfigStore.kt`, `TgJournal.kt`, `TgRelayService.kt`, `TgRelaySession.kt`, `TgStaleLinkHint.kt`, `TgRejectWindow.kt`, `ContourShade.kt` (опциональный connectAction в билдере общего уведомления — CT-I07-23.8), `VpnModeService.kt` (тот же connectAction в VPN-рендере шторки — adversarial PR-1 fix), новый `TgStormPolicy.kt`, новый `TgCollisionPolicy.kt` (pure-ядро детекта коллизии), `MainActivity.kt` (extra open-connect), `ByeZapretApplication.kt`, `DiagnosticsActivity.kt` (только вызовы holder при смене сигнатуры), `res/values/strings.xml`, тесты: `TgConfigLoadTest.kt` (перепись), `TgJournalTest.kt`, `TgObservabilityTest.kt`, `TgAdmissionTest.kt`, `TgDiagnosticsJournalTest.kt`, новый `TgStormPolicyTest.kt`, новый `TgCollisionPolicyTest.kt`, новый `TgRelaySessionStormTest.kt`, реестр инвариантов (INV16 v2, INV18, INV19, INV15 п.4 — записаны отдельным изменением до кода), этот план, `test_plan_consistency.py` (диапазон I07 1–22 → 1–23), `scripts/_local_jvm_run.py` (регистрация новых тест-классов), `.github/android-acceptance-manifest.json` (instrumented-селекторы 23.8-A/23.10-A), `AndroidManifest.xml` (только проверка backup-правил INV16), ledger. Журнальная config-строка получает поле `state`; `store` становится константой `"private"` (совместимость читалок журнала).
+
+**INTENT:** Решения владельца 2026-12-28 после трёх дней шторма BAD_INIT (журналы (20)/(22)–(25); диагноз и механика — `notes/garbage-connections-diagnosis-2026-12-28.md`, разбор коммитов rc2..rc18 — `notes/rc2-rc18-review-2026-12-28.md`): (1) сохранность конфига при удалении **отменена** — якорь rc15/rc18 не стал надёжным обещанием; при обновлении с тем же ключом подписи (GitHub in-app updater, далее Play) конфиг обязан сохраняться без действий пользователя. Весь механизм мест/миграций/бэкапа сносится и пишется заново под INV16 v2 (одно приватное место, fail-closed чтение, adopt-переход с rc18 одним релизом). (2) Порт принадлежит поколению секрета (INV18): свежий секрет ⇒ свежий случайный порт вне исторической зоны 1443–1483; коллизия живого порта со старой записью обнаруживается по шторму с гейтом «ноль принятых parse» и лечится сдвигом порта без смены секрета + уведомлением с кнопкой в экран подключения. (3) Шторм как класс (INV19): цена отказа не зависит от рейта стучащегося — политика по классам исходов, tarpit вне пула сессий, дешёвые журнал/логи; плюс откат мёртвого прибора владельца сокета (R1) и вариант подсказки для пары «рабочая запись + стучит старая» (CHK-5). Диагноз стучания (встроенный checker Telegram по старой сохранённой записи; High по журналу (25), оговорки W1–W3 там же) — вход среза и не переоткрывается.
+
+**Shape (B-фаза, владение состоянием):** счётчики детекта коллизии живёт `TgRelayService` рядом с `rejectWindow` (accepted parse = summary с `rejectReason==null && dcIdx!=null`; питание — тот же путь исходов, что запись в журнал, до tarpit-задержки); ротацию исполняет отдельный одноthreadный executor сервиса (не пул сессий, не accept-поток): кандидатный `ServerSocket` биндится и держится открытым, передаётся новому запуску через шов предбинда в стартовом пути (INV17 generation fencing не меняется: ротация = stop+start существующей машиной, stale-токены отбрасываются как обычно); предбинженный сокет закрывается только если персист не подтвердился. `state` загрузки пробрасывается полем `lastLoadState` в `TgConfigStore` (пишется в `load()`), `recordConfig` читает его. Held-сокеты: реестр и планировщик — поля сервиса; сессия получает per-session hold-колбэк (паттерн `gateReleased`), `finally` закрывает только непереданное. STEP-23.4 начинается с JVM closure-spike для `TgRelaySessionStormTest`: не соберётся на локальном JVM — первичный JVM-селектор целится в координатор held-сокетов, проводка `handle()` покрывается instrumented 23.10-A.
+
+**Финальное adversarial review (2026-12-28; `reviews/final-synthesis-adversarial-2026-12-28.md`, F1–F10) — ловушки, закрытые в спецификации:** adopt-порядок при битом приватном файле (битый приватный + валидный legacy ⇒ adopt, IO-error приватного ⇒ fail-closed без adopt и минта); ротация порта make-before-break (бинд кандидата и персист с read-back до закрытия старого листенера; провал шага отменяет ротацию); детект считается по исходам до tarpit-задержки и отключается любым accepted parse — без гейта ротация ломает рабочую запись из журнала (25); окно ≥60 с сбросом счётчиков при ротации + потолок 10 ротаций за запуск против петель от локального сканера; случайный порт на минте не гарантирует отсутствие коллизии (остаток ~1/40000) — её добивает детект, а не обещание диапазона; кнопка уведомления — action на существующем FGS-уведомлении, прямой `PendingIntent` (immutable) в MainActivity, текст из `strings.xml`. Отклонено ревью и не делается: алиасы старых секретов (stale не обслуживается по требованию владельца), секрет из ANDROID_ID, холодный «n+1» (n без конфига неизвестен), перевыпуск секрета при сдвиге порта, удаление legacy-читалки в релизе перехода.
+
+**Ревью плана и DoD (2026-12-28, adversarial-проход по исполнимости):** лестница устройства — гибрид [решение владельца]: tracer-bullet после STEP-23.3 (adopt на живом обновлении rc18→новый) и финальная приёмка в STEP-23.5; шаги 23.1/23.2/23.4 закрываются JVM/instrumented без телефона. DoD среза: все CT 23.1–23.15 зелёны на своём слое, заявленные мутации убиты, device-гибрид пройден, релиз сноса — versionCode выше rc18 при той же подписи (INV8), запись в ledger. Тексты шторки и подсказки утверждены владельцем 2026-12-28 (CT-23.8/CT-23.13); кнопка уведомления — проекция той же кнопки, что в MainActivity (один `R.string`, тот же обработчик `connectTelegram()`), ручной кнопки сдвига порта нет — вместо неё подсказка с конкретным путём в настройках Telegram.
+
+**Не входит:** ранние пробы по CF/H2-веткам (R3 v1 в CT-23.15 — только cooldown-маршруты WS/TCP); реализация in-app updater и публикация в Play (INV16 п.5 под них написан; сами срезы — отдельно); accept-thread backoff (второй срез только если INV19 окажется мало); смена пула/гейта (CZ-24/CZ-34 — keep-list разбора rc2..rc18). Устройство — NOT RUN до STEP-I07-23.5.
+
+- CT-I07-23.1 [FUNCTIONAL] INV: INV16 — одно приватное место (`noBackupFilesDir`): валидный load не пишет ничего; секрет и порт при обновлении неизменны; `peek()` не минтит.
+- CT-I07-23.2 [FUNCTIONAL] INV: INV16 — I/O-ошибка чтения приватного файла: `UNREADABLE`, минта и записи нет, запуск не авторизуется.
+- CT-I07-23.3 [FUNCTIONAL] INV: INV16 — adopt-переход с rc18: приватный пуст/бит + legacy (якорь, затем local) валиден ⇒ точное значение в приватном файле; валидный приватный legacy не читает и не перезаписывает.
+- CT-I07-23.4 [FUNCTIONAL] INV: INV16 — неподтверждённая запись: `persisted=false`, rev без read-back не двигается, `canHandoff` закрыт.
+- CT-I07-23.5 [FUNCTIONAL] INV: INV18 — холодный минт: порт случайный 20000–59999, никогда 1443–1483; занятый кандидат перевыбирается при бинде.
+- CT-I07-23.6 [FUNCTIONAL] INV: INV18 — детект коллизии: `accepted==0` со сбросом счётчиков + obf2-BAD_INIT ≥500 за ≥60 с + ротаций <10 ⇒ ротация разрешена; любой accepted parse запрещает её до следующего сброса.
+- CT-I07-23.7 [FUNCTIONAL] INV: INV18 — ротация make-before-break: бинд кандидата (n+1, занят → следующий), персист с read-back, затем закрытие старого листенера; секрет не меняется; провал любого шага отменяет ротацию.
+- CT-I07-23.8 [FUNCTIONAL] INV: INV18 — уведомление о ротации: текст шторки элементарный («Для корректной работы Telegram переподключите наш прокси. Старую запись можно будет удалить позже в настройках Telegram», `strings.xml`); кнопка — тот же `R.string`, что у `connect_telegram_button` в MainActivity (проекция той же кнопки; immutable PendingIntent с extra open-connect открывает тот же `connectTelegram()`); гаснет по первому accepted parse после ротации.
+- CT-I07-23.9 [FUNCTIONAL] INV: INV19 — `TgStormPolicy`: streak'и по классам (parse-reject / no-attempts), лестница 50 мс×2^n кап 1000 мс, сбросы по INV19 п.1, задерживаются только перечисленные исходы; мутация delay→0 убивается.
+- CT-I07-23.10 [FUNCTIONAL] INV: INV19 — tarpit-проводка: permit гейта отпускается в точке вердикта до задержки; held-сокет вне пула у планировщика и остаётся в `activeClientSockets`/`runClients` до закрытия; teardown видит held (instrumented на живом сокете).
+- CT-I07-23.11 [FUNCTIONAL] INV: INV15 — журнал под штормом: bucket flush только по границе секунды/`flush()`; JSON только для сохраняемых строк; `mkdirs()` один раз; прежний тест-пин flush-на-non-reject переписан.
+- CT-I07-23.12 [CONSTRAINT] INV: INV19 — границы логов: reject-`Log.w` троттлится, gate-full/admission — счётчик+троттл, `route_dec` коалесцируется в `onRouteDecision` (окно 10 с, счётчик подавленных).
+- CT-I07-23.13 [FUNCTIONAL] INV: INV15 — подсказка при live>0 и доминанте BAD_INIT: вариант с конкретным путём («Для корректной работы удалите старые записи прокси в Telegram: Настройки → Данные и память → Настройки прокси», текст `strings.xml`; ручной кнопки сдвига порта нет — решение владельца); пороги 50 и ⅔ прежние, при live==0 — прежний текст.
+- CT-I07-23.14 [PRESERVATION] INV: INV10 — прибор владельца сокета удалён: `reject_owner` не эмитится нигде; счётчики `TgRejectWindow` (rate/причины для шторки) сохранены.
+- CT-I07-23.15 [FUNCTIONAL] INV: INV9 — ранняя проба R3 (gated STEP-23.6): для DC запаркованы все cooldown-маршруты (WS/TCP) ⇒ ровно одна ранняя проба по lease 30 с на ключ с самым ранним `coolingUntilMs`; провал пробы lease не сбрасывает; CF/H2 ранние пробы не делаются [допущение каденса — lease].
+
+- [ ] **STEP-I07-23.1:** откат прибора владельца (23.14). **Выход:** компиляция и затронутые тесты зелёные; grep `reject_owner`/`TgPeerOwner` в main пуст; журнал устройства без owner-строк при следующем шторме. Устройство — NOT RUN.
+- [ ] **STEP-I07-23.2:** журнал и логи под штормом (23.11, 23.12). **Выход:** переписанный witness TgJournalTest (чередование reject/B не двигает границу); мутации «flush на non-reject», «lineOf для dropped», «route_dec без коалесценции» убиты; полный локальный гейт зелёный.
+- [ ] **STEP-I07-23.3:** снос конфиг-механизма + adopt + минт-порт (23.1–23.5). **Выход:** переписанный TgConfigLoadTest зелёный; мутации «минт при UNREADABLE», «adopt поверх валидного приватного», «порт минта в 1443–1483» убиты; legacy-читалка помечена на удаление следующим релизом. **Device-гибрид:** обновление rc18→сборка шага той же подписью — Telegram работает без действий, config `LOADED` с прежним портом; переустановка — новый порт вне 1443–1483.
+- [ ] **STEP-I07-23.4:** шторм-иммунитет (23.9, 23.10). **Выход:** JVM-пины политики (включая параллельный вызов) и instrumented сокетный тест проводки зелёные; мутации delay→0, «releaseGate после задержки», «снятие held с множеств при передаче» убиты.
+- [x] **STEP-I07-23.5:** детект коллизии, ротация, уведомление, подсказка (23.6–23.8, 23.13). **Выход:** pure-тесты детекта (гейт accepted, пороги, потолок, сброс счётчиков) и instrumented кнопка зелёные; приёмка на устройстве: обновление rc18→новый той же подписью (Telegram работает без действий, config `LOADED` с прежним портом); переустановка (новый порт, старая запись молчит); drill коллизии (чужая запись на текущий порт → сдвиг порта за ~минуту, уведомление, кнопка открывает подключение); пара «рабочая + старая» (ротации нет, отказы/мин схлопнуты tarpit'ом, в журнале rollup'ы). Устройство — NOT RUN до этого шага.
+- [x] **STEP-I07-23.6 (gated; выполняется после STEP-23.3):** ранняя проба R3 (23.15). **Выход:** тесты `TgRouteCooldownTest` + тест цепи (все cooldown-маршруты запаркованы ⇒ ровно одна dial-попытка, `Failed(attempts=[probe])`) зелёные; мутация lease убита; каденс lease-30с — [допущение], калибровка по журналу шторма B.
+- [x] **STEP-I07-23.7 (adversarial fix pass, E547–E553):** фиксы находок adversarial review среза 23
+  (`reviews/slice23-adversarial-review-2026-12-28.md`): A — claim-only-if-mine у ранней пробы +
+  медиа-DC (F1/F2); B — fencing ротации: отказ swap'а виден политике, токен пере-проверяется
+  в persist и перед пост-мутациями (F3/F4); C — перевыбор порта свежего минта при bind-failure
+  (F5/INV18.1); E — connect-action уведомления во всех рендерах шторки при pending (PR-1);
+  D — честные instrumented-свидетели TEST-I07-23.8-A/23.10-A (F6). PR-2 — hardening (гард 65535
+  в запас). Выход: JVM-тесты + мутанты по срезам; instrumented/device — за владельцем (NOT RUN).
+
+
 ## 5. Мутации
 
 Мутация меняет рабочий код, тест обязан упасть. Прогон — `scripts/mutate.py`.
@@ -715,7 +777,7 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-2.3 | TEST-I07-2.3 | SITE: UDP в релее | KILL: закрыт QUIC невыбранного сервиса.
 - CT-I07-2.4 | TEST-I07-2.4 | SITE: `EngineRoute.portFor` и `forwardHello` | KILL: невыбранный сайт идёт через стратегию, адрес с выбранным SNI остаётся без обхода.
 - CT-I07-2.5 | TEST-I07-2.5 | SITE: `EngineOrchestrator` → `EngineClientPort.switchTo` | KILL: переключение вызывает остановку, отказ копии снимает подтверждение прежней стратегии, молчание движка оставляет переключение незавершённым.
-- CT-I07-2.6 | TEST-I07-2.6 | SITE: `StrategyPool` → `NextShortlist.pick` | KILL: в пятёрке пять строк одного метода, сохранённый список показан вперемешку, заголовок повторяется.
+- CT-I07-2.6 | TEST-I07-2.6 | SITE: `StrategyPool` → `NextShortlist.pick` | KILL: в пятёрке пять строк одного метода, сохранённый список показан вперемешку, заголо�оловок повторяется.
 - CT-I07-2.7 | TEST-I07-2.7 | SITE: буфер обмена → `SettingsMergeUi.addFromClipboard` | KILL: плохая строка отменяет весь список, повтор добавлен второй раз, стандартная строка получила новый id.
 - CT-I07-3.1 | TEST-I07-3.1 | SITE: журнал релея → расписание | KILL: прогон без трафика, пауза сброшена перезапуском VPN.
 - CT-I07-3.2 | TEST-I07-3.2 | SITE: `CheckRun.run` → результаты | KILL: минус стратегии при упавшем контроле, один успех засчитан как «работает», минус, когда не прошёл никто.
@@ -769,6 +831,21 @@ internal class EngineRoute(val strategy: EnginePort, val neutral: EnginePort, va
 - CT-I07-21.2 | TEST-I07-21.2 | SITE: `LabEngine.directAnswer` (повтор после таймаута) | KILL: один таймаут снова решает — вторая попытка не делается.
 - CT-I07-21.3 | TEST-I07-21.3 | SITE: `StrategyChecks.writeResults` (замещение при directOk) | KILL: старые вердикты сервиса снова переживают прямой факт.
 - CT-I07-22.1 | TEST-I07-22.1 | SITE: `awaitEngineServing` (условие готовности) | KILL: готовность снова наступает без serving — движок объявляется готовым до запуска копий.
+- CT-I07-23.1 | TEST-I07-23.1 | SITE: `TgConfigStore.load` (валидный путь без записи) | KILL: валидный конфиг снова переписывается или ротируется при каждой загрузке — обновление меняет секрет.
+- CT-I07-23.2 | TEST-I07-23.2 | SITE: `TgConfigStore.load` (ветка `UNREADABLE`) | KILL: I/O-ошибка чтения снова минтит секрет поверх существующего файла.
+- CT-I07-23.3 | TEST-I07-23.3 | SITE: adopt-порядок (валидный приватный ⇒ legacy не читается) | KILL: legacy снова побеждает валидный приватный файл при обновлении с rc18.
+- CT-I07-23.4 | TEST-I07-23.4 | SITE: `save` read-back | KILL: неподтверждённая запись снова называется сохранённой, rev двигается без байтов на диске.
+- CT-I07-23.5 | TEST-I07-23.5 | SITE: выбор порта минта | KILL: свежий секрет снова получает порт из исторической зоны 1443–1483 — старая запись оживает.
+- CT-I07-23.6 | TEST-I07-23.6 | SITE: гейт детекта (`accepted==0`) | KILL: ротация снова срабатывает при живом рабочем входе — кейс журнала (25) ломается.
+- CT-I07-23.7 | TEST-I07-23.7 | SITE: порядок ротации (бинд+персист до закрытия старого) | KILL: при сбое бинда или записи релей остаётся без листенера с уже сдвинутым конфигом.
+- CT-I07-23.8 | TEST-I07-23.8 | SITE: условие гашения уведомления (первый accepted parse) | KILL: кнопка «переподключиться» снова висит после восстановления потока.
+- CT-I07-23.9 | TEST-I07-23.9 | SITE: `TgStormPolicy` (лестница и сбросы по классам) | KILL: задержка снова ноль при любом streak — tarpit мёртв, шторм возвращается.
+- CT-I07-23.10 | TEST-I07-23.10 | SITE: `finally` сессии (закрытие только непереданного) | KILL: переданный планировщику сокет снова закрывается сессией при возврате — задержка не работает.
+- CT-I07-23.11 | TEST-I07-23.11 | SITE: `TgJournal.record` (flush только по границе секунды) | KILL: flush по non-reject снова искажает хронологию журнала под штормом B.
+- CT-I07-23.12 | TEST-I07-23.12 | SITE: коалесценция в `onRouteDecision` | KILL: `route_dec` снова пишется построчно в logcat и журнал при шторме B.
+- CT-I07-23.13 | TEST-I07-23.13 | SITE: `TgStaleLinkHint.choose` (гейт live>0) | KILL: подсказка снова молчит при паре «рабочая + старая» — вторая запись не находится.
+- CT-I07-23.14 | TEST-I07-23.14 | SITE: вызов сэмпла владельца на accept | KILL: reject снова платит binder-вызовом и эмиссией мёртвой owner-строки.
+- CT-I07-23.15 | TEST-I07-23.15 | SITE: `claimEarlyProbe` lease | KILL: каждый клиент снова получает раннюю пробу — флот проб вместо одной.
 
 ## 6. Готово, когда
 

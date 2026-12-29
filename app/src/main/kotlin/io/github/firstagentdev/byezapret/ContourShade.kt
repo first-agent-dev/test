@@ -112,6 +112,22 @@ internal object ContourShadeState {
     fun depositTg(line: String?) {
         sections = sections.copy(tgLine = line)
     }
+
+    /**
+     * Adversarial PR-1 fix (INV18.5): the TG rotation notice is pending (port rotated, no
+     * accepted parse yet). Mirrored from TgRelayService's collision policy so EVERY contour
+     * renderer - TG-owned or VPN-owned - can attach the same connect action to the shared
+     * notification; without the mirror the button vanished whenever the VPN contour owned
+     * the render while the tgLine text stayed.
+     */
+    @Volatile
+    var tgConnectPending: Boolean = false
+        private set
+
+    @Synchronized
+    fun depositTgConnectPending(pending: Boolean) {
+        tgConnectPending = pending
+    }
 }
 
 /** Same-app broadcast protocol: line sync + renderer election + state request. */
@@ -175,6 +191,8 @@ internal object ContourShadeRenderer {
         stepIntent: PendingIntent? = null,
         rowIntent: ((index: Int, group: String, vote: FeedbackVote) -> PendingIntent)? = null,
         openIntent: PendingIntent? = null,
+        /** CT-I07-23.8 (INV18.5): an extra action riding the shared notification (TG rotation notice). */
+        connectAction: Notification.Action? = null,
     ): Notification {
         ensureChannel(context)
         val text = content.lines.joinToString(" · ").ifBlank { context.getString(R.string.app_name) }
@@ -198,6 +216,9 @@ internal object ContourShadeRenderer {
                     stepIntent,
                 ).build(),
             )
+        }
+        if (connectAction != null) {
+            builder.addAction(connectAction)
         }
         if (content.anchor != null || content.rows.isNotEmpty()) {
             builder.setCustomBigContentView(buildExpanded(context, content, stepIntent, rowIntent))

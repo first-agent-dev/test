@@ -5,7 +5,7 @@ package io.github.firstagentdev.byezapret
  * notification - without paying a UI update per rejected socket.
  *
  * A rolling [windowMs] count of rejects with the reason each of them carried, plus rate limiters for
- * the shade refresh ([takeRefresh]), the storm-owner journal line ([takeOwnerReport]) and the
+ * the shade refresh ([takeRefresh]) and the
  * "the storm is over" line ([takeRestore]).
  *
  * **rc13 - the crash this class caused.** Until rc12 the window was an `ArrayDeque<Long>` written
@@ -25,7 +25,6 @@ package io.github.firstagentdev.byezapret
 internal class TgRejectWindow(
     private val windowMs: Long = WINDOW_MS,
     private val refreshEveryMs: Long = REFRESH_EVERY_MS,
-    private val ownerEveryMs: Long = OWNER_EVERY_MS,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val lock = Any()
@@ -44,7 +43,6 @@ internal class TgRejectWindow(
 
     private var total = 0L
     private var lastRefreshMs = Long.MIN_VALUE
-    private var lastOwnerMs = Long.MIN_VALUE
 
     /** A storm line is currently on screen and has not been taken back yet. */
     private var announced = false
@@ -125,21 +123,6 @@ internal class TgRejectWindow(
         }
     }
 
-    /**
-     * rc13: the storm-owner line goes to the journal at most once per [ownerEveryMs], whatever the
-     * reject rate is. rc12 gated the *sample* of the owner but not the *write*, so a 470 rejects/s
-     * storm wrote 43 654 lines (3.8 MB) in two minutes and pushed every other instrument out of the
-     * file - the log that was supposed to explain the storm was the storm's own victim.
-     */
-    fun takeOwnerReport(): Boolean {
-        val now = clock()
-        return synchronized(lock) {
-            if (lastOwnerMs != Long.MIN_VALUE && now - lastOwnerMs < ownerEveryMs) return false
-            lastOwnerMs = now
-            true
-        }
-    }
-
     private fun isLive(slot: Int, second: Long): Boolean {
         val stamped = slotSecond[slot]
         if (stamped == UNSET) return false
@@ -159,7 +142,6 @@ internal class TgRejectWindow(
     companion object {
         const val WINDOW_MS = 60_000L
         const val REFRESH_EVERY_MS = 5_000L
-        const val OWNER_EVERY_MS = 30_000L
         /** `WINDOW_MS / 1000`, as a literal: a `const val` cannot call `toInt()` on a Long. */
         private const val WINDOW_SECONDS = 60
         private const val SLOTS = WINDOW_SECONDS + 1

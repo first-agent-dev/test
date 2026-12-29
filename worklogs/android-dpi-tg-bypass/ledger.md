@@ -2973,3 +2973,329 @@ What shipped (final half of A1-2):
 - Honest non-changes: the import validator stays parse-only ("listener was not launched" is its text) — it never claimed liveness; DpiNativeLifecycleAcceptanceTest asserts readiness semantics changed only in message texts (its own greeting remains, as a test oracle, not product evidence).
 
 Validation: EngineReadinessTest 4/0; readiness-condition mutation killed; pin mutation (greeting bytes) killed. Full local gate JVM 336/0, closure 81 files, python OK.
+
+### E540 — Инварианты v2: конфиг без якоря, порт как поколение, шторм как класс; SLICE-I07-23 запланирован
+2026-12-28 · branch arena/34618dc9-test · device/emulator NOT RUN (документальное решение, кода нет)
+
+Решение владельца после разбора шторма BAD_INIT (журналы (20)/(22)–(25)) и разбора rc2..rc18:
+- Сохранность TG-конфига при удалении отменена (якорь rc15/rc18 за три дня не стал надёжным
+  обещанием); при обновлении с тем же ключом подписи (GitHub in-app updater, далее Play)
+  конфиг обязан сохраняться без действий пользователя. INV16 переписан (v2): одно приватное
+  место, fail-closed чтение, честный persisted, одноразовый adopt с rc18; миграции и якорь снесены.
+- INV18: порт принадлежит поколению секрета. Холодный минт — случайный порт вне 1443–1483;
+  коллизия живого порта со старой записью детектится по шторму с гейтом «ноль принятых parse»
+  и лечится сдвигом порта без смены секрета + уведомлением с кнопкой подключения.
+- INV19: цена отказа не зависит от рейта стучащегося (политика по классам, tarpit вне пула,
+  CT-STORM-4 проводка, границы журнала/логов; INV15 п.4 — bucket flush только по границе секунды).
+- SLICE-I07-23 в increment-07: пять шагов (откат прибора владельца → журнал/логи → снос конфига →
+  tarpit → детект/ротация/подсказка), CT-I07-23.1…23.14. R3 (ранняя проба при полном паркинге)
+  отложен за решением владельца по каденсу (CHK-3) и в срез не входит.
+- Финальное adversarial review свода: reviews/final-synthesis-adversarial-2026-12-28.md (F1–F10).
+Код не менялся; тесты не запускались.
+
+### E541 — Ревью плана SLICE-I07-23 по исполнимости: гибрид-устройство, тексты владельца, R3 gated-шагом
+2026-12-28 · branch arena/34618dc9-test · device/emulator NOT RUN (документальное решение)
+
+Adversarial-проход по плану глазами свежего агента закрыл: регистрацию тест-классов
+(_local_jvm_run.py) и instrumented-селекторов (манифест) в ALLOWED FILES; противоречие слоя
+CT-23.10 (shape: JVM closure-spike координатора held-сокетов + instrumented 23.10-A);
+владение состоянием (shape-абзац: счётчики детекта в сервисе, executor ротаций, предбинженный
+сокет без ломки INV17 fencing, проброс state через lastLoadState); тексты шторки/подсказки.
+Решения владельца по развилкам: устройство — гибрид (tracer-bullet после STEP-23.3 + финал 23.5);
+кнопка уведомления — проекция кнопки MainActivity (один R.string, тот же connectTelegram()),
+текст элементарный про переподключение; ручной кнопки сдвига порта нет — подсказка CT-23.13
+с конкретным путём «Настройки → Данные и память → Настройки прокси»; R3 включён gated-шагом
+STEP-23.6/CT-23.15 с каденсом lease 30 с [допущение]. Код не менялся; тесты не запускались.
+
+
+### E542 — SLICE-I07-23 шаги 23.1–23.2 исполнены: откат owner-инструмента и границы журнала/логов
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device/emulator NOT RUN)
+
+- STEP-23.1 (CT-I07-23.14, INV10): удалён прибор, который платформа не может кормить:
+  `TgRelayService.sampleStormOwner/reportStormOwner/connectionOwnerUid` + `OwnerSample` +
+  `lastOwnerMs/lastSampleUid/lastOwnerSample` + `OWNER_RETRY_MS`; `TgJournal.recordRejectOwner` +
+  `OWNER_EVERY_MS` + meta-поле `reject_owner`; `TgRejectWindow.takeOwnerReport` + ctor-параметр
+  ownerEveryMs + `lastOwnerMs` + `OWNER_EVERY_MS`; файл `TgPeerOwner.kt` стёрт целиком.
+  Окно отказов продолжает считать rate/reasons (новый JVM-тест
+  `rejectWindowRecordsReasonsWithoutOwnerSampling`). `TgObservabilityTest`/`TgAdmissionTest`
+  — owner-assertions убраны/переписаны. Прогон TgObservabilityTest+TgAdmissionTest (29) — OK.
+- STEP-23.2 (CT-I07-23.2/23.3, INV15 п.4): корзина журнала хранит `TgSessionSummary`, а не строки:
+  JSON строится только для первых keep-строк секунды (lazy lineOf на flush), flush — только по
+  границе секунды/`flush()` (неполная запись больше не флашит — старый пин в TgJournalTest
+  переписан осознанно + flush() в тесте); `mkdirs()` — один раз на инстанс (`ensureDirLocked`
+  на всех писателях); `route_dec` коалесцируется по идентичной строке на 10 с с
+  `route_dec_suppressed` на следующей строке; `Log.w` отказа (gate-full/admission) — через
+  `takeRefresh()` (CHK-9). Прогон TgJournalTest (8) — OK.
+- Остаток среза 23: снос конфига (23.3), tarpit (23.4), детект/ротация (23.5), R3 gated (23.6).
+
+
+### E543 — SLICE-I07-23 шаг 23.3 исполнен (JVM): снос механизма конфига под INV16 v2 + INV18-mint
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device/emulator NOT RUN)
+
+- `TgConfigStore` переписан: один приватный файл; ctor без `defaultPort`; `rotatedPort` и
+  `PORT_SPREAD` удалены (циклический 1444+rev%40 больше не существует); `STORE_ANCHOR/STORE_LOCAL`
+  удалены, `STORE_PRIVATE="private"`; холодный минт — `mintPort()` из 20000..59999 вне исторического
+  диапазона 1443..1483 (и CREATED, и CORRUPT-ротация); `lastLoadState` для journal-строки.
+- `TgConfigStorage`: якорь и механизм селекции снесены; `TgConfigMigration`/`TgConfigOwnerSources`
+  заменены на `TgConfigAdopt`/`TgConfigAdoptSources` — одноразовый adopt точного legacy-значения
+  (anchor → prefs) только когда приватный файл пуст/повреждён, никогда при ошибке чтения, с
+  re-read подтверждением; чистка adopted-from копий — best-effort после подтверждённого adopt
+  (осознанная инверсия rc15 CLEANUP_FAILED). `TgConfigHolder.of` = adopt один раз на процесс,
+  при неуверенности — cannot-mint стор; `peek` читает только приватный файл.
+- Журнал: `recordConfig` получил поле `state` (META обновлён); сервис пробрасывает
+  `store.lastLoadState`.
+- Тесты: `TgConfigLoadTest` переписан под новый мир (42 теста, миграционные rc15-тесты заменены
+  adopt/holder/mint тестами; сохранены: update-preserves, corrupt-rotate, old-schema,
+  fakeTls-drop, save read-back, fsync/replace, peek). Мутанты убиты: минт→1443 (6 тестов),
+  adopt поверх usable private (3 теста). Прогон TgConfigLoadTest+TgJournalTest (51) — OK;
+  closure-gate — 0 broken.
+- Гибрид-устройство после шага (tracer-bullet rc18→new, LOADED со старым портом, ноль действий
+  пользователя) — за владельцем на устройстве; в этой среде НЕ запускалось.
+- Остаток среза 23: tarpit (23.4), детект/ротация (23.5), R3 gated (23.6).
+
+
+### E544 — SLICE-I07-23 шаг 23.4 исполнен (JVM): tarpit INV19 — политика, проводка сессии и сервиса
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device/emulator NOT RUN)
+
+- `TgStormPolicy` (новый): чистые streak'и по классам (parse-reject BAD_INIT/TLS_HELLO/HTTP_CLIENT
+  отдельно; UPSTREAM_ERROR с пустыми attempts отдельно), лестница 50мс×2^n кап 1000мс.
+  Сброс — ТОЛЬКО Connected (трафик пошёл): тест поймал, что сброс по принятому parse в смешанном
+  шторме (25) держал бы parse-лестницу шторма A на 50мс и обесценивал held-кап; семантика
+  возвращена к CHK-6 recheck'а, INV19 п.1 поправлен под неё. Политика потокобезопасна (лок).
+- Проводка сессии: `TgRelaySession` получил `stormPolicy`+`stormHold`; точка вердикта — локальный
+  `emit()`: классификация до ожидания (INV19.4), gate отпускается ДО handoff'а, `finally`
+  закрывает только непереданный сокет.
+- Проводка сервиса: dedicated daemon-планировщик (1 поток, вне сессионного пула), held-множество
+  с капом 96 и счётчиком `storm_overflow`; held остаётся в activeClientSockets/runClients до
+  фактического закрытия (finally сессии пропускает held; teardown видит held в снапшоте и
+  закрывает); scheduler гасится в onDestroy. Policy пересоздаётся на каждый ран (H1).
+- Тесты: `TgStormPolicyTest` (CT-23.9: классы, лестница-кап, сбросы, thread-safety 8×250),
+  `TgRelaySessionStormTest` (CT-23.10: живой loopback — handoff переживает finally, gate-release
+  ровно один раз и ДО hold, отказ handoff'а закрывает сразу, Failed-без-попыток тоже held).
+  Мутанты: delay→0 убит 7/8; finally-закрытие переданного убито 2/2 handoff-тестами.
+  Оба класса зарегистрированы в GATE_CLASSES.
+- Доведены до дословных селекторов плана недостающие тесты CT-23.1/23.2 (rename), CT-23.3/23.4/
+  23.5 (добавлены), CT-23.11 (TgJournalTest#rejectBucketFlushesOnlyAtSecondBoundary),
+  CT-23.12 (TgObservabilityTest#routeDecisionsCoalesceWithinWindow).
+- Consistency: переписаны два легаси-пина (rc16 миграция → adopt INV16 v2; rc17 lastOwnerSample →
+  запрет owner-инструмента CT-23.14) с явной суперсессией. Итог: JVM 85/85 + 8/8, closure OK,
+  consistency 48/48.
+- Остаток среза 23: детект/ротация/подсказка (23.5, CT-23.6/23.7/23.8/23.13 + instrumented
+  23.8-A/23.10-A), R3 gated (23.6, CT-23.15). Финальная сборка и устройство — у владельца.
+
+
+### E545 — SLICE-I07-23 шаг 23.5 исполнен (JVM): детект/ротация INV18 + уведомление + S2-подсказка
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device/emulator NOT RUN)
+
+- `TgCollisionPolicy` (новый, чистое ядро): счётчики с последнего успешного сброса
+  (accepted==0-гейт, obf2 BAD_INIT ≥500 за ≥60 с, ротаций <10 за ран [допущения INV18.2]);
+  `rotate()` — make-before-break: bind кандидата (n+1, busy→следующий) → persist с read-back →
+  closeCurrent; провал любого шага — abort без касания текущего листенера и БЕЗ сброса счётчиков;
+  сброс только на успешной ротации. `noticePending` — с успешной ротации до первого принятого parse.
+- Проводка сервиса: ротация внутри рана (НЕ рестарт и НЕ stopRelay — он метит intent stopped и
+  зовёт stopSelf): dedicated executor+in-flight флаг, кандидат публикуется через тот же
+  `claimListener`-гейт, accept-цикл читает текущий листенер из AtomicReference и при
+  SocketException от закрытия старого продолжает на кандидате с тем же runToken (INV17-ограждение
+  нетронуто, поколения не бампятся). Секрет не меняется; config/журнал (`recordConfig` с новым
+  портом, persisted=true)/шторка следуют за новым портом. Детектор питается из summary в точке
+  вердикта (INV19.4): acceptedParse = rejectReason==null && dcIdx!=null; badInit — именно BAD_INIT.
+- Уведомление (CT-23.8): текст в `strings.xml` (`tg_rotation_notice`, дословно по плану), кнопка —
+  проекция `connect_telegram_button`: та же `R.string.connect_telegram`, immutable PendingIntent
+  на MainActivity с `EXTRA_OPEN_CONNECT`; MainActivity: `handleOpenConnectExtra` в onCreate +
+  onNewIntent (`setIntent` + тот же `connectTelegram()`). Экшен везёт `ContourShadeRenderer.build`
+  новым опциональным параметром `connectAction` (файл добавлен в ALLOWED FILES среза 23).
+- S2-подсказка (CT-23.13): `TgStaleLinkHint.STALE_ENTRY_ALONGSIDE_LIVE` — живой трафик + BAD_INIT
+  доминирует → дословный текст с путём «Настройки → Данные и память → Настройки прокси»;
+  пороги 50 и ⅔ без изменений; live==0 — старый текст. Два rc-пина суперседены осознанно
+  (TgDiagnosticsJournalTest «live>0→null», TgRejectShapeTest «все хинты с "похоже"»).
+- Instrumented: `TgCollisionRotationInstrumentationTest` (23.8-A: шторм → ротация n→n+1,
+  persist, секрет тот же, старый порт закрыт, экшен открывает MainActivity с экстра) —
+  селекторы A24/A25 в манифесте и профиле full; пин порядка в test_plan_consistency обновлён
+  (12→14). НЕ запускался (нет устройства).
+- Тесты: `TgCollisionPolicyTest` (CT-23.6/23.7/23.8 ядро: гейт, abort-семантика, notice-цикл,
+  кап 10, resetRun) + CT-23.13 в TgObservabilityTest. Мутанты: снятие zero-accepts-гейта убито;
+  отсутствие сброса счётчиков на успешной ротации убито. Оба возвращены.
+- Прогоны: пострадавший JVM-набор 113/113, closure-gate OK (98 файлов), consistency 48/48.
+- Остаток среза 23: R3 gated (23.6, CT-23.15). Финальная сборка и устройство — у владельца.
+
+
+### E546 — SLICE-I07-23 шаг 23.6 исполнен (JVM): ранняя проба R3 (CT-23.15), срез 23 по коду завершён
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device/emulator NOT RUN)
+
+- `TgRouteCooldown.claimEarlyProbe(keys)`: когда ВСЕ маршруты DC запаркованы кулдауном — ровно
+  одна ранняя проба за lease 30 с на ключ с самым ранним `coolingUntilMs`; слот общий по DC
+  (`ws:`/`tcp:`), провал пробы lease НЕ сбрасывает, `onSuccess`/`reset` чистят слот; формы вне
+  `ws:<dc>`/`tcp:<dc>` (CF/H2) никогда не пробуются. Каденс 30 с — [допущение], калибровка по
+  журналу шторма B за владельцем.
+- Проводка цепи (`TgUpstreamTransport`): WS-гейт пропускает раннюю пробу только когда WS не
+  запаркован по прочим причинам (media-skip/backoff/бюджет исключены); TCP аналогично. В список
+  «все маршруты» попадают только маршруты с коннектором (отсутствующий WS не блокирует TCP-пробу).
+  Диагностика «skipped/proven dead» для самой пробы подавлена — проба видна как обычная попытка.
+  Порядок цепи прежний: WS-проба раньше TCP, слот DC один.
+- Находка при реализации: `claimProbe` по дизайну отказывает в кулдауне, поэтому ранняя проба
+  резервирует `probeUntilMs` напрямую под локом слота (единственное санкционированное исключение).
+- Тесты: `TgRouteCooldownTest#earlyProbeIsSingleFlightByLease` (CT-23.15: earliest-key, лиз,
+  провал не сбрасывает, success освобождает, CF/H2 — никогда, свежий маршрут не блокирует) +
+  цепной `earlyProbeDialsExactlyOnceWhileAllRoutesAreParked` (ровно одна dial-попытка
+  `Failed(attempts=[probe])`, дальше по лизу — ноль). Rc-пин «запаркован ⇒ ноль дайлов»
+  (`theChainSkipsAProvenDeadTcpRouteAndSaysSoOutLoud`) осознанно суперседен CT-23.15.
+  Мутант «lease не записывается» убит на трёх уровнях (чистый + оба цепных; шаг тестов 9 с —
+  за бэкоффом 8 с, внутри лиза). Возвращён.
+- Итог среза 23 (код): 23.1–23.6 исполнены и провалидированы локально — пострадавший JVM-набор
+  111/111, closure-gate OK, consistency 48/48. Остаётся за владельцем: сборка в его среде,
+  устройство-гибрид (rc18→новый: config LOADED со старым портом; переустановка: порт
+  20000–59999), drill коллизии (сдвиг порта ~за минуту + уведомление + кнопка), пара
+  «рабочая+старая», калибровки [допущение] INV18 (500/60с/10) и каденса R3 (30с).
+
+
+### E547 — Adversarial review среза 23 (review-only): 2×P2 дефекта, находки открыты, код не правлен
+2026-12-28 · branch arena/34618dc9-test · скилл android-adversarial-review · файл:
+`reviews/slice23-adversarial-review-2026-12-28.md`.
+
+- Подтверждено по коду (F1 — дополнительно временным цепным тестом, RED: 0 дайлов вместо 1,
+  тест удалён после прогона): F1 ранняя проба голодает при TCP-earliest (WS-гейт сжигает
+  DC-слот) — P2; F2 ключ слота по знаку dcIdx (ws:-2/tcp:2) — P3; F3 ротация персистит порт
+  до пере-проверки токена, отказ swap'а невидим политике → молчаливый сдвиг порта без
+  уведомления — P2; F4 пост-ротационный `activeConfig` затирает новый ран — P3;
+  F5 нет перевыбора порта на свежем минте при bind-failure (INV18.1) — P3;
+  F6 TEST-I07-23.10-A цитирует restart-smoke вместо held-свидетеля, 23.8-A не проверяет само
+  уведомление — P2 (governance).
+- Probable: PR-1 уведомление о ротации невидимо при активном VPN-контуре (P2);
+  PR-2 кандидат >65535 → IllegalArgumentException → смерть процесса (P3, экзотика).
+- Hardening H1–H10; подозрения R1–R10 отклонены с доказательствами (двойной релиз permit'а
+  закрыт CAS-гардом, дедлока локов нет, peek-до-of в restore недостижим и т.д.).
+- Верификация: JVM-набор среза зелёный (финальный чистый прогон 25/25), closure OK,
+  consistency 48/48; instrumentation/device/release — NOT RUN. Код не правлен.
+- RETRACTION в PR-1 не требуется; формулировка «надёжный исполнитель» в E545 про F3-окно
+  не делалась — просто фиксируем: окно persist→swap существует и описано в F3.
+
+
+### E548 — Повторная верификация F1–F6/PR1–PR2 (senior pass): аддендум к E547
+2026-12-28 · файл: `reviews/slice23-adversarial-review-2026-12-28.md` (раздел в конце).
+
+- F1 CONFIRMED/P2 с уточнённым механизмом: медиа-DC — голодание органическое (TCP-гейт сам
+  сжигает слот при ws-earliest, WS-гейт медиа не клеймит); главные DC органически работают
+  с каденсом ~35–60 с благодаря 60-секундному `directWsBlockedUntil`-интерлоку, голодание —
+  после сетевого reset'а при tcp-earliest (≤5 мин/DC, самоисцеляется).
+- F2 REJECTED как сформулирован (двойных проб нет — один клеймер), поглощён F1.
+- F3 CONFIRMED/P2 суженно: живое окно Stop/supersede в bind→persist; ветка смерти процесса
+  снята (µs-окно). Добавлен риск блокировки главного потока на `resetRun()` под collision-локом.
+- F4 MERGED в F3 (микросекундное окно после swap'а недостижимо; реальная достижимость = окно F3).
+- F5 CONFIRMED/P3: порт в UI не редактируется — in-app восстановления нет, только переустановка.
+- F6 → P3; PR-1 → P3 и сужено (текст виден в VPN-рендере, отсутствует только кнопка);
+  PR-2 → Hardening P4 (дверей в проде нет: порт не вводится пользователем, минт/legacy
+  достижимых значений не дают).
+- Код не правлен; аддендум суперседит соответствующие места тела отчёта E547.
+
+
+### E549 — Фикс-срез A (adversarial F1/F2): claim-only-if-mine у ранней пробы, медиа-DC допущен
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device NOT RUN) · отчёт:
+`reviews/slice23-adversarial-review-2026-12-28.md` (F1/F2, аддендум E548).
+
+- `TgRouteCooldown.claimEarlyProbe` заменён на `claimEarlyProbeFor(keys, myKey, now)`: слот DC
+  потребляется и `probeUntilMs` бронируется, только если вызывающий маршрут — самый ранний
+  запаркованный; чужой target возвращает false без побочных эффектов (прежняя семантика
+  сжигала слот WS-гейтом на TCP-цели — голодание). Слот DC нормализован по abs
+  (`ws:-2` и `tcp:2` — один слот; `onSuccess` чистит тот же ключ).
+- `TgUpstreamTransport`: бланкетный `!isMediaDc` снят с WS-гейта ранней пробы (остался
+  семантический `!skipDirectWsForMedia`) — медиа-DC теперь пробуются по WS, как главные;
+  диагностика «skipped» подавлена при предстоящей пробе (как на TCP-стороне) и вычисляется
+  после гейта. TCP-гейт на новом API.
+- Тесты (сначала RED на старом коде: оба цепных сценария — 0 дайлов): переписан
+  `earlyProbeIsSingleFlightByLease` под новый API (no-burn assert обязателен),
+  `earlyProbeDialsTcpWhenItExpiresFirstWithoutBurningTheSlot` (пост-reset состояние),
+  `earlyProbeDialsWsOnMediaDcWhenWsExpiresFirst` (органическое доказательство медиа-DC).
+  Мутант «слот сжигается на чужом target» убит чистым + главным цепным тестами; возвращён.
+- Прогон TgRouteCooldownTest 14/14 после возврата мутанта.
+
+
+### E550 — Фикс-срез B (adversarial F3/F4): fencing ротации — отказ swap'а виден политике, токен пере-проверяется
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device NOT RUN).
+
+- `TgCollisionPolicy.rotate`: `closeCurrent: () -> Boolean`. Отказ swap'а (run остановлен/
+  суперседен между bind и swap) — abort как любой упавший шаг: кандидат в abort, счётчики
+  детекта не сбрасываются, notice не поднимается. Раньше канал отказа выразить было нельзя
+  (Unit) — политика засчитывала ротацию, которой не произошло.
+- `TgRelayService`: `persistPort` пере-проверяет `stopRequested`/token перед записью
+  (закрывает широкое окно bind→persist; остаток persist→claim — микросекунды, задокументирован);
+  после `rotate()` — та же пере-проверка перед `activeConfig`/журналом/шторкой (F4: чужой ран
+  не затирается); `swapCollisionListener` возвращает Boolean (claimListener-гейт как есть).
+- Тест `swapRefusalAbortsRotationWithoutResettingCounters`: null-результат, лог
+  bind→persist→close→abort, `rotationAllowed()` сохраняется, notice не поднят.
+  Мутант «результат swap'а игнорируется» убит этим тестом (`expected null but was 1444` —
+  ровно дофиксовое поведение); возвращён. Сервис дополнительно скомпилирован в closure
+  TgObservabilityTest в том же прогоне.
+
+
+### E551 — Фикс-срез C (adversarial F5): перевыбор порта свежего минта при занятом bind (INV18.1)
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device NOT RUN).
+
+- `TgConfigStore`: маркер `lastMintedRev` (ревизия минта этим инстансом, ставится только при
+  подтверждённой персистенции) + `freshenMintedPort()`: тот же секрет, новый широкий порт,
+  persist с read-back — только пока стор стоит ровно на ревизии минта. Любой поздний save
+  (настройки/ротация/апгрейд загрузки), неперсистнутый минт или чужой инстанс процесса → null.
+- `TgRelayService`: bind-цикл старта — при IOException и свежем минте перевыбор (≤3 попыток,
+  с token/stop-гардами); LOADED-конфиг по-прежнему честно фейлится без сдвига. Выбранный порт
+  публикуется в `activeConfig` после `claimListener`, журнал/шторка/READY/death-репорт идут
+  по `runConfig.port`.
+- Тесты: 3 новых в `TgConfigLoadTest` (перевыбор с тем же секретом+персист; отказ после
+  позднего save и в новом инстансе; отказ при неперсистнутом минте). Мутант «свежесть
+  игнорируется» убит тестом отказа; возвращён. bind-цикл сервиса скомпилирован в closure
+  TgAdmissionTest в том же прогоне. TgConfigLoadTest 48/48.
+
+
+### E552 — Фикс-срез E (adversarial PR-1): connect-action во всех рендерах шторки при pending
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device NOT RUN).
+
+- `ContourShadeState.tgConnectPending` (volatile + synchronized deposit) — зеркало
+  `TgCollisionPolicy.noticePending` для рендеров. Ставится при успешной ротации (после
+  F3-гарда), снимается при первом accepted parse, на старте рана (`resetRun`) и на stop.
+- `TgRelayService.rotationConnectAction(context)` вынесена в companion — единый билдер для
+  всех контуров; TG-рендер и VPN-рендер (`VpnModeService.shadeNotification`) прокидывают
+  `connectAction`, пока флаг поднят. Engine-fallback (`ByedpiEngineService.notification`)
+  не тронут: он не рендерит секции и TG-строки там нет.
+- `VpnModeService.kt` добавлен в ALLOWED FILES среза 23 в плане.
+- Верификация: TgRelayService/ContourShade скомпилированы в closure (51/51 с TgControllerTest
+  и TgObservabilityTest; source-пины TgControllerTest на VpnModeService не сломаны);
+  VpnModeService.kt в локальный stub-closure не входит (харнесс падает на пре-существующем
+  пробеле стабов ByeZapretApplication, проверено временным probe — удалён) — его 5 строк
+  зеркалят скомпилированный вызов TG-рендера по типам; финальная компиляция — CI Gradle
+  владельца (NOT RUN локально). Поведение на устройстве — в checklist drill'а среза D.
+
+
+### E553 — Фикс-срез D (adversarial F6): честные instrumented-свидетели 23.8-A/23.10-A
+2026-12-28 · branch arena/34618dc9-test · instrumentation/device NOT RUN (нет устройства).
+
+- Новый `TgSessionHoldAcceptanceTest#heldSocketSurvivesUntilSchedulerClosesIt` (селектор A26,
+  TEST-I07-23.10-A): штормовая рампа до капа лестницы (8 BAD_INIT), пробный сокет обязан
+  остаться открытым спустя 400 мс после вердикта (закрытие планировщиком на ~1 с, не finally
+  сессии) и закрыться по истечении задержки; релей жив после шторма.
+- `TgCollisionRotationInstrumentationTest` (TEST-I07-23.8-A) усилен до настоящего свидетеля
+  кнопки: ищет в активных уведомлениях приложения экшен с заголовком
+  `R.string.connect_telegram`, шлёт его PendingIntent и перехватывает MainActivity lifecycle-
+  колбэком с проверкой extra. Прежняя версия запускала собственный ручной интент и не
+  свидетельствовала ничего о уведомлении. Попутно найден и исправлен отсутствующий импорт
+  `android.os.Bundle` (файл ни разу не компилировался).
+- Манифест: A25 (дубль restart-smoke) удалён, A26 добавлен в селекторы и профиль full;
+  пин порядка в `test_plan_consistency.py` обновлён (14), строки плана 23.8-A/23.10-A
+  поправлены на реальные селекторы. Пин debug-media-строки обновлён под `runConfig`
+  (семантика та же, фикс F5).
+- Верификация: consistency 48/48, closure-gate OK. Instrumented НЕ запускались и локально
+  не компилируются (CI/device владельца) — честно NOT RUN.
+
+
+### E554 — Фикс-срез PR-2 (hardening) + закрытие adversarial fix round (E549–E554)
+2026-12-28 · branch arena/34618dc9-test · JVM-only (device/owner gates NOT RUN).
+
+- PR-2: `TgCollisionPolicy.rotate` отказывается шагать за 65535 (`MAX_PORT`): кандидат 65536 в
+  проде бросал бы IllegalArgumentException из InetSocketAddress мимо IOException-биндера, а
+  в чистом ядре персистился бы как небиндируемый порт. RED (`expected null but was <65536>`) →
+  гард → GREEN.
+- Финал fix round: affected JVM-набор 145/145 (TgConfigLoad 48, RouteCooldown 14,
+  CollisionPolicy 7, + journal/observability/storm/session/admission/controller),
+  closure-gate OK, consistency 48/48, остатков MUTANT нет, UTF-8 цел.
+- Диспозиция находок ревью: F1→A (E549), F3/F4→B (E550), F5→C (E551), PR-1→E (E552),
+  F6→D (E553), PR-2→E554 (этот). F2 поглощён F1, R1–R10 отклонены с доказательствами (E548).
+- НЕ выполнено здесь (честно): owner-env build (Gradle/CI), hybrid rc18→new + fresh install,
+  collision drill, A24/A25→A24/A26 instrumented, device. Допущения INV18 (500/60с/10) и лиз
+  ранней пробы 30с — калибруются на устройстве владельца.

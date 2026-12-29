@@ -161,16 +161,31 @@ class TgTransportChain(
         val directWsAllowed = !(isMediaDc && skipDirectWsForMedia) &&
             now >= (directWsBlockedUntil[dcIdx] ?: 0L) &&
             routeCooldown.allow(directWsKey)
-        if (!directWsAllowed && directWsConnector != null && !routeCooldown.allow(directWsKey)) {
+        // rc17 (RC14-11): the probe is claimed here, at the dial, not while asking whether a dial is
+        // allowed - the query above is used twice (dial + diagnostic) and must stay side-effect free.
+        // CT-I07-23.15 (INV9) + adversarial F1 fix: parked by the cooldown alone (not by
+        // budget/media-skip/short-block) - one early probe per lease window across this DC's
+        // routes. claimEarlyProbeFor consumes the DC slot only when WS is the earliest parked
+        // route, so a TCP-earliest target is never burned by this gate. Media DCs probe over WS
+        // too (only the explicit media-skip preference excludes it). Only routes that exist
+        // (a connector is present) count toward "all parked".
+        val dcAbsKey = kotlin.math.abs(dcIdx)
+        val wsEarlyKeys = listOf(directWsKey) +
+            if (directTcpConnector != null) listOf("tcp:$dcAbsKey") else emptyList()
+        val wsEarlyProbe = directWsConnector != null && !directWsAllowed &&
+            !skipDirectWsForMedia &&
+            now >= (directWsBlockedUntil[dcIdx] ?: 0L) && !budgetExhausted() &&
+            routeCooldown.claimEarlyProbeFor(wsEarlyKeys, directWsKey, now)
+        if (!directWsAllowed && directWsConnector != null && !routeCooldown.allow(directWsKey) && !wsEarlyProbe) {
             val verdict = routeCooldown.verdict(directWsKey)
             onRouteDecision?.invoke(
                 "DIRECT_WS dc=${kotlin.math.abs(dcIdx)} skipped: proven dead after ${verdict.failures} failures, " +
                     "cooling until +${((verdict.coolingUntilMs - now) / 1000).coerceAtLeast(0)}s",
             )
         }
-        // rc17 (RC14-11): the probe is claimed here, at the dial, not while asking whether a dial is
-        // allowed - the query above is used twice (dial + diagnostic) and must stay side-effect free.
-        if (directWsConnector != null && directWsAllowed && !budgetExhausted() && routeCooldown.claimProbe(directWsKey)) {
+        if ((directWsConnector != null && directWsAllowed) || wsEarlyProbe) {
+            val wsProbeClaimed = if (wsEarlyProbe) true else routeCooldown.claimProbe(directWsKey)
+            if (wsProbeClaimed && !budgetExhausted()) {
             if (isCancelled()) {
                 return TgConnectResult.Failed(reason = CANCELLED_REASON, attempts = attempts, cancelled = true)
             }
@@ -185,11 +200,12 @@ class TgTransportChain(
                 directWsBlockedUntil[dcIdx] = clockMs() + directWsCooldownMs
             }
             val wsVerdict = routeCooldown.onFailure(directWsKey)
-            if (wsVerdict.proven) {
+            if (wsVerdict.proven && !wsEarlyProbe) {
                 onRouteDecision?.invoke(
                     "DIRECT_WS dc=${kotlin.math.abs(dcIdx)} proven dead after ${wsVerdict.failures} failures: " +
                         "cooldown ${TgRouteCooldown.COOLDOWN_MS / 1000}s",
                 )
+            }
             }
         }
 
@@ -221,13 +237,21 @@ class TgTransportChain(
             val tcpKey = kotlin.math.abs(dcIdx)
             val tcpCooldownKey = "tcp:$tcpKey"
             val tcpNow = clockMs()
-            if (!routeCooldown.allow(tcpCooldownKey)) {
+            // CT-I07-23.15 (INV9): parked by the cooldown alone - the DC-wide early probe may
+            // land on TCP when WS is unavailable or the probe slot picked TCP as earliest.
+            val tcpEarlyKeys = (if (directWsConnector != null) listOf("ws:$dcIdx") else emptyList()) +
+                tcpCooldownKey
+            val tcpEarlyProbe = !routeCooldown.allow(tcpCooldownKey) &&
+                tcpNow >= (tcpBackoffUntilMs[tcpKey] ?: 0L) &&
+                routeCooldown.claimEarlyProbeFor(tcpEarlyKeys, tcpCooldownKey, tcpNow)
+            if (!routeCooldown.allow(tcpCooldownKey) && !tcpEarlyProbe) {
                 val verdict = routeCooldown.verdict(tcpCooldownKey)
                 onRouteDecision?.invoke(
                     "DIRECT_TCP dc=$tcpKey skipped: proven dead after ${verdict.failures} failures, " +
                         "cooling until +${((verdict.coolingUntilMs - tcpNow) / 1000).coerceAtLeast(0)}s",
                 )
-            } else if (tcpNow >= (tcpBackoffUntilMs[tcpKey] ?: 0L) && routeCooldown.claimProbe(tcpCooldownKey)) {
+            } else if (tcpEarlyProbe ||
+                    (tcpNow >= (tcpBackoffUntilMs[tcpKey] ?: 0L) && routeCooldown.claimProbe(tcpCooldownKey))) {
                 val conn = tryAttempt(TgTransportKind.DIRECT_TCP, attempts) {
                     directTcpConnector.connect(dcIdx, null)
                 }
@@ -244,7 +268,7 @@ class TgTransportChain(
                     val delayMs = (TCP_BACKOFF_INITIAL_MS shl shift).coerceAtMost(TCP_BACKOFF_MAX_MS)
                     tcpBackoffUntilMs[tcpKey] = clockMs() + delayMs
                     val tcpVerdict = routeCooldown.onFailure(tcpCooldownKey)
-                    if (tcpVerdict.proven) {
+                    if (tcpVerdict.proven && !tcpEarlyProbe) {
                         onRouteDecision?.invoke(
                             "DIRECT_TCP dc=$tcpKey proven dead after ${tcpVerdict.failures} failures: " +
                                 "cooldown ${TgRouteCooldown.COOLDOWN_MS / 1000}s",

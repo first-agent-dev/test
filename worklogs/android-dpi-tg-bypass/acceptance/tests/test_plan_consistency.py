@@ -174,7 +174,7 @@ class PlanConsistency(unittest.TestCase):
 
     def test_i07_contracts_have_tests_and_mutations_and_closed_steps_have_real_tests(self):
         plan = (PROJECT / "increments" / "increment-07-relay-journal-and-strategy-check.md").read_text(encoding="utf-8")
-        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 23))
+        selectors = self._assert_contracts_are_traceable("I07", plan, range(1, 24))
         tests = ROOT / "app/src/test/kotlin/dev/firstagent/androidbypass/acceptance"
         for step, contracts in re.findall(r"^- \[x\] \*\*(STEP-I07-[\d.]+):\*\*[^\n(]*\(([\d., –]+)\)", plan, re.MULTILINE):
             for number in re.findall(r"\d+\.\d+", contracts):
@@ -830,11 +830,17 @@ class PlanConsistency(unittest.TestCase):
             "TgRelayServiceInstrumentationTest#startsBindsLoopbackAndRestartsCleanlyOnSamePortWithoutFgsCrash",
             "TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly",
             "TgRelayServiceInstrumentationTest#stopImmediatelyAfterStartReleasesThePortAndSuppressesLateReady",
+            # SLICE-I07-23 (A24/A26): the INV18 collision-rotation drill (incl. the shade button
+            # witness) and the INV19 held-socket witness join the gating full profile.
+            # Adversarial F6 fix: the held-socket selector replaces the restart-smoke duplicate
+            # that previously carried TEST-I07-23.10-A without exercising a held socket.
+            "TgCollisionRotationInstrumentationTest#badInitStormRotatesPortPersistsAndConnectActionOpensMainActivity",
+            "TgSessionHoldAcceptanceTest#heldSocketSurvivesUntilSchedulerClosesIt",
         )
         actual_methods = tuple(selector.split(".acceptance.", 1)[1] for selector in manifest_selectors())
         self.assertEqual(tuple(methods), actual_methods, "full Android selector order/set changed")
-        self.assertEqual(len(actual_methods), 12)
-        self.assertEqual(len(manifest_selectors()), 12)
+        self.assertEqual(len(actual_methods), 14)
+        self.assertEqual(len(manifest_selectors()), 14)
         self.assertTrue(
             {
                 "dev.firstagent.androidbypass.acceptance.DpiNativeLifecycleAcceptanceTest#engineReportsReadyAfterSocksGreetingAndStopReleasesPort",
@@ -1130,11 +1136,14 @@ class PlanConsistency(unittest.TestCase):
         self.assertIn('.put("persisted", persisted)', journal)
         self.assertIn("persisted = durable", service)
 
-        # D-rc16-3: garbage is not a value, so it cannot cost the legacy owner its life.
-        self.assertIn("isUsable = TgConfigText::isConfigValue", storage)
-        self.assertIn("current != null && !current.isBlank() && isUsable(current)", storage)
+        # D-rc16-3, superseded by SLICE-I07-23 (INV16 v2): garbage is not a value, so it cannot cost
+        # the legacy owner its life. The rc15 two-location migration is demolished; the one-time
+        # adoption keeps the same rule against the private file.
+        self.assertNotIn("TgConfigMigration", storage)
+        self.assertIn("current != null && !current.isBlank() && TgConfigText.isConfigValue(current)", storage)
         self.assertIn("if (legacyRead.isFailure) return Outcome.UNREADABLE", storage)
-        self.assertIn("legacy.isNullOrBlank() || !isUsable(legacy) -> return Outcome.EMPTY", storage)
+        self.assertIn("legacy.isNullOrBlank() || !TgConfigText.isConfigValue(legacy)", storage)
+        self.assertIn("TgConfigStore.STORE_PRIVATE", storage)
 
         # D-rc16-4: existence decides whether a stop is delivered, never `isActive`.
         self.assertIn("TgRunLifecycle.stopAction(serviceAlive, startPending)", service)
@@ -1189,7 +1198,12 @@ class PlanConsistency(unittest.TestCase):
         # H1: a storm rate belongs to a run, so a new run starts from zero rather than inheriting it.
         self.assertGreaterEqual(service.count("rejectWindow = TgRejectWindow()"), 2)
         self.assertIn("liveSinceStorm.set(0)", service)
-        self.assertIn("lastOwnerSample = null", service)
+        # SLICE-I07-23 STEP-23.1 (CT-I07-23.14, INV10): the storm-owner instrument is rolled back -
+        # the platform never names a foreign loopback socket on the target device, so the per-run
+        # owner sample it reset is gone with the instrument.
+        self.assertNotIn("lastOwnerSample", service)
+        self.assertNotIn("TgPeerOwner", service)
+        self.assertNotIn("recordRejectOwner", journal)
 
         # H2: the shape hints say "похоже" - the app cannot name the sender from the handshake alone.
         self.assertIn("похоже, в Telegram осталась ссылка", shape)
@@ -1210,7 +1224,10 @@ class PlanConsistency(unittest.TestCase):
     def test_debug_media_mode_is_visible_in_the_shade_line(self):
         """SLICE-I07-18 (INV8, Q1): a non-default debug media mode rides into the shade line."""
         service = (ROOT / "app/src/main/kotlin/io/github/firstagentdev/byezapret/TgRelayService.kt").read_text(encoding="utf-8")
-        self.assertIn('updateNotification("TG-прокси активен: 127.0.0.1:${config.port}$modeSuffix")', service)
+        # Adversarial F5 fix: the accept task's config local is `runConfig` (a re-picked mint
+        # port becomes the run's port); the pinned behavior - mode suffix rides into the line
+        # with the actually bound port - is unchanged.
+        self.assertIn('updateNotification("TG-прокси активен: 127.0.0.1:${runConfig.port}$modeSuffix")', service)
 
 
     def test_production_readiness_and_health_use_no_synthetic_socks_probe(self):

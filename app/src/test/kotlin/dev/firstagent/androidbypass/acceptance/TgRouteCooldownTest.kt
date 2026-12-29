@@ -83,22 +83,38 @@ class TgRouteCooldownTest {
         assertEquals("each of the three failing sessions really dialled", 3, tcpDials)
         assertTrue("proof is announced, not silent", decisions.any { "proven dead after 3 failures" in it && "cooldown 300s" in it })
 
-        // Fourth session: the route is parked, so no dial is made at all.
+        // Fourth session: the only route is parked. CT-I07-23.15 supersedes the rc-era
+        // zero-dial silence: exactly one early probe still dials (and fails), recorded.
         now += 60_000
         val before = decisions.size
         val result = chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
-        assertEquals("no dial for a parked route", 3, tcpDials)
-        assertTrue("the skip is explicit", decisions.drop(before).any { "skipped: proven dead" in it })
+        assertEquals("the single early probe dials despite the park", 4, tcpDials)
         assertFalse(result is io.github.firstagentdev.byezapret.TgConnectResult.Connected)
+        assertEquals(
+            "the early probe is a real recorded attempt",
+            TgTransportKind.DIRECT_TCP,
+            (result as io.github.firstagentdev.byezapret.TgConnectResult.Failed).attempts.single().kind,
+        )
+        assertTrue(
+            "an early probe is not announced as a skip",
+            decisions.drop(before).none { "skipped: proven dead" in it },
+        )
+
+        // Fifth session, past the 8 s backoff but inside the lease: no dial, skip says so.
+        now += 9_000
+        val leasedBefore = decisions.size
+        val leased = chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
+        assertEquals("the lease suppresses further dials", 4, tcpDials)
+        assertTrue("the skip is explicit", decisions.drop(leasedBefore).any { "skipped: proven dead" in it })
         assertTrue(
             "the session no longer pays the 8 s probe",
-            (result as io.github.firstagentdev.byezapret.TgConnectResult.Failed).attempts.isEmpty(),
+            (leased as io.github.firstagentdev.byezapret.TgConnectResult.Failed).attempts.isEmpty(),
         )
 
         // After five minutes the probe is allowed again.
         now += TgRouteCooldown.COOLDOWN_MS
         chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
-        assertEquals("the probe dial is paid exactly once more", 4, tcpDials)
+        assertEquals("the probe dial is paid exactly once more", 5, tcpDials)
     }
 
     @Test
@@ -254,5 +270,189 @@ class TgRouteCooldownTest {
         assertTrue("asking twice answers the same and costs nothing", cooldown.allow("ws:2"))
         assertTrue("the dial still gets the one probe", cooldown.claimProbe("ws:2"))
         assertFalse("and only the dial", cooldown.claimProbe("ws:2"))
+    }
+    /**
+     * CT-I07-23.15 (INV9, gated STEP-23.6) + adversarial F1: when EVERY cooldown route of a DC is
+     * parked, exactly one early probe per lease window is granted, to the caller whose key expires
+     * earliest. A caller that is not the earliest gets false WITHOUT burning the DC slot - the
+     * earliest route can still claim right after (the F1 starvation). A failed probe does not
+     * clear the lease; only the window (or a success) re-arms it. CF/H2 shapes never probe early,
+     * and a DC with any route still diallable earns no early probe at all.
+     */
+    @Test
+    fun earlyProbeIsSingleFlightByLease() {
+        var now = 0L
+        val cooldown = TgRouteCooldown(clock = { now })
+        // TCP parked first (expires 300_000), WS parked 10 s later (expires 310_000).
+        repeat(TgRouteCooldown.PROOF_FAILURES) { cooldown.onFailure("tcp:2") }
+        now = 10_000L
+        repeat(TgRouteCooldown.PROOF_FAILURES) { cooldown.onFailure("ws:2") }
+        now = 20_000L
+
+        val keys = listOf("ws:2", "tcp:2")
+        assertFalse(
+            "WS is not the earliest parked route: no probe, and no slot burned",
+            cooldown.claimEarlyProbeFor(keys, "ws:2"),
+        )
+        assertTrue(
+            "the earliest-expiring parked route takes the single early probe",
+            cooldown.claimEarlyProbeFor(keys, "tcp:2"),
+        )
+        assertFalse(
+            "the lease is spent for the whole DC, whichever key asks",
+            cooldown.claimEarlyProbeFor(keys, "tcp:2"),
+        )
+        assertFalse(cooldown.claimEarlyProbeFor(keys, "ws:2"))
+
+        // The probe fails and re-proves the route - the lease must NOT clear with it.
+        cooldown.onFailure("tcp:2")
+        assertFalse(
+            "a failed early probe does not re-arm the slot",
+            cooldown.claimEarlyProbeFor(keys, "tcp:2"),
+        )
+
+        now += TgRouteCooldown.EARLY_PROBE_LEASE_MS
+        // The failed probe re-proved tcp:2 at t=20_000, pushing its expiry (320_000) past
+        // ws:2's (310_000) - so the next early probe lands on ws:2.
+        assertFalse(cooldown.claimEarlyProbeFor(keys, "tcp:2"))
+        assertTrue(
+            "after the lease window one more early probe is allowed, on the new earliest",
+            cooldown.claimEarlyProbeFor(keys, "ws:2"),
+        )
+
+        // Success clears the route AND the slot: ws:2 is diallable normally again, so the DC no
+        // longer earns an early probe - but tcp:2 alone (its only parked route) still does.
+        cooldown.onSuccess("ws:2")
+        assertFalse(cooldown.claimEarlyProbeFor(keys, "ws:2"))
+        assertTrue(
+            "the freed slot serves the remaining parked route when it is the DC's only one",
+            cooldown.claimEarlyProbeFor(listOf("tcp:2"), "tcp:2"),
+        )
+
+        // Shapes outside the cooldown routes never earn an early probe.
+        assertFalse(cooldown.claimEarlyProbeFor(listOf("cf:2", "h2:2"), "cf:2"))
+        assertFalse(cooldown.claimEarlyProbeFor(emptyList(), "tcp:2"))
+        assertFalse(cooldown.claimEarlyProbeFor(keys, "cf:2"))
+
+        // A DC with a route still diallable gets no early probe - the normal chain handles it.
+        val fresh = TgRouteCooldown(clock = { now })
+        repeat(TgRouteCooldown.PROOF_FAILURES) { fresh.onFailure("ws:3") }
+        assertFalse(fresh.claimEarlyProbeFor(listOf("ws:3", "tcp:3"), "ws:3"))
+    }
+
+    /**
+     * CT-I07-23.15 chain witness: with every route of the DC parked, the chain makes exactly one
+     * real dial (the early probe, recorded in `attempts`) instead of failing with zero attempts
+     * for up to five minutes - and the next session inside the lease window dials nothing again.
+     */
+    @Test
+    fun earlyProbeDialsExactlyOnceWhileAllRoutesAreParked() {
+        var now = 1_000L
+        val decisions = CopyOnWriteArrayList<String>()
+        var tcpDials = 0
+        val failingTcp = TgUpstreamConnector { _, _ ->
+            tcpDials++
+            throw IOException("connect timed out")
+        }
+        val chain = TgTransportChain(
+            h2MediaConnector = null,
+            directWsConnector = null,
+            cfWsConnector = null,
+            directTcpConnector = failingTcp,
+            cfBalancer = TgDomainBalancer(emptyList()),
+            clockMs = { now },
+            onRouteDecision = { decisions += it },
+        )
+
+        // Three failing sessions prove the route dead (past the short backoff each time).
+        repeat(3) {
+            now += 60_000
+            chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
+        }
+        assertEquals(3, tcpDials)
+
+        // Parked: the next session still pays exactly one dial - the early probe.
+        now += 60_000
+        val probeResult = chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
+        assertEquals("one early-probe dial while parked", 4, tcpDials)
+        val probeAttempt = (probeResult as io.github.firstagentdev.byezapret.TgConnectResult.Failed).attempts.single()
+        assertEquals(TgTransportKind.DIRECT_TCP, probeAttempt.kind)
+
+        // Past the backoff, inside the lease window: the chain goes back to zero dials.
+        now += 9_000
+        val leased = chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
+        assertEquals("the lease suppresses further probes", 4, tcpDials)
+        assertTrue(
+            (leased as io.github.firstagentdev.byezapret.TgConnectResult.Failed).attempts.isEmpty(),
+        )
+    }
+    /**
+     * CT-I07-23.15-fix (adversarial F1): both connectors present, both routes parked, TCP
+     * expires first, and the WS short-block is absent (the post-network-reset state:
+     * resetDirectWsCooldowns clears it while cooldown entries survive). The WS gate must not
+     * burn the DC lease slot on a target it will not dial - exactly one TCP probe dials.
+     */
+    @Test
+    fun earlyProbeDialsTcpWhenItExpiresFirstWithoutBurningTheSlot() {
+        var now = 0L
+        val cooldown = TgRouteCooldown(clock = { now })
+        var wsDials = 0
+        var tcpDials = 0
+        val chain = TgTransportChain(
+            h2MediaConnector = null,
+            directWsConnector = TgUpstreamConnector { _, _ -> wsDials++; throw IOException("ws dead") },
+            cfWsConnector = null,
+            directTcpConnector = TgUpstreamConnector { _, _ -> tcpDials++; throw IOException("tcp dead") },
+            cfBalancer = TgDomainBalancer(emptyList()),
+            routeCooldown = cooldown,
+            clockMs = { now },
+        )
+        repeat(TgRouteCooldown.PROOF_FAILURES) { cooldown.onFailure("tcp:2") }
+        now = 10_000L
+        repeat(TgRouteCooldown.PROOF_FAILURES) { cooldown.onFailure("ws:2") }
+        now = 20_000L
+
+        val probe = chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
+        assertEquals("exactly one early-probe dial", 1, wsDials + tcpDials)
+        assertEquals(TgTransportKind.DIRECT_TCP, (probe as io.github.firstagentdev.byezapret.TgConnectResult.Failed).attempts.single().kind)
+
+        now += 1_000
+        chain.connect(dcIdx = 2, isMediaDc = false, h2MediaEnabled = false)
+        assertEquals("the lease suppresses the next session too", 1, wsDials + tcpDials)
+    }
+
+    /**
+     * CT-I07-23.15-fix (adversarial F1/F2): a media DC (negative idx) proven organically through
+     * the chain - WS is dialled first, so it expires first. The early probe must land on WS:
+     * the media blanket exclusion must not hand the probe to nobody.
+     */
+    @Test
+    fun earlyProbeDialsWsOnMediaDcWhenWsExpiresFirst() {
+        var now = 1_000L
+        var wsDials = 0
+        var tcpDials = 0
+        val chain = TgTransportChain(
+            h2MediaConnector = null,
+            directWsConnector = TgUpstreamConnector { _, _ -> wsDials++; throw IOException("ws dead") },
+            cfWsConnector = null,
+            directTcpConnector = TgUpstreamConnector { _, _ -> tcpDials++; throw IOException("tcp dead") },
+            cfBalancer = TgDomainBalancer(emptyList()),
+            clockMs = { now },
+        )
+
+        // Three sessions prove both routes dead (advancing past the WS short-block and TCP backoff).
+        repeat(3) {
+            now += 62_000
+            chain.connect(dcIdx = -2, isMediaDc = true, h2MediaEnabled = false)
+        }
+        assertEquals(3, wsDials)
+        assertEquals(3, tcpDials)
+
+        // Past the WS short-block, still parked: exactly one dial - the WS early probe.
+        now += 70_000
+        val probe = chain.connect(dcIdx = -2, isMediaDc = true, h2MediaEnabled = false)
+        assertEquals("one early-probe dial for the parked media DC", 4, wsDials)
+        assertEquals(3, tcpDials)
+        assertEquals(TgTransportKind.DIRECT_WS, (probe as io.github.firstagentdev.byezapret.TgConnectResult.Failed).attempts.single().kind)
     }
 }

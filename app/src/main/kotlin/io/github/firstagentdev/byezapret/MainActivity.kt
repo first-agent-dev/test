@@ -213,6 +213,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.start_tg_button).setOnClickListener { startTgRelay() }
         findViewById<Button>(R.id.stop_tg_button).setOnClickListener { stopTgRelay() }
         findViewById<Button>(R.id.connect_telegram_button).setOnClickListener { connectTelegram() }
+        // CT-I07-23.8 (INV18.5): launched by the rotation notice's button - the same
+        // connectTelegram() the button above calls, reached with one tap from the shade.
+        handleOpenConnectExtra(intent)
         findViewById<Button>(R.id.save_tg_settings_button).setOnClickListener { saveTgSettings() }
         findViewById<Button>(R.id.open_bye_dpi_settings_button).setOnClickListener { showSettings() }
         findViewById<Button>(R.id.back_from_settings_button).setOnClickListener { showHome() }
@@ -467,6 +470,22 @@ class MainActivity : Activity() {
     private fun stopTgRelay() {
         val gen = tgController.beginStop()
         TgRelayService.stop(this, tgCallback, gen)
+    }
+
+    /**
+     * CT-I07-23.8 (INV18.5): the rotation notice's button is a projection of the connect button -
+     * this extra is its only payload, and it runs the very same [connectTelegram] flow.
+     */
+    private fun handleOpenConnectExtra(source: Intent?) {
+        if (source?.getBooleanExtra(TgRelayService.EXTRA_OPEN_CONNECT, false) == true) {
+            window.decorView.post { connectTelegram() }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenConnectExtra(intent)
     }
 
     private fun connectTelegram() {

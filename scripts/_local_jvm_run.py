@@ -57,6 +57,8 @@ GATE_CLASSES = (
     "TgBusyStartTest", "TgRunLifecycleTest",
     # rc17: the rejected-pump cleanup witness runs on the stub client and a real loopback pair.
     "TgPumpRejectionTest",
+    # SLICE-I07-23 (INV19): the storm policy and the session tarpit wiring run on the stub client.
+    "TgStormPolicyTest", "TgRelaySessionStormTest", "TgCollisionPolicyTest",
     "LabCheckBindingTest", "LabSettingsTest", "DomainSetStoreTest", "PoolLadderPortTest",
     "StrategySnapshotTest", "FeedbackHistoryLogTest",
 )

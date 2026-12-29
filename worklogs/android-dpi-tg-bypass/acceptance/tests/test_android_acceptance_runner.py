@@ -101,8 +101,8 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
         )
         self.assertTrue(os.access(RUNNER, os.X_OK), "runner helper must be executable")
         self.assertIn(".github/android-acceptance-manifest.json", helper)
-        # CT-I04-8.4: A23 (immediate TG Stop) joined the gating profile — 11 -> 12.
-        self.assertEqual(len(SELECTORS), 12)
+        # CT-I04-8.4 added A23; SLICE-I07-23 added A24/A26 — 12 -> 14.
+        self.assertEqual(len(SELECTORS), 14)
         self.assertEqual(len(FOCUSED_SELECTORS), 2)
         self.assertIn("logcat -b main -b system -b crash -v brief", helper)
         self.assertIn('trap cleanup EXIT', helper)
@@ -295,9 +295,9 @@ class AndroidAcceptanceRunnerTest(unittest.TestCase):
                                 install_and_grant[1],
                             )
                         if profile == "full":
-                            self.assertIn("GATING API 35 full Android acceptance: exactly 12 manifest selector(s)", completed.stdout)
+                            self.assertIn(f"GATING API 35 full Android acceptance: exactly {len(SELECTORS)} manifest selector(s)", completed.stdout)
                             if gradle_status == 0:
-                                self.assertIn("Merged 12 exact Android testcase result(s)", completed.stdout)
+                                self.assertIn(f"Merged {len(SELECTORS)} exact Android testcase result(s)", completed.stdout)
                         if not is_gating:
                             self.assertIn("NON-GATING focused diagnostic", completed.stdout)
                             self.assertIn("exactly 2 manifest selector(s)", completed.stdout)

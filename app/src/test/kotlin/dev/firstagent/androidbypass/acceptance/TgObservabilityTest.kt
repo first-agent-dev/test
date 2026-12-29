@@ -3,12 +3,12 @@ package dev.firstagent.androidbypass.acceptance
 import io.github.firstagentdev.byezapret.TgCrashTrace
 import io.github.firstagentdev.byezapret.TgJournal
 import io.github.firstagentdev.byezapret.TgJournalSummary
-import io.github.firstagentdev.byezapret.TgPeerOwner
 import io.github.firstagentdev.byezapret.TgProcessExit
 import io.github.firstagentdev.byezapret.TgProcessExitRecord
 import io.github.firstagentdev.byezapret.TgRelayIntentFlag
 import io.github.firstagentdev.byezapret.TgSessionCloseCause
 import io.github.firstagentdev.byezapret.TgSessionSummary
+import io.github.firstagentdev.byezapret.TgStaleLinkHint
 import java.io.File
 import java.nio.file.Files
 import org.json.JSONObject
@@ -170,20 +170,67 @@ class TgObservabilityTest {
     }
 
     @Test
-    fun aTrimLevelAndAStormOwnerAreOneLineEach() {
+    fun aTrimLevelIsOneLineAndNotASession() {
         val dir = tempDir()
         val journal = TgJournal(dir)
         journal.recordTrim(15)
-        journal.recordRejectOwner(10_123, listOf("org.telegram.messenger"), 41_234, 380)
         val lines = TgJournal.read(dir).map { JSONObject(it) }
         assertEquals(15, lines.single { it.has("trim") }.getInt("trim"))
-        val owner = lines.single { it.has("reject_owner") }.getJSONObject("reject_owner")
-        assertEquals(10_123, owner.getInt("uid"))
-        assertEquals("org.telegram.messenger", owner.getString("pkg"))
-        assertEquals(41_234, owner.getInt("port"))
-        assertEquals(380, owner.getInt("rate"))
-        assertEquals("none of these is a session", 0, TgJournalSummary.of(TgJournal.read(dir), 0L).sessions)
+        assertEquals("a trim is not a session", 0, TgJournalSummary.of(TgJournal.read(dir), 0L).sessions)
         dir.deleteRecursively()
+    }
+
+    /**
+     * CT-I07-23.12 (INV19, A2): identical route decisions coalesce within the window - one line,
+     * then the suppressed count rides on the next line after the window passes.
+     */
+    @Test
+    fun routeDecisionsCoalesceWithinWindow() {
+        val dir = tempDir()
+        var now = 1_000L
+        val journal = TgJournal(dir, clock = { now })
+        repeat(50) { journal.recordRouteDecision("proven dead: dc2") }
+        var lines = TgJournal.read(dir).filter { it.contains("\"route_dec\"") }
+        assertEquals("one line for fifty identical decisions", 1, lines.size)
+
+        now += TgJournal.ROUTE_DEC_MIN_MS
+        journal.recordRouteDecision("proven dead: dc2")
+        lines = TgJournal.read(dir).filter { it.contains("\"route_dec\"") }
+        assertEquals(2, lines.size)
+        assertEquals(49, JSONObject(lines[1]).getInt("route_dec_suppressed"))
+        dir.deleteRecursively()
+    }
+
+    /**
+     * CT-I07-23.13 (INV15): with live traffic flowing and BAD_INIT dominant, the hint fires with
+     * the concrete deletion path - the working entry is fine, a stale one storms beside it.
+     * Thresholds (50, two thirds) are the old ones; live==0 keeps the old wording.
+     */
+    @Test
+    fun staleHintFiresWithLiveTrafficWhenBadInitDominates() {
+        val stale = mapOf(io.github.firstagentdev.byezapret.TgRejectReason.BAD_INIT to 500)
+        assertEquals(
+            TgStaleLinkHint.STALE_ENTRY_ALONGSIDE_LIVE,
+            TgStaleLinkHint.choose(stale, liveSessions = 3),
+        )
+        assertTrue(
+            "the variant names the concrete path",
+            TgStaleLinkHint.text(TgStaleLinkHint.STALE_ENTRY_ALONGSIDE_LIVE)
+                .contains("Настройки → Данные и память → Настройки прокси"),
+        )
+        assertNull(
+            "too few rejects stay silent even with live traffic",
+            TgStaleLinkHint.choose(mapOf(io.github.firstagentdev.byezapret.TgRejectReason.BAD_INIT to 10), liveSessions = 3),
+        )
+        assertNull(
+            "only the old-secret shape gets the alongside-live variant",
+            TgStaleLinkHint.choose(mapOf(io.github.firstagentdev.byezapret.TgRejectReason.TLS_HELLO to 500), liveSessions = 3),
+        )
+        assertEquals(
+            "no live traffic: the previous wording keeps its place",
+            TgStaleLinkHint.STALE_DD_LINK,
+            TgStaleLinkHint.choose(stale, liveSessions = 0),
+        )
     }
 
     // ---- H1: the cap is enforced by every writer, not only by sessions ------------------------
@@ -232,7 +279,7 @@ class TgObservabilityTest {
         dir.deleteRecursively()
     }
 
-    // ---- storm instrumentation: the refusal cause and the owner ------------------------------
+    // ---- storm instrumentation: the refusal cause ------------------------------
 
     @Test
     fun aRefusalCarriesACodeFromOurOwnVocabularyAndNeverTheText() {
@@ -270,20 +317,19 @@ class TgObservabilityTest {
     }
 
 
+    // CT-I07-23.14 (INV10): the storm-owner instrument is rolled back - the platform never names a
+    // foreign loopback socket on the target device (every journal sample was uid:-1). The shade's
+    // reject window keeps counting rate and reasons without it.
     @Test
-    fun theOwnerLabelTellsSelfFromAnotherAppFromSilence() {
-        assertEquals("a platform that will not say is named as such", TgPeerOwner.UNKNOWN, TgPeerOwner.label(-1, emptyList(), 10_000))
-        assertEquals(
-            "an app storming its own port is our bug",
-            "self:io.github.firstagentdev.byezapret",
-            TgPeerOwner.label(10_000, listOf("io.github.firstagentdev.byezapret"), 10_000),
-        )
-        assertEquals(
-            "another app is named by its package",
-            "org.telegram.messenger",
-            TgPeerOwner.label(10_123, listOf("org.telegram.messenger"), 10_000),
-        )
-        assertEquals("an unnamed uid is still a lead", "uid:10123", TgPeerOwner.label(10_123, emptyList(), 10_000))
+    fun rejectWindowRecordsReasonsWithoutOwnerSampling() {
+        var now = 1_000L
+        val window = io.github.firstagentdev.byezapret.TgRejectWindow(clock = { now })
+        repeat(3) { window.record(io.github.firstagentdev.byezapret.TgRejectReason.BAD_INIT) }
+        window.record(io.github.firstagentdev.byezapret.TgRejectReason.TLS_HELLO)
+        assertEquals(4, window.lastMinute())
+        assertEquals(3, window.reasons()[io.github.firstagentdev.byezapret.TgRejectReason.BAD_INIT])
+        assertEquals(1, window.reasons()[io.github.firstagentdev.byezapret.TgRejectReason.TLS_HELLO])
+        assertEquals(4L, window.total())
     }
 
 
@@ -400,7 +446,7 @@ class TgObservabilityTest {
         val dir = tempDir()
         TgJournal(dir).recordRouteDecision("marker")
         val legend = TgJournal.read(dir).first()
-        for (field in listOf("beat", "sleep_ms", "main_stall_ms", "died", "prev_unclean", "fatal", "exit", "trim", "reject_owner", "route_dec", "netcheck", "rollup", "probe")) {
+        for (field in listOf("beat", "sleep_ms", "main_stall_ms", "died", "prev_unclean", "fatal", "exit", "trim", "route_dec", "netcheck", "rollup", "probe")) {
             assertTrue("F-rc11-2: the legend must explain `$field`", legend.contains(field))
         }
         dir.deleteRecursively()

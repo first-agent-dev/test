@@ -1,11 +1,11 @@
 package dev.firstagent.androidbypass.acceptance
 
+import io.github.firstagentdev.byezapret.TgConfigAdopt
+import io.github.firstagentdev.byezapret.TgConfigAdoptSources
 import io.github.firstagentdev.byezapret.TgConfigEnvelope
 import io.github.firstagentdev.byezapret.TgConfigFileStorage
 import io.github.firstagentdev.byezapret.TgConfigHolder
-import io.github.firstagentdev.byezapret.TgConfigOwnerSources
 import io.github.firstagentdev.byezapret.TgConfigSave
-import io.github.firstagentdev.byezapret.TgConfigMigration
 import io.github.firstagentdev.byezapret.TgConfigNotice
 import io.github.firstagentdev.byezapret.TgConfigState
 import io.github.firstagentdev.byezapret.TgConfigStorage
@@ -23,8 +23,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * CZ-23 + rc13 + rc14 + rc15: one TG secret, one file, one owner - and an old secret that cannot be
- * processed.
+ * CZ-23 + rc13-rc15, SLICE-I07-23 (INV16 v2 + INV18): one TG secret, one private file, one owner -
+ * and an old secret that cannot be processed.
  *
  * History matters here, because the rules are answers to specific found defects:
  *  - rc12 kept a backup copy and restored it before rotating (a second owner that could resurrect an
@@ -33,11 +33,17 @@ import org.junit.Test
  *  - rc14 added a durable anchor and compared two locations by revision - and the cross-audit of
  *    2026-12-27 found the hole: "highest *decodable* revision" still returns an older value when the
  *    newest bytes are damaged;
- *  - rc15 keeps **one** storage and never falls back. A damaged value is a lost value, and a lost value
- *    rotates the secret *and* the port.
+ *  - rc15 kept **one** storage (the anchor) and never fell back. A damaged value was a lost value,
+ *    and a lost value rotated the secret *and* moved the port inside a small cyclic band;
+ *  - SLICE-I07-23 demolishes the two-location mechanism: the anchor's uninstall survival never
+ *    materialised on the owner's device, and a reinstall instead minted a new secret on the old
+ *    port 1443 - the two-entries-one-port collision. INV16 v2 keeps exactly one private file
+ *    (same-key updates preserve it for free; uninstall preservation is abandoned), adopts the exact
+ *    rc18 legacy value once into it, and mints fresh ports from a wide range disjoint from the
+ *    historical 1443-1483 band (INV18).
  *
- * The owner's scenarios are the test names: first run after install, uninstall + reinstall, update,
- * damaged value, another schema, and the one case where a new secret is unavoidable.
+ * The owner's scenarios are the test names: first run after install, update, damaged value,
+ * another schema, the one-time adoption, and the one case where a new secret is unavoidable.
  */
 class TgConfigLoadTest {
 
@@ -105,23 +111,17 @@ class TgConfigLoadTest {
         }
     }
 
-    private fun store(storage: TgConfigStorage, kind: String = TgConfigStore.STORE_ANCHOR) =
-        TgConfigStore(storage = storage, storeKind = kind)
+    private fun store(storage: TgConfigStorage) = TgConfigStore(storage = storage)
 
-    private fun ownerSources(
-        local: TgConfigStorage,
-        anchor: TgConfigStorage?,
-        prefs: String? = null,
-        clearPrefs: () -> Unit = {},
-        deleteCopies: () -> Unit = {},
-        deleteLocal: () -> Boolean = { true },
-    ) = TgConfigOwnerSources(
-        local = local,
-        anchor = anchor,
-        readPrefs = { prefs },
-        clearPrefs = clearPrefs,
-        deleteRc12Copies = deleteCopies,
-        deleteLocal = deleteLocal,
+    private fun adoptSources(
+        private: TgConfigStorage,
+        legacy: String? = null,
+        readLegacy: () -> String? = { legacy },
+        cleanupAdopted: () -> Unit = {},
+    ) = TgConfigAdoptSources(
+        private = private,
+        readLegacy = readLegacy,
+        cleanupAdopted = cleanupAdopted,
     )
 
     private fun withConfigFile(block: (java.io.File) -> Unit) {
@@ -154,10 +154,22 @@ class TgConfigLoadTest {
         assertTrue(load.notices.isEmpty())
         val config = requireNotNull(load.config)
         assertEquals(32, config.secretHex.length)
-        assertEquals("a first run keeps the documented port", 1443, config.port)
+        assertTrue("a first run mints a wide-range port (INV18)", config.port in TgConfigStore.MINT_MIN..TgConfigStore.MINT_MAX)
+        assertTrue("a first run never reuses the historical band", config.port !in TgConfigStore.HISTORY_MIN..TgConfigStore.HISTORY_MAX)
         assertTrue(load.canHandoff)
         assertEquals("one value, one write", 1, storage.writes.size)
         assertEquals(1, TgConfigEnvelope.decode(storage.stored)?.rev)
+    }
+
+    /** CT-I07-23.5 (INV18): a fresh mint chooses its port outside the historical 1443-1483 band. */
+    @Test
+    fun freshMintChoosesPortOutsideHistoricalRange() {
+        val load = store(MemoryStorage()).load()
+
+        assertEquals(TgConfigState.CREATED, load.state)
+        val port = load.config!!.port
+        assertTrue("a fresh mint lands in the wide range", port in TgConfigStore.MINT_MIN..TgConfigStore.MINT_MAX)
+        assertTrue("a fresh mint never lands in the historical band", port !in TgConfigStore.HISTORY_MIN..TgConfigStore.HISTORY_MAX)
     }
 
     @Test
@@ -176,26 +188,26 @@ class TgConfigLoadTest {
     // ---- uninstall / reinstall, update --------------------------------------------------------
 
     /**
-     * Uninstall deletes the app data directory. The store is then constructed on the anchor, which is
-     * outside it, so the same value is read straight back - same secret, same link, nothing minted. The
-     * *durability itself* is a platform question measured on the device (journal line `config`); this
-     * witness pins the store side: an anchor that holds a value is used as it is.
+     * SLICE-I07-23 (INV16 v2): a same-key update keeps the private file, so a new store instance on
+     * the same file reads the same value straight back - same secret, same link, nothing minted.
+     * (The rc15 anchor framing of this witness died with the anchor; the store-side fact is the same:
+     * a file that holds a value is used as it is.)
      */
     @Test
     fun anAnchorThatHoldsAValueIsUsedWithoutMintingAnything() {
         val before = MemoryStorage()
         val original = requireNotNull(store(before).load().config)
 
-        val afterUninstall = MemoryStorage(before.stored)
-        val load = store(afterUninstall).load()
+        val afterUpdate = MemoryStorage(before.stored)
+        val load = store(afterUpdate).load()
 
         assertEquals(TgConfigState.LOADED, load.state)
         assertEquals("the link in Telegram keeps working", original, load.config)
-        assertEquals("nothing is minted and nothing is rewritten", 0, afterUninstall.writes.size)
+        assertEquals("nothing is minted and nothing is rewritten", 0, afterUpdate.writes.size)
     }
 
     @Test
-    fun anUpdateKeepsTheSecretAndItsPort() {
+    fun validPrivateLoadKeepsSecretAndPortAndWritesNothing() {
         val storage = MemoryStorage(TgConfigEnvelope.encode(rev = 4, configJson(port = 1447)))
         val load = store(storage).load()
 
@@ -222,7 +234,8 @@ class TgConfigLoadTest {
         assertEquals(listOf(TgConfigNotice.SECRET_REGENERATED), load.notices)
         val rotated = requireNotNull(load.config)
         assertNotEquals("a damaged config is replaced, never restored", 1443, rotated.port)
-        assertTrue("the rotated port stays inside the documented spread", rotated.port in 1444..1483)
+        assertTrue("the rotated port is minted from the wide range (INV18)", rotated.port in TgConfigStore.MINT_MIN..TgConfigStore.MINT_MAX)
+        assertTrue("the rotated port never recollides with the historical band", rotated.port !in TgConfigStore.HISTORY_MIN..TgConfigStore.HISTORY_MAX)
         assertEquals(1, TgConfigEnvelope.decode(storage.stored)?.rev)
         assertFalse("the damaged text is not kept anywhere", storage.stored!!.contains("not json at all"))
     }
@@ -241,13 +254,13 @@ class TgConfigLoadTest {
 
     /** A rotated config (and its port) is what a later reinstall finds - the pair stays together. */
     @Test
-    fun aRotatedConfigSurvivesTheNextReinstallWithItsPort() {
+    fun aRotatedConfigKeepsItsPortInANewStoreInstance() {
         val damaged = MemoryStorage("damaged")
         val rotated = requireNotNull(store(damaged).load().config)
         assertNotEquals(1443, rotated.port)
 
-        val afterUninstall = MemoryStorage(damaged.stored)
-        val load = store(afterUninstall).load()
+        val afterUpdate = MemoryStorage(damaged.stored)
+        val load = store(afterUpdate).load()
         assertEquals(rotated, load.config)
         assertEquals(rotated.port, load.config?.port)
     }
@@ -344,200 +357,108 @@ class TgConfigLoadTest {
         assertEquals("the store's value is what runs", stored, TgStartConfig.resolve(stored))
     }
 
-    // ---- migrations: rc12 -> rc13, rc13/rc14 -> rc15 ------------------------------------------
+    // ---- SLICE-I07-23 (INV16 v2): one-time adoption of the exact legacy value ------------------
 
+    /** CT-I07-23.3 (INV16 v2): the one-time adoption fires for an empty AND for a damaged private file. */
     @Test
-    fun thePrefsMigrationAdoptsTheLegacyValueAndDeletesTheOtherOwners() {
-        val storage = MemoryStorage()
-        var legacy: String? = configJson()
-        var legacyCleared = false
-        var copiesDeleted = false
-
-        val outcome = TgConfigMigration(
-            storage = storage,
-            readLegacy = { legacy },
-            clearLegacy = { legacy = null; legacyCleared = true },
-            deleteLegacyCopies = { copiesDeleted = true },
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
-
-        assertEquals(TgConfigMigration.Outcome.ADOPTED, outcome)
-        assertNull("the value is moved verbatim - an old schema must stay recognisable", legacy)
-        assertEquals(configJson(), storage.stored)
-        assertTrue("the prefs owner is removed", legacyCleared)
-        assertTrue("rc12's copy and its sidecar are removed", copiesDeleted)
-    }
-
-    /** rc15: rc13/rc14's local copy is moved into the anchor and then deleted - one file afterwards. */
-    @Test
-    fun theLocalCopyIsMovedIntoTheAnchorAndThenDeleted() {
-        val local = MemoryStorage(configJson(port = 1447))
-        val anchor = MemoryStorage()
-        var localDeleted = false
-
-        val outcome = TgConfigMigration(
-            storage = anchor,
-            readLegacy = { local.stored },
-            clearLegacy = { localDeleted = true; local.stored = null },
-            deleteLegacyCopies = {},
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
-
-        assertEquals(TgConfigMigration.Outcome.ADOPTED, outcome)
-        assertEquals(configJson(port = 1447), anchor.stored)
-        assertTrue("the second file is gone, not kept as a copy", localDeleted)
-        assertNull(local.stored)
+    fun adoptLegacyValueWhenPrivateIsEmptyOrDamaged() {
+        val legacy = configJson(port = 1447)
+        val empty = MemoryStorage()
+        assertEquals(TgConfigAdopt.Outcome.ADOPTED, TgConfigAdopt(empty) { legacy }.run())
+        assertEquals(legacy, empty.stored)
+        val damaged = MemoryStorage("not json at all")
+        assertEquals(TgConfigAdopt.Outcome.ADOPTED, TgConfigAdopt(damaged) { legacy }.run())
+        assertEquals(legacy, damaged.stored)
     }
 
     @Test
-    fun aMigrationNeverOverwritesAnAnchorThatAlreadyHoldsAValue() {
-        val storage = MemoryStorage(configJson())
-        var legacyCleared = false
+    fun adoptMovesTheLegacyValueVerbatimIntoAnEmptyPrivateFile() {
+        val private = MemoryStorage()
+        val legacy = configJson(port = 1447)
 
-        val outcome = TgConfigMigration(
-            storage = storage,
-            readLegacy = { "{\"schemaVersion\":1,\"secretHex\":\"$newSecret\"}" },
-            clearLegacy = { legacyCleared = true },
-            deleteLegacyCopies = {},
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
+        val outcome = TgConfigAdopt(private) { legacy }.run()
 
-        assertEquals(TgConfigMigration.Outcome.SINGLE_ALREADY, outcome)
-        assertEquals(configJson(), storage.stored)
-        assertEquals("nothing is written", 0, storage.writes.size)
-        assertTrue("the stale legacy owner is still removed", legacyCleared)
+        assertEquals(TgConfigAdopt.Outcome.ADOPTED, outcome)
+        assertEquals("the exact bytes move - secret, port and revision together", legacy, private.stored)
     }
 
     @Test
-    fun aMigrationWithNothingToAdoptDeletesNothing() {
-        var legacyCleared = false
-        var copiesDeleted = false
-
-        val outcome = TgConfigMigration(
-            storage = MemoryStorage(),
-            readLegacy = { null },
-            clearLegacy = { legacyCleared = true },
-            deleteLegacyCopies = { copiesDeleted = true },
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
-
-        assertEquals(TgConfigMigration.Outcome.EMPTY, outcome)
-        assertFalse("a first run must not delete anything", legacyCleared)
-        assertFalse(copiesDeleted)
-    }
-
-    @Test
-    fun anUnreadableMigrationTargetPreservesEveryOwner() {
-        val storage = AlwaysFailReadStorage("unreadable target")
+    fun adoptNeverOverwritesAUsablePrivateValue() {
+        val private = MemoryStorage(configJson())
         var legacyReads = 0
-        var legacyCleared = false
-        var copiesDeleted = false
 
-        val outcome = TgConfigMigration(
-            storage = storage,
-            readLegacy = {
-                legacyReads += 1
-                configJson()
-            },
-            clearLegacy = { legacyCleared = true },
-            deleteLegacyCopies = { copiesDeleted = true },
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
+        val outcome = TgConfigAdopt(private) {
+            legacyReads += 1
+            configJson(secret = newSecret)
+        }.run()
 
-        assertEquals(TgConfigMigration.Outcome.UNREADABLE, outcome)
-        assertEquals("an uncertain target must not trigger adoption", 0, legacyReads)
-        assertFalse(legacyCleared)
-        assertFalse(copiesDeleted)
-        assertTrue(storage.writes.isEmpty())
-        assertEquals("unreadable target", storage.stored)
+        assertEquals(TgConfigAdopt.Outcome.ALREADY_PRIVATE, outcome)
+        assertEquals("a usable private value is never even compared with legacy", 0, legacyReads)
+        assertTrue(private.writes.isEmpty())
+        assertEquals(configJson(), private.stored)
+    }
+
+    /** An old-schema private value is still a value: adoption must not overwrite it either. */
+    @Test
+    fun adoptNeverOverwritesAPrivateValueOfAnotherSchema() {
+        val private = MemoryStorage("{\"schemaVersion\":99,\"secretHex\":\"$newSecret\"}")
+
+        val outcome = TgConfigAdopt(private) { configJson() }.run()
+
+        assertEquals(TgConfigAdopt.Outcome.ALREADY_PRIVATE, outcome)
+        assertTrue(private.writes.isEmpty())
     }
 
     @Test
-    fun anUnreadableLegacyOwnerPreventsMigrationCleanup() {
-        val storage = MemoryStorage(configJson())
-        var legacyCleared = false
-        var copiesDeleted = false
+    fun adoptOverwritesCorruptPrivateBytesWithTheLegacyValue() {
+        val private = MemoryStorage("not json at all")
 
-        val outcome = TgConfigMigration(
-            storage = storage,
-            readLegacy = { throw java.io.IOException("injected legacy read failure") },
-            clearLegacy = { legacyCleared = true },
-            deleteLegacyCopies = { copiesDeleted = true },
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
+        val outcome = TgConfigAdopt(private) { configJson(port = 1447) }.run()
 
-        assertEquals(TgConfigMigration.Outcome.UNREADABLE, outcome)
-        assertFalse(legacyCleared)
-        assertFalse(copiesDeleted)
-        assertTrue(storage.writes.isEmpty())
-        assertEquals(configJson(), storage.stored)
-    }
-
-    // ---- D-rc16-3 (RC14-05): a file is a value only when it decodes --------------------------
-
-    @Test
-    fun aMigrationOverGarbageStillMovesTheRealCleanValue() {
-        val anchor = MemoryStorage("not json at all")
-        var legacy: String? = configJson(port = 1447)
-        var legacyCleared = false
-
-        val outcome = TgConfigMigration(
-            storage = anchor,
-            readLegacy = { legacy },
-            clearLegacy = { legacy = null; legacyCleared = true },
-            deleteLegacyCopies = {},
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
-
-        assertEquals("garbage is not already-migrated", TgConfigMigration.Outcome.ADOPTED, outcome)
-        assertEquals(configJson(port = 1447), anchor.stored)
-        assertTrue("the legacy owner goes away only after the move", legacyCleared)
-        assertNull(legacy)
+        assertEquals("corrupt private bytes are not a value - the legacy value is adopted", TgConfigAdopt.Outcome.ADOPTED, outcome)
+        assertEquals(configJson(port = 1447), private.stored)
     }
 
     @Test
-    fun aMigrationWhereNothingDecodesDeletesNothing() {
-        val anchor = MemoryStorage("not json at all")
-        var legacyCleared = false
-        var copiesDeleted = false
+    fun adoptWithNothingReadableWritesNothing() {
+        val private = MemoryStorage("not json at all")
 
-        val outcome = TgConfigMigration(
-            storage = anchor,
-            readLegacy = { "{not json either" },
-            clearLegacy = { legacyCleared = true },
-            deleteLegacyCopies = { copiesDeleted = true },
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
+        val outcome = TgConfigAdopt(private) { "{not json either" }.run()
 
-        assertEquals(TgConfigMigration.Outcome.EMPTY, outcome)
-        assertFalse("no readable value anywhere: every byte stays for diagnosis", legacyCleared)
-        assertFalse(copiesDeleted)
-        assertEquals("the garbage is not overwritten either", "not json at all", anchor.stored)
+        assertEquals(TgConfigAdopt.Outcome.NOTHING, outcome)
+        assertTrue(private.writes.isEmpty())
+        assertEquals("the garbage stays for diagnosis; the store will rotate by name", "not json at all", private.stored)
     }
 
     @Test
-    fun aMigrationNeverOverwritesAValueOfAnotherSchema() {
-        val anchor = MemoryStorage("{\"schemaVersion\":99,\"secretHex\":\"" + newSecret + "\"}")
-        var legacyCleared = false
+    fun adoptOnAnUnreadablePrivateFileTouchesNothing() {
+        val private = AlwaysFailReadStorage("unreadable private")
+        var legacyReads = 0
 
-        val outcome = TgConfigMigration(
-            storage = anchor,
-            readLegacy = { configJson() },
-            clearLegacy = { legacyCleared = true },
-            deleteLegacyCopies = {},
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
+        val outcome = TgConfigAdopt(private) {
+            legacyReads += 1
+            configJson()
+        }.run()
 
-        assertEquals(
-            "another schema is a value: the store refuses to rotate it, the screen asks the owner",
-            TgConfigMigration.Outcome.SINGLE_ALREADY,
-            outcome,
-        )
-        assertTrue(legacyCleared)
+        assertEquals("never adopt on an I/O error (INV16 v2)", TgConfigAdopt.Outcome.UNREADABLE, outcome)
+        assertEquals("an uncertain private file must not trigger adoption", 0, legacyReads)
+        assertTrue(private.writes.isEmpty())
+        assertEquals("unreadable private", private.stored)
     }
 
     @Test
-    fun aReadFailureDuringLoadDoesNotMintOrWrite() {
+    fun adoptWithAnUnreadableLegacySourceIsUnreadable() {
+        val private = MemoryStorage()
+
+        val outcome = TgConfigAdopt(private) { throw java.io.IOException("injected legacy read failure") }.run()
+
+        assertEquals(TgConfigAdopt.Outcome.UNREADABLE, outcome)
+        assertTrue(private.writes.isEmpty())
+        assertNull(private.stored)
+    }
+
+    @Test
+    fun ioErrorOnPrivateReadNeitherMintsNorWrites() {
         val originalRaw = TgConfigEnvelope.encode(rev = 4, configJson())
         val storage = AlwaysFailReadStorage(originalRaw)
         var generated = 0
@@ -565,6 +486,24 @@ class TgConfigLoadTest {
 
     // ---- D-rc16-2 (RC14-13, owner decision): a write failure is reported, not fatal --------------
 
+    /** CT-I07-23.4 (INV16): an unconfirmed write reports persisted=false and the revision never moves. */
+    @Test
+    fun unconfirmedWriteReportsPersistedFalseAndKeepsRevision() {
+        // Bare legacy bytes need the enveloped upgrade write on load; a storage that loses the
+        // write must surface persisted=false instead of a confident save.
+        val storage = SilentWriteStorage(configJson())
+        val subject = store(storage)
+
+        val load = subject.load()
+
+        assertEquals(TgConfigState.LOADED, load.state)
+        assertEquals(oldSecret, load.config?.secretHex)
+        assertFalse("an unconfirmed write is never reported as saved", load.persisted)
+        assertFalse(load.canHandoff)
+        assertEquals("the revision does not move without read-back", 0, subject.revision())
+        assertTrue(load.notices.contains(TgConfigNotice.PERSIST_FAILED))
+    }
+
     @Test
     fun aFirstRunThatCannotBeWrittenStillRunsAndSaysSo() {
         val storage = FailingStorage()
@@ -575,7 +514,7 @@ class TgConfigLoadTest {
         assertFalse("the caller is told the value did not land", load.persisted)
         assertFalse("an ephemeral config must not be handed to Telegram", load.canHandoff)
         assertEquals(listOf(TgConfigNotice.PERSIST_FAILED), load.notices)
-        assertEquals("the run continues with the secret it has", 1443, load.config?.port)
+        assertTrue("the run continues with the secret it has, on a minted port", load.config!!.port in TgConfigStore.MINT_MIN..TgConfigStore.MINT_MAX)
         assertEquals(32, load.config?.secretHex?.length)
         assertEquals(1, storage.writes.size)
     }
@@ -593,7 +532,7 @@ class TgConfigLoadTest {
         )
         assertFalse(load.persisted)
         assertFalse(load.canHandoff)
-        assertTrue(load.config!!.port in 1444..1483)
+        assertTrue(load.config!!.port in TgConfigStore.MINT_MIN..TgConfigStore.MINT_MAX)
     }
 
     @Test
@@ -770,105 +709,21 @@ class TgConfigLoadTest {
     }
 
     @Test
-    fun aFailedMigrationWritePreservesTheLegacyOwner() {
-        val target = FailingStorage()
+    fun aFailedAdoptWritePreservesTheLegacyOwner() {
+        val private = FailingStorage()
         var legacy: String? = configJson()
-        var legacyCleared = false
-        var copiesDeleted = false
 
-        val outcome = TgConfigMigration(
-            storage = target,
-            readLegacy = { legacy },
-            clearLegacy = { legacy = null; legacyCleared = true },
-            deleteLegacyCopies = { copiesDeleted = true },
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
+        val outcome = TgConfigAdopt(private) { legacy }.run()
 
-        assertEquals(TgConfigMigration.Outcome.UNREADABLE, outcome)
+        assertEquals(TgConfigAdopt.Outcome.UNREADABLE, outcome)
         assertEquals("the valid legacy value was not deleted after a failed adoption", configJson(), legacy)
-        assertFalse(legacyCleared)
-        assertFalse(copiesDeleted)
-        assertNull(target.stored)
-        assertEquals(1, target.writes.size)
+        assertNull(private.stored)
+        assertEquals(1, private.writes.size)
     }
 
     @Test
-    fun anUnreadableAnchorMigrationSelectsAStoreThatCannotMint() {
-        val local = MemoryStorage(configJson())
-        val anchor = AlwaysFailReadStorage()
-        var localDeleted = false
-        val selected = TgConfigHolder.buildForTests(
-            ownerSources(local, anchor, deleteLocal = { localDeleted = true; true }),
-        )
-
-        val load = selected.load()
-
-        assertEquals(TgConfigState.UNREADABLE, load.state)
-        assertNull(load.config)
-        assertFalse(load.persisted)
-        assertEquals(TgConfigStore.STORE_ANCHOR, selected.storeKind)
-        assertFalse("the legacy local owner must remain", localDeleted)
-        assertEquals(configJson(), local.stored)
-        assertTrue(anchor.writes.isEmpty())
-    }
-
-    @Test
-    fun anUnreadableLocalMigrationDoesNotTouchTheAnchor() {
-        val local = AlwaysFailReadStorage(configJson())
-        val anchor = MemoryStorage(configJson(secret = newSecret))
-        val selected = TgConfigHolder.buildForTests(ownerSources(local, anchor))
-
-        val load = selected.load()
-
-        assertEquals(TgConfigState.UNREADABLE, load.state)
-        assertEquals(TgConfigStore.STORE_LOCAL, selected.storeKind)
-        assertTrue("the anchor migration must not start after the local owner is uncertain", anchor.reads.isEmpty())
-        assertEquals(configJson(secret = newSecret), anchor.stored)
-        assertEquals(configJson(), local.stored)
-    }
-
-    @Test
-    fun aFailedAnchorAdoptionDoesNotDeleteTheLocalOwnerOrMint() {
-        val local = MemoryStorage(configJson())
-        val anchor = FailingStorage()
-        var localDeleted = false
-        val selected = TgConfigHolder.buildForTests(
-            ownerSources(local, anchor, deleteLocal = { localDeleted = true; true }),
-        )
-
-        val load = selected.load()
-
-        assertEquals(TgConfigState.UNREADABLE, load.state)
-        assertNull(load.config)
-        assertFalse(localDeleted)
-        assertEquals(configJson(), local.stored)
-        assertNull(anchor.stored)
-        assertEquals(1, anchor.writes.size)
-    }
-
-    @Test
-    fun aFailedMigrationCleanupIsReportedWithoutDeletingTheLegacyValue() {
-        val target = MemoryStorage(configJson())
-        var legacy: String? = configJson(secret = newSecret)
-        var copiesDeleted = false
-
-        val outcome = TgConfigMigration(
-            storage = target,
-            readLegacy = { legacy },
-            clearLegacy = { throw java.io.IOException("injected cleanup failure") },
-            deleteLegacyCopies = { copiesDeleted = true },
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
-
-        assertEquals(TgConfigMigration.Outcome.CLEANUP_FAILED, outcome)
-        assertEquals(configJson(secret = newSecret), legacy)
-        assertFalse(copiesDeleted)
-        assertEquals(configJson(), target.stored)
-    }
-
-    @Test
-    fun aMismatchedMigrationWritePreservesTheLegacyOwner() {
-        val target = object : TgConfigStorage {
+    fun aMismatchedAdoptWritePreservesTheLegacyOwner() {
+        val private = object : TgConfigStorage {
             var stored: String? = null
             override fun read(): String? = stored
             override fun write(raw: String) {
@@ -877,76 +732,189 @@ class TgConfigLoadTest {
             }
         }
         var legacy: String? = configJson()
-        var legacyCleared = false
-        var copiesDeleted = false
 
-        val outcome = TgConfigMigration(
-            storage = target,
-            readLegacy = { legacy },
-            clearLegacy = { legacy = null; legacyCleared = true },
-            deleteLegacyCopies = { copiesDeleted = true },
-            isUsable = TgConfigText::isConfigValue,
-        ).run()
+        val outcome = TgConfigAdopt(private) { legacy }.run()
 
-        assertEquals(TgConfigMigration.Outcome.UNREADABLE, outcome)
+        assertEquals(TgConfigAdopt.Outcome.UNREADABLE, outcome)
         assertEquals(configJson(), legacy)
-        assertFalse(legacyCleared)
-        assertFalse(copiesDeleted)
-        assertEquals(configJson(secret = newSecret), target.stored)
+        assertEquals(configJson(secret = newSecret), private.stored)
+    }
+
+    // ---- holder selection under INV16 v2 --------------------------------------------------------
+
+    @Test
+    fun holderSelectsACannotMintStoreWhenAdoptionIsUncertain() {
+        val private = AlwaysFailReadStorage()
+        val selected = TgConfigHolder.buildForTests(adoptSources(private, legacy = configJson()))
+
+        val load = selected.load()
+
+        assertEquals(TgConfigState.UNREADABLE, load.state)
+        assertNull(load.config)
+        assertFalse(load.persisted)
+        assertEquals(TgConfigStore.STORE_PRIVATE, selected.storeKind)
+        assertTrue(private.writes.isEmpty())
     }
 
     @Test
-    fun aFailedHolderCleanupDoesNotAuthorizeAnotherMigrationOrHandoff() {
-        val local = MemoryStorage(configJson())
-        val anchor = MemoryStorage(configJson(secret = newSecret))
+    fun holderAdoptsOnceAndCleansUpOnlyAfterConfirmedAdoption() {
+        val private = MemoryStorage()
+        var cleanups = 0
+        val sources = adoptSources(
+            private = private,
+            legacy = configJson(port = 1447),
+            cleanupAdopted = { cleanups += 1 },
+        )
+
+        val selected = TgConfigHolder.buildForTests(sources)
+        val load = selected.load()
+
+        assertEquals(TgConfigState.LOADED, load.state)
+        assertEquals("the rc18 link keeps working untouched", 1447, load.config?.port)
+        assertEquals(oldSecret, load.config?.secretHex)
+        assertEquals("the adopted-from copies are removed once, after the move is confirmed", 1, cleanups)
+
+        // A second selection now finds the private file usable: no re-adoption, no second cleanup.
+        TgConfigHolder.buildForTests(sources)
+        assertEquals(1, cleanups)
+    }
+
+    /**
+     * SLICE-I07-23 (deliberate inversion of the rc15 rule): after a **confirmed** adoption the
+     * private file holds the value, so a cleanup failure can neither lose it nor resurrect an
+     * older one. It is ignored - fail-closed applies to the adoption, not to the tidying.
+     */
+    @Test
+    fun holderIgnoresACleanupFailureAfterAdoption() {
+        val private = MemoryStorage()
+
         val selected = TgConfigHolder.buildForTests(
-            ownerSources(
-                local = local,
-                anchor = anchor,
-                clearPrefs = { throw java.io.IOException("injected cleanup failure") },
+            adoptSources(
+                private = private,
+                legacy = configJson(),
+                cleanupAdopted = { throw java.io.IOException("injected cleanup failure") },
             ),
         )
 
         val load = selected.load()
 
-        assertEquals(TgConfigState.UNREADABLE, load.state)
-        assertNull("a cleanup failure is not permission to authorize a handoff", load.config)
-        assertFalse(load.canHandoff)
-        assertFalse(load.persisted)
-        assertTrue("the local owner remains for diagnosis", local.stored == configJson())
-        assertTrue("the anchor migration must not start after uncertain local cleanup", anchor.reads.isEmpty())
-        assertTrue(anchor.writes.isEmpty())
+        assertEquals(TgConfigState.LOADED, load.state)
+        assertEquals(oldSecret, load.config?.secretHex)
     }
 
     @Test
-    fun readOnlyHolderPeekDoesNotRunMigrationCallbacks() {
-        val local = MemoryStorage(configJson())
-        val anchor = MemoryStorage()
-        var prefsReads = 0
-        var prefsCleared = false
-        var copiesDeleted = false
-        var localDeleted = false
-        val sources = TgConfigOwnerSources(
-            local = local,
-            anchor = anchor,
-            readPrefs = {
-                prefsReads += 1
-                configJson(secret = newSecret)
+    fun holderPeekReadsOnlyThePrivateFileAndNeverAdopts() {
+        val private = MemoryStorage()
+        var legacyReads = 0
+        val sources = TgConfigAdoptSources(
+            private = private,
+            readLegacy = {
+                legacyReads += 1
+                configJson()
             },
-            clearPrefs = { prefsCleared = true },
-            deleteRc12Copies = { copiesDeleted = true },
-            deleteLocal = { localDeleted = true; true },
         )
 
         val peeked = TgConfigHolder.peekForTests(sources)
 
-        assertNull("an empty anchor is not a reason to adopt the local secret during a peek", peeked)
-        assertEquals(0, prefsReads)
-        assertFalse(prefsCleared)
-        assertFalse(copiesDeleted)
-        assertFalse(localDeleted)
-        assertTrue("the non-selected local owner is not read or changed", local.reads.isEmpty())
-        assertEquals(1, anchor.reads.size)
-        assertTrue(anchor.writes.isEmpty())
+        assertNull("a peek is read-only: an unadopted legacy value is not peeked into existence", peeked)
+        assertEquals(0, legacyReads)
+        assertEquals("exactly one read, of the private file", 1, private.reads.size)
+        assertTrue(private.writes.isEmpty())
+    }
+
+    // ---- INV18: the mint -------------------------------------------------------------------------
+
+    @Test
+    fun mintPortNeverLandsInTheHistoricalBand() {
+        val random = kotlin.random.Random(42)
+        repeat(10_000) {
+            val port = TgConfigStore.mintPort(random)
+            assertTrue("minted port $port must stay in the wide range", port in TgConfigStore.MINT_MIN..TgConfigStore.MINT_MAX)
+            assertTrue("minted port $port must never come from the historical band", port !in TgConfigStore.HISTORY_MIN..TgConfigStore.HISTORY_MAX)
+        }
+    }
+
+    @Test
+    fun aFreshMintUsesTheInjectedPortPicker() {
+        val storage = MemoryStorage()
+        val subject = TgConfigStore(storage = storage, pickMintPort = { 31_337 })
+
+        val load = subject.load()
+
+        assertEquals(TgConfigState.CREATED, load.state)
+        assertEquals(31_337, load.config?.port)
+    }
+    /**
+     * Adversarial F5 fix (INV18.1): a port minted by this very process that turns out busy may be
+     * re-picked (same secret, persisted) - but only while the generation is untouched since the
+     * mint. Any later save, a mint that never persisted, or a fresh process instance must refuse:
+     * shifting a loaded config's port silently would break the link Telegram already holds.
+     */
+    @Test
+    fun freshenMintedPortReplacesPortKeepingTheSecretWhileUntouched() {
+        val ports = listOf(21_543, 21_544, 21_545).iterator()
+        val storage = MemoryStorage()
+        val subject = TgConfigStore(
+            storage = storage,
+            generateSecret = { oldSecret },
+            pickMintPort = { ports.next() },
+        )
+        val minted = subject.load()
+        assertEquals(TgConfigState.CREATED, minted.state)
+        assertEquals(21_543, minted.config?.port)
+
+        val freshened = subject.freshenMintedPort()
+        assertEquals(oldSecret, freshened?.secretHex)
+        assertEquals(21_544, freshened?.port)
+
+        // The re-pick is durable: a fresh instance loads the new port with the same secret.
+        val reloaded = TgConfigStore(storage = storage).load()
+        assertEquals(TgConfigState.LOADED, reloaded.state)
+        assertEquals(oldSecret, reloaded.config?.secretHex)
+        assertEquals(21_544, reloaded.config?.port)
+
+        // Still untouched-since-mint for THIS instance: another busy candidate may re-pick again.
+        assertEquals(21_545, subject.freshenMintedPort()?.port)
+    }
+
+    @Test
+    fun freshenMintedPortRefusesAfterAnyLaterSaveOrInANewInstance() {
+        val storage = MemoryStorage()
+        val subject = TgConfigStore(
+            storage = storage,
+            generateSecret = { oldSecret },
+            pickMintPort = { 22_001 },
+        )
+        val minted = subject.load().config!!
+        check(subject.save(minted.copy(cfDomains = listOf("example.com")))) {
+            "the settings save must land for this witness"
+        }
+        assertNull(
+            "a generation saved since the mint may already be handed to Telegram",
+            subject.freshenMintedPort(),
+        )
+
+        val freshInstance = TgConfigStore(storage = storage, pickMintPort = { 22_002 })
+        assertEquals(TgConfigState.LOADED, freshInstance.load().state)
+        assertNull(
+            "a new process instance minted nothing: LOADED configs never shift silently",
+            freshInstance.freshenMintedPort(),
+        )
+    }
+
+    @Test
+    fun freshenMintedPortRefusesWhenTheMintNeverPersisted() {
+        val subject = TgConfigStore(
+            storage = SilentWriteStorage(),
+            generateSecret = { oldSecret },
+            pickMintPort = { 23_001 },
+        )
+        val minted = subject.load()
+        assertEquals(TgConfigState.CREATED, minted.state)
+        assertFalse("the silent write never confirms", minted.persisted)
+        assertNull(
+            "an unpersisted (ephemeral) mint has no generation to re-pick for",
+            subject.freshenMintedPort(),
+        )
     }
 }

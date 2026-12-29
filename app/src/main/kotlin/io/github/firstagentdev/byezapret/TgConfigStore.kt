@@ -59,23 +59,31 @@ data class TgConfigLoad(
 }
 
 /**
- * CZ-23 + rc13 + rc14 + rc15: the TG config with exactly one value, one file and one owner.
+ * SLICE-I07-23 (INV16 v2 + INV18): the TG config with exactly one value, one file and one owner.
  *
  * The question this class answers is not "where to keep a file" but "how can an old secret be
- * impossible". rc14 answered it with two locations and a revision, and the cross-audit found the hole:
- * with two files, "the highest *decodable* revision wins" still returns an older value whenever the
- * newest bytes are damaged. rc15 removes the question instead of answering it:
+ * impossible". The rc13-rc18 design kept a durable anchor copy outside the app data directory so the
+ * secret would survive an uninstall; on the owner's device that survival never materialised, and
+ * three days of patching it produced the worse defect instead: a reinstall minted a **new secret on
+ * the old port 1443**, so Telegram's two saved entries (old secret, new secret) pointed at one
+ * listener and the old entry's checker stormed it forever. INV16 v2 therefore demolishes the
+ * two-location mechanism:
  *
- * 1. **One storage.** The store reads and writes exactly one file ([TgConfigStorage]); the other file
- *    is deleted by the one-time move in [TgConfigHolder]. Nothing to compare means nothing to get
- *    wrong, and a damaged file cannot resurrect what the other file still remembered.
- * 2. **A value is returned only if it decodes.** Never a fallback, never a repair: bytes that exist
- *    but do not decode are a lost config, and a lost config is a rotation. An I/O error is instead
- *    `UNREADABLE`: no config is returned and no secret is minted.
- * 3. **Rotation moves the listener.** When there was something on disk and it cannot be decoded, the new
- *    secret also comes with a different port ([rotatedPort]). A client that still holds the old key
- *    knocks on a port nobody listens on and gets a closed socket - it never reaches the handshake.
- *    A first run (nothing on disk at all) keeps the documented default port.
+ * 1. **One private file.** The store reads and writes exactly one file
+ *    (`noBackupFilesDir/tg/config.json`, see [TgConfigFileStorage.of]). Same-signing-key updates keep
+ *    it for free; preservation across uninstall is explicitly abandoned - an uninstall is a first
+ *    run, and the port rule below is what makes that safe.
+ * 2. **Fail-closed read.** An I/O error is `UNREADABLE`: no config is returned and no secret is
+ *    minted. Bytes that exist but do not decode are `CORRUPT` and rotate; an empty file is
+ *    `CREATED`. Neither case falls back to any other value anywhere.
+ * 3. **One-time adoption, in the holder, before this store exists.** When the private file holds no
+ *    usable value (empty or corrupt - never on an I/O error), [TgConfigHolder] adopts the exact
+ *    legacy value (secret + port + revision) from the rc18 anchor/prefs, verbatim and read-back
+ *    confirmed. The store itself never sees a second location. See [TgConfigAdopt].
+ * 4. **Port belongs to the secret's generation (INV18).** A freshly minted secret (first run or
+ *    corruption rotation) also gets a freshly minted port from a wide range disjoint from the
+ *    historical 1443-1483 band ([mintPort]), so a reinstall can never collide with an entry an old
+ *    build wrote. The old cyclic `1444 + rev % 40` rotation is gone: it recollided by construction.
  *
  * A legacy `fakeTlsDomain` is dropped with a notice (CZ-20); another schema version stops the load
  * without touching the secret.
@@ -83,19 +91,45 @@ data class TgConfigLoad(
 class TgConfigStore(
     private val storage: TgConfigStorage,
     private val generateSecret: () -> String = TgRelayConfigCodec::generateSecretHex,
-    private val defaultPort: Int = TgRelayConfig.DEFAULT_PORT,
-    /** `anchor` or `local` - reported by the journal so a device difference is never silent. */
-    val storeKind: String = STORE_LOCAL,
+    private val pickMintPort: () -> Int = { mintPort() },
+    /** `private` - reported by the journal so a device difference is never silent. */
+    val storeKind: String = STORE_PRIVATE,
 ) {
     private val lock = Any()
 
     /** The highest revision this instance has seen or written; saves only ever go up from here. */
     private var knownRev: Int = 0
 
+    /**
+     * Adversarial F5 fix (INV18.1): the revision at which THIS instance minted (and persisted) the
+     * current generation, 0 when it minted nothing. A minted port that turns out busy at bind time
+     * may be re-picked while - and only while - the store still sits at this revision: any later
+     * save (settings edit, rotation, load-upgrade) means the config may already have been handed
+     * to Telegram, and moving its port silently would break that link (INV16.9).
+     */
+    @Volatile
+    private var lastMintedRev: Int = 0
+
+    /**
+     * The [TgConfigState] of the most recent [load] on this instance, or null before the first one.
+     * The journal's `config` line carries it (INV16 v2) so a device difference is never silent; the
+     * store is a process-wide singleton ([TgConfigHolder]), so a load by the UI is visible to the
+     * service's run line.
+     */
+    @Volatile
+    var lastLoadState: TgConfigState? = null
+        private set
+
     /** The revision of the value that is currently stored (0 when there is none). */
     fun revision(): Int = synchronized(lock) { knownRev }
 
-    fun load(): TgConfigLoad = synchronized(lock) {
+    fun load(): TgConfigLoad {
+        val result = synchronized(lock) { loadLocked() }
+        lastLoadState = result.state
+        return result
+    }
+
+    private fun loadLocked(): TgConfigLoad {
         val onDiskRead = runCatching { storage.read() }
         if (onDiskRead.isFailure) {
             // An I/O error is not an empty file. In particular, do not mint a secret or hand off an
@@ -142,18 +176,21 @@ class TgConfigStore(
         }
 
         // Nothing decodes. Bytes that exist but cannot be decoded are a lost config - and a lost
-        // config rotates the secret *and* the port. An empty storage is a first run and keeps the
-        // default; an I/O failure returned above is never treated as either case.
+        // config rotates the secret *and* the port. An empty storage is a first run; under INV18 it
+        // mints a wide-range port too (never the historical 1443), so a reinstall after uninstall
+        // cannot collide with the entry an old build left in Telegram. An I/O failure returned
+        // above is never treated as either case. (One-time adoption from the rc18 legacy locations
+        // already ran in TgConfigHolder before this store was built - by the time load() sees the
+        // file, an adoptable value is in it and this branch is unreachable for it.)
         val rejected = validation as? TgConfigValidation.Rejected
         return if (hadBytes) {
             createFresh(
                 state = TgConfigState.CORRUPT,
                 notices = listOf(TgConfigNotice.SECRET_REGENERATED),
                 detail = rejected?.reason ?: "unreadable storage",
-                rotated = true,
             )
         } else {
-            createFresh(TgConfigState.CREATED, rotated = false)
+            createFresh(TgConfigState.CREATED)
         }
     }
 
@@ -214,47 +251,70 @@ class TgConfigStore(
     }
 
     /**
-     * rc14/rc15: a rotation moves the listener too. The old link is dead either way (its secret no
-     * longer opens anything), and with a different port the client that still holds it cannot even
-     * reach a socket - it gets a closed port instead of a rejected handshake. Never the default port:
-     * that is the one an old link from a first install would point at.
+     * Adversarial F5 fix (INV18.1): replaces the port of a generation this instance just minted
+     * (same secret, freshly minted wide-range port, persisted with read-back) and returns the new
+     * config - or null when the generation is no longer untouched-since-mint (someone saved since,
+     * the mint never persisted, or this instance minted nothing), in which case the caller must
+     * fail honestly rather than shift a loaded config's port.
      */
-    private fun rotatedPort(rev: Int): Int = defaultPort + 1 + Math.floorMod(rev, PORT_SPREAD)
+    fun freshenMintedPort(): TgRelayConfig? = synchronized(lock) {
+        if (lastMintedRev <= 0 || lastMintedRev != knownRev) return null
+        val current = runCatching { peek() }.getOrNull() ?: return null
+        val refreshed = current.copy(port = pickMintPort())
+        if (!save(refreshed)) return null
+        lastMintedRev = knownRev
+        refreshed
+    }
 
     private fun createFresh(
         state: TgConfigState,
         notices: List<TgConfigNotice> = emptyList(),
         detail: String? = null,
-        rotated: Boolean,
     ): TgConfigLoad {
-        val port = if (rotated) rotatedPort(knownRev + 1) else defaultPort
-        val validated = TgRelayConfigCodec.validate(port = port, secretHex = generateSecret())
+        val validated = TgRelayConfigCodec.validate(port = pickMintPort(), secretHex = generateSecret())
         val fresh = (validated as? TgConfigValidation.Accepted)!!.config
         val persisted = save(fresh)
+        if (persisted) lastMintedRev = knownRev
         val allNotices = if (persisted) notices else notices + TgConfigNotice.PERSIST_FAILED
         return TgConfigLoad(state, fresh, allNotices, detail, persisted = persisted)
     }
 
     companion object {
+        /** The one storage: the private file inside the app data directory (INV16 v2). */
+        const val STORE_PRIVATE = "private"
+
         /**
-         * How far a rotated port can move from the default. Small on purpose: the port is a detail of
-         * a link the owner copies once, not a namespace.
+         * The band old builds wrote ports into (default 1443, rotations 1444..1483). A freshly
+         * minted port never comes from here (INV18): Telegram may still hold an entry pointing at
+         * one of these ports with a dead secret, and a new listener must not share its address.
          */
-        const val PORT_SPREAD = 40
+        const val HISTORY_MIN = 1443
+        const val HISTORY_MAX = 1483
 
-        /** The durable anchor: outside the app data directory. */
-        const val STORE_ANCHOR = "anchor"
-
-        /** The local copy: inside the app data directory, used when the device has no media dir. */
-        const val STORE_LOCAL = "local"
+        /** Wide range a cold mint draws from: disjoint from [HISTORY_MIN]..[HISTORY_MAX] by design. */
+        const val MINT_MIN = 20_000
+        const val MINT_MAX = 59_999
 
         /**
-         * rc12's second copy of the secret, in `noBackupFilesDir`. rc13 deleted it and never writes it
-         * again; the name stays here because the migration has to name what it removes.
+         * INV18 cold mint: a random port in [MINT_MIN]..[MINT_MAX], never inside the historical
+         * 1443-1483 band. The range check is kept explicit even though the ranges are disjoint
+         * today, so the contract survives a future range edit. A port that turns out busy at bind
+         * time is re-picked by the caller's bind retry (SLICE-I07-23 STEP-23.5), not here.
+         */
+        fun mintPort(random: kotlin.random.Random = kotlin.random.Random.Default): Int {
+            while (true) {
+                val port = random.nextInt(MINT_MIN, MINT_MAX + 1)
+                if (port !in HISTORY_MIN..HISTORY_MAX) return port
+            }
+        }
+
+        /**
+         * rc12's second copy of the secret, in `noBackupFilesDir`. Nothing reads it any more; the
+         * names stay so the one-time adoption cleanup can name what it removes.
          */
         const val LEGACY_BACKUP_FILE = "tg-config.backup.json"
 
-        /** rc12's damage sidecar next to that copy - also a copy of a secret, also deleted. */
+        /** rc12's damage sidecar next to that copy - also a copy of a secret, also removed. */
         const val LEGACY_CORRUPT_SUFFIX = ".corrupt"
     }
 }

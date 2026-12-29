@@ -152,7 +152,6 @@ class TgAdmissionTest {
                         window.reasons()
                         window.takeRefresh()
                         window.takeRestore()
-                        window.takeOwnerReport()
                     } catch (failure: Throwable) {
                         failures += failure
                     }
@@ -186,28 +185,6 @@ class TgAdmissionTest {
         now += TgRejectWindow.WINDOW_MS + 1_000L
         assertEquals("the window rolls over", 0, window.lastMinute())
         assertTrue(window.reasons().isEmpty())
-    }
-
-    /**
-     * rc13: the owner line in the journal is written once per interval. rc12 gated the sample and not
-     * the write, so 43 654 rejects became 43 654 lines (3.8 MB in 138 s) and pushed the session lines
-     * out of the file the log exists for.
-     */
-    @Test
-    fun theOwnerLineIsWrittenOncePerIntervalWhateverTheRejectRateIs() {
-        var now = 1_000L
-        val window = TgRejectWindow(clock = { now })
-        var written = 0
-        repeat(5_000) {
-            window.record(TgRejectReason.BAD_INIT)
-            if (window.takeOwnerReport()) written++
-        }
-        assertEquals("one line for one storm, not one per socket", 1, written)
-
-        now += TgRejectWindow.OWNER_EVERY_MS - 1
-        assertFalse(window.takeOwnerReport())
-        now += 1
-        assertTrue("the next interval is due", window.takeOwnerReport())
     }
 
     /**

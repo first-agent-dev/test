@@ -50,8 +50,12 @@ class TgJournal(
     private val lock: Any = lockFor(File(directory, FILE_NAME))
     private var lastPruneMs: Long? = null
 
-    /** Rejects of the second being collected; flushed when the second changes or a session lands. */
-    private val bucket = ArrayList<String>()
+    /**
+     * CT-I07-23.2 (INV15 п.4): rejects of the second being collected. Flushed only on a second
+     * boundary or flush(). Lines are materialized as JSON only for the first
+     * [KEEP_REJECT_LINES] of the second; beyond that the bucket keeps counters only.
+     */
+    private val bucket = ArrayList<TgSessionSummary>()
     private val bucketReasons = HashMap<TgRejectReason, Int>()
     private var bucketSec = 0L
     /** CZ-32: a run closes once. Two stop sites wrote two identical markers with the wrong gen. */
@@ -63,13 +67,12 @@ class TgJournal(
         val now = clock()
         synchronized(lock) {
             runCatching {
-                directory.mkdirs()
                 val reason = summary.rejectReason
                 if (reason == null) {
-                    flushBucketLocked()
+                    ensureDirLocked()
                     appendLocked(lineOf(summary, now, networkLabel(), extended))
                 } else {
-                    bucketLocked(now / 1000, reason, lineOf(summary, now, networkLabel(), extended))
+                    bucketLocked(now / 1000, reason, summary)
                 }
                 pruneIfDueLocked(now)
             }
@@ -90,7 +93,7 @@ class TgJournal(
         route?.let { json.put("route", it.name) }
         synchronized(lock) {
             runCatching {
-                directory.mkdirs()
+                ensureDirLocked()
                 appendLocked(json.toString())
             }
         }
@@ -282,52 +285,76 @@ class TgJournal(
     }
 
     /**
-     * Storm instrumentation (2026-12-27): who is actually knocking on the local port. One line per
-     * [OWNER_EVERY_MS] while a storm is running, shape-only: a uid, a package name and a port number -
-     * no traffic, no payload, no secret. A storm the owner cannot name cannot be fixed.
-     */
-    fun recordRejectOwner(uid: Int, packages: List<String>, remotePort: Int, rejectRate: Int) {
-        append(
-            JSONObject()
-                .put("t", clock())
-                .put(
-                    "reject_owner",
-                    JSONObject()
-                        .put("uid", uid)
-                        .put("pkg", packages.joinToString(",").take(120))
-                        .put("port", remotePort)
-                        .put("rate", rejectRate),
-                )
-                .toString(),
-        )
-    }
-
-    /**
      * rc15: what this run is actually running with - the storage kind, the revision and the port. Shape
      * only, never a secret. The cross-audit of 2026-12-27 was right that "the secret survives a
      * reinstall" was a claim with no evidence attached; this line is the evidence. `store:"anchor"` plus
      * a revision that did not reset across an uninstall means the old value was reused; `store:"local"`
      * means this device has no anchor and durability does not apply.
      */
-    fun recordConfig(rev: Int, store: String, port: Int, persisted: Boolean = true) {
+    fun recordConfig(rev: Int, store: String, port: Int, persisted: Boolean = true, state: String? = null) {
+        // CT-I07-23.3 (INV16 v2): `state` is the load outcome this run started from (LOADED/CREATED/
+        // CORRUPT/...) - the evidence that an update preserved the value or a reinstall minted anew.
+        val config = JSONObject()
+            .put("rev", rev)
+            .put("store", store)
+            .put("port", port)
+            .put("persisted", persisted)
+        if (state != null) config.put("state", state)
         append(
             JSONObject()
                 .put("t", clock())
-                .put(
-                    "config",
-                    JSONObject()
-                        .put("rev", rev)
-                        .put("store", store)
-                        .put("port", port)
-                        .put("persisted", persisted),
-                )
+                .put("config", config)
                 .toString(),
         )
     }
 
     /** CZ-28: a route decision ("proven dead", "skipped", "recovered") as a line, not only logcat. */
+    private var lastRouteDecKey: String? = null
+    private var lastRouteDecMs = Long.MIN_VALUE
+    private var suppressedRouteDec = 0
+
+    /**
+     * CT-I07-23.2 (INV15, A2): route decisions were written verbatim per dial - in a storm that is
+     * thousands of identical lines (8862 in 62 s in journal (20)). The same decision is written at
+     * most once per [ROUTE_DEC_MIN_MS]; suppressed repeats are counted and the count is attached to
+     * the next emitted line, so no fact is lost, only the repetition. Rate-limited under the journal
+     * lock (this method is the whole throttle; [append] is called only for emitted lines).
+     */
     fun recordRouteDecision(line: String) {
-        append(JSONObject().put("t", clock()).put("route_dec", line).toString())
+        val now = clock()
+        synchronized(lock) {
+            if (line == lastRouteDecKey && now - lastRouteDecMs < ROUTE_DEC_MIN_MS) {
+                suppressedRouteDec++
+                return
+            }
+            val json = JSONObject().put("t", now).put("route_dec", line)
+            if (suppressedRouteDec > 0) {
+                json.put("route_dec_suppressed", suppressedRouteDec)
+                suppressedRouteDec = 0
+            }
+            lastRouteDecKey = line
+            lastRouteDecMs = now
+            appendLockedLine(json.toString(), now)
+        }
+    }
+
+    /** Emits one already-built line under the journal lock, creating the directory once (CT-I07-23.2). */
+    private fun appendLockedLine(line: String, now: Long) {
+        runCatching {
+            ensureDirLocked()
+            appendLocked(line)
+            if (!onMainThread()) pruneIfDueLocked(now)
+        }
+    }
+
+    /** CT-I07-23.2 (INV15 п.4): the directory is created once per journal instance, not per record. */
+    private var dirCreated = false
+
+    private fun ensureDirLocked() {
+        if (!dirCreated) {
+            directory.mkdirs()
+            dirCreated = true
+        }
     }
 
     /** Writes out the rejects still being collected; safe on a shutdown path, never throws. */
@@ -340,7 +367,7 @@ class TgJournal(
     private fun append(line: String) {
         synchronized(lock) {
             runCatching {
-                directory.mkdirs()
+                ensureDirLocked()
                 appendLocked(line)
                 // H1 (rc2..rc10 review): the cap was enforced only from record(), so a run that wrote
                 // nothing but route/marker lines could pass MAX_FILE_BYTES and stay there. The prune is
@@ -353,12 +380,14 @@ class TgJournal(
         }
     }
 
-    private fun bucketLocked(sec: Long, reason: TgRejectReason, line: String) {
+    private fun bucketLocked(sec: Long, reason: TgRejectReason, summary: TgSessionSummary) {
         if (bucketCount > 0 && sec != bucketSec) flushBucketLocked()
         bucketSec = sec
         bucketCount++
         bucketReasons[reason] = (bucketReasons[reason] ?: 0) + 1
-        if (bucketCount <= keepRejectLines) bucket += line
+        // CT-I07-23.2 (INV15 п.4): JSON is built only for the lines that will be kept; lines beyond
+        // the cap influence nothing but the counters, so they never pay for JSONObject.
+        if (bucketCount <= keepRejectLines) bucket += summary
     }
 
     private val keepRejectLines: Int
@@ -367,7 +396,9 @@ class TgJournal(
     private fun flushBucketLocked() {
         if (bucketCount == 0) return
         if (bucketCount <= keepRejectLines) {
-            bucket.forEach(::appendLocked)
+            ensureDirLocked()
+            val atMs = bucketSec * 1000
+            bucket.forEach { appendLocked(lineOf(it, atMs, networkLabel(), extended)) }
         } else {
             appendLocked(rollupOf(bucketSec, bucketCount, bucketReasons))
         }
@@ -443,6 +474,9 @@ class TgJournal(
         const val MAX_FILE_BYTES = 4L * 1024 * 1024
 
         /** Rejects kept verbatim per second; the rest of the second becomes one rollup line. */
+        /** CT-I07-23.2 (INV15, A2): identical route decisions repeat at most this often in the journal. */
+        const val ROUTE_DEC_MIN_MS = 10_000L
+
         const val KEEP_REJECT_LINES = 5
 
         /** Extended diagnostics keeps more of a storm verbatim; the rollup still bounds the file. */
@@ -465,8 +499,6 @@ class TgJournal(
         /** F-rc10-1: one beat every half minute is 120 lines an hour, and pins a death to +/-30 s. */
         const val BEAT_EVERY_MS = 30_000L
 
-        /** Owner label for a storm, at most once per half minute: a storm is one fact, not 400/s. */
-        const val OWNER_EVERY_MS = 30_000L
 
 
         /** The journal's file name; [TgCrashTrace] writes the same file from a crash path. */
@@ -487,9 +519,9 @@ class TgJournal(
                             "beat(main_stall_ms=missed ticks, sleep_ms=device sleep, heap_mb);" +
                             "prev_unclean:no stop marker before it (the process was killed);" +
                             "fatal:uncaught(type,msg,frames);exit:why the previous process ended(reason,ts,proc,imp);" +
-                            "trim:onTrimMemory;reject_owner:uid,pkg,port,rate at accept;route_dec:route decision;" +
+                            "trim:onTrimMemory;route_dec:route decision;" +
                             "netcheck:/api probe(idx,fp);rollup:rejects/second;probe:one dial(ms,ok,route);" +
-                            "config:which storage, revision and durability this run uses(rev,store,port,persisted)",                    ),
+                            "config:which storage, revision, durability and load state this run uses(rev,store,port,persisted,state)",                    ),
             )
             .toString()
 

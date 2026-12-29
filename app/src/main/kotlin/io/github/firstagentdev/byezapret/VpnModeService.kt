@@ -883,6 +883,13 @@ class VpnModeService : VpnService() {
             stepIntent = stepIntent,
             rowIntent = rowFactory,
             openIntent = openFeedback,
+            // Adversarial PR-1 fix (INV18.5): the TG rotation notice's connect action rides
+            // every contour's render while pending, whoever owns the shade right now.
+            connectAction = if (ContourShadeState.tgConnectPending) {
+                TgRelayService.rotationConnectAction(this)
+            } else {
+                null
+            },
         )
     }
 

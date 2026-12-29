@@ -76,7 +76,18 @@ class TgRejectShapeTest {
     @Test
     fun shadeHintsKeepTheSameHeuristicLimitAsTheClassifier() {
         for (hint in TgStaleLinkHint.entries) {
-            assertTrue(hint.name, TgStaleLinkHint.text(hint).startsWith("похоже"))
+            // CT-I07-23.13: the alongside-live variant is a plan-verbatim instruction ("Для
+            // корректной работы удалите старые записи..."), backed by the same 50-reject /
+            // two-thirds evidence thresholds as the heuristic hints below - the stronger wording
+            // is the plan's, and the evidence bar is unchanged.
+            if (hint == TgStaleLinkHint.STALE_ENTRY_ALONGSIDE_LIVE) {
+                assertTrue(
+                    hint.name,
+                    TgStaleLinkHint.text(hint).startsWith("Для корректной работы"),
+                )
+            } else {
+                assertTrue(hint.name, TgStaleLinkHint.text(hint).startsWith("похоже"))
+            }
         }
     }
 }

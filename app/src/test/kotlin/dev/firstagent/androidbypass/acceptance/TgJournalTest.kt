@@ -167,8 +167,11 @@ class TgJournalTest {
         repeat(3) { journal.record(reject(TgRejectReason.BAD_INIT)) }   // second 1: kept verbatim
         now = 2_000L
         repeat(200) { journal.record(reject(TgRejectReason.BAD_INIT)) } // second 2: one rollup line
+        // CT-I07-23.2 (INV15 п.4): a non-reject record no longer flushes the bucket (the old behaviour
+        // made a quiet second look empty under load); the second boundary flushes it.
         now = 3_000L
-        journal.record(summary())                                        // flushes second 2
+        journal.record(summary())                                        // second 2 still collected (CT-I07-23.2)
+        journal.flush()                                                  // flush() writes the collected second
 
         val lines = TgJournal.read(dir)
         val verbatim = lines.filter { it.contains("\"reason\"") }
@@ -192,6 +195,91 @@ class TgJournalTest {
         repeat(5) { calm.record(reject(TgRejectReason.CLOSED_BEFORE_INIT)) }
         calm.flush()
         assertEquals(5, TgJournal.read(calmDir).count { it.contains("\"reason\"") })
+    }
+
+    /**
+     * CT-I07-23.3 (INV16 v2): the config line carries the load state this run started from, so an
+     * update that preserved the value (LOADED) is distinguishable from a reinstall that minted
+     * anew (CREATED) without asking anybody to believe a comment.
+     */
+    @Test
+    fun theConfigLineCarriesItsLoadState() {
+        val dir = Files.createTempDirectory("tgconfigline").toFile()
+        val journal = TgJournal(dir, clock = { 1_000L })
+        journal.recordConfig(rev = 3, store = "private", port = 1443, persisted = true, state = "LOADED")
+        val line = TgJournal.read(dir).single { it.contains("\"config\"") }
+        val config = JSONObject(line).getJSONObject("config")
+        assertEquals(3, config.getInt("rev"))
+        assertEquals("private", config.getString("store"))
+        assertEquals("LOADED", config.getString("state"))
+        dir.deleteRecursively()
+    }
+
+    /**
+     * CT-I07-23.11 (INV15 п.4): the reject bucket flushes only at a second boundary (or flush()).
+     * A non-reject record inside the same second must not flush it - that flush is what made a
+     * quiet second look empty under load in journal (20).
+     */
+    @Test
+    fun rejectBucketFlushesOnlyAtSecondBoundary() {
+        val dir = Files.createTempDirectory("tgbucket").toFile()
+        var now = 1_000L
+        val journal = TgJournal(dir, clock = { now })
+
+        fun reject() = TgSessionSummary(
+            dcIdx = null,
+            transportKind = null,
+            bytesClientToUpstream = 0,
+            bytesUpstreamToClient = 0,
+            error = "x",
+            closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+            rejectReason = TgRejectReason.BAD_INIT,
+        )
+
+        journal.record(reject())
+        journal.record(reject())
+        now = 1_500L
+        journal.record(summary())
+        assertEquals(
+            "still collected inside its second",
+            0,
+            TgJournal.read(dir).count { it.contains("\"reason\"") },
+        )
+
+        now = 2_000L
+        journal.record(reject())
+        assertEquals(
+            "the second boundary flushed the collected second verbatim",
+            2,
+            TgJournal.read(dir).count { it.contains("\"reason\"") },
+        )
+
+        journal.flush()
+        assertEquals(3, TgJournal.read(dir).count { it.contains("\"reason\"") })
+        dir.deleteRecursively()
+    }
+
+    /**
+     * CT-I07-23.2 (INV15, A2): identical route decisions are written at most once per
+     * [TgJournal.ROUTE_DEC_MIN_MS]; suppressed repeats are counted onto the next line, and a
+     * different decision is never suppressed.
+     */
+    @Test
+    fun identicalRouteDecisionsAreCoalescedWithASuppressedCount() {
+        val dir = Files.createTempDirectory("tgroutedec").toFile()
+        var now = 1_000L
+        val journal = TgJournal(dir, clock = { now })
+        repeat(100) { journal.recordRouteDecision("proven dead: dc2") }
+        var lines = TgJournal.read(dir).filter { it.contains("\"route_dec\"") }
+        assertEquals("one line for a hundred identical decisions", 1, lines.size)
+
+        now += TgJournal.ROUTE_DEC_MIN_MS
+        journal.recordRouteDecision("proven dead: dc2")          // interval passed: emitted, count attached
+        journal.recordRouteDecision("recovered: dc2")            // a different decision: never suppressed
+        lines = TgJournal.read(dir).filter { it.contains("\"route_dec\"") }
+        assertEquals(3, lines.size)
+        assertEquals(99, JSONObject(lines[1]).getInt("route_dec_suppressed"))
+        assertFalse(JSONObject(lines[2]).has("route_dec_suppressed"))
     }
 
     /**

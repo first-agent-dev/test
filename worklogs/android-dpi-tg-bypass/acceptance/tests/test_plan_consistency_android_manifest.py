@@ -95,10 +95,17 @@ class AndroidManifestPlanConsistencyTest(unittest.TestCase):
         manifest = load_manifest(ROOT / ".github" / "android-acceptance-manifest.json")
         self.assertEqual(sorted(manifest.profiles), ["full"])
         full = {entry.selector for entry in manifest.profiles["full"].selectors}
-        self.assertEqual(len(full), 12)
+        self.assertEqual(len(full), 14)
         self.assertIn(
             "dev.firstagent.androidbypass.acceptance.TgRelayServiceInstrumentationTest#stopImmediatelyAfterStartReleasesThePortAndSuppressesLateReady",
             full,
+        )
+        self.assertTrue(
+            {
+                "dev.firstagent.androidbypass.acceptance.TgCollisionRotationInstrumentationTest#badInitStormRotatesPortPersistsAndConnectActionOpensMainActivity",
+                "dev.firstagent.androidbypass.acceptance.TgSessionHoldAcceptanceTest#heldSocketSurvivesUntilSchedulerClosesIt",
+            }.issubset(full),
+            "SLICE-I07-23 rotation and held-socket witnesses must stay in the gating profile",
         )
         # CT-I04-8.3 (CZ-09): the TG restart smoke (A21) is in the gating profile; before
         # SLICE-I04-8 it sat outside the manifest and never ran in acceptance.

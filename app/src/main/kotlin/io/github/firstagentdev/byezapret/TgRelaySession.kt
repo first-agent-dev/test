@@ -255,6 +255,14 @@ class TgRelaySession(
     /** CZ-24: only the init read uses it; the test suite dials it down instead of waiting 10 s. */
     private val initTimeoutMs: Int = HANDSHAKE_TIMEOUT_MS,
     private val onOutcome: ((TgSessionSummary) -> Unit)? = null,
+    /** CT-I07-23.10 (INV19): the storm cost policy, consulted at every verdict in [handle]. */
+    private val stormPolicy: TgStormPolicy? = null,
+    /**
+     * CT-I07-23.10 (INV19): hands a verdict socket whose close the policy delayed to the
+     * service's storm scheduler. True = the scheduler owns the close (the session `finally`
+     * then leaves the socket alone); false = close immediately as before.
+     */
+    private val stormHold: ((Socket, Long) -> Boolean)? = null,
 ) {
     private fun emitOutcome(summary: TgSessionSummary): TgSessionSummary {
         stats?.recordOutcome(summary)
@@ -272,11 +280,28 @@ class TgRelaySession(
     fun handle(clientSocket: Socket, onHandshake: () -> Unit = {}): TgSessionSummary {
         val startedAtMs = System.currentTimeMillis()
 
+        // CT-I07-23.10 (INV19): true when the storm scheduler owns this socket's close.
+        var handedOff = false
+
         /** CZ-28: every exit path records the session's own lifetime, not the caller's stopwatch. */
-        fun emit(summary: TgSessionSummary): TgSessionSummary = emitOutcome(
-            if (summary.durationMs > 0L) summary
-            else summary.copy(durationMs = System.currentTimeMillis() - startedAtMs),
-        )
+        fun emit(summary: TgSessionSummary): TgSessionSummary {
+            val stamped = if (summary.durationMs > 0L) summary
+            else summary.copy(durationMs = System.currentTimeMillis() - startedAtMs)
+            // CT-I07-23.10 (INV19): the verdict point. The storm policy classifies this outcome
+            // BEFORE any waiting (INV19.4 - counters are never masked by the delay), and a
+            // holdable outcome releases the handshake gate first, then hands the socket to the
+            // service's scheduler: this session neither waits out the delay nor closes it.
+            val policy = stormPolicy
+            if (policy != null) {
+                val delayMs = policy.onOutcome(stamped)
+                if (delayMs > 0L && !clientSocket.isClosed) {
+                    onHandshake()
+                    val hold = stormHold
+                    handedOff = hold != null && hold(clientSocket, delayMs)
+                }
+            }
+            return emitOutcome(stamped)
+        }
 
         var dcIdx: Int? = null
         var transportKind: TgTransportKind? = null
@@ -718,9 +743,14 @@ class TgRelaySession(
                 ),
             )
         } finally {
-            try {
-                clientSocket.close()
-            } catch (_: IOException) {
+            // CT-I07-23.10 (INV19): a socket handed to the storm scheduler is closed by the
+            // scheduler (or by run teardown), never here - closing it would defeat the delay
+            // the policy just chose.
+            if (!handedOff) {
+                try {
+                    clientSocket.close()
+                } catch (_: IOException) {
+                }
             }
         }
     }

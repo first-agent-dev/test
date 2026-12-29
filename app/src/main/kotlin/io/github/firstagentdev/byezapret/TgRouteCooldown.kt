@@ -45,6 +45,13 @@ class TgRouteCooldown(
     private val entries = ConcurrentHashMap<String, Entry>()
 
     /**
+     * CT-I07-23.15: the per-DC early-probe slot (key = the DC part after `ws:`/`tcp:`), guarded by
+     * its own lock so the check-and-grant is atomic across sessions.
+     */
+    private val earlyProbeLock = Any()
+    private val earlyProbeUntilByDc = mutableMapOf<String, Long>()
+
+    /**
      * False while the route is cooling, and false after the cooldown while its single probe is claimed.
      *
      * **A query, not a claim.** `TgUpstreamTransport` asks this twice for one decision (the dial and the
@@ -78,6 +85,52 @@ class TgRouteCooldown(
         }
     }
 
+    /**
+     * CT-I07-23.15 (INV9, gated STEP-23.6) + adversarial F1 fix: the early probe, claimed by the
+     * route that is about to dial. When EVERY cooldown route of a DC is parked, sessions would
+     * otherwise fail with zero dial attempts until the earliest cooldown expires. Exactly one
+     * early probe per [EARLY_PROBE_LEASE_MS] across the DC's keys is allowed, against the key
+     * with the earliest `coolingUntilMs`.
+     *
+     * **Claim-only-if-mine (F1):** the caller names its own key; if the earliest parked key is a
+     * DIFFERENT route, this returns false WITHOUT consuming the DC slot or reserving anything -
+     * the chain tries routes in order, and an early WS gate must never burn the lease on a TCP
+     * target it is not going to dial (that starved TCP probes outright). A failed probe does not
+     * clear the lease - the cadence holds at one try per lease window however the probe ended -
+     * unless the caller reports success via [onSuccess], which clears the route (and its slot).
+     * Keys outside the cooldown shapes are never probed early.
+     */
+    fun claimEarlyProbeFor(keys: List<String>, myKey: String, nowMs: Long = clock()): Boolean {
+        val shaped = keys.filter { EARLY_PROBE_KEY.matches(it) }
+        if (myKey !in shaped) return false
+        val candidates = shaped.mapNotNull { key ->
+            val entry = entries[key] ?: return@mapNotNull null
+            synchronized(entry) {
+                if (entry.proven && nowMs < entry.coolingUntilMs) key to entry.coolingUntilMs else null
+            }
+        }
+        if (candidates.size != shaped.size) return false
+        val target = candidates.minByOrNull { it.second }!!.first
+        if (target != myKey) return false
+        synchronized(earlyProbeLock) {
+            val slot = earlySlotKey(target)
+            val grantedUntil = earlyProbeUntilByDc[slot] ?: 0L
+            if (nowMs < grantedUntil) return false
+            // Reserve the route's probe slot for the lease window (claimProbe itself refuses
+            // while cooling by design - the early probe is the one sanctioned exception).
+            val entry = entries[target] ?: return false
+            synchronized(entry) {
+                if (!entry.proven || nowMs >= entry.coolingUntilMs) return false
+                entry.probeUntilMs = maxOf(entry.probeUntilMs, nowMs + EARLY_PROBE_LEASE_MS)
+            }
+            earlyProbeUntilByDc[slot] = nowMs + EARLY_PROBE_LEASE_MS
+        }
+        return true
+    }
+
+    /** The DC part of a cooldown key, sign-normalized: `ws:-2` and `tcp:2` share one DC slot. */
+    private fun earlySlotKey(key: String): String = key.substringAfter(':').removePrefix("-")
+
     fun onFailure(key: String): Verdict {
         val entry = entries.computeIfAbsent(key) { Entry() }
         synchronized(entry) {
@@ -99,6 +152,10 @@ class TgRouteCooldown(
 
     fun onSuccess(key: String) {
         entries.remove(key)
+        // CT-I07-23.15: a proven-again-working route frees its DC's early-probe slot as well.
+        synchronized(earlyProbeLock) {
+            earlyProbeUntilByDc.remove(earlySlotKey(key))
+        }
     }
 
     fun verdict(key: String): Verdict {
@@ -115,6 +172,9 @@ class TgRouteCooldown(
 
     fun reset() {
         entries.clear()
+        synchronized(earlyProbeLock) {
+            earlyProbeUntilByDc.clear()
+        }
     }
 
     companion object {
@@ -129,5 +189,14 @@ class TgRouteCooldown(
          * than [COOLDOWN_MS] - a probe that dies without reporting must not park the route for 5 minutes.
          */
         const val PROBE_LEASE_MS = 30_000L
+
+        /**
+         * CT-I07-23.15 [допущение каденса]: how long one early probe per DC suppresses the next.
+         * Calibrate against the storm-B journal rhythm; the fail-safe direction is longer.
+         */
+        const val EARLY_PROBE_LEASE_MS = 30_000L
+
+        /** Only the cooldown shapes (`ws:<dc>`, `tcp:<dc>`) may be probed early - never CF/H2. */
+        private val EARLY_PROBE_KEY = Regex("^(ws|tcp):-?\\d+$")
     }
 }

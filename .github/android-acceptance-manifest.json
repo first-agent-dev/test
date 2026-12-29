@@ -88,6 +88,20 @@
       "test_ids": [
         "TEST-I04-8.4-A"
       ]
+    },
+    {
+      "id": "A24",
+      "selector": "dev.firstagent.androidbypass.acceptance.TgCollisionRotationInstrumentationTest#badInitStormRotatesPortPersistsAndConnectActionOpensMainActivity",
+      "test_ids": [
+        "TEST-I07-23.8-A"
+      ]
+    },
+    {
+      "id": "A26",
+      "selector": "dev.firstagent.androidbypass.acceptance.TgSessionHoldAcceptanceTest#heldSocketSurvivesUntilSchedulerClosesIt",
+      "test_ids": [
+        "TEST-I07-23.10-A"
+      ]
     }
   ],
   "profiles": {
@@ -106,7 +120,9 @@
         "A20",
         "A21",
         "A22",
-        "A23"
+        "A23",
+        "A24",
+        "A26"
       ]
     }
   }
