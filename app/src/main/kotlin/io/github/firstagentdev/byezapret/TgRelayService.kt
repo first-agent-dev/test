@@ -376,6 +376,16 @@ class TgRelayService : Service() {
             // Keep the effective configuration (including a freshened mint port) in scope for
             // both the accept loop's cleanup and the outer failure handler.
             var runConfig = config
+            // Initialization can fail or return before the accept-loop finally is installed.
+            // Keep run-local owners here so the outer finally can always release them, without
+            // touching fields which may already belong to a newer run.
+            var initializationListener: ServerSocket? = null
+            var initializationResources: TgTransportResources? = null
+            var initializationJournal: TgJournal? = null
+            var initializationPool: TgWsPool? = null
+            var initializationCallback: ConnectivityManager.NetworkCallback? = null
+            var initializationClients: MutableSet<java.net.Socket>? = null
+            var acceptLoopCleanupCompleted = false
             try {
                 if (stopRequested || activeRunToken !== runToken) {
                     // CT-I04-8.2 (CZ-03): never clear startingOrRunning here — after a superseding
@@ -432,6 +442,7 @@ class TgRelayService : Service() {
                     }
                 }
                 val socket = boundSocket!!
+                initializationListener = socket
 
                 if (stopRequested || activeRunToken !== runToken) {
                     // CT-I04-9.1 (H-03): token guard — see the task-entry guard.
@@ -463,6 +474,7 @@ class TgRelayService : Service() {
                     }
                 }
                 val resources = TgTransportResources()
+                initializationResources = resources
                 transportResources = resources
                 val stats = TgStats()
                 networkLabelCache = currentNetworkLabel()
@@ -471,6 +483,7 @@ class TgRelayService : Service() {
                     networkLabel = { networkLabelCache },
                     extended = extendedDiagnosticsEnabled(),
                 )
+                initializationJournal = tgJournal
                 journal = tgJournal
                 val schemePreference = TgSchemePreference()
                 val h2Health = TgRouteHealthStore()
@@ -490,6 +503,7 @@ class TgRelayService : Service() {
                     executor = sessionExecutor,
                     stats = stats,
                 )
+                initializationPool = wsPool
                 val h2Transport = TgH2MediaTransport(
                     client = resources.h2HttpClient,
                     stats = stats,
@@ -520,6 +534,7 @@ class TgRelayService : Service() {
                 // never close (or wait for) sockets the current run accepted. The storm scheduler
                 // also removes a held socket here when its delayed close fires.
                 val runClients = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
+                initializationClients = runClients
                 // CT-I07-23.10 (INV19): one storm policy per run (storm state is run-scoped, H1).
                 val stormPolicy = TgStormPolicy()
                 val relaySession = TgRelaySession(
@@ -559,7 +574,7 @@ class TgRelayService : Service() {
                         }
                     },
                 )
-                registerNetworkResetCallback(
+                val resetCallback = registerNetworkResetCallback(
                     schemePreference = schemePreference,
                     h2Transport = h2Transport,
                     wsTransport = wsTransport,
@@ -567,12 +582,12 @@ class TgRelayService : Service() {
                     wsPool = wsPool,
                     stats = stats,
                 )
+                initializationCallback = resetCallback
                 if (!claimActive(runToken)) {
                     // rc16 (D-rc16-4): the owner already stopped this run while it was initialising. Close
                     // what was built and do NOT write the persistent ACTIVE flag: a later app open must not
                     // restore a run that was explicitly stopped. If another run owns the shared fields now,
-                    // clean only the objects captured by this task.
-                    closeRunResourcesAsync(runToken, socket, runClients, resources)
+                    // the outer finally cleans only the objects captured by this task.
                     return@execute
                 }
                 // L7: claimActive wrote the persistent owner flag under runLock, when the listener was
@@ -894,6 +909,7 @@ class TgRelayService : Service() {
                         // silence this finding is about. Every call below is thread-safe on Android.
                         reportListenerDeath(runConfig.port, listenerDeath ?: "listener closed")
                     }
+                    acceptLoopCleanupCompleted = true
                 }
             } catch (failure: Throwable) {
                 // rc17 (H3): everything between the bind and the accept loop used to sit outside any
@@ -934,6 +950,20 @@ class TgRelayService : Service() {
                         releaseShadeForeground()
                         stopSelf()
                     }
+                }
+            } finally {
+                // This also covers early returns and initialization exceptions before the accept-loop
+                // finally is installed. All global clears below are identity-checked, so a newer run
+                // can never have its listener, transport, journal or callback cleaned by this task.
+                if (!acceptLoopCleanupCompleted) {
+                    closeRunResourcesAsync(
+                        listener = initializationListener,
+                        clients = initializationClients,
+                        resources = initializationResources,
+                        runJournal = initializationJournal,
+                        wsPool = initializationPool,
+                        resetCallback = initializationCallback,
+                    )
                 }
             }
         }
@@ -1003,33 +1033,45 @@ class TgRelayService : Service() {
     }
 
     /**
-     * Cleanup for a task which lost ownership during initialization. The shared snapshot is used
-     * only while this token still owns the run; after a supersede, close just this task's objects
-     * and never clear or close the new run's global fields.
+     * Cleanup for one accept task, including initialization which failed before the accept-loop
+     * finally was installed. Every global field is cleared only by identity with an object captured
+     * by this task. In particular, after onDestroy has already run there may be no later global
+     * cleanup: leaving a closed transport or journal in those fields would leak the service through
+     * its network callback.
      */
     private fun closeRunResourcesAsync(
-        runToken: Any,
-        listener: ServerSocket,
-        clients: MutableSet<java.net.Socket>,
-        resources: TgTransportResources,
+        listener: ServerSocket?,
+        clients: MutableSet<java.net.Socket>?,
+        resources: TgTransportResources?,
+        runJournal: TgJournal?,
+        wsPool: TgWsPool?,
+        resetCallback: ConnectivityManager.NetworkCallback?,
     ) {
-        synchronized(runLock) {
-            if (activeRunToken === runToken) {
-                closeSocketsAndResourcesAsync()
-            } else {
-                val clientSnapshot = clients.toList()
-                clients.clear()
-                for (client in clientSnapshot) {
-                    activeClientSockets.remove(client)
-                    heldStormSockets.remove(client)
-                }
-                try {
-                    listener.close()
-                } catch (_: IOException) {
-                }
-                closeClientsAndResourcesAsync(clientSnapshot, resources)
+        // These objects are local to this task, even when another run now owns the shared fields.
+        // Closing the pool is idempotent and cannot affect the new run.
+        wsPool?.let { pool -> runCatching { pool.close() } }
+        if (resetCallback != null) unregisterNetworkResetCallback(resetCallback)
+
+        val clientSnapshot = synchronized(runLock) {
+            if (listener != null && serverSocket === listener) serverSocket = null
+            if (resources != null && transportResources === resources) transportResources = null
+            if (runJournal != null && journal === runJournal) journal = null
+            if (listener != null && listenerSocketRef.get() === listener) {
+                listenerSocketRef.compareAndSet(listener, null)
             }
+            val snapshot = clients?.toList().orEmpty()
+            clients?.clear()
+            for (client in snapshot) {
+                activeClientSockets.remove(client)
+                heldStormSockets.remove(client)
+            }
+            snapshot
         }
+        try {
+            listener?.close()
+        } catch (_: IOException) {
+        }
+        closeClientsAndResourcesAsync(clientSnapshot, resources)
     }
 
     private fun closeClientsAndResourcesAsync(
@@ -1146,9 +1188,9 @@ class TgRelayService : Service() {
         chain: TgTransportChain,
         wsPool: TgWsPool,
         stats: TgStats,
-    ) {
+    ): ConnectivityManager.NetworkCallback? {
         unregisterNetworkResetCallback()
-        val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
         val tracker = TgNetworkGenerationTracker()
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
@@ -1207,17 +1249,36 @@ class TgRelayService : Service() {
                 }
             }
         }
-        try {
+        return try {
             cm.registerDefaultNetworkCallback(cb)
             networkCallback = cb
+            cb
         } catch (t: Throwable) {
             Log.w(TAG, "Could not register TG network callback: ${t.javaClass.simpleName}")
+            null
         }
     }
 
     private fun unregisterNetworkResetCallback() {
-        val cb = networkCallback ?: return
-        networkCallback = null
+        val cb = synchronized(runLock) {
+            val current = networkCallback ?: return
+            networkCallback = null
+            current
+        }
+        unregisterNetworkCallback(cb)
+    }
+
+    /** Unregister only the callback captured by this initialization task. */
+    private fun unregisterNetworkResetCallback(expected: ConnectivityManager.NetworkCallback) {
+        val cb = synchronized(runLock) {
+            if (networkCallback !== expected) return
+            networkCallback = null
+            expected
+        }
+        unregisterNetworkCallback(cb)
+    }
+
+    private fun unregisterNetworkCallback(cb: ConnectivityManager.NetworkCallback) {
         try {
             val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
             cm.unregisterNetworkCallback(cb)
