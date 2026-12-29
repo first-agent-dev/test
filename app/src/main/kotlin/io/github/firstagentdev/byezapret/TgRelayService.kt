@@ -475,7 +475,6 @@ class TgRelayService : Service() {
                 }
                 val resources = TgTransportResources()
                 initializationResources = resources
-                transportResources = resources
                 val stats = TgStats()
                 networkLabelCache = currentNetworkLabel()
                 val tgJournal = TgJournal(
@@ -484,7 +483,6 @@ class TgRelayService : Service() {
                     extended = extendedDiagnosticsEnabled(),
                 )
                 initializationJournal = tgJournal
-                journal = tgJournal
                 val schemePreference = TgSchemePreference()
                 val h2Health = TgRouteHealthStore()
                 val balancer = TgDomainBalancer(effectiveDomains)
@@ -574,6 +572,19 @@ class TgRelayService : Service() {
                         }
                     },
                 )
+                // Publish the run-owned transport and journal together only while this token still
+                // owns the run. Constructors above remain run-local; a Stop can therefore never
+                // snapshot a half-published initialization or observe stale objects after supersede.
+                val resourcesPublished = synchronized(runLock) {
+                    if (!TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) {
+                        false
+                    } else {
+                        transportResources = resources
+                        journal = tgJournal
+                        true
+                    }
+                }
+                if (!resourcesPublished) return@execute
                 val resetCallback = registerNetworkResetCallback(
                     schemePreference = schemePreference,
                     h2Transport = h2Transport,
@@ -663,10 +674,16 @@ class TgRelayService : Service() {
                             }
                             throw failure
                         }
-                        activeClientSockets.add(client)
-                        runClients.add(client)
-                        val admitted = try {
-                            sessionExecutor.execute {
+                        var runOwned = false
+                        val admitted = synchronized(runLock) {
+                            if (!TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) {
+                                false
+                            } else {
+                                runOwned = true
+                                activeClientSockets.add(client)
+                                runClients.add(client)
+                                try {
+                                    sessionExecutor.execute {
                                 // Wall-clock lifetime of the session, including teardown. setupMs alone
                                 // cannot answer "did every media session die at ~25 s?" - the question the
                                 // 2026-12-02 office Wi-Fi log left open (Q43).
@@ -801,10 +818,18 @@ class TgRelayService : Service() {
                                         runClients.remove(client)
                                     }
                                 }
+                                    }
+                                    true
+                                } catch (_: RejectedExecutionException) {
+                                    false
+                                }
                             }
-                            true
-                        } catch (_: RejectedExecutionException) {
-                            false
+                        }
+                        if (!runOwned) {
+                            // Stop won the registration lock: this socket was never admitted to the
+                            // run and is not part of its teardown snapshot.
+                            runCatching { client.close() }
+                            continue
                         }
                         if (!admitted) {
                             // CZ-24: the pool is at its ceiling - refuse this client instead of growing.
