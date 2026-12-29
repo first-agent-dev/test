@@ -315,7 +315,21 @@ class TgRelayService : Service() {
     }
 
     private fun startRelay(config: TgRelayConfig, generation: Int) {
-        if (!startingOrRunning.compareAndSet(false, true)) {
+        val runToken = Any()
+        val acquired = synchronized(runLock) {
+            if (startingOrRunning.compareAndSet(false, true)) {
+                // Acquisition, config and ownership are one transition. Stop and collision swap
+                // take this same lock, so neither can observe a half-published new run.
+                stopRequested = false
+                activeConfig = config
+                activeGeneration = generation
+                activeRunToken = runToken
+                true
+            } else {
+                false
+            }
+        }
+        if (!acquired) {
             // rc16 (D-rc16-1, D-rc16-5): one named decision instead of a port comparison. Adopting a
             // start that asks for a different config would announce READY for a run that does not
             // exist; silence (the old fall-through) would leave the screen in STARTING.
@@ -346,16 +360,6 @@ class TgRelayService : Service() {
                 }
             }
             return
-        }
-        // Publish the new run's config and ownership token under the same lock used by Stop and
-        // the collision swap. Otherwise a rotation can commit its listener/config update between
-        // these assignments and leave the old run's port in the new run.
-        val runToken = Any()
-        synchronized(runLock) {
-            stopRequested = false
-            activeConfig = config
-            activeGeneration = generation
-            activeRunToken = runToken
         }
         // rc17 (H1): storm instrumentation is run-scoped. A quick restart used to carry the previous run's
         // reject rate, "live since storm" count into the new run's lines, which made the
@@ -566,8 +570,9 @@ class TgRelayService : Service() {
                 if (!claimActive(runToken)) {
                     // rc16 (D-rc16-4): the owner already stopped this run while it was initialising. Close
                     // what was built and do NOT write the persistent ACTIVE flag: a later app open must not
-                    // restore a run that was explicitly stopped.
-                    closeSocketsAndResourcesAsync()
+                    // restore a run that was explicitly stopped. If another run owns the shared fields now,
+                    // clean only the objects captured by this task.
+                    closeRunResourcesAsync(runToken, socket, runClients, resources)
                     return@execute
                 }
                 // L7: claimActive wrote the persistent owner flag under runLock, when the listener was
@@ -858,9 +863,15 @@ class TgRelayService : Service() {
                     // fields point at the new run and are not this task's to touch.
                     if (transportResources === resources) {
                         transportResources = null
-                        isActive = false
-                        startingOrRunning.set(false)
-                        if (activeRunToken === runToken) activeRunToken = null
+                        // The next run may already have published its token while this old task
+                        // was finishing on the single accept thread. Only this run may retire the
+                        // shared running flag; otherwise its finally would clear the new run before
+                        // the new accept loop's first iteration.
+                        if (activeRunToken === runToken) {
+                            isActive = false
+                            startingOrRunning.set(false)
+                            activeRunToken = null
+                        }
                         try {
                             resources.close()
                         } catch (_: Throwable) {
@@ -900,11 +911,20 @@ class TgRelayService : Service() {
                 )
                 // CT-I04-8.2 (CZ-03) holds here too: a superseded task must not clear the run that replaced
                 // it. Only the owner of the token releases the shared fields.
-                if (activeRunToken === runToken) {
-                    closeSocketsAndResourcesAsync()
-                    startingOrRunning.set(false)
-                    stopHeartbeat()
+                val cleanupOwned = synchronized(runLock) {
+                    if (activeRunToken === runToken) {
+                        // Snapshot and clear while still owning the run. A new start cannot publish
+                        // between the token check and the resource snapshot.
+                        closeSocketsAndResourcesAsync()
+                        startingOrRunning.set(false)
+                        true
+                    } else {
+                        false
+                    }
                 }
+                // The next accept task cannot start until this task returns, so stopping the old
+                // heartbeat here cannot stop a heartbeat belonging to the next run.
+                if (cleanupOwned) stopHeartbeat()
                 mainHandler.post {
                     // The failure, its notification and the service stop all belong to this run.
                     // A stop or a newer start may have changed ownership while this was queued.
@@ -958,25 +978,64 @@ class TgRelayService : Service() {
     private fun closeSocketsAndResourcesAsync() {
         // Loopback ServerSocket.close() performs no network I/O and frees port 1443 immediately
         // so a rapid Stop -> Start never hits BindException (EADDRINUSE).
-        val srv = synchronized(runLock) {
+        // Capture the listener, clients and transport in one critical section. A stop followed by
+        // a rapid start must hand the background teardown an old-run snapshot, never a mixture of
+        // the old run and sockets/resources published by the new run.
+        val snapshot = synchronized(runLock) {
             val current = serverSocket
             serverSocket = null
-            current
+            val clients = activeClientSockets.toList()
+            activeClientSockets.clear()
+            // Held sockets are in the snapshot above (the session finally left them in
+            // activeClientSockets), so teardown closes them like any other client; pending
+            // scheduler closes afterwards are harmless no-ops.
+            heldStormSockets.clear()
+            val resources = transportResources
+            transportResources = null
+            Triple(current, clients, resources)
         }
+        val (srv, clientsSnapshot, res) = snapshot
         try {
             srv?.close()
         } catch (_: IOException) {
         }
-        // Snapshot active clients before handing off to the background thread so an old teardown
-        // can never close sockets belonging to a subsequent startRelay() run.
-        val clientsSnapshot = activeClientSockets.toList()
-        activeClientSockets.clear()
-        // CT-I07-23.10 (INV19): held sockets are in the snapshot above (the session finally left
-        // them in activeClientSockets), so teardown closes them like any other client; pending
-        // scheduler closes afterwards are harmless no-ops.
-        heldStormSockets.clear()
-        val res = transportResources
-        transportResources = null
+        closeClientsAndResourcesAsync(clientsSnapshot, res)
+    }
+
+    /**
+     * Cleanup for a task which lost ownership during initialization. The shared snapshot is used
+     * only while this token still owns the run; after a supersede, close just this task's objects
+     * and never clear or close the new run's global fields.
+     */
+    private fun closeRunResourcesAsync(
+        runToken: Any,
+        listener: ServerSocket,
+        clients: Set<java.net.Socket>,
+        resources: TgTransportResources,
+    ) {
+        synchronized(runLock) {
+            if (activeRunToken === runToken) {
+                closeSocketsAndResourcesAsync()
+            } else {
+                val clientSnapshot = clients.toList()
+                clients.clear()
+                for (client in clientSnapshot) {
+                    activeClientSockets.remove(client)
+                    heldStormSockets.remove(client)
+                }
+                try {
+                    listener.close()
+                } catch (_: IOException) {
+                }
+                closeClientsAndResourcesAsync(clientSnapshot, resources)
+            }
+        }
+    }
+
+    private fun closeClientsAndResourcesAsync(
+        clientsSnapshot: List<java.net.Socket>,
+        res: TgTransportResources?,
+    ) {
         if (clientsSnapshot.isEmpty() && res == null) return
         Thread(
             {
