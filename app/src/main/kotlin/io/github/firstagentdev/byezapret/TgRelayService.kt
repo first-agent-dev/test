@@ -1010,7 +1010,7 @@ class TgRelayService : Service() {
     private fun closeRunResourcesAsync(
         runToken: Any,
         listener: ServerSocket,
-        clients: Set<java.net.Socket>,
+        clients: MutableSet<java.net.Socket>,
         resources: TgTransportResources,
     ) {
         synchronized(runLock) {
