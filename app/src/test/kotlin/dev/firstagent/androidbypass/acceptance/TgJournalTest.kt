@@ -197,6 +197,29 @@ class TgJournalTest {
         assertEquals(5, TgJournal.read(calmDir).count { it.contains("\"reason\"") })
     }
 
+    @Test
+    fun rollupFlushRecreatesDeletedDirectory() {
+        val dir = Files.createTempDirectory("tgrollup").toFile()
+        val journal = TgJournal(dir, clock = { 1_000L })
+        repeat(6) {
+            journal.record(
+                summary().copy(
+                    dcIdx = null,
+                    transportKind = null,
+                    closedBy = TgSessionCloseCause.HANDSHAKE_REJECTED,
+                    rejectReason = TgRejectReason.BAD_INIT,
+                ),
+            )
+        }
+        assertTrue(dir.deleteRecursively())
+
+        journal.flush()
+
+        val lines = TgJournal.read(dir)
+        assertEquals(1, lines.count { JSONObject(it).has("rollup") })
+        dir.deleteRecursively()
+    }
+
     /**
      * CT-I07-23.3 (INV16 v2): the config line carries the load state this run started from, so an
      * update that preserved the value (LOADED) is distinguishable from a reinstall that minted

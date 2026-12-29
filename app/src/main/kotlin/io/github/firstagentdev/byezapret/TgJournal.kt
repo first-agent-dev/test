@@ -395,8 +395,10 @@ class TgJournal(
 
     private fun flushBucketLocked() {
         if (bucketCount == 0) return
+        // Both verbatim and rollup flushes must recreate the app-specific directory after an
+        // external cleanup; otherwise a rollup is silently dropped and its counters are lost.
+        ensureDirLocked()
         if (bucketCount <= keepRejectLines) {
-            ensureDirLocked()
             val atMs = bucketSec * 1000
             bucket.forEach { appendLocked(lineOf(it, atMs, networkLabel(), extended)) }
         } else {

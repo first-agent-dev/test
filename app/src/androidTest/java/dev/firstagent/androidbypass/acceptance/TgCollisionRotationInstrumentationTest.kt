@@ -140,7 +140,7 @@ class TgCollisionRotationInstrumentationTest {
         // The rotation must persist the new port with read-back (persisted=true).
         val rotatedPort = awaitUntil(75_000) {
             val stored = configStore.load()
-            val port = (stored as? TgConfigValidation.Accepted)?.config?.port
+            val port = stored.config?.port
             if (port != null && port != startPort) port else null
         }
         assertEquals("rotation steps to the next port", startPort + 1, rotatedPort)
@@ -160,7 +160,7 @@ class TgCollisionRotationInstrumentationTest {
         assertTrue("the old port is closed after the swap", !oldClosed)
 
         // The secret never changed (INV18.3): the persisted config carries the same secretHex.
-        val persisted = (configStore.load() as TgConfigValidation.Accepted).config
+        val persisted = requireNotNull(configStore.load().config)
         assertEquals(config.secretHex, persisted.secretHex)
 
         sender.interrupt()

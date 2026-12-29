@@ -144,16 +144,24 @@ class TgConfigFileStorage internal constructor(
          * Kept **only** so the one-time adoption can read the legacy value on the rc18 -> new
          * update path (see [TgConfigAdopt]). Nothing writes it any more, and preservation across
          * uninstall through it is abandoned (INV16 v2). `getExternalMediaDirs()` needs no
-         * permission; with `createDirectory = false` the read never creates directories - null
-         * when the device exposes no existing app-specific media directory.
+         * permission; with `createDirectory = false` the read never creates directories. No media
+         * roots returns null; a missing directory under an existing root is a storage whose read
+         * reports confirmed absence, while other I/O failures propagate to the fail-closed adopter.
          */
         @Suppress("DEPRECATION")
         fun durableOf(context: Context, createDirectory: Boolean = true): TgConfigStorage? {
             val roots = context.getExternalMediaDirs()?.filterNotNull().orEmpty()
             if (roots.isEmpty()) return null
             val root = roots.firstOrNull { it.isDirectory }
-                ?: if (createDirectory) roots.firstOrNull { it.mkdirs() } else null
-                ?: throw java.io.IOException("tg config: no writable app-specific media directory")
+                ?: if (createDirectory) {
+                    roots.firstOrNull { it.mkdirs() }
+                        ?: throw java.io.IOException("tg config: no writable app-specific media directory")
+                } else {
+                    // A missing media directory is absence of the legacy anchor, not an I/O
+                    // failure. Keep its path so read() returns null for NoSuchFileException;
+                    // a real read failure must remain visible to the fail-closed adopter.
+                    roots.first()
+                }
             return TgConfigFileStorage(File(File(root, DIR), FILE))
         }
     }
@@ -318,9 +326,11 @@ object TgConfigHolder {
                     // anchor file, then the rc12 prefs value. Only bytes that decode as a config
                     // value count - garbage must never masquerade as an adoptable secret, and a
                     // peek must never create directories (createDirectory = false).
-                    val anchorRaw = runCatching {
-                        TgConfigFileStorage.durableOf(context, createDirectory = false)?.read()
-                    }.getOrNull()
+                    // Do not swallow anchor I/O errors: TgConfigAdopt turns them into
+                    // UNREADABLE instead of silently falling back to an older prefs secret.
+                    // durableOf(..., createDirectory = false) represents a missing anchor as
+                    // a storage whose read returns null, so first installs still work.
+                    val anchorRaw = TgConfigFileStorage.durableOf(context, createDirectory = false)?.read()
                     anchorRaw?.takeIf { TgConfigText.isConfigValue(it) }
                         ?: prefs.getString(TG_CONFIG_JSON_KEY, null)
                             ?.takeIf { TgConfigText.isConfigValue(it) }

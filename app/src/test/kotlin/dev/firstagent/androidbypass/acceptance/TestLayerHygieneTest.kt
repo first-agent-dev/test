@@ -30,6 +30,9 @@ class TestLayerHygieneTest {
         // CT-I04-9.1 (H-03): the second start adopts its generation while the first binds.
         "TgRelayServiceInstrumentationTest#secondStartAdoptsGenerationWhileFirstIsStartingAndOtherPortFailsHonestly",
         "TgRelayServiceInstrumentationTest#stopImmediatelyAfterStartReleasesThePortAndSuppressesLateReady",
+        // SLICE-I07-23 (A24/A26): real collision rotation and held-socket scheduler witnesses.
+        "TgCollisionRotationInstrumentationTest#badInitStormRotatesPortPersistsAndConnectActionOpensMainActivity",
+        "TgSessionHoldAcceptanceTest#heldSocketSurvivesUntilSchedulerClosesIt",
     )
 
     private fun androidTestRoot(): File {

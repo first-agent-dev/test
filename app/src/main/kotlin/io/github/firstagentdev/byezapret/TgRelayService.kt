@@ -479,6 +479,10 @@ class TgRelayService : Service() {
                         tgJournal.recordRouteDecision(line)
                     },
                 )
+                // CT-I04-8.2 (CZ-03): this run's own clients — teardown of a superseded run must
+                // never close (or wait for) sockets the current run accepted. The storm scheduler
+                // also removes a held socket here when its delayed close fires.
+                val runClients = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
                 // CT-I07-23.10 (INV19): one storm policy per run (storm state is run-scoped, H1).
                 val stormPolicy = TgStormPolicy()
                 val relaySession = TgRelaySession(
@@ -504,6 +508,7 @@ class TgRelayService : Service() {
                                     {
                                         heldStormSockets.remove(socket)
                                         activeClientSockets.remove(socket)
+                                        runClients.remove(socket)
                                         runCatching { socket.close() }
                                     },
                                     delayMs,
@@ -576,9 +581,6 @@ class TgRelayService : Service() {
                     }
                 }
 
-                // CT-I04-8.2 (CZ-03): this run's own clients — teardown of a superseded run must
-                // never close (or wait for) sockets the current run accepted.
-                val runClients = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
                 var listenerDeath: String? = null
                 // CT-I07-23.5 (INV18): the accept loop always accepts on the run's CURRENT
                 // listener, published through listenerSocketRef. A collision rotation swaps it
