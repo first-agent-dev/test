@@ -343,6 +343,9 @@ class TgRelayService : Service() {
         updateNotification("TG-прокси запускается (127.0.0.1:${config.port})")
 
         acceptExecutor.execute {
+            // Keep the effective configuration (including a freshened mint port) in scope for
+            // both the accept loop's cleanup and the outer failure handler.
+            var runConfig = config
             try {
                 if (stopRequested || activeRunToken !== runToken) {
                     // CT-I04-8.2 (CZ-03): never clear startingOrRunning here — after a superseding
@@ -357,7 +360,6 @@ class TgRelayService : Service() {
                 // bounded. A LOADED config keeps its port: busy there is an honest failure
                 // (the F5 senior pass confirmed there is no in-app port editor to recover with,
                 // so re-picking only the untouched mint is what keeps a fresh install startable).
-                var runConfig = config
                 var boundSocket: ServerSocket? = null
                 var mintBindAttempts = 0
                 while (boundSocket == null) {
@@ -1257,30 +1259,6 @@ class TgRelayService : Service() {
         )
 
     /**
-     * CT-I07-23.8 (INV18.5): the rotation notice's button. A projection of MainActivity's own
-     * connect button - the same `R.string.connect_telegram` title, and the intent opens
-     * MainActivity with [EXTRA_OPEN_CONNECT], which runs the very same `connectTelegram()`.
-     * Companion-level so every contour renderer (TG-owned or VPN-owned) attaches the identical
-     * action while the notice is pending (adversarial PR-1 fix).
-     */
-    fun rotationConnectAction(context: Context): Notification.Action {
-        val intent = Intent(context, MainActivity::class.java)
-            .putExtra(EXTRA_OPEN_CONNECT, true)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val pending = PendingIntent.getActivity(
-            context,
-            ROTATION_CONNECT_REQUEST_CODE,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        return Notification.Action.Builder(
-            android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_menu_send),
-            context.getString(R.string.connect_telegram),
-            pending,
-        ).build()
-    }
-
-    /**
      * CT-I07-23.5 (INV18): queues at most one rotation task (the in-flight flag collapses a
      * storm's worth of triggers into one), tagged with the run token that observed the storm.
      */
@@ -1562,6 +1540,30 @@ class TgRelayService : Service() {
         const val EXTRA_OPEN_CONNECT = "io.github.firstagentdev.byezapret.extra.OPEN_CONNECT"
 
         private const val ROTATION_CONNECT_REQUEST_CODE = 4711
+
+        /**
+         * CT-I07-23.8 (INV18.5): the rotation notice's button. A projection of MainActivity's own
+         * connect button - the same `R.string.connect_telegram` title, and the intent opens
+         * MainActivity with [EXTRA_OPEN_CONNECT], which runs the very same `connectTelegram()`.
+         * Companion-level so every contour renderer (TG-owned or VPN-owned) attaches the identical
+         * action while the notice is pending (adversarial PR-1 fix).
+         */
+        fun rotationConnectAction(context: Context): Notification.Action {
+            val intent = Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_OPEN_CONNECT, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val pending = PendingIntent.getActivity(
+                context,
+                ROTATION_CONNECT_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            return Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_menu_send),
+                context.getString(R.string.connect_telegram),
+                pending,
+            ).build()
+        }
 
         const val RESULT_READY = 30
         const val RESULT_STOPPED = 31
