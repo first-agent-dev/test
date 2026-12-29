@@ -903,6 +903,25 @@ class TgConfigLoadTest {
     }
 
     @Test
+    fun freshenMintedPortRefusesAfterAnotherStoreInstanceSaves() {
+        val storage = MemoryStorage()
+        val subject = TgConfigStore(
+            storage = storage,
+            generateSecret = { oldSecret },
+            pickMintPort = { 22_001 },
+        )
+        val minted = subject.load().config!!
+        val otherInstance = TgConfigStore(storage = storage)
+        assertEquals(TgConfigState.LOADED, otherInstance.load().state)
+        assertTrue(otherInstance.save(minted.copy(cfDomains = listOf("example.com"))))
+
+        assertNull(
+            "the revision observed through peek() must invalidate this instance's mint",
+            subject.freshenMintedPort(),
+        )
+    }
+
+    @Test
     fun freshenMintedPortRefusesWhenTheMintNeverPersisted() {
         val subject = TgConfigStore(
             storage = SilentWriteStorage(),

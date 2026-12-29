@@ -351,10 +351,14 @@ class TgJournal(
     private var dirCreated = false
 
     private fun ensureDirLocked() {
-        if (!dirCreated) {
-            directory.mkdirs()
-            dirCreated = true
+        // mkdirs() is avoided on the hot path, but dirCreated alone is not proof: an external
+        // cleaner (or a restored app-data directory) can remove the app-specific directory while
+        // this journal instance is alive. Recreate it before every write that needs it.
+        if (dirCreated && directory.isDirectory) return
+        if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
+            throw java.io.IOException("tg journal: cannot create ${directory.path}")
         }
+        dirCreated = true
     }
 
     /** Writes out the rejects still being collected; safe on a shutdown path, never throws. */

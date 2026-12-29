@@ -123,10 +123,11 @@ class TgConfigStore(
     /** The revision of the value that is currently stored (0 when there is none). */
     fun revision(): Int = synchronized(lock) { knownRev }
 
-    fun load(): TgConfigLoad {
-        val result = synchronized(lock) { loadLocked() }
-        lastLoadState = result.state
-        return result
+    fun load(): TgConfigLoad = synchronized(lock) {
+        // Publish the state in the same critical section as the read. Assigning after the lock
+        // lets two concurrent callers write their states in the opposite order and makes the
+        // journal's config line describe an older load.
+        loadLocked().also { lastLoadState = it.state }
     }
 
     private fun loadLocked(): TgConfigLoad {
@@ -260,6 +261,9 @@ class TgConfigStore(
     fun freshenMintedPort(): TgRelayConfig? = synchronized(lock) {
         if (lastMintedRev <= 0 || lastMintedRev != knownRev) return null
         val current = runCatching { peek() }.getOrNull() ?: return null
+        // peek() observes revisions written by another store instance. Re-check after that read:
+        // a settings save since this mint must still forbid a silent port move.
+        if (lastMintedRev != knownRev) return null
         val refreshed = current.copy(port = pickMintPort())
         if (!save(refreshed)) return null
         lastMintedRev = knownRev

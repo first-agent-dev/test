@@ -239,11 +239,32 @@ class TgRelayService : Service() {
      */
     private fun resolveStartConfig(decoded: TgConfigValidation): TgRelayConfig? {
         val fromIntent = (decoded as? TgConfigValidation.Accepted)?.config
-        val stored = runCatching { TgConfigHolder.of(this).peek() }.getOrNull()
-        if (stored != null && fromIntent != null && fromIntent != stored) {
-            Log.w(TAG, "TG start: the intent config is not the stored one, the store wins")
+        val store = runCatching { TgConfigHolder.of(this) }.getOrNull() ?: return null
+        val storedResult = runCatching { store.peek() }
+        // An unreadable store is not an empty store. Refuse before trying to mint a replacement.
+        if (storedResult.isFailure) return null
+        val stored = storedResult.getOrNull()
+        if (stored != null) {
+            if (fromIntent != null && fromIntent != stored) {
+                Log.w(TAG, "TG start: the intent config is not the stored one, the store wins")
+            }
+            return TgStartConfig.resolve(stored)
         }
-        return TgStartConfig.resolve(stored)
+
+        // A direct ACTION_START can arrive before MainActivity has performed its first load. Keep
+        // the store-only rule, but use the store's normal first-run path instead of refusing a valid
+        // owner start solely because the file is empty. load() mints and read-back-persists a fresh
+        // config; UNREADABLE, OLD_SCHEMA and a failed persistence still return no authorised config.
+        val loaded = runCatching { store.load() }.getOrNull() ?: return null
+        if (!loaded.persisted) {
+            Log.w(TAG, "TG start: refusing an ephemeral config")
+            return null
+        }
+        val config = loaded.config ?: return null
+        if (fromIntent != null && fromIntent != config) {
+            Log.w(TAG, "TG start: the empty store minted its own config; the intent is only a hint")
+        }
+        return TgStartConfig.resolve(config)
     }
 
     /**
@@ -326,9 +347,16 @@ class TgRelayService : Service() {
             }
             return
         }
-        stopRequested = false
-        activeConfig = config
-        activeGeneration = generation
+        // Publish the new run's config and ownership token under the same lock used by Stop and
+        // the collision swap. Otherwise a rotation can commit its listener/config update between
+        // these assignments and leave the old run's port in the new run.
+        val runToken = Any()
+        synchronized(runLock) {
+            stopRequested = false
+            activeConfig = config
+            activeGeneration = generation
+            activeRunToken = runToken
+        }
         // rc17 (H1): storm instrumentation is run-scoped. A quick restart used to carry the previous run's
         // reject rate, "live since storm" count into the new run's lines, which made the
         // journal accuse the wrong window.
@@ -338,8 +366,6 @@ class TgRelayService : Service() {
         ContourShadeState.depositTgConnectPending(false)
         // CT-I04-9.1 (H-03): this run's ownership token — the accept task's guards compare
         // identity, so a same-port adoption (newer generation, same run) never kills it.
-        val runToken = Any()
-        activeRunToken = runToken
         updateNotification("TG-прокси запускается (127.0.0.1:${config.port})")
 
         acceptExecutor.execute {
@@ -423,8 +449,15 @@ class TgRelayService : Service() {
                     return@execute
                 }
                 // Adversarial F5 fix: a re-picked mint port becomes this run's config from here on
-                // (journal, shade, READY and rotation all follow runConfig.port below).
-                if (runConfig !== config) activeConfig = runConfig
+                // (journal, shade, READY and rotation all follow runConfig.port below). Do not let
+                // a stopped/superseded task write it over the next run's config.
+                if (runConfig !== config) {
+                    synchronized(runLock) {
+                        if (TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) {
+                            activeConfig = runConfig
+                        }
+                    }
+                }
                 val resources = TgTransportResources()
                 transportResources = resources
                 val stats = TgStats()
@@ -537,9 +570,8 @@ class TgRelayService : Service() {
                     closeSocketsAndResourcesAsync()
                     return@execute
                 }
-                // L7 (round-2 review): the flag the next app open reads. Written when a listener is actually
-                // bound, cleared only by an explicit stop - so a kill leaves it active and is restorable.
-                tgRelayIntentFlag().markActive()
+                // L7: claimActive wrote the persistent owner flag under runLock, when the listener was
+                // actually bound. A kill leaves it active and restorable; an explicit stop clears it.
                 // CZ-28: a restart is a fact the file must carry - it resets every route's state.
                 val previousUncleanStartMs = tgJournal.recordRun("start", activeGeneration)
                 // rc15: which storage and revision this run actually uses - the evidence INV16.7 needs,
@@ -549,7 +581,7 @@ class TgRelayService : Service() {
                     // D-rc16-2: `persisted:false` is the honest note that this run's config is not what the
                     // storage holds (a failed write), so it exists only in memory. The owner is warned on the
                     // screen; the journal keeps the fact next to the revision that actually landed.
-                    val durable = runCatching { store.peek() == config }.getOrDefault(false)
+                    val durable = runCatching { store.peek() == runConfig }.getOrDefault(false)
                     tgJournal.recordConfig(
                         rev = store.revision(),
                         store = store.storeKind,
@@ -590,9 +622,15 @@ class TgRelayService : Service() {
                 // no restart, and no session dies (the zero-accepts gate guarantees none carries
                 // traffic).
                 var currentListener = socket
-                listenerSocketRef.set(socket)
+                synchronized(runLock) {
+                    // A stop/supersede may have landed after claimActive. Never publish this old
+                    // socket over the next run's listener reference in that case.
+                    if (TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) {
+                        listenerSocketRef.set(socket)
+                    }
+                }
                 try {
-                    while (!stopRequested && startingOrRunning.get()) {
+                    while (!stopRequested && startingOrRunning.get() && activeRunToken === runToken) {
                         val client = try {
                             currentListener.accept()
                         } catch (failure: java.net.SocketException) {
@@ -911,6 +949,9 @@ class TgRelayService : Service() {
     private fun claimActive(runToken: Any): Boolean = synchronized(runLock) {
         if (!TgRunLifecycle.mayPublish(stopRequested, activeRunToken === runToken)) return false
         isActive = true
+        // The persistent owner flag is part of the same publication decision. A Stop between
+        // isActive=true and this write used to leave ACTIVE set after an explicit stop.
+        tgRelayIntentFlag().markActive()
         true
     }
 
@@ -955,42 +996,52 @@ class TgRelayService : Service() {
     }
 
     private fun stopRelay(startId: Int, generation: Int) {
-        if (generation > 0) latestRequestGeneration = maxOf(latestRequestGeneration, generation)
-        val hasActiveRun = activeRunToken != null || startingOrRunning.get()
-        when (TgRunLifecycle.stopDecision(
-            activeGeneration = activeGeneration,
-            incomingGeneration = generation,
-            hasActiveRun = hasActiveRun,
-            latestRequestGeneration = latestRequestGeneration,
-        )) {
-            TgRunLifecycle.StopDecision.STALE -> {
-                // The stop belongs to an older request. Do not clear the current token, close its
-                // sockets, or emit STOPPED for a run that is still alive; answer with its snapshot.
-                sendResult(
-                    RESULT_REFUSED,
-                    activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT,
-                    "TG stop request is stale",
-                    generation,
-                    active = isActive,
-                    activeGeneration = activeGeneration,
-                )
-                return
+        var stoppedJournal: TgJournal? = null
+        var stoppedPort = TgRelayConfig.DEFAULT_PORT
+        val decision = synchronized(runLock) {
+            if (generation > 0) latestRequestGeneration = maxOf(latestRequestGeneration, generation)
+            val hasActiveRun = activeRunToken != null || startingOrRunning.get()
+            val current = TgRunLifecycle.stopDecision(
+                activeGeneration = activeGeneration,
+                incomingGeneration = generation,
+                hasActiveRun = hasActiveRun,
+                latestRequestGeneration = latestRequestGeneration,
+            )
+            if (current == TgRunLifecycle.StopDecision.STOP) {
+                // Stop and a collision swap are serialized here. If the swap won the lock, this
+                // teardown closes its candidate; if Stop won, the swap's token check refuses it.
+                stopRequested = true
+                activeGeneration = generation
+                activeRunToken = null
+                isActive = false
+                startingOrRunning.set(false)
+                ContourShadeState.depositTgConnectPending(false)
+                // Keep the owner flag in the same critical section as the token/state transition;
+                // claimActive uses this lock too, so ACTIVE cannot be written after this Stop.
+                tgRelayIntentFlag().markStopped()
+                stoppedJournal = journal
+                stoppedPort = activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT
             }
-            TgRunLifecycle.StopDecision.STOP -> Unit
+            current
         }
-        stopRequested = true
-        ContourShadeState.depositTgConnectPending(false)
-        activeGeneration = generation
-        activeRunToken = null
-        isActive = false
-        startingOrRunning.set(false)
+        if (decision == TgRunLifecycle.StopDecision.STALE) {
+            // The stop belongs to an older request. Do not clear the current token, close its
+            // sockets, or emit STOPPED for a run that is still alive; answer with its snapshot.
+            sendResult(
+                RESULT_REFUSED,
+                activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT,
+                "TG stop request is stale",
+                generation,
+                active = isActive,
+                activeGeneration = activeGeneration,
+            )
+            return
+        }
         stopHeartbeat()
-        // L7: an explicit stop is the user's decision - nothing to restore on the next open.
-        tgRelayIntentFlag().markStopped()
-        journal?.recordRun("stop", activeGeneration)
-        journal?.flush()
+        stoppedJournal?.recordRun("stop", generation)
+        stoppedJournal?.flush()
         closeSocketsAndResourcesAsync()
-        sendResult(RESULT_STOPPED, activeConfig?.port ?: TgRelayConfig.DEFAULT_PORT, null, generation)
+        sendResult(RESULT_STOPPED, stoppedPort, null, generation)
         releaseShadeForeground()
         stopSelf(startId)
     }
@@ -1010,11 +1061,13 @@ class TgRelayService : Service() {
     override fun onDestroy() {
         serviceAlive = false
         startPending = false
-        activeRunToken = null
+        synchronized(runLock) {
+            activeRunToken = null
+            stopRequested = true
+            isActive = false
+            startingOrRunning.set(false)
+        }
         unregisterShadeReceiver()
-        stopRequested = true
-        isActive = false
-        startingOrRunning.set(false)
         stopHeartbeat()
         unregisterNetworkResetCallback()
         journal?.recordRun("stop", activeGeneration)
@@ -1316,12 +1369,10 @@ class TgRelayService : Service() {
                 pendingRotationSocket.getAndSet(null)?.let { runCatching { it.close() } }
             },
         ) ?: return
-        // Adversarial F4 fix: a supersede that landed in the persist->swap gap means the fields
-        // now belong to a newer run - never overwrite its config/journal/shade from this one.
+        // The listener and activeConfig were committed atomically by swapCollisionListener.
+        // A stop/supersede after that commit owns the next state; this old run must not write its
+        // journal or shade over the newer run's state.
         if (stopRequested || activeRunToken !== runToken) return
-        // The rotation landed: the run's config, journal and shade follow the new port.
-        ContourShadeState.depositTgConnectPending(true)
-        activeConfig = baseConfig.copy(port = newPort)
         runCatching {
             journal?.recordConfig(
                 rev = store.revision(),
@@ -1348,16 +1399,24 @@ class TgRelayService : Service() {
      */
     private fun swapCollisionListener(runToken: Any): Boolean {
         val candidate = pendingRotationSocket.getAndSet(null) ?: return false
-        val previous = listenerSocketRef.get()
-        if (!claimListener(runToken, candidate)) {
-            runCatching { candidate.close() }
-            return false
+        synchronized(runLock) {
+            val current = activeConfig
+            if (current == null || !claimListener(runToken, candidate)) {
+                runCatching { candidate.close() }
+                return false
+            }
+            // The listener reference and activeConfig are committed together with the token check.
+            // Start/Stop take the same lock, so a superseding run cannot observe a half-swapped
+            // listener or have its config overwritten by this rotation afterwards.
+            val previous = listenerSocketRef.get()
+            listenerSocketRef.set(candidate)
+            activeConfig = current.copy(port = candidate.localPort)
+            ContourShadeState.depositTgConnectPending(true)
+            if (previous !== candidate) {
+                runCatching { previous?.close() }
+            }
+            return true
         }
-        listenerSocketRef.set(candidate)
-        if (previous !== candidate) {
-            runCatching { previous?.close() }
-        }
-        return true
     }
 
     /** CT-I05-3.5 N1 stop protocol: DETACH for survivors, REMOVE as the last contour. */
@@ -1611,6 +1670,10 @@ class TgRelayService : Service() {
             // `isActive` answered "stopped" during STARTING without delivering ACTION_STOP, so the start
             // task went on to bind, mark ACTIVE and announce READY - the owner's Stop was a lie.
             if (TgRunLifecycle.stopAction(serviceAlive, startPending) == TgRunLifecycle.StopAction.ANSWER_STOPPED) {
+                // There is no service instance to clear the persistent owner flag. An explicit Stop
+                // must still win over a previous process's ACTIVE marker, or the next app open would
+                // silently resurrect a run the owner just switched off.
+                context.tgRelayIntentFlag().markStopped()
                 answerStopped(receiver, generation)
                 return
             }

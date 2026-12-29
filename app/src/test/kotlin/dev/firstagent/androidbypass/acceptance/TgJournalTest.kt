@@ -211,10 +211,14 @@ class TgJournalTest {
                 ),
             )
         }
+        // A normal record has already initialized dirCreated. Deleting the directory afterwards
+        // must not make the later rollup flush silently lose the bucket.
+        journal.record(summary())
         assertTrue(dir.deleteRecursively())
 
         journal.flush()
 
+        assertTrue(dir.isDirectory)
         val lines = TgJournal.read(dir)
         assertEquals(1, lines.count { JSONObject(it).has("rollup") })
         dir.deleteRecursively()
