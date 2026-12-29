@@ -22,7 +22,10 @@ this document is not a device-acceptance claim.
 | H3 — journal rollup could lose data after directory deletion | Directory existence is rechecked/recreated before writes and rollup flushes; `rollupFlushRecreatesDeletedDirectory` covers a prior successful record. |
 | H8 — legacy read errors could be mistaken for absence | Legacy reads are fail-closed through the adopter. |
 | H9 — load state could be published out of order | `load()` publishes its state in the store critical section. |
-| Final lifecycle review — rapid Stop→Start could let old cleanup clear the new run | Run acquisition/config/token publication is atomic; old accept cleanup retires shared flags only while its token still owns the run; resource snapshots are taken under `runLock`, and superseded initialization cleans only its own objects. |
+| Final lifecycle review — rapid Stop→Start could let old cleanup clear the new run | Run acquisition/config/token publication is atomic; old accept cleanup retires shared flags only while its token still owns the run; resource snapshots are taken under `runLock`. |
+| Final lifecycle review — initialization could leak after Stop/onDestroy or an exception | Run-local listener/transport/journal/pool/client/callback owners are released by an outer `finally`; global fields are cleared only by identity, and callback unregistration is identity-checked. |
+| Final lifecycle review — transport/journal publication could race Stop/supersede | Transport and journal are published together under `runLock` only while the run token is still owned. |
+| Final lifecycle review — accept could register a client after Stop's snapshot | Client registration and executor submission are token-checked and serialized under `runLock`; a losing accept closes only its own socket. |
 
 ## Explicit residuals / accepted limits
 
