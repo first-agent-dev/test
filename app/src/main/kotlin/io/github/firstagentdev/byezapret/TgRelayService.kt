@@ -385,6 +385,8 @@ class TgRelayService : Service() {
             var initializationPool: TgWsPool? = null
             var initializationCallback: ConnectivityManager.NetworkCallback? = null
             var initializationClients: MutableSet<java.net.Socket>? = null
+            // Set only after the inner finally completes; otherwise the outer finally is the
+            // fallback for early initialization exits and exceptional inner cleanup.
             var acceptLoopCleanupCompleted = false
             try {
                 if (stopRequested || activeRunToken !== runToken) {
