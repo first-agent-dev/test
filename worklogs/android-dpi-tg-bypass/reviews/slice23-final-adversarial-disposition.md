@@ -4,8 +4,9 @@
 
 Review of the TG configuration, relay lifecycle, collision rotation, route cooldown/transport,
 storm handling, shared shade notification and journal changes. The code review is complete for the
-changes in this release candidate. Findings are fixed below or explicitly retained as residuals;
-this document is not a device-acceptance claim.
+changes in the corrective `0.6.6-rc2` candidate. `v0.6.6-rc1` was published before the final
+initialization-cleanup findings and remains untouched for history; rc2 supersedes it. Findings are
+fixed below or explicitly retained as residuals; this document is not a device-acceptance claim.
 
 ## Confirmed findings and dispositions
 
@@ -43,7 +44,8 @@ this document is not a device-acceptance claim.
 - `./scripts/test_local.sh`: Python **307/307**, mypy **31 source files**, JVM **511 tests, 0 failed,
   0 skipped**, closure **98 test files, 0 BROKEN**.
 - Focused lifecycle/config/journal diagnostic: **80 tests, 0 failed, 0 skipped**.
-- Android CI for the final tagged commit is required by the release workflow; its exact run is
+- Android CI run **52521908106** passed for reviewed code commit `b02d14dc`. The release workflow
+  separately requires a successful Android CI check for the exact rc2 tagged commit; its run is
   recorded in the repository checks. The manual API 35 emulator and diagnostics-publish jobs are
   not evidence for this RC unless separately dispatched and green.
 
