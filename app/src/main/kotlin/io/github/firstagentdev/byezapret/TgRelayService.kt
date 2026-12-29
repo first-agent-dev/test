@@ -1062,9 +1062,9 @@ class TgRelayService : Service() {
     /**
      * Cleanup for one accept task, including initialization which failed before the accept-loop
      * finally was installed. Every global field is cleared only by identity with an object captured
-     * by this task. In particular, after onDestroy has already run there may be no later global
-     * cleanup: leaving a closed transport or journal in those fields would leak the service through
-     * its network callback.
+     * by this task. Identity checks are required even when the token is still present: after
+     * onDestroy has already run there may be no later global cleanup, and leaving a closed transport
+     * or journal in those fields would leak the service through its network callback.
      */
     private fun closeRunResourcesAsync(
         listener: ServerSocket?,
